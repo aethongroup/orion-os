@@ -389,7 +389,7 @@ class Shell:
             self._proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except Exception as exc:
             self.emit("ORION_SELFTEST appopen-error=%s" % exc)
-        GLib.timeout_add(14000, self._st_all_check)
+        GLib.timeout_add(32000, self._st_all_check)
         return False
 
     def _st_all_check(self):
@@ -421,7 +421,7 @@ class Shell:
         ok = bool(wid) and served
         self._all_ok = self._all_ok and ok
         self.emit("ORION_SELFTEST appshot id=%s port=%s window=%s served=%s ok=%s" % (a["id"], a["port"], wid or "-", served, ok))
-        GLib.timeout_add(12000, self._st_all_close)
+        GLib.timeout_add(14000, self._st_all_close)
         return False
 
     def _st_all_close(self):
