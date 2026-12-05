@@ -93,7 +93,7 @@ jobs:
             echo "ORION OS 1.0 (Aurora), by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
             echo
             echo "Bundled web apps (fetched from the live site at build time; sha is a hash of the file list and sizes):"
-            jq -r '.[] | "- \(.id): \(.live) | \(.files) files, \(.bytes) bytes | sha \(.sha256[0:12])"' build/live/includes.chroot/usr/share/orion/apps/apps.json
+            jq -r '.[] | "- \(.id): \(.live) | \(.files) files, \(.bytes) bytes | pinned payload sha256 \(.payload_sha256)"' build/live/includes.chroot/usr/share/orion/apps/apps.json
             echo
             cat build/RELEASE-NOTES.md
           } > /tmp/notes.md

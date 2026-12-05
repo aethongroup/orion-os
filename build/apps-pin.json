@@ -1,0 +1,50 @@
+{
+ "aethon": {
+  "bytes": 1251634,
+  "files": 31,
+  "live": "https://aethongroup.pages.dev",
+  "payload_sha256": "f46b94b10f2bdf96d64a23a0707becb6eefa61ff692429e5011e75f5257025b0"
+ },
+ "cortex": {
+  "bytes": 1924872,
+  "files": 20,
+  "live": "https://omniverse-6av.pages.dev",
+  "payload_sha256": "6ea183d4d380093e51a0c5a4c840eecd40ad126a76d36db71fa8a8dc8be97cc2"
+ },
+ "eon": {
+  "bytes": 370755,
+  "files": 18,
+  "live": "https://aethon-eon.pages.dev",
+  "payload_sha256": "29cbe8087a00b481f0eca4d8b842a3e4bd8de9f2051518a6e80aa5bf006102bf"
+ },
+ "forge": {
+  "bytes": 967269,
+  "files": 22,
+  "live": "https://aethonforge.pages.dev",
+  "payload_sha256": "f001fac9e055eac948329a0b13af88400799a89eec97e3bf51b38badfdbe6974"
+ },
+ "lucid": {
+  "bytes": 1205496,
+  "files": 23,
+  "live": "https://lucid-aethon.pages.dev",
+  "payload_sha256": "987cb6f1b3d18fcfa036da71469e26c6a00da20d8a6a5a318106e5fb9ae57295"
+ },
+ "prism": {
+  "bytes": 29628412,
+  "files": 86,
+  "live": "https://prism-axd.pages.dev",
+  "payload_sha256": "781849676303e020be2e94c424e46c98955c031016caa83b3eaded7e94075d37"
+ },
+ "redline": {
+  "bytes": 178619,
+  "files": 12,
+  "live": "https://redline-monitor.pages.dev",
+  "payload_sha256": "da840f59025d190a02850c390d737ed6d3563d7312c0f6808007ee0c0fe29bf4"
+ },
+ "sentrix": {
+  "bytes": 123691,
+  "files": 4,
+  "live": "https://sentrix.aethongroup.workers.dev",
+  "payload_sha256": "d6b6d1fec27c3edec030719b9aa3f23bdf72cb71420e20d422cc0742447f40e1"
+ }
+}

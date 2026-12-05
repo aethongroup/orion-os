@@ -5,3 +5,4 @@ chroot/
 binary/
 .build/
 cache/
+build/live/includes.chroot/usr/share/orion/apps/

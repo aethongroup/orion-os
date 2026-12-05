@@ -32,7 +32,7 @@ UA = {"User-Agent": "Mozilla/5.0 ORION-bundler"}
 
 def fetch(url):
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=40) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         return r.read(), r.headers.get("content-type", "")
 
 def local_path(origin, url):
@@ -43,47 +43,70 @@ def local_path(origin, url):
     return path.lstrip("/")
 
 def crawl(app_id, origin):
-    seen, queue, files = set(), [origin + "/"], {}
-    while queue and len(files) < 300:
-        url = queue.pop(0)
-        key = url.split("#")[0]
-        if key in seen:
-            continue
-        seen.add(key)
+    from concurrent.futures import ThreadPoolExecutor
+    seen, files = set(), {}
+    level = [origin + "/"]
+    def get(key):
         try:
-            data, ctype = fetch(key)
+            return key, fetch(key), None
         except Exception as exc:
-            print("  skip %s (%s)" % (key, exc))
-            continue
-        rel = local_path(origin, key)
-        ext = os.path.splitext(rel)[1].lower()
-        if "html" in ctype and ext not in ("", ".html", ".htm"):
-            continue  # SPA fallback, not a real file
-        if len(data) > 3_000_000 or sum(len(v) for v in files.values()) > 30_000_000:
-            print("  skip big %s" % key); continue
-        if "." not in os.path.basename(rel):
-            continue  # extensionless route that is not index: soft 404 or app route
-        files[rel] = data
-        if any(t in ctype for t in ("html", "css", "javascript", "json", "manifest")) or rel.endswith((".js", ".css", ".html", ".json", ".webmanifest", ".mjs")):
-            text = data.decode("utf-8", "replace")
-            for rx in REF:
-                for m in rx.finditer(text):
-                    ref = m.group(1).strip()
-                    if not ref or re.search(r"[\s{}<>,;()]", ref) or not ref.isascii() or ref.startswith(("data:", "javascript:", "mailto:", "blob:", "tel:")):
-                        continue
-                    full = urllib.parse.urljoin(key, ref)
-                    if urllib.parse.urlparse(full).netloc != urllib.parse.urlparse(origin).netloc:
-                        continue
-                    if full.split("#")[0] not in seen:
-                        queue.append(full)
+            return key, None, exc
+    while level and len(files) < 300:
+        batch = []
+        for u in level:
+            k = u.split("#")[0]
+            if k not in seen:
+                seen.add(k); batch.append(k)
+        with ThreadPoolExecutor(16) as ex:
+            results = list(ex.map(get, batch))
+        level = []
+        for key, got, err in sorted(results, key=lambda r: r[0]):
+            if err:
+                continue
+            data, ctype = got
+            rel = local_path(origin, key)
+            ext = os.path.splitext(rel)[1].lower()
+            if "html" in ctype and ext not in ("", ".html", ".htm"):
+                continue
+            if "." not in os.path.basename(rel):
+                continue
+            if len(data) > 3_000_000 or sum(len(v) for v in files.values()) + len(data) > 30_000_000:
+                continue
+            files[rel] = data
+            if any(t in ctype for t in ("html", "css", "javascript", "json", "manifest")) or rel.endswith((".js", ".css", ".html", ".json", ".webmanifest", ".mjs")):
+                text = data.decode("utf-8", "replace")
+                for rx in REF:
+                    for m in rx.finditer(text):
+                        ref = m.group(1).strip()
+                        if not ref or re.search(r"[\s{}<>,;()]", ref) or not ref.isascii() or ref.startswith(("data:", "javascript:", "mailto:", "blob:", "tel:")):
+                            continue
+                        full = urllib.parse.urljoin(key, ref)
+                        if urllib.parse.urlparse(full).netloc != urllib.parse.urlparse(origin).netloc:
+                            continue
+                        level.append(full)
     return files
+
+PIN = os.path.join(ROOT, "apps-pin.json")
+
+def content_hash(files):
+    h = hashlib.sha256()
+    for k in sorted(files):
+        h.update(k.encode()); h.update(b"\0"); h.update(hashlib.sha256(files[k]).digest())
+    return h.hexdigest()
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    update = os.environ.get("UPDATE_PIN") == "1"
+    pins = {} if update else json.load(open(PIN))
+    new_pins, mismatch = {}, []
     meta, failed = [], []
-    for app_id, origin, port in APPS:
-        print("bundling", app_id, origin)
-        files = crawl(app_id, origin)
+    from concurrent.futures import ThreadPoolExecutor
+    only = os.environ.get("ONLY")
+    todo = [a for a in APPS if not only or a[0] in only.split(",")]
+    with ThreadPoolExecutor(8) as ex:
+        crawled = list(ex.map(lambda a: crawl(a[0], a[1]), todo))
+    for (app_id, origin, port), files in zip(todo, crawled):
+        print("bundled", app_id, origin)
         total = sum(len(v) for v in files.values())
         ok = "index.html" in files and total > 1500
         base = os.path.join(OUT, app_id)
@@ -92,11 +115,23 @@ def main():
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with open(dest, "wb") as fh:
                 fh.write(data)
+        ch = content_hash(files)
+        new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total}
+        if not update and pins.get(app_id, {}).get("payload_sha256") != ch:
+            mismatch.append((app_id, pins.get(app_id, {}).get("payload_sha256"), ch))
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
-        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "ok": ok})
+        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "ok": ok})
         print("  %d files, %d bytes, index=%s" % (len(files), total, "index.html" in files))
         if not ok:
             failed.append(app_id)
+    if update:
+        json.dump(new_pins, open(PIN, "w"), indent=1, sort_keys=True)
+        print("pin file written:", PIN)
+    elif mismatch:
+        for a, want, got in mismatch:
+            print("ERROR: %s payload does not match its pin. pinned=%s fetched=%s" % (a, (want or "none")[:16], got[:16]), file=sys.stderr)
+        print("The live site changed. Review it, then re-pin with UPDATE_PIN=1 and commit apps-pin.json.", file=sys.stderr)
+        sys.exit(2)
     with open(os.path.join(OUT, "apps.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
     core = [a for a in ("lucid", "cortex", "eon") if a in failed]
