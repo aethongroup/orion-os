@@ -40,14 +40,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:26px;background:linear-gradient(160deg,var(--w3),var(--w2));transition:opacity .7s}
 #boot.gone{opacity:0;pointer-events:none}
-.orbitmark{position:relative;width:170px;height:170px;animation:orbit 3.2s linear infinite;will-change:transform}
-.orbitmark i{position:absolute;left:50%;top:50%;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;
-  mix-blend-mode:screen;opacity:.9}
-.orbitmark i:nth-child(1){background:#2f6bff;transform:rotate(0deg) translateY(-40px)}
-.orbitmark i:nth-child(2){background:#a855f7;transform:rotate(90deg) translateY(-40px)}
-.orbitmark i:nth-child(3){background:#f97316;transform:rotate(180deg) translateY(-40px)}
-.orbitmark i:nth-child(4){background:#10b981;transform:rotate(270deg) translateY(-40px)}
-@keyframes orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.orion-load{--size:192px;width:var(--size);height:var(--size);
+  background:url("assets/orion-4-sprite.png") no-repeat 0 0;
+  background-size:calc(var(--size) * 135) var(--size);
+  animation:orion4 4.5s steps(135) infinite}
+@keyframes orion4{from{background-position:0 0}to{background-position:calc(var(--size) * -135) 0}}
 @keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
 #boot .brand{font-size:13px;letter-spacing:.42em;color:var(--muted)}
 #deskicons{position:fixed;top:34px;right:26px;display:flex;flex-direction:column;gap:22px;z-index:5}
@@ -139,7 +136,7 @@ html[dir="rtl"] #quick{right:auto;left:26px}
 </head>
 <body>
 <div id="boot">
-  <div class="orbitmark"><i></i><i></i><i></i><i></i></div>
+  <div class="orion-load"></div>
   <div class="brand">ORION OS</div>
 </div>
 <div id="wall"><div class="wave"></div><div class="wave b"></div><div id="orbit"></div></div>
@@ -394,7 +391,7 @@ setTheme(state.theme);
 setTaskbar(state.taskbar);
 renderDock();
 bridge({cmd:'sysinfo'});
-setTimeout(function(){ $('#boot').classList.add('gone'); }, 900);
+setTimeout(function(){ $('#boot').classList.add('gone'); }, 2600);
 setTimeout(function(){ if(localStorage.getItem('orion.firstrun')!=='done') showWelcome(); }, 1500);
 </script>
 </body>

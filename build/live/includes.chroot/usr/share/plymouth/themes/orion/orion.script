@@ -1,27 +1,27 @@
-Window.SetBackgroundTopColor(0.027, 0.039, 0.086);
-Window.SetBackgroundBottomColor(0.012, 0.016, 0.043);
+Window.SetBackgroundTopColor(0.0118, 0.0235, 0.0588);
+Window.SetBackgroundBottomColor(0.0118, 0.0235, 0.0588);
 
-size = 200;
+size = 220;
 sw = Window.GetWidth();
 sh = Window.GetHeight();
 
 sprite = Sprite();
 sprite.SetX((sw - size) / 2);
-sprite.SetY((sh - size) / 2 - 20);
+sprite.SetY((sh - size) / 2);
 
-images = [Image("f00.png").Scale(size, size), Image("f01.png").Scale(size, size), Image("f02.png").Scale(size, size), Image("f03.png").Scale(size, size), Image("f04.png").Scale(size, size), Image("f05.png").Scale(size, size), Image("f06.png").Scale(size, size), Image("f07.png").Scale(size, size), Image("f08.png").Scale(size, size), Image("f09.png").Scale(size, size), Image("f10.png").Scale(size, size), Image("f11.png").Scale(size, size), Image("f12.png").Scale(size, size), Image("f13.png").Scale(size, size), Image("f14.png").Scale(size, size), Image("f15.png").Scale(size, size), Image("f16.png").Scale(size, size), Image("f17.png").Scale(size, size), Image("f18.png").Scale(size, size), Image("f19.png").Scale(size, size), Image("f20.png").Scale(size, size), Image("f21.png").Scale(size, size), Image("f22.png").Scale(size, size), Image("f23.png").Scale(size, size), Image("f24.png").Scale(size, size), Image("f25.png").Scale(size, size), Image("f26.png").Scale(size, size), Image("f27.png").Scale(size, size), Image("f28.png").Scale(size, size), Image("f29.png").Scale(size, size), Image("f30.png").Scale(size, size), Image("f31.png").Scale(size, size), Image("f32.png").Scale(size, size), Image("f33.png").Scale(size, size), Image("f34.png").Scale(size, size), Image("f35.png").Scale(size, size), Image("f36.png").Scale(size, size), Image("f37.png").Scale(size, size), Image("f38.png").Scale(size, size), Image("f39.png").Scale(size, size), Image("f40.png").Scale(size, size), Image("f41.png").Scale(size, size), Image("f42.png").Scale(size, size), Image("f43.png").Scale(size, size), Image("f44.png").Scale(size, size), Image("f45.png").Scale(size, size), Image("f46.png").Scale(size, size), Image("f47.png").Scale(size, size)];
+images = [Image("orion-4-000.png"), Image("orion-4-001.png"), Image("orion-4-002.png"), Image("orion-4-003.png"), Image("orion-4-004.png"), Image("orion-4-005.png"), Image("orion-4-006.png"), Image("orion-4-007.png"), Image("orion-4-008.png"), Image("orion-4-009.png"), Image("orion-4-010.png"), Image("orion-4-011.png"), Image("orion-4-012.png"), Image("orion-4-013.png"), Image("orion-4-014.png"), Image("orion-4-015.png"), Image("orion-4-016.png"), Image("orion-4-017.png"), Image("orion-4-018.png"), Image("orion-4-019.png"), Image("orion-4-020.png"), Image("orion-4-021.png"), Image("orion-4-022.png"), Image("orion-4-023.png"), Image("orion-4-024.png"), Image("orion-4-025.png"), Image("orion-4-026.png"), Image("orion-4-027.png"), Image("orion-4-028.png"), Image("orion-4-029.png"), Image("orion-4-030.png"), Image("orion-4-031.png"), Image("orion-4-032.png"), Image("orion-4-033.png"), Image("orion-4-034.png"), Image("orion-4-035.png"), Image("orion-4-036.png"), Image("orion-4-037.png"), Image("orion-4-038.png"), Image("orion-4-039.png"), Image("orion-4-040.png"), Image("orion-4-041.png"), Image("orion-4-042.png"), Image("orion-4-043.png"), Image("orion-4-044.png"), Image("orion-4-045.png"), Image("orion-4-046.png"), Image("orion-4-047.png"), Image("orion-4-048.png"), Image("orion-4-049.png"), Image("orion-4-050.png"), Image("orion-4-051.png"), Image("orion-4-052.png"), Image("orion-4-053.png"), Image("orion-4-054.png"), Image("orion-4-055.png"), Image("orion-4-056.png"), Image("orion-4-057.png"), Image("orion-4-058.png"), Image("orion-4-059.png"), Image("orion-4-060.png"), Image("orion-4-061.png"), Image("orion-4-062.png"), Image("orion-4-063.png"), Image("orion-4-064.png"), Image("orion-4-065.png"), Image("orion-4-066.png"), Image("orion-4-067.png")];
 
 frame = 0;
 hold = 0;
 
 fun refresh() {
   hold = hold + 1;
-  if (hold < 3) {
+  if (hold < 4) {
     return 1;
   }
   hold = 0;
   frame = frame + 1;
-  if (frame >= 48) {
+  if (frame >= 68) {
     frame = 0;
   }
   sprite.SetImage(images[frame]);
