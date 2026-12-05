@@ -1,5 +1,5 @@
-Window.SetBackgroundTopColor(0.0118, 0.0235, 0.0588);
-Window.SetBackgroundBottomColor(0.0118, 0.0235, 0.0588);
+Window.SetBackgroundTopColor(0.0157, 0.0275, 0.0627);
+Window.SetBackgroundBottomColor(0.0157, 0.0275, 0.0627);
 
 size = 220;
 sw = Window.GetWidth();
