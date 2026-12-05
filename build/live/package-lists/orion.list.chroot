@@ -9,6 +9,9 @@ xserver-xorg-video-qxl
 xserver-xorg-input-libinput
 xserver-xorg-input-evdev
 xinit
+dbus-x11
+libgl1-mesa-dri
+libglx-mesa0
 x11-xserver-utils
 x11-utils
 openbox
