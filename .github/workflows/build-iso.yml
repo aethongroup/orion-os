@@ -77,7 +77,7 @@ jobs:
           retention-days: 14
 
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
+        if: github.event_name == 'workflow_dispatch' && (inputs.publish == true || inputs.publish == 'true')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
