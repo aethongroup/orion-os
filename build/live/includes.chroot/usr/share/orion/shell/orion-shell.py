@@ -29,7 +29,7 @@ CHROMIUM = [
     "chromium", "--no-first-run", "--no-default-browser-check",
     "--disable-features=Translate,MediaRouter",
     "--user-data-dir=/home/orion/.config/orion-chromium",
-    "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+    "--no-sandbox", "--test-type", "--disable-infobars", "--disable-gpu", "--disable-dev-shm-usage",
 ]
 APPS_DIR = "/usr/share/orion/apps"
 
