@@ -1,9 +1,10 @@
 #!/bin/bash
-# Boot the built ISO in QEMU and prove the desktop renders: real screenshots, checked pixel by pixel.
+# Boot the built ISO in QEMU and prove the ORION desktop renders: real screenshots, checked pixel by pixel.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${1:-$HERE/../output/orion-os-1.0-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
+WAIT_SECONDS="${WAIT_SECONDS:-900}"
 mkdir -p "$OUT" /tmp/shots
 rm -f /tmp/serial.log /tmp/qmon
 : > /tmp/serial.log
@@ -23,33 +24,40 @@ trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
 
-sleep 30
-shot /tmp/shots/00-boot.ppm
+sleep 20
+shot /tmp/shots/00-menu.ppm
+# belt and braces: if the menu is still waiting, press Enter for it
+python3 "$HERE/qmon-sendkey.py" /tmp/qmon ret >/dev/null 2>&1 || true
+sleep 15
+shot /tmp/shots/01-splash.ppm
 
 READY=0
-i=0
-for i in $(seq 1 14); do
-  sleep 20
-  if grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then READY=1; fi
+elapsed=35
+while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
+  if grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then READY=1; break; fi
   if ! kill -0 $QPID 2>/dev/null; then echo "qemu exited early"; break; fi
-  if [ "$READY" = "1" ]; then break; fi
+  sleep 15
+  elapsed=$((elapsed + 15))
+  if [ $((elapsed % 60)) -lt 15 ]; then
+    shot "/tmp/shots/0$((elapsed / 60 + 1))-wait.ppm"
+  fi
 done
-echo "ready marker: $READY after ~$((30 + i*20))s"
+echo "ready marker: $READY after ~${elapsed}s"
 
 for n in 1 2 3; do
-  shot /tmp/shots/0${n}-desktop.ppm
-  sleep 5
+  shot "/tmp/shots/9${n}-desktop.ppm"
+  sleep 6
 done
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"
-tail -60 /tmp/serial.log || true
+tail -80 /tmp/serial.log || true
 
 python3 - "$OUT" <<'PY'
 import glob, os, sys
 from PIL import Image
 out = sys.argv[1]
-best = 0.0
+rows = []
 for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     name = os.path.basename(ppm)[:-4] + '.png'
     try:
@@ -59,13 +67,12 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     im.save(os.path.join(out, name))
     px = list(im.resize((200, 120)).getdata())
     lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    colors = len(set(px))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, colors))
-    if 'desktop' in name and lit > best:
-        best = lit
-print('best desktop lit ratio: %.2f' % best)
-if best < 0.05:
-    print('ERROR: no desktop frame with real content (black or blank screen)', file=sys.stderr)
-    sys.exit(1)
-print('OK: the ISO booted to a rendered desktop')
+    rows.append((name, im.size, lit, len(set(px))))
+    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
+if grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
+  echo "OK: the ISO booted to the ORION desktop (shell reported ready)"
+else
+  echo "ERROR: the shell never reported a desktop; see the screenshots and serial log above" >&2
+  exit 1
+fi

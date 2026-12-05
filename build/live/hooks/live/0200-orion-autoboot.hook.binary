@@ -1,0 +1,15 @@
+#!/bin/sh
+# ORION boots on its own: no keypress at the boot menu.
+set -e
+CFG=binary/isolinux/isolinux.cfg
+if [ -f "$CFG" ]; then
+  sed -i 's/^timeout .*/timeout 30/' "$CFG"
+  echo "isolinux: $(grep -m1 '^timeout' "$CFG")"
+fi
+for G in binary/boot/grub/grub.cfg binary/EFI/boot/grub.cfg; do
+  if [ -f "$G" ]; then
+    sed -i 's/^set timeout=.*/set timeout=3/' "$G"
+    echo "grub: $(grep -m1 'set timeout' "$G")"
+  fi
+done
+exit 0

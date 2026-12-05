@@ -41,7 +41,7 @@ mkdir -p config/package-lists config/includes.chroot config/hooks/live
 cp -a "$ROOT/build/live/package-lists/." config/package-lists/
 cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
-chmod +x config/hooks/live/*.hook.chroot || true
+chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
