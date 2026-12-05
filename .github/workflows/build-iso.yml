@@ -52,6 +52,8 @@ jobs:
 
       - name: Inspect ISO
         run: |
+          # build.sh runs as root, so hand the output back to the runner user
+          sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
           sha256sum output/*.iso | tee output/SHA256SUMS.txt
           7z l output/orion-os-1.0-amd64.iso | tail -25
