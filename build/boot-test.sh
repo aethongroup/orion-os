@@ -70,8 +70,13 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     rows.append((name, im.size, lit, len(set(px))))
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
-if grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
-  echo "OK: the ISO booted to the ORION desktop (shell reported ready)"
+echo "--- shell self test ---"
+grep ORION_SELFTEST /tmp/serial.log 2>/dev/null || echo "(no self test lines)"
+if grep -q "ORION_SELFTEST result=ok" /tmp/serial.log 2>/dev/null; then
+  echo "OK: the ISO booted to the ORION desktop and the shell passed its own live test"
+elif grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
+  echo "ERROR: the shell painted a desktop but its live test did not pass" >&2
+  exit 1
 else
   echo "ERROR: the shell never reported a desktop; see the screenshots and serial log above" >&2
   exit 1

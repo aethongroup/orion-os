@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ORION OS</title>
+<title>ORION</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -47,6 +47,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes orion4{from{background-position:0 0}to{background-position:calc(var(--size) * -135) 0}}
 @keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
 #boot .brand{font-size:13px;letter-spacing:.42em;color:var(--muted)}
+#boot .byline{margin-top:6px;font-size:10px;letter-spacing:.3em;color:var(--muted);opacity:.75}
 #deskicons{position:fixed;top:34px;right:26px;display:flex;flex-direction:column;gap:22px;z-index:5}
 html[dir="rtl"] #deskicons{right:auto;left:26px}
 .dicon{width:96px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px;border-radius:14px;transition:background .2s,transform .2s}
@@ -137,7 +138,8 @@ html[dir="rtl"] #quick{right:auto;left:26px}
 <body>
 <div id="boot">
   <div class="orion-load"></div>
-  <div class="brand">ORION OS</div>
+  <div class="brand">ORION</div>
+  <div class="byline">by DATUM</div>
 </div>
 <div id="wall"><div class="wave"></div><div class="wave b"></div><div id="orbit"></div></div>
 <div id="deskicons"></div>
@@ -179,7 +181,7 @@ html[dir="rtl"] #quick{right:auto;left:26px}
     <button class="btn ghost" id="wInstall"></button>
   </div>
 </div>
-<div class="foot">ORION OS 1.0 · AETHON Technology Group</div>
+<div class="foot">ORION 1.0 · by DATUM</div>
 <script>
 const APPS = [
   {id:'files',    icon:'files',    web:false},
@@ -270,7 +272,9 @@ function renderDock(){
   }).join('');
   document.querySelectorAll('[data-app]').forEach(function(el){ el.onclick = function(){ launch(el.dataset.app); }; });
 }
+window.__orionTicks = 0;
 function tick(){
+  window.__orionTicks++;
   const now = new Date();
   const loc = state.lang === 'ar' ? 'ar-EG' : 'en-GB';
   $('#clock').textContent = now.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});
@@ -324,7 +328,7 @@ function openInfo(){
   hidePanels();
   const s = state.sys || {};
   const rows = [
-    [t('version'), 'ORION OS 1.0 (Aurora)'],
+    [t('version'), 'ORION 1.0 (Aurora) · by DATUM'],
     [t('user'), s.user || 'orion'],
     [t('kernel'), s.kernel || '-'],
     [t('memory'), s.mem_total_mb ? (s.mem_total_mb + ' MB') : '-'],
@@ -380,6 +384,19 @@ document.addEventListener('click', function(e){
   hidePanels();
 });
 window.orionSysinfo = function(data){ state.sys = data; state.online = !!data.online; if(!$('#info').classList.contains('hidden')) openInfo(); };
+window.orionSelfOpen = function(id){ launch(id); };
+window.orionSelfState = function(){
+  try{
+    return JSON.stringify({
+      ticks: window.__orionTicks || 0,
+      launcher: !$('#launcher').classList.contains('hidden'),
+      clock: ($('#clock').textContent || ''),
+      tiles: document.querySelectorAll('#launcherGrid .tile').length,
+      lang: state.lang,
+      theme: state.theme
+    });
+  }catch(e){ return JSON.stringify({error: String(e)}); }
+};
 window.orionCommand = function(cmd){
   if(cmd==='launcher') openLauncher();
   else if(cmd==='quick') openQuick();

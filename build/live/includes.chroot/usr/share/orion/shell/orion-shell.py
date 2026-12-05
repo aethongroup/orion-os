@@ -165,6 +165,7 @@ class Shell:
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
             self.mark_ready()
+            GLib.timeout_add(3000, self.start_selftest)
 
     def mark_ready(self):
         try:
@@ -177,6 +178,123 @@ class Shell:
                 fh.write(READY_MARK + "\n")
         except Exception:
             pass
+
+
+    # -- self test: prove the shell is alive, not just painted ------------
+    def emit(self, line):
+        for path in ("/dev/ttyS0", "/tmp/orion-selftest.log"):
+            try:
+                with open(path, "a") as fh:
+                    fh.write(line + "\n")
+                    fh.flush()
+            except Exception:
+                pass
+
+    def js(self, script, cb):
+        try:
+            self.view.run_javascript(script, None, self._js_done, cb)
+        except Exception:
+            cb("")
+
+    def _js_done(self, view, res, cb):
+        out = ""
+        try:
+            out = view.run_javascript_finish(res).get_js_value().to_string() or ""
+        except Exception:
+            out = ""
+        try:
+            cb(out)
+        except Exception as exc:
+            self.emit("ORION_SELFTEST js-callback-error=%s" % exc)
+
+    def start_selftest(self):
+        self.steps = {}
+        self.emit("ORION_SELFTEST start")
+        self.js("window.orionCommand('launcher'); window.orionSelfState()", self._st_launcher)
+        return False
+
+    def _st_launcher(self, raw):
+        state = {}
+        try:
+            state = json.loads(raw or "{}")
+        except Exception:
+            pass
+        ok = bool(state.get("launcher")) and int(state.get("tiles") or 0) > 0
+        self.steps["launcher"] = ok
+        self.emit("ORION_SELFTEST launcher=%s tiles=%s theme=%s lang=%s"
+                  % ("ok" if ok else "fail", state.get("tiles"), state.get("theme"), state.get("lang")))
+        self.js("window.orionCommand('launcher'); window.orionSelfOpen('terminal'); 'ok'", lambda _r: None)
+        GLib.timeout_add(8000, self._st_window)
+
+    def _st_window(self):
+        wid = ""
+        try:
+            out = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=6).stdout
+            for line in out.splitlines():
+                if "xterm" in line.lower():
+                    wid = line.split()[0]
+                    break
+        except Exception as exc:
+            self.emit("ORION_SELFTEST window=error:%s" % exc)
+        self.steps["window"] = bool(wid)
+        self.emit("ORION_SELFTEST window=%s id=%s" % ("ok" if wid else "fail", wid or "-"))
+        if not wid:
+            return self._st_clock()
+        self.wid = wid
+        for argv in (["xdotool", "windowmove", wid, "120", "90"],
+                     ["xdotool", "windowsize", wid, "620", "380"]):
+            try:
+                subprocess.run(argv, capture_output=True, timeout=6)
+            except Exception:
+                pass
+        GLib.timeout_add(2000, self._st_move)
+        return False
+
+    def _st_move(self):
+        x = y = w = -1
+        try:
+            out = subprocess.run(["xwininfo", "-id", self.wid], capture_output=True, text=True, timeout=6).stdout
+            for line in out.splitlines():
+                line = line.strip()
+                if line.startswith("Absolute upper-left X:"):
+                    x = int(line.split(":")[1])
+                elif line.startswith("Absolute upper-left Y:"):
+                    y = int(line.split(":")[1])
+                elif line.startswith("Width:"):
+                    w = int(line.split(":")[1])
+        except Exception:
+            pass
+        ok = 100 <= x <= 160 and 60 <= y <= 130 and 590 <= w <= 650
+        self.steps["move"] = ok
+        self.emit("ORION_SELFTEST move=%s x=%s y=%s width=%s" % ("ok" if ok else "fail", x, y, w))
+        return self._st_clock()
+
+    def _st_clock(self):
+        def first(raw):
+            try:
+                self._ticks1 = int(json.loads(raw or "{}").get("ticks") or 0)
+            except Exception:
+                self._ticks1 = 0
+            GLib.timeout_add(4000, second)
+        def second():
+            def check(raw):
+                try:
+                    t2 = int(json.loads(raw or "{}").get("ticks") or 0)
+                except Exception:
+                    t2 = 0
+                ok = t2 > getattr(self, "_ticks1", 0)
+                self.steps["clock"] = ok
+                self.emit("ORION_SELFTEST clock=%s ticks=%s->%s" % ("ok" if ok else "fail", getattr(self, "_ticks1", 0), t2))
+                self._st_result()
+            self.js("window.orionSelfState()", check)
+            return False
+        self.js("window.orionSelfState()", first)
+        return False
+
+    def _st_result(self):
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "clock"))
+        self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
+                  " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
 
     # -- control fifo (used by keybindings: orion-cmd launcher) -----------
     def fifo_loop(self):
