@@ -17,6 +17,7 @@ lb config noauto \
   --architectures amd64 \
   --binary-images iso-hybrid \
   --archive-areas main \
+  --security false \
   --apt-recommends false \
   --debian-installer none \
   --memtest none \
