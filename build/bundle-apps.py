@@ -6,7 +6,7 @@ fonts, manifest) and writes it under includes.chroot/usr/share/orion/apps/<id>/.
 Fails the build if a bundle looks empty. Writes apps.json (id, port, live URL,
 file count, bytes, sha256 of the file list) which the shell and the tests read.
 """
-import hashlib, json, os, re, sys, urllib.parse, urllib.request
+import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "live/includes.chroot/usr/share/orion/apps")
@@ -42,6 +42,8 @@ def local_path(origin, url):
         path += "index.html"
     return path.lstrip("/")
 
+FETCH_ERRORS = []
+
 def crawl(app_id, origin):
     from concurrent.futures import ThreadPoolExecutor
     seen, files = set(), {}
@@ -62,6 +64,8 @@ def crawl(app_id, origin):
         level = []
         for key, got, err in sorted(results, key=lambda r: r[0]):
             if err:
+                if not (isinstance(err, urllib.error.HTTPError) and 400 <= err.code < 500):
+                    FETCH_ERRORS.append("%s: %s (%s)" % (app_id, key, err))
                 continue
             data, ctype = got
             rel = local_path(origin, key)
@@ -116,6 +120,13 @@ def main():
             with open(dest, "wb") as fh:
                 fh.write(data)
         ch = content_hash(files)
+        back = {}
+        for rel in files:
+            with open(os.path.join(base, rel.split("?")[0]), "rb") as fh:
+                back[rel] = fh.read()
+        if content_hash(back) != ch:
+            print("ERROR: %s changed between fetch and bake (hash differs on read-back)" % app_id, file=sys.stderr)
+            sys.exit(3)
         new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total}
         if not update and pins.get(app_id, {}).get("payload_sha256") != ch:
             mismatch.append((app_id, pins.get(app_id, {}).get("payload_sha256"), ch))
@@ -141,6 +152,13 @@ def main():
         sys.exit(2)
     with open(os.path.join(OUT, "apps.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
+    if FETCH_ERRORS:
+        for e in FETCH_ERRORS[:20]:
+            print("ERROR: unreadable bundle file: " + e, file=sys.stderr)
+        sys.exit(4)
+    if failed:
+        print("ERROR: bundles missing index or too small: %s" % failed, file=sys.stderr)
+        sys.exit(1)
     core = [a for a in ("lucid", "cortex", "eon") if a in failed]
     if core:
         print("ERROR: core app bundles empty: %s" % core, file=sys.stderr)
