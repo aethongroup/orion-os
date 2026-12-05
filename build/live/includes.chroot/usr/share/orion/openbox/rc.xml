@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <resistance>
+    <strength>10</strength>
+    <screen_edge_strength>20</screen_edge_strength>
+  </resistance>
+  <focus>
+    <focusNew>yes</focusNew>
+    <followMouse>no</followMouse>
+    <focusLast>yes</focusLast>
+    <underMouse>no</underMouse>
+    <raiseOnFocus>no</raiseOnFocus>
+  </focus>
+  <placement>
+    <policy>Smart</policy>
+    <center>yes</center>
+    <monitor>Primary</monitor>
+  </placement>
+  <theme>
+    <name>ORION</name>
+    <titleLayout>NLIMC</titleLayout>
+    <keepBorder>yes</keepBorder>
+    <animateIconify>no</animateIconify>
+    <font place="ActiveWindow">
+      <name>Noto Sans</name><size>9</size><weight>bold</weight><slant>normal</slant>
+    </font>
+    <font place="InactiveWindow">
+      <name>Noto Sans</name><size>9</size><weight>normal</weight><slant>normal</slant>
+    </font>
+    <font place="MenuItem">
+      <name>Noto Sans</name><size>9</size><weight>normal</weight><slant>normal</slant>
+    </font>
+  </theme>
+  <desktops>
+    <number>1</number>
+    <firstdesk>1</firstdesk>
+    <names><name>ORION</name></names>
+    <popupTime>0</popupTime>
+  </desktops>
+  <resize>
+    <drawContents>no</drawContents>
+    <popupShow>Never</popupShow>
+  </resize>
+  <keyboard>
+    <keybind key="W-Return">
+      <action name="Execute"><command>xterm</command></action>
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute"><command>pcmanfm</command></action>
+    </keybind>
+    <keybind key="W-d">
+      <action name="Execute"><command>sh -c "echo launcher > /tmp/orion-shell.fifo"</command></action>
+    </keybind>
+    <keybind key="W-space">
+      <action name="Execute"><command>sh -c "echo launcher > /tmp/orion-shell.fifo"</command></action>
+    </keybind>
+    <keybind key="A-F4">
+      <action name="Close"/>
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close"/>
+    </keybind>
+  </keyboard>
+  <applications>
+    <application class="orion-shell">
+      <decorations>no</decorations>
+      <layer>below</layer>
+    </application>
+    <application class="Chromium">
+      <maximized>no</maximized>
+    </application>
+  </applications>
+</openbox_config>

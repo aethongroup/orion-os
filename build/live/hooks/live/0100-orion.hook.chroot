@@ -1,0 +1,119 @@
+#!/bin/bash
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+# ---------- OS identity ----------
+cat > /etc/os-release <<'EOS'
+PRETTY_NAME="ORION OS 1.0 (Aurora)"
+NAME="ORION OS"
+VERSION="1.0 (Aurora)"
+VERSION_ID="1.0"
+VERSION_CODENAME=aurora
+ID=orion
+ID_LIKE=debian
+HOME_URL="https://aethongroup.pages.dev"
+SUPPORT_URL="https://aethongroup.pages.dev"
+BUG_REPORT_URL="https://aethongroup.pages.dev"
+EOS
+rm -f /usr/lib/os-release
+ln -s /etc/os-release /usr/lib/os-release
+printf 'ORION OS 1.0  \\n  \\l\n\n' > /etc/issue
+echo orion > /etc/hostname
+cat > /etc/motd <<'EOM'
+
+  ORION OS 1.0  -  AETHON Technology Group
+
+EOM
+
+# ---------- live user ----------
+if ! id -u orion >/dev/null 2>&1; then
+  useradd -m -s /bin/bash -G sudo,audio,video,netdev,cdrom,plugdev,scanner orion
+fi
+echo 'orion:live' | chpasswd
+usermod -c "ORION" orion
+cp -an /etc/skel/. /home/orion/ 2>/dev/null || true
+chown -R orion:orion /home/orion
+
+# ---------- autologin on tty1 ----------
+cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOA'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
+Type=simple
+EOA
+
+# ---------- start the graphical session ----------
+cat > /etc/profile.d/00-orion-session.sh <<'EOP'
+if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:-}" ]; then
+  export ORION_SESSION=1
+  exec startx -- -keeptty -nolisten tcp vt1
+fi
+EOP
+chmod 644 /etc/profile.d/00-orion-session.sh
+
+# ---------- power actions without a password ----------
+cat > /etc/sudoers.d/010_orion-power <<'EOSU'
+orion ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend
+EOSU
+chmod 440 /etc/sudoers.d/010_orion-power
+
+# ---------- openbox theme ----------
+if [ -d /usr/share/themes/Clearlooks ]; then
+  rm -rf /usr/share/themes/ORION
+  cp -a /usr/share/themes/Clearlooks /usr/share/themes/ORION
+  cat >> /usr/share/themes/ORION/themerc <<'EOT'
+
+# ---- ORION overrides ----
+border.width: 1
+padding.width: 3
+padding.height: 3
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.active.border.color: #2a3a63
+window.inactive.border.color: #131a2e
+window.active.title.bg: Flat Solid
+window.active.title.bg.color: #101733
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: #0b1024
+window.active.label.text.color: #e9ecf3
+window.inactive.label.text.color: #7d879c
+window.label.text.justify: center
+menu.items.bg: Flat Solid
+menu.items.bg.color: #0d1327
+menu.items.text.color: #e9ecf3
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: #1b2a55
+menu.items.active.text.color: #ffffff
+menu.border.color: #2a3a63
+menu.title.bg: Flat Solid
+menu.title.bg.color: #101733
+menu.title.text.color: #9db8ff
+font: Noto Sans 9
+EOT
+fi
+
+# ---------- boot splash ----------
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme orion || true
+fi
+
+# ---------- services ----------
+systemctl enable NetworkManager.service 2>/dev/null || true
+systemctl set-default graphical.target 2>/dev/null || true
+
+# ---------- initramfs (kernel cmdline + plymouth) ----------
+update-initramfs -u -k all 2>/dev/null || true
+
+# ---------- clean apt lists to keep the ISO small ----------
+rm -rf /var/lib/apt/lists/*
+
+# ---------- installer (Calamares) ----------
+cat > /etc/sudoers.d/011_orion-installer <<'EOSI'
+orion ALL=(root) NOPASSWD: /usr/bin/calamares
+EOSI
+chmod 440 /etc/sudoers.d/011_orion-installer
+if [ -f /etc/calamares/settings.conf ]; then
+  sed -i 's/^branding:.*/branding: orion/' /etc/calamares/settings.conf || true
+  grep -q '^branding:' /etc/calamares/settings.conf || printf '\nbranding: orion\n' >> /etc/calamares/settings.conf
+fi

@@ -1,0 +1,7 @@
+output/
+screenshots/
+build.log
+chroot/
+binary/
+.build/
+cache/

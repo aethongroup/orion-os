@@ -1,0 +1,57 @@
+#!/bin/bash
+# Build the ORION OS ISO with live-build. Must run as root (live-build chroots).
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+WORK="${WORK:-/tmp/orion-build}"
+OUT="$ROOT/output"
+mkdir -p "$OUT"
+rm -rf "$WORK"
+mkdir -p "$WORK"
+cd "$WORK"
+
+echo "== lb config =="
+lb config noauto \
+  --mode debian \
+  --distribution bookworm \
+  --architectures amd64 \
+  --binary-images iso-hybrid \
+  --archive-areas main \
+  --apt-recommends false \
+  --debian-installer none \
+  --memtest none \
+  --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
+  --iso-application "ORION OS" \
+  --iso-publisher "AETHON Technology Group" \
+  --iso-volume ORION_OS \
+  --linux-flavours amd64 \
+  --linux-packages linux-image \
+  --firmware-binary false \
+  --firmware-chroot false \
+  --mirror-bootstrap http://deb.debian.org/debian \
+  --mirror-chroot http://deb.debian.org/debian \
+  --mirror-chroot-security http://deb.debian.org/debian-security \
+  --mirror-binary http://deb.debian.org/debian \
+  --mirror-binary-security http://deb.debian.org/debian-security \
+  --parent-mirror-bootstrap http://deb.debian.org/debian \
+  --parent-mirror-chroot http://deb.debian.org/debian \
+  --parent-mirror-binary http://deb.debian.org/debian
+
+echo "== install orion config tree =="
+mkdir -p config/package-lists config/includes.chroot config/hooks/live
+cp -a "$ROOT/build/live/package-lists/." config/package-lists/
+cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
+cp -a "$ROOT/build/live/hooks/." config/hooks/
+chmod +x config/hooks/live/*.hook.chroot || true
+
+echo "== lb build =="
+lb build 2>&1 | tee "$ROOT/build.log"
+
+ISO="$(ls -1 "$WORK"/live-image-amd64.hybrid.iso 2>/dev/null || true)"
+if [ -z "$ISO" ]; then
+  echo "ERROR: no ISO produced" >&2
+  exit 1
+fi
+cp "$ISO" "$OUT/orion-os-1.0-amd64.iso"
+cd "$OUT" && sha256sum orion-os-1.0-amd64.iso > SHA256SUMS.txt
+ls -lh "$OUT"

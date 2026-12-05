@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ORION
+Description=ORION OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/orion
+ScriptFile=/usr/share/plymouth/themes/orion/orion.script

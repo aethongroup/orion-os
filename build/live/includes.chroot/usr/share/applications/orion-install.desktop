@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install ORION OS
+Name[ar]=تسطيب ORION OS
+Comment=Install ORION OS on this computer
+Comment[ar]=سطّب ORION OS على الجهاز دا
+Exec=sudo -n /usr/bin/calamares
+Icon=/usr/share/orion/shell/assets/orion.png
+Terminal=false
+Categories=System;
+StartupNotify=true

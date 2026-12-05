@@ -1,0 +1,48 @@
+QWidget {
+    background: #0a0d1c;
+    color: #e9ecf3;
+    font-family: "Noto Sans", "DejaVu Sans";
+    font-size: 11pt;
+}
+QWidget#sidebarApp, QWidget#sidebar {
+    background: #070a16;
+}
+QLabel { background: transparent; }
+QLabel#heading, QLabel#title { font-size: 20pt; font-weight: 700; color: #ffffff; }
+QPushButton {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2563eb, stop:1 #7c3aed);
+    color: #ffffff; border: 0; border-radius: 10px; padding: 10px 24px; font-weight: 600;
+}
+QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #3b7bff, stop:1 #a855f7); }
+QPushButton:disabled { background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.35); }
+QPushButton#quitButton, QPushButton#aboutButton { background: rgba(255,255,255,0.08); }
+QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit, QListView, QTreeView {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 6px 8px;
+    color: #e9ecf3;
+    selection-background-color: #2563eb;
+}
+QComboBox QAbstractItemView { background: #101733; border: 1px solid #2a3a63; }
+QGroupBox {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    margin-top: 16px;
+    padding: 14px;
+}
+QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: #9db8ff; }
+QProgressBar {
+    border: 0; border-radius: 6px; background: rgba(255,255,255,0.10);
+    height: 8px; text-align: center; color: transparent;
+}
+QProgressBar::chunk {
+    border-radius: 6px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563eb, stop:1 #d946ef);
+}
+QScrollBar:vertical { background: transparent; width: 10px; }
+QScrollBar::handle:vertical { background: rgba(255,255,255,0.18); border-radius: 5px; min-height: 24px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QCheckBox, QRadioButton { background: transparent; }
+QToolTip { background: #101733; color: #e9ecf3; border: 1px solid #2a3a63; }
+QHeaderView::section { background: rgba(255,255,255,0.06); color: #9db8ff; border: 0; padding: 6px; }

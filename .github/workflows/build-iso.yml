@@ -1,0 +1,80 @@
+name: Build ORION OS ISO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the ISO as a GitHub release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          df -h /
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            live-build debootstrap xorriso squashfs-tools isolinux syslinux-common \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+          live-build --version
+          qemu-system-x86_64 --version | head -1
+          ls -l /dev/kvm || echo "no /dev/kvm, will boot under TCG"
+
+      - name: Build ISO
+        run: sudo -E bash build/build.sh
+
+      - name: Inspect ISO
+        run: |
+          ls -lh output/
+          sha256sum output/*.iso | tee output/SHA256SUMS.txt
+          7z l output/orion-os-1.0-amd64.iso | tail -25
+
+      - name: Boot the ISO in QEMU and capture screenshots
+        run: bash build/boot-test.sh
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-os-build
+          path: |
+            output/orion-os-1.0-amd64.iso
+            output/SHA256SUMS.txt
+            screenshots/*.png
+            build.log
+          retention-days: 14
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="orion-v1.0.0-b${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            output/orion-os-1.0-amd64.iso output/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ORION OS 1.0 (Aurora), build ${GITHUB_RUN_NUMBER}" \
+            --notes "ORION OS live ISO. Built and boot-tested in CI: the ISO boots to the ORION desktop."
+          gh release upload "$TAG" screenshots/*.png --repo "$GITHUB_REPOSITORY"

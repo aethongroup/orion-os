@@ -1,0 +1,3 @@
+#!/bin/sh
+# send a command to the running ORION shell
+printf '%s\n' "${1:-launcher}" > /tmp/orion-shell.fifo 2>/dev/null || true
