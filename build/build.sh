@@ -18,7 +18,6 @@ lb config noauto \
   --binary-images iso-hybrid \
   --archive-areas main \
   --security false \
-  --apt-recommends false \
   --debian-installer none \
   --memtest none \
   --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
