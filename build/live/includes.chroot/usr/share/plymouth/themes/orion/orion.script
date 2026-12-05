@@ -1,11 +1,63 @@
 Window.SetBackgroundTopColor(0.027, 0.039, 0.086);
 Window.SetBackgroundBottomColor(0.012, 0.016, 0.043);
 
-logo = Image("logo.png");
+size = 176;
 sw = Window.GetWidth();
 sh = Window.GetHeight();
-size = 200;
-img = logo.Scale(size, size);
-sprite = Sprite(img);
+sprite = Sprite();
 sprite.SetX((sw - size) / 2);
-sprite.SetY((sh - size) / 2 - 30);
+sprite.SetY((sh - size) / 2 - 20);
+
+frames = 36;
+images = [];
+images[0] = Image("f00.png").Scale(size, size);
+images[1] = Image("f01.png").Scale(size, size);
+images[2] = Image("f02.png").Scale(size, size);
+images[3] = Image("f03.png").Scale(size, size);
+images[4] = Image("f04.png").Scale(size, size);
+images[5] = Image("f05.png").Scale(size, size);
+images[6] = Image("f06.png").Scale(size, size);
+images[7] = Image("f07.png").Scale(size, size);
+images[8] = Image("f08.png").Scale(size, size);
+images[9] = Image("f09.png").Scale(size, size);
+images[10] = Image("f10.png").Scale(size, size);
+images[11] = Image("f11.png").Scale(size, size);
+images[12] = Image("f12.png").Scale(size, size);
+images[13] = Image("f13.png").Scale(size, size);
+images[14] = Image("f14.png").Scale(size, size);
+images[15] = Image("f15.png").Scale(size, size);
+images[16] = Image("f16.png").Scale(size, size);
+images[17] = Image("f17.png").Scale(size, size);
+images[18] = Image("f18.png").Scale(size, size);
+images[19] = Image("f19.png").Scale(size, size);
+images[20] = Image("f20.png").Scale(size, size);
+images[21] = Image("f21.png").Scale(size, size);
+images[22] = Image("f22.png").Scale(size, size);
+images[23] = Image("f23.png").Scale(size, size);
+images[24] = Image("f24.png").Scale(size, size);
+images[25] = Image("f25.png").Scale(size, size);
+images[26] = Image("f26.png").Scale(size, size);
+images[27] = Image("f27.png").Scale(size, size);
+images[28] = Image("f28.png").Scale(size, size);
+images[29] = Image("f29.png").Scale(size, size);
+images[30] = Image("f30.png").Scale(size, size);
+images[31] = Image("f31.png").Scale(size, size);
+images[32] = Image("f32.png").Scale(size, size);
+images[33] = Image("f33.png").Scale(size, size);
+images[34] = Image("f34.png").Scale(size, size);
+images[35] = Image("f35.png").Scale(size, size);
+
+frame = 0;
+tick = 0;
+
+fun refresh() {
+  tick = tick + 1;
+  if (tick % 3 != 0) { return 1; }
+  sprite.SetImage(images[frame]);
+  frame = frame + 1;
+  if (frame >= frames) { frame = 0; }
+  return 1;
+}
+
+sprite.SetImage(images[0]);
+Plymouth.SetRefreshFunction(refresh);

@@ -1,11 +1,399 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><title>ORION OS</title>
+<html lang="en" dir="ltr" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORION OS</title>
 <style>
-html,body{margin:0;height:100%;background:#06070d;color:#e9ecf3;font-family:'Noto Sans','DejaVu Sans',sans-serif}
-.wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
-background:radial-gradient(circle at 70% 15%,#2563eb44,transparent 60%),radial-gradient(circle at 20% 85%,#d946ef33,transparent 55%),#06070d}
-img{width:160px}
-h1{font-size:34px;margin:0;letter-spacing:.18em;font-weight:700}
-p{color:#9aa3b5;margin:0}
-</style></head>
-<body><div class="wrap"><img src="assets/orion.png"><h1>ORION OS</h1><p>1.0 Aurora</p></div></body></html>
+*{box-sizing:border-box}
+:root{
+  --a1:#2f6bff; --a2:#c026d3; --glow:#3b82f6;
+  --w1:#071026; --w2:#04060f; --w3:#0b1a3d;
+  --panel:rgba(10,16,38,.72); --panel2:rgba(14,22,48,.92);
+  --stroke:rgba(255,255,255,.10); --stroke2:rgba(255,255,255,.18);
+  --text:#eaf0fb; --muted:#93a0bd;
+}
+html[data-theme="turquoise"]{--a1:#0ea5b7;--a2:#22d3ee;--glow:#22d3ee;--w1:#04191d;--w2:#030c10;--w3:#083038}
+html[data-theme="sunset"]{--a1:#f97316;--a2:#e11d48;--glow:#fb923c;--w1:#1d0a10;--w2:#0d0407;--w3:#3b1220}
+html[data-theme="graphite"]{--a1:#a3a3a3;--a2:#eab308;--glow:#eab308;--w1:#111318;--w2:#070809;--w3:#1d2026}
+html,body{margin:0;height:100%;overflow:hidden;background:#04060f;color:var(--text);
+  font-family:"Noto Sans","Noto Sans Arabic","DejaVu Sans",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;cursor:default}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#wall{position:fixed;inset:0;background:
+  radial-gradient(1200px 700px at 78% -10%, var(--a1), transparent 62%),
+  radial-gradient(900px 600px at 10% 112%, var(--a2), transparent 60%),
+  linear-gradient(160deg,var(--w3) 0%,var(--w1) 45%,var(--w2) 100%);
+  opacity:1;transition:background .6s}
+#wall:after{content:"";position:absolute;inset:0;background:
+  radial-gradient(60% 50% at 50% 45%, rgba(255,255,255,.05), transparent 70%);mix-blend-mode:screen}
+.wave{position:absolute;left:-20%;right:-20%;height:60%;bottom:-20%;border-radius:50%;
+  background:radial-gradient(closest-side, var(--a1), transparent 70%);
+  filter:blur(70px);opacity:.5;animation:drift 26s ease-in-out infinite alternate}
+.wave.b{bottom:-32%;height:52%;opacity:.35;animation-duration:34s;animation-direction:alternate-reverse;
+  background:radial-gradient(closest-side, var(--a2), transparent 70%)}
+@keyframes drift{from{transform:translate3d(-4%,0,0) scale(1)}to{transform:translate3d(6%,-3%,0) scale(1.08)}}
+#orbit{position:absolute;right:-140px;top:-160px;width:720px;height:720px;opacity:.18;
+  background:conic-gradient(from 0deg, transparent 0 62%, var(--a2) 74%, transparent 86%);
+  border-radius:50%;filter:blur(2px);animation:spin 46s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:26px;background:linear-gradient(160deg,var(--w3),var(--w2));transition:opacity .7s}
+#boot.gone{opacity:0;pointer-events:none}
+.mark{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.mark img{width:110px;height:110px;animation:breathe 2.6s ease-in-out infinite}
+.mark:before,.mark:after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:1px solid var(--a1);animation:pulse 2.4s ease-out infinite;opacity:.8}
+.mark:after{animation-delay:1.2s;border-color:var(--a2)}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
+#boot .brand{font-size:13px;letter-spacing:.42em;color:var(--muted)}
+#deskicons{position:fixed;top:34px;right:26px;display:flex;flex-direction:column;gap:22px;z-index:5}
+html[dir="rtl"] #deskicons{right:auto;left:26px}
+.dicon{width:96px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px;border-radius:14px;transition:background .2s,transform .2s}
+.dicon:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
+.dicon .glyph{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
+  background:linear-gradient(150deg,var(--a1),var(--a2));box-shadow:0 10px 24px -12px #000, inset 0 1px 0 rgba(255,255,255,.35)}
+.dicon .glyph svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.7}
+.dicon .glyph img{width:34px;height:34px}
+.dicon span{font-size:12px;color:#dbe4f7;text-align:center;text-shadow:0 1px 6px #000a;line-height:1.25}
+#dock{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:20;
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:22px;
+  background:var(--panel);border:1px solid var(--stroke);box-shadow:0 24px 60px -24px #000, inset 0 1px 0 rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);transition:all .35s}
+#dock.full{left:0;right:0;bottom:0;transform:none;border-radius:18px 18px 0 0;justify-content:center}
+.clock{display:flex;flex-direction:column;align-items:center;padding:2px 10px;min-width:78px}
+.clock b{font-size:14px;font-weight:600}
+.clock i{font-size:11px;color:var(--muted);font-style:normal;margin-top:2px}
+.tray{display:flex;align-items:center;gap:6px;padding:0 6px;border-inline-end:1px solid var(--stroke)}
+.tray button,.chip{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(255,255,255,.05);color:#cfd9ee;font-size:12px;transition:.2s}
+.tray button:hover,.chip:hover{background:rgba(255,255,255,.13);color:#fff}
+.tray button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.apps{display:flex;align-items:center;gap:8px}
+.app{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;position:relative;transition:.18s}
+.app img{width:30px;height:30px}
+.app svg{width:22px;height:22px;fill:none;stroke:#eaf0fb;stroke-width:1.7}
+.app:hover{background:rgba(255,255,255,.12);transform:translateY(-3px)}
+.search{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:12px;min-width:200px;
+  background:rgba(255,255,255,.06);border:1px solid var(--stroke)}
+.search input{background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:13px;width:100%}
+.search svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;flex:none}
+.launch{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--a1),var(--a2));box-shadow:0 8px 22px -10px var(--glow)}
+.launch img{width:26px;height:26px}
+.panel{position:fixed;z-index:30;border-radius:24px;background:var(--panel2);border:1px solid var(--stroke2);
+  box-shadow:0 40px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%);
+  padding:22px;animation:pop .22s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.hidden{display:none!important}
+#launcher{left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,86vw);max-height:76vh;overflow:auto}
+#launcher h2,#info h2{font-size:15px;letter-spacing:.16em;color:var(--muted);font-weight:600;margin:0 0 16px}
+#launcher .lsearch{display:flex;align-items:center;gap:10px;height:48px;border-radius:14px;padding:0 16px;
+  background:rgba(255,255,255,.07);border:1px solid var(--stroke);margin-bottom:18px}
+#launcher .lsearch input{flex:1;background:none;border:0;outline:0;color:var(--text);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 8px;border-radius:16px;transition:.16s}
+.tile:hover{background:rgba(255,255,255,.09)}
+.tile .box{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid var(--stroke)}
+.tile .box img{width:32px;height:32px}
+.tile .box svg{width:24px;height:24px;fill:none;stroke:#eaf0fb;stroke-width:1.7}
+.tile span{font-size:12px;color:#d7e0f2;text-align:center;line-height:1.3}
+#quick{right:26px;bottom:96px;width:330px}
+html[dir="rtl"] #quick{right:auto;left:26px}
+.qtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qtile{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);
+  border:1px solid var(--stroke);font-size:12.5px;text-align:start;transition:.16s}
+.qtile:hover{background:rgba(255,255,255,.12)}
+.qtile.on{background:linear-gradient(140deg,var(--a1),var(--a2));border-color:transparent;color:#fff}
+.qtile svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+.qrow{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:12.5px;color:var(--muted)}
+.themes{display:flex;gap:8px;margin-top:8px}
+.themes button{width:34px;height:34px;border-radius:50%;border:2px solid transparent}
+.themes button.sel{border-color:#fff}
+#info{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,84vw)}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.kv b{font-weight:600;color:#fff}
+.kv span{color:var(--muted)}
+#welcome{left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,88vw);text-align:center}
+#welcome .big{width:96px;height:96px;margin:6px auto 18px;display:block;animation:breathe 3.4s ease-in-out infinite}
+#welcome h1{font-size:27px;margin:0 0 10px}
+#welcome p{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 auto 20px;max-width:520px}
+#welcome .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 24px}
+#welcome .card{padding:16px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);
+  font-size:12px;color:#cfd9ee;line-height:1.5}
+#welcome .card b{display:block;font-size:13px;color:#fff;margin-bottom:6px}
+.btn{padding:11px 22px;border-radius:12px;font-size:13.5px;font-weight:600;
+  background:linear-gradient(140deg,var(--a1),var(--a2));color:#fff;box-shadow:0 12px 28px -14px var(--glow)}
+.btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;color:#dfe7f7}
+.row{display:flex;gap:10px;justify-content:center;align-items:center}
+.lang{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.lang button{padding:7px 14px;border-radius:10px;background:rgba(255,255,255,.07);font-size:12.5px}
+.lang button.on{background:linear-gradient(140deg,var(--a1),var(--a2));color:#fff}
+.foot{position:fixed;left:0;right:0;bottom:4px;text-align:center;font-size:10.5px;color:rgba(255,255,255,.25);z-index:4}
+</style>
+</head>
+<body>
+<div id="boot">
+  <div class="mark"><img src="assets/orion.png" alt=""></div>
+  <div class="brand">ORION OS</div>
+</div>
+<div id="wall"><div class="wave"></div><div class="wave b"></div><div id="orbit"></div></div>
+<div id="deskicons"></div>
+<div id="dock">
+  <div class="clock"><b id="clock">--:--</b><i id="date"></i></div>
+  <div class="tray">
+    <button id="trayLang" title="Language">ع</button>
+    <button id="trayNet" title="Network"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10.5 10.5 0 0 1 14 0M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg></button>
+    <button id="trayPower" title="Power"><svg viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M7.5 6.5a7 7 0 1 0 9 0"/></svg></button>
+  </div>
+  <div class="apps" id="dockapps"></div>
+  <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="dockSearch" placeholder="Search"></div>
+  <button class="launch" id="btnLauncher" title="ORION"><img src="assets/orion.png" alt=""></button>
+</div>
+<div id="launcher" class="panel hidden">
+  <h2 id="launcherTitle">ALL APPS</h2>
+  <div class="lsearch"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:#93a0bd;stroke-width:1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="launcherSearch" placeholder="Type to search"></div>
+  <div class="grid" id="launcherGrid"></div>
+</div>
+<div id="quick" class="panel hidden">
+  <div class="qtiles" id="qtiles"></div>
+  <div class="qrow"><span id="qThemeLabel">Color</span></div>
+  <div class="themes" id="qThemes"></div>
+  <div class="qrow"><span id="qTaskbarLabel">Taskbar</span><button class="chip" id="qTaskbar" style="width:auto;padding:0 12px">-</button></div>
+</div>
+<div id="info" class="panel hidden">
+  <h2 id="infoTitle">SYSTEM</h2>
+  <div id="infoBody"></div>
+  <div class="row" style="margin-top:20px"><button class="btn ghost" id="infoClose">Close</button></div>
+</div>
+<div id="welcome" class="panel hidden">
+  <img class="big" src="assets/orion.png" alt="">
+  <h1 id="wTitle"></h1>
+  <p id="wBody"></p>
+  <div class="cards" id="wCards"></div>
+  <div class="lang"><button data-lang="ar" id="wAr">العربية</button><button data-lang="en" id="wEn">English</button></div>
+  <div class="row" style="margin-top:18px">
+    <button class="btn" id="wStart"></button>
+    <button class="btn ghost" id="wInstall"></button>
+  </div>
+</div>
+<div class="foot">ORION OS 1.0 · AETHON Technology Group</div>
+<script>
+const APPS = [
+  {id:'files',    icon:'files',    web:false},
+  {id:'terminal', icon:'terminal', web:false},
+  {id:'editor',   icon:'editor',   web:false},
+  {id:'browser',  icon:'browser',  web:false},
+  {id:'settings', icon:'settings', web:false},
+  {id:'installer',icon:'installer',web:false},
+  {id:'sentrix',  icon:'assets/sentrix.png', web:'https://sentrix.aethongroup.workers.dev'},
+  {id:'prism',    icon:'assets/prism.png',   web:'https://prism-axd.pages.dev'},
+  {id:'lucid',    icon:'assets/lucid.png',   web:'https://lucid-aethon.pages.dev'},
+  {id:'cortex',   icon:'assets/orion.png',   web:'https://omniverse-6av.pages.dev'},
+  {id:'eon',      icon:'assets/eon.png',     web:'https://aethon-eon.pages.dev'},
+  {id:'forge',    icon:'assets/orion.png',   web:'https://aethonforge.pages.dev'},
+  {id:'redline',  icon:'assets/orion.png',   web:'https://redline-monitor.pages.dev'},
+  {id:'aethon',   icon:'assets/orion.png',   web:'https://aethongroup.pages.dev'}
+];
+const ICON = {
+  files:'<svg viewBox="0 0 24 24"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  terminal:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 10 3 2.5-3 2.5M12.5 15h4"/></svg>',
+  editor:'<svg viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9 13h6M9 16.5h4"/></svg>',
+  browser:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5S14.4 18.2 12 20.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></svg>',
+  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.8l1.9 1.1M17.2 15.1l1.9 1.1M4.9 16.2l1.9-1.1M17.2 8.9l1.9-1.1"/></svg>',
+  installer:'<svg viewBox="0 0 24 24"><path d="M12 3.5v10M8 10l4 3.8 4-3.8"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg>',
+  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.6"/></svg>',
+  wifi:'<svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10.5 10.5 0 0 1 14 0M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>',
+  bt:'<svg viewBox="0 0 24 24"><path d="M8 7l8 10-4 3V4l4 3-8 10"/></svg>',
+  moon:'<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>',
+  plane:'<svg viewBox="0 0 24 24"><path d="M3 13.5l18-7-5.5 15-3-6.5z"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24"><path d="M4 20c0-8 6-14 16-15 0 10-5 15-11 15H4z"/></svg>',
+  game:'<svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="4"/><path d="M7.5 10.5v3M6 12h3M16 11.5h.01M18.5 14h.01"/></svg>'
+};
+const I18N = {
+  en:{allApps:'ALL APPS', search:'Search', typeSearch:'Type to search', system:'SYSTEM', close:'Close',
+      welcomeTitle:'This is ORION', welcomeBody:'Your desktop, your colors, your apps. Nothing here is a template: ORION draws its own desktop, and everything below is one click away.',
+      cards:[['AETHON apps','SENTRIX, PRISM, LUCID, CORTEX, EON, FORGE and REDLINE, one click from the dock.'],
+             ['Yours to shape','Four color schemes, two taskbar shapes, Arabic and English, instantly.'],
+             ['Real system','A Debian base underneath, so real programs run, and an installer when you want it on a disk.']],
+      start:'Start exploring', install:'Install ORION', color:'Color', taskbar:'Taskbar', floating:'Floating', full:'Full width',
+      online:'Online', offline:'No network', power:'Power', shutDown:'Shut down', restart:'Restart',
+      night:'Night blue', turquoise:'Turquoise', sunset:'Sunset', graphite:'Graphite & gold',
+      apps:{files:'Files',terminal:'Terminal',editor:'Text editor',browser:'Browser',settings:'Settings',installer:'Install ORION',
+            sentrix:'SENTRIX',prism:'PRISM',lucid:'LUCID',cortex:'CORTEX',eon:'EON',forge:'FORGE',redline:'REDLINE',aethon:'AETHON'},
+      about:'About', kernel:'Kernel', memory:'Memory', disk:'Disk', uptime:'Uptime', user:'User', version:'Version', network:'Network'},
+  ar:{allApps:'كل البرامج', search:'بحث', typeSearch:'اكتب للبحث', system:'النظام', close:'إغلاق',
+      welcomeTitle:'دي أوريون', welcomeBody:'الديسكتوب بتاعك، ألوانك، وبرامجك. مفيش حاجة هنا قالبة: أوريون بيرسم الديسكتوب بنفسه، وكل حاجة تحت على بعد ضغطة.',
+      cards:[['برامج إيثون','SENTRIX وPRISM وLUCID وCORTEX وEON وFORGE وREDLINE، كلهم من الشريط.'],
+             ['شكله على مزاجك','٤ ألوان، وشكلين لشريط المهام، وعربي وإنجليزي، على طول.'],
+             ['نظام حقيقي','قاعدة Debian تحته، فبرامج حقيقية بتشتغل، ومثبّت لما تحب تحطه على جهاز.']],
+      start:'يلا نبدأ', install:'سطّب أوريون', color:'اللون', taskbar:'شريط المهام', floating:'عائم', full:'بعرض الشاشة',
+      online:'متصل', offline:'مفيش شبكة', power:'الطاقة', shutDown:'إغلاق الجهاز', restart:'إعادة تشغيل',
+      night:'أزرق ليلي', turquoise:'فيروزي', sunset:'غروب', graphite:'جرافيت وذهبي',
+      apps:{files:'الملفات',terminal:'الطرفية',editor:'محرر نصوص',browser:'المتصفح',settings:'الإعدادات',installer:'تسطيب أوريون',
+            sentrix:'SENTRIX',prism:'PRISM',lucid:'LUCID',cortex:'CORTEX',eon:'EON',forge:'FORGE',redline:'REDLINE',aethon:'AETHON'},
+      about:'عن النظام', kernel:'النواة', memory:'الذاكرة', disk:'القرص', uptime:'مدة التشغيل', user:'المستخدم', version:'الإصدار', network:'الشبكة'}
+};
+const state = {
+  lang: localStorage.getItem('orion.lang') || 'en',
+  theme: localStorage.getItem('orion.theme') || 'night',
+  taskbar: localStorage.getItem('orion.taskbar') || 'floating',
+  online: true, sys: null
+};
+const $ = s => document.querySelector(s);
+const t = k => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k] : I18N.en[k]);
+const appName = id => (I18N[state.lang].apps[id] || id);
+function bridge(msg){ try{ window.webkit.messageHandlers.orion.postMessage(JSON.stringify(msg)); }catch(e){} }
+function launch(id){
+  const a = APPS.find(x=>x.id===id);
+  if(!a) return;
+  if(id==='settings'){ openQuick(); return; }
+  if(id==='info'){ openInfo(); return; }
+  if(a.web){ bridge({cmd:'launch', app:'web:'+a.web}); }
+  else { bridge({cmd:'launch', app:id}); }
+}
+function renderDock(){
+  const dock = ['files','terminal','browser','sentrix','prism','lucid','cortex','eon','forge','redline'];
+  $('#dockapps').innerHTML = dock.map(id=>{
+    const a = APPS.find(x=>x.id===id);
+    const inner = a.web ? '<img src="'+a.icon+'" alt="">' : ICON[a.icon];
+    return '<button class="app" data-app="'+id+'" title="'+appName(id)+'">'+inner+'</button>';
+  }).join('');
+  const desk = [['installer','installer'],['aethon','aethon'],['files','files'],['terminal','terminal'],['settings','settings'],['info','info']];
+  $('#deskicons').innerHTML = desk.map(function(p){
+    const id=p[0], ic=p[1];
+    const a = APPS.find(x=>x.id===id);
+    const inner = (a && a.web) ? '<img src="'+a.icon+'" alt="">' : ICON[ic];
+    return '<button class="dicon" data-app="'+id+'"><div class="glyph">'+inner+'</div><span>'+appName(id)+'</span></button>';
+  }).join('');
+  document.querySelectorAll('[data-app]').forEach(function(el){ el.onclick = function(){ launch(el.dataset.app); }; });
+}
+function tick(){
+  const now = new Date();
+  const loc = state.lang === 'ar' ? 'ar-EG' : 'en-GB';
+  $('#clock').textContent = now.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});
+  $('#date').textContent = now.toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'});
+}
+setInterval(tick, 1000); tick();
+function hidePanels(){ ['#launcher','#quick','#info'].forEach(function(s){ $(s).classList.add('hidden'); }); }
+function openLauncher(){
+  hidePanels();
+  $('#launcher').classList.remove('hidden');
+  $('#launcherTitle').textContent = t('allApps');
+  renderLauncher('');
+  const inp = $('#launcherSearch'); inp.placeholder = t('typeSearch'); inp.value=''; inp.focus();
+}
+function renderLauncher(q){
+  const list = APPS.filter(function(a){ return !q || appName(a.id).toLowerCase().indexOf(q.toLowerCase())>-1 || a.id.indexOf(q.toLowerCase())>-1; });
+  $('#launcherGrid').innerHTML = list.map(function(a){
+    const inner = a.web ? '<img src="'+a.icon+'" alt="">' : ICON[a.icon];
+    return '<button class="tile" data-app="'+a.id+'"><div class="box">'+inner+'</div><span>'+appName(a.id)+'</span></button>';
+  }).join('');
+  document.querySelectorAll('#launcherGrid [data-app]').forEach(function(el){ el.onclick = function(){ hidePanels(); launch(el.dataset.app); }; });
+}
+function openQuick(){
+  const wasHidden = $('#quick').classList.contains('hidden');
+  hidePanels();
+  if(wasHidden){ renderQuick(); $('#quick').classList.remove('hidden'); }
+}
+function renderQuick(){
+  const tiles = [
+    ['wifi', ICON.wifi, t('online'), state.online],
+    ['bt', ICON.bt, 'Bluetooth', false],
+    ['night', ICON.moon, state.lang==='ar'?'إضاءة ليلية':'Night light', false],
+    ['plane', ICON.plane, state.lang==='ar'?'وضع الطيران':'Airplane', false],
+    ['game', ICON.game, state.lang==='ar'?'وضع الألعاب':'Game mode', false],
+    ['leaf', ICON.leaf, state.lang==='ar'?'توفير الطاقة':'Power saver', false]
+  ];
+  $('#qtiles').innerHTML = tiles.map(function(x){
+    return '<button class="qtile '+(x[3]?'on':'')+'" data-q="'+x[0]+'">'+x[1]+'<span>'+x[2]+'</span></button>';
+  }).join('');
+  document.querySelectorAll('[data-q]').forEach(function(el){ el.onclick = function(){ el.classList.toggle('on'); }; });
+  $('#qThemeLabel').textContent = t('color');
+  $('#qTaskbarLabel').textContent = t('taskbar');
+  const themes = [['night',t('night'),'#2f6bff'],['turquoise',t('turquoise'),'#22d3ee'],['sunset',t('sunset'),'#f97316'],['graphite',t('graphite'),'#eab308']];
+  $('#qThemes').innerHTML = themes.map(function(x){
+    return '<button data-theme-id="'+x[0]+'" class="'+(state.theme===x[0]?'sel':'')+'" title="'+x[1]+'" style="background:linear-gradient(140deg,'+x[2]+',#00000055)"></button>';
+  }).join('');
+  document.querySelectorAll('[data-theme-id]').forEach(function(el){ el.onclick = function(){ setTheme(el.dataset.themeId); renderQuick(); }; });
+  $('#qTaskbar').textContent = state.taskbar==='floating' ? t('floating') : t('full');
+}
+function openInfo(){
+  hidePanels();
+  const s = state.sys || {};
+  const rows = [
+    [t('version'), 'ORION OS 1.0 (Aurora)'],
+    [t('user'), s.user || 'orion'],
+    [t('kernel'), s.kernel || '-'],
+    [t('memory'), s.mem_total_mb ? (s.mem_total_mb + ' MB') : '-'],
+    [t('disk'), s.disk_total_gb ? (s.disk_free_gb + ' / ' + s.disk_total_gb + ' GB') : '-'],
+    [t('uptime'), s.uptime ? Math.floor(s.uptime/60) + ' min' : '-'],
+    [t('network'), state.online ? t('online') : t('offline')]
+  ];
+  $('#infoTitle').textContent = t('system');
+  $('#infoBody').innerHTML = rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join('');
+  $('#info').classList.remove('hidden');
+  bridge({cmd:'sysinfo'});
+}
+function setTheme(id){ state.theme=id; document.documentElement.dataset.theme=id; localStorage.setItem('orion.theme',id); }
+function setTaskbar(v){ state.taskbar=v; localStorage.setItem('orion.taskbar',v); $('#dock').classList.toggle('full', v==='full'); }
+function setLang(l){
+  state.lang=l; localStorage.setItem('orion.lang',l);
+  document.documentElement.lang=l;
+  document.documentElement.dir = (l==='ar'?'rtl':'ltr');
+  renderDock(); tick();
+  $('#trayLang').textContent = (l==='ar'?'EN':'ع');
+  $('#dockSearch').placeholder = t('search');
+  $('#infoClose').textContent = t('close');
+}
+function showWelcome(){
+  const w = $('#welcome');
+  $('#wTitle').textContent = t('welcomeTitle');
+  $('#wBody').textContent = t('welcomeBody');
+  $('#wCards').innerHTML = t('cards').map(function(c){ return '<div class="card"><b>'+c[0]+'</b>'+c[1]+'</div>'; }).join('');
+  $('#wStart').textContent = t('start');
+  $('#wInstall').textContent = t('install');
+  $('#wAr').classList.toggle('on', state.lang==='ar');
+  $('#wEn').classList.toggle('on', state.lang==='en');
+  w.classList.remove('hidden');
+  $('#wAr').onclick = function(){ setLang('ar'); showWelcome(); };
+  $('#wEn').onclick = function(){ setLang('en'); showWelcome(); };
+  $('#wStart').onclick = function(){ w.classList.add('hidden'); localStorage.setItem('orion.firstrun','done'); };
+  $('#wInstall').onclick = function(){ w.classList.add('hidden'); localStorage.setItem('orion.firstrun','done'); launch('installer'); };
+}
+$('#btnLauncher').onclick = function(){ const l=$('#launcher'); if(l.classList.contains('hidden')) openLauncher(); else l.classList.add('hidden'); };
+$('#trayLang').onclick = function(){ setLang(state.lang==='ar'?'en':'ar'); };
+$('#trayNet').onclick = openQuick;
+$('#trayPower').onclick = function(){ if(confirm(state.lang==='ar'?'إغلاق الجهاز؟':'Shut down ORION?')) bridge({cmd:'power', action:'poweroff'}); };
+$('#infoClose').onclick = function(){ $('#info').classList.add('hidden'); };
+$('#qTaskbar').onclick = function(){ setTaskbar(state.taskbar==='floating'?'full':'floating'); renderQuick(); };
+$('#dockSearch').addEventListener('keydown', function(e){ if(e.key==='Enter'){ openLauncher(); $('#launcherSearch').value = e.target.value; renderLauncher(e.target.value); e.target.value=''; } });
+$('#launcherSearch').addEventListener('input', function(e){ renderLauncher(e.target.value); });
+document.addEventListener('keydown', function(e){
+  if(e.key==='Escape'){ hidePanels(); $('#welcome').classList.add('hidden'); }
+  if(e.key==='Meta') openLauncher();
+});
+document.addEventListener('click', function(e){
+  if(e.target.closest('.panel') || e.target.closest('#dock') || e.target.closest('#deskicons')) return;
+  hidePanels();
+});
+window.orionSysinfo = function(data){ state.sys = data; state.online = !!data.online; if(!$('#info').classList.contains('hidden')) openInfo(); };
+window.orionCommand = function(cmd){
+  if(cmd==='launcher') openLauncher();
+  else if(cmd==='quick') openQuick();
+  else if(cmd==='info') openInfo();
+  else if(cmd==='install') launch('installer');
+};
+setLang(state.lang);
+setTheme(state.theme);
+setTaskbar(state.taskbar);
+renderDock();
+bridge({cmd:'sysinfo'});
+setTimeout(function(){ $('#boot').classList.add('gone'); }, 900);
+setTimeout(function(){ if(localStorage.getItem('orion.firstrun')!=='done') showWelcome(); }, 1500);
+</script>
+</body>
+</html>
