@@ -29,23 +29,25 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   radial-gradient(60% 50% at 50% 45%, rgba(255,255,255,.05), transparent 70%);mix-blend-mode:screen}
 .wave{position:absolute;left:-20%;right:-20%;height:60%;bottom:-20%;border-radius:50%;
   background:radial-gradient(closest-side, var(--a1), transparent 70%);
-  filter:blur(70px);opacity:.5;animation:drift 26s ease-in-out infinite alternate}
+  filter:blur(70px);opacity:.5}
 .wave.b{bottom:-32%;height:52%;opacity:.35;animation-duration:34s;animation-direction:alternate-reverse;
   background:radial-gradient(closest-side, var(--a2), transparent 70%)}
 @keyframes drift{from{transform:translate3d(-4%,0,0) scale(1)}to{transform:translate3d(6%,-3%,0) scale(1.08)}}
 #orbit{position:absolute;right:-140px;top:-160px;width:720px;height:720px;opacity:.18;
   background:conic-gradient(from 0deg, transparent 0 62%, var(--a2) 74%, transparent 86%);
-  border-radius:50%;filter:blur(2px);animation:spin 46s linear infinite}
+  border-radius:50%;filter:blur(2px)}
 @keyframes spin{to{transform:rotate(360deg)}}
 #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:26px;background:linear-gradient(160deg,var(--w3),var(--w2));transition:opacity .7s}
 #boot.gone{opacity:0;pointer-events:none}
-.mark{position:relative;width:150px;height:150px;display:grid;place-items:center}
-.mark img{width:110px;height:110px;animation:breathe 2.6s ease-in-out infinite}
-.mark:before,.mark:after{content:"";position:absolute;inset:0;border-radius:50%;
-  border:1px solid var(--a1);animation:pulse 2.4s ease-out infinite;opacity:.8}
-.mark:after{animation-delay:1.2s;border-color:var(--a2)}
-@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.orbitmark{position:relative;width:170px;height:170px;animation:orbit 3.2s linear infinite;will-change:transform}
+.orbitmark i{position:absolute;left:50%;top:50%;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;
+  mix-blend-mode:screen;opacity:.9}
+.orbitmark i:nth-child(1){background:#2f6bff;transform:rotate(0deg) translateY(-40px)}
+.orbitmark i:nth-child(2){background:#a855f7;transform:rotate(90deg) translateY(-40px)}
+.orbitmark i:nth-child(3){background:#f97316;transform:rotate(180deg) translateY(-40px)}
+.orbitmark i:nth-child(4){background:#10b981;transform:rotate(270deg) translateY(-40px)}
+@keyframes orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @keyframes breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.04)}}
 #boot .brand{font-size:13px;letter-spacing:.42em;color:var(--muted)}
 #deskicons{position:fixed;top:34px;right:26px;display:flex;flex-direction:column;gap:22px;z-index:5}
@@ -137,7 +139,7 @@ html[dir="rtl"] #quick{right:auto;left:26px}
 </head>
 <body>
 <div id="boot">
-  <div class="mark"><img src="assets/orion.png" alt=""></div>
+  <div class="orbitmark"><i></i><i></i><i></i><i></i></div>
   <div class="brand">ORION OS</div>
 </div>
 <div id="wall"><div class="wave"></div><div class="wave b"></div><div id="orbit"></div></div>

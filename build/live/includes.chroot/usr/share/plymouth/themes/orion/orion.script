@@ -1,14 +1,14 @@
 Window.SetBackgroundTopColor(0.027, 0.039, 0.086);
 Window.SetBackgroundBottomColor(0.012, 0.016, 0.043);
 
-size = 176;
+size = 200;
 sw = Window.GetWidth();
 sh = Window.GetHeight();
 sprite = Sprite();
 sprite.SetX((sw - size) / 2);
 sprite.SetY((sh - size) / 2 - 20);
 
-frames = 36;
+frames = 48;
 images = [];
 images[0] = Image("f00.png").Scale(size, size);
 images[1] = Image("f01.png").Scale(size, size);
@@ -46,13 +46,25 @@ images[32] = Image("f32.png").Scale(size, size);
 images[33] = Image("f33.png").Scale(size, size);
 images[34] = Image("f34.png").Scale(size, size);
 images[35] = Image("f35.png").Scale(size, size);
+images[36] = Image("f36.png").Scale(size, size);
+images[37] = Image("f37.png").Scale(size, size);
+images[38] = Image("f38.png").Scale(size, size);
+images[39] = Image("f39.png").Scale(size, size);
+images[40] = Image("f40.png").Scale(size, size);
+images[41] = Image("f41.png").Scale(size, size);
+images[42] = Image("f42.png").Scale(size, size);
+images[43] = Image("f43.png").Scale(size, size);
+images[44] = Image("f44.png").Scale(size, size);
+images[45] = Image("f45.png").Scale(size, size);
+images[46] = Image("f46.png").Scale(size, size);
+images[47] = Image("f47.png").Scale(size, size);
 
 frame = 0;
 tick = 0;
 
 fun refresh() {
   tick = tick + 1;
-  if (tick % 3 != 0) { return 1; }
+  if (tick % 2 != 0) { return 1; }
   sprite.SetImage(images[frame]);
   frame = frame + 1;
   if (frame >= frames) { frame = 0; }
