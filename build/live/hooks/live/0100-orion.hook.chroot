@@ -27,15 +27,27 @@ EOM
 
 # ---------- live user ----------
 if ! id -u orion >/dev/null 2>&1; then
-  useradd -m -s /bin/bash -G sudo,audio,video,netdev,cdrom,plugdev,scanner,dialout,tty orion
+  WANT="sudo,audio,video,netdev,cdrom,plugdev,scanner,dialout,tty,input,render"
+  HAVE=""
+  OLDIFS="$IFS"; IFS=','
+  for g in $WANT; do
+    if getent group "$g" >/dev/null 2>&1; then
+      HAVE="${HAVE:+$HAVE,}$g"
+    fi
+  done
+  IFS="$OLDIFS"
+  useradd -m -s /bin/bash -G "$HAVE" orion
 fi
 echo 'orion:live' | chpasswd
-usermod -aG dialout,tty orion
+for g in dialout tty video audio input render; do
+  getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" orion || true
+done
 usermod -c "ORION" orion
 cp -an /etc/skel/. /home/orion/ 2>/dev/null || true
 chown -R orion:orion /home/orion
 
 # ---------- autologin on tty1 ----------
+mkdir -p /etc/systemd/system/getty@tty1.service.d
 cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<'EOA'
 [Service]
 ExecStart=
