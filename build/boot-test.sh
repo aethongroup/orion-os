@@ -46,6 +46,16 @@ done
 echo "ready marker: $READY after ~${elapsed}s"
 
 shot /tmp/shots/90-desktop.ppm
+# per-app proof: shoot 5s after each "appshot" line the shell logs (window rendered, network off)
+( n=0; while true; do
+    c=$(grep -c "ORION_SELFTEST appshot" /tmp/serial.log 2>/dev/null || echo 0)
+    while [ "$n" -lt "$c" ]; do
+      n=$((n+1)); id=$(grep "ORION_SELFTEST appshot" /tmp/serial.log | sed -n "${n}p" | sed 's/.*id=\([a-z]*\).*/\1/')
+      sleep 5; shot "/tmp/shots/a${n}-app-${id}.ppm"
+    done
+    sleep 2
+  done ) &
+WATCH=$!
 # wait for the app step (LUCID from the offline bundle), shoot with the window open
 w=0
 while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
@@ -54,7 +64,8 @@ shot /tmp/shots/91-app-offline.ppm
 sleep 3
 shot /tmp/shots/92-app-offline.ppm
 w=0
-while [ $w -lt 120 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+sleep 8; kill $WATCH 2>/dev/null
 shot /tmp/shots/93-desktop.ppm
 kill $QPID 2>/dev/null
 sleep 1

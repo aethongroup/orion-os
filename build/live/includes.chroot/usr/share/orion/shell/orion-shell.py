@@ -356,14 +356,82 @@ class Shell:
                 ok = t2 > getattr(self, "_ticks1", 0)
                 self.steps["clock"] = ok
                 self.emit("ORION_SELFTEST clock=%s ticks=%s->%s" % ("ok" if ok else "fail", getattr(self, "_ticks1", 0), t2))
-                self._st_result()
+                self._st_all_start()
             self.js("window.orionSelfState()", check)
             return False
         self.js("window.orionSelfState()", first)
         return False
 
+    # -- every bundled app, opened one at a time with the network off ------
+    def _st_all_start(self):
+        try:
+            self._apps = [a for a in json.load(open(os.path.join(APPS_DIR, "apps.json")))]
+        except Exception:
+            self._apps = []
+        self._ai = 0
+        self._all_ok = bool(self._apps)
+        GLib.timeout_add(500, self._st_all_next)
+
+    def _st_all_next(self):
+        if self._ai >= len(self._apps):
+            self.steps["allapps"] = self._all_ok
+            self._st_result()
+            return False
+        a = self._apps[self._ai]
+        self._cur = a
+        self._tries = 0
+        udd = "/tmp/orion-t-%s" % a["id"]
+        argv = ["chromium", "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--test-type",
+                "--disable-infobars", "--disable-gpu", "--disable-dev-shm-usage",
+                "--user-data-dir=" + udd, "--app=http://127.0.0.1:%d/" % a["port"]]
+        self._proc = None
+        try:
+            self._proc = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except Exception as exc:
+            self.emit("ORION_SELFTEST appopen-error=%s" % exc)
+        GLib.timeout_add(14000, self._st_all_check)
+        return False
+
+    def _st_all_check(self):
+        a = self._cur
+        self._tries += 1
+        wid = ""
+        try:
+            out = subprocess.run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=6).stdout
+            for line in out.splitlines():
+                if "chrom" in line.lower() or ("127.0.0.1" in line):
+                    wid = line.split()[0]
+        except Exception:
+            pass
+        if not wid and self._tries < 6:
+            return True
+        served = False
+        try:
+            import urllib.request
+            body = urllib.request.urlopen("http://127.0.0.1:%d/" % a["port"], timeout=5).read()
+            served = len(body) > 500
+        except Exception:
+            pass
+        if wid:
+            for argv in (["xdotool", "windowmove", wid, "60", "50"], ["xdotool", "windowsize", wid, "900", "560"], ["xdotool", "windowactivate", wid]):
+                try:
+                    subprocess.run(argv, capture_output=True, timeout=6)
+                except Exception:
+                    pass
+        ok = bool(wid) and served
+        self._all_ok = self._all_ok and ok
+        self.emit("ORION_SELFTEST appshot id=%s port=%s window=%s served=%s ok=%s" % (a["id"], a["port"], wid or "-", served, ok))
+        GLib.timeout_add(12000, self._st_all_close)
+        return False
+
+    def _st_all_close(self):
+        subprocess.run(["pkill", "-f", "orion-t-%s" % self._cur["id"]], capture_output=True)
+        self._ai += 1
+        GLib.timeout_add(2500, self._st_all_next)
+        return False
+
     def _st_result(self):
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock"))
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
 
