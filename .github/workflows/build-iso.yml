@@ -34,10 +34,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            live-build debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
+            debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
+            rsync cpio file xz-utils bzip2 wget apt-utils \
             qemu-system-x86 qemu-utils python3-pil p7zip-full
-          live-build --version
+          # Ubuntu 24.04 ships live-build 3.0~a57 (2012), which cannot assemble a
+          # bookworm ISO. Use the Debian bookworm live-build, the same one Debian
+          # builds its own live images with.
+          wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
+          lb config --version
           qemu-system-x86_64 --version | head -1
           ls -l /dev/kvm || echo "no /dev/kvm, will boot under TCG"
 
