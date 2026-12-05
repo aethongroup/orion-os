@@ -43,7 +43,7 @@ jobs:
           # builds its own live images with.
           wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
-          lb config --version
+          dpkg -s live-build | grep -E "^(Version|Status)"
           qemu-system-x86_64 --version | head -1
           ls -l /dev/kvm || echo "no /dev/kvm, will boot under TCG"
 
