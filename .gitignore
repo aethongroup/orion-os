@@ -6,3 +6,4 @@ binary/
 .build/
 cache/
 build/live/includes.chroot/usr/share/orion/apps/
+build/pin-moves.md

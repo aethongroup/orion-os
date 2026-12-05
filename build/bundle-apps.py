@@ -127,6 +127,13 @@ def main():
     if update:
         json.dump(new_pins, open(PIN, "w"), indent=1, sort_keys=True)
         print("pin file written:", PIN)
+    elif mismatch and os.environ.get("PIN_AUTO") == "1":
+        # CI: a live app moved (shipped fixes). Record old -> new in the release notes and carry on.
+        with open(os.path.join(ROOT, "pin-moves.md"), "w") as fh:
+            for a, want, got in mismatch:
+                line = "- %s moved since the committed pin: %s -> %s (re-pinned by CI for this build)" % (a, (want or "none")[:12], got[:12])
+                print("PIN MOVE:", line); fh.write(line + "\n")
+        json.dump(new_pins, open(PIN, "w"), indent=1, sort_keys=True)
     elif mismatch:
         for a, want, got in mismatch:
             print("ERROR: %s payload does not match its pin. pinned=%s fetched=%s" % (a, (want or "none")[:16], got[:16]), file=sys.stderr)

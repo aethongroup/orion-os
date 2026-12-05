@@ -6,10 +6,10 @@
   "payload_sha256": "f46b94b10f2bdf96d64a23a0707becb6eefa61ff692429e5011e75f5257025b0"
  },
  "cortex": {
-  "bytes": 1924872,
-  "files": 20,
+  "bytes": 1930502,
+  "files": 21,
   "live": "https://omniverse-6av.pages.dev",
-  "payload_sha256": "6ea183d4d380093e51a0c5a4c840eecd40ad126a76d36db71fa8a8dc8be97cc2"
+  "payload_sha256": "a7169e50708b23d19596802121923843ee356fcf28a03b85e24f8806fa323769"
  },
  "eon": {
   "bytes": 370755,
@@ -18,16 +18,16 @@
   "payload_sha256": "29cbe8087a00b481f0eca4d8b842a3e4bd8de9f2051518a6e80aa5bf006102bf"
  },
  "forge": {
-  "bytes": 967269,
+  "bytes": 973451,
   "files": 22,
   "live": "https://aethonforge.pages.dev",
-  "payload_sha256": "f001fac9e055eac948329a0b13af88400799a89eec97e3bf51b38badfdbe6974"
+  "payload_sha256": "3a76f295596986cf88309cf59301231f5879c6968ef625b65675d74be8508f1f"
  },
  "lucid": {
-  "bytes": 1205496,
+  "bytes": 1202178,
   "files": 23,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "987cb6f1b3d18fcfa036da71469e26c6a00da20d8a6a5a318106e5fb9ae57295"
+  "payload_sha256": "9788c17d3bcf1dddea34669cbb13d6431b857ec5e14a7f2e790041a00b0ffe7c"
  },
  "prism": {
   "bytes": 29628412,
