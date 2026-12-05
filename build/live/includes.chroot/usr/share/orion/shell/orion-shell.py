@@ -123,6 +123,10 @@ class Shell:
         self.ucm.connect("script-message-received::orion", self.on_message)
         self.view = WebKit2.WebView.new_with_user_content_manager(self.ucm)
         self.view.connect("load-changed", self.on_load)
+        try:
+            self.view.set_background_color(Gdk.RGBA(0.02, 0.03, 0.06, 1.0))
+        except Exception:
+            pass
         self.win.add(self.view)
 
         self.win.set_app_paintable(True)
