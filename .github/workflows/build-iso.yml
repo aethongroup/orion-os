@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            live-build debootstrap xorriso squashfs-tools isolinux syslinux-common \
+            live-build debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             qemu-system-x86 qemu-utils python3-pil p7zip-full
           live-build --version
