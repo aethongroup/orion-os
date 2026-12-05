@@ -47,3 +47,8 @@ efibootmgr
 dosfstools
 mtools
 parted
+gsettings-desktop-schemas
+glib-networking
+gtk-update-icon-cache
+shared-mime-info
+desktop-file-utils
