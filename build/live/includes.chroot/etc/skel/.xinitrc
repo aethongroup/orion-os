@@ -14,6 +14,7 @@ export GDK_GL=disable
 # window manager: window management only, the shell draws the desktop
 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable &
 sleep 1
+python3 /usr/share/orion/shell/orion-appserver.py &
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11

@@ -17,7 +17,8 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon,server,nowait \
   -serial file:/tmp/serial.log -no-reboot \
-  -netdev user,id=n0 -device e1000,netdev=n0 &
+  -nic none &   # network OFF: the apps must come from the image
+
 QPID=$!
 cleanup(){ kill $QPID 2>/dev/null; }
 trap cleanup EXIT
@@ -44,10 +45,17 @@ while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
 done
 echo "ready marker: $READY after ~${elapsed}s"
 
-for n in 1 2 3; do
-  shot "/tmp/shots/9${n}-desktop.ppm"
-  sleep 6
-done
+shot /tmp/shots/90-desktop.ppm
+# wait for the app step (LUCID from the offline bundle), shoot with the window open
+w=0
+while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+sleep 4
+shot /tmp/shots/91-app-offline.ppm
+sleep 3
+shot /tmp/shots/92-app-offline.ppm
+w=0
+while [ $w -lt 120 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+shot /tmp/shots/93-desktop.ppm
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"

@@ -29,7 +29,22 @@ CHROMIUM = [
     "chromium", "--no-first-run", "--no-default-browser-check",
     "--disable-features=Translate,MediaRouter",
     "--user-data-dir=/home/orion/.config/orion-chromium",
+    "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
 ]
+APPS_DIR = "/usr/share/orion/apps"
+
+
+def local_url(url):
+    """Offline first: a known DATUM web app opens from its bundle on localhost."""
+    try:
+        with open(os.path.join(APPS_DIR, "apps.json")) as fh:
+            apps = json.load(fh)
+    except Exception:
+        return url
+    for a in apps:
+        if a.get("ok") and url.rstrip("/").startswith(a["live"].rstrip("/")):
+            return "http://127.0.0.1:%d/%s" % (a["port"], url.rstrip("/")[len(a["live"].rstrip("/")):].lstrip("/"))
+    return url
 
 
 def app_argv(app):
@@ -45,7 +60,7 @@ def app_argv(app):
     if app == "installer":
         return ["sudo", "-n", "/usr/bin/calamares"]
     if app and app.startswith("web:"):
-        return CHROMIUM + ["--app=" + app[4:]]
+        return CHROMIUM + ["--app=" + local_url(app[4:])]
     return None
 
 
@@ -250,7 +265,7 @@ class Shell:
         self.steps["window"] = bool(wid)
         self.emit("ORION_SELFTEST window=%s id=%s" % ("ok" if wid else "fail", wid or "-"))
         if not wid:
-            return self._st_clock()
+            return self._st_app()
         self.wid = wid
         for argv in (["xdotool", "windowmove", wid, "120", "90"],
                      ["xdotool", "windowsize", wid, "620", "380"]):
@@ -278,7 +293,51 @@ class Shell:
         ok = 100 <= x <= 160 and 60 <= y <= 130 and 590 <= w <= 650
         self.steps["move"] = ok
         self.emit("ORION_SELFTEST move=%s x=%s y=%s width=%s" % ("ok" if ok else "fail", x, y, w))
-        return self._st_clock()
+        return self._st_app()
+
+    def _st_app(self):
+        """Open LUCID from the offline bundle and prove its window shows it."""
+        try:
+            run(app_argv("web:https://lucid-aethon.pages.dev"))
+        except Exception:
+            pass
+        self._app_tries = 0
+        GLib.timeout_add(8000, self._st_app_check)
+        return False
+
+    def _st_app_check(self):
+        self._app_tries += 1
+        wid = ""
+        try:
+            out = subprocess.run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=6).stdout
+            for line in out.splitlines():
+                low = line.lower()
+                if "chrom" in low or "lucid" in low:
+                    wid = line.split()[0]
+                    break
+            self.emit("ORION_SELFTEST app-wmctrl=%s" % out.strip().replace("\n", " | ")[:300])
+        except Exception as exc:
+            self.emit("ORION_SELFTEST app-wmctrl-error=%s" % exc)
+        if not wid and self._app_tries < 8:
+            return True
+        served = False
+        try:
+            import urllib.request
+            body = urllib.request.urlopen("http://127.0.0.1:47101/", timeout=5).read().decode("utf-8", "replace")
+            served = "lucid" in body.lower() and len(body) > 1000
+        except Exception as exc:
+            self.emit("ORION_SELFTEST app-serve-error=%s" % exc)
+        if wid:
+            for argv in (["xdotool", "windowmove", wid, "60", "50"], ["xdotool", "windowsize", wid, "900", "560"], ["xdotool", "windowactivate", wid]):
+                try:
+                    subprocess.run(argv, capture_output=True, timeout=6)
+                except Exception:
+                    pass
+        ok = bool(wid) and served
+        self.steps["app"] = ok
+        self.emit("ORION_SELFTEST app=%s window=%s offline-bundle-served=%s" % ("ok" if ok else "fail", wid or "-", served))
+        GLib.timeout_add(14000, self._st_clock)
+        return False
 
     def _st_clock(self):
         def first(raw):
@@ -303,7 +362,7 @@ class Shell:
         return False
 
     def _st_result(self):
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "clock"))
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
 

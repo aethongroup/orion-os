@@ -10,6 +10,9 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 cd "$WORK"
 
+echo "== bundle the company apps (offline) =="
+python3 "$HERE/bundle-apps.py"
+
 echo "== lb config =="
 lb config noauto \
   --mode debian \
@@ -21,7 +24,7 @@ lb config noauto \
   --memtest none \
   --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
   --iso-application "ORION OS" \
-  --iso-publisher "AETHON Technology Group" \
+  --iso-publisher "DATUM" \
   --iso-volume ORION_OS \
   --linux-flavours amd64 \
   --linux-packages linux-image \

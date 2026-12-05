@@ -47,6 +47,9 @@ jobs:
           qemu-system-x86_64 --version | head -1
           ls -l /dev/kvm || echo "no /dev/kvm, will boot under TCG"
 
+      - name: Guard (rename safety)
+        run: python3 build/guard.py
+
       - name: Build ISO
         run: sudo -E bash build/build.sh
 
