@@ -228,18 +228,25 @@ class Shell:
         self.emit("ORION_SELFTEST launcher=%s tiles=%s theme=%s lang=%s"
                   % ("ok" if ok else "fail", state.get("tiles"), state.get("theme"), state.get("lang")))
         self.js("window.orionCommand('launcher'); window.orionSelfOpen('terminal'); 'ok'", lambda _r: None)
-        GLib.timeout_add(8000, self._st_window)
+        GLib.timeout_add(6000, self._st_window)
+
+    def _find_win(self):
+        for argv in (["wmctrl", "-lx"], ["wmctrl", "-l"]):
+            try:
+                out = subprocess.run(argv, capture_output=True, text=True, timeout=6)
+                self.emit("ORION_SELFTEST wmctrl rc=%s out=%s err=%s" % (out.returncode, out.stdout.strip().replace("\n", " | ")[:300], out.stderr.strip()[:120]))
+                for line in out.stdout.splitlines():
+                    if "xterm" in line.lower():
+                        return line.split()[0]
+            except Exception as exc:
+                self.emit("ORION_SELFTEST wmctrl-error=%s" % exc)
+        return ""
 
     def _st_window(self):
-        wid = ""
-        try:
-            out = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=6).stdout
-            for line in out.splitlines():
-                if "xterm" in line.lower():
-                    wid = line.split()[0]
-                    break
-        except Exception as exc:
-            self.emit("ORION_SELFTEST window=error:%s" % exc)
+        self._st_tries = getattr(self, "_st_tries", 0) + 1
+        wid = self._find_win()
+        if not wid and self._st_tries < 6:
+            return True
         self.steps["window"] = bool(wid)
         self.emit("ORION_SELFTEST window=%s id=%s" % ("ok" if wid else "fail", wid or "-"))
         if not wid:
