@@ -14,6 +14,13 @@ export GDK_GL=disable
 # window manager: window management only, the shell draws the desktop
 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable &
 sleep 1
+# boot menu entries "safe mode" / "recovery": no desktop, no apps, just the state check
+MODE=""
+grep -q "orion.safe=1" /proc/cmdline && MODE=safe
+grep -q "orion.recovery=1" /proc/cmdline && MODE=recovery
+if [ -n "$MODE" ]; then
+  exec xterm -maximized -fa Monospace -fs 14 -bg '#0a0d1c' -fg '#e9ecf3' -e /usr/local/bin/orion-recovery "$MODE"
+fi
 python3 /usr/share/orion/shell/orion-appserver.py &
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session

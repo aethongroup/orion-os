@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""ORION safe mode / recovery: a plain terminal screen that works when the shell does not.
+
+Says what it checked, what it can repair and what it cannot. Repairs only touch
+ORION's own settings and caches, never disks or firmware."""
+import json, os, shutil, subprocess, sys
+
+MODE = sys.argv[1] if len(sys.argv) > 1 else "recovery"
+APPS = "/usr/share/orion/apps"
+SHELL = "/usr/share/orion/shell"
+
+def serial(line):
+    for path in ("/dev/ttyS0",):
+        try:
+            with open(path, "a") as fh:
+                fh.write(line + "\n")
+        except Exception:
+            pass
+
+def check():
+    rows = []
+    rows.append(("Shell files present", all(os.path.exists(os.path.join(SHELL, f)) for f in ("index.html", "orion-shell.py"))))
+    try:
+        apps = json.load(open(os.path.join(APPS, "apps.json")))
+        bad = [a["id"] for a in apps if not os.path.exists(os.path.join(APPS, a["id"], "index.html"))]
+        rows.append(("App bundles complete (%d of %d)" % (len(apps) - len(bad), len(apps)), not bad))
+    except Exception:
+        rows.append(("App bundles readable", False))
+    free = shutil.disk_usage("/").free // (1024 * 1024)
+    rows.append(("Free space on /: %d MB" % free, free > 50))
+    mem = 0
+    try:
+        mem = int([l for l in open("/proc/meminfo") if l.startswith("MemAvailable")][0].split()[1]) // 1024
+    except Exception:
+        pass
+    rows.append(("Memory available: %d MB" % mem, mem > 200))
+    rows.append(("Firmware flashing disabled (fwupd removed)", subprocess.run(["dpkg", "-s", "fwupd"], capture_output=True).returncode != 0))
+    return rows
+
+def main():
+    title = "ORION SAFE MODE" if MODE == "safe" else "ORION RECOVERY"
+    print("\033[2J\033[H")
+    print("  %s  -  by DATUM" % title)
+    print("  " + "=" * 52)
+    if MODE == "safe":
+        print("  The desktop and apps are NOT started. This is a plain terminal.")
+        print("  Close it and reboot normally to go back to ORION.")
+    print()
+    print("  State check")
+    rows = check()
+    for label, ok in rows:
+        print("   [%s] %s" % ("ok" if ok else "!!", label))
+    print()
+    print("  Can repair (ORION's own settings only):")
+    print("    - reset the ORION shell settings:   rm -rf ~/.config/orion-shell")
+    print("    - clear app caches:                 rm -rf ~/.config/orion-chromium /tmp/orion-t-*")
+    print("    - restart the offline app server:   python3 /usr/share/orion/shell/orion-appserver.py &")
+    print("  Cannot repair:")
+    print("    - disk errors, firmware, hardware faults, bad memory.")
+    print("    - firmware is never flashed by ORION.")
+    print()
+    serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
+           ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
+    try:
+        input("  Press Enter for a shell ")
+    except EOFError:
+        pass
+    os.execvp("bash", ["bash", "-l"])
+
+main()

@@ -16,7 +16,8 @@ try:
     s.recv(65536)
 except Exception:
     pass
-for _ in range(2):
+count = int(sys.argv[3]) if len(sys.argv) > 3 else 2
+for _ in range(count):
     s.sendall(("sendkey %s\n" % key).encode())
     time.sleep(0.4)
 try:

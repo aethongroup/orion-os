@@ -64,6 +64,12 @@ jobs:
       - name: Boot the ISO in QEMU and capture screenshots
         run: bash build/boot-test.sh
 
+      - name: Boot menu entry - safe mode
+        run: bash build/boot-entry-test.sh 1 ORION_SAFEMODE safe
+
+      - name: Boot menu entry - recovery
+        run: bash build/boot-entry-test.sh 2 ORION_RECOVERY recovery
+
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,9 +89,17 @@ jobs:
         run: |
           set -e
           TAG="orion-v1.0.0-b${GITHUB_RUN_NUMBER}"
+          {
+            echo "ORION OS 1.0 (Aurora), by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
+            echo
+            echo "Bundled web apps (fetched from the live site at build time; sha is a hash of the file list and sizes):"
+            jq -r '.[] | "- \(.id): \(.live) | \(.files) files, \(.bytes) bytes | sha \(.sha256[0:12])"' build/live/includes.chroot/usr/share/orion/apps/apps.json
+            echo
+            cat build/RELEASE-NOTES.md
+          } > /tmp/notes.md
           gh release create "$TAG" \
             output/orion-os-1.0-amd64.iso output/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS 1.0 (Aurora), build ${GITHUB_RUN_NUMBER}" \
-            --notes "ORION OS live ISO. Built and boot-tested in CI: the ISO boots to the ORION desktop."
+            --notes-file /tmp/notes.md
           gh release upload "$TAG" screenshots/*.png --repo "$GITHUB_REPOSITORY"

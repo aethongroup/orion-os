@@ -431,7 +431,18 @@ class Shell:
         return False
 
     def _st_result(self):
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps"))
+        # firmware policy: fwupd must be absent and masked
+        try:
+            pkg = subprocess.run(["dpkg-query", "-W", "-f=${Status}", "fwupd"], capture_output=True, text=True).stdout
+            en = subprocess.run(["systemctl", "is-enabled", "fwupd.service"], capture_output=True, text=True).stdout.strip()
+            pin = os.path.exists("/etc/apt/preferences.d/orion-no-firmware-flash")
+            fw = ("installed" not in pkg or "not-installed" in pkg or pkg == "") and en in ("masked", "") and pin
+            self.steps["firmware"] = bool(fw)
+            self.emit("ORION_SELFTEST firmware=%s fwupd-status=%r enabled=%r pinned=%s" % ("ok" if fw else "fail", pkg, en, pin))
+        except Exception as exc:
+            self.steps["firmware"] = False
+            self.emit("ORION_SELFTEST firmware=fail error=%s" % exc)
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "firmware"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
 

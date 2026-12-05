@@ -1,0 +1,51 @@
+#!/bin/sh
+# Safe mode and recovery are reachable from the boot menu, not buried.
+set -e
+add_iso() {
+  F=binary/isolinux/live.cfg
+  [ -f "$F" ] || return 0
+  KERNEL=$(awk '/^[ \t]*linux /{print $2; exit}' "$F")
+  INITRD=$(awk '/^[ \t]*initrd /{print $2; exit}' "$F")
+  APPEND=$(awk '/^[ \t]*append /{sub(/^[ \t]*append /,""); print; exit}' "$F")
+  cat > /tmp/orion-entries.cfg <<EOT
+label orion-safe
+	menu label ORION safe mode (no desktop, no apps)
+	linux $KERNEL
+	initrd $INITRD
+	append $APPEND orion.safe=1
+
+label orion-recovery
+	menu label ORION recovery (state check)
+	linux $KERNEL
+	initrd $INITRD
+	append $APPEND orion.recovery=1
+
+EOT
+  # put them right after the default entry so they are one and two keys below it
+  awk 'BEGIN{n=0} /^label /{n++; if(n==2){while((getline l < "/tmp/orion-entries.cfg")>0) print l}} {print}' "$F" > "$F.new"
+  if [ "$(grep -c '^label ' "$F")" -lt 2 ]; then cat /tmp/orion-entries.cfg >> "$F.new"; fi
+  mv "$F.new" "$F"
+  echo "isolinux entries added:"; grep -n "menu label" "$F"
+}
+add_grub() {
+  for G in binary/boot/grub/grub.cfg binary/EFI/boot/grub.cfg; do
+    [ -f "$G" ] || continue
+    LINE=$(grep -m1 -E '^[ \t]*linux ' "$G") || continue
+    INIT=$(grep -m1 -E '^[ \t]*initrd ' "$G")
+    cat >> "$G" <<EOT
+
+menuentry "ORION safe mode (no desktop, no apps)" {
+$LINE orion.safe=1
+$INIT
+}
+menuentry "ORION recovery (state check)" {
+$LINE orion.recovery=1
+$INIT
+}
+EOT
+    echo "grub entries added to $G"
+  done
+}
+add_iso
+add_grub
+exit 0
