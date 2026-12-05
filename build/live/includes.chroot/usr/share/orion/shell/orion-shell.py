@@ -243,6 +243,7 @@ class Shell:
         self.emit("ORION_SELFTEST launcher=%s tiles=%s theme=%s lang=%s"
                   % ("ok" if ok else "fail", state.get("tiles"), state.get("theme"), state.get("lang")))
         self.js("window.orionCommand('launcher'); window.orionSelfOpen('terminal'); 'ok'", lambda _r: None)
+        run(app_argv("terminal"))
         GLib.timeout_add(6000, self._st_window)
 
     def _find_win(self):

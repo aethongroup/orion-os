@@ -59,7 +59,7 @@ def crawl(app_id, origin):
         ext = os.path.splitext(rel)[1].lower()
         if "html" in ctype and ext not in ("", ".html", ".htm"):
             continue  # SPA fallback, not a real file
-        if len(data) > 6_000_000:
+        if len(data) > 3_000_000 or sum(len(v) for v in files.values()) > 30_000_000:
             print("  skip big %s" % key); continue
         if "." not in os.path.basename(rel):
             continue  # extensionless route that is not index: soft 404 or app route
