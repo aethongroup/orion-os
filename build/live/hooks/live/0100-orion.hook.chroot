@@ -27,9 +27,10 @@ EOM
 
 # ---------- live user ----------
 if ! id -u orion >/dev/null 2>&1; then
-  useradd -m -s /bin/bash -G sudo,audio,video,netdev,cdrom,plugdev,scanner orion
+  useradd -m -s /bin/bash -G sudo,audio,video,netdev,cdrom,plugdev,scanner,dialout,tty orion
 fi
 echo 'orion:live' | chpasswd
+usermod -aG dialout,tty orion
 usermod -c "ORION" orion
 cp -an /etc/skel/. /home/orion/ 2>/dev/null || true
 chown -R orion:orion /home/orion
