@@ -27,6 +27,7 @@ def shot(sock_path, out_path):
         os.unlink(out_path)
     except OSError:
         pass
+    asked = time.time()
     s.sendall(("screendump %s\n" % out_path).encode())
     # Poll for the file instead of sleeping on it: a shot that costs two seconds
     # is a shot that loses a three-second boot-menu countdown, and the caller
@@ -44,6 +45,9 @@ def shot(sock_path, out_path):
                 resp = s.recv(65536).decode(errors="ignore")
             except Exception:
                 pass
+            if os.path.getmtime(out_path) < asked - 1:
+                s.close()
+                raise SystemExit("stale frame: %s is older than the request" % out_path)
             print("shot -> %s (%d bytes) %s" % (out_path, os.path.getsize(out_path), resp.strip()[:120]))
             s.close()
             return

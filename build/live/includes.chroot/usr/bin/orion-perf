@@ -118,6 +118,7 @@ def report():
         "cpu": {"logical_total": total, "online_count": online, "offline": offline},
         "cpufreq": {"exposed": bool(pols), "driver": None, "policies": [],
                     "turbo": None, "pstate": None, "pinned": None},
+        "cmdline_restricted": [],
         "power_daemons": {d: daemon_state(d) for d in POWER_DAEMONS},
         "thermal": {"core_throttle_count": None},
         "verdict": {"max_performance": None, "notes": []},
@@ -153,6 +154,13 @@ def report():
     out["thermal"]["core_throttle_count"] = int(th) if th and th.isdigit() else None
 
     ok = True
+    # fact 1: the kernel command line must not cap or isolate processors
+    import re
+    cl = out["cmdline"] or ""
+    out["cmdline_restricted"] = re.findall(r"(?:^|\s)(maxcpus=\S*|nosmt\S*|isolcpus=\S*)", cl)
+    if out["cmdline_restricted"]:
+        ok = False
+        notes.append("kernel command line restricts processors: " + ", ".join(out["cmdline_restricted"]))
     if online < total:
         ok = False
         notes.append("%d of %d logical processors are offline" % (total - online, total))
@@ -161,13 +169,28 @@ def report():
         if bad:
             ok = False
             notes.append("governor is not performance on cpus " + ", ".join(p["cpus"] for p in bad))
+        # fact 4: energy preference. Unreadable is not a pass: it is the same class
+        # as "no frequency control", so the verdict stays unknown (exit 3), not true.
+        epps = [p["epp"] for p in out["cpufreq"]["policies"]]
+        epp_bad = [p["cpus"] for p in out["cpufreq"]["policies"] if p["epp"] not in (None, "performance")]
+        epp_missing = any(e is None for e in epps)
+        if epp_bad:
+            ok = False
+            notes.append("energy preference is not performance on cpus " + ", ".join(epp_bad))
+        if epp_missing:
+            notes.append("energy preference is not exposed by this kernel/driver, so that fact cannot be read")
+        if out["cpufreq"]["turbo"] is None:
+            notes.append("turbo state is not exposed by this kernel/driver, so that fact cannot be read")
         if out["cpufreq"]["turbo"] is False:
             ok = False
             notes.append("turbo is off")
         if out["thermal"]["core_throttle_count"]:
             notes.append("the CPU has thermally throttled %d times since boot" %
                          out["thermal"]["core_throttle_count"])
-        out["verdict"]["max_performance"] = ok
+        if ok and (epp_missing or out["cpufreq"]["turbo"] is None):
+            out["verdict"]["max_performance"] = None
+        else:
+            out["verdict"]["max_performance"] = ok
     else:
         notes.append("this kernel exposes no cpufreq control, so the frequency policy "
                      "cannot be read or set here (typical inside a virtual machine); "
@@ -192,7 +215,7 @@ def describe(d):
     top = max((p["cpuinfo_max_khz"] or 0) for p in f["policies"])
     return "%s; governor %s; %s; turbo %s%s" % (
         head, "/".join(govs), ("%.2f GHz" % (top / 1e6)) if top else "?",
-        "on" if f["turbo"] else "off",
+        "unknown" if f["turbo"] is None else ("on" if f["turbo"] else "off"),
         "; pinned at max" if f["pinned"] else "")
 
 
