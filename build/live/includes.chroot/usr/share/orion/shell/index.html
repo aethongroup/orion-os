@@ -10,7 +10,7 @@
 <title>ORION | DATUM Technology Group</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* palette + theme + look before first paint: no flash of a default colour */
 (function(){try{
  var P=["azure","teal","emerald","lime","sand","amber","crimson","magenta","violet","graphite"];
@@ -2559,11 +2559,37 @@ html[data-calm="2"][data-smore] #st3rows>.st3row{display:flex}
 .lmore,.smore{display:none}
 html[data-calm="2"] .lmore{display:inline-flex;align-self:center;align-items:center;justify-content:center;margin:10px auto 0;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;font-size:18px;line-height:1;cursor:pointer}
 html[data-calm="2"] .smore{display:block;width:100%;margin:10px 0 0;padding:9px 0;border:0;background:none;color:var(--tx2);font:inherit;font-size:.85em;cursor:pointer;text-align:start}
+/* ===== light theme text: a light surface always gets dark text, whatever palette is active. Some palettes carry light text and pair it with the light theme's white windows, which is unreadable. */
+html.light{--tx:#0e1530;--tx2:#4b5878}
+html.light .win,html.light #shelf,html.light #launcher,html.light #mdock,html.light #menu{--tx:#0e1530;--tx2:#4b5878;color:var(--tx)}
+html.light .win .st3k,html.light .win .st3c2,html.light .win .tt{color:var(--tx)}
+html.light .win .st3v{color:var(--tx2)}
+html.light .win .st3d,html.light .win .st3nav .st3c2:not(.on){color:var(--tx2)}
+/* ===== scrollbars: transparent track, thin rounded thumb, readable in both themes. Scrolling itself is untouched. */
+html{--sb:rgba(255,255,255,.22);--sbh:rgba(255,255,255,.34)}
+html.light{--sb:rgba(10,20,50,.24);--sbh:rgba(10,20,50,.38)}
+*{scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+::-webkit-scrollbar{width:9px;height:9px;background:transparent}
+::-webkit-scrollbar-track{background:transparent;border:0}
+::-webkit-scrollbar-thumb{background:var(--sb);border-radius:9px;border:2px solid transparent;background-clip:content-box;min-height:28px}
+::-webkit-scrollbar-thumb:hover{background:var(--sbh);background-clip:content-box}
+::-webkit-scrollbar-corner{background:transparent}
+/* ===== short viewports: 411 tall (phone held sideways, 731x411) and below. Same desktop shell, nothing collapses; the launcher clears the bar and its own content scrolls. */
+@media (max-height:560px){
+ #shelf{max-height:calc(100% - 104px)!important;bottom:84px!important}
+ #shelf .sbox{gap:6px;padding-bottom:10px}
+ #shelf .gl{margin:5px 0 0;font-size:.58em}
+ #shelf .lgrid2{gap:4px;grid-template-columns:repeat(6,1fr)}
+ #shelf .lapp{gap:3px;padding:2px;font-size:.66em}
+ #shelf .lapp .ico,#shelf .lapp img.ico{width:34px;height:34px;border-radius:10px}
+ #shelf .sbox{padding-bottom:14px}
+ #shelf .hrow{padding-bottom:2px}
+}
 </style>
 <script>
 
 'use strict';
-const VER='0.3.3', BUILD='orion-web-v9';
+const VER='0.3.3', BUILD='orion-web-v10';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -3971,7 +3997,7 @@ function banner(it){let box=$('#nbanner');if(!box){box=document.createElement('d
 function unread(){return notifs().filter(n=>!n.read).length}
 function updBell(){const e=$('#tbell');if(!e)return;const u=unread();e.innerHTML=sv(dndOn()?'moon':'bell',16)+(u?'<i class="bdg2">'+(u>9?'9+':u)+'</i>':'');e.classList.toggle('dnd',dndOn())}
 /* the bell icons: the shell's sv() set may not hold them, so draw our own */
-const sv=function(n,s,sw){const P={bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',clip:'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/>',sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>',bri:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',net:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',pow:'<path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>',rec:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',pin:'<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v8"/>',srch:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',apps:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'};
+const sv=function(n,s,sw){const P={bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',clip:'<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/>',sliders:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.4-4.4"/><circle cx="12" cy="17" r="1.5"/>',vol:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>',bri:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',net:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',pow:'<path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/>',rec:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',pin:'<path d="M9 3h6l-1 6 3 3H7l3-3z"/><path d="M12 12v8"/>',srch:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',apps:'<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'};
  if(P[n]){s=s||22;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round">'+P[n]+'</svg>'}return svg(n,s,sw)};
 /* real sources */
 addEventListener('offline',()=>{if(deskBuilt)notify({title:t('n_net_off'),body:t('n_net_b')})});
@@ -4287,9 +4313,10 @@ const _snapTo3=snapTo;snapTo=function(w,z){if(!mx('snap'))return;_snapTo3(w,z)};
 const _assist3=snapAssist;snapAssist=function(w,z){if(!mx('assist'))return;_assist3(w,z)};
 const _fly3=showFly;showFly=function(x){if(!mx('fly'))return;_fly3(x)};
 
-const SCAT=['sys','pers','win','dock','srch','notif','keys','files','cap','disp','acct','acc'];
-const SCATIC={sys:'mon',pers:'set',win:'win',dock:'dock',srch:'srch',notif:'bell',keys:'key',files:'folder',cap:'cam',disp:'sun',acct:'user',acc:'hand',app:'paint'};
+const SCAT=['sys','perf','pers','win','dock','srch','notif','keys','files','cap','disp','acct','acc'];
+const SCATIC={sys:'mon',perf:'gauge',pers:'set',win:'win',dock:'dock',srch:'srch',notif:'bell',keys:'key',files:'folder',cap:'cam',disp:'sun',acct:'user',acc:'hand',app:'paint'};
 const S3IC={
+ gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.4-4.4"/><circle cx="12" cy="17" r="1.5"/>',
  mon:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
  win:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
@@ -4393,6 +4420,71 @@ rng('warm','disp','s3_warm','warmth colour',()=>mx('warm'),v=>mxset('warm',v),0,
 rng('vol','disp','s3_vol','volume sound',()=>mx('vol'),v=>mxset('vol',v),0,100,5);
 tg('snd','disp','s3_snd','sounds',()=>mx('snd'),v=>{mxset('snd',v?1:0);if(v)chime(660,880)});
 info('scr','disp','s3_screen','resolution display',()=>innerWidth+' × '+innerHeight+' · DPR '+(window.devicePixelRatio||1),'s3_screen_d');
+
+
+/* Performance */
+/* ---- Performance: maximum by default, and honest about where it applies ---- */
+registerStrings({
+ en:{
+  cat_perf:'Performance',
+  s3_p_prof:'Profile',s3_p_prof_d:'default on every ORION install; applied by ORION at boot on the computer',
+  s3_p_max:'Maximum performance',
+  s3_p_state:'State on this computer',s3_p_state_d:'read from ORION itself, not a stored switch',
+  s3_p_reading:'reading...',s3_p_unread:'not readable from this browser tab',
+  s3_p_nofreq:'the kernel exposes no frequency control',
+  s3_p_turbo:'turbo',s3_p_on:'on',s3_p_off:'off',
+  s3_p_cores:'Logical processors',s3_p_cores_d:'this browser\'s number for the device, not a reading of the machine',
+  s3_p_mem:'Memory',s3_p_mem_d:'this browser\'s number for the device, not a reading of the machine',
+  s3_p_verify:'Verify state',s3_p_check:'Check now',s3_p_checking:'Checking the computer',
+  s3_p_note:'ORION runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. That profile is applied by ORION on the computer when it starts. A browser tab cannot read or change the CPU of the device it runs on, so in a browser this page shows only what it can measure.'
+ },
+ ar:{
+  cat_perf:'الأداء',
+  s3_p_prof:'الوضع',s3_p_prof_d:'الافتراضي في كل تنصيب ORION، وORION بيطبقه على الكمبيوتر وقت التشغيل',
+  s3_p_max:'أقصى أداء',
+  s3_p_state:'الحالة على الكمبيوتر ده',s3_p_state_d:'مقروءة من ORION نفسه، مش سويتش محفوظ',
+  s3_p_reading:'بيقرأ...',s3_p_unread:'مش مقروءة من تاب المتصفح ده',
+  s3_p_nofreq:'النواة مش بتعرض تحكم في التردد',
+  s3_p_turbo:'التيربو',s3_p_on:'شغال',s3_p_off:'مقفول',
+  s3_p_cores:'أنوية المعالج',s3_p_cores_d:'رقم المتصفح ده عن الجهاز، مش قراءة من الماكينة',
+  s3_p_mem:'الذاكرة',s3_p_mem_d:'رقم المتصفح ده عن الجهاز، مش قراءة من الماكينة',
+  s3_p_verify:'تحقق من الحالة',s3_p_check:'افحص دلوقتي',s3_p_checking:'بيفحص الكمبيوتر',
+  s3_p_note:'ORION بيشتغل بأقصى أداء افتراضيًا: كل أنوية المعالج شغالة، التردد على أعلى حاجة المعالج يقدر عليها، التيربو مفتوح، ومفيش سياسة توفير طاقة بتبطّأه. الوضع ده ORION بيطبقه على الكمبيوتر وقت التشغيل. تاب المتصفح مش يقدر يقرأ أو يغيّر معالج الجهاز اللي شغال عليه، فجوه المتصفح الصفحة دي بتعرض بس اللي تقدر تقيسه.'
+ }
+});
+
+/* Performance rows: stack on a phone instead of squeezing the label to one word per line */
+(function(){var st=document.createElement('style');
+ st.textContent='@media (max-width:640px){.st3row[data-row^="p"]{flex-wrap:wrap}.st3row[data-row^="p"] .st3l{flex:1 1 100%}.st3row[data-row^="p"] .st3ctl{width:100%;justify-content:flex-start}.st3row[data-row^="p"] .st3v{text-align:start;white-space:normal;overflow-wrap:anywhere}}';
+ document.head.appendChild(st)})();
+const PERF={data:null,loaded:false};
+function perfLoad(){
+ const s=document.createElement('script');
+ s.src='perf.js?t='+Date.now();
+ s.onload=()=>{PERF.data=(window.ORION_PERF&&typeof window.ORION_PERF==='object')?window.ORION_PERF:null;PERF.loaded=true;refreshSettings()};
+ s.onerror=()=>{PERF.data=null;PERF.loaded=true;refreshSettings()};
+ document.head.appendChild(s);
+}
+function perfState(){
+ if(!PERF.loaded)return t('s3_p_reading');
+ const d=PERF.data;if(!d)return t('s3_p_unread');
+ const c=d.cpu||{},f=d.cpufreq||{};
+ let s=(c.online_count||0)+' / '+(c.logical_total||0);
+ if(f.exposed&&f.policies&&f.policies.length){
+  const p=f.policies[0];
+  if(p.governor)s+=' · '+p.governor;
+  if(p.cpuinfo_max_khz)s+=' · '+(p.cpuinfo_max_khz/1e6).toFixed(2)+' GHz';
+  s+=' · '+t('s3_p_turbo')+' '+(f.turbo?t('s3_p_on'):t('s3_p_off'));
+ }else s+=' · '+t('s3_p_nofreq');
+ return s;
+}
+info('pprof','perf','s3_p_prof','performance profile maximum default',()=>t('s3_p_max'),'s3_p_prof_d');
+info('pstate','perf','s3_p_state','state now governor frequency turbo cores',()=>perfState(),'s3_p_state_d');
+info('pcores','perf','s3_p_cores','logical processors cores threads cpu',()=>cnt(navigator.hardwareConcurrency||1,'cores'),'s3_p_cores_d');
+info('pmem','perf','s3_p_mem','memory ram',()=>navigator.deviceMemory?navigator.deviceMemory+' GB':t('not_reported_by_this_browser'),'s3_p_mem_d');
+btn('pcheck','perf','s3_p_verify','check now refresh verify state',()=>{perfLoad();toast(t('s3_p_checking'))});
+note('pnote','perf','s3_p_note');
+setTimeout(perfLoad,1500);
 
 /* Accounts & privacy */
 custom('name','acct','s3_name','name account','name');

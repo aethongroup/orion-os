@@ -185,3 +185,9 @@ them on its own.
 Installing a newer kernel by hand keeps the previous one in the boot menu, so a
 machine that will not start on the new kernel still starts on the old one.
 EOP
+
+# the approved ORION mark is installed under the name "orion" in hicolor, and
+# the desktop, the installer entry and the menu all ask for that name
+if [ -d /usr/share/icons/hicolor ]; then
+  gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi

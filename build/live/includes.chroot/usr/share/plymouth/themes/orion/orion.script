@@ -1,32 +1,13 @@
 Window.SetBackgroundTopColor(0.0157, 0.0275, 0.0549);
 Window.SetBackgroundBottomColor(0.0157, 0.0275, 0.0549);
 
-size = 220;
-sw = Window.GetWidth();
-sh = Window.GetHeight();
+# The splash is the approved ORION mark, still and centred. The old splash cycled
+# 68 frames of the placeholder mark; those frames are gone with it.
+logo = Image("orion-mark.png");
+w = logo.GetWidth();
+h = logo.GetHeight();
 
 sprite = Sprite();
-sprite.SetX((sw - size) / 2);
-sprite.SetY((sh - size) / 2);
-
-images = [Image("orion-4-000.png"), Image("orion-4-001.png"), Image("orion-4-002.png"), Image("orion-4-003.png"), Image("orion-4-004.png"), Image("orion-4-005.png"), Image("orion-4-006.png"), Image("orion-4-007.png"), Image("orion-4-008.png"), Image("orion-4-009.png"), Image("orion-4-010.png"), Image("orion-4-011.png"), Image("orion-4-012.png"), Image("orion-4-013.png"), Image("orion-4-014.png"), Image("orion-4-015.png"), Image("orion-4-016.png"), Image("orion-4-017.png"), Image("orion-4-018.png"), Image("orion-4-019.png"), Image("orion-4-020.png"), Image("orion-4-021.png"), Image("orion-4-022.png"), Image("orion-4-023.png"), Image("orion-4-024.png"), Image("orion-4-025.png"), Image("orion-4-026.png"), Image("orion-4-027.png"), Image("orion-4-028.png"), Image("orion-4-029.png"), Image("orion-4-030.png"), Image("orion-4-031.png"), Image("orion-4-032.png"), Image("orion-4-033.png"), Image("orion-4-034.png"), Image("orion-4-035.png"), Image("orion-4-036.png"), Image("orion-4-037.png"), Image("orion-4-038.png"), Image("orion-4-039.png"), Image("orion-4-040.png"), Image("orion-4-041.png"), Image("orion-4-042.png"), Image("orion-4-043.png"), Image("orion-4-044.png"), Image("orion-4-045.png"), Image("orion-4-046.png"), Image("orion-4-047.png"), Image("orion-4-048.png"), Image("orion-4-049.png"), Image("orion-4-050.png"), Image("orion-4-051.png"), Image("orion-4-052.png"), Image("orion-4-053.png"), Image("orion-4-054.png"), Image("orion-4-055.png"), Image("orion-4-056.png"), Image("orion-4-057.png"), Image("orion-4-058.png"), Image("orion-4-059.png"), Image("orion-4-060.png"), Image("orion-4-061.png"), Image("orion-4-062.png"), Image("orion-4-063.png"), Image("orion-4-064.png"), Image("orion-4-065.png"), Image("orion-4-066.png"), Image("orion-4-067.png")];
-
-frame = 0;
-hold = 0;
-
-fun refresh() {
-  hold = hold + 1;
-  if (hold < 4) {
-    return 1;
-  }
-  hold = 0;
-  frame = frame + 1;
-  if (frame >= 68) {
-    frame = 0;
-  }
-  sprite.SetImage(images[frame]);
-  return 1;
-}
-
-sprite.SetImage(images[0]);
-Plymouth.SetRefreshFunction(refresh);
+sprite.SetImage(logo);
+sprite.SetX((Window.GetWidth() - w) / 2);
+sprite.SetY((Window.GetHeight() - h) / 2);

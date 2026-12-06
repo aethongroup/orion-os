@@ -433,6 +433,7 @@ echo "SHELL_SHA=$(sha256sum /usr/share/orion/shell/index.html 2>/dev/null | cut 
 echo "SHELL_WANT=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json'))['files']['index.html']['sha256'])" 2>/dev/null)"
 echo "SHELL_ASSETS=$(ls /usr/share/orion/shell/manifest.webmanifest /usr/share/orion/shell/icon.svg /usr/share/orion/shell/version.json 2>/dev/null | wc -l)"
 echo "SHELL_API=$(grep -c '__orion' /usr/share/orion/shell/index.html 2>/dev/null || true)"
+echo "SHELL_BUILD=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('build',''))" 2>/dev/null)"
 echo ORIONSTEP_perf
 EOS
 then
@@ -461,11 +462,12 @@ SHELL_SHA="$(grep -o 'SHELL_SHA=[0-9a-f]*' "$CURLOG" 2>/dev/null | tail -1 | cut
 SHELL_WANT="$(grep -o 'SHELL_WANT=[0-9a-f]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_ASSETS="$(grep -o 'SHELL_ASSETS=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_API="$(grep -o 'SHELL_API=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+SHELL_BUILD="$(grep -o 'SHELL_BUILD=[a-z0-9.-]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 echo "shell read-back: installed ${SHELL_SHA:-?} recorded ${SHELL_WANT:-?} assets ${SHELL_ASSETS:-?} shell-api-hits ${SHELL_API:-?}"
 if [ -z "$SHELL_SHA" ] || [ -z "$SHELL_WANT" ]; then
   claim "shell" "the installed system carries the deployed ORION shell, hash for hash" "install-logs/serial-boot2.log" "unproven"
 elif [ "$SHELL_SHA" = "$SHELL_WANT" ] && [ "${SHELL_ASSETS:-0}" = 3 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
-  claim "shell" "the installed system carries the deployed ORION shell, index.html sha256 $SHELL_SHA" "install-logs/serial-boot2.log" "proven"
+  claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html sha256 $SHELL_SHA" "install-logs/serial-boot2.log" "proven"
 else
   claim "shell" "the installed system carries the deployed ORION shell, index.html sha256 ${SHELL_SHA:-?} but recorded ${SHELL_WANT:-?}" "install-logs/serial-boot2.log" "failed"
 fi

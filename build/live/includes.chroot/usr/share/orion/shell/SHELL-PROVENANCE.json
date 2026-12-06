@@ -1,11 +1,11 @@
 {
   "source": "https://orion-2t5.pages.dev/",
-  "fetched_at": "2026-12-06T15:17:24+02:00",
+  "fetched_at": "2026-12-06T15:45:00+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "index.html": {
-      "sha256": "a830a0a9226084d2430e143b234afa6ebf50a1c527ccd2b0f57ce91f3c3e6587",
-      "bytes": 2057567
+      "sha256": "aa8c66b1e42a0dcec055b44cd5eca1266aa7b9ee30cd696075bc88c4191bc320",
+      "bytes": 2064576
     },
     "manifest.webmanifest": {
       "sha256": "c5a71f5dc33e0869ad6e0c525c9e6c2b29d4c7ec933d35b1dd0704182c8d30ab",
@@ -32,8 +32,9 @@
       "bytes": 14503
     },
     "version.json": {
-      "sha256": "74c21257892a373e0e8b5274e72b11a9e94c9f986e771d3694c436283d917f8d",
-      "bytes": 638
+      "sha256": "c058743b10cd74e32305c137bc23af1963a6cd5595149c6d2d423786f46b9a81",
+      "bytes": 639
     }
-  }
+  },
+  "build": "orion-web-v10"
 }
