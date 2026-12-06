@@ -204,6 +204,7 @@ class Shell:
     # splash on top of the desktop (nothing in the shell ever removes that overlay).
     # None of that belongs on the first screen of the real computer, so the host seeds
     # the state the user actually sees and completes the shell's passwordless sign-in.
+    # The shell now clears its own boot splash (orion-web-v13), so this block does not.
     # The values it cannot invent are read from this machine: the host name, the root
     # disk and its real size, and the account name. That way the shell's own System
     # panel describes the computer it is running on instead of a made-up one.
@@ -224,8 +225,6 @@ class Shell:
         try{
           var lb=document.getElementById('lb');
           if(lb&&lb.offsetParent!==null)lb.click();
-          var sp=document.getElementById('sp'),dk=document.getElementById('desktop'),lg=document.getElementById('login');
-          if(sp&&sp.classList.contains('on')&&dk&&getComputedStyle(dk).display!=='none'&&!(lg&&lg.offsetParent!==null))sp.classList.remove('on');
         }catch(e){}
         if(tries>80)clearInterval(t);
       },400);

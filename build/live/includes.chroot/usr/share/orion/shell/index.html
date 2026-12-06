@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="ORION">
 <title>ORION | DATUM Technology Group</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="icon-256.png" sizes="256x256" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>/* palette + theme + look before first paint: no flash of a default colour */
 (function(){try{
@@ -2589,7 +2591,7 @@ html.light{--sb:rgba(10,20,50,.24);--sbh:rgba(10,20,50,.38)}
 <script>
 
 'use strict';
-const VER='0.3.3', BUILD='orion-web-v10';
+const VER='0.3.3', BUILD='orion-web-v13';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2712,6 +2714,8 @@ function menu(x,y,items){closeMenu();const m=document.createElement('div');m.id=
  setTimeout(()=>document.addEventListener('pointerdown',closeMenu,{once:true,capture:true}),0)}
 function closeMenu(){const m=$('#menu');if(m)m.remove()}
 function show(id){for(const s of ['boot','installer','login','desktop','off'])$('#'+s).classList.toggle('hidden',s!==id)}
+function clearSplash(){try{const sp=$('#sp');if(sp)sp.classList.remove('on');const b=$('#boot');if(b&&!b.classList.contains('hidden'))b.classList.add('hidden')}catch(e){}}
+try{window.addEventListener('unhandledrejection',function(){try{const b=$('#boot');if(b&&!b.classList.contains('hidden')){clearSplash();show(S.installed?'login':'installer');try{if(S.installed)login();else installer(true)}catch(e2){}}}catch(e){}})}catch(e){}
 /* ---------- icons ---------- */
 const IC={
  files:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -2753,7 +2757,7 @@ const appIcon=id=>(typeof ICONURI!=='undefined'&&ICONURI[id])?'<img class="ico" 
 const OMK_D="M466.5,41.0 512.0,40.5 575.0,47.5 625.0,59.5 665.0,74.5 703.0,95.5 719.0,107.5 733.5,121.0 744.5,134.0 753.5,148.0 760.5,163.0 765.5,181.0 766.5,215.0 764.5,227.0 756.5,253.0 739.5,286.0 710.5,326.0 688.5,351.0 635.5,404.0 594.5,457.0 647.5,513.0 689.5,562.0 720.5,603.0 752.5,654.0 766.5,682.0 775.5,704.0 786.5,742.0 791.5,783.0 790.5,809.0 787.5,828.0 779.5,855.0 766.5,882.0 747.5,908.0 725.0,929.5 699.0,947.5 673.0,960.5 638.0,972.5 604.0,979.5 574.0,982.5 536.0,982.5 505.0,979.5 455.0,968.5 432.0,960.5 402.0,946.5 369.0,924.5 342.5,898.0 328.5,877.0 321.5,862.0 313.5,830.0 313.5,799.0 316.5,781.0 324.5,755.0 338.5,725.0 361.5,689.0 387.5,656.0 417.5,623.0 456.5,567.0 387.5,496.0 346.5,451.0 312.5,410.0 273.5,354.0 249.5,307.0 241.5,285.0 235.5,262.0 231.5,229.0 234.5,191.0 243.5,161.0 253.5,141.0 261.5,129.0 279.0,108.5 309.0,84.5 343.0,66.5 377.0,54.5 418.0,45.5 466.5,41.0Z M535.5,164.0 599.0,164.5 632.0,169.5 660.0,177.5 681.0,187.5 692.0,195.5 702.5,208.0 707.5,223.0 706.5,242.0 701.5,265.0 688.5,299.0 671.5,331.0 630.5,392.0 578.0,439.5 503.5,363.0 445.5,298.0 414.5,256.0 403.5,237.0 395.5,215.0 395.5,209.0 405.0,200.5 414.0,194.5 440.0,182.5 458.0,176.5 488.0,169.5 535.5,164.0Z M472.5,586.0 474.0,585.5 488.5,600.0 523.5,638.0 571.5,695.0 598.5,733.0 618.5,770.0 625.5,792.0 625.5,811.0 622.5,817.0 612.0,827.5 591.0,840.5 568.0,849.5 533.0,857.5 515.0,859.5 476.0,859.5 459.0,857.5 429.0,850.5 408.0,841.5 393.0,831.5 383.5,822.0 374.5,807.0 370.5,791.0 371.5,756.0 376.5,733.0 391.5,693.0 408.5,660.0 425.5,632.0 472.5,586.0Z";
 const OMK_GRAD='<linearGradient id="ogm" x1="0.30" y1="0.02" x2="0.62" y2="1"><stop offset="0" stop-color="#0999f7"/><stop offset="0.46" stop-color="#6455f5"/><stop offset="1" stop-color="#bf11f3"/></linearGradient>';
 function orionMark(px,tone){const t=(tone||(px>24?'color':'mono'));if(t==='mono')return '<svg class="omk" viewBox="0 0 1024 1024" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><path fill="currentColor" fill-rule="evenodd" d="'+OMK_D+'"/></svg>';return '<svg class="omk" viewBox="0 0 1024 1024" width="'+px+'" height="'+px+'" aria-hidden="true" style="display:block"><defs>'+OMK_GRAD+'</defs><path fill="url(#ogm)" fill-rule="evenodd" d="'+OMK_D+'"/></svg>';}
-const LOGO='<svg viewBox="0 0 64 64" width="100%" height="100%"><defs><linearGradient id="ogr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c8cff"/><stop offset="1" stop-color="#4ee0ff"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0b0f1d"/><circle cx="22" cy="31" r="3.4" fill="url(#ogr)"/><circle cx="32" cy="32" r="3.4" fill="url(#ogr)"/><circle cx="42" cy="33" r="3.4" fill="url(#ogr)"/><circle cx="19" cy="14" r="5" fill="#ffb454"/><circle cx="45" cy="50" r="5" fill="#bfe6ff"/><path d="M19 14L22 31M45 50L42 33M22 31L42 33" stroke="url(#ogr)" stroke-width="1.4" opacity=".7"/></svg>';
+const LOGO='<img src="icon-256.png" alt="" style="display:block;width:100%;height:100%;object-fit:contain">';
 function wallEl(i){const w=document.createElement('div');w.className='wall w'+i;
  w.innerHTML='<svg class="const" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><g fill="#fff" opacity=".85"><circle cx="130" cy="110" r="3.2" fill="#ffb454"/><circle cx="270" cy="300" r="3.2" fill="#bfe6ff"/><circle cx="190" cy="205" r="2"/><circle cx="205" cy="210" r="2"/><circle cx="220" cy="215" r="2"/><circle cx="265" cy="120" r="1.6"/><circle cx="150" cy="290" r="1.6"/></g><path d="M130 110L190 205M270 300L220 215M190 205L220 215M265 120L220 215M150 290L190 205" stroke="#fff" stroke-opacity=".18" fill="none"/>'+Array.from({length:40},(_,k)=>'<circle cx="'+((k*97)%400)+'" cy="'+((k*173)%400)+'" r="'+(.4+(k%3)*.3)+'" fill="#fff" opacity="'+(.2+(k%4)*.15)+'"/>').join('')+'</svg>';return w}
 /* ---------- default system tree ---------- */
@@ -2788,6 +2792,7 @@ function applyOp(root,o){if(o[1]===null)mkdirp(o[0],root);else writeFile(o[0],o[
 let bootToken=0;
 async function boot(){
  const my=++bootToken;show('boot');const el=$('#boot');bootAt=Date.now();
+ setTimeout(function(){if(my!==bootToken)return;const b=$('#boot');if(b&&!b.classList.contains('hidden')){clearSplash();show(S.installed?'login':'installer');if(S.installed)login();else installer(true)}},12000);
  el.innerHTML='<div class="bios"><pre id="bl"></pre></div><div class="splash" id="sp"><div style="width:84px;height:84px">'+LOGO+'</div><div class="wordmark">ORION</div><div class="pbar"><i id="pb"></i></div><div class="bydatum">'+DMARK+'by DATUM</div></div><div class="skip">'+esc(t('tap_skip'))+'</div>';
  let skip=false;const sk=()=>{skip=true};el.addEventListener('pointerdown',sk,{once:true});
  const bl=$('#bl');const line=s=>{bl.innerHTML+=s+'\n'};
@@ -2801,13 +2806,13 @@ async function boot(){
  $('#sp').classList.add('on');const pb=$('#pb');let p=0;
  while(p<100){if(my!==bootToken)return;p+=skip?100:(8+Math.random()*14);if(p>100)p=100;pb.style.width=p+'%';await sleep(skip?0:D(120))}
  await sleep(D(350));if(my!==bootToken)return;
- if(S.installed){S.boots++;save(true);login()}else installer(true)}
+ if(S.installed){try{S.boots++;save(true);login()}catch(e){clearSplash();try{show('login')}catch(e2){}}}else{try{installer(true)}catch(e){clearSplash();try{show('installer')}catch(e2){}}}}
 /* ---------- installer ---------- */
 let inst=null;
 function newInst(){return {step:0,lang:S.lang,disk:0,mode:'erase',size:0,name:'',uname:'',unameEdited:false,host:'orion-pc',pass:'',pass2:'',err:{},running:false,cancelled:false}}
 async function diskInfo(){let q=0,u=0;try{const e=await navigator.storage.estimate();q=e.quota||0;u=e.usage||0}catch(e){}return q?{q,u}:{q:0,u:0}}
 async function installer(fresh){
- if(fresh||!inst)inst=newInst();show('installer');
+ clearSplash();if(fresh||!inst)inst=newInst();show('installer');
  if(inst.size===0){inst.size=32}
  inst.real=await diskInfo();renderInst()}
 const STEPS=['ins_lang','ins_license','ins_network','ins_disk','ins_user','ins_personal','ins_lucid','ins_review','ins_install','ins_done'];
@@ -2898,7 +2903,7 @@ async function runInstall(){
 /* ---------- login / power ---------- */
 let loggedIn=false;
 function login(){
- loggedIn=false;if(typeof deskBuilt!=='undefined'&&deskBuilt)closeLauncher();show('login');const el=$('#login');el.innerHTML='';el.appendChild(wallEl(S.settings.wall));
+ clearSplash();loggedIn=false;if(typeof deskBuilt!=='undefined'&&deskBuilt)closeLauncher();show('login');const el=$('#login');el.innerHTML='';el.appendChild(wallEl(S.settings.wall));
  const c=document.createElement('div');c.className='lcard glass';c.style.position='relative';
  const has=!!S.user.ph;
  c.innerHTML='<div class="avatar">'+esc((S.user.full||'?').trim().charAt(0).toUpperCase())+'</div><h3 style="margin:0 0 4px">'+esc(S.user.full)+'</h3><div style="color:var(--tx2);font-size:.85em;margin-bottom:14px">'+esc(t('lg_title'))+'</div>'+(has?'<input class="inp" id="lp" type="password" placeholder="'+esc(t('lg_pass'))+'" autocomplete="current-password"><div class="err" id="le"></div>':'<div style="color:var(--tx2);font-size:.82em;margin-bottom:8px">'+esc(t('lg_hint'))+'</div>')+'<button class="btn pri" id="lb" style="width:100%">'+esc(t('lg_in'))+'</button>';
@@ -2907,7 +2912,7 @@ function login(){
  const tick=()=>{const d=new Date();const a=$('#lc');if(!a)return;a.textContent=d.toLocaleTimeString(S.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{hour:'2-digit',minute:'2-digit'});$('#ld').textContent=d.toLocaleDateString(S.lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long'})};tick();
  const go=async()=>{if(has){const h=await hashPw($('#lp').value);if(h!==S.user.ph){$('#le').textContent=t('lg_bad');return}}loggedIn=true;if(deskBuilt)show('desktop');else desktop()};
  $('#lb').onclick=go;const lp=$('#lp');if(lp){lp.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>lp.focus(),50)}}
-function powerOff(){loggedIn=false;stopDesktop();show('off');$('#off').innerHTML='<div style="width:64px;height:64px;opacity:.5">'+LOGO+'</div><button class="btn" id="pon">'+esc(t('power_on'))+'</button>';$('#pon').onclick=()=>{bootToken++;boot()}}
+function powerOff(){clearSplash();loggedIn=false;stopDesktop();show('off');$('#off').innerHTML='<div style="width:64px;height:64px;opacity:.5">'+LOGO+'</div><button class="btn" id="pon">'+esc(t('power_on'))+'</button>';$('#pon').onclick=()=>{bootToken++;boot()}}
 function reboot(){stopDesktop();bootToken++;boot()}
 
 
@@ -2926,7 +2931,7 @@ const areaTop=()=>(dsk().querySelector('.topbar')||{offsetHeight:36}).offsetHeig
 const areaBot=()=>dsk().clientHeight-(dsk().querySelector('.dock')?dsk().clientHeight-dsk().querySelector('.dock').offsetTop+0:72)-2;
 let deskBuilt=false;
 function desktop(){
- deskBuilt=true;show('desktop');const el=dsk();el.innerHTML='';WINS=[];
+ clearSplash();document.body.classList.remove('locked');deskBuilt=true;show('desktop');const el=dsk();el.innerHTML='';WINS=[];
  const wall=wallEl(S.settings.wall);wall.id='wall';el.appendChild(wall);
  el.insertAdjacentHTML('beforeend','<div class="widget"><div class="big" id="wc"></div><div class="dt" id="wd"></div></div><div id="wins"></div><div class="topbar" id="tbar"></div><div id="bar"></div>');
  buildChrome();startLag();
@@ -2979,7 +2984,7 @@ function openApp(id,opts){
  let x=phone?(B.W-w)/2:Math.max(8,(B.W-w)/2-100+(n%6)*28),y=phone?B.top+2+(n%4)*8*(h<B.bot-B.top-40?2:0):B.top+10+(n%6)*28;
  if(y+h>B.bot+20)y=Math.max(B.top,B.bot-h);
  const win={id:++pidN,app:id,opts:opts||{},st:{},x,y,w,h,min:false,max:false,born:Date.now(),clean:[],
-  title(){const o=this.opts;return id==='edit'&&this.st.path?this.st.path.split('/').pop():t(def.k)},render(){def.r(this)}};
+  title(){const o=this.opts;return id==='edit'&&this.st.path?this.st.path.split('/').pop():t(def.k)},render(){def.r(this);var tt=this.el&&this.el.querySelector('.tt');if(tt)tt.textContent=this.title();if(typeof _rlApply==='function')_rlApply(this)}};
  const el=document.createElement('div');el.className='win';el.innerHTML='<div class="tb"><div class="dots"><button class="dot c" aria-label="close"></button><button class="dot m" aria-label="minimise"></button><button class="dot x" aria-label="maximise"></button></div><div class="tt"></div></div><div class="wtabbar" role="tablist"></div><div class="wtools"></div><div class="wb"></div><div class="wstatus"></div><div class="wover"></div><div class="rz r"></div><div class="rz l"></div><div class="rz b"></div><div class="rz br"></div><div class="rz bl"></div>';
  win.el=el;win.body=$('.wb',el);$('.tt',el).textContent=win.title();$('#wins').appendChild(el);WINS.push(win);place(win);el.classList.add('opening');el.addEventListener('animationend',()=>el.classList.remove('opening'),{once:true});
  $('.dot.c',el).onclick=e=>{e.stopPropagation();closeWin(win)};$('.dot.m',el).onclick=e=>{e.stopPropagation();minimize(win)};$('.dot.x',el).onclick=e=>{e.stopPropagation();toggleMax(win)};
@@ -3518,7 +3523,70 @@ function buildChrome(){
  $('#tlang').onclick=()=>{S.lang=isAr()?'en':'ar';save();applyLang();relangAll();buildBar();toast(t('lang_toast'))};
  $('#tpow').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();menu(isAr()?r.left:r.right-170,r.bottom+6,[[t('lock'),()=>login()],[t('restart'),reboot],[t('shutdown'),powerOff]])};
  netUpdate();battUpdate();tickClock();updTitle();updUI()}
-function relangAll(){buildChrome();for(const w of WINS){w.el.querySelector('.tt').textContent=w.title();w.render()}if(SF.mode!=='pill'){SF.detail=null;renderBody()}if($('#shelf')){closeShelf();setTimeout(openShelf,260)}}
+var _rlPend=0,_rlBusy=false,_rlAgain=false,_rlState={on:false,until:0,sc:[],snap:[]};
+function _rlPath(el,root){var p=[],n=el;while(n&&n!==root){var q=n.parentNode;if(!q)break;p.unshift([].indexOf.call(q.children,n));n=q}return p}
+function _rlAt(p,root){var n=root;for(var i=0;i<p.length;i++){if(!n||!n.children[p[i]])return null;n=n.children[p[i]]}return n}
+function _rlSel(el){try{if(!el||!el.getAttribute)return null;if(el.id)return '#'+el.id;var t=el.tagName.toLowerCase();
+ var attrs=['name','placeholder','aria-label','type','data-sec','data-cat','data-tab'];
+ for(var i=0;i<attrs.length;i++){var v=el.getAttribute(attrs[i]);if(v)return t+'['+attrs[i]+'="'+String(v).replace(/"/g,'\\"')+'"]'}}catch(e){}return null}
+function _rlFind(f,w){if(f.path){var e=_rlAt(f.path,w.el);if(e)return e}
+ if(f.sel0){try{var q=w.el.querySelector(f.sel0);if(q)return q}catch(e){}}
+ if(f.input){try{var i2=w.el.querySelector('textarea,input');if(i2)return i2}catch(e){}}
+ return null}
+function _rlApply(w){
+ if(!_rlState.on||Date.now()>_rlState.until)return;
+ for(var i=0;i<_rlState.sc.length;i++){var s=_rlState.sc[i];if(s.w!==w)continue;var e=_rlAt(s.path,w.el);if(e){e.scrollTop=s.top;e.scrollLeft=s.left}}
+ for(var j=0;j<_rlState.snap.length;j++){var f=_rlState.snap[j];if(f.w!==w)continue;var el=_rlFind(f,w);if(!el)continue;
+  if(el.focus){try{el.focus({preventScroll:true})}catch(err){try{el.focus()}catch(e2){}}}
+  if(f.val!=null&&el.value!=null&&el.value!==f.val){try{el.value=f.val}catch(err){}}
+  if(f.sel&&el.setSelectionRange){try{el.setSelectionRange(f.sel[0],f.sel[1])}catch(err){}}}
+}
+function _rlRestore(){for(const w of WINS)_rlApply(w)}
+function relangAll(){clearTimeout(_rlPend);_rlPend=setTimeout(_relangNow,0)}
+var _rlLast=null;
+document.addEventListener('focusin',function(e){
+  var t=e.target;if(!t||t===document.body)return;
+  if(typeof WINS==='undefined')return;
+  for(const w of WINS){if(w.el&&w.el.contains(t)){var sel=null,val=null;
+    try{if(t.selectionStart!=null)sel=[t.selectionStart,t.selectionEnd]}catch(err){}
+    try{if(t.value!=null)val=t.value}catch(err){}
+    _rlLast={w:w,path:_rlPath(t,w.el),sel:sel,val:val,sel0:_rlSel(t),input:!!(t.tagName==='TEXTAREA'||t.tagName==='INPUT')};return}}
+},true);
+function _relangNow(){
+  if(typeof WINS==='undefined'||!document.getElementById('wins'))return;
+  if(_rlBusy){_rlAgain=true;return}
+  _rlBusy=true;
+  try{
+    var act=document.activeElement,snap=[],sc=[];
+    for(const w of WINS){
+      if(w.body&&(w.body.scrollTop||w.body.scrollLeft))sc.push({w:w,path:[],top:w.body.scrollTop,left:w.body.scrollLeft});
+      var all=w.el.querySelectorAll('*');
+      for(var i=0;i<all.length;i++){var e=all[i];if(e!==w.body&&(e.scrollTop||e.scrollLeft))sc.push({w:w,path:_rlPath(e,w.el),top:e.scrollTop,left:e.scrollLeft})}
+      var sn={w:w,path:null,sel:null,val:null,sel0:null,input:false};
+      if(act&&act!==w.el&&w.el.contains(act)){
+        sn.path=_rlPath(act,w.el);sn.sel0=_rlSel(act);sn.input=(act.tagName==='TEXTAREA'||act.tagName==='INPUT');
+        try{if(act.selectionStart!=null)sn.sel=[act.selectionStart,act.selectionEnd]}catch(err){}
+        try{if(act.value!=null)sn.val=act.value}catch(err){}
+      }else if(_rlLast&&_rlLast.w===w){
+        sn.path=_rlLast.path;sn.sel=_rlLast.sel;sn.val=_rlLast.val;sn.sel0=_rlLast.sel0;sn.input=_rlLast.input;
+      }
+      snap.push(sn);
+    }
+    _rlState.sc=sc;_rlState.snap=snap;_rlState.on=true;_rlState.until=Date.now()+3000;
+    buildChrome();
+    for(const w of WINS){var tt=w.el.querySelector('.tt');if(tt)tt.textContent=w.title();w.render()}
+    _rlRestore();
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(_rlRestore);
+    setTimeout(_rlRestore,60);setTimeout(_rlRestore,260);setTimeout(_rlRestore,600);setTimeout(_rlRestore,1200);
+    setTimeout(function(){_rlState.on=false},3200);
+    if(typeof SF!=='undefined'&&SF&&SF.mode!=='pill'){SF.detail=null;renderBody()}
+    if($('#shelf')){closeShelf();setTimeout(openShelf,260)}
+    if(typeof updTitle==='function')updTitle();
+  }finally{
+    _rlBusy=false;
+    if(_rlAgain){_rlAgain=false;setTimeout(_relangNow,0)}
+  }
+}
 const _desktop0=desktop;
 desktop=function(){_desktop0();buildBar();SF.lmsgs=[];SF.mode='pill';if(!IS_EXE)setTimeout(()=>{checkUpdate(false)},2500);const u=sessionStorage.getItem('orion.updated');if(u){sessionStorage.removeItem('orion.updated');toast(tf('updated_to_orion',{v1:u}))}window.addEventListener('resize',()=>{const s=$('#surf');if(s){const g=geom(SF.mode);s.style.width=g.w+'px';s.style.height=g.h+'px'}})};
 
@@ -3602,7 +3670,7 @@ function isRtl(){return RTLS.indexOf(S.lang)>=0}
 Object.keys(I18N).forEach(c=>{L[c]=Object.assign({},L.en,I18N[c])});
 Object.keys(WLW).forEach(c=>{if(L[c])L[c].languages=WLW[c]});
 const _applyLang0=applyLang;
-applyLang=function(){_applyLang0();document.documentElement.lang=S.lang;document.documentElement.dir=isRtl()?'rtl':'ltr'};
+applyLang=function(){_applyLang0();document.documentElement.lang=S.lang;document.documentElement.dir=isRtl()?'rtl':'ltr';if(typeof relangAll==='function'&&document.getElementById('wins'))relangAll()};
 
 /* ===== ORION 0.3.1: status pill with timer, approval card ===== */
 const pill={st:{},tm:null,
@@ -5484,7 +5552,7 @@ Object.assign(L.ar,{lucid_note_starts:"عندك \"{v1}\" مفتوح: {v2} كلم
 
 /* Shell anatomy shared by all skins. The launcher renderer is replaceable. */
 const ORION_MARK=(sz)=>{const s=sz||24;if(s<=24)return '<svg class="omark" width="'+s+'" height="'+s+'" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+OMK_D+'"/></svg>';return '<svg class="omark" width="'+s+'" height="'+s+'" viewBox="0 0 1024 1024" aria-hidden="true"><defs>'+OMK_GRAD+'</defs><path fill="url(#ogm)" fill-rule="evenodd" d="'+OMK_D+'"/></svg>';};
-SPECIAL.launcher.icon=()=>'<span class="ico dkl">'+ORION_MARK(32)+'</span>';
+SPECIAL.launcher.icon=()=>'<span class="ico dkl"><img class="omark" src="icon-256.png" alt="" width="256" height="256" style="display:block;width:100%;height:100%;object-fit:contain"></span>';
 const SKINBAR=()=>Math.min(20,Math.max(1,+((S&&mx('dstyle'))||1)));
 const SKINWIN=()=>Math.min(20,Math.max(1,+((S&&mx('wstyle'))||7)));
 function skinAttrs(){document.documentElement.dataset.bar=String(SKINBAR());document.documentElement.dataset.win=String(SKINWIN())}
