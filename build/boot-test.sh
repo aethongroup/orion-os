@@ -42,8 +42,16 @@ live(){  # marker command
   grep -o "ORIONLIVE_$marker=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
 }
 
-sleep 20
-shot /tmp/shots/00-menu.ppm
+# Shoot the boot menu itself while it is on screen. It waits ten seconds now, which
+# is long enough to photograph if we start looking immediately instead of sleeping
+# through it and photographing the splash that follows.
+m=0
+while [ "$m" -lt 240 ]; do
+  shot /tmp/shots/00-menu.ppm
+  if python3 "$HERE/menu-drawn.py" /tmp/shots/00-menu.ppm 2>/dev/null; then break; fi
+  m=$((m+1)); sleep 0.25
+done
+echo "boot menu captured after ~$((m/4))s"
 # belt and braces: if the menu is still waiting, press Enter for it
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon ret >/dev/null 2>&1 || true
 sleep 15
