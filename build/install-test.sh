@@ -248,6 +248,9 @@ claim "install-start" "the automatic entry starts the Debian installer after the
 
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
+last_size=0
+stalled=0
+STALLED=0
 while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   kill -0 "$Q" 2>/dev/null || { echo "installer finished after ~${elapsed}s"; break; }
   # a failed step leaves a dialog nobody will answer: stop in minutes, not at the cap
@@ -258,6 +261,16 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   fi
   sleep 30
   elapsed=$((elapsed + 30))
+  # a hung installer writes nothing and shows a blank screen; say so in ten minutes
+  # instead of sitting out the whole cap on a dialog nobody will answer
+  size=$(stat -c%s "$LOG1" 2>/dev/null || echo 0)
+  if [ "$size" -eq "$last_size" ]; then stalled=$((stalled + 30)); else stalled=0; last_size=$size; fi
+  if [ "$stalled" -ge 600 ]; then
+    echo "ERROR: the installer wrote nothing to the serial console for ${stalled}s; it is stuck"
+    echo "last line: $(tail -c 300 "$LOG1" | tr -d '\r' | grep -v '^$' | tail -1 | cut -c1-160)"
+    STALLED=1
+    break
+  fi
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
 done
 # the last frame must be taken while the machine is still alive to give one
@@ -270,6 +283,9 @@ if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
   STEP="$(grep -i -m1 "failing step is:" "$LOG1" | sed 's/.*failing step is: *//' | tr -d '\r')"
   echo "ERROR: the installer stopped at: ${STEP:-a failed step}"
   claim "install-finish" "the installer reported that it ran to the end (it failed at: ${STEP:-a step})" "install-logs/serial-install.log" "failed"
+elif [ "${STALLED:-0}" = 1 ]; then
+  echo "ERROR: the installer stopped responding"
+  claim "install-finish" "the installer reported that it ran to the end (it stopped responding)" "install-logs/serial-install.log" "failed"
 elif grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
   echo "OK: the installer ran to the end"
   claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "proven"
