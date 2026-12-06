@@ -5,20 +5,30 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="$HERE/../output/orion-os-1.0-amd64.iso"; OUT="$HERE/../screenshots"
 DOWNS="$1"; MARK="$2"; NAME="$3"
-mkdir -p "$OUT" /tmp/shots-$NAME; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
+D=/tmp/shots-$NAME
+mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
 KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!; trap 'kill $QPID 2>/dev/null' EXIT
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
-sleep 12
-shot /tmp/shots-$NAME/1-menu.ppm
-python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down "$DOWNS" >/dev/null 2>&1
-sleep 2
-shot /tmp/shots-$NAME/2-selected.ppm
+# the menu auto-boots after 3s: catch it the moment it is drawn; any key stops the countdown
+for i in $(seq 1 80); do
+  shot $D/probe.ppm
+  if python3 "$HERE/menu-drawn.py" $D/probe.ppm; then break; fi
+  sleep 0.3
+done
+python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down 1 >/dev/null 2>&1
+sleep 1
+shot $D/1-menu.ppm
+REST=$((DOWNS-1))
+if [ "$REST" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down "$REST" >/dev/null 2>&1; fi
+sleep 1
+shot $D/2-selected.ppm
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 w=0; while [ $w -lt 600 ] && ! grep -q "$MARK" /tmp/serial-$NAME.log; do sleep 5; w=$((w+5)); done
-sleep 6; shot /tmp/shots-$NAME/3-running.ppm
+sleep 6; shot $D/3-running.ppm
+rm -f $D/probe.ppm
 python3 - "$NAME" "$OUT" <<'PY'
 import sys, glob, os
 from PIL import Image
