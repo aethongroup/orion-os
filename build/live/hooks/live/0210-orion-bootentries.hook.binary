@@ -55,6 +55,13 @@ EOT
     echo "grub entries added to $G"
   done
 }
+# names the user sees: ORION, not "Live system"
+for f in "$B"/isolinux/live.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
+  [ -f "$f" ] || continue
+  sed -i -e 's/\^Live system (amd64)/^ORION (live, normal start)/' -e 's/Live system (amd64 fail-safe mode)/ORION (fail-safe graphics)/' \
+         -e 's/Live system (amd64)/ORION (live, normal start)/' "$f"
+done
+ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
 add_grub
 exit 0
