@@ -250,6 +250,12 @@ note "installing (waiting for the installer to finish and reboot, up to ${INSTAL
 elapsed=0
 while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   kill -0 "$Q" 2>/dev/null || { echo "installer finished after ~${elapsed}s"; break; }
+  # a failed step leaves a dialog nobody will answer: stop in minutes, not at the cap
+  if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
+    echo "ERROR: the installer reported a failed step after ~${elapsed}s"
+    grep -i -m1 "failing step is:" "$LOG1" | cut -c1-200
+    break
+  fi
   sleep 30
   elapsed=$((elapsed + 30))
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
@@ -259,7 +265,11 @@ shot "$SHOTS/19-last.ppm"
 echo "--- installer serial tail ---"
 tail -40 "$LOG1"
 
-if grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
+if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
+  STEP="$(grep -i -m1 "failing step is:" "$LOG1" | sed 's/.*failing step is: *//' | tr -d '\r')"
+  echo "ERROR: the installer stopped at: ${STEP:-a failed step}"
+  claim "install-finish" "the installer reported that it ran to the end (it failed at: ${STEP:-a step})" "install-logs/serial-install.log" "failed"
+elif grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
   echo "OK: the installer ran to the end"
   claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "proven"
 else
