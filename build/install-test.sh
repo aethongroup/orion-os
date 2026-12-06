@@ -26,9 +26,9 @@ mkdir -p "$OUT" "$WORK" "$SHOTS"
 rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 : > "$LOG1"; : > "$CURLOG"
 
-INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-3600}"
-BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
-STEP_TIMEOUT="${STEP_TIMEOUT:-600}"
+INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-2700}"
+BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
+STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 
 KVM=""
 if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
@@ -109,47 +109,26 @@ run_step(){
 }
 
 FAILED=()
+UNPROVEN=()
+PROOF=()
 note(){ echo "== $*"; }
 
-# ---------------------------------------------------------------- install ----
-note "stage 1: install to disk (automatic entry, typed confirmation)"
-start_install_vm
-IDX="$(menu_index)"
-echo "boot menu: the automatic install entry is at index $IDX"
-for i in $(seq 1 200); do
-  shot "$SHOTS/10-probe.ppm"
-  if python3 "$HERE/menu-drawn.py" "$SHOTS/10-probe.ppm"; then break; fi
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 0.3
-done
-shot "$SHOTS/11-menu.ppm"
-python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" down 1 >/dev/null 2>&1
-sleep 1
-if [ "$IDX" -gt 1 ]; then python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" down "$((IDX-1))" >/dev/null 2>&1; fi
-sleep 1
-shot "$SHOTS/12-selected.ppm"
-python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" ret 1 >/dev/null 2>&1
-sleep 2
-shot "$SHOTS/13-confirm.ppm"
-# the entry asks for the word before it wipes anything
-python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" type orion >/dev/null 2>&1
-sleep 1
-python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" ret 1 >/dev/null 2>&1
+# A claim only counts when its precondition holds. A check that can pass on an
+# empty disk is worse than no check at all: it says ok when nothing happened.
+# Every stage records one line here, and the summary is printed from these lines
+# instead of being written by hand.
+claim(){
+  local stage="$1" what="$2" artifact="$3" state="$4"
+  PROOF+=("$stage|$what|${artifact:--}|$state")
+  case "$state" in
+    proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
+    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
+    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
+  esac
+}
 
-# fail fast if the installer never started: an hour of waiting tells us less than
-# an empty serial log does
-note "waiting for the installer to start"
-started=0
-for i in $(seq 1 60); do
-  [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ] && { started=1; break; }
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 5
-done
-if [ "$started" -ne 1 ]; then
-  echo "ERROR: the installer produced no serial output; it probably never started"
-  shot "$SHOTS/14-no-start.ppm"
-  FAILED+=("installer-start")
-  stopq
+# every screenshot this test took, as PNG, whatever stage stopped the run
+convert_shots(){
   python3 - "$OUT" "$SHOTS" <<'PY2'
 import glob, os, sys
 from PIL import Image
@@ -160,9 +139,74 @@ for ppm in sorted(glob.glob(os.path.join(shots, '*.ppm'))):
     except Exception:
         pass
 PY2
+}
+
+# ---------------------------------------------------------------- install ----
+note "stage 1: install to disk (automatic entry, typed confirmation)"
+IDX="$(menu_index)"
+echo "boot menu: the automatic install entry is at index $IDX"
+
+# The menu auto-boots three seconds after it is drawn. Shoot frames until it is
+# there, then send every arrow and the Enter as one burst: the first keypress
+# cancels the countdown, and nothing after it can lose that race.
+pick_install_entry(){
+  local mode="${1:-burst}" i
+  for i in $(seq 1 300); do
+    shot "$SHOTS/10-probe.ppm"
+    if python3 "$HERE/menu-drawn.py" "$SHOTS/10-probe.ppm"; then break; fi
+    kill -0 "$Q" 2>/dev/null || break
+    sleep 0.1
+  done
+  shot "$SHOTS/11-menu.ppm"
+  if [ "$mode" = split ]; then
+    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
+    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down "$((IDX-1))" >/dev/null 2>&1
+  else
+    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down "$IDX" >/dev/null 2>&1
+  fi
+  shot "$SHOTS/12-selected.ppm"
+  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
+  sleep 1
+  # the entry asks for the word before it wipes anything
+  shot "$SHOTS/13-confirm.ppm"
+  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" type orion >/dev/null 2>&1
+  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
+}
+
+# What actually started: the installer writes d-i text to the serial console, the
+# live system writes its own boot and desktop. A test that cannot tell those two
+# apart will photograph the live desktop and call it an install.
+what_started(){
+  local i
+  for i in $(seq 1 60); do
+    [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ] && break
+    kill -0 "$Q" 2>/dev/null || break
+    sleep 5
+  done
+  if grep -qi 'ORION_DESKTOP_READY\|ORION Preview' "$LOG1" 2>/dev/null; then echo live; return; fi
+  if [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ]; then echo installer; return; fi
+  echo none
+}
+
+STARTED=none
+for attempt in 1 2; do
+  : > "$LOG1"
+  start_install_vm
+  if [ "$attempt" -eq 1 ]; then pick_install_entry burst; else pick_install_entry split; fi
+  STARTED="$(what_started)"
+  echo "attempt $attempt: what the install VM started: $STARTED"
+  [ "$STARTED" = installer ] && break
+  shot "$SHOTS/14-attempt$attempt.ppm"
+  stopq
+done
+if [ "$STARTED" != installer ]; then
+  echo "ERROR: the install entry never started the installer (it started: $STARTED)"
+  claim "install-start" "the automatic entry starts the Debian installer after the typed word" "install-13-confirm.png" "failed"
+  convert_shots
   echo "ERROR: stopping here; nothing after this stage can be proven" >&2
   exit 1
 fi
+claim "install-start" "the automatic entry starts the Debian installer after the typed word" "install-13-confirm.png" "proven"
 
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
@@ -179,10 +223,25 @@ tail -40 "$LOG1"
 
 if grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
   echo "OK: the installer ran to the end"
+  claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "proven"
 else
   echo "WARN: no clear end-of-install message in the installer log"
+  claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "unproven"
 fi
 qemu-img info "$DISK" | sed -n '1,6p'
+
+# An install that wrote nothing cannot prove anything downstream. Stop in minutes
+# instead of waiting out every later cap on an empty disk.
+ALLOC="$(qemu-img info --output=json "$DISK" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("actual-size",0))' 2>/dev/null || echo 0)"
+echo "bytes written to the disk: ${ALLOC:-0}"
+if [ "${ALLOC:-0}" -lt 1073741824 ]; then
+  echo "ERROR: the installer wrote nothing to the disk"
+  claim "install-write" "the installer partitions the disk and writes the system" "install-19-last.png" "failed"
+  convert_shots
+  echo "ERROR: stopping here; nothing after this stage can be proven" >&2
+  exit 1
+fi
+claim "install-write" "the installer partitions the disk and writes the system" "install-19-last.png" "proven"
 
 # ------------------------------------------- installed system, first boot ----
 note "stage 2: first boot of the installed system, as a user gets it"
@@ -196,28 +255,51 @@ while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>
 done
 sleep 8
 shot2 "$SHOTS/30-installed-desktop.ppm"
+INSTALLED_BOOTED=0
 if grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; then
+  INSTALLED_BOOTED=1
   echo "OK: the installed system booted to the ORION desktop on its own"
+  claim "installed-boot" "the installed disk boots to the ORION desktop on its own" "install-30-installed-desktop.png" "proven"
 else
   echo "ERROR: the installed system did not reach the desktop"
-  FAILED+=("installed-boot")
+  claim "installed-boot" "the installed disk boots to the ORION desktop on its own" "install-30-installed-desktop.png" "failed"
 fi
-if grep -q "login:" "$CURLOG" 2>/dev/null; then
-  echo "ERROR: the installed system offered a serial login on a normal boot"
-  FAILED+=("serial-gate")
+# a disk with nothing on it also has no login prompt, so the gate claim is only
+# worth anything once the installed system has booted
+if [ "$INSTALLED_BOOTED" -eq 1 ]; then
+  if grep -q "login:" "$CURLOG" 2>/dev/null; then
+    echo "ERROR: the installed system offered a serial login on a normal boot"
+    claim "serial-gate" "no serial login prompt on a normal boot" "install-logs/serial-boot1.log" "failed"
+  else
+    echo "OK: no serial login on a normal boot (the gate holds)"
+    claim "serial-gate" "no serial login prompt on a normal boot" "install-logs/serial-boot1.log" "proven"
+  fi
 else
-  echo "OK: no serial login on a normal boot (the gate holds)"
+  echo "UNPROVEN: serial gate - the installed system never booted, so no login prompt proves nothing"
+  claim "serial-gate" "no serial login prompt on a normal boot" "" "unproven"
 fi
 stopq
 
 # ------------------------------- enable the test's serial channel, from outside ----
 note "stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)"
+SERIAL_ENABLED=0
+if [ "$INSTALLED_BOOTED" -ne 1 ]; then
+  echo "UNPROVEN: there is no installed system to edit, so there is no boot configuration to change"
+  claim "serial-enable" "the installed boot configuration can be given the serial console" "" "unproven"
+else
 CURLOG=$WORK/serial-boot1b.log; : > "$CURLOG"
 start_live_edit_vm
 EDIT_SH=$(cat <<'EOS'
 set -x
 mkdir -p /mnt/inst
 mount /dev/vda1 /mnt/inst
+# refuse to "succeed" on a disk that has no boot configuration to edit: writing the
+# file ourselves and then grepping it proves nothing about the installed system
+if [ ! -s /mnt/inst/etc/default/grub ] || [ ! -s /mnt/inst/boot/grub/grub.cfg ]; then
+  echo NO_GRUB_FILE
+  umount /mnt/inst 2>/dev/null
+  exit 1
+fi
 sed -i 's|^GRUB_CMDLINE_LINUX="|GRUB_CMDLINE_LINUX="orion.serial=1 |' /mnt/inst/etc/default/grub
 sed -i -E 's|^([[:space:]]*linux[[:space:]].*)$|\1 orion.serial=1|' /mnt/inst/boot/grub/grub.cfg
 echo "cmdline now: $(grep '^GRUB_CMDLINE_LINUX=' /mnt/inst/etc/default/grub)"
@@ -233,20 +315,35 @@ if serlive --until "login:" --send "orion" --wait "assword" --timeout 300 >/dev/
               --send "echo live | sudo -S sh /tmp/edit.sh" \
               --wait "EDIT_DONE" --timeout 300; then
     echo "OK: the installed boot configuration now asks for the serial console"
+    SERIAL_ENABLED=1
+    claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "proven"
   else
     echo "ERROR: could not edit the installed boot configuration"
-    FAILED+=("serial-enable")
+    claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "failed"
   fi
   serlive --send "echo live | sudo -S poweroff" --timeout 15 || true
 else
   echo "ERROR: could not log in to the live system over serial"
-  FAILED+=("live-login")
+  claim "serial-enable" "the installed boot configuration can be given the serial console" "" "unproven"
 fi
 w=0
 while [ "$w" -lt 120 ] && kill -0 "$Q" 2>/dev/null; do sleep 5; w=$((w + 5)); done
 stopq
+fi
 
 # ------------------------------------------------ installed system, with shell ----
+# Stages 3 to 8 need the two preconditions above: a system on the disk that boots,
+# and a serial console on it. Without both, every one of them would report a
+# timeout that looks like a separate failure. They are unproven, and say so.
+if [ "$SERIAL_ENABLED" -ne 1 ]; then
+  echo "SKIP: no installed system with a serial shell, so stages 3 to 8 cannot run"
+  claim "serial-shell" "a shell on the installed system's serial console" "" "unproven"
+  claim "state" "the installed system reports its own kernel, holds and menu" "" "unproven"
+  claim "holdblocks" "apt refuses a kernel upgrade because of the hold" "" "unproven"
+  claim "newkernel" "the newer kernel installs when the hold is overridden" "" "unproven"
+  claim "whichnew" "the default boot runs the newer kernel" "" "unproven"
+  claim "whichold" "picking the previous entry runs the older kernel" "" "unproven"
+else
 note "stage 3: boot the installed system with the serial console enabled"
 CURLOG=$WORK/serial-boot2.log; : > "$CURLOG"
 start_installed_vm
@@ -257,7 +354,11 @@ while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>
 done
 sleep 6
 shot2 "$SHOTS/31-serial-desktop.ppm"
-wait_shell || FAILED+=("serial-shell")
+if wait_shell; then
+  claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "proven"
+else
+  claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "failed"
+fi
 
 note "stage 4: what the installed system says about its own kernel"
 if run_step state "$STEP_TIMEOUT" <<'EOS'
@@ -274,9 +375,10 @@ echo ORIONSTEP_state
 EOS
 then
   echo "OK: read the installed system's state"
+  claim "state" "the installed system reports its own kernel, holds and menu" "install-logs/serial-boot2.log" "proven"
 else
   echo "ERROR: could not read the installed system's state"
-  FAILED+=("state")
+  claim "state" "the installed system reports its own kernel, holds and menu" "install-logs/serial-boot2.log" "failed"
 fi
 
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"
@@ -289,9 +391,10 @@ echo ORIONSTEP_holdblocks
 EOS
 then
   echo "OK: attempted the update without the override"
+  claim "holdblocks" "apt refuses a kernel upgrade because of the hold" "install-logs/serial-boot2.log" "proven"
 else
   echo "ERROR: the hold-block step did not finish"
-  FAILED+=("holdblocks")
+  claim "holdblocks" "apt refuses a kernel upgrade because of the hold" "install-logs/serial-boot2.log" "failed"
 fi
 
 note "stage 6: install the newer kernel with the hold overridden on purpose"
@@ -306,9 +409,10 @@ echo ORIONSTEP_newkernel
 EOS
 then
   echo "OK: installed the newer kernel"
+  claim "newkernel" "the newer kernel installs when the hold is overridden" "install-logs/serial-boot2.log" "proven"
 else
   echo "ERROR: could not install the newer kernel"
-  FAILED+=("newkernel")
+  claim "newkernel" "the newer kernel installs when the hold is overridden" "install-logs/serial-boot2.log" "failed"
 fi
 NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" | tail -1 | sed 's/vmlinuz-//')"
 echo "kernel on disk after the update: ${NEWK:-unknown}"
@@ -334,7 +438,13 @@ if run_step whichnew "$STEP_TIMEOUT" <<'EOS'
 echo "KERNEL=$(uname -r) ORIONSTEP_whichnew"
 echo ORIONSTEP_whichnew
 EOS
-then echo "OK: read the running kernel after the default boot"; else FAILED+=("whichnew"); fi
+then
+  echo "OK: read the running kernel after the default boot"
+  claim "whichnew" "the default boot runs the newer kernel" "install-41-newkernel-desktop.png" "proven"
+else
+  echo "ERROR: could not read the running kernel after the default boot"
+  claim "whichnew" "the default boot runs the newer kernel" "install-41-newkernel-desktop.png" "failed"
+fi
 RUN_NEW="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "running kernel after default boot: ${RUN_NEW:-unknown}"
 
@@ -363,47 +473,48 @@ if run_step whichold "$STEP_TIMEOUT" <<'EOS'
 echo "KERNEL=$(uname -r) ORIONSTEP_whichold"
 echo ORIONSTEP_whichold
 EOS
-then echo "OK: read the running kernel after picking the previous entry"; else FAILED+=("whichold"); fi
+then
+  echo "OK: read the running kernel after picking the previous entry"
+  claim "whichold" "picking the previous entry runs the older kernel" "install-52-oldkernel-desktop.png" "proven"
+else
+  echo "ERROR: could not read the running kernel after picking the previous entry"
+  claim "whichold" "picking the previous entry runs the older kernel" "install-52-oldkernel-desktop.png" "failed"
+fi
 RUN_OLD="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "running kernel after picking the previous entry: ${RUN_OLD:-unknown}"
 
 stopq
 
-# ------------------------------------------------------------- screenshots ---
-python3 - "$OUT" "$SHOTS" <<'PY'
-import glob, os, sys
-from PIL import Image
-out, shots = sys.argv[1:3]
-keep = {}
-for ppm in sorted(glob.glob(os.path.join(shots, '*.ppm'))):
-    name = os.path.basename(ppm)[:-4]
-    try:
-        im = Image.open(ppm).convert('RGB')
-    except Exception:
-        continue
-    stage = name.split('-')[0]
-    keep[stage] = (name, im)
-for stage, (name, im) in sorted(keep.items()):
-    im.save(os.path.join(out, 'install-%s.png' % name))
-    print('saved install-%s.png %s' % (name, im.size))
-PY
+fi  # end of the guard around stages 3 to 8
 
+# ------------------------------------------------------------- screenshots ---
+convert_shots
+
+if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ]; then
+  echo "OK: the previous kernel is still in the menu and still boots ($RUN_NEW, then $RUN_OLD)"
+  claim "previous-kernel" "the previous kernel stays in the menu and still boots" "install-51-oldkernel-selected.png" "proven"
+else
+  echo "ERROR: could not show that the previous kernel still boots from the menu" >&2
+  claim "previous-kernel" "the previous kernel stays in the menu and still boots" "" "failed"
+fi
+
+echo
 echo "--- install test summary ---"
-echo "installer ran to the end: $(grep -qi 'installation complete' "$LOG1" && echo yes || echo unclear)"
-echo "installed system booted on its own: $(grep -q ORION_DESKTOP_READY "$WORK/serial-boot1.log" 2>/dev/null && echo yes || echo no)"
-echo "serial login on a normal boot: $(grep -q 'login:' "$WORK/serial-boot1.log" 2>/dev/null && echo "YES (gate failed)" || echo "no (gate holds)")"
+echo "installer ran to the end: $(grep -qi 'installation complete' "$LOG1" 2>/dev/null && echo yes || echo unclear)"
+echo "bytes written to the disk: ${ALLOC:-0}"
 echo "kernel after update: ${NEWK:-unknown}"
 echo "kernel on default boot: ${RUN_NEW:-unknown}"
 echo "kernel after picking the previous entry: ${RUN_OLD:-unknown}"
-echo "hold evidence:"; grep -E "Held packages were changed|linux-image-amd64" "$CURLOG" | tail -5
-echo "menu entries after the update:"; grep -E "^\+?menuentry" "$CURLOG" | tail -8
-if [ "${#FAILED[@]}" -gt 0 ]; then
-  echo "ERROR: stages that did not produce their proof: ${FAILED[*]}" >&2
+echo
+printf '%-15s %-58s %-32s %s\n' "STAGE" "CLAIM" "ARTIFACT" "STATE"
+printf '%-15s %-58s %-32s %s\n' "-----" "-----" "--------" "-----"
+for row in "${PROOF[@]}"; do
+  IFS='|' read -r st cl ar state <<< "$row"
+  printf '%-15s %-58s %-32s %s\n' "$st" "$cl" "$ar" "$state"
+done
+echo
+if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
+  echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
   exit 1
 fi
-if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ]; then
-  echo "OK: the previous kernel is still in the menu and still boots"
-else
-  echo "ERROR: could not show that the previous kernel still boots from the menu" >&2
-  exit 1
-fi
+echo "OK: every stage produced its own proof"

@@ -89,9 +89,12 @@ jobs:
       # it: the kernel is held, the updater is gone, and a kernel installed by hand
       # leaves the previous one in the menu and bootable. Slow under emulation, so
       # this stage never blocks the screenshots the rest of the run already took.
+      # No continue-on-error: a green tick over an unproven install is worse than a
+      # red one, because a red run gets read. The ISO and its screenshots have
+      # already been uploaded by the step above, so a failure here costs nothing but
+      # the truth. Every stage prints stage | claim | artifact | state.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
-        continue-on-error: true
         timeout-minutes: 210
         run: bash build/install-test.sh
 

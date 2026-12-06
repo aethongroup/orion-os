@@ -74,7 +74,7 @@ add_install_iso() {
   [ -d "$B/install" ] || { echo "no installer tree; installer entries skipped" >> "$LOG"; return 0; }
   cat > "$B/isolinux/install.cfg" <<'EOT'
 label orion-install-auto
-	menu label ORION install (automatic: erases the first disk - type orion)
+	menu label ORION install (automatic: erases disk 1 - type orion)
 	menu passwd orion
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
@@ -109,8 +109,27 @@ EOT
   done
 }
 
+# ---------- menu geometry ----------
+# The label on the destructive entry says what it does to the disk, so it is long
+# on purpose. A label that does not fit is a label nobody finishes reading: give
+# the box the width instead of trimming the sentence to whatever it inherits.
+set_menu_width() {
+  local f
+  for f in "$B/isolinux/menu.cfg" "$B/isolinux/stdmenu.cfg"; do
+    [ -f "$f" ] || continue
+    echo "menu width before: $(grep -m1 '^menu width' "$f" || echo none) [$f]" >> "$LOG"
+  done
+  [ -f "$B/isolinux/menu.cfg" ] && sed -i 's/^menu width .*/menu width 78/' "$B/isolinux/menu.cfg"
+  if [ -f "$B/isolinux/stdmenu.cfg" ]; then
+    grep -q '^menu width' "$B/isolinux/stdmenu.cfg" || echo "menu width 78" >> "$B/isolinux/stdmenu.cfg"
+    sed -i 's/^menu width .*/menu width 78/' "$B/isolinux/stdmenu.cfg"
+  fi
+  echo "menu width after: $(grep -m1 '^menu width' "$B/isolinux/menu.cfg" 2>/dev/null) / $(grep -m1 '^menu width' "$B/isolinux/stdmenu.cfg" 2>/dev/null)" >> "$LOG"
+}
+
 add_install_iso
 add_install_grub
+set_menu_width
 
 # the order the menu actually shows, so a test can pick an entry by name
 n=0
