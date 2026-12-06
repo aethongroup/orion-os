@@ -20,9 +20,3 @@ images:
 
 slideshow:               "show.qml"
 slideshowAPI:            2
-
-style:
-    sidebarBackground:   "#0a0d1c"
-    sidebarText:         "#ffffff"
-    sidebarTextSelect:   "#9db8ff"
-    sidebarTextHighlight: "#2563eb"

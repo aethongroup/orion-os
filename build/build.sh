@@ -56,6 +56,9 @@ cp "$ROOT/build/live/installer/late.sh" config/includes.installer/orion-late.sh
 chmod +x config/includes.installer/orion-late.sh
 chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
+echo "== brand (one file names the product) =="
+python3 "$ROOT/build/make-brand.py" --check
+
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
 python3 "$ROOT/build/verify-shell.py"
 

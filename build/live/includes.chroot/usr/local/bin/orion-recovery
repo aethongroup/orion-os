@@ -6,6 +6,21 @@ ORION's own settings and caches, never disks or firmware."""
 import json, os, shutil, subprocess, sys
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "recovery"
+
+
+def _brand_name():
+    """The product name, from the one file that names it."""
+    try:
+        for line in open("/usr/share/orion/brand/brand.env"):
+            line = line.strip()
+            if line.startswith("PRODUCT_NAME="):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    except Exception:
+        pass
+    return "ORION"
+
+
+NAME = _brand_name()
 APPS = "/usr/share/orion/apps"
 SHELL = "/usr/share/orion/shell"
 
@@ -38,26 +53,26 @@ def check():
     return rows
 
 def main():
-    title = "ORION SAFE MODE" if MODE == "safe" else "ORION RECOVERY"
+    title = "%s SAFE MODE" % NAME if MODE == "safe" else "%s RECOVERY" % NAME
     print("\033[2J\033[H")
     print("  %s  -  by DATUM" % title)
     print("  " + "=" * 52)
     if MODE == "safe":
         print("  The desktop and apps are NOT started. This is a plain terminal.")
-        print("  Close it and reboot normally to go back to ORION.")
+        print("  Close it and reboot normally to go back to %s." % NAME)
     print()
     print("  State check")
     rows = check()
     for label, ok in rows:
         print("   [%s] %s" % ("ok" if ok else "!!", label))
     print()
-    print("  Can repair (ORION's own settings only):")
-    print("    - reset the ORION shell settings:   rm -rf ~/.config/orion-shell")
+    print("  Can repair (%s's own settings only):" % NAME)
+    print("    - reset the %s shell settings:   rm -rf ~/.config/orion-shell" % NAME)
     print("    - clear app caches:                 rm -rf ~/.config/orion-chromium /tmp/orion-t-*")
     print("    - restart the offline app server:   python3 /usr/share/orion/shell/orion-appserver.py &")
     print("  Cannot repair:")
     print("    - disk errors, firmware, hardware faults, bad memory.")
-    print("    - firmware is never flashed by ORION.")
+    print("    - firmware is never flashed by %s." % NAME)
     print()
     serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
            ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))

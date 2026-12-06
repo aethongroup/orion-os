@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Every place the product name is read by a person, generated from one file.
+
+The name lives in live/includes.chroot/usr/share/orion/brand/brand.env and nowhere
+else. This writes the boot splash, the installer's branding and welcome banner, the
+desktop entry and the plymouth theme name from it. A rename is: edit brand.env, run
+this, build. Nothing else.
+
+Internal ids, paths, package names, the live user and /usr/share/orion are plumbing,
+not the product name, and stay as they are on purpose.
+
+    python3 build/make-brand.py           write the artifacts
+    python3 build/make-brand.py --check   fail if any artifact is out of date
+"""
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHROOT = os.path.join(HERE, "live/includes.chroot")
+ENV = os.path.join(CHROOT, "usr/share/orion/brand/brand.env")
+MARK_DIR = os.path.join(CHROOT, "usr/share/orion/brand")
+CAL = os.path.join(CHROOT, "etc/calamares/branding/orion")
+PLY = os.path.join(CHROOT, "usr/share/plymouth/themes/orion")
+
+
+def read_env():
+    vals = {}
+    for line in open(ENV):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        vals[k.strip()] = v
+    for need in ("PRODUCT_NAME", "HOUSE_NAME", "VERSION_LINE"):
+        if not vals.get(need):
+            sys.exit("brand.env is missing %s" % need)
+    return vals
+
+
+def branding_desc(v):
+    return """---
+componentName: orion
+
+strings:
+    productName:         {name}
+    shortProductName:    {name}
+    version:             preview
+    shortVersion:        preview
+    versionedName:       {name} Preview
+    shortVersionedName:  {name} Preview
+    bootloaderEntryName: {name}
+    productUrl:          https://aethongroup.pages.dev
+    supportUrl:          https://aethongroup.pages.dev
+    releaseNotesUrl:     https://aethongroup.pages.dev
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+""".format(name=v["PRODUCT_NAME"])
+
+
+def desktop_entry(v):
+    name = v["PRODUCT_NAME"]
+    return """[Desktop Entry]
+Type=Application
+Name=Install {name} OS
+Name[ar]=تسطيب {name} OS
+Comment=Install {name} OS on this computer
+Comment[ar]=سطّب {name} OS على الجهاز دا
+Exec=sudo -n /usr/bin/calamares
+Icon=orion
+Terminal=false
+Categories=System;
+StartupNotify=true
+""".format(name=name)
+
+
+def plymouth_theme(v):
+    name = v["PRODUCT_NAME"]
+    return """[Plymouth Theme]
+Name={name}
+Description={name} OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/orion
+ScriptFile=/usr/share/plymouth/themes/orion/orion.script
+""".format(name=name)
+
+
+def welcome_banner(v, out):
+    """The installer's welcome image: the approved mark, the name, the house, the version.
+
+    The background is sampled from the current banner so the palette does not drift
+    when only the name changes.
+    """
+    W, H = 1000, 600
+    bg = Image.new("RGB", (W, H))
+    d = ImageDraw.Draw(bg)
+    old = os.path.join(CAL, "welcome.png")
+    if os.path.isfile(old):
+        src = Image.open(old).convert("RGB")
+        for y in range(H):
+            d.line([(0, y), (W, y)], fill=src.getpixel((3, min(y, src.size[1] - 1))))
+    else:
+        for y in range(H):
+            t = y / float(H - 1)
+            d.line([(0, y), (W, y)], fill=(int(10 + 12 * t), int(13 + 14 * t), int(22 + 20 * t)))
+    mark = Image.open(os.path.join(MARK_DIR, "orion-mark-256.png")).convert("RGBA")
+    mw = 232
+    mark = mark.resize((mw, mw), Image.LANCZOS)
+    bg.paste(mark, ((W - mw) // 2, 78), mark)
+
+    white = (245, 247, 252)
+    slate = (150, 162, 190)
+    grey = (120, 132, 158)
+    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    plain = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    f_name = ImageFont.truetype(bold, 58)
+    f_by = ImageFont.truetype(bold, 25)
+    f_ver = ImageFont.truetype(plain, 21)
+
+    def centre(y, text, font, fill, tracking):
+        width = sum(d.textlength(c, font=font) + tracking for c in text) - tracking
+        x = (W - width) / 2
+        for ch in text:
+            d.text((x, y), ch, font=font, fill=fill)
+            x += d.textlength(ch, font=font) + tracking
+
+    centre(350, v["PRODUCT_NAME"], f_name, white, 13)
+    centre(436, "by " + v["HOUSE_NAME"], f_by, slate, 2)
+    centre(480, v["VERSION_LINE"], f_ver, grey, 1)
+    bg.save(out)
+    return out
+
+
+def artifacts(v):
+    """path -> writer, so --check can render without touching the tree."""
+    return {
+        os.path.join(CAL, "branding.desc"): lambda p: open(p, "w").write(branding_desc(v)),
+        os.path.join(CHROOT, "usr/share/applications/orion-install.desktop"): lambda p: open(p, "w").write(desktop_entry(v)),
+        os.path.join(PLY, "orion.plymouth"): lambda p: open(p, "w").write(plymouth_theme(v)),
+        os.path.join(CAL, "welcome.png"): lambda p: welcome_banner(v, p),
+    }
+
+
+def main():
+    check = "--check" in sys.argv
+    v = read_env()
+    stale = []
+    for path, write in artifacts(v).items():
+        if check:
+            current = open(path, "rb").read() if os.path.isfile(path) else b""
+            tmp = "/tmp/orion-brand-check" + os.path.splitext(path)[1]
+            write(tmp)
+            if open(tmp, "rb").read() != current:
+                stale.append(path)
+        else:
+            write(path)
+            print("wrote", path)
+    if check:
+        if stale:
+            print("BRAND OUT OF DATE (run python3 build/make-brand.py):")
+            for p in stale:
+                print("  " + p)
+            return 1
+        print("brand artifacts match brand.env: %s" % v["PRODUCT_NAME"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

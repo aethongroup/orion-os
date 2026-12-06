@@ -27,6 +27,18 @@ FIFO = "/tmp/orion-shell.fifo"
 VERSION = "Preview"
 READY_MARK = "ORION_DESKTOP_READY"
 
+def brand_name():
+    """The product name, from the one file that names it."""
+    try:
+        for line in open("/usr/share/orion/brand/brand.env"):
+            line = line.strip()
+            if line.startswith("PRODUCT_NAME="):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    except Exception:
+        pass
+    return "ORION"
+
+
 CHROMIUM = [
     "chromium", "--no-first-run", "--no-default-browser-check",
     "--disable-features=Translate,MediaRouter",
@@ -156,7 +168,7 @@ class Shell:
     def __init__(self):
         self.win = Gtk.Window()
         self.win.set_decorated(False)
-        self.win.set_title("ORION Shell")
+        self.win.set_title("%s Shell" % brand_name())
         self.win.set_skip_taskbar_hint(True)
         self.win.set_skip_pager_hint(True)
         self.win.set_accept_focus(False)
@@ -234,7 +246,7 @@ class Shell:
         """What the shell needs to describe a real machine: host, root disk, account."""
         host = "orion-pc"
         disk = {"name": "vda", "total": 0, "size": 0, "mode": "erase", "host": host}
-        user = {"name": "orion", "full": "ORION", "ph": ""}
+        user = {"name": "orion", "full": brand_name(), "ph": ""}
         try:
             import socket
             host = socket.gethostname() or host
@@ -423,7 +435,7 @@ class Shell:
 
     def _st_launcher(self, st):
         ok = (bool(st.get("api")) and int(st.get("dock") or 0) >= 2
-              and str(st.get("title") or "").upper().startswith("ORION"))
+              and len(str(st.get("title") or "")) > 3)
         self.steps["launcher"] = ok
         self.emit("ORION_SELFTEST launcher=%s shell-api=%s dock=%s title=%r err=%s"
                   % ("ok" if ok else "fail", st.get("api"), st.get("dock"), st.get("title"), st.get("err")))

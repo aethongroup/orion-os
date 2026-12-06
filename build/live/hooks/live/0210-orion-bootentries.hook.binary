@@ -4,6 +4,11 @@ set -e
 # where is the binary tree? live-build versions differ on the working directory
 LOG=${ORION_HOOK_LOG:-/tmp/orion-bootentries.log}
 echo "cwd=$(pwd)" > "$LOG"; ls -la >> "$LOG" 2>&1
+# the product name comes from one file, in the image tree: brand.env
+NAME=ORION
+for e in chroot/usr/share/orion/brand/brand.env "$(pwd)/chroot/usr/share/orion/brand/brand.env"; do
+  if [ -r "$e" ]; then . "$e" && NAME="${PRODUCT_NAME:-$NAME}" && break; fi
+done
 B=""
 for c in binary . ../binary "$(pwd)/binary"; do
   if [ -d "$c/isolinux" ] || [ -d "$c/boot/grub" ]; then B="$c"; break; fi
@@ -18,13 +23,13 @@ add_iso() {
   APPEND=$(awk '/^[ \t]*append /{sub(/^[ \t]*append /,""); print; exit}' "$F")
   cat > /tmp/orion-entries.cfg <<EOT
 label orion-safe
-	menu label ORION safe mode (no desktop, no apps)
+	menu label $NAME safe mode (no desktop, no apps)
 	linux $KERNEL
 	initrd $INITRD
 	append $APPEND orion.safe=1
 
 label orion-recovery
-	menu label ORION recovery (state check)
+	menu label $NAME recovery (state check)
 	linux $KERNEL
 	initrd $INITRD
 	append $APPEND orion.recovery=1
@@ -43,11 +48,11 @@ add_grub() {
     INIT=$(grep -m1 -E '^[ \t]*initrd ' "$G")
     cat >> "$G" <<EOT
 
-menuentry "ORION safe mode (no desktop, no apps)" {
+menuentry "$NAME safe mode (no desktop, no apps)" {
 $LINE orion.safe=1
 $INIT
 }
-menuentry "ORION recovery (state check)" {
+menuentry "$NAME recovery (state check)" {
 $LINE orion.recovery=1
 $INIT
 }
@@ -55,11 +60,11 @@ EOT
     echo "grub entries added to $G"
   done
 }
-# names the user sees: ORION, not "Live system"
+# names the user sees: the product name from brand.env, not "Live system"
 for f in "$B"/isolinux/live.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
   [ -f "$f" ] || continue
-  sed -i -e 's/\^Live system (amd64)/^ORION (live, normal start)/' -e 's/Live system (amd64 fail-safe mode)/ORION (fail-safe graphics)/' \
-         -e 's/Live system (amd64)/ORION (live, normal start)/' "$f"
+  sed -i -e "s/\^Live system (amd64)/^$NAME (live, normal start)/" -e "s/Live system (amd64 fail-safe mode)/$NAME (fail-safe graphics)/" \
+         -e "s/Live system (amd64)/$NAME (live, normal start)/" "$f"
 done
 ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
@@ -74,14 +79,14 @@ add_install_iso() {
   [ -d "$B/install" ] || { echo "no installer tree; installer entries skipped" >> "$LOG"; return 0; }
   cat > "$B/isolinux/install.cfg" <<'EOT'
 label orion-install-auto
-	menu label ORION install (automatic: erases disk 1 - type orion)
+	menu label $NAME install (automatic: erases disk 1 - type orion)
 	menu passwd orion
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
 	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet
 
 label orion-install-guided
-	menu label ORION install (asks questions)
+	menu label $NAME install (asks questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
 	append console=ttyS0,115200 vga=788 --- quiet
@@ -98,14 +103,14 @@ add_install_grub() {
 # No automatic entry here: the syslinux menu can ask for a typed word before it
 # wipes a disk, and this one cannot be relied on to (password support varies
 # between grub builds). Installing from here asks the questions instead.
-menuentry 'ORION install (asks questions)' {
+menuentry '$NAME install (asks questions)' {
 	linux	/install/vmlinuz console=ttyS0,115200 vga=788 --- quiet
 	initrd	/install/initrd.gz
 }
 EOT
   for G in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
     [ -f "$G" ] || continue
-    sed -i "s/Advanced install options \.\.\./ORION advanced install options/g" "$G"
+    sed -i "s/Advanced install options \.\.\./$NAME advanced install options/g" "$G"
   done
 }
 
