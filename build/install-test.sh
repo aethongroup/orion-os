@@ -136,6 +136,34 @@ python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" type orion >/dev/null 2>&1
 sleep 1
 python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" ret 1 >/dev/null 2>&1
 
+# fail fast if the installer never started: an hour of waiting tells us less than
+# an empty serial log does
+note "waiting for the installer to start"
+started=0
+for i in $(seq 1 60); do
+  [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ] && { started=1; break; }
+  kill -0 "$Q" 2>/dev/null || break
+  sleep 5
+done
+if [ "$started" -ne 1 ]; then
+  echo "ERROR: the installer produced no serial output; it probably never started"
+  shot "$SHOTS/14-no-start.ppm"
+  FAILED+=("installer-start")
+  stopq
+  python3 - "$OUT" "$SHOTS" <<'PY2'
+import glob, os, sys
+from PIL import Image
+out, shots = sys.argv[1:3]
+for ppm in sorted(glob.glob(os.path.join(shots, '*.ppm'))):
+    try:
+        Image.open(ppm).convert('RGB').save(os.path.join(out, 'install-%s.png' % os.path.basename(ppm)[:-4]))
+    except Exception:
+        pass
+PY2
+  echo "ERROR: stopping here; nothing after this stage can be proven" >&2
+  exit 1
+fi
+
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
 while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
