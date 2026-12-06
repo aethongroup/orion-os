@@ -64,4 +64,63 @@ done
 ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
 add_grub
+
+# ---------- installer entries ----------
+# live-build's own installer menu is stock Debian ("Start installer", "Advanced
+# install options", expert install, rescue mode). Replace it with two entries in
+# the same voice as the rest of the menu: one that installs without asking, one
+# that asks. Both are named for what they do to the disk.
+add_install_iso() {
+  [ -d "$B/install" ] || { echo "no installer tree; installer entries skipped" >> "$LOG"; return 0; }
+  cat > "$B/isolinux/install.cfg" <<'EOT'
+label orion-install-auto
+	menu label ORION install (automatic: erases the first disk - type orion)
+	menu passwd orion
+	linux /install/vmlinuz
+	initrd /install/initrd.gz
+	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet
+
+label orion-install-guided
+	menu label ORION install (asks questions)
+	linux /install/vmlinuz
+	initrd /install/initrd.gz
+	append console=ttyS0,115200 vga=788 --- quiet
+
+EOT
+  echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
+}
+
+add_install_grub() {
+  [ -d "$B/install" ] || return 0
+  F="$B/boot/grub/install_start.cfg"
+  [ -f "$F" ] || return 0
+  cat > "$F" <<'EOT'
+# No automatic entry here: the syslinux menu can ask for a typed word before it
+# wipes a disk, and this one cannot be relied on to (password support varies
+# between grub builds). Installing from here asks the questions instead.
+menuentry 'ORION install (asks questions)' {
+	linux	/install/vmlinuz console=ttyS0,115200 vga=788 --- quiet
+	initrd	/install/initrd.gz
+}
+EOT
+  for G in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
+    [ -f "$G" ] || continue
+    sed -i "s/Advanced install options \.\.\./ORION advanced install options/g" "$G"
+  done
+}
+
+add_install_iso
+add_install_grub
+
+# the order the menu actually shows, so a test can pick an entry by name
+n=0
+for f in "$B"/isolinux/live.cfg "$B"/isolinux/install.cfg; do
+  [ -f "$f" ] || continue
+  while IFS= read -r line; do
+    case "$line" in
+      *"menu label "*) echo "MENUINDEX $n ${line#*menu label }" >> "$LOG"; n=$((n+1)) ;;
+    esac
+  done < "$f"
+done
+echo "menu index written" >> "$LOG"
 exit 0

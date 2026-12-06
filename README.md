@@ -3,6 +3,10 @@
 Build source for the ORION OS live ISO: a lightweight Debian base with the ORION
 desktop session on top. Built and boot-tested in GitHub Actions.
 
+The ISO runs from the disk it is written to, and it can also install itself: the
+boot menu has "ORION install", which copies the live system to the first disk and
+gives you a machine that boots on its own.
+
 - `shell/` - ORION desktop shell (HTML/CSS/JS) and the GTK/WebKit desktop host
 - `build/` - live-build configuration, chroot hook, boot test
 - `.github/workflows/build-iso.yml` - builds the ISO, boots it in QEMU, captures screenshots, publishes a release

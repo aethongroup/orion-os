@@ -336,7 +336,8 @@ function openInfo(){
     [t('uptime'), s.uptime ? Math.floor(s.uptime/60) + ' min' : '-'],
     [t('network'), state.online ? t('online') : t('offline')],
     [state.lang==='ar' ? 'التطبيقات (نسخ مثبّتة)' : 'Apps (pinned copies)', (s.apps||[]).map(function(a){ return a.n+' '+a.h+' · '+a.d; }).join('<br>') || '-'],
-    [state.lang==='ar' ? 'الفيرموير' : 'Firmware', state.lang==='ar' ? 'لا يقوم النظام بتحديث الفيرموير أبدًا' : 'ORION never flashes firmware']
+    [state.lang==='ar' ? 'الفيرموير' : 'Firmware', state.lang==='ar' ? 'لا يقوم النظام بتحديث الفيرموير أبدًا' : 'ORION never flashes firmware'],
+    [state.lang==='ar' ? 'النواة' : 'Kernel', state.lang==='ar' ? 'مثبّتة: لا تُحدَّث من تلقاء نفسها، والنواة السابقة تبقى في قائمة الإقلاع' : 'Held: never updates by itself, and the previous kernel stays in the boot menu']
   ];
   $('#infoTitle').textContent = t('system');
   $('#infoBody').innerHTML = rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join('');

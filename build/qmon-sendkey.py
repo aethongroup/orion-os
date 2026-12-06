@@ -16,10 +16,27 @@ try:
     s.recv(65536)
 except Exception:
     pass
-count = int(sys.argv[3]) if len(sys.argv) > 3 else 2
-for _ in range(count):
-    s.sendall(("sendkey %s\n" % key).encode())
-    time.sleep(0.4)
+KEYS = {' ': 'spc', '.': 'dot', '-': 'minus', '=': 'equal', '/': 'slash',
+        '_': 'shift-minus', ':': 'shift-semicolon', ',': 'comma'}
+
+def keys_for(text):
+    out = []
+    for ch in text:
+        if ch in KEYS:
+            out.append(KEYS[ch])
+        elif ch.isupper():
+            out.append('shift-' + ch.lower())
+        else:
+            out.append(ch)
+    return out
+
+if key == 'type':
+    seq = keys_for(sys.argv[3])
+else:
+    seq = [key] * (int(sys.argv[3]) if len(sys.argv) > 3 else 2)
+for k in seq:
+    s.sendall(("sendkey %s\n" % k).encode())
+    time.sleep(0.25)
 try:
     print(s.recv(65536).decode(errors="ignore").strip()[:120])
 except Exception:

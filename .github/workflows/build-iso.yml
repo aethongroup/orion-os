@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +70,25 @@ jobs:
       - name: Boot menu entry - recovery
         run: bash build/boot-entry-test.sh 2 ORION_RECOVERY recovery
 
+      # Install to a disk, boot the installed system, then prove the kernel rules on
+      # it: the kernel is held, the updater is gone, and a kernel installed by hand
+      # leaves the previous one in the menu and bootable. Slow under emulation, so
+      # this stage never blocks the screenshots the rest of the run already took.
+      - name: Install to a disk, boot the installed system, prove the kernel rules
+        id: installtest
+        continue-on-error: true
+        run: bash build/install-test.sh
+
+      - name: Install test logs
+        if: always()
+        run: |
+          mkdir -p install-logs
+          cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
+          echo "== install test summary =="
+          tail -40 install-logs/serial-install.log 2>/dev/null || true
+          echo "== installed system =="
+          tail -60 install-logs/serial-installed.log 2>/dev/null || true
+
       - name: Upload build artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -80,6 +99,7 @@ jobs:
             output/SHA256SUMS.txt
             screenshots/*.png
             build.log
+            install-logs/*.log
           retention-days: 14
 
       - name: Publish release

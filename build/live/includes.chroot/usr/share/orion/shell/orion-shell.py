@@ -546,7 +546,19 @@ class Shell:
         except Exception as exc:
             self.steps["firmware"] = False
             self.emit("ORION_SELFTEST firmware=fail error=%s" % exc)
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "rollback", "firmware"))
+        # kernel policy: the kernel packages are held and nothing updates them on its own
+        try:
+            holds = subprocess.run(["apt-mark", "showhold"], capture_output=True, text=True).stdout
+            held = [p for p in ("linux-image-amd64", "linux-image-generic") if p in holds]
+            updater = subprocess.run(["systemctl", "is-enabled", "unattended-upgrades.service"], capture_output=True, text=True).stdout.strip()
+            pin = os.path.exists("/etc/apt/preferences.d/orion-firmware-stays-put")
+            kern = bool(held) and updater in ("masked", "disabled", "not-found", "") and pin
+            self.steps["kernel"] = kern
+            self.emit("ORION_SELFTEST kernel=%s held=%r updater=%r firmware-pinned=%s" % ("ok" if kern else "fail", held, updater, pin))
+        except Exception as exc:
+            self.steps["kernel"] = False
+            self.emit("ORION_SELFTEST kernel=fail error=%s" % exc)
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
         return False

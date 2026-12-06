@@ -150,3 +150,26 @@ cat > /usr/share/orion/firmware-policy.txt <<'EOP'
 ORION never flashes firmware. fwupd and PackageKit are removed, masked and pinned
 to never install. Firmware and drivers change only when you do it yourself.
 EOP
+
+# ---------- the kernel and its drivers never update by themselves ----------
+# A kernel that changes under the user's feet is how a working machine stops
+# booting. Hold the kernel packages, remove the automatic updater, and say so.
+for p in linux-image-amd64 linux-headers-amd64 linux-image-generic linux-generic; do
+  dpkg -s "$p" >/dev/null 2>&1 && apt-mark hold "$p" >/dev/null || true
+done
+systemctl disable --now unattended-upgrades.service 2>/dev/null || true
+systemctl mask unattended-upgrades.service 2>/dev/null || true
+rm -f /etc/apt/apt.conf.d/20auto-upgrades /etc/apt/apt.conf.d/50unattended-upgrades
+# Firmware blobs are the one part that stays put even when a kernel is installed
+# by hand: a driver update is exactly what the user did not ask for.
+cat > /etc/apt/preferences.d/orion-firmware-stays-put <<'EOP'
+Package: linux-firmware firmware-*
+Pin: release *
+Pin-Priority: -1
+EOP
+cat > /usr/share/orion/kernel-policy.txt <<'EOP'
+Kernel packages are held, and the automatic updater is removed. Nothing updates
+them on its own.
+Installing a newer kernel by hand keeps the previous one in the boot menu, so a
+machine that will not start on the new kernel still starts on the old one.
+EOP

@@ -28,6 +28,9 @@ lb config noauto \
   --iso-volume ORION_OS \
   --linux-flavours amd64 \
   --linux-packages linux-image \
+  --debian-installer live \
+  --debian-installer-distribution bookworm \
+  --debian-installer-gui false \
   --firmware-binary false \
   --firmware-chroot false \
   --mirror-bootstrap http://deb.debian.org/debian \
@@ -46,6 +49,11 @@ cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
 mkdir -p config/includes.binary
 cp -a "$ROOT/build/live/includes.binary/." config/includes.binary/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
+mkdir -p config/preseed config/includes.installer
+cp "$ROOT/build/live/installer/preseed.cfg" config/preseed/orion.cfg
+cp "$ROOT/build/live/installer/preseed.cfg" config/includes.installer/preseed.cfg
+cp "$ROOT/build/live/installer/late.sh" config/includes.installer/orion-late.sh
+chmod +x config/includes.installer/orion-late.sh
 chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
 echo "== lb build =="
