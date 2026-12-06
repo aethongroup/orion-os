@@ -424,11 +424,44 @@ class Shell:
         self._all_ok = bool(self._apps)
         GLib.timeout_add(500, self._st_all_next)
 
+    # -- window hygiene: a screenshot must never catch a window a step left behind --
+    def _chromium_windows(self):
+        wids = []
+        try:
+            txt = subprocess.run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=6).stdout
+        except Exception:
+            return wids
+        for line in txt.splitlines():
+            low = line.lower()
+            if "chrom" in low or "127.0.0.1" in low:
+                parts = line.split()
+                if parts:
+                    wids.append(parts[0])
+        return wids
+
+    def _close_window(self, wid):
+        for argv in (["xdotool", "windowkill", wid], ["wmctrl", "-ic", wid]):
+            try:
+                subprocess.run(argv, capture_output=True, timeout=6)
+            except Exception:
+                pass
+
+    def _close_other_windows(self, keep=""):
+        closed = []
+        for wid in self._chromium_windows():
+            if wid != keep:
+                self._close_window(wid)
+                closed.append(wid)
+        if closed:
+            self.emit("ORION_SELFTEST windows-closed=%s kept=%s" % (",".join(closed), keep or "-"))
+        return closed
+
     def _st_all_next(self):
         if self._ai >= len(self._apps):
             self.steps["allapps"] = self._all_ok
             self._st_rollback()
             return False
+        self._close_other_windows()
         a = self._apps[self._ai]
         self._cur = a
         self._tries = 0
@@ -478,6 +511,13 @@ class Shell:
 
     def _st_all_close(self):
         subprocess.run(["pkill", "-f", "orion-t-%s" % self._cur["id"]], capture_output=True)
+        # the next step photographs the desktop: wait until this app's window is really gone
+        left = self._close_other_windows()
+        self._close_tries = getattr(self, "_close_tries", 0) + 1 if left else 0
+        if left and self._close_tries < 8:
+            GLib.timeout_add(700, self._st_all_close)
+            return False
+        self._close_tries = 0
         self._ai += 1
         GLib.timeout_add(2500, self._st_all_next)
         return False
@@ -509,6 +549,7 @@ class Shell:
         self.emit("ORION_SELFTEST rollback=%s sequence=%s pointer=%s rejected=%s" % ("ok" if ok else "fail", res, st.get("current"), st.get("rejected")))
         # show it: the previous version runs, the notice is on screen
         self.show_notice("LUCID version 99-broken failed to start twice (changed file). Went back to the previous version (image).")
+        self._close_other_windows()  # only the window we are about to photograph may be on screen
         try:
             run(app_argv("web:https://lucid-aethon.pages.dev"))
         except Exception:
@@ -524,6 +565,7 @@ class Shell:
                     wid = line.split()[0]
         except Exception:
             pass
+        self._close_other_windows(wid)
         if wid:
             for argv in (["xdotool", "windowmove", wid, "40", "40"], ["xdotool", "windowsize", wid, "820", "520"], ["xdotool", "windowactivate", wid]):
                 try:
@@ -535,6 +577,7 @@ class Shell:
         return False
 
     def _st_result(self):
+        self._close_other_windows()  # the rollback window has had its shot
         # firmware policy: fwupd must be absent and masked
         try:
             pkg = subprocess.run(["dpkg-query", "-W", "-f=${Status}", "fwupd"], capture_output=True, text=True).stdout
