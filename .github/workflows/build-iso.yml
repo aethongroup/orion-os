@@ -51,8 +51,6 @@ jobs:
         run: python3 build/guard.py
 
       - name: Build ISO
-        env:
-          PIN_AUTO: "1"
         run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
@@ -94,10 +92,10 @@ jobs:
           {
             echo "ORION OS 1.0 (Aurora), by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
             echo
-            echo "Bundled web apps (fetched from the live site at build time; sha is a hash of the file list and sizes):"
+            echo "Bundled web apps (pinned payloads, content hash over every bundled file):"
             jq -r '.[] | "- \(.id): \(.live) | \(.files) files, \(.bytes) bytes | pinned payload sha256 \(.payload_sha256)"' build/live/includes.chroot/usr/share/orion/apps/apps.json
             echo
-            if [ -f build/pin-moves.md ]; then echo "Live apps that moved after the committed pin:"; cat build/pin-moves.md; echo; fi
+            echo "App payloads are vendored in the repo and pinned (build/apps-pin.json); the build bakes exactly those bytes. Last bump:"; tail -n 14 build/apps-vendor-log.md; echo
             cat build/RELEASE-NOTES.md
           } > /tmp/notes.md
           gh release create "$TAG" \

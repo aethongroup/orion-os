@@ -39,11 +39,12 @@ def fetch(url):
             with urllib.request.urlopen(req, timeout=20) as r:
                 return r.read(), r.headers.get("content-type", "")
         except urllib.error.HTTPError as exc:
-            if 400 <= exc.code < 500:
+            if 300 <= exc.code < 500:
                 raise
             last = exc
         except Exception as exc:
             last = exc
+        RETRIES.append("%s attempt %d failed: %s" % (url, attempt + 1, last))
         time.sleep(2 * (attempt + 1))
     raise last
 
@@ -76,7 +77,7 @@ def crawl(app_id, origin):
         level = []
         for key, got, err in sorted(results, key=lambda r: r[0]):
             if err:
-                if not (isinstance(err, urllib.error.HTTPError) and 400 <= err.code < 500):
+                if not (isinstance(err, urllib.error.HTTPError) and 300 <= err.code < 500):
                     FETCH_ERRORS.append("%s: %s (%s)" % (app_id, key, err))
                 continue
             data, ctype = got
@@ -112,73 +113,84 @@ def content_hash(files):
         h.update(k.encode()); h.update(b"\0"); h.update(hashlib.sha256(files[k]).digest())
     return h.hexdigest()
 
+VENDOR = os.path.join(ROOT, "apps-vendor")
+RETRIES = []
+
+def read_dir(base):
+    files = {}
+    for dp, _dn, fn in os.walk(base):
+        for f in fn:
+            full = os.path.join(dp, f)
+            with open(full, "rb") as fh:
+                files[os.path.relpath(full, base)] = fh.read()
+    return files
+
+def write_dir(base, files):
+    import shutil
+    shutil.rmtree(base, ignore_errors=True)
+    for rel, data in files.items():
+        dest = os.path.join(base, rel)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, "wb") as fh:
+            fh.write(data)
+
 def main():
+    """Default: bake the vendored, pinned payloads (same bytes every build).
+    UPDATE_PIN=1: fetch live, replace the vendored copy and the pin, log what moved and any retries."""
     os.makedirs(OUT, exist_ok=True)
     update = os.environ.get("UPDATE_PIN") == "1"
-    pins = {} if update else json.load(open(PIN))
-    new_pins, mismatch = {}, []
-    meta, failed = [], []
-    from concurrent.futures import ThreadPoolExecutor
+    old_pins = json.load(open(PIN)) if os.path.exists(PIN) else {}
+    new_pins, meta, failed, log = {}, [], [], []
     only = os.environ.get("ONLY")
     todo = [a for a in APPS if not only or a[0] in only.split(",")]
-    with ThreadPoolExecutor(8) as ex:
-        crawled = list(ex.map(lambda a: crawl(a[0], a[1]), todo))
+    if update:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(8) as ex:
+            crawled = list(ex.map(lambda a: crawl(a[0], a[1]), todo))
+        if FETCH_ERRORS:
+            for e in FETCH_ERRORS[:20]:
+                print("ERROR: unreadable bundle file: " + e, file=sys.stderr)
+            sys.exit(4)
+    else:
+        crawled = [read_dir(os.path.join(VENDOR, a[0])) for a in todo]
     for (app_id, origin, port), files in zip(todo, crawled):
-        print("bundled", app_id, origin)
         total = sum(len(v) for v in files.values())
         ok = "index.html" in files and total > 1500
-        base = os.path.join(OUT, app_id)
-        for rel, data in files.items():
-            dest = os.path.join(base, rel.split("?")[0])
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            with open(dest, "wb") as fh:
-                fh.write(data)
         ch = content_hash(files)
-        back = {}
-        for rel in files:
-            with open(os.path.join(base, rel.split("?")[0]), "rb") as fh:
-                back[rel] = fh.read()
-        if content_hash(back) != ch:
-            print("ERROR: %s changed between fetch and bake (hash differs on read-back)" % app_id, file=sys.stderr)
+        if update:
+            write_dir(os.path.join(VENDOR, app_id), files)
+            old = old_pins.get(app_id, {}).get("payload_sha256")
+            if old != ch:
+                log.append("- %s: %s -> %s (%d files, %d bytes)" % (app_id, (old or "new")[:12], ch[:12], len(files), total))
+        elif old_pins.get(app_id, {}).get("payload_sha256") != ch:
+            print("ERROR: vendored %s does not match its pin (pinned=%s actual=%s)" % (app_id, old_pins.get(app_id, {}).get("payload_sha256", "none")[:16], ch[:16]), file=sys.stderr)
+            sys.exit(2)
+        base = os.path.join(OUT, app_id)
+        write_dir(base, files)
+        if content_hash(read_dir(base)) != ch:
+            print("ERROR: %s changed during bake (read-back hash differs)" % app_id, file=sys.stderr)
             sys.exit(3)
         new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total}
-        if not update and pins.get(app_id, {}).get("payload_sha256") != ch:
-            mismatch.append((app_id, pins.get(app_id, {}).get("payload_sha256"), ch))
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
         meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "ok": ok})
-        print("  %d files, %d bytes, index=%s" % (len(files), total, "index.html" in files))
+        print("%s: %d files, %d bytes, index=%s, payload %s" % (app_id, len(files), total, "index.html" in files, ch[:12]))
         if not ok:
             failed.append(app_id)
     if update:
-        json.dump(new_pins, open(PIN, "w"), indent=1, sort_keys=True)
-        print("pin file written:", PIN)
-    elif mismatch and os.environ.get("PIN_AUTO") == "1":
-        # CI: a live app moved (shipped fixes). Record old -> new in the release notes and carry on.
-        with open(os.path.join(ROOT, "pin-moves.md"), "w") as fh:
-            for a, want, got in mismatch:
-                line = "- %s moved since the committed pin: %s -> %s (re-pinned by CI for this build)" % (a, (want or "none")[:12], got[:12])
-                print("PIN MOVE:", line); fh.write(line + "\n")
-        json.dump(new_pins, open(PIN, "w"), indent=1, sort_keys=True)
-    elif mismatch:
-        for a, want, got in mismatch:
-            print("ERROR: %s payload does not match its pin. pinned=%s fetched=%s" % (a, (want or "none")[:16], got[:16]), file=sys.stderr)
-        print("The live site changed. Review it, then re-pin with UPDATE_PIN=1 and commit apps-pin.json.", file=sys.stderr)
-        sys.exit(2)
+        merged = dict(old_pins); merged.update(new_pins)
+        json.dump(merged, open(PIN, "w"), indent=1, sort_keys=True)
+        with open(os.path.join(ROOT, "apps-vendor-log.md"), "a") as fh:
+            import datetime
+            fh.write("\n## Bump %s UTC\n" % datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
+            fh.write("\n".join(log) + "\n" if log else "(no app changed)\n")
+            for r in RETRIES:
+                fh.write("- retry: %s\n" % r)
+        print("vendored copy and pin updated. changed:\n" + ("\n".join(log) or "none"))
     with open(os.path.join(OUT, "apps.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
-    if FETCH_ERRORS:
-        for e in FETCH_ERRORS[:20]:
-            print("ERROR: unreadable bundle file: " + e, file=sys.stderr)
-        sys.exit(4)
     if failed:
         print("ERROR: bundles missing index or too small: %s" % failed, file=sys.stderr)
         sys.exit(1)
-    core = [a for a in ("lucid", "cortex", "eon") if a in failed]
-    if core:
-        print("ERROR: core app bundles empty: %s" % core, file=sys.stderr)
-        sys.exit(1)
-    if failed:
-        print("WARNING: these bundles are incomplete and will fall back to the live site: %s" % failed)
 
 if __name__ == "__main__":
     main()

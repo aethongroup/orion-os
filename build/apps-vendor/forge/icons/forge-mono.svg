@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><g transform="translate(256,256) scale(0.86) translate(-256,-256)">
+<defs><mask id="mk" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+<rect x="0" y="0" width="512" height="512" fill="#fff"/>
+<g transform="rotate(-20 256 256)"><rect x="20" y="214" width="472" height="86" fill="#000"/></g>
+</mask></defs>
+<path d="M256 56 L429.2 156 L429.2 356 L256 456 L82.8 356 L82.8 156 Z" fill="#000" mask="url(#mk)"/>
+</g></svg>

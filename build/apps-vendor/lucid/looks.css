@@ -1,0 +1,379 @@
+/* LUCID — look system.
+   A look owns shape, type, motion and accent. A look never owns a base background,
+   base text colour, panel colour or border colour: those belong to the theme
+   (dark/light in styles.css). That way light means light in every look, dark means
+   dark in every look, and the looks stay distinct through form instead of through a
+   competing palette. */
+
+/* ---------- shared ---------- */
+.bubble a{transition:color .15s,background .15s}
+.link-chip{border-radius:999px}
+
+/* =====================================================================
+   1) AURORA — soft glass, airy, large radii, glowing accents
+   ===================================================================== */
+html[data-look="aurora"]{
+  --accent:#7C5CFF; --accent2:#B79BFF; --accent3:#5B3CE0;
+  --radius:22px;
+}
+html[data-look="aurora"] .sidebar{
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);
+  border-inline-end:1px solid var(--line);
+  backdrop-filter:blur(26px) saturate(1.2);
+}
+html[data-look="aurora"] .topbar{
+  background:color-mix(in srgb,var(--bg) 55%,transparent);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(16px);
+}
+html[data-look="aurora"] .brand-txt b{letter-spacing:.14em;font-weight:800}
+html[data-look="aurora"] .new-chat{
+  border-radius:999px;
+  background:linear-gradient(120deg,var(--btn1),var(--btn2) 60%,var(--btn1));
+  color:#fff;box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 42%,transparent);
+}
+html[data-look="aurora"] .chat-item{border-radius:14px}
+html[data-look="aurora"] .chat-item.active{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 20%,transparent),transparent);
+  border-color:color-mix(in srgb,var(--accent) 34%,transparent);
+}
+html[data-look="aurora"] .welcome h1{font-weight:800;letter-spacing:-.02em}
+html[data-look="aurora"] .sug{
+  border-radius:20px;background:var(--panel);border-color:var(--line);
+  box-shadow:0 8px 24px color-mix(in srgb,var(--txt) 8%,transparent);
+}
+html[data-look="aurora"] .sug:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+html[data-look="aurora"] .bubble{
+  border-radius:22px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:0 12px 34px color-mix(in srgb,var(--txt) 10%,transparent);
+}
+html[data-look="aurora"] .msg.user .bubble{
+  background:linear-gradient(135deg,var(--btn1),var(--btn2));
+  border-color:transparent;color:#fff;
+  box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 32%,transparent);
+}
+html[data-look="aurora"] .composer{
+  border-radius:26px;background:var(--panel);border:1px solid var(--line2);
+  box-shadow:0 22px 60px color-mix(in srgb,var(--txt) 12%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--accent) 10%,transparent);
+}
+html[data-look="aurora"] .composer:focus-within{
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--line2));
+  box-shadow:0 22px 60px color-mix(in srgb,var(--txt) 12%,transparent),0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);
+}
+html[data-look="aurora"] .send-btn{border-radius:16px}
+html[data-look="aurora"] .bubble a{
+  color:var(--link);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;
+}
+html[data-look="aurora"] .bubble a:hover{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:6px}
+html[data-look="aurora"] .link-chip{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 32%,var(--line))}
+
+/* =====================================================================
+   2) PAPER — editorial, flat, hairlines, no glass, tight type
+   ===================================================================== */
+html[data-look="paper"]{
+  --accent:#6A4BE8; --accent2:#9B7BFF; --accent3:#4B31C4;
+  --radius:14px;
+}
+html[data-look="paper"] .sidebar{
+  background:var(--bg2);border-inline-end:1px solid var(--line);backdrop-filter:none;
+}
+html[data-look="paper"] .topbar{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none}
+html[data-look="paper"] .brand-txt b{letter-spacing:.02em;font-weight:800;color:var(--txt)}
+html[data-look="paper"] .new-chat{
+  border-radius:12px;background:var(--txt);color:var(--bg);box-shadow:none;font-weight:700;
+}
+html[data-look="paper"] .chat-item{border-radius:10px;color:var(--txt)}
+html[data-look="paper"] .chat-item.active{
+  background:color-mix(in srgb,var(--accent) 12%,var(--bg2));
+  border-color:color-mix(in srgb,var(--accent) 28%,var(--line));color:var(--txt);
+}
+html[data-look="paper"] .welcome h1{font-weight:800;letter-spacing:-.03em;color:var(--txt)}
+html[data-look="paper"] .welcome p{color:var(--muted)}
+html[data-look="paper"] .sug{background:var(--bg2);border:1px solid var(--line);border-radius:12px;box-shadow:none}
+html[data-look="paper"] .sug:hover{border-color:var(--accent);background:var(--bg2)}
+html[data-look="paper"] .bubble{
+  background:var(--bg2);border:1px solid var(--line);border-radius:14px;box-shadow:none;
+  font-size:15px;line-height:1.8;
+}
+html[data-look="paper"] .msg.user .bubble{
+  background:var(--btn1);border-color:var(--btn1);color:#fff;border-bottom-right-radius:4px;
+}
+html[data-look="paper"] .msg:not(.user) .bubble{border-bottom-left-radius:4px}
+html[data-look="paper"] .composer{border-radius:14px;background:var(--bg2);border:1px solid var(--line2);box-shadow:none}
+html[data-look="paper"] .composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+html[data-look="paper"] .send-btn{border-radius:10px;background:var(--txt);color:var(--bg);box-shadow:none}
+html[data-look="paper"] .composer-wrap{background:linear-gradient(180deg,transparent,var(--bg) 45%)}
+html[data-look="paper"] .bubble a{
+  color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:color-mix(in srgb,var(--accent) 55%,transparent);
+}
+html[data-look="paper"] .bubble a:hover{text-decoration-color:var(--accent)}
+html[data-look="paper"] .link-chip{background:color-mix(in srgb,var(--accent) 8%,var(--bg2));border-color:var(--line);border-radius:8px}
+html[data-look="paper"] .modal-card{background:var(--bg2);border-color:var(--line)}
+html[data-look="paper"] .main::before,html[data-look="paper"] .main::after{display:none}
+
+/* =====================================================================
+   3) NEON — bold, thick borders, uppercase micro labels, hard offset shadows
+   ===================================================================== */
+html[data-look="neon"]{
+  --accent:#8B5CF6; --accent2:#C6FF4D; --accent3:#6D28D9;
+  --radius:26px;
+}
+html[data-look="neon"] .sidebar{
+  background:var(--bg2);border-inline-end:2px solid color-mix(in srgb,var(--accent) 45%,transparent);backdrop-filter:none;
+}
+html[data-look="neon"] .topbar{background:transparent;border-bottom:2px solid color-mix(in srgb,var(--accent) 35%,transparent);backdrop-filter:none}
+html[data-look="neon"] .brand-txt b{letter-spacing:.24em;font-weight:900}
+html[data-look="neon"] .brand-txt small{letter-spacing:.12em;color:var(--accent)}
+html[data-look="neon"] .new-chat{
+  border-radius:999px;background:var(--btn1);color:#fff;
+  border:2px solid color-mix(in srgb,var(--accent2) 70%,var(--accent));
+  box-shadow:4px 4px 0 color-mix(in srgb,var(--accent) 45%,transparent);font-weight:800;
+}
+html[data-look="neon"] .chat-item{border-radius:999px;border:1.5px solid transparent;font-weight:600}
+html[data-look="neon"] .chat-item.active{
+  background:color-mix(in srgb,var(--accent) 16%,transparent);
+  border-color:var(--accent);color:var(--txt);
+}
+html[data-look="neon"] .group-label,html[data-look="neon"] .composer-foot,
+html[data-look="neon"] .tool-btn,html[data-look="neon"] .side-foot .plan-pill{
+  text-transform:uppercase;letter-spacing:.12em;font-size:10.5px;font-weight:800;
+}
+html[data-look="neon"] .welcome h1{
+  font-weight:900;letter-spacing:-.04em;
+  background:linear-gradient(92deg,var(--txt),var(--accent));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+html[data-look="neon"] .sug{
+  background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  border-radius:20px;box-shadow:5px 5px 0 color-mix(in srgb,var(--accent) 22%,transparent);
+}
+html[data-look="neon"] .sug:hover{border-color:var(--accent);box-shadow:5px 5px 0 color-mix(in srgb,var(--accent) 32%,transparent)}
+html[data-look="neon"] .bubble{
+  background:var(--panel);border:2px solid var(--line2);border-radius:24px;
+}
+html[data-look="neon"] .msg.user .bubble{
+  background:var(--btn1);border-color:color-mix(in srgb,var(--accent2) 75%,var(--accent));color:#fff;
+  border-bottom-right-radius:8px;
+}
+html[data-look="neon"] .msg:not(.user) .bubble{border-bottom-left-radius:8px}
+html[data-look="neon"] .composer{
+  border-radius:999px;background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 10%,transparent);
+}
+html[data-look="neon"] .composer:focus-within{
+  border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);
+}
+html[data-look="neon"] .send-btn{border-radius:16px;background:var(--btn1);color:#fff;box-shadow:3px 3px 0 color-mix(in srgb,var(--accent) 45%,transparent)}
+html[data-look="neon"] .bubble a{
+  color:var(--link);text-decoration:none;background:color-mix(in srgb,var(--accent) 12%,transparent);
+  padding:1px 6px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+}
+html[data-look="neon"] .bubble a:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+html[data-look="neon"] .link-chip{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent)}
+html[data-look="neon"] .modal-card{border:2px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:26px}
+
+/* =====================================================================
+   4) SLATE — compact pro tool, small radii, dense type, violet used rarely
+   ===================================================================== */
+html[data-look="slate"]{
+  --accent:#7C5CFF; --accent2:#8E7BFF; --accent3:#5B3CE0;
+  --radius:10px;
+}
+html[data-look="slate"] body{font-size:14px}
+@media (min-width:761px){html[data-look="slate"] .app{grid-template-columns:264px 1fr}}
+html[data-look="slate"] .sidebar{background:var(--bg2);border-inline-end:1px solid var(--line);backdrop-filter:none;gap:8px;padding:10px 8px}
+html[data-look="slate"] .topbar{background:var(--bg);border-bottom:1px solid var(--line);backdrop-filter:none;padding:6px 10px}
+html[data-look="slate"] .brand-txt b{letter-spacing:.06em;font-weight:700;font-size:14px}
+html[data-look="slate"] .new-chat{
+  border-radius:8px;background:var(--panel2);color:var(--txt);border:1px solid var(--line2);box-shadow:none;
+  padding:9px;font-size:13px;font-weight:600;
+}
+html[data-look="slate"] .new-chat:hover{border-color:var(--accent)}
+html[data-look="slate"] .chat-item{border-radius:7px;font-size:13px;padding:7px 8px}
+html[data-look="slate"] .chat-item.active{background:var(--panel2);border-color:var(--line2);color:var(--txt);box-shadow:inset 2px 0 0 var(--accent)}
+html[data-look="slate"] .messages{max-width:880px;gap:12px;padding-top:12px}
+html[data-look="slate"] .welcome h1{font-size:clamp(20px,4vw,26px);font-weight:700;letter-spacing:-.01em}
+html[data-look="slate"] .sug{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+html[data-look="slate"] .sug:hover{border-color:var(--accent);background:var(--panel2)}
+html[data-look="slate"] .bubble{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  font-size:13.6px;line-height:1.72;padding:10px 12px;
+}
+html[data-look="slate"] .msg.user .bubble{background:var(--panel2);border-color:var(--line2);color:var(--txt)}
+html[data-look="slate"] .composer{border-radius:10px;background:var(--panel);border:1px solid var(--line2);box-shadow:none}
+html[data-look="slate"] .composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+html[data-look="slate"] .send-btn{border-radius:8px;background:var(--btn1);box-shadow:none;width:34px;height:34px}
+html[data-look="slate"] .composer-wrap{background:var(--bg);padding-top:4px}
+html[data-look="slate"] .bubble a{
+  color:var(--link);text-decoration:underline;text-decoration-style:dotted;
+  text-decoration-thickness:1px;text-underline-offset:2px;
+}
+html[data-look="slate"] .bubble a:hover{text-decoration-style:solid}
+html[data-look="slate"] .link-chip{background:var(--panel2);border-color:var(--line2);border-radius:6px}
+html[data-look="slate"] .modal-card{background:var(--bg2);border-color:var(--line);border-radius:12px}
+html[data-look="slate"] .main::before,html[data-look="slate"] .main::after{display:none}
+html[data-look="slate"] .orb{filter:saturate(.75)}
+
+/* ---------- look switcher (preview only, ?looks=1) ---------- */
+.lookbar{
+  position:fixed;inset-inline:0;bottom:calc(86px + env(safe-area-inset-bottom));
+  display:flex;justify-content:center;z-index:9999;pointer-events:none;
+}
+.lookbar .lb{
+  pointer-events:auto;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:999px;
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);border:1px solid var(--line2);
+  box-shadow:0 18px 40px color-mix(in srgb,var(--txt) 18%,transparent);backdrop-filter:blur(14px);
+  font:600 12px/1 var(--ls);color:var(--txt);
+}
+.lookbar .lb b{font-size:11px;color:var(--muted);font-weight:700;margin-inline-end:2px}
+.lookbar .lb button{
+  border:1px solid var(--line2);background:var(--panel);color:var(--txt);
+  border-radius:999px;padding:6px 10px;font:600 11.5px/1 var(--ls);cursor:pointer;
+}
+.lookbar .lb button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (max-width:520px){.lookbar .lb{gap:4px;padding:6px}.lookbar .lb b{display:none}.lookbar .lb button{padding:6px 8px;font-size:11px}}
+
+/* =====================================================================
+   Sources under a reply — one shape per look, colour from the theme
+   ===================================================================== */
+html[data-look="aurora"] .sources{gap:8px;margin-top:10px;flex-direction:column;align-items:flex-start}
+html[data-look="aurora"] .sources a{
+  display:flex;align-items:center;gap:8px;max-width:100%;padding:7px 12px 7px 9px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--txt);font-size:12.5px;
+  text-decoration:none!important;box-shadow:0 8px 20px color-mix(in srgb,var(--txt) 8%,transparent);
+  transition:transform .16s,border-color .16s,color .16s;
+}
+html[data-look="aurora"] .sources a::before{
+  content:"";width:7px;height:7px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,var(--accent2),var(--accent) 70%);
+}
+html[data-look="aurora"] .sources a:hover{transform:translateY(-1px);border-color:var(--accent)}
+
+html[data-look="paper"] .sources{gap:0;margin-top:10px;flex-direction:column;align-items:stretch;counter-reset:src}
+html[data-look="paper"] .sources a{
+  counter-increment:src;display:flex;align-items:baseline;gap:9px;max-width:100%;
+  padding:7px 2px;border-radius:0;background:none;border:0;border-bottom:1px solid var(--line);
+  color:var(--txt);font-size:12.8px;white-space:normal;text-decoration:none!important;
+}
+html[data-look="paper"] .sources a::before{
+  content:counter(src);flex:none;min-width:17px;height:17px;border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 14%,var(--bg2));color:var(--accent3);
+  font-size:10.5px;font-weight:800;display:grid;place-items:center;align-self:center;
+}
+html[data-look="paper"] .sources a::after{content:"↗";margin-inline-start:auto;color:var(--muted);font-size:12px}
+html[data-look="paper"] .sources a:hover{color:var(--accent3);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+
+html[data-look="neon"] .sources{gap:6px;margin-top:10px;flex-direction:row;align-items:center}
+html[data-look="neon"] .sources a{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 11px;border-radius:8px;
+  background:color-mix(in srgb,var(--accent) 10%,transparent);
+  border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);
+  color:var(--txt);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  text-decoration:none!important;
+}
+html[data-look="neon"] .sources a::before{content:"//";color:var(--accent);font-weight:900}
+html[data-look="neon"] .sources a:hover{background:color-mix(in srgb,var(--accent) 20%,transparent);border-color:var(--accent)}
+
+html[data-look="slate"] .sources{gap:0;margin-top:8px;flex-direction:column;align-items:stretch}
+html[data-look="slate"] .sources a{
+  display:flex;align-items:center;gap:8px;max-width:100%;padding:6px 8px;border-radius:6px;
+  background:var(--panel);border:1px solid var(--line);color:var(--txt);font-size:12px;
+  white-space:normal;font-variant-numeric:tabular-nums;text-decoration:none!important;
+}
+html[data-look="slate"] .sources a::before{content:"↳";color:var(--muted);flex:none}
+html[data-look="slate"] .sources a::after{content:"↗";margin-inline-start:auto;color:var(--muted);font-size:11px}
+html[data-look="slate"] .sources a:hover{border-color:var(--accent)}
+
+/* link chip under a reply, tuned per look */
+html[data-look="paper"] .link-chip{box-shadow:none;background:var(--bg2);border:1px solid var(--line)}
+html[data-look="paper"] .link-chip .lc-dot{background:color-mix(in srgb,var(--accent) 14%,var(--bg2));color:var(--accent3)}
+html[data-look="paper"] .link-chip .lc-text b{color:var(--txt)}
+html[data-look="neon"] .link-chip{background:var(--panel);border:2px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;box-shadow:none}
+html[data-look="slate"] .link-chip{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:none}
+html[data-look="slate"] .link-chip .lc-dot{background:var(--panel2);color:var(--txt)}
+
+/* the sources block sits inside .bubble: keep it from inheriting prose link styling */
+.bubble .sources a,html[data-look] .bubble .sources a{text-decoration:none!important;border-bottom:0}
+html[data-look="paper"] .bubble .sources a{border-bottom:1px solid var(--line)!important}
+
+/* look picker inside Settings > Appearance */
+.look-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.look-pick button{
+  border:1px solid var(--line2);background:var(--panel);color:var(--txt);border-radius:10px;
+  padding:8px 12px;font:600 12.5px/1 var(--ls);cursor:pointer;
+}
+.look-pick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent)}
+
+/* tool buttons inside a user bubble keep contrast against the accent fill */
+html[data-look="paper"] .msg.user .bubble .tool-btn{background:rgba(255,255,255,.22);color:#fff}
+html[data-look="neon"] .msg.user .bubble .tool-btn{background:rgba(0,0,0,.28);color:#fff}
+html[data-look="aurora"] .msg.user .bubble .tool-btn{background:rgba(0,0,0,.18);color:#fff}
+html[data-look="slate"] .msg.user .bubble .tool-btn{background:var(--panel2);color:var(--txt)}
+
+/* tool buttons (sidebar tools row + per-message tools) stay compact in every look */
+.tool-row .tool-btn,.msg-tools .tool-btn{
+  display:inline-flex;align-items:center;gap:6px;width:auto;max-width:100%;
+  background:none;border:0;box-shadow:none;color:var(--muted);
+  font:500 12.5px/1.2 var(--ls);padding:6px 8px;border-radius:8px;text-align:start;
+}
+.tool-row .tool-btn{width:100%;justify-content:flex-start}
+.tool-row .tool-btn:hover,.msg-tools .tool-btn:hover{background:var(--panel2);color:var(--txt)}
+.msg-tools{display:flex;flex-wrap:wrap;gap:4px}
+.shell-desktop .tool-row .tool-btn,.shell-desktop .msg-tools .tool-btn{
+  width:auto;font-size:12.5px;padding:6px 8px;background:none;border:0;
+}
+.shell-desktop .tool-row .tool-btn{width:100%}
+
+/* ---------- tools sheet + icon buttons ---------- */
+.un-tool{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;cursor:pointer;
+  color:var(--txt);font:600 12.5px/1.35 var(--ls);text-align:start;transition:transform .15s,border-color .15s,background .15s;
+}
+.un-tool:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--panel2)}
+.un-tool-i{font-size:18px;line-height:1}
+.un-tool-t{opacity:.92}
+.msg-tools .tool-btn.icon-tool{
+  width:30px;height:30px;padding:0;display:inline-grid;place-items:center;
+  font-size:14px;line-height:1;border-radius:9px;color:var(--muted);
+}
+.msg-tools .tool-btn.icon-tool:hover{color:var(--txt);background:var(--panel2)}
+
+/* ---------- waiting indicator, one motion per look ---------- */
+html[data-look="aurora"] .wait{display:inline-flex;align-items:center;gap:4px;height:16px}
+html[data-look="aurora"] .wait i{
+  width:8px;height:8px;border-radius:50%;
+  background:linear-gradient(180deg,var(--accent2),var(--accent));
+  animation:unAurora 1.25s ease-in-out infinite;
+}
+html[data-look="aurora"] .wait i:nth-child(2){animation-delay:.16s}
+html[data-look="aurora"] .wait i:nth-child(3){animation-delay:.32s}
+@keyframes unAurora{0%,100%{transform:translateY(0) scale(.82);opacity:.5}45%{transform:translateY(-5px) scale(1.12);opacity:1}}
+
+html[data-look="neon"] .wait{
+  display:inline-block;position:relative;width:52px;height:8px;border-radius:3px;
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);overflow:hidden;
+}
+html[data-look="neon"] .wait i{display:none}
+html[data-look="neon"] .wait::after{
+  content:"";position:absolute;top:0;bottom:0;width:45%;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  animation:unScan 1.05s linear infinite;
+}
+@keyframes unScan{from{left:-45%}to{left:100%}}
+
+html[data-look="slate"] .wait{display:inline-flex;align-items:center;gap:3px;height:12px}
+html[data-look="slate"] .wait i{width:4px;height:4px;border-radius:1px;background:var(--muted);animation:unSlate 1s steps(2,end) infinite}
+html[data-look="slate"] .wait i:nth-child(2){animation-delay:.2s}
+html[data-look="slate"] .wait i:nth-child(3){animation-delay:.4s}
+@keyframes unSlate{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+
+/* ---------- shared polish ---------- */
+.bubble{transition:box-shadow .2s,border-color .2s}
+.icon-btn,.send-btn,.new-chat,.sug{transition:transform .14s,background .16s,border-color .16s,box-shadow .16s,color .16s}
+.icon-btn:active,.send-btn:active{transform:scale(.96)}
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.chat-scroll{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.chat-scroll::-webkit-scrollbar{width:8px}
+.chat-scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}

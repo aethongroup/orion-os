@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xz7yKrWGp1/YRaugQI4xhAZ/R97V+PFbFFQHscxbo1o=' 'sha256-lWLNCVUC2/z6sW2InYdXLGbgbaU20IJXPtOKS/uPdFo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data:; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04100b">
+<title>CORTEX</title>
+<meta name="description" content="CORTEX — an integrated digital environment: OMNI OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="preload" as="image" href="/icon-splash.png?v=42">
+<!--PREPAINT--><script>(function(){var d=document;function go(){try{var b=d.body,g=function(k){try{var v=localStorage.getItem('omni.'+k);return v==null?null:JSON.parse(v)}catch(e){return null}};
+var A={ emerald: '#10b981', glass: '#5b8cff', neon: '#c04bff', frost: '#3b6bff', sunset: '#ff7a45', forest: '#2fd48a', ocean: '#2aa8ff', amoled: '#ffffff', sakura: '#ff6fa8', crimson: '#ff2d55', gold: '#ffcf4d', mint: '#2fe0b4', lavender: '#7a5ae0', graphite: '#8a93a8', cyber: '#fff200', desert: '#e0a85a', arctic: '#3a86c8' };
+var th=g('theme')||'emerald',ac=g('accent')||A[th]||'#10b981',wp=g('wallpaper')||'aurora';
+b.className+=' nt';b.dataset.theme=th;d.documentElement.style.setProperty('--accent',ac);b.dataset.wallpaper=wp;b.dataset.icons=g('iconShape')||'auto';
+var css=wp.indexOf('my:')===0?'#05070f':g('wpcss');
+if(css){var e=d.createElement('div');e.id='wp';e.style.background=css;b.insertBefore(e,b.firstChild);b.classList.add('has-wp')}
+var r=window.requestAnimationFrame||function(f){setTimeout(f,32)};r(function(){r(function(){b.classList.remove('nt')})})}catch(e){}}
+if(d.body)go();else{var mo=new MutationObserver(function(){if(d.body){mo.disconnect();go()}});mo.observe(d.documentElement,{childList:true})}})();</script><!--/PREPAINT-->
+<style>
+html,body{margin:0;background:#04100b}
+body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
+</style>
+<link rel="stylesheet" href="/app.css?v=565">
+</head>
+<body>
+<script src="/anim/cortex-anim.js"></script>
+<script src="/aethon-splash.js?v=71"></script>
+<script src="/aethon-auth.js?v=5" defer></script>
+<script>(function(){var t='';try{t=JSON.parse(localStorage.getItem('omni.theme')||'""')}catch(e){}var L={frost:'#e9eef8',lavender:'#f1edff',arctic:'#e8f4ff'};var bg=L[t];var EM=!t||t==='emerald';if(window.AethonSplash)AethonSplash.play({speed:(/; wv\)/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches)?2:1,icon:'/icon-splash.png?v=42',bg:bg||(EM?'#04100b':'#070b16'),glow:bg?'rgba(91,140,255,.35)':(EM?'rgba(16,185,129,.5)':'rgba(91,140,255,.55)'),ring:EM?'rgba(245,197,66,.7)':undefined})})()</script>
+<div id="root" hidden>
+  <div id="topbar">
+    <button id="tb-home" class="tb-btn" title="OMNI HOME">◮</button>
+    <div id="tb-title">CORTEX</div>
+    <div id="tb-clock"></div>
+    <span id="tb-offline" class="badge local" hidden>OFFLINE</span>
+    <button id="tb-notif" class="tb-btn" title="Notifications"><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0111 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z"/><path d="M10 19a2 2 0 004 0"/></svg><i id="notif-dot" hidden></i></button>
+    <button id="tb-apps" class="tb-btn" title="All apps">⊞</button>
+    <button id="tb-switch" class="tb-btn" title="Open apps">▢</button>
+    <button id="tb-full" class="tb-btn" title="Fullscreen">⛶</button>
+    <button id="tb-lang" class="tb-btn" title="Language"><b class="lang-glyph">A<small>文</small></b></button>
+  </div>
+  <div id="screen"></div>
+  <div id="taskbar" hidden></div>
+  <div id="lang-modal" hidden></div>
+  <div id="notif-panel" hidden></div>
+</div>
+<script src="/app.js?v=5118" defer></script>
+</body>
+</html>

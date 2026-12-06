@@ -1,0 +1,21 @@
+{
+"en":["This language is hand-written.","This language is translated automatically and may read awkwardly in places.","Hand-written:","All other languages are translated automatically."],
+"ar":["هذه اللغة مكتوبة يدويًا.","هذه اللغة مترجمة آليًا وقد تبدو الصياغة غير سلسة في بعض المواضع.","مكتوبة يدويًا:","باقي اللغات مترجمة آليًا."],
+"es":["Este idioma está escrito por una persona.","Este idioma se traduce automáticamente y puede sonar poco natural en algunos puntos.","Escritos por personas:","El resto de los idiomas se traducen automáticamente."],
+"pt":["Este idioma foi escrito por uma pessoa.","Este idioma é traduzido automaticamente e pode soar pouco natural em alguns trechos.","Escritos por pessoas:","Os demais idiomas são traduzidos automaticamente."],
+"fr":["Cette langue a été rédigée par une personne.","Cette langue est traduite automatiquement et peut sembler peu naturelle par endroits.","Rédigées par des personnes :","Toutes les autres langues sont traduites automatiquement."],
+"de":["Diese Sprache wurde von Menschen geschrieben.","Diese Sprache wird automatisch übersetzt und kann stellenweise unnatürlich klingen.","Von Menschen geschrieben:","Alle anderen Sprachen werden automatisch übersetzt."],
+"it":["Questa lingua è stata scritta da una persona.","Questa lingua è tradotta automaticamente e in alcuni punti può suonare poco naturale.","Scritte da persone:","Tutte le altre lingue sono tradotte automaticamente."],
+"ru":["Этот язык написан человеком.","Этот язык переведён автоматически, и местами текст может звучать неестественно.","Написаны человеком:","Остальные языки переведены автоматически."],
+"ja":["この言語は人が書いています。","この言語は自動翻訳で、不自然な表現が含まれる場合があります。","人が書いた言語：","それ以外の言語はすべて自動翻訳です。"],
+"ko":["이 언어는 사람이 직접 작성했습니다.","이 언어는 자동 번역이며 일부 표현이 어색할 수 있습니다.","사람이 작성한 언어:","나머지 언어는 모두 자동 번역입니다."],
+"zh-CN":["此语言由人工撰写。","此语言为自动翻译，部分内容读起来可能不自然。","人工撰写：","其他语言均为自动翻译。"],
+"hi":["यह भाषा किसी व्यक्ति ने लिखी है।","यह भाषा स्वचालित रूप से अनुवादित है और कुछ जगहों पर अटपटी लग सकती है।","व्यक्ति द्वारा लिखी गई:","बाकी सभी भाषाएँ स्वचालित रूप से अनुवादित हैं।"],
+"id":["Bahasa ini ditulis oleh manusia.","Bahasa ini diterjemahkan otomatis dan di beberapa bagian mungkin terdengar janggal.","Ditulis oleh manusia:","Semua bahasa lainnya diterjemahkan otomatis."],
+"tr":["Bu dil bir insan tarafından yazıldı.","Bu dil otomatik olarak çevrilmiştir ve bazı yerlerde doğal okunmayabilir.","İnsan tarafından yazılanlar:","Diğer tüm diller otomatik olarak çevrilmiştir."],
+"vi":["Ngôn ngữ này do con người viết.","Ngôn ngữ này được dịch tự động và có thể có chỗ đọc chưa tự nhiên.","Do con người viết:","Các ngôn ngữ còn lại được dịch tự động."],
+"pl":["Ten język został napisany przez człowieka.","Ten język jest tłumaczony automatycznie i w niektórych miejscach może brzmieć nienaturalnie.","Napisane przez człowieka:","Wszystkie pozostałe języki są tłumaczone automatycznie."],
+"nl":["Deze taal is door een mens geschreven.","Deze taal wordt automatisch vertaald en kan op sommige plekken onnatuurlijk klinken.","Door een mens geschreven:","Alle andere talen worden automatisch vertaald."],
+"th":["ภาษานี้แปลโดยมนุษย์","ภาษานี้แปลโดยอัตโนมัติ และอาจอ่านไม่เป็นธรรมชาติในบางจุด","แปลโดยมนุษย์:","ภาษาอื่นทั้งหมดแปลโดยอัตโนมัติ"],
+"uk":["Цю мову написала людина.","Цю мову перекладено автоматично, тому подекуди текст може звучати неприродно.","Написані людиною:","Усі інші мови перекладено автоматично."]
+}

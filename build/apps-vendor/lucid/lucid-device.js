@@ -1,0 +1,123 @@
+/* LUCID device layer (web, Android app, desktop app).
+   - Settings > Permissions (Device): real microphone status ON/OFF/ASK with Allow + Open settings.
+   - Android: saves downloads to Downloads/LUCID through the native plugin (WebView cannot save blob: links).
+   - Desktop: custom title bar (drag area, window controls overlay) and OS-level microphone access.
+   Plain web: uses the browser's own permission API and normal downloads. */
+(function () {
+  'use strict';
+  var C = window.Capacitor;
+  var android = !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'android');
+  var desk = window.aethonDesktop || null;
+  var root = document.documentElement;
+  if (desk) { root.classList.add('shell-desktop', 'plat-' + (desk.platform || 'x')); }
+  var NA = null;
+  function na() { if (NA) return NA; try { NA = (C && C.Plugins && C.Plugins.LucidNative) || (C && C.registerPlugin ? C.registerPlugin('LucidNative') : {}); } catch (e) { NA = {}; } return NA; }
+
+  var T = {
+    en: { title: 'Permissions', mic: 'Microphone', micd: 'Used for voice calls and dictation.', on: 'ON', off: 'OFF', ask: 'NOT ASKED', na: 'UNAVAILABLE',
+      allow: 'Allow', retry: 'Try again', settings: 'Open settings', files: 'Saving files', filesAndroid: 'Downloads go to Downloads/LUCID. No storage permission needed.',
+      filesDesk: 'You pick where each file is saved.', filesWeb: 'Downloads go to your browser download folder.', none: 'LUCID asks only for what it uses.',
+      webOff: 'Blocked. Change it from the lock icon in your browser address bar, then tap Refresh.', refresh: 'Refresh', saved: 'Saved to ', saveFail: 'Could not save the file',
+      deskOff: 'Blocked by the system. Open settings and allow LUCID, then tap Refresh.', linuxHint: 'Your system asks for microphone access only when a call starts.' },
+    ar: { title: 'الصلاحيات', mic: 'الميكروفون', micd: 'بيتستخدم في المكالمات الصوتية والإملاء.', on: 'شغّال', off: 'مقفول', ask: 'لسه متسألش', na: 'مش متاح',
+      allow: 'اسمح', retry: 'جرّب تاني', settings: 'افتح الإعدادات', files: 'حفظ الملفات', filesAndroid: 'التحميلات بتتحفظ في Downloads/LUCID. مش محتاج صلاحية تخزين.',
+      filesDesk: 'إنت اللي بتختار مكان حفظ كل ملف.', filesWeb: 'التحميلات بتروح لمجلد التحميل في المتصفح.', none: 'LUCID بيطلب بس اللي بيستخدمه.',
+      webOff: 'متمنوع. غيّره من أيقونة القفل جنب العنوان في المتصفح وبعدين دوس تحديث.', refresh: 'تحديث', saved: 'اتحفظ في ', saveFail: 'معرفتش أحفظ الملف',
+      deskOff: 'النظام مانعه. افتح الإعدادات واسمح لـ LUCID وبعدين دوس تحديث.', linuxHint: 'النظام بيسأل عن الميكروفون لما المكالمة تبدأ.' }
+  };
+  function L() { return T[root.lang === 'ar' ? 'ar' : 'en']; }
+  function TT(x) { try { return typeof trText === 'function' ? trText(x) : x; } catch (e) { return x; } }
+  function say(m) { try { if (typeof window.toast === 'function') return window.toast(m); } catch (e) {} }
+
+  /* ---------- microphone ---------- */
+  async function micStatus() {
+    try {
+      if (android) { var r = await na().checkPermissions(); return r.microphone === 'granted' ? 'granted' : (r.microphone === 'denied' || r.microphone === 'prompt-with-rationale' ? 'denied' : 'prompt'); }
+      if (desk && desk.micStatus) { var s = await desk.micStatus(); return s === 'granted' ? 'granted' : (s === 'denied' || s === 'restricted' ? 'denied' : 'prompt'); }
+      if (navigator.permissions && navigator.permissions.query) { var p = await navigator.permissions.query({ name: 'microphone' }); return p.state; }
+    } catch (e) {}
+    return 'unknown';
+  }
+  async function micRequest() {
+    try {
+      if (android) { var r = await na().requestPermissions({ permissions: ['microphone'] }); return r.microphone === 'granted' ? 'granted' : 'denied'; }
+      if (desk && desk.askMic) { var d = await desk.askMic(); return d === 'granted' ? 'granted' : (d === 'prompt' ? 'prompt' : 'denied'); }
+      var st = await navigator.mediaDevices.getUserMedia({ audio: true }); st.getTracks().forEach(function (t) { t.stop(); }); return 'granted';
+    } catch (e) { return 'denied'; }
+  }
+  async function openSettings() {
+    try { if (android) { await na().openSettings(); return true; } if (desk && desk.openPrivacy) return await desk.openPrivacy(); } catch (e) {}
+    return false;
+  }
+
+  /* ---------- settings panel ---------- */
+  var panel;
+  function pill(state) {
+    var t = L(), on = state === 'granted', off = state === 'denied';
+    var label = on ? t.on : off ? t.off : state === 'prompt' ? t.ask : t.na;
+    var col = on ? 'var(--accent)' : off ? '#f87171' : 'var(--muted)';
+    return '<span class="perm-pill" data-state="' + state + '" style="border:1px solid ' + col + ';color:' + col + ';border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700">' + label + '</span>';
+  }
+  async function render() {
+    if (!panel) return;
+    var t = L(), s = await micStatus();
+    var hint = '';
+    if (s === 'denied') hint = android || desk ? (desk ? t.deskOff : '') : t.webOff;
+    var fileLine = android ? t.filesAndroid : desk ? t.filesDesk : t.filesWeb;
+    var canSettings = android || (desk && desk.platform !== 'linux');
+    panel.innerHTML =
+      '<div class="row col" id="permMic"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%"><span>' + t.mic + '</span>' + pill(s) + '</div>' +
+      '<p class="hint" style="margin:6px 0">' + t.micd + (hint ? ' ' + hint : '') + (desk && desk.platform === 'linux' ? ' ' + t.linuxHint : '') + '</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      (s !== 'granted' ? '<button class="ghost-btn" id="permAllow">' + (s === 'denied' ? t.retry : t.allow) + '</button>' : '') +
+      (s === 'denied' && canSettings ? '<button class="ghost-btn" id="permSettings">' + t.settings + '</button>' : '') +
+      '<button class="ghost-btn" id="permRefresh">' + t.refresh + '</button></div></div>' +
+      '<div class="row col"><span>' + t.files + '</span><p class="hint" style="margin:6px 0">' + fileLine + '</p></div>' +
+      '<p class="hint">' + t.none + '</p>';
+    var a = panel.querySelector('#permAllow'); if (a) a.onclick = async function () { await micRequest(); render(); };
+    var b = panel.querySelector('#permSettings'); if (b) b.onclick = function () { openSettings(); };
+    panel.querySelector('#permRefresh').onclick = render;
+  }
+  function mountSettings() {
+    var tabs = document.getElementById('settingsTabs'); if (!tabs || document.querySelector('[data-tab="device"]')) return;
+    var card = tabs.parentNode;
+    var btn = document.createElement('button'); btn.className = 'tab'; btn.dataset.tab = 'device'; btn.setAttribute('data-notr', ''); btn.textContent = TT(L().title);
+    var dataTab = tabs.querySelector('[data-tab="data"]'); tabs.insertBefore(btn, dataTab);
+    panel = document.createElement('div'); panel.className = 'tab-body'; panel.dataset.panel = 'device'; panel.hidden = true;
+    card.appendChild(panel);
+    tabs.addEventListener('click', function (e) { if (e.target.dataset.tab === 'device') render(); });
+    new MutationObserver(function () { btn.textContent = TT(L().title); if (!panel.hidden) render(); }).observe(root, { attributes: true, attributeFilter: ['dir', 'lang'] });
+    window.addEventListener('focus', function () { if (panel && !panel.hidden) render(); });
+  }
+
+  /* ---------- Android downloads ---------- */
+  function blobToBase64(b) { return new Promise(function (res, rej) { var f = new FileReader(); f.onload = function () { res(String(f.result).split(',')[1] || ''); }; f.onerror = rej; f.readAsDataURL(b); }); }
+  async function nativeSave(href, name) {
+    try {
+      var blob = await (await fetch(href)).blob();
+      var r = await na().saveFile({ name: name || 'lucid-file', mime: blob.type || 'application/octet-stream', base64: await blobToBase64(blob) });
+      say(L().saved + (r && r.path ? r.path : 'Downloads'));
+    } catch (e) { say(L().saveFail); }
+  }
+  if (android) {
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[download]'); if (!a) return;
+      e.preventDefault(); e.stopPropagation(); nativeSave(a.href, a.getAttribute('download'));
+    }, true);
+  }
+
+  /* ---------- desktop title bar ---------- */
+  function mountAppbar() {
+    if (!desk || document.getElementById('appbar')) return;
+    var bar = document.createElement('div'); bar.id = 'appbar';
+    bar.innerHTML = '<span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i>';
+    document.body.insertBefore(bar, document.body.firstChild);
+    var push = function () { var th = root.dataset.theme; if (desk.setTheme) desk.setTheme(th === 'light' ? 'light' : 'dark'); };
+    new MutationObserver(push).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); push();
+    
+  }
+  function init() { mountSettings(); mountAppbar(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  window.LucidDevice = { micStatus: micStatus, micRequest: micRequest, openSettings: openSettings, render: render, android: android, desktop: !!desk };
+})();
