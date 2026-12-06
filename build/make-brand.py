@@ -13,7 +13,9 @@ not the product name, and stay as they are on purpose.
     python3 build/make-brand.py --check   fail if any artifact is out of date
 """
 import os
+import shutil
 import sys
+import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -156,24 +158,32 @@ def artifacts(v):
 def main():
     check = "--check" in sys.argv
     v = read_env()
+    if not check:
+        for path, write in artifacts(v).items():
+            write(path)
+            print("wrote", path)
+        return 0
+    # Render each artifact into a private temp directory and compare. A fixed path in
+    # /tmp is shared with every other process on the machine: the guard runs this
+    # check as one user and the build runs it again as root, and the second run hit
+    # a file it could not open. One directory per run, removed afterwards.
     stale = []
-    for path, write in artifacts(v).items():
-        if check:
+    tmpdir = tempfile.mkdtemp(prefix="orion-brand-check-")
+    try:
+        for path, write in artifacts(v).items():
             current = open(path, "rb").read() if os.path.isfile(path) else b""
-            tmp = "/tmp/orion-brand-check" + os.path.splitext(path)[1]
+            tmp = os.path.join(tmpdir, os.path.basename(path))
             write(tmp)
             if open(tmp, "rb").read() != current:
                 stale.append(path)
-        else:
-            write(path)
-            print("wrote", path)
-    if check:
-        if stale:
-            print("BRAND OUT OF DATE (run python3 build/make-brand.py):")
-            for p in stale:
-                print("  " + p)
-            return 1
-        print("brand artifacts match brand.env: %s" % v["PRODUCT_NAME"])
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    if stale:
+        print("BRAND OUT OF DATE (run python3 build/make-brand.py):")
+        for p in stale:
+            print("  " + p)
+        return 1
+    print("brand artifacts match brand.env: %s" % v["PRODUCT_NAME"])
     return 0
 
 
