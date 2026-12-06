@@ -8,12 +8,15 @@ done
 [ -n "$B" ] || exit 0
 CFG=$B/isolinux/isolinux.cfg
 if [ -f "$CFG" ]; then
-  sed -i 's/^timeout .*/timeout 30/' "$CFG"
+  # 10 seconds, not 3: the menu now carries Debian's installer entries too, and
+  # three seconds is not enough to read it - or for a test to catch it before the
+  # default entry boots
+  sed -i 's/^timeout .*/timeout 100/' "$CFG"
   echo "isolinux: $(grep -m1 '^timeout' "$CFG")"
 fi
 for G in $B/boot/grub/grub.cfg $B/EFI/boot/grub.cfg; do
   if [ -f "$G" ]; then
-    sed -i 's/^set timeout=.*/set timeout=3/' "$G"
+    sed -i 's/^set timeout=.*/set timeout=10/' "$G"
     echo "grub: $(grep -m1 'set timeout' "$G")"
   fi
 done

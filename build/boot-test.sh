@@ -162,9 +162,9 @@ PY
 # the boot menu must offer the live session first and the installer second
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"
-  grep -a "menu order" /tmp/orion-bootentries.log || true
-  FIRST="$(grep -a "menu order" /tmp/orion-bootentries.log | sed 's/.*menu order: //' | cut -d'|' -f1)"
-  SECOND="$(grep -a "menu order" /tmp/orion-bootentries.log | sed 's/.*menu order: //' | cut -d'|' -f2)"
+  grep -a "^MENUINDEX " /tmp/orion-bootentries.log || true
+  FIRST="$(grep -a "^MENUINDEX 0 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 0 //')"
+  SECOND="$(grep -a "^MENUINDEX 1 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 1 //')"
   case "$FIRST" in *ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;; *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;; esac
   case "$SECOND" in *nstall*) claim "menu-second" "the second menu entry installs" "bootentries.log" "proven" ;; *) claim "menu-second" "the second menu entry installs (it is: $SECOND)" "bootentries.log" "failed" ;; esac
 fi

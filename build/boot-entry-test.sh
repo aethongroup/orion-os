@@ -21,10 +21,10 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga s
 QPID=$!; trap 'kill $QPID 2>/dev/null' EXIT
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
 # the menu auto-boots after 3s: catch it the moment it is drawn; any key stops the countdown
-for i in $(seq 1 80); do
+for i in $(seq 1 400); do
   shot $D/probe.ppm
   if python3 "$HERE/menu-drawn.py" $D/probe.ppm; then break; fi
-  sleep 0.3
+  sleep 0.25
 done
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down 1 >/dev/null 2>&1
 sleep 1

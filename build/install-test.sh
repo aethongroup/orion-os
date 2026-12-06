@@ -165,12 +165,12 @@ pick_install_entry(){
   # Wait for the menu itself, not for a lit screen: the splash is lit too, and a
   # key sent before the menu is drawn is lost with no trace.
   y0=-1
-  for i in $(seq 1 400); do
+  for i in $(seq 1 900); do
     shot "$SHOTS/10-probe.ppm"
     y0="$(bar_y "$SHOTS/10-probe.ppm")"
     [ "$y0" -ge 0 ] && break
     kill -0 "$Q" 2>/dev/null || break
-    sleep 0.1
+    sleep 0.15
   done
   shot "$SHOTS/11-menu.ppm"
   if [ "$y0" -lt 0 ]; then
