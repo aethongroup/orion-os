@@ -16,6 +16,11 @@ MIN = 150
 def main(path):
     im = Image.open(path).convert("RGB")
     w, h = im.size
+    # the boot menu is a VGA mode of at most 800 wide; a 1280 wide frame is the
+    # desktop, whose light-blue window title bars look just like the selection bar
+    if w > 800:
+        print(-1)
+        return
     px = im.load()
     for y in range(h):
         n = 0

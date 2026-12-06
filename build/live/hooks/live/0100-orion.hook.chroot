@@ -160,6 +160,18 @@ done
 systemctl disable --now unattended-upgrades.service 2>/dev/null || true
 systemctl mask unattended-upgrades.service 2>/dev/null || true
 rm -f /etc/apt/apt.conf.d/20auto-upgrades /etc/apt/apt.conf.d/50unattended-upgrades
+
+# Maximum performance is the default, not an option: every core online, the
+# performance governor, turbo allowed, and no power-saving daemon that could undo
+# it. orion-perf applies it at every boot and reads the kernel back.
+for d in power-profiles-daemon tlp auto-cpufreq; do
+  systemctl disable "$d" 2>/dev/null || true
+  systemctl mask "$d" 2>/dev/null || ln -sf /dev/null "/etc/systemd/system/$d.service"
+done
+systemctl enable orion-performance.service 2>/dev/null || {
+  mkdir -p /etc/systemd/system/multi-user.target.wants
+  ln -sf /etc/systemd/system/orion-performance.service /etc/systemd/system/multi-user.target.wants/orion-performance.service
+}
 # Firmware blobs are the one part that stays put even when a kernel is installed
 # by hand: a driver update is exactly what the user did not ask for.
 cat > /etc/apt/preferences.d/orion-firmware-stays-put <<'EOP'

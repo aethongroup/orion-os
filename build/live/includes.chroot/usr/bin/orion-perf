@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""orion-perf - the ORION maximum-performance profile.
+
+  orion-perf apply [--write PATH] [--write-js PATH]
+      Every logical CPU online, performance governor on every policy,
+      turbo on, energy preference performance, power-saving daemons masked.
+  orion-perf report [--write PATH] [--write-js PATH]
+      Print what the kernel actually says, as JSON. Never claims a value it
+      could not read.
+
+Exit codes: 0 = maximum performance confirmed by reading the kernel,
+3 = profile applied but this kernel exposes no frequency control (most VMs),
+4 = a real gap (core offline, governor not performance, turbo off, a
+power-saving daemon still active).
+"""
+import json, os, shutil, subprocess, sys, time
+
+ROOT = os.environ.get("ORION_SYS", "")  # test hook: read a fixture tree instead of /
+CPU = ROOT + "/sys/devices/system/cpu"
+PSTATE_I = ROOT + "/sys/devices/system/intel_pstate"
+PSTATE_A = ROOT + "/sys/devices/system/amd_pstate"
+POWER_DAEMONS = ("power-profiles-daemon", "tlp", "auto-cpufreq")
+
+
+def rd(p, default=None):
+    try:
+        with open(p) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def wr(p, v):
+    try:
+        with open(p, "w") as f:
+            f.write(str(v))
+        return True
+    except OSError:
+        return False
+
+
+def policies():
+    try:
+        names = sorted(os.listdir(os.path.join(CPU, "cpufreq")))
+    except OSError:
+        return []
+    return [os.path.join(CPU, "cpufreq", n) for n in names if n.startswith("policy")]
+
+
+def cpu_dirs():
+    try:
+        names = os.listdir(CPU)
+    except OSError:
+        return []
+    return [os.path.join(CPU, n) for n in names if n.startswith("cpu") and n[3:].isdigit()]
+
+
+def cpu_online():
+    total = len(cpu_dirs())
+    offline = rd(os.path.join(CPU, "offline"), "") or ""
+    off = 0
+    for part in offline.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            a, b = part.split("-")
+            off += int(b) - int(a) + 1
+        else:
+            off += 1
+    return total - off, total, offline
+
+
+def daemon_state(name):
+    if shutil.which("systemctl") is None:
+        return "unknown"
+    try:
+        r = subprocess.run(["systemctl", "is-active", name], capture_output=True,
+                           text=True, timeout=5)
+        return r.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def apply_profile():
+    changed = []
+    for d in cpu_dirs():
+        p = os.path.join(d, "online")
+        if os.path.exists(p) and rd(p) == "0" and wr(p, 1):
+            changed.append("online " + os.path.basename(d))
+    for pol in policies():
+        if wr(os.path.join(pol, "scaling_governor"), "performance"):
+            changed.append("governor " + os.path.basename(pol))
+        if os.path.exists(os.path.join(pol, "energy_performance_preference")):
+            wr(os.path.join(pol, "energy_performance_preference"), "performance")
+    if rd(os.path.join(PSTATE_I, "status")) == "passive":
+        wr(os.path.join(PSTATE_I, "status"), "active")
+    if os.path.exists(os.path.join(PSTATE_I, "no_turbo")) and wr(os.path.join(PSTATE_I, "no_turbo"), 0):
+        changed.append("turbo on")
+    boost = os.path.join(CPU, "cpufreq", "boost")
+    if os.path.exists(boost) and wr(boost, 1):
+        changed.append("boost on")
+    if shutil.which("systemctl"):
+        for d in POWER_DAEMONS:
+            subprocess.run(["systemctl", "disable", "--now", d], capture_output=True, timeout=10)
+            subprocess.run(["systemctl", "mask", d], capture_output=True, timeout=10)
+    return changed
+
+
+def report():
+    online, total, offline = cpu_online()
+    pols = policies()
+    out = {
+        "profile": "max",
+        "read_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "kernel": rd(ROOT + "/proc/sys/kernel/osrelease", ""),
+        "cmdline": rd(ROOT + "/proc/cmdline", ""),
+        "cpu": {"logical_total": total, "online_count": online, "offline": offline},
+        "cpufreq": {"exposed": bool(pols), "driver": None, "policies": [],
+                    "turbo": None, "pstate": None, "pinned": None},
+        "power_daemons": {d: daemon_state(d) for d in POWER_DAEMONS},
+        "thermal": {"core_throttle_count": None},
+        "verdict": {"max_performance": None, "notes": []},
+    }
+    notes = out["verdict"]["notes"]
+    if pols:
+        for pol in pols:
+            mn = rd(os.path.join(pol, "scaling_min_freq"))
+            mx = rd(os.path.join(pol, "scaling_max_freq"))
+            top = rd(os.path.join(pol, "cpuinfo_max_freq"))
+            out["cpufreq"]["policies"].append({
+                "cpus": os.path.basename(pol).replace("policy", ""),
+                "governor": rd(os.path.join(pol, "scaling_governor")),
+                "min_khz": int(mn) if mn and mn.isdigit() else None,
+                "max_khz": int(mx) if mx and mx.isdigit() else None,
+                "cpuinfo_max_khz": int(top) if top and top.isdigit() else None,
+                "epp": rd(os.path.join(pol, "energy_performance_preference")),
+                "driver": rd(os.path.join(pol, "scaling_driver")),
+            })
+        out["cpufreq"]["driver"] = out["cpufreq"]["policies"][0]["driver"]
+        out["cpufreq"]["pinned"] = all(
+            p["min_khz"] and p["cpuinfo_max_khz"] and p["min_khz"] >= p["cpuinfo_max_khz"]
+            for p in out["cpufreq"]["policies"])
+    nt = rd(os.path.join(PSTATE_I, "no_turbo"))
+    if nt is not None:
+        out["cpufreq"]["turbo"] = (nt == "0")
+    else:
+        b = rd(os.path.join(CPU, "cpufreq", "boost"))
+        if b is not None:
+            out["cpufreq"]["turbo"] = (b == "1")
+    out["cpufreq"]["pstate"] = rd(os.path.join(PSTATE_I, "status")) or rd(os.path.join(PSTATE_A, "status"))
+    th = rd(os.path.join(CPU, "cpu0", "thermal_throttle", "core_throttle_count"))
+    out["thermal"]["core_throttle_count"] = int(th) if th and th.isdigit() else None
+
+    ok = True
+    if online < total:
+        ok = False
+        notes.append("%d of %d logical processors are offline" % (total - online, total))
+    if pols:
+        bad = [p for p in out["cpufreq"]["policies"] if p["governor"] != "performance"]
+        if bad:
+            ok = False
+            notes.append("governor is not performance on cpus " + ", ".join(p["cpus"] for p in bad))
+        if out["cpufreq"]["turbo"] is False:
+            ok = False
+            notes.append("turbo is off")
+        if out["thermal"]["core_throttle_count"]:
+            notes.append("the CPU has thermally throttled %d times since boot" %
+                         out["thermal"]["core_throttle_count"])
+        out["verdict"]["max_performance"] = ok
+    else:
+        notes.append("this kernel exposes no cpufreq control, so the frequency policy "
+                     "cannot be read or set here (typical inside a virtual machine); "
+                     "core count is still reported")
+    running = [d for d, s in out["power_daemons"].items() if s == "active"]
+    if running:
+        ok = False
+        notes.append("power-saving daemon running: " + ", ".join(running))
+    if out["verdict"]["max_performance"] is None:
+        code = 4 if ok is False else 3
+    else:
+        code = 0 if out["verdict"]["max_performance"] else 4
+    return out, code
+
+
+def describe(d):
+    c, f = d["cpu"], d["cpufreq"]
+    head = "%d of %d cores online" % (c["online_count"], c["logical_total"])
+    if not f["exposed"]:
+        return head + "; no cpufreq exposed by this kernel, frequency policy unverifiable"
+    govs = sorted(set(p["governor"] or "?" for p in f["policies"]))
+    top = max((p["cpuinfo_max_khz"] or 0) for p in f["policies"])
+    return "%s; governor %s; %s; turbo %s%s" % (
+        head, "/".join(govs), ("%.2f GHz" % (top / 1e6)) if top else "?",
+        "on" if f["turbo"] else "off",
+        "; pinned at max" if f["pinned"] else "")
+
+
+def main(argv):
+    mode = argv[1] if len(argv) > 1 else "report"
+    def opt(flag):
+        if flag in argv:
+            i = argv.index(flag)
+            return argv[i + 1] if len(argv) > i + 1 else None
+        return None
+    dest, dest_js = opt("--write"), opt("--write-js")
+    if mode not in ("apply", "report"):
+        print("usage: orion-perf apply|report [--write PATH] [--write-js PATH]", file=sys.stderr)
+        return 2
+    if mode == "apply":
+        changed = apply_profile()
+        print("orion-perf: applied (" + (", ".join(changed) if changed else "nothing to change") + ")")
+    data, code = report()
+    print("orion-perf: " + describe(data))
+    for d in (dest, dest_js):
+        if not d:
+            continue
+        try:
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            with open(d + ".tmp", "w") as f:
+                if d.endswith(".js"):
+                    f.write("window.ORION_PERF=" + json.dumps(data, separators=(",", ":")) + ";\n")
+                else:
+                    json.dump(data, f, indent=1)
+            os.replace(d + ".tmp", d)
+        except OSError as e:
+            print("orion-perf: could not write %s: %s" % (d, e), file=sys.stderr)
+    if not dest and not dest_js:
+        print(json.dumps(data, indent=1))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

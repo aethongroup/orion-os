@@ -123,6 +123,7 @@ claim(){
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
+    limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
   esac
 }
@@ -416,6 +417,39 @@ then
 else
   echo "ERROR: could not read the installed system's state"
   claim "state" "the installed system reports its own kernel, holds and menu" "install-logs/serial-boot2.log" "failed"
+fi
+
+note "stage 4b: performance state, read back from the booted installed system"
+if run_step perf "$STEP_TIMEOUT" <<'EOS'
+echo "PERF_NPROC_ALL=$(nproc --all) PERF_NPROC_ONLINE=$(nproc)"
+echo "PERF_OFFLINE=[$(cat /sys/devices/system/cpu/offline 2>/dev/null)]"
+if grep -qE '(^| )(maxcpus=|nosmt|isolcpus=)' /proc/cmdline; then echo PERF_CMDLINE=restricted; else echo PERF_CMDLINE=clean; fi
+echo "PERF_GOVERNORS=$(cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor 2>/dev/null | sort -u | tr '\n' ',')"
+for d in power-profiles-daemon tlp auto-cpufreq; do echo "PERF_DAEMON_$d=$(systemctl is-active $d 2>&1 | head -1)"; done
+echo "PERF_SERVICE=$(systemctl is-active orion-performance.service 2>&1 | head -1)"
+echo "PERF_PERFJS=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"
+/usr/bin/orion-perf report; echo "PERF_RC=$?"
+echo ORIONSTEP_perf
+EOS
+then
+  PERF_RC="$(grep -o 'PERF_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  PERF_CMD="$(grep -o 'PERF_CMDLINE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  PERF_DAE="$(grep -c 'PERF_DAEMON_[a-z-]*=active' "$CURLOG")"
+  PERF_JS="$(grep -o 'PERF_PERFJS=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  echo "performance read-back: orion-perf exit ${PERF_RC:-?}, cmdline ${PERF_CMD:-?}, power daemons active ${PERF_DAE:-?}, perf.js ${PERF_JS:-?}"
+  # exit 0 = kernel confirms maximum. exit 3 = no cpufreq in this VM: cores were
+  # read, the frequency policy was not, and that is NOT a pass.
+  if [ "${PERF_RC:-}" = 0 ] && [ "$PERF_CMD" = clean ] && [ "$PERF_DAE" = 0 ] && [ "$PERF_JS" = present ]; then
+    claim "performance" "all cores online, performance governor, turbo, no power daemon (read back after boot)" "install-logs/serial-boot2.log" "proven"
+  elif [ "${PERF_RC:-}" = 3 ] && [ "$PERF_CMD" = clean ] && [ "$PERF_DAE" = 0 ] && [ "$PERF_JS" = present ]; then
+    echo "NOTE: cores, cmdline, power daemons and perf.js confirmed; governor/turbo/EPP cannot be read in a VM (no cpufreq)"
+    claim "performance" "cores/cmdline/daemons/perf.js read back; governor, turbo, EPP unverifiable in a VM" "install-logs/serial-boot2.log" "limit"
+  else
+    claim "performance" "all cores online, performance governor, turbo, no power daemon (read back after boot)" "install-logs/serial-boot2.log" "failed"
+  fi
+else
+  echo "ERROR: could not read the performance state"
+  claim "performance" "performance state read back after boot" "install-logs/serial-boot2.log" "failed"
 fi
 
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"

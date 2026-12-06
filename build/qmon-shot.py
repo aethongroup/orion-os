@@ -20,6 +20,13 @@ def shot(sock_path, out_path):
         s.recv(65536)
     except Exception:
         pass
+    # The caller reuses one path for every probe. A leftover file from the last
+    # shot would satisfy the size check below at once and hand back a stale
+    # frame, which is how a test ends up "seeing" a menu that is already gone.
+    try:
+        os.unlink(out_path)
+    except OSError:
+        pass
     s.sendall(("screendump %s\n" % out_path).encode())
     # Poll for the file instead of sleeping on it: a shot that costs two seconds
     # is a shot that loses a three-second boot-menu countdown, and the caller
@@ -27,6 +34,11 @@ def shot(sock_path, out_path):
     resp = ""
     for _ in range(100):
         if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
+            # QEMU writes the file in one go, but wait until the size stops changing
+            size1 = os.path.getsize(out_path)
+            time.sleep(0.1)
+            if os.path.getsize(out_path) != size1:
+                continue
             try:
                 s.settimeout(0.05)
                 resp = s.recv(65536).decode(errors="ignore")
