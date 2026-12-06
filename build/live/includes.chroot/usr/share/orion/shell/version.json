@@ -1,0 +1,14 @@
+{
+ "version": "0.3.3",
+ "build": "orion-web-v9",
+ "notes": [
+  {
+   "en": "All 98 AETHON site languages in the installer, right-to-left for Arabic, Hebrew, Persian, Urdu, Pashto, Kurdish, Sindhi and Yiddish",
+   "ar": "كل لغات موقع AETHON الـ98 داخل المثبّت، مع الكتابة من اليمين لليسار للعربية والعبرية والفارسية والأردية والبشتو والكردية والسندية واليديشية"
+  }
+ ],
+ "exe": {
+  "version": "0.3.3",
+  "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
+ }
+}

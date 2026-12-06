@@ -56,6 +56,9 @@ cp "$ROOT/build/live/installer/late.sh" config/includes.installer/orion-late.sh
 chmod +x config/includes.installer/orion-late.sh
 chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
+echo "== shell provenance (the image ships the deployed shell byte for byte) =="
+python3 "$ROOT/build/verify-shell.py"
+
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
 echo "== boot entries hook log =="; cat /tmp/orion-bootentries.log 2>/dev/null | head -120 || true

@@ -1,0 +1,4 @@
+#define unshade_width 7
+#define unshade_height 7
+static unsigned char unshade_bits[] = {
+    0x00,0x00,0x22,0x14,0x08,0x00,0x00 };

@@ -1,0 +1,39 @@
+{
+  "source": "https://orion-2t5.pages.dev/",
+  "fetched_at": "2026-12-06T15:17:24+02:00",
+  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
+  "files": {
+    "index.html": {
+      "sha256": "a830a0a9226084d2430e143b234afa6ebf50a1c527ccd2b0f57ce91f3c3e6587",
+      "bytes": 2057567
+    },
+    "manifest.webmanifest": {
+      "sha256": "c5a71f5dc33e0869ad6e0c525c9e6c2b29d4c7ec933d35b1dd0704182c8d30ab",
+      "bytes": 530
+    },
+    "icon.svg": {
+      "sha256": "a9071cc1007985f3ea36b726bab31357ea0e29572c9844a57a992d94afc59904",
+      "bytes": 3567
+    },
+    "icon-192.png": {
+      "sha256": "5795eb60b9114c0653283dfd6fa1afc632e557c8d376201cf9b7959a92f20403",
+      "bytes": 19362
+    },
+    "icon-512.png": {
+      "sha256": "0e690c6d5cf387483bc1df5a3e728d55d9059717f620815d9a81b25d78798984",
+      "bytes": 73612
+    },
+    "icon-maskable-512.png": {
+      "sha256": "cb8b137074ada4677658674e59aec8added8a18572cb43d331094635b5210ad1",
+      "bytes": 39847
+    },
+    "apple-touch-icon.png": {
+      "sha256": "c00bafa7fd296772d30014cd73c2aeed8469fbd076120703bdc229b82f7609ce",
+      "bytes": 14503
+    },
+    "version.json": {
+      "sha256": "74c21257892a373e0e8b5274e72b11a9e94c9f986e771d3694c436283d917f8d",
+      "bytes": 638
+    }
+  }
+}

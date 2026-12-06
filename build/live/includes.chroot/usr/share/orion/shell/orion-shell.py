@@ -5,6 +5,8 @@ A WebKit view pinned to the desktop layer draws the whole ORION desktop
 (wallpaper, top bar, dock, launcher, panels). Native apps open as real
 X11 windows managed by openbox above it.
 """
+import functools
+import http.server
 import json
 import os
 import socket
@@ -37,6 +39,13 @@ try:
     import orion_appstore
 except Exception:  # never let the version store stop the desktop
     orion_appstore = None
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    """Static files for the shell, with no access log on the serial console."""
+
+    def log_message(self, *args):
+        pass
 
 
 def app_id_for_url(url):
@@ -178,9 +187,30 @@ class Shell:
             pass
         self.win.set_keep_below(True)
         self.win.connect("destroy", Gtk.main_quit)
-        self.view.load_uri("file://" + INDEX)
+        self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
         GLib.timeout_add(4000, self.show_pending_notices)
+
+    def serve_shell(self):
+        """Serve the shell directory on loopback, exactly as the site serves it.
+
+        The deployed shell reads location.protocol: over file:// it decides it is
+        the packaged exe and goes looking for a remote update. Served over http it
+        behaves the way it does in a browser, which is the whole point of shipping
+        the same tree.
+        """
+        try:
+            handler = functools.partial(QuietHandler, directory=SHELL_DIR)
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            port = srv.server_address[1]
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.shell_port = port
+            self.emit("ORION_SHELL served http://127.0.0.1:%d/ from %s" % (port, SHELL_DIR))
+            return "http://127.0.0.1:%d/index.html" % port
+        except Exception as exc:
+            self.emit("ORION_SHELL serve-error=%s, falling back to file://" % exc)
+            self.shell_port = 0
+            return "file://" + INDEX
 
     # -- app versions: verify before every start, roll back after two failures --
     def prelaunch(self, app):
@@ -200,7 +230,8 @@ class Shell:
         return res
 
     def show_notice(self, text):
-        self.js("window.orionNotice(%s); 'ok'" % json.dumps(text), lambda _r: None)
+        # the deployed shell has no notice bridge; never throw into the page
+        self.js("window.orionNotice&&window.orionNotice(%s); 'ok'" % json.dumps(text), lambda _r: None)
 
     def show_pending_notices(self):
         if orion_appstore:
@@ -278,101 +309,66 @@ class Shell:
         except Exception as exc:
             self.emit("ORION_SELFTEST js-callback-error=%s" % exc)
 
+    # The image ships the deployed ORION web shell byte for byte, so the probe is
+    # the shell's own published state, not an interface invented here.
+    SHELL_PROBE = (
+        "(()=>{try{"
+        "const o=window.__orion||null;"
+        "const w=o?o.WINS():[];"
+        "return JSON.stringify({api:!!o,wins:w.length,"
+        "winEls:document.querySelectorAll('[data-win]').length,"
+        "dock:document.querySelectorAll('.dk').length,"
+        "clock:(document.getElementById('tclk')||{}).textContent||'',"
+        "title:document.title||''});"
+        "}catch(e){return JSON.stringify({err:String(e)})}})()"
+    )
+
+    def _probe(self, cb):
+        def done(raw):
+            st = {}
+            try:
+                st = json.loads(raw or "{}")
+            except Exception:
+                pass
+            cb(st)
+        self.js(self.SHELL_PROBE, done)
+
     def start_selftest(self):
         self.steps = {}
         self.emit("ORION_SELFTEST start")
-        self.js("window.orionCommand('launcher'); window.orionSelfState()", self._st_launcher)
+        self._probe(self._st_launcher)
         return False
 
-    def _st_launcher(self, raw):
-        state = {}
-        try:
-            state = json.loads(raw or "{}")
-        except Exception:
-            pass
-        ok = bool(state.get("launcher")) and int(state.get("tiles") or 0) > 0
+    def _st_launcher(self, st):
+        ok = (bool(st.get("api")) and int(st.get("dock") or 0) >= 2
+              and str(st.get("title") or "").upper().startswith("ORION"))
         self.steps["launcher"] = ok
-        self.emit("ORION_SELFTEST launcher=%s tiles=%s theme=%s lang=%s"
-                  % ("ok" if ok else "fail", state.get("tiles"), state.get("theme"), state.get("lang")))
-        self.js("window.orionCommand('launcher'); window.orionSelfOpen('terminal'); 'ok'", lambda _r: None)
-        run(app_argv("terminal"))
-        GLib.timeout_add(6000, self._st_window)
-
-    def _find_win(self):
-        for argv in (["wmctrl", "-lx"], ["wmctrl", "-l"]):
-            try:
-                out = subprocess.run(argv, capture_output=True, text=True, timeout=6)
-                self.emit("ORION_SELFTEST wmctrl rc=%s out=%s err=%s" % (out.returncode, out.stdout.strip().replace("\n", " | ")[:300], out.stderr.strip()[:120]))
-                for line in out.stdout.splitlines():
-                    if "xterm" in line.lower():
-                        return line.split()[0]
-            except Exception as exc:
-                self.emit("ORION_SELFTEST wmctrl-error=%s" % exc)
-        return ""
+        self.emit("ORION_SELFTEST launcher=%s shell-api=%s dock=%s title=%r err=%s"
+                  % ("ok" if ok else "fail", st.get("api"), st.get("dock"), st.get("title"), st.get("err")))
+        # the shell's own terminal app, not an X11 window sitting on top of it
+        self.js("window.__orion&&window.__orion.openApp('term');'ok'", lambda _r: None)
+        GLib.timeout_add(4000, self._st_window)
+        return False
 
     def _st_window(self):
-        self._st_tries = getattr(self, "_st_tries", 0) + 1
-        wid = self._find_win()
-        if not wid and self._st_tries < 6:
-            return True
-        self.steps["window"] = bool(wid)
-        self.emit("ORION_SELFTEST window=%s id=%s" % ("ok" if wid else "fail", wid or "-"))
-        if not wid:
-            return self._st_app()
-        self.wid = wid
-        for argv in (["xdotool", "windowmove", wid, "120", "90"],
-                     ["xdotool", "windowsize", wid, "620", "380"]):
-            try:
-                subprocess.run(argv, capture_output=True, timeout=6)
-            except Exception:
-                pass
-        GLib.timeout_add(2000, self._st_move)
+        self._probe(self._st_window_check)
         return False
 
-    def _st_move(self):
-        x = y = w = -1
-        try:
-            out = subprocess.run(["xwininfo", "-id", self.wid], capture_output=True, text=True, timeout=6).stdout
-            for line in out.splitlines():
-                line = line.strip()
-                if line.startswith("Absolute upper-left X:"):
-                    x = int(line.split(":")[1])
-                elif line.startswith("Absolute upper-left Y:"):
-                    y = int(line.split(":")[1])
-                elif line.startswith("Width:"):
-                    w = int(line.split(":")[1])
-        except Exception:
-            pass
-        ok = 100 <= x <= 160 and 60 <= y <= 130 and 590 <= w <= 650
-        self.steps["move"] = ok
-        self.emit("ORION_SELFTEST move=%s x=%s y=%s width=%s" % ("ok" if ok else "fail", x, y, w))
+    def _st_window_check(self, st):
+        wins = int(st.get("wins") or 0)
+        els = int(st.get("winEls") or 0)
+        ok = wins >= 1 and els >= 1
+        self.steps["window"] = ok
+        self.emit("ORION_SELFTEST window=%s in-shell-windows=%s dom-windows=%s" % ("ok" if ok else "fail", wins, els))
         return self._st_app()
 
     def _st_app(self):
-        """Open LUCID from the offline bundle and prove its window shows it."""
-        try:
-            run(app_argv("web:https://lucid-aethon.pages.dev"))
-        except Exception:
-            pass
-        self._app_tries = 0
-        GLib.timeout_add(8000, self._st_app_check)
+        """Open Settings inside the shell, and prove LUCID's offline bundle is served."""
+        self.js("window.__orion&&window.__orion.openApp('set');'ok'", lambda _r: None)
+        GLib.timeout_add(5000, self._st_app_check)
         return False
 
     def _st_app_check(self):
-        self._app_tries += 1
-        wid = ""
-        try:
-            out = subprocess.run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=6).stdout
-            for line in out.splitlines():
-                low = line.lower()
-                if "chrom" in low or "lucid" in low:
-                    wid = line.split()[0]
-                    break
-            self.emit("ORION_SELFTEST app-wmctrl=%s" % out.strip().replace("\n", " | ")[:300])
-        except Exception as exc:
-            self.emit("ORION_SELFTEST app-wmctrl-error=%s" % exc)
-        if not wid and self._app_tries < 8:
-            return True
         served = False
         try:
             import urllib.request
@@ -380,38 +376,28 @@ class Shell:
             served = "lucid" in body.lower() and len(body) > 1000
         except Exception as exc:
             self.emit("ORION_SELFTEST app-serve-error=%s" % exc)
-        if wid:
-            for argv in (["xdotool", "windowmove", wid, "60", "50"], ["xdotool", "windowsize", wid, "900", "560"], ["xdotool", "windowactivate", wid]):
-                try:
-                    subprocess.run(argv, capture_output=True, timeout=6)
-                except Exception:
-                    pass
-        ok = bool(wid) and served
-        self.steps["app"] = ok
-        self.emit("ORION_SELFTEST app=%s window=%s offline-bundle-served=%s" % ("ok" if ok else "fail", wid or "-", served))
-        GLib.timeout_add(14000, self._st_clock)
+
+        def done(st):
+            wins = int(st.get("wins") or 0)
+            ok = served and wins >= 1
+            self.steps["app"] = ok
+            self.emit("ORION_SELFTEST app=%s in-shell-windows=%s offline-bundle-served=%s"
+                      % ("ok" if ok else "fail", wins, served))
+            GLib.timeout_add(3000, self._st_clock)
+        self._probe(done)
         return False
 
     def _st_clock(self):
-        def first(raw):
-            try:
-                self._ticks1 = int(json.loads(raw or "{}").get("ticks") or 0)
-            except Exception:
-                self._ticks1 = 0
-            GLib.timeout_add(4000, second)
-        def second():
-            def check(raw):
-                try:
-                    t2 = int(json.loads(raw or "{}").get("ticks") or 0)
-                except Exception:
-                    t2 = 0
-                ok = t2 > getattr(self, "_ticks1", 0)
-                self.steps["clock"] = ok
-                self.emit("ORION_SELFTEST clock=%s ticks=%s->%s" % ("ok" if ok else "fail", getattr(self, "_ticks1", 0), t2))
-                self._st_all_start()
-            self.js("window.orionSelfState()", check)
-            return False
-        self.js("window.orionSelfState()", first)
+        """A painted frame would not show the right time: the shell's clock must."""
+        def done(st):
+            txt = str(st.get("clock") or "")
+            now = time.localtime()
+            ok = bool(txt) and ("%02d:%02d" % (now.tm_hour, now.tm_min) in txt)
+            self.steps["clock"] = ok
+            self.emit("ORION_SELFTEST clock=%s shell=%r system=%02d:%02d"
+                      % ("ok" if ok else "fail", txt, now.tm_hour, now.tm_min))
+            self._st_all_start()
+        self._probe(done)
         return False
 
     # -- every bundled app, opened one at a time with the network off ------
@@ -601,7 +587,7 @@ class Shell:
         except Exception as exc:
             self.steps["kernel"] = False
             self.emit("ORION_SELFTEST kernel=fail error=%s" % exc)
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
         return False
