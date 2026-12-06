@@ -110,6 +110,25 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1; then
   plymouth-set-default-theme orion || true
 fi
 
+# ---------- updates ----------
+# The channel is empty in every build until one is published, so nothing is
+# fetched; the units are enabled so that turning the channel on is one edit.
+mkdir -p /var/lib/orion/update /etc/orion /var/log
+if [ -f /usr/share/orion/update.pub ]; then
+  cp -f /usr/share/orion/update.pub /etc/orion/update.pub
+fi
+cat > /etc/sudoers.d/012_orion-update <<'EOSU'
+orion ALL=(root) NOPASSWD: /usr/local/bin/orion-update check, /usr/local/bin/orion-update status, /usr/local/bin/orion-update apply, /usr/local/bin/orion-update rollback
+EOSU
+chmod 440 /etc/sudoers.d/012_orion-update
+for u in orion-update-boot.service orion-update-health.service; do
+  systemctl enable "$u" 2>/dev/null || ln -sf "/etc/systemd/system/$u" "/etc/systemd/system/multi-user.target.wants/$u"
+done
+systemctl enable orion-update.timer 2>/dev/null || {
+  mkdir -p /etc/systemd/system/timers.target.wants
+  ln -sf /etc/systemd/system/orion-update.timer /etc/systemd/system/timers.target.wants/orion-update.timer
+}
+
 # ---------- services ----------
 systemctl enable NetworkManager.service 2>/dev/null || true
 systemctl set-default graphical.target 2>/dev/null || true

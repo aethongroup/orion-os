@@ -60,6 +60,59 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class ShellHandler(QuietHandler):
+    """Static files, except version.json, which tells the truth about the channel.
+
+    The deployed shell checks for updates by fetching version.json from wherever it
+    was loaded from. On a real machine that is this server, so the shell compared
+    the install against itself and could only ever answer "up to date". This answers
+    with the channel's own version.json instead, so Check now reports what is really
+    published. When the channel is empty or unreachable it refuses the request rather
+    than serving the local file, because "up to date" is the one answer that would be
+    a lie.
+    """
+
+    def do_GET(self):
+        if self.path.split("?")[0].rstrip("/").endswith("version.json"):
+            return self._channel_version()
+        return super().do_GET()
+
+    def _channel_version(self):
+        channel = ""
+        try:
+            for line in open("/etc/orion/update.conf"):
+                line = line.strip()
+                if line.startswith("CHANNEL="):
+                    channel = line.split("=", 1)[1].strip().strip("\"'")
+        except OSError:
+            pass
+        body, why = None, "no update channel is configured on this machine"
+        if channel:
+            try:
+                import urllib.request
+                url = channel.rstrip("/") + "/version.json"
+                with urllib.request.urlopen(url, timeout=8) as r:
+                    body = r.read()
+                why = ""
+            except Exception as exc:
+                why = "the update channel could not be reached: %s" % exc
+        if body is None:
+            payload = json.dumps({"error": why}).encode()
+            self.send_response(502)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+
 def app_id_for_url(url):
     try:
         with open(os.path.join(APPS_DIR, "apps.json")) as fh:
@@ -294,7 +347,7 @@ class Shell:
         the same tree.
         """
         try:
-            handler = functools.partial(QuietHandler, directory=SHELL_DIR)
+            handler = functools.partial(ShellHandler, directory=SHELL_DIR)
             srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
             port = srv.server_address[1]
             threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -373,6 +426,13 @@ class Shell:
             with open("/tmp/orion-ready", "w") as fh:
                 fh.write(READY_MARK + "\n")
         except Exception:
+            pass
+        # the update client keeps a new build only if it reached the desktop; this
+        # is the file it looks for after a boot
+        try:
+            with open("/run/orion-shell-ready", "w") as fh:
+                fh.write(json.dumps({"at": int(time.time()), "pid": os.getpid()}))
+        except OSError:
             pass
 
 

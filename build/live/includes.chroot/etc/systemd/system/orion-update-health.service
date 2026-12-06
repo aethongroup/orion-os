@@ -1,0 +1,13 @@
+[Unit]
+Description=ORION: keep the build that just booted, or put the previous one back
+After=getty@tty1.service
+
+[Service]
+Type=oneshot
+# give the session time to reach the desktop before judging the new build
+ExecStartPre=/bin/sleep 90
+ExecStart=/usr/local/bin/orion-update health
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

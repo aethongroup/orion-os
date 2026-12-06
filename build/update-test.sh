@@ -1,0 +1,254 @@
+#!/bin/bash
+# Prove the update path on a real booted ORION, without publishing anything.
+#
+# A local HTTP server on the host stands in for the channel. The live system is
+# pointed at it, given the update public key, and then asked to do what an
+# installed machine will do: see a newer build, verify it, install it, keep the
+# previous one, refuse a build whose bytes do not match its manifest, refuse a
+# manifest nobody signed, and report the channel's version in its own panel
+# instead of its own copy.
+#
+# What this cannot prove on a live ISO: a rollback across a reboot. The live
+# system runs from an overlay, so a reboot throws the whole test away. That stage
+# belongs to the installed system and is reported unproven here.
+#
+# usage: update-test.sh [iso] [outdir]
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
+OUT="${2:-$HERE/../screenshots}"
+WORK=/tmp/orion-update-test
+CHAN=$WORK/channel
+LOG=$WORK/serial.log
+mkdir -p "$OUT" "$WORK" "$CHAN"
+rm -f "$LOG" "$WORK"/ser.sock "$WORK"/qmon* "$WORK"/*.out
+: > "$LOG"
+
+BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
+PORT="${PORT:-8731}"
+
+KVM=""
+if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
+echo "update test: $ISO (kvm: ${KVM:-no}), channel on port $PORT"
+
+FAILED=(); UNPROVEN=(); PROOF=()
+claim(){
+  local stage="$1" what="$2" artifact="$3" state="$4"
+  PROOF+=("$stage|$what|${artifact:--}|$state")
+  case "$state" in
+    proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
+    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
+    limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
+    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
+  esac
+}
+
+Q=""; SRV=""
+stopq(){ [ -n "$Q" ] && kill "$Q" 2>/dev/null; sleep 2; Q=""; }
+cleanup(){ stopq; [ -n "$SRV" ] && kill "$SRV" 2>/dev/null; }
+trap cleanup EXIT
+
+# ------------------------------------------------------------------ channel --
+KEY=$WORK/update.key
+PUB=$WORK/update.pub
+if [ ! -f "$KEY" ]; then
+  openssl genpkey -algorithm ED25519 -out "$KEY" >/dev/null 2>&1 || { echo "cannot make a key"; exit 1; }
+  openssl pkey -in "$KEY" -pubout -out "$PUB" >/dev/null 2>&1 || { echo "cannot export the key"; exit 1; }
+fi
+
+# the payload is the shipped shell with a new version.json and one marker file
+make_payload(){
+  local ver="$1" marker="$2"
+  rm -rf "$WORK/payload"
+  cp -a "$HERE/live/includes.chroot/usr/share/orion/shell" "$WORK/payload"
+  rm -rf "$WORK/payload/__pycache__"
+  python3 - "$WORK/payload/version.json" "$ver" <<'PY'
+import json, sys
+p, ver = sys.argv[1:3]
+d = json.load(open(p))
+d["version"] = ver
+d["build"] = "update-proof-%s" % ver
+d["notes"] = [{"en": "proof build %s" % ver, "ar": "نسخة اختبار %s" % ver}]
+json.dump(d, open(p, "w"), indent=1)
+PY
+  printf '%s\n' "$marker" > "$WORK/payload/UPDATE-PROOF.txt"
+}
+
+build_channel(){  # version marker
+  rm -f "$CHAN"/*
+  make_payload "$1" "$2"
+  python3 "$HERE/make-update.py" --version "$1" --build "update-proof-$1" \
+    --shell "$WORK/payload" --no-apps --key "$KEY" --out "$CHAN" >/dev/null || return 1
+  # a panel that reads the channel must be able to tell the channel apart from
+  # the install, so the channel's version.json says something newer than both
+  python3 - "$CHAN/version.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["version"] = "9.9.9"
+json.dump(d, open(p, "w"), indent=1)
+PY
+  return 0
+}
+
+build_channel 0.9.1 "proof build 0.9.1" || { echo "cannot build the channel"; exit 1; }
+echo "channel: $(ls "$CHAN" | tr '\n' ' ')"
+( cd "$CHAN" && python3 -m http.server "$PORT" --bind 0.0.0.0 >/dev/null 2>&1 ) &
+SRV=$!
+sleep 1
+
+# ---------------------------------------------------------------------- vm ---
+qemu-system-x86_64 $KVM -m 3072 -smp 2 -machine q35 \
+  -cdrom "$ISO" -boot d -vga std -display none \
+  -nic user,model=virtio-net-pci \
+  -monitor "unix:$WORK/qmon,server,nowait" \
+  -chardev "socket,id=ser0,path=$WORK/ser.sock,server=on,wait=off,logfile=$LOG" \
+  -serial chardev:ser0 -no-reboot &
+Q=$!
+
+ser(){ python3 "$HERE/serial-run.py" "$WORK/ser.sock" "$LOG" "$@"; }
+
+# log in on the serial console; the live user's password is "live"
+logged_in=0
+for i in $(seq 1 40); do
+  if grep -q "orion login:" "$LOG" 2>/dev/null; then
+    ser --send "orion" --wait "assword" --timeout 30 >/dev/null 2>&1
+    ser --send "live" --wait "orion@" --timeout 30 >/dev/null 2>&1 && { logged_in=1; break; }
+  fi
+  sleep 10
+done
+if [ "$logged_in" != 1 ]; then
+  echo "ERROR: never got a shell on the serial console"
+  claim "update-start" "the live system gives a root-capable console" "-" "failed"
+  exit 1
+fi
+
+# the session has to be up: the panel check needs the shell's own server
+waited=0
+while [ "$waited" -lt "$BOOT_TIMEOUT" ]; do
+  grep -q "ORION_DESKTOP_READY" "$LOG" 2>/dev/null && break
+  sleep 10; waited=$((waited+10))
+done
+if ! grep -q "ORION_DESKTOP_READY" "$LOG" 2>/dev/null; then
+  echo "ERROR: the desktop never came up; the update cannot be judged"
+  claim "update-start" "the live system reaches the desktop" "-" "failed"
+  exit 1
+fi
+SPORT="$(grep -o "ORION_SHELL served http://127.0.0.1:[0-9]*" "$LOG" | head -1 | grep -o "[0-9]*$")"
+echo "desktop up; the shell serves on loopback port ${SPORT:-unknown}"
+
+# a step runs as root over the serial line and reports one marker line
+step(){
+  local name="$1" tmo="$2" b64
+  b64="$(base64 -w0)"
+  ser --send "echo $b64 | base64 -d > /tmp/$name.sh" --wait "orion@" --timeout 20 >/dev/null 2>&1
+  ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" >/dev/null 2>&1
+  grep -o "ORIONUP_$name=[a-z]*" "$LOG" | tail -1 | cut -d= -f2
+}
+
+# 1. the machine is given the key and the channel
+R="$(step setup 120 <<SH
+mkdir -p /etc/orion
+base64 -d > /etc/orion/update.pub <<'K'
+$(base64 -w0 "$PUB")
+K
+sed -i 's|^CHANNEL=.*|CHANNEL=http://10.0.2.2:$PORT|' /etc/orion/update.conf
+grep -q '^CHANNEL=http' /etc/orion/update.conf && echo ORIONUP_setup=ok || echo ORIONUP_setup=fail
+SH
+)"
+[ "$R" = ok ] && claim "update-channel" "the machine can be pointed at a channel and given its public key" "serial.log" "proven" \
+             || { claim "update-channel" "the machine can be pointed at a channel" "serial.log" "failed"; }
+
+# 2. it sees the newer build
+R="$(step check 180 <<'SH'
+orion-update check > /tmp/check.out 2>&1
+cat /tmp/check.out
+grep -q "the channel offers 0.9.1" /tmp/check.out && echo ORIONUP_check=ok || echo ORIONUP_check=fail
+SH
+)"
+[ "$R" = ok ] && claim "update-check" "the channel's newer build is seen and its signature verified" "serial.log" "proven" \
+             || claim "update-check" "the channel's newer build is seen" "serial.log" "failed"
+
+# 3. it installs it
+R="$(step apply 300 <<'SH'
+orion-update apply > /tmp/apply.out 2>&1
+cat /tmp/apply.out
+v=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/version.json'))['version'])" 2>/dev/null)
+echo "installed version: $v"
+if [ "$v" = "0.9.1" ] && [ -f /usr/share/orion/shell/UPDATE-PROOF.txt ]; then echo ORIONUP_apply=ok; else echo ORIONUP_apply=fail; fi
+SH
+)"
+[ "$R" = ok ] && claim "update-apply" "the new build is verified and installed, and the shell now reports its version" "serial.log" "proven" \
+             || claim "update-apply" "the new build is installed" "serial.log" "failed"
+
+# 4. the panel tells the truth: the channel says 9.9.9, the install says 0.9.1
+R="$(step panel 120 <<SH
+body=\$(python3 - <<'PY'
+import urllib.request
+print(urllib.request.urlopen("http://127.0.0.1:$SPORT/version.json", timeout=10).read().decode())
+PY
+)
+echo "\$body"
+echo "\$body" | grep -q '"9.9.9"' && echo ORIONUP_panel=ok || echo ORIONUP_panel=fail
+SH
+)"
+[ "$R" = ok ] && claim "update-panel" "the shell's own update panel reads the channel's version, not the local copy" "serial.log" "proven" \
+             || claim "update-panel" "the shell's update panel reads the channel" "serial.log" "failed"
+
+# 5. a build whose bytes do not match its manifest is refused
+build_channel 0.9.2 "proof build 0.9.2" >/dev/null 2>&1
+printf 'corrupted' >> "$CHAN/shell.tar.gz"
+R="$(step badhash 240 <<'SH'
+orion-update apply > /tmp/bad.out 2>&1
+cat /tmp/bad.out
+v=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/version.json'))['version'])" 2>/dev/null)
+echo "installed version after the bad build: $v"
+if grep -q "refusing: shell is" /tmp/bad.out && [ "$v" = "0.9.1" ]; then echo ORIONUP_badhash=ok; else echo ORIONUP_badhash=fail; fi
+SH
+)"
+[ "$R" = ok ] && claim "update-refuse-bad-bytes" "a payload that does not match its manifest is refused and the install is untouched" "serial.log" "proven" \
+             || claim "update-refuse-bad-bytes" "a corrupted payload is refused" "serial.log" "failed"
+
+# 6. a manifest nobody signed is refused
+build_channel 0.9.3 "proof build 0.9.3" >/dev/null 2>&1
+python3 - "$CHAN/manifest.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["version"] = "0.9.4"
+json.dump(d, open(p, "w"), indent=1)
+PY
+R="$(step unsigned 180 <<'SH'
+orion-update check > /tmp/uns.out 2>&1
+cat /tmp/uns.out
+grep -q "signature does not verify" /tmp/uns.out && echo ORIONUP_unsigned=ok || echo ORIONUP_unsigned=fail
+SH
+)"
+[ "$R" = ok ] && claim "update-refuse-unsigned" "a manifest without a valid signature is refused" "serial.log" "proven" \
+             || claim "update-refuse-unsigned" "an unsigned manifest is refused" "serial.log" "failed"
+
+# 7. the previous build is kept and can be put back
+R="$(step rollback 240 <<'SH'
+orion-update rollback > /tmp/rb.out 2>&1
+cat /tmp/rb.out
+v=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/version.json'))['version'])" 2>/dev/null)
+echo "version after rollback: $v"
+if [ "$v" != "0.9.1" ] && [ ! -f /usr/share/orion/shell/UPDATE-PROOF.txt ]; then echo ORIONUP_rollback=ok; else echo ORIONUP_rollback=fail; fi
+SH
+)"
+[ "$R" = ok ] && claim "update-rollback" "the previous build is kept and restored on request" "serial.log" "proven" \
+             || claim "update-rollback" "the previous build is restored" "serial.log" "failed"
+
+claim "update-boot-rollback" "a build that does not reach the desktop is rolled back across a reboot" "-" "unproven"
+claim "update-packages" "base packages and security fixes arrive from the channel" "-" "unproven"
+
+echo "--- update test summary ---"
+for row in "${PROOF[@]}"; do echo "$row" | awk -F'|' '{printf "%-26s %-70s %-22s %s\n", $1, $2, $3, $4}'; done
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo "ERROR: failed stages: ${FAILED[*]}" >&2
+  exit 1
+fi
+if [ "${#UNPROVEN[@]}" -gt 0 ]; then
+  echo "NOTE: unproven stages: ${UNPROVEN[*]}"
+fi
+echo "OK: the update path works on a booted system against a local channel"

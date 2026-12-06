@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""The first thing a live session shows: run it, or install it.
+
+Two buttons and one sentence. "Try" is the default and does nothing but close this
+window; "Install" hands the machine to the installer. Nothing here writes to a disk.
+"""
+import os
+import subprocess
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, Gtk  # noqa: E402
+
+NAME = "ORION"
+try:
+    for line in open("/usr/share/orion/brand/brand.env"):
+        if line.startswith("PRODUCT_NAME="):
+            NAME = line.split("=", 1)[1].strip().strip("\"'")
+except OSError:
+    pass
+
+
+def install(_b=None):
+    Gtk.main_quit()
+    os.execv("/usr/local/bin/install-orion", ["install-orion"])
+
+
+def main():
+    win = Gtk.Window(title=NAME)
+    win.set_decorated(False)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.set_default_size(560, 300)
+    win.set_keep_above(True)
+    win.connect("destroy", Gtk.main_quit)
+
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+    box.set_border_width(34)
+    win.add(box)
+
+    title = Gtk.Label()
+    title.set_markup("<span size='xx-large' weight='bold'>%s</span>" % NAME)
+    title.set_xalign(0)
+    box.pack_start(title, False, False, 0)
+
+    sub = Gtk.Label()
+    sub.set_markup("<span size='large'>This is a live session. It runs from the ISO and "
+                   "nothing is written to this computer.</span>")
+    sub.set_line_wrap(True)
+    sub.set_xalign(0)
+    box.pack_start(sub, False, False, 0)
+
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+    row.set_halign(Gtk.Align.END)
+    try_btn = Gtk.Button(label="Try %s" % NAME)
+    inst_btn = Gtk.Button(label="Install %s" % NAME)
+    try_btn.connect("clicked", lambda _b: Gtk.main_quit())
+    inst_btn.connect("clicked", install)
+    row.pack_start(try_btn, False, False, 0)
+    row.pack_start(inst_btn, False, False, 0)
+    box.pack_end(row, False, False, 0)
+
+    hint = Gtk.Label()
+    hint.set_markup("<span size='small' alpha='60%'>Installing erases the first disk and "
+                    "asks you to type a word first. You can also start it later with "
+                    "install-orion.</span>")
+    hint.set_line_wrap(True)
+    hint.set_xalign(0)
+    box.pack_end(hint, False, False, 0)
+
+    css = Gtk.CssProvider()
+    css.load_from_data(b"""
+    window { background: #0b1020; }
+    label { color: #e9ecf3; }
+    button { padding: 10px 22px; border-radius: 10px; background: #1b2440; color: #e9ecf3;
+             border: 1px solid #2a3a63; }
+    button:hover { background: #24305a; }
+    """)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    # Enter picks "Try": the default action must never be the one that erases a disk
+    try_btn.set_can_default(True)
+    try_btn.grab_focus()
+    win.set_default(try_btn)
+    win.show_all()
+    # a live session must never be blocked by this window: if nobody answers, close
+    # it and let the desktop come up
+    from gi.repository import GLib
+    GLib.timeout_add_seconds(20, lambda: (Gtk.main_quit(), False)[1])
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

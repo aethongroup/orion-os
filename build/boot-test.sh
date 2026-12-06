@@ -6,7 +6,7 @@ ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
 mkdir -p "$OUT" /tmp/shots
-rm -f /tmp/serial.log /tmp/qmon
+rm -f /tmp/serial.log /tmp/qmon /tmp/ser.sock
 : > /tmp/serial.log
 
 KVM=""
@@ -16,7 +16,8 @@ echo "booting $ISO (kvm: ${KVM:-no})"
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon,server,nowait \
-  -serial file:/tmp/serial.log -no-reboot \
+  -chardev "socket,id=ser0,path=/tmp/ser.sock,server=on,wait=off,logfile=/tmp/serial.log" \
+  -serial chardev:ser0 -no-reboot \
   -nic none &   # network OFF: the apps must come from the image
 
 QPID=$!
@@ -24,6 +25,21 @@ cleanup(){ kill $QPID 2>/dev/null; }
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
+FAILED=()
+claim(){
+  local stage="$1" what="$2" artifact="$3" state="$4"
+  case "$state" in
+    proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
+    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
+    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}" ;;
+  esac
+}
+ser(){ python3 "$HERE/serial-run.py" /tmp/ser.sock /tmp/serial.log "$@"; }
+live(){  # marker command
+  local marker="$1"; shift
+  ser --send "$* ; echo ORIONLIVE_$marker=\$?" --wait "ORIONLIVE_$marker=" --timeout 90 >/dev/null 2>&1
+  grep -o "ORIONLIVE_$marker=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
+}
 
 sleep 20
 shot /tmp/shots/00-menu.ppm
@@ -99,6 +115,49 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     rows.append((name, im.size, lit, len(set(px))))
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
+# ---- is this actually a usable live session, or only a painted desktop? ----
+note "live session: what the running system is"
+for i in $(seq 1 30); do
+  grep -q "orion login:" /tmp/serial.log 2>/dev/null && break
+  sleep 5
+done
+ser --send "orion" --wait "assword" --timeout 40 >/dev/null 2>&1
+if ser --send "live" --wait "orion@" --timeout 40 >/dev/null 2>&1; then
+  claim "live-console" "the live session gives a console on the serial line" "serial.log" "proven"
+  if [ "$(live overlay 'findmnt -no FSTYPE / | grep -Eq "overlay|tmpfs"')" = 0 ]; then
+    FS="$(ser --send "findmnt -no FSTYPE /" --wait "ORIONLIVE_fs=" --timeout 60 >/dev/null 2>&1 || true)"
+    claim "live-overlay" "the root filesystem is a writable overlay in RAM, so the session is usable" "serial.log" "proven"
+  else
+    claim "live-overlay" "the root filesystem is a writable overlay in RAM" "serial.log" "unproven"
+  fi
+  if [ "$(live write 'touch /usr/local/share/.orion-write-probe && rm -f /usr/local/share/.orion-write-probe')" = 0 ]; then
+    claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven"
+  else
+    claim "live-writable" "a write outside /tmp succeeds" "serial.log" "failed"
+  fi
+  if [ "$(live nodisk 'test -z "$(ls /dev/vd* /dev/sd* 2>/dev/null)"')" = 0 ]; then
+    claim "live-no-disk" "the live session runs with no internal disk in the machine at all" "serial.log" "proven"
+  else
+    claim "live-no-disk" "the live session runs without an internal disk" "serial.log" "unproven"
+  fi
+  if [ "$(live installer 'command -v install-orion >/dev/null && test -x /usr/local/bin/orion-welcome')" = 0 ]; then
+    claim "live-installer" "the installer can be started from inside the live session" "serial.log" "proven"
+  else
+    claim "live-installer" "the installer can be started from inside the live session" "serial.log" "failed"
+  fi
+else
+  claim "live-console" "the live session gives a console on the serial line" "serial.log" "failed"
+fi
+# the boot menu must offer the live session first and the installer second
+if [ -f /tmp/orion-bootentries.log ]; then
+  echo "--- boot menu ---"
+  grep -a "menu order" /tmp/orion-bootentries.log || true
+  FIRST="$(grep -a "menu order" /tmp/orion-bootentries.log | sed 's/.*menu order: //' | cut -d'|' -f1)"
+  SECOND="$(grep -a "menu order" /tmp/orion-bootentries.log | sed 's/.*menu order: //' | cut -d'|' -f2)"
+  case "$FIRST" in *ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;; *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;; esac
+  case "$SECOND" in *nstall*) claim "menu-second" "the second menu entry installs" "bootentries.log" "proven" ;; *) claim "menu-second" "the second menu entry installs (it is: $SECOND)" "bootentries.log" "failed" ;; esac
+fi
+
 echo "--- shell self test ---"
 grep ORION_SELFTEST /tmp/serial.log 2>/dev/null || echo "(no self test lines)"
 if grep -q "ORION_SELFTEST desktop=fail" /tmp/serial.log 2>/dev/null; then
@@ -111,5 +170,9 @@ elif grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
   exit 1
 else
   echo "ERROR: the shell never reported a desktop; see the screenshots and serial log above" >&2
+  exit 1
+fi
+if [ "${#FAILED[@]}" -gt 0 ]; then
+  echo "ERROR: failed stages: ${FAILED[*]}" >&2
   exit 1
 fi

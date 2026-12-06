@@ -1,0 +1,9 @@
+[Unit]
+Description=ORION: check the update channel and stage what it offers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orion-update auto
+TimeoutStartSec=600

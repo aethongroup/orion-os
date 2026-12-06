@@ -1,0 +1,42 @@
+#!/bin/sh
+# Start the installer from inside the running live session.
+#
+# The installer that has actually been proven on this image is the one on the boot
+# menu: Debian's installer with our preseed, which is what the boot menu's
+# "Install ORION" entry runs. That entry boots a separate kernel, so this hands the
+# machine over to it without a reboot through the firmware: kexec loads the same
+# kernel and initrd the menu entry uses, with the same preseed, and jumps to it.
+#
+# Nothing is written to any disk here. The installer asks for the typed word before
+# it erases anything, exactly as the menu entry does.
+set -e
+NAME=ORION
+[ -r /usr/share/orion/brand/brand.env ] && . /usr/share/orion/brand/brand.env && NAME="${PRODUCT_NAME:-$NAME}"
+
+say(){ printf '%s\n' "$*"; }
+
+MEDIUM=""
+for m in /run/live/medium /lib/live/mount/medium /media/cdrom /cdrom; do
+  [ -d "$m/install" ] && MEDIUM="$m" && break
+done
+if [ -z "$MEDIUM" ]; then
+  say "This session did not start from the $NAME ISO, so there is no installer to start."
+  exit 1
+fi
+if ! command -v kexec >/dev/null 2>&1; then
+  say "kexec is not available on this image."
+  say "Restart the computer and choose \"Install $NAME\" in the boot menu."
+  exit 1
+fi
+
+say "Starting the installer. The disk is not touched until it asks you to confirm."
+kexec -l "$MEDIUM/install/vmlinuz" \
+      --initrd="$MEDIUM/install/initrd.gz" \
+      --append="auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet" \
+  || {
+    say "The installer kernel would not load."
+    say "Restart the computer and choose \"Install $NAME\" in the boot menu."
+    exit 1
+  }
+sync
+kexec -e

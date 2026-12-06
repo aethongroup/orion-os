@@ -98,15 +98,27 @@ jobs:
         timeout-minutes: 210
         run: bash build/install-test.sh
 
-      - name: Install test logs
+      # Prove the update path on a real booted system against a channel that only
+      # exists inside this run: apply a good build, refuse a corrupted one, refuse
+      # an unsigned one, put the previous build back. Nothing is published, so the
+      # shipped channel stays empty and inert.
+      - name: Prove the update path against a local channel
+        if: always()
+        timeout-minutes: 40
+        run: bash build/update-test.sh
+
+      - name: Install and update test logs
         if: always()
         run: |
           mkdir -p install-logs
           cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
+          cp -f /tmp/orion-update-test/serial.log install-logs/serial-update.log 2>/dev/null || true
           echo "== install test summary =="
           tail -40 install-logs/serial-install.log 2>/dev/null || true
           echo "== installed system =="
           tail -60 install-logs/serial-installed.log 2>/dev/null || true
+          echo "== update test summary =="
+          grep -a "CLAIM\|ORIONUP_" install-logs/serial-update.log 2>/dev/null | tail -40 || true
 
       - name: Upload install proof
         if: always()

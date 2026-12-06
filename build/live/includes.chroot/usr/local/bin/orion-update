@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""ORION update client: check a channel, verify what it offers, apply it, undo it.
+
+Nothing here trusts the network. A build is installed only if the manifest carries
+a signature from the ORION update key and every component matches the sha256 and
+size in that manifest. The install is a pair of directory renames on one filesystem,
+and the previous build is kept until the new one has actually reached the desktop.
+
+    orion-update status       what is installed, what is staged, what is pending
+    orion-update check        is the channel offering something newer
+    orion-update stage        download and verify it, without touching the install
+    orion-update boot         apply a staged build before the session starts
+    orion-update auto         what the timer runs: check, stage, apply when idle
+    orion-update apply        stage and apply now (asks for a restart)
+    orion-update confirm      the new build reached the desktop: keep it
+    orion-update rollback     put the previous build back
+    orion-update health       after a boot: confirm the new build or undo it
+
+This client never installs a kernel or a firmware package, whatever a manifest
+says. That policy lives in /usr/share/orion/kernel-policy.txt.
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.request
+
+ORION = "/usr/share/orion"
+CONF = "/etc/orion/update.conf"
+PUBKEY = "/etc/orion/update.pub"
+STATE = "/var/lib/orion/update"
+STAGE = os.path.join(STATE, "stage")
+STAGED = os.path.join(STATE, "staged.json")
+PREV = os.path.join(STATE, "previous")
+JOURNAL = os.path.join(STATE, "journal.json")
+READY = "/run/orion-shell-ready"
+VERSION_FILE = os.path.join(ORION, "shell", "version.json")
+COMPONENTS = ("shell", "apps")
+FORBIDDEN = ("kernel", "firmware", "linux-image", "linux-headers")
+TIMEOUT = 60
+
+
+def log(msg):
+    print(msg)
+    try:
+        os.makedirs("/var/log", exist_ok=True)
+        with open("/var/log/orion-update.log", "a") as fh:
+            fh.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), msg))
+    except OSError:
+        pass
+
+
+def conf():
+    vals = {"CHANNEL": "", "AUTO": "1", "ALLOW_KERNEL": "0"}
+    try:
+        for line in open(CONF):
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            vals[k.strip()] = v.strip().strip("\"'")
+    except OSError:
+        pass
+    return vals
+
+
+def installed():
+    try:
+        v = json.load(open(VERSION_FILE))
+        return str(v.get("version") or "0"), str(v.get("build") or "")
+    except Exception:
+        return "0", ""
+
+
+def read_json(path, default):
+    try:
+        return json.load(open(path))
+    except Exception:
+        return default
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(data, fh, indent=1)
+    os.replace(tmp, path)
+
+
+def fetch(url, dest=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "orion-update/1"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        if dest is None:
+            return r.read()
+        with open(dest, "wb") as fh:
+            shutil.copyfileobj(r, fh)
+    return None
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_signature(manifest_path, sig_path):
+    """A build counts only if ORION's update key signed this exact manifest."""
+    if not os.path.exists(PUBKEY):
+        log("refusing: no update key at %s" % PUBKEY)
+        return False
+    r = subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", PUBKEY,
+                        "-rawin", "-in", manifest_path, "-sigfile", sig_path],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        last = (r.stderr.strip().splitlines() or ["no detail"])[-1]
+        log("refusing: the manifest signature does not verify (%s)" % last)
+        return False
+    return True
+
+
+def channel_of(arg=None):
+    return arg or conf()["CHANNEL"]
+
+
+def check(channel=None, quiet=False):
+    channel = channel_of(channel)
+    if not channel:
+        if not quiet:
+            log("no channel configured: this machine does not check for updates")
+        return {"state": "no-channel"}
+    base = channel.rstrip("/") + "/"
+    tmpdir = tempfile.mkdtemp(prefix="orion-check-")
+    mpath = os.path.join(tmpdir, "manifest.json")
+    spath = os.path.join(tmpdir, "manifest.json.sig")
+    try:
+        fetch(base + "manifest.json", mpath)
+        fetch(base + "manifest.json.sig", spath)
+    except Exception as exc:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        if not quiet:
+            log("could not reach the update channel: %s" % exc)
+        return {"state": "error", "error": str(exc)}
+    if not verify_signature(mpath, spath):
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        return {"state": "untrusted"}
+    m = read_json(mpath, {})
+    cur, build = installed()
+    newer = str(m.get("version") or "") != cur
+    if not quiet:
+        log("installed %s (%s); the channel offers %s (%s)"
+            % (cur, build, m.get("version"), m.get("build")))
+    return {"state": "available" if newer else "current", "manifest": m,
+            "installed": cur, "build": build, "dir": tmpdir, "base": base}
+
+
+def stage(channel=None):
+    res = check(channel, quiet=True)
+    if res["state"] == "no-channel":
+        log("no channel configured: nothing to do")
+        return 2
+    if res["state"] == "current":
+        log("already up to date at %s" % res["installed"])
+        return 0
+    if res["state"] != "available":
+        log("not staging: %s" % res["state"])
+        return 1
+    m, tmpdir, base = res["manifest"], res["dir"], res["base"]
+    new = str(m.get("version"))
+    comps = m.get("components") or {}
+    for name in comps:
+        if any(bad in name.lower() for bad in FORBIDDEN):
+            log("refusing: the manifest offers a %s component; this updater never "
+                "installs a kernel or firmware" % name)
+            return 1
+    shutil.rmtree(STAGE, ignore_errors=True)
+    os.makedirs(STAGE, exist_ok=True)
+    try:
+        for name in COMPONENTS:
+            comp = comps.get(name)
+            if not comp:
+                continue
+            if any(bad in str(comp.get("url", "")).lower() for bad in FORBIDDEN):
+                log("refusing: the %s component points at a kernel or firmware file" % name)
+                return 1
+            tar = os.path.join(tmpdir, name + ".tar.gz")
+            fetch(base + comp["url"], tar)
+            got, want = sha256(tar), comp["sha256"]
+            if got != want:
+                log("refusing: %s is %s, the manifest says %s" % (name, got[:16], want[:16]))
+                return 1
+            if comp.get("size") and os.path.getsize(tar) != int(comp["size"]):
+                log("refusing: %s is the wrong size" % name)
+                return 1
+            with tarfile.open(tar, "r:gz") as tf:
+                try:
+                    tf.extractall(os.path.join(STAGE, name), filter="data")
+                except TypeError:
+                    tf.extractall(os.path.join(STAGE, name))
+        if not os.path.isfile(os.path.join(STAGE, "shell", "index.html")):
+            log("refusing: the payload has no shell page")
+            return 1
+        write_json(STAGED, {"version": new, "build": m.get("build"),
+                            "notes": m.get("notes") or [], "at": int(time.time())})
+        log("staged %s (%s); it installs before the next session starts" % (new, m.get("build")))
+        return 0
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def swap():
+    """Two renames per component on one filesystem, with the old copy kept."""
+    staged = read_json(STAGED, {})
+    if not staged or not os.path.isdir(STAGE):
+        log("nothing is staged")
+        return 1
+    cur, _ = installed()
+    shutil.rmtree(PREV, ignore_errors=True)
+    os.makedirs(PREV, exist_ok=True)
+    moved = []
+    try:
+        for name in COMPONENTS:
+            src = os.path.join(STAGE, name)
+            if not os.path.isdir(src):
+                continue
+            dst = os.path.join(ORION, name)
+            if os.path.isdir(dst):
+                os.rename(dst, os.path.join(PREV, name))
+                moved.append((name, os.path.join(PREV, name), dst))
+            os.rename(src, dst)
+            moved.append((name, None, dst))
+    except Exception as exc:
+        log("the swap failed (%s); putting the previous build back" % exc)
+        for name, saved, dst in reversed(moved):
+            try:
+                if saved and os.path.isdir(saved):
+                    shutil.rmtree(dst, ignore_errors=True)
+                    os.rename(saved, dst)
+            except Exception as exc2:
+                log("could not restore %s: %s" % (name, exc2))
+        return 1
+    # the version the shell reports comes from the build it is serving
+    write_json(JOURNAL, {"state": "pending", "from": cur, "to": staged["version"],
+                         "build": staged.get("build"), "at": int(time.time()), "boots": 0})
+    shutil.rmtree(STAGE, ignore_errors=True)
+    try:
+        os.remove(STAGED)
+    except OSError:
+        pass
+    log("installed %s; it is kept once the desktop comes up on it" % staged["version"])
+    return 0
+
+
+def session_running():
+    return os.path.exists(READY)
+
+
+def auto(channel=None):
+    c = conf()
+    r = check(channel, quiet=True)
+    if r["state"] == "current":
+        log("up to date at %s" % r["installed"])
+        return 0
+    if r["state"] != "available":
+        log("nothing to install (%s)" % r["state"])
+        return 0 if r["state"] == "no-channel" else 1
+    if c["AUTO"] != "1":
+        log("an update is available at %s but AUTO is off" % r["manifest"].get("version"))
+        return 0
+    rc = stage(channel)
+    if rc != 0:
+        return rc
+    if session_running():
+        log("staged; it installs before the next session starts, so nothing open is lost")
+        return 0
+    return swap()
+
+
+def health():
+    """After a boot: did the new build reach the desktop? If not, undo it."""
+    j = read_json(JOURNAL, {})
+    if j.get("state") != "pending":
+        return 0
+    if os.path.exists(READY):
+        j["state"] = "confirmed"
+        j["confirmed_at"] = int(time.time())
+        write_json(JOURNAL, j)
+        log("confirmed %s: the desktop came up on the new build" % j.get("to"))
+        return 0
+    j["boots"] = int(j.get("boots") or 0) + 1
+    write_json(JOURNAL, j)
+    if j["boots"] >= 2:
+        log("the new build did not reach the desktop after %d boots; rolling back" % j["boots"])
+        return rollback()
+    log("the new build has not reported a desktop yet; checking again next boot")
+    return 0
+
+
+def rollback():
+    j = read_json(JOURNAL, {})
+    if not os.path.isdir(PREV):
+        log("nothing to roll back to")
+        return 1
+    for name in COMPONENTS:
+        saved = os.path.join(PREV, name)
+        if not os.path.isdir(saved):
+            continue
+        dst = os.path.join(ORION, name)
+        bad = os.path.join(STATE, "rejected-%d" % int(time.time()), name)
+        os.makedirs(os.path.dirname(bad), exist_ok=True)
+        if os.path.isdir(dst):
+            os.rename(dst, bad)
+        os.rename(saved, dst)
+    j["state"] = "rolled_back"
+    j["rolled_back_at"] = int(time.time())
+    write_json(JOURNAL, j)
+    log("rolled back to %s" % j.get("from"))
+    return 0
+
+
+def status():
+    cur, build = installed()
+    print(json.dumps({"installed": cur, "build": build, "channel": conf()["CHANNEL"],
+                      "auto": conf()["AUTO"], "staged": read_json(STAGED, {}),
+                      "journal": read_json(JOURNAL, {})}, indent=1))
+    return 0
+
+
+def main():
+    argv = sys.argv[1:]
+    cmd = argv[0] if argv else "status"
+    channel = None
+    for i, a in enumerate(argv):
+        if a == "--channel" and i + 1 < len(argv):
+            channel = argv[i + 1]
+    if cmd == "status":
+        return status()
+    if cmd == "check":
+        r = check(channel)
+        return 0 if r["state"] in ("available", "current", "no-channel") else 1
+    if cmd == "stage":
+        return stage(channel)
+    if cmd == "boot":
+        if os.path.isdir(STAGE) and os.path.exists(STAGED):
+            return swap()
+        return 0
+    if cmd == "auto":
+        return auto(channel)
+    if cmd == "apply":
+        rc = stage(channel)
+        return rc if rc != 0 else swap()
+    if cmd == "confirm":
+        return health()
+    if cmd == "rollback":
+        return rollback()
+    if cmd == "health":
+        return health()
+    print(__doc__)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main())

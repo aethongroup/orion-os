@@ -25,6 +25,13 @@ if [ -n "$MODE" ]; then
   esac
   exec xterm -maximized -T "$TITLE" -fa Monospace -fs 14 -bg '#0a0d1c' -fg '#e9ecf3' -e /usr/local/bin/orion-recovery "$MODE"
 fi
+# Live session: the ISO is the computer for as long as it is running. Offer the
+# two things a person can want here, then get out of the way. It is skipped when
+# the system was installed to a disk, and it can never hold the session hostage:
+# the window closes itself after a minute.
+if [ -d /run/live/medium ] || [ -d /lib/live/mount/medium ]; then
+  /usr/local/bin/orion-welcome || true
+fi
 python3 /usr/share/orion/shell/orion-appserver.py &
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session

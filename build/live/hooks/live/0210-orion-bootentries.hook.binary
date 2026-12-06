@@ -63,8 +63,9 @@ EOT
 # names the user sees: the product name from brand.env, not "Live system"
 for f in "$B"/isolinux/live.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
   [ -f "$f" ] || continue
-  sed -i -e "s/\^Live system (amd64)/^$NAME (live, normal start)/" -e "s/Live system (amd64 fail-safe mode)/$NAME (fail-safe graphics)/" \
-         -e "s/Live system (amd64)/$NAME (live, normal start)/" "$f"
+  sed -i -e "s/\^Live system (amd64)/^Try $NAME - runs from the ISO, nothing is written/" \
+         -e "s/Live system (amd64 fail-safe mode)/$NAME (fail-safe graphics)/" \
+         -e "s/Live system (amd64)/Try $NAME - runs from the ISO, nothing is written/" "$f"
 done
 ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
@@ -77,16 +78,17 @@ add_grub
 # that asks. Both are named for what they do to the disk.
 add_install_iso() {
   [ -d "$B/install" ] || { echo "no installer tree; installer entries skipped" >> "$LOG"; return 0; }
-  cat > "$B/isolinux/install.cfg" <<'EOT'
+  # unquoted heredoc: the label must read "ORION install ...", not "$NAME install ..."
+  cat > "$B/isolinux/install.cfg" <<EOT
 label orion-install-auto
-	menu label $NAME install (automatic: erases disk 1 - type orion)
+	menu label Install $NAME (erases disk 1 - type orion)
 	menu passwd orion
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
 	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet
 
 label orion-install-guided
-	menu label $NAME install (asks questions)
+	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
 	append console=ttyS0,115200 vga=788 --- quiet
@@ -136,9 +138,74 @@ add_install_iso
 add_install_grub
 set_menu_width
 
+# ---------- the order the menu shows ----------
+# Running the system without installing is the default, and installing is the
+# second thing on the list. live-build writes the safety entries straight after
+# the first label and the installer entries into a file included last, which put
+# "install" sixth. Reorder by what each entry does, then point the default at the
+# try entry so the countdown lands on it.
+order_menu() {
+  [ -f "$B/isolinux/live.cfg" ] || return 0
+  python3 - "$B/isolinux/live.cfg" "$B/isolinux/isolinux.cfg" "$LOG" <<'PYORD'
+import re, sys
+live, isocfg, log = sys.argv[1:4]
+text = open(live).read().splitlines(True)
+pre, blocks, cur = [], [], None
+for line in text:
+    if re.match(r"^label\s+", line):
+        if cur is not None:
+            blocks.append(cur)
+        cur = [line]
+    elif cur is None:
+        pre.append(line)
+    else:
+        cur.append(line)
+if cur is not None:
+    blocks.append(cur)
+
+def rank(b):
+    head = "".join(b[:2]).lower()
+    if "install" in head and "automatic" in head:
+        return 1
+    if "install" in head:
+        return 2
+    if "safe mode" in head:
+        return 3
+    if "recovery" in head:
+        return 4
+    if "fail-safe" in head:
+        return 5
+    return 0
+
+blocks.sort(key=rank)
+with open(live, "w") as fh:
+    fh.writelines(pre)
+    for b in blocks:
+        fh.writelines(b)
+order = [re.sub(r"^\s*menu label\s*", "", l).strip()
+         for b in blocks for l in b[:3] if l.strip().startswith("menu label")]
+first = re.match(r"^label\s+(\S+)", blocks[0][0]).group(1)
+with open(log, "a") as fh:
+    fh.write("menu order: %s\n" % " | ".join(order))
+try:
+    cfg = open(isocfg).read()
+    if re.search(r"^default\s+", cfg, re.M):
+        cfg = re.sub(r"^default\s+.*$", "default %s" % first, cfg, count=1, flags=re.M)
+    else:
+        cfg = "default %s\n" % first + cfg
+    open(isocfg, "w").write(cfg)
+    with open(log, "a") as fh:
+        fh.write("isolinux default: %s\n" % first)
+except OSError as exc:
+    with open(log, "a") as fh:
+        fh.write("could not set the default: %s\n" % exc)
+PYORD
+}
+order_menu
+
 # the order the menu actually shows, so a test can pick an entry by name
 n=0
-for f in "$B"/isolinux/live.cfg "$B"/isolinux/install.cfg; do
+for f in "$B"/isolinux/live.cfg; do
   [ -f "$f" ] || continue
   while IFS= read -r line; do
     case "$line" in

@@ -1,0 +1,13 @@
+[Unit]
+Description=ORION: install a staged update before the session starts
+Documentation=file:///usr/share/orion/kernel-policy.txt
+After=local-fs.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orion-update boot
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

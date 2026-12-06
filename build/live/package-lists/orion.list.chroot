@@ -46,9 +46,12 @@ calamares
 calamares-settings-debian
 squashfs-tools
 rsync
+grub-pc
 grub-pc-bin
+grub-efi-amd64
 grub-efi-amd64-bin
 efibootmgr
+kexec-tools
 dosfstools
 mtools
 parted
