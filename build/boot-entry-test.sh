@@ -3,7 +3,7 @@
 # usage: boot-entry-test.sh <downs> <serial-marker> <name>
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="$HERE/../output/orion-os-1.0-amd64.iso"; OUT="$HERE/../screenshots"
+ISO="$HERE/../output/orion-os-0.9-amd64.iso"; OUT="$HERE/../screenshots"
 DOWNS="$1"; MARK="$2"; NAME="$3"
 D=/tmp/shots-$NAME
 mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log

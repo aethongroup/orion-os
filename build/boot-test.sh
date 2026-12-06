@@ -2,7 +2,7 @@
 # Boot the built ISO in QEMU and prove the ORION desktop renders: real screenshots, checked pixel by pixel.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orion-os-1.0-amd64.iso}"
+ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
 mkdir -p "$OUT" /tmp/shots

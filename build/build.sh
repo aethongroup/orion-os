@@ -57,6 +57,6 @@ if [ -z "$ISO" ]; then
   echo "ERROR: no ISO produced" >&2
   exit 1
 fi
-cp "$ISO" "$OUT/orion-os-1.0-amd64.iso"
-cd "$OUT" && sha256sum orion-os-1.0-amd64.iso > SHA256SUMS.txt
+cp "$ISO" "$OUT/orion-os-0.9-amd64.iso"
+cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
 ls -lh "$OUT"

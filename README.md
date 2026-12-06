@@ -7,4 +7,4 @@ desktop session on top. Built and boot-tested in GitHub Actions.
 - `build/` - live-build configuration, chroot hook, boot test
 - `.github/workflows/build-iso.yml` - builds the ISO, boots it in QEMU, captures screenshots, publishes a release
 
-Part of AETHON Technology Group. https://aethongroup.pages.dev
+By DATUM. https://aethongroup.pages.dev

@@ -59,7 +59,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
           sha256sum output/*.iso | tee output/SHA256SUMS.txt
-          7z l output/orion-os-1.0-amd64.iso | tail -25
+          7z l output/orion-os-0.9-amd64.iso | tail -25
 
       - name: Boot the ISO in QEMU and capture screenshots
         run: bash build/boot-test.sh
@@ -76,7 +76,7 @@ jobs:
         with:
           name: orion-os-build
           path: |
-            output/orion-os-1.0-amd64.iso
+            output/orion-os-0.9-amd64.iso
             output/SHA256SUMS.txt
             screenshots/*.png
             build.log
@@ -88,7 +88,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          TAG="orion-v1.0.0-b${GITHUB_RUN_NUMBER}"
+          TAG="orion-v0.9.0-b${GITHUB_RUN_NUMBER}"
           {
             echo "ORION OS Preview, by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
             echo
@@ -99,7 +99,7 @@ jobs:
             cat build/RELEASE-NOTES.md
           } > /tmp/notes.md
           gh release create "$TAG" \
-            output/orion-os-1.0-amd64.iso output/SHA256SUMS.txt \
+            output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
             --notes-file /tmp/notes.md
