@@ -166,6 +166,13 @@ class Shell:
         self.ucm = WebKit2.UserContentManager()
         self.ucm.register_script_message_handler("orion")
         self.ucm.connect("script-message-received::orion", self.on_message)
+        try:
+            self.ucm.add_script(WebKit2.UserScript.new(
+                self.start_script(),
+                WebKit2.UserContentInjectedFrames.TOP_FRAME,
+                WebKit2.UserScriptInjectionTime.START, None, None))
+        except Exception as exc:
+            self.emit("ORION_SHELL seed-error=%s" % exc)
         self.view = WebKit2.WebView.new_with_user_content_manager(self.ucm)
         self.view.connect("load-changed", self.on_load)
         try:
@@ -190,6 +197,82 @@ class Shell:
         self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
         GLib.timeout_add(4000, self.show_pending_notices)
+
+    # ---- ORION start state (temporary, until the shell can take a start flag) ----
+    # The published shell is the ORION product app. With no saved state it opens its
+    # own 11-step installer; with one it opens its own login screen and leaves its boot
+    # splash on top of the desktop (nothing in the shell ever removes that overlay).
+    # None of that belongs on the first screen of the real computer, so the host seeds
+    # the state the user actually sees and completes the shell's passwordless sign-in.
+    # The values it cannot invent are read from this machine: the host name, the root
+    # disk and its real size, and the account name. That way the shell's own System
+    # panel describes the computer it is running on instead of a made-up one.
+    # When the shell can start at the desktop by itself (?os=1), delete this block and
+    # the two places that call it. Nothing else depends on it.
+    START_LANG = "ar"          # the language he reads the system in
+    START_THEME = "dark"       # and the palette he actually runs
+    START_PAL = "crimson"
+
+    START_JS = """(function(){
+      var seed=%(seed)s;
+      try{
+        if(!localStorage.getItem('orion.v1'))localStorage.setItem('orion.v1',JSON.stringify(seed));
+      }catch(e){}
+      var tries=0;
+      var t=setInterval(function(){
+        tries++;
+        try{
+          var lb=document.getElementById('lb');
+          if(lb&&lb.offsetParent!==null)lb.click();
+          var sp=document.getElementById('sp'),dk=document.getElementById('desktop'),lg=document.getElementById('login');
+          if(sp&&sp.classList.contains('on')&&dk&&getComputedStyle(dk).display!=='none'&&!(lg&&lg.offsetParent!==null))sp.classList.remove('on');
+        }catch(e){}
+        if(tries>80)clearInterval(t);
+      },400);
+    })();"""
+
+    def machine_facts(self):
+        """What the shell needs to describe a real machine: host, root disk, account."""
+        host = "orion-pc"
+        disk = {"name": "vda", "total": 0, "size": 0, "mode": "erase", "host": host}
+        user = {"name": "orion", "full": "ORION", "ph": ""}
+        try:
+            import socket
+            host = socket.gethostname() or host
+            disk["host"] = host
+        except Exception:
+            pass
+        try:
+            import pwd
+            pw = pwd.getpwuid(os.getuid())
+            user = {"name": pw.pw_name, "full": (pw.pw_gecos or pw.pw_name).split(",")[0] or pw.pw_name, "ph": ""}
+        except Exception:
+            pass
+        try:
+            dev = ""
+            for line in open("/proc/mounts"):
+                parts = line.split()
+                if len(parts) > 1 and parts[1] == "/":
+                    dev = parts[0]
+                    break
+            name = os.path.basename(dev).rstrip("0123456789") or "vda"
+            disk["name"] = name
+            st = os.statvfs("/")
+            total = st.f_blocks * st.f_frsize
+            disk["total"] = total
+            disk["size"] = int(round(total / (1000.0 ** 3))) or 1
+        except Exception:
+            pass
+        return host, disk, user
+
+    def start_script(self):
+        host, disk, user = self.machine_facts()
+        seed = {"v": 1, "installed": True, "lang": self.START_LANG, "user": user,
+                "settings": {"theme": self.START_THEME, "pal": self.START_PAL},
+                "recents": [], "disk": disk, "boots": 0, "fs": {"t": "d", "c": {}}}
+        self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s"
+                  % (host, disk["name"], disk["size"], user["name"], self.START_LANG))
+        return self.START_JS % {"seed": json.dumps(seed)}
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
