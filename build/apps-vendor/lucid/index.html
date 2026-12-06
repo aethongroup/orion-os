@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
+<meta name="lucid-build" content="v71">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070c">
@@ -57,7 +58,7 @@
 @keyframes fo-fill{from{width:0}to{width:100%}}
 @media (prefers-reduced-motion: reduce){#firstopen .fo-glow,#firstopen .fo-stage,#firstopen .fo-line i{animation:none}#firstopen .fo-line i{width:100%}}
 /* ---------- in-app update card ---------- */
-#otacard{position:fixed;left:50%;z-index:9990;width:420px;width:min(calc(100vw - 28px),420px);margin-left:-210px;margin-left:calc(min(calc(100vw - 28px),420px) / -2);bottom:118px;bottom:calc(118px + env(safe-area-inset-bottom,0px));display:none;-webkit-box-align:center;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(124,92,255,.30);background:rgba(16,14,26,.90);color:var(--txt,#ECECF1);box-shadow:0 18px 46px rgba(0,0,0,.42),0 0 0 1px rgba(124,92,255,.08) inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
+#otacard{position:fixed;left:50%;z-index:100001;width:420px;width:min(calc(100vw - 28px),420px);margin-left:-210px;margin-left:calc(min(calc(100vw - 28px),420px) / -2);bottom:118px;bottom:calc(118px + env(safe-area-inset-bottom,0px));display:none;-webkit-box-align:center;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(124,92,255,.30);background:rgba(16,14,26,.90);color:var(--txt,#ECECF1);box-shadow:0 18px 46px rgba(0,0,0,.42),0 0 0 1px rgba(124,92,255,.08) inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 html[data-theme="light"] #otacard{background:rgba(252,251,255,.94);border-color:rgba(124,92,255,.28);box-shadow:0 16px 40px rgba(30,26,60,.16)}
 #otacard.up{display:-webkit-box;display:flex;animation:ota-in .42s cubic-bezier(.2,.75,.25,1) both}
 #otacard .ota-mark{position:relative;width:26px;height:26px;flex:none}
@@ -68,6 +69,14 @@ html[data-theme="light"] #otacard .ota-txt b{color:#6C4BE8}
 #otacard .ota-go{flex:none;border:1px solid rgba(124,92,255,.42);background:rgba(124,92,255,.16);color:#CDBFFF;font:inherit;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:11px;cursor:pointer}
 html[data-theme="light"] #otacard .ota-go{background:rgba(124,92,255,.12);color:#5B3FD6}
 #otacard .ota-x{flex:none;border:0;background:transparent;color:var(--muted,#9AA0AE);font:inherit;font-size:15px;line-height:1;padding:6px 4px 6px 8px;cursor:pointer}
+#otacard .ota-why{-webkit-box-flex:1 0 100%;flex:1 0 100%;min-width:0;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#FFB0B0;white-space:normal;overflow-wrap:anywhere;word-break:break-all;direction:ltr;unicode-bidi:isolate;text-align:left;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html[data-theme="light"] #otacard .ota-why{color:#B4232A}
+/* a failure gets its own row: squeezed beside the version it was cut to "could ..." and said nothing */
+#otacard.up.ota-failed{-webkit-box-lines:multiple;flex-wrap:wrap}
+/* the failure sentence is a sentence: at a narrow width it wraps to two lines instead of being cut */
+/* the card's title styling is for a short English label; a translated sentence must not inherit the
+   caps and letter-spacing (Turkish loses its dotted i, German shouts, caseless scripts gain nothing) */
+#otacard.up.ota-failed .ota-txt{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:clip;text-transform:none;letter-spacing:0}
 @keyframes ota-in{from{opacity:0;-webkit-transform:translateY(14px) scale(.97);transform:translateY(14px) scale(.97)}to{opacity:1;-webkit-transform:translateY(0) scale(1);transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion: reduce){#otacard.up{animation:none}}
 </style>
@@ -76,6 +85,20 @@ html[data-theme="light"] #otacard .ota-go{background:rgba(124,92,255,.12);color:
 </head>
 <body>
 <link rel="preload" as="image" href="lucid-ball.webp?v=29">
+<script>/* The language pack must be in place before app.js builds its string map, and the write must
+   happen during parsing: from a tag at the end of the body it re-opened the document, the re-parse left
+   app.js with an empty pack, and the interface stayed English while the pack loaded fine. Here it is
+   synchronous and ordered. The direction is set from the language too, so Farsi, Hebrew, Urdu, Pashto,
+   Sindhi, Uyghur and Kurdish get rtl instead of inheriting the document's ltr. */
+(function(){try{
+  var l=JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang;
+  if(!l||!/^[a-zA-Z-]{2,7}$/.test(l))return;
+  document.documentElement.lang=l;
+  document.documentElement.dir=/^(ar|fa|he|ur|ps|sd|ug|ku|yi)/i.test(l)?'rtl':'ltr';
+  var m=document.querySelector('meta[name=lucid-build]');
+  var v=m&&m.content?m.content:'v71';
+  if(l!=='en'&&l!=='ar')document.write('<script src="l/'+l+'.js?v='+v+'"><\/script>');
+}catch(e){}})();</script>
 <script src="aethon-splash.js?v=61"></script>
 <script>(function(){var th='dark';try{var s=JSON.parse(localStorage.getItem('lucid.v1')||'{}');th=s.theme||'dark';if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}
 var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9':'#06060d',glow:L?'rgba(124,92,255,.35)':'rgba(124,92,255,.55)',onDone:function(){if(window.__lucidFirstOpen)window.__lucidFirstOpen()}})})()</script>
@@ -268,18 +291,23 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="i18n.js?v=71"></script>
+<script src="app.js?v=71"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
-  var BUILD="v63";
+  var BUILD="v71";
   var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false};
   window.__aethonOtaState=state;
   var node=null,pending=false,reg=null,auto=null;
   function lang(){var l='en';try{l=(JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang)||'en'}catch(e){}return l}
-  function word(){var l=lang();if(l==='ar')return {go:'تحديث',x:'إغلاق',name:'نسخة جديدة'};
-    if(l!=='en'&&window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf('Refresh');if(i>-1&&window.LUCID_PACK[i])return {go:window.LUCID_PACK[i],x:(window.LUCID_SRC.indexOf('Close')>-1&&window.LUCID_PACK[window.LUCID_SRC.indexOf('Close')])||'Close',name:'Update'}}
-    return {go:'Refresh',x:'Close',name:'Update'}}
+  /* a string the packs already carry, so no new source string and no retranslation */
+  function tr(en,ar){var l=lang();if(l==='ar')return ar;if(window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(en);if(i>-1&&window.LUCID_PACK[i])return window.LUCID_PACK[i]}return en}
+  function word(){var l=lang();
+    /* desktop: the button downloads an installer, so it says Update rather than Refresh */
+    if(window.aethonDesktop&&window.aethonDesktop.update){var gi=window.LUCID_SRC?window.LUCID_SRC.indexOf('Close'):-1;var xx=(l==='ar')?'إغلاق':((gi>-1&&window.LUCID_PACK&&window.LUCID_PACK[gi])||'Close');return {go:tr('Update','تحديث'),x:xx,name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
+    if(l==='ar')return {go:'تحديث',x:'إغلاق',name:'نسخة جديدة',again:'إعادة المحاولة',fail:'تعذّر تثبيت التحديث.'};
+    if(l!=='en'&&window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf('Refresh');if(i>-1&&window.LUCID_PACK[i])return {go:window.LUCID_PACK[i],x:(window.LUCID_SRC.indexOf('Close')>-1&&window.LUCID_PACK[window.LUCID_SRC.indexOf('Close')])||'Close',name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
+    return {go:tr('Update','تحديث'),x:tr('Close','إغلاق'),name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
   function snap(){return JSON.parse(JSON.stringify(state))}
   function paint(){
     var w=word();
@@ -288,15 +316,34 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
       node.innerHTML='<span class="ota-mark" aria-hidden="true"><i></i></span><span class="ota-txt"></span><button class="ota-go" type="button"></button><button class="ota-x" type="button"></button>';
       node.querySelector('.ota-go').addEventListener('click',function(){api.apply()});
       node.querySelector('.ota-x').addEventListener('click',function(){api.dismiss()});
+      /* On a narrow screen the card sits over the composer and the last suggestion, so a tap
+         anywhere else has to be able to put it away: without this the page behind it is
+         unreachable while the card is up. Capture phase, and inside the card is excluded so the
+         two buttons keep their own meaning. */
+      document.addEventListener('pointerdown',function(e){
+        if(!state.visible||!node||node.contains(e.target))return;
+        api.dismiss();
+      },true);
       document.body.appendChild(node);
     }
     var txt=node.querySelector('.ota-txt');
-    txt.innerHTML='LUCID <b></b>';
-    txt.querySelector('b').textContent=state.version||'';
-    node.querySelector('.ota-go').textContent=w.go;
-    node.querySelector('.ota-go').setAttribute('aria-label',w.go);
+    var err=(state.status==='error'&&state.error)?true:false;
+    /* The sentence is ours and in the interface language. The OS or bridge string is never the
+       user-facing text: it stays in the state for a report, and the card shows the file's own name
+       because that is the part a person can recognise. */
+    if(err){txt.textContent=w.fail}
+    else{txt.innerHTML='LUCID <b></b>';txt.querySelector('b').textContent=state.version||''}
+    var go=node.querySelector('.ota-go'),why=node.querySelector('.ota-why');
+    if(!why){why=document.createElement('span');why.className='ota-why';node.insertBefore(why,txt.nextSibling)}
+    var name=err?String(state.target||state.file||'').split(/[\\/]/).pop():'';
+    why.textContent=name;why.style.display=name?'':'none';
+    go.textContent=err?w.again:w.go;
+    go.setAttribute('aria-label',err?w.again:w.go);
+    /* nothing to press while the download is running or the installer is starting: a second press
+       would download and launch the same artifact again */
+    go.style.display=(state.status==='applying')?'none':'';
     var x=node.querySelector('.ota-x');x.textContent='\u2715';x.setAttribute('aria-label',w.x);
-    node.className='up';
+    node.className=err?'up ota-failed':'up';
     state.visible=true;
   }
   function hide(){if(node)node.className='';state.visible=false}
@@ -339,6 +386,41 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
   };
   window.__lucidOta=api;
   window.__aethonOta=api;
+  /* Desktop: the UI is file://, so no service worker can register and nothing here can update
+     itself. The main process does the check against datum-dl; this card only renders that state
+     and asks for the download when the user clicks. Same hook, real values on both platforms. */
+  var D=window.aethonDesktop&&window.aethonDesktop.update;
+  if(D){
+    state.supported=true;state.source='desktop';
+    /* whether the failure being reported came from an install the user asked for, or from a
+       background check. A check that fails while an update is known stays quiet; an install that
+       fails keeps the card up with the reason and a retry. */
+    var wasApplying=false;
+    var adopt=function(s){
+      if(!s)return snap();
+      state.current=s.current||state.current;state.error=s.error||null;state.target=s.target||null;state.file=s.file||null;
+      if(s.version)state.version=s.version;
+      /* handed is terminal: the installer or the new AppImage is already running, so the card goes
+         away and its button cannot be pressed a second time */
+      if(s.status==='handed'){state.status='applied';wasApplying=false;hide();return snap()}
+      state.status=(s.status==='available')?'available':((s.status==='downloading'||s.status==='ready')?'applying':s.status);
+      if(s.status==='available'){pending=true;wasApplying=false;show('desktop',s.version)}
+      else if(s.status==='error'){if(wasApplying&&state.version)paint();else hide()}
+      else if(s.status==='current'||s.status==='idle'){wasApplying=false;hide()}
+      else {paint()}
+      return snap();
+    };
+    api.adopt=adopt;
+    api.check=function(){state.checks++;state.lastCheck=Date.now();state.status='checking';return D.check().then(adopt).catch(function(){state.status='error';return snap()})};
+    api.apply=function(){
+      wasApplying=true;
+      if(state.status==='error'){state.status='applying';return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(){state.status='error';return snap()})}
+      state.status='applying';return D.download().then(adopt).catch(function(){state.status='error';return snap()})};
+    D.onState(adopt);
+    D.state().then(adopt).catch(function(){});
+    D.check().then(adopt).catch(function(){});
+    return;
+  }
   try{
     if('serviceWorker' in navigator){
       state.supported=true;

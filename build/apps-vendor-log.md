@@ -15,3 +15,10 @@
 - prism: 4230dd01e3ff -> 3bcf4d2a710d (54 files, 2087617 bytes)
 - forge: 388e2333e34b -> 6c2d06b634ef (21 files, 620069 bytes)
 - aethon: f46b94b10f2b -> 53d59ac3a08e (30 files, 901131 bytes)
+
+## Bump 2026-12-06 06:03 UTC
+- lucid: 62c53f4a4391 -> 27af8baec656 (22 files, 1195357 bytes)
+- cortex: a5272c5c2801 -> 69a8397f992d (21 files, 1954142 bytes)
+- eon: f834bf8a0c21 -> 9a7423fb3299 (17 files, 373538 bytes)
+- prism: 3bcf4d2a710d -> 3414818329cf (54 files, 2091672 bytes)
+- forge: 6c2d06b634ef -> f8262d763fa2 (21 files, 622054 bytes)

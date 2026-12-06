@@ -91,9 +91,11 @@ function loadSettings() {
   delete s.chats;
   if (!s.design2) { s.accent = '#7C5CFF'; s.design2 = 1; }
   if (!s.ballAnim) { if (!s.anim || s.anim === 'bounce') s.anim = 'ball'; s.ballAnim = 1; }
+  const fresh = !Array.isArray(s.folders) || !s.folders.length;
   return Object.assign(DEFAULT(), s, {
     usage: Object.assign({ day: todayKey(), tokens: 0, msgs: 0 }, s.usage || {}),
-    folders: s.folders || DEFAULT().folders
+    folders: s.folders || DEFAULT().folders,
+    foldersFresh: fresh ? 1 : 0
   });
 }
 let S = loadSettings();
@@ -259,7 +261,7 @@ function packText(s) {
    leaves the trailing "://" outside and the screen reads "//:https". Applied where text is painted,
    never to the stored strings. Measured by bidi-guard.mjs --measure. */
 const BIDI_PROTO = /[A-Za-z][A-Za-z0-9+.\-]*:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*/g;
-const BIDI_LATIN = /[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*]*[A-Za-z0-9]|[A-Za-z0-9]/g;
+const BIDI_LATIN = /[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*{}]*[A-Za-z0-9}]|[A-Za-z0-9]/g;
 /* A numeric expression stays one unit even when its separator is a dash or a math sign:
    "1\u20132", "10\u201320", "12:30", "2 \u00d7 3", "50%". The Latin alternative stops at
    those characters, so the pair split into two isolates and the neutral separator between them
@@ -290,10 +292,22 @@ function isolateHtml(html) {
   return box.innerHTML;
 }
 
+/* A string with no Arabic in it at all is a whole English fallback (an untranslated slot, a file
+   name, a product word). Isolating it run by run lets the RTL paragraph order those runs
+   right-to-left and a sentence reads backwards; isolating the whole string as one run keeps it in
+   reading order, trailing full stop included. Strings that mix Arabic and Latin still go through
+   the per-run pass, which is what keeps a URL inside an Arabic sentence from flipping. */
+function isolateWhole(s) { const t = String(s); return t.trim() ? '\u2066' + t + '\u2069' : t; }
 function trText(s) {
-  if (S.lang === 'ar') return isolateLtr(s);
+  /* The isolation marks must not be translated into the string they already surround. Without
+     this, a second pass over the same node adds another pair, the mutation observer sees a
+     change, translates again, and the page allocates until the renderer dies. Idempotence here
+     is what makes the observer safe. */
+  s = String(s).replace(/[\u2066-\u2069]/g, '');
+  if (S.lang === 'ar') return HAS_AR.test(s) ? isolateLtr(s) : isolateWhole(s);
   if (HAS_AR.test(s)) { for (const [k, v] of EN_ENTRIES) { if (s.includes(k)) s = s.split(k).join(v); } }
-  return isolateLtr(PACKED ? packText(s) : s);
+  const out = PACKED ? packText(s) : s;
+  return HAS_AR.test(out) ? isolateLtr(out) : isolateWhole(out);
 }
 window.trText = trText;
 const SKIP_SEL = '.md,.bubble,.voice-transcript,textarea,[data-notr],.chat-list .t,.folder-chip,.preview-bubble';
@@ -1659,6 +1673,16 @@ document.addEventListener('DOMContentLoaded', initTools);
 
 async function init() {
   await loadChats();
+  /* Default folder names are words, not names. Seeding them in the interface language at creation
+     is what makes a German user's folders born Arbeit and Lernen; painting them at render time
+     cannot, because the same element carries folders the user renamed. Only a fresh settings
+     object is seeded - a stored name is never rewritten, since a rename to the default word is
+     indistinguishable from never having touched it. */
+  if (S.foldersFresh && !S.foldersSeeded) {
+    S.folders = (S.folders || []).map(f => (f.name === 'Work' || f.name === 'Study')
+      ? Object.assign({}, f, { name: PMAP.get(f.name) || f.name }) : f);
+    S.foldersSeeded = 1; S.foldersFresh = 0; saveNow();
+  }
   applyTheme(); wire(); renderAll(); startTranslator();
   if (!S.chats.length) { /* welcome */ }
   else if (!S.activeChat) S.activeChat = S.chats[0].id;

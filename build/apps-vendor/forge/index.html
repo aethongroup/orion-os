@@ -34,9 +34,29 @@ window.addEventListener('load',function(){requestAnimationFrame(function(){reque
  var LATIN="[A-Za-z0-9][A-Za-z0-9 .,:;\\/#?&=+@%_~'\\u2019\\-*]*[A-Za-z0-9]|[A-Za-z0-9]";
  var ALL=new RegExp(PROTO+"|"+NUM+"|"+LATIN,"g");
  window.RTL_LANGS=RTL_LANGS;
- window.wrapLtrRuns=function(t){return (t&&typeof t==="string")?t.replace(ALL,function(m){return "\u2066"+m+"\u2069"}):t};
+ window.wrapLtrRuns=function(t){
+  if(!t||typeof t!=="string")return t;
+  /* Placeholders such as {v} must survive untouched: a later replace("{v}") has to still match,
+     and an isolate between the braces silently breaks every substitution into a translated string.
+     So the string is split on placeholders and only the parts between them are wrapped. */
+  var parts=t.split(/(\{[^{}\s]{1,40}\})/),i;
+  for(i=0;i<parts.length;i++)if(i%2===0)parts[i]=parts[i].replace(ALL,function(m){return "\u2066"+m+"\u2069"});
+  return parts.join("")};
  window.rtlUI=function(){var l=document.documentElement.lang||"";return RTL_LANGS.indexOf(l)>=0};
- window.iso=function(t){return window.rtlUI()?window.wrapLtrRuns(t):t};
+ window.iso=function(t){
+  if(!t||typeof t!=="string"||!window.rtlUI())return t;
+  /* An untranslated fallback is English as a whole sentence: isolate it whole. Isolating it run by
+     run splits it at quotes and brackets and lets the bidi algorithm order the pieces right to
+     left, so "Version 5.81.0 is available (restart to update)." comes out scrambled. */
+  if(!/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(t)){
+   /* Two cases wear one coat here: an untranslated English string, and a legitimately Latin-only
+      translated value such as a brand or a version. Both want the whole run isolated. Recording
+      which strings take this branch is how the translation debt gets a number instead of a guess. */
+   try{var L=document.documentElement.lang||"";window.__isoFallback=window.__isoFallback||{};
+     var B=window.__isoFallback[L]=window.__isoFallback[L]||{};B[t]=1}catch(e){}
+   return "\u2066"+t+"\u2069"}
+  return window.wrapLtrRuns(t)};
+ window.isoWhole=function(t){return (!t||typeof t!=="string"||!window.rtlUI())?t:("\u2066"+t+"\u2069")};
 })();
 </script>
 <style id="prebootcss">html.preboot,html.preboot *{transition:none!important}html.preboot *{animation:none!important}html[data-i18n=wait] body{visibility:hidden}</style>
@@ -800,7 +820,12 @@ function aiOps(seg){
  return fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:seg.slice(0,400),ctx:ctx})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return (j.actions||[]).filter(validOp).slice(0,8).map(function(o){
   ["value","title","from","to","field"].forEach(function(k){if(typeof o[k]==="string")o[k]=o[k].slice(0,300)});return o})});
 }
-var HELP={en:"I did not understand: \"{s}\". Try for example: \"change the title to My Shop\", \"make it blue\", \"add a pricing section with 3 plans\", \"add a feature: Free delivery\", \"move the FAQ to the top\", \"remove the stats\", \"add a page called Menu\", \"set contact to +201000000000\".",ar:"مفهمتش: \"{s}\". جرّب مثلاً: \"غير العنوان إلى متجري\"، \"خليه أزرق\"، \"ضيف قسم أسعار فيه 3 باقات\"، \"ضيف ميزة: توصيل مجاني\"، \"انقل الأسئلة فوق\"، \"احذف الأرقام\"، \"ضيف صفحة اسمها المنيو\"، \"خلي التواصل +201000000000\"."};
+/* The help reply is a dictionary string with its {s} placeholder kept, so a Persian or Japanese
+   user gets a translated sentence instead of an English one isolated as if it were a fallback.
+   It is registered as a UI key so t()/TLD can translate it; {s} is substituted after lookup. */
+var HELP_T="I did not understand: \"{s}\". Try for example: \"change the title to My Shop\", \"make it blue\", \"add a pricing section with 3 plans\", \"add a feature: Free delivery\", \"move the FAQ to the top\", \"remove the stats\", \"add a page called Menu\", \"set contact to +201000000000\".",HELP_AR="مفهمتش: \"{s}\". جرّب مثلاً: \"غير العنوان إلى متجري\"، \"خليه أزرق\"، \"ضيف قسم أسعار فيه 3 باقات\"، \"ضيف ميزة: توصيل مجاني\"، \"انقل الأسئلة فوق\"، \"احذف الأرقام\"، \"ضيف صفحة اسمها المنيو\"، \"خلي التواصل +201000000000\".";
+var HELP={en:HELP_T,ar:HELP_AR};
+try{UI.en[HELP_T]=HELP_T;UI.ar[HELP_T]=HELP_AR}catch(e){}
 function chatSay(who,text){CHAT.push({w:who,t:text});drawChat()}
 function drawChat(){
  var box=$("chatlog");box.innerHTML="";
@@ -814,8 +839,12 @@ function chatSend(msg){
  segs.forEach(function(sg){chain=chain.then(function(){
   var r=parseSeg(sg);
   if(r&&r.length){applyOps(r,ar,notes,flags);return}
-  if(aiOK&&AIC){return aiOps(sg).then(function(a){if(a.length)applyOps(a,ar,notes,flags);else notes.push(HELP[ar?"ar":"en"].replace("{s}",sg))},function(){notes.push(HELP[ar?"ar":"en"].replace("{s}",sg))})}
-  notes.push(HELP[ar?"ar":"en"].replace("{s}",sg));
+  var HELPMSG=function(){
+   var tpl=(S.lang==="ar"||document.documentElement.lang==="ar")?HELP.ar:((window.TLD&&TLD[HELP_T])||HELP_T);
+   var out=tpl.indexOf("{s}")>=0?tpl.split("{s}").join(sg):tpl+" "+sg;
+   return window.wrapLtrRuns?window.wrapLtrRuns(out):out};
+  if(aiOK&&AIC){return aiOps(sg).then(function(a){if(a.length)applyOps(a,ar,notes,flags);else notes.push(HELPMSG())},function(){notes.push(HELPMSG())})}
+  notes.push(HELPMSG());
  })});
  chain.then(function(){
   if(!flags.skipCommit){commit()}

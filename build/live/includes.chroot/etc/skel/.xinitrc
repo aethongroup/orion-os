@@ -19,7 +19,11 @@ MODE=""
 grep -q "orion.safe=1" /proc/cmdline && MODE=safe
 grep -q "orion.recovery=1" /proc/cmdline && MODE=recovery
 if [ -n "$MODE" ]; then
-  exec xterm -maximized -fa Monospace -fs 14 -bg '#0a0d1c' -fg '#e9ecf3' -e /usr/local/bin/orion-recovery "$MODE"
+  case "$MODE" in
+    safe) TITLE="ORION safe mode" ;;
+    *)    TITLE="ORION recovery" ;;
+  esac
+  exec xterm -maximized -T "$TITLE" -fa Monospace -fs 14 -bg '#0a0d1c' -fg '#e9ecf3' -e /usr/local/bin/orion-recovery "$MODE"
 fi
 python3 /usr/share/orion/shell/orion-appserver.py &
 python3 /usr/share/orion/shell/orion-shell.py

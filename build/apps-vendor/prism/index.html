@@ -228,6 +228,20 @@ html[data-theme=dark] .abdmkl{display:inline-block}
   #xmodal,#pmod,#musicOv,#sfxOv{align-items:flex-end}
   #xbox,#pmbox,#musicBox,#sfxBox{width:100%;max-width:100%;border-radius:18px 18px 0 0;max-height:78dvh;overflow-y:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
+/* Narrow widths: the toolbar used to push the brand block off the edge (worst in RTL, where the
+   start edge is the right one). The toolbar now scrolls the way #transport and #tlHead already do,
+   and the brand stays pinned to the start edge instead of shrinking to nothing. */
+@media (max-width:420px){
+  #topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex-wrap:nowrap}
+  #topbar::-webkit-scrollbar{display:none}
+  #topbar>div:first-child{position:sticky;inset-inline-start:0;z-index:2;flex:0 0 auto;min-width:max-content;background:var(--panel);padding-inline-end:8px}
+  #topbar .logo{white-space:nowrap}
+  #topbar .sp{flex:0 0 0;min-width:0}
+  /* Export is the primary action: it stays pinned to the end edge while the middle buttons scroll,
+     so the two things that never leave the screen are the brand and Export. */
+  #topbar #btnExport{position:sticky;inset-inline-end:0;z-index:2;margin-inline-start:4px}
+  #topbar button{padding:6px 9px;font-size:12px}
+}
 @media (pointer:coarse){
   .clip .hdl{width:24px}
 }
@@ -338,6 +352,9 @@ button.danger{background:#2a1015;border-color:#7a1f32;color:#ff7b92}
 #tabs{gap:0;padding:0;background:var(--panel);border-bottom:1px solid var(--line)}
 #tabs button{border-radius:0!important;border:0;border-inline-end:1px solid var(--line);background:transparent;color:var(--dim);flex:1 1 0;min-height:36px;font-size:12px}
 #tabs button.on{background:var(--panel2);color:#fff;border:0;border-bottom:3px solid var(--acc2);border-inline-end:1px solid var(--line)}
+/* the selected tab sits on --panel2, which is pale in the light theme; white on it measured
+   1.22:1. Keep white for the dark theme where --panel2 is near-black, and paint ink in light. */
+html[data-theme=light] #tabs button.on{color:var(--txt)}
 #tabBody{padding:8px 10px;background:var(--panel2)}
 .row{margin:5px 0;gap:8px}
 .row label{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;font-weight:700;color:var(--dim)}
@@ -368,7 +385,9 @@ html[data-theme=light] #topbar .logo{-webkit-text-fill-color:#14080f;color:#1408
 .tlabel button{width:24px;min-width:24px;min-height:24px;height:24px;padding:0!important;font-size:9px!important;line-height:1}
 #topbar{min-width:0}
 #topbar .sp{flex:1;min-width:0}
-#topbar>div:first-child{min-width:0;flex:0 1 auto}
+/* the brand never shrinks: when the toolbar runs out of room the toolbar gives way (it
+   scrolls under 420px), because the wordmark is what says which product this is. */
+#topbar>div:first-child{min-width:max-content;flex:0 0 auto}
 @media (max-width:430px){
   #topbar{gap:4px;padding-inline:6px}
   #topbar button{padding:7px 8px;font-size:12px}
@@ -466,7 +485,7 @@ body.is-desktop #modeBar{-webkit-app-region:no-drag}
       <button id="btnFit" title="Fit timeline">⤢</button>
       <button id="btnMSel" title="Multi-select">☑</button>
       <button id="addTrack" data-i="addTrack">+ Track</button>
-      <button id="addText" class="teal" data-i="addText">T Text</button>
+      <button id="addText" class="teal" aria-label="Text"><span aria-hidden="true" style="font-weight:800;margin-inline-end:5px">T</span><span data-i="text">Text</span></button>
       <button id="addShape" title="Sticker">✦</button>
       <button id="addDesign" title="Design">✏</button>
       <button id="addCaptions" title="Captions">CC</button>
@@ -1617,14 +1636,23 @@ const WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk r
 const RTLS=["ar","he","fa","ur","ps","sd","yi"];
 let LANG=localStorage.getItem("prism-lang")||"en";
 let XT=null;
+/* Every string T() hands to the UI is isolated here, at the one choke point, so a translated
+   pack, an inline dictionary entry and an English fallback all get the same treatment. An
+   untranslated fallback is one all-Latin run and leaves as ONE isolate, not one per Latin
+   token: per-token isolation lets the bidi algorithm order the pieces right-to-left and the
+   sentence reads backwards, and a trailing full stop drifts to the wrong edge. Substitution
+   happens AFTER this (subst()), which matches through the marks. */
 const T=k=>{
   const en=I18N.en[k];
   if(XT){
-    if(typeof en==="string"){const v=XT[en];if(typeof v==="string"&&v)return v;}
-    if(en&&typeof en==="object"){const o={};for(const kk in en)o[kk]=XT[en[kk]]||en[kk];return o;}
+    if(typeof en==="string"){const v=XT[en];if(typeof v==="string"&&v)return bidiNum(v);}
+    if(en&&typeof en==="object"){const o={};for(const kk in en)o[kk]=bidiNum(XT[en[kk]]||en[kk]);return o;}
   }
-  return (I18N[LANG]&&I18N[LANG][k])||en||k;
+  return bidiNum((I18N[LANG]&&I18N[LANG][k])||en||k);
 };
+/* Comparison helper: isolate marks are invisible but they are still characters, so anything that
+   compares a painted label against T() has to strip them on both sides. */
+const Tcmp=s=>String(s==null?"":s).replace(/[\u2066-\u2069]/g,"");
 function lname(c){try{const n=new Intl.DisplayNames([c],{type:"language"}).of(c);return n.charAt(0).toUpperCase()+n.slice(1);}catch(e){return c;}}
 function buildLsel(){
   const sel=$("lsel");if(!sel)return;
@@ -1641,7 +1669,7 @@ const PRM=(()=>{
   const dn=k=>T(KIND[k]||"rcMic");
   function explain(kind,err){
     const n=dn(kind);const nm=err&&err.name||"";
-    const f=k=>T(k).replace("{d}",n);
+    const f=k=>subst(T(k),"d",n);
     if(nm==="NotFoundError"||nm==="OverconstrainedError")return f("permNoDev");
     if(nm==="NotReadableError"||nm==="AbortError")return f("permBusy");
     if(nm==="SecurityError"||!window.isSecureContext)return T("permBlocked");
@@ -1682,7 +1710,10 @@ const PRM=(()=>{
 try{PRM.persist();}catch(e){}
 async function loadPack(c){
   try{
-    const r=await fetch("i18n/"+c+".json",{cache:"force-cache"});
+    /* no-cache, not force-cache: force-cache let the browser answer a pack from its HTTP cache
+       without asking the network, so a deploy could sit unseen for a whole load cycle. The service
+       worker is network-first for .json, and this asks the HTTP cache to revalidate too. */
+    const r=await fetch("i18n/"+c+".json",{cache:"no-cache"});
     if(!r.ok)throw new Error("http "+r.status);
     return await r.json();
   }catch(e){
@@ -1758,14 +1789,34 @@ const BIDI_PROTO=/[A-Za-z][A-Za-z0-9+.\-]*:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+
 const BIDI_NUM=/[vV]?\d+(?:[.,:\-\u2013\u2014\u2212\u00d7\/]\d+)*(?:\s?[A-Za-z%\u2030\u066a]{1,4}(?![A-Za-z]))?/g;
 const BIDI_LATIN=/[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*]*[A-Za-z0-9]|[A-Za-z0-9]/g;
 const BIDI_RUN=new RegExp(BIDI_PROTO.source+"|"+BIDI_NUM.source+"|"+BIDI_LATIN.source,"g");
+const RTL_SCRIPT=/[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u0800-\u083F\u0860-\u086F\uFB1D-\uFDFF\uFE70-\uFEFF\uA960-\uA97F]/;
 function bidiNum(s){
   if(s==null||typeof s!=="string")return s;
   if(!RTL_LANGS.includes(LANG))return s;
   if(s.indexOf("\u2066")>=0||s.indexOf("\u2069")>=0)return s;
+  /* A string with no right-to-left character in it is an English fallback: an untranslated key
+     or a purely English label. It has to be isolated as ONE run, because per-run isolation lets
+     the bidi algorithm order the runs right-to-left and the sentence comes out backwards
+     ("Version 5.81.0 is available." -> ".is available 5.81.0 Version"). One run, one direction. */
+  if(!RTL_SCRIPT.test(s)){
+    const whole=t=>t.trim()?"\u2066"+t+"\u2069":t;
+    if(s.indexOf("<")<0)return whole(s);
+    return s.split(/(<[^>]*>)/g).map((seg,i)=>i%2?seg:whole(seg)).join("");
+  }
   const wrap=t=>t.replace(BIDI_RUN,m=>"\u2066"+m+"\u2069");
   if(s.indexOf("<")<0)return wrap(s);
   return s.split(/(<[^>]*>)/g).map((seg,i)=>i%2?seg:wrap(seg)).join("");
 }
+/* Substitute into a translated string. The value is isolated so a version number or a device
+   name does not read backwards, and the placeholder match tolerates isolate marks, because the
+   lookup may already have wrapped the "{d}" it is looking for. Without that tolerance the
+   replacement silently does nothing and the user is shown a literal "{d}". */
+function subst(str,key,value){
+  const re=new RegExp("\\{\\s*(?:\u2066|\u2069)*\\s*"+key+"\\s*(?:\u2066|\u2069)*\\s*\\}");
+  const val=(typeof value==="string"&&RTL_LANGS.includes(LANG)&&/[\u2066\u2069]/.test(str))?"\u2066"+value+"\u2069":value;
+  return str.replace(re,val);
+}
+window.__TCMP=Tcmp;window.__SUBST=subst;
 window.__BIDINUM=bidiNum;
 function trAttr(v){
   if(LANG==="en")return v;
@@ -2061,7 +2112,7 @@ function dupSelected(){
       if(!trackRoom(f.tr,cp.start,cp.dur))cp.start=projectEnd()+0.05;
       f.tr.clips.push(cp);sortTrack(f.tr);newSel.push(cp.id);n++;}
     S.msel=newSel;S.sel=newSel.length?{clipId:newSel[0]}:null;
-    toast(T("t_dupN").replace("{n}",n));
+    toast(subst(T("t_dupN"),"n",n));
     renderTimeline();buildTabs();drawPreview();saveProject(true);return;
   }
   const{tr,c}=sc;const n=JSON.parse(JSON.stringify(c));n.id=uid();
@@ -2093,7 +2144,7 @@ function delSelected(){
       f.tr.clips=f.tr.clips.filter(x=>x.id!==id);n++;}
     S.tracks=S.tracks.filter(x=>x.clips.length);
     S.sel=null;S.msel=[];
-    toast(T("t_deletedN").replace("{n}",n));
+    toast(subst(T("t_deletedN"),"n",n));
     renderTimeline();buildTabs();drawPreview();saveProject(true);return;
   }
   const{tr,c}=sc;
@@ -3054,11 +3105,11 @@ function tabEdit(body,sc){
   if(c.sticker){
     sliderRow(body,LANG==="ar"?"الحجم":"Size",0.1,4,0.05,()=>kfVal(c,"scale",0),v=>{c.props.scale=v;if(c.kf&&c.kf.scale)c.kf.scale.length=0;});
     const cr=document.createElement("div");cr.className="row";
-    cr.innerHTML="<label></label>";cr.querySelector("label").textContent=LANG==="ar"?"اللون":"Color";
+    cr.innerHTML="<label></label>";cr.querySelector("label").textContent=bidiNum(LANG==="ar"?"اللون":"Color");
     const ci=document.createElement("input");ci.type="color";ci.value=c.sticker.color||"#ff2d95";
     ci.onchange=()=>recolorSticker(c,ci.value);
     cr.appendChild(ci);
-    const orig=document.createElement("button");orig.textContent=LANG==="ar"?"الأصلي":"Original";
+    const orig=document.createElement("button");orig.textContent=bidiNum(LANG==="ar"?"الأصلي":"Original");
     orig.onclick=()=>recolorSticker(c,null).then(()=>buildTabs());
     cr.appendChild(orig);body.appendChild(cr);
   }
@@ -3084,7 +3135,7 @@ function tabEdit(body,sc){
       let n=0;for(const bt of b){const at=c.start+bt;
         if(!(S.markers||[]).some(mk=>Math.abs(mk-at)<0.12)){S.markers.push(at);n++;}}
       S.markers.sort((x,y)=>x-y);
-      toast(T("t_beats").replace("{n}",n));renderTimeline();saveProject(true);};
+      toast(subst(T("t_beats"),"n",n));renderTimeline();saveProject(true);};
     br.appendChild(bs);
   }
   if(c.kind==="video"){
@@ -4817,7 +4868,7 @@ function openStudio(){if(!ov)build();
   ov.classList.add("open");}
 const pop=$("morePop");const pb=document.createElement("button");pb.id="btnPhoto";pb.dataset.i="psTitle";pb.textContent=T("psTitle");pop.insertBefore(pb,pop.firstChild);pb.onclick=()=>{pop.classList.remove("open");openStudio();};
 const _bt=buildTabs;buildTabs=function(){_bt.apply(this,arguments);
-  try{const btns=[...document.querySelectorAll("#tabBody button")].filter(b=>b.textContent===T("templates"));
+  try{const btns=[...document.querySelectorAll("#tabBody button")].filter(b=>Tcmp(b.textContent)===Tcmp(T("templates")));
     btns.forEach(tb=>{if(tb.parentNode.querySelector(".psTab"))return;const b=document.createElement("button");b.className="psTab";b.textContent=T("psTitle");b.onclick=openStudio;tb.parentNode.insertBefore(b,tb.nextSibling);});}catch(e){}};
 window.openPhotoStudio=openStudio;
 })();
@@ -5108,7 +5159,7 @@ sync();
 (function(){
 const $=i=>document.getElementById(i);
 const ar=()=>{try{return LANG==="ar";}catch(e){return false;}};
-const L=(en,arn)=>ar()?arn:(typeof window.__PTR==="function"?window.__PTR(en):en);
+const L=(en,arn)=>bidiNum(ar()?arn:(typeof window.__PTR==="function"?window.__PTR(en):en));
 const N=(typeof window.AndroidPerm!=="undefined"&&window.AndroidPerm)?window.AndroidPerm:null;
 const isApp=!!N;
 const NAMES={cam:["Camera","الكاميرا"],mic:["Microphone","الميكروفون"],scr:["Screen capture","تسجيل الشاشة"],loc:["Location","الموقع"],contacts:["Contacts","جهات الاتصال"],allfiles:["All files access","الوصول لكل الملفات"],overlay:["Display over other apps","العرض فوق التطبيقات"],battery:["Battery (run in background)","البطارية (التشغيل في الخلفية)"],usage:["Usage access","الوصول لبيانات الاستخدام"],notifa:["Notification access","الوصول للإشعارات"],store:["Storage & files","التخزين والملفات"],notif:["Notifications","الإشعارات"]};
@@ -5663,8 +5714,8 @@ if(typeof _sl==="function")window.setLang=async function(c){const r=await _sl.ap
     var card = $("pmStart");
     if (card && ix.length > 0) card.remove(); /* the footer already has New project; no duplicate card */
     var ex = $("btnPmExp"), im = $("btnPmImp");
-    if (ex && ex.dataset.ic !== "1") { ex.dataset.ic = "1"; ex.innerHTML = svg("dl", 14) + " " + ex.textContent.replace(/^[^\w]*/, ""); }
-    if (im && im.dataset.ic !== "1") { im.dataset.ic = "1"; im.innerHTML = svg("up", 14) + " " + im.textContent.replace(/^[^\w]*/, ""); }
+    if (ex && ex.dataset.ic !== "1") { ex.dataset.ic = "1"; ex.innerHTML = svg("dl", 14) + " " + ex.textContent.replace(/^[^\w\u2066\u2069]*/, ""); }
+    if (im && im.dataset.ic !== "1") { im.dataset.ic = "1"; im.innerHTML = svg("up", 14) + " " + im.textContent.replace(/^[^\w\u2066\u2069]*/, ""); }
   }
   var _pm = G.pmRender;
   if (typeof _pm === "function") {
