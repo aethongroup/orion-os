@@ -70,6 +70,21 @@ jobs:
       - name: Boot menu entry - recovery
         run: bash build/boot-entry-test.sh 2 ORION_RECOVERY recovery
 
+      # Publish the ISO evidence the moment it exists. A slow install test later in
+      # this job must never be able to take the ISO and its screenshots down with it:
+      # a job killed by its timeout does not run the steps after it.
+      - name: Upload ISO and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-os-build
+          path: |
+            output/orion-os-0.9-amd64.iso
+            output/SHA256SUMS.txt
+            screenshots/*.png
+            build.log
+          retention-days: 14
+
       # Install to a disk, boot the installed system, then prove the kernel rules on
       # it: the kernel is held, the updater is gone, and a kernel installed by hand
       # leaves the previous one in the menu and bootable. Slow under emulation, so
@@ -77,6 +92,7 @@ jobs:
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
         continue-on-error: true
+        timeout-minutes: 210
         run: bash build/install-test.sh
 
       - name: Install test logs
@@ -89,16 +105,12 @@ jobs:
           echo "== installed system =="
           tail -60 install-logs/serial-installed.log 2>/dev/null || true
 
-      - name: Upload build artifacts
+      - name: Upload install proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: orion-os-build
+          name: orion-os-install-proof
           path: |
-            output/orion-os-0.9-amd64.iso
-            output/SHA256SUMS.txt
-            screenshots/*.png
-            build.log
             install-logs/*.log
           retention-days: 14
 
