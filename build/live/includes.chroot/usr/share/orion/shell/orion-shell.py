@@ -100,6 +100,11 @@ def sysinfo():
     except Exception:
         pass
     try:
+        info["apps"] = [{"n": a["id"].upper(), "h": a["payload_sha256"][:8], "d": a.get("pinned_at", "")[:10]}
+                        for a in json.load(open(os.path.join(APPS_DIR, "apps.json")))]
+    except Exception:
+        info["apps"] = []
+    try:
         st = os.statvfs("/")
         info["disk_total_gb"] = round(st.f_blocks * st.f_frsize / 1e9, 1)
         info["disk_free_gb"] = round(st.f_bavail * st.f_frsize / 1e9, 1)

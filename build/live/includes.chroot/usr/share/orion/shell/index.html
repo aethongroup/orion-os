@@ -334,7 +334,9 @@ function openInfo(){
     [t('memory'), s.mem_total_mb ? (s.mem_total_mb + ' MB') : '-'],
     [t('disk'), s.disk_total_gb ? (s.disk_free_gb + ' / ' + s.disk_total_gb + ' GB') : '-'],
     [t('uptime'), s.uptime ? Math.floor(s.uptime/60) + ' min' : '-'],
-    [t('network'), state.online ? t('online') : t('offline')]
+    [t('network'), state.online ? t('online') : t('offline')],
+    [state.lang==='ar' ? 'التطبيقات (نسخ مثبّتة)' : 'Apps (pinned copies)', (s.apps||[]).map(function(a){ return a.n+' '+a.h+' · '+a.d; }).join('<br>') || '-'],
+    [state.lang==='ar' ? 'الفيرموير' : 'Firmware', state.lang==='ar' ? 'لا يقوم النظام بتحديث الفيرموير أبدًا' : 'ORION never flashes firmware']
   ];
   $('#infoTitle').textContent = t('system');
   $('#infoBody').innerHTML = rows.map(function(r){ return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join('');

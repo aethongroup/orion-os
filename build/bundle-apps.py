@@ -170,9 +170,14 @@ def main():
         if content_hash(read_dir(base)) != ch:
             print("ERROR: %s changed during bake (read-back hash differs)" % app_id, file=sys.stderr)
             sys.exit(3)
-        new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total}
+        import datetime
+        was = old_pins.get(app_id, {})
+        pinned_at = was.get("pinned_at", "unknown")
+        if update and was.get("payload_sha256") != ch:
+            pinned_at = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total, "pinned_at": pinned_at}
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
-        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "ok": ok})
+        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "pinned_at": pinned_at, "ok": ok})
         print("%s: %d files, %d bytes, index=%s, payload %s" % (app_id, len(files), total, "index.html" in files, ch[:12]))
         if not ok:
             failed.append(app_id)
@@ -188,6 +193,11 @@ def main():
         print("vendored copy and pin updated. changed:\n" + ("\n".join(log) or "none"))
     with open(os.path.join(OUT, "apps.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
+    with open(os.path.join(OUT, "MANIFEST.txt"), "w") as fh:
+        fh.write("ORION bundled apps. Each is a pinned copy of the DATUM web app, kept on the image so it works offline.\n")
+        fh.write("The live site may be newer than this copy. Pinned set:\n\n")
+        for m in meta:
+            fh.write("%-8s payload %s  pinned %s  from %s  (%d files)\n" % (m["id"], m["payload_sha256"][:12], m["pinned_at"], m["live"], m["files"]))
     if failed:
         print("ERROR: bundles missing index or too small: %s" % failed, file=sys.stderr)
         sys.exit(1)
