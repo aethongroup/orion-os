@@ -78,6 +78,14 @@ add_grub
 # that asks. Both are named for what they do to the disk.
 add_install_iso() {
   [ -d "$B/install" ] || { echo "no installer tree; installer entries skipped" >> "$LOG"; return 0; }
+  # Keep whatever live-build put here before we replace it. These are Debian's own
+  # installer entries (start installer, advanced and expert options, rescue mode),
+  # and they stay on the menu, in their own group, below ours. Nothing is deleted.
+  if [ -f "$B/isolinux/install.cfg" ] && [ ! -f "$B/isolinux/install-stock.cfg" ]; then
+    cp "$B/isolinux/install.cfg" "$B/isolinux/install-stock.cfg"
+    echo "stock installer menu kept as install-stock.cfg:" >> "$LOG"
+    grep -a "menu label" "$B/isolinux/install-stock.cfg" >> "$LOG" 2>&1 || true
+  fi
   # unquoted heredoc: the label must read "ORION install ...", not "$NAME install ..."
   cat > "$B/isolinux/install.cfg" <<EOT
 label orion-install-auto
@@ -101,15 +109,21 @@ add_install_grub() {
   [ -d "$B/install" ] || return 0
   F="$B/boot/grub/install_start.cfg"
   [ -f "$F" ] || return 0
-  cat > "$F" <<'EOT'
-# No automatic entry here: the syslinux menu can ask for a typed word before it
-# wipes a disk, and this one cannot be relied on to (password support varies
-# between grub builds). Installing from here asks the questions instead.
+  # Debian's own EFI installer entries stay too, below ours.
+  if [ ! -f "$B/boot/grub/install_start-stock.cfg" ]; then
+    cp "$F" "$B/boot/grub/install_start-stock.cfg"
+    echo "stock EFI installer menu kept as install_start-stock.cfg" >> "$LOG"
+  fi
+  # No automatic entry here: the syslinux menu can ask for a typed word before it
+  # wipes a disk, and this one cannot be relied on to (password support varies
+  # between grub builds). Installing from here asks the questions instead.
+  cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
 	linux	/install/vmlinuz console=ttyS0,115200 vga=788 --- quiet
 	initrd	/install/initrd.gz
 }
 EOT
+  cat "$B/boot/grub/install_start-stock.cfg" >> "$F"
   for G in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
     [ -f "$G" ] || continue
     sed -i "s/Advanced install options \.\.\./$NAME advanced install options/g" "$G"
@@ -166,8 +180,11 @@ def blocks_of(path):
     return pre, blocks
 
 pre, blocks = blocks_of(live)
-# the installer entries live in their own file, which isolinux includes after this
-# one, so they could never be second. Pull them in here and leave that file empty.
+# The installer entries live in their own file, which isolinux includes after this
+# one, so they could never be second. Pull them in here and leave that file as a
+# pointer; Debian's own installer menu stays its own file, included by name right
+# after our two entries, untouched and in its own group.
+stock = os.path.join(os.path.dirname(live), "install-stock.cfg")
 if os.path.exists(inst):
     _, ib = blocks_of(inst)
     blocks += ib
@@ -180,23 +197,25 @@ def rank(b):
     if "install" in head:
         return 2
     if "safe mode" in head:
-        return 3
-    if "recovery" in head:
         return 4
-    if "fail-safe" in head:
+    if "recovery" in head:
         return 5
+    if "fail-safe" in head:
+        return 6
     return 0
 
 blocks.sort(key=rank)
-with open(live, "w") as fh:
-    fh.writelines(pre)
-    for b in blocks:
-        fh.writelines(b)
-order = [re.sub(r"^\s*menu label\s*", "", l).strip()
-         for b in blocks for l in b[:3] if l.strip().startswith("menu label")]
+out = list(pre)
+last_install = max([i for i, b in enumerate(blocks) if rank(b) == 2] or [-1])
+for i, b in enumerate(blocks):
+    out += b
+    if i == last_install and os.path.exists(stock):
+        out.append("\n# Debian's own installer entries, unchanged, below ours\n")
+        out.append("include install-stock.cfg\n")
+open(live, "w").writelines(out)
 first = re.match(r"^label\s+(\S+)", blocks[0][0]).group(1)
 with open(log, "a") as fh:
-    fh.write("menu order: %s\n" % " | ".join(order))
+    fh.write("menu order written, default entry: %s\n" % first)
 try:
     cfg = open(isocfg).read()
     if re.search(r"^default\s+", cfg, re.M):
@@ -213,15 +232,32 @@ PYORD
 }
 order_menu
 
-# the order the menu actually shows, so a test can pick an entry by name
-n=0
-for f in "$B"/isolinux/live.cfg; do
-  [ -f "$f" ] || continue
-  while IFS= read -r line; do
-    case "$line" in
-      *"menu label "*) echo "MENUINDEX $n ${line#*menu label }" >> "$LOG"; n=$((n+1)) ;;
-    esac
-  done < "$f"
-done
-echo "menu index written" >> "$LOG"
+# The order the menu actually shows, so a test can pick an entry by name instead of
+# counting rows. Includes are expanded: Debian's installer group is its own file and
+# its entries are on the screen too.
+python3 - "$B/isolinux/isolinux.cfg" "$LOG" <<'PYIDX'
+import os, re, sys
+top, log = sys.argv[1:3]
+
+def walk(path, seen):
+    if not os.path.isfile(path) or path in seen:
+        return []
+    seen.add(path)
+    out = []
+    for line in open(path, errors="replace").read().splitlines():
+        m = re.match(r"\s*include\s+(\S+)", line)
+        if m:
+            out += walk(os.path.join(os.path.dirname(path), m.group(1)), seen)
+            continue
+        m = re.match(r"\s*menu label\s+(.*)", line)
+        if m:
+            out.append(m.group(1).strip())
+    return out
+
+labels = walk(top, set())
+with open(log, "a") as fh:
+    for i, l in enumerate(labels):
+        fh.write("MENUINDEX %d %s\n" % (i, l))
+    fh.write("menu index written (%d entries)\n" % len(labels))
+PYIDX
 exit 0
