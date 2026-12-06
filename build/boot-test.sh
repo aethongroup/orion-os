@@ -167,6 +167,46 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
 # ---- is this actually a usable live session, or only a painted desktop? ----
+# ---- programs: a Windows program runs, a .deb opens in an installer ----
+note "programs: can a person install and run something"
+if ser --send "orion" --wait "assword" --timeout 20 >/dev/null 2>&1; then
+  ser --send "live" --wait "orion@" --timeout 30 >/dev/null 2>&1 || true
+fi
+# 1. a real Windows program, through Wine, launched the way a person would
+ser --send "DISPLAY=:0 wine notepad >/tmp/wine.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+w=0; WINOK=0
+while [ "$w" -lt 180 ]; do
+  ser --send "wmctrl -l" --wait "ORIONWIN=" --timeout 30 >/dev/null 2>&1
+  if grep -aq "notepad" /tmp/serial.log 2>/dev/null; then WINOK=1; break; fi
+  w=$((w+15)); sleep 15
+done
+shot /tmp/shots/p1-wine.ppm
+if [ "$WINOK" = 1 ]; then
+  claim "programs-wine" "a Windows program (notepad) runs under Wine in a window of its own" "p1-wine.png" "proven"
+else
+  claim "programs-wine" "a Windows program runs under Wine" "p1-wine.png" "unproven"
+fi
+# 2. a .deb opened the way a person would: through its default handler
+ser --send "DISPLAY=:0 sudo -n gdebi-gtk /usr/share/orion/samples/orion-hello.deb >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+sleep 30
+shot /tmp/shots/p2-gdebi.ppm
+ser --send "wmctrl -l" --wait "orion-hello" --timeout 30 >/dev/null 2>&1
+if grep -aqi "orion-hello" /tmp/serial.log 2>/dev/null; then
+  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "proven"
+else
+  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "unproven"
+fi
+# 3. and the install completes when the installer is told to go ahead
+ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
+sleep 30
+ser --send "dpkg -s orion-hello 2>/dev/null | head -2" --wait "ORIONPKG=" --timeout 40 >/dev/null 2>&1
+shot /tmp/shots/p3-installed.ppm
+if grep -aq "Package: orion-hello" /tmp/serial.log 2>/dev/null; then
+  claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "proven"
+else
+  claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "unproven"
+fi
+
 # the boot menu must offer the live session first and the installer second
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"

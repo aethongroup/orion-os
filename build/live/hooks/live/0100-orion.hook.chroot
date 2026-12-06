@@ -110,6 +110,62 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1; then
   plymouth-set-default-theme orion || true
 fi
 
+# ---------- installing programs ----------
+# A program has to install by tapping it, not by typing apt in a terminal. A .deb
+# opens in a graphical installer, and a Windows .exe opens in Wine. Both are wired
+# as the default handler for their file type, so the file manager, the desktop and
+# "Open with" all do the same thing.
+mkdir -p /usr/share/applications /etc/xdg
+cat > /usr/share/applications/orion-deb-installer.desktop <<'EOD'
+[Desktop Entry]
+Type=Application
+Name=Install a program
+Name[ar]=تثبيت برنامج
+Comment=Install a Debian package
+Exec=gdebi-gtk %f
+Icon=system-software-install
+MimeType=application/vnd.debian.binary-package;application/x-deb;
+Terminal=false
+Categories=System;
+EOD
+cat > /usr/share/applications/orion-wine.desktop <<'EOD'
+[Desktop Entry]
+Type=Application
+Name=Windows program
+Name[ar]=برنامج ويندوز
+Comment=Run a Windows program with Wine
+Exec=wine %f
+Icon=wine
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;
+Terminal=false
+Categories=System;
+EOD
+cat > /etc/xdg/mimeapps.list <<'EOM'
+[Default Applications]
+application/vnd.debian.binary-package=orion-deb-installer.desktop
+application/x-deb=orion-deb-installer.desktop
+application/x-ms-dos-executable=orion-wine.desktop
+application/x-msdownload=orion-wine.desktop
+application/x-msi=orion-wine.desktop
+
+[Added Associations]
+application/vnd.debian.binary-package=orion-deb-installer.desktop;
+application/x-ms-dos-executable=orion-wine.desktop;
+application/x-msdownload=orion-wine.desktop;
+EOM
+update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+
+# a sample of each, so the first thing anyone tries works without hunting for a file
+mkdir -p /usr/share/orion/samples
+if command -v dpkg-deb >/dev/null 2>&1; then
+  S=$(mktemp -d)
+  mkdir -p "$S/DEBIAN" "$S/usr/share/applications"
+  printf 'Package: orion-hello\nVersion: 1.0\nSection: misc\nPriority: optional\nArchitecture: all\nMaintainer: ORION <hello@example.invalid>\nDescription: A one-line example program\n Proves that a .deb installs by tapping it.\n' > "$S/DEBIAN/control"
+  printf '[Desktop Entry]\nType=Application\nName=Hello from a .deb\nExec=sh -c "echo hello > /tmp/orion-hello-ran"\nTerminal=false\n' > "$S/usr/share/applications/orion-hello.desktop"
+  dpkg-deb --build "$S" /usr/share/orion/samples/orion-hello.deb >/dev/null 2>&1 || true
+  rm -rf "$S"
+fi
+
 # ---------- updates ----------
 # The channel is empty in every build until one is published, so nothing is
 # fetched; the units are enabled so that turning the channel on is one edit.
@@ -141,7 +197,7 @@ rm -rf /var/lib/apt/lists/*
 
 # ---------- installer (Calamares) ----------
 cat > /etc/sudoers.d/011_orion-installer <<'EOSI'
-orion ALL=(root) NOPASSWD: /usr/bin/calamares
+orion ALL=(root) NOPASSWD: /usr/bin/calamares, /usr/bin/gdebi-gtk
 EOSI
 chmod 440 /etc/sudoers.d/011_orion-installer
 if [ -f /etc/calamares/settings.conf ]; then
