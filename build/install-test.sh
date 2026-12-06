@@ -260,8 +260,9 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   elapsed=$((elapsed + 30))
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
 done
-stopq
+# the last frame must be taken while the machine is still alive to give one
 shot "$SHOTS/19-last.ppm"
+stopq
 echo "--- installer serial tail ---"
 tail -40 "$LOG1"
 
@@ -289,7 +290,15 @@ if [ "${ALLOC:-0}" -lt 1073741824 ]; then
   echo "ERROR: stopping here; nothing after this stage can be proven" >&2
   exit 1
 fi
-claim "install-write" "the installer partitions the disk and writes the system" "install-19-last.png" "proven"
+# name an artifact that will exist: the last frame if the machine gave one, else the
+# newest of the periodic ones. A claim pointing at a file nobody can open proves nothing.
+if [ -f "$SHOTS/19-last.ppm" ]; then
+  WRITE_SHOT="install-19-last.png"
+else
+  WRITE_SHOT="$(ls "$SHOTS" | grep -E '^2[0-9]+-install\.ppm$' | sort | tail -1 | sed 's/\.ppm$/.png/;s/^/install-/')"
+  echo "NOTE: no final frame was captured; the write is evidenced by ${WRITE_SHOT:-no screenshot}"
+fi
+claim "install-write" "the installer partitions the disk and writes the system" "${WRITE_SHOT:-install-logs/serial-install.log}" "proven"
 
 # ------------------------------------------- installed system, first boot ----
 note "stage 2: first boot of the installed system, as a user gets it"
