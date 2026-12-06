@@ -56,6 +56,39 @@ def local_path(origin, url):
     return path.lstrip("/")
 
 FETCH_ERRORS = []
+REFUSED = []
+
+MAGIC = {
+    ".png": [b"\x89PNG"], ".jpg": [b"\xff\xd8"], ".jpeg": [b"\xff\xd8"], ".gif": [b"GIF8"],
+    ".webp": [b"RIFF"], ".ico": [b"\x00\x00\x01\x00", b"\x89PNG"], ".woff": [b"wOFF"], ".woff2": [b"wOF2"],
+    ".wasm": [b"\x00asm"], ".ttf": [b"\x00\x01\x00\x00", b"true"], ".otf": [b"OTTO"],
+}
+TYPE_OK = {
+    ".css": ("css",), ".js": ("javascript", "ecmascript"), ".mjs": ("javascript", "ecmascript"),
+    ".json": ("json",), ".webmanifest": ("json", "manifest"), ".svg": ("svg",),
+    ".png": ("image",), ".jpg": ("image",), ".jpeg": ("image",), ".gif": ("image",), ".webp": ("image",), ".ico": ("image", "icon"),
+    ".woff": ("font", "woff", "octet"), ".woff2": ("font", "woff", "octet"), ".ttf": ("font", "octet"), ".otf": ("font", "octet"),
+    ".wasm": ("wasm", "octet"),
+}
+
+def check_asset(rel, data, ctype=None):
+    """Return None if the bytes are what the path says they are, else the reason. A 200 is not proof."""
+    ext = os.path.splitext(rel)[1].lower()
+    head = data[:16]
+    if ctype is not None and ext in TYPE_OK and not any(t in ctype.lower() for t in TYPE_OK[ext]):
+        return "content-type %r for %s" % (ctype, ext)
+    if ext in MAGIC and not any(head.startswith(m) for m in MAGIC[ext]):
+        return "bytes do not look like %s" % ext
+    if ext in (".css", ".js", ".mjs", ".json", ".webmanifest", ".svg"):
+        start = data[:400].lstrip().lower()
+        if start.startswith((b"<!doctype html", b"<html")):
+            return "an HTML page served where %s was expected" % ext
+    if ext == ".json" or ext == ".webmanifest":
+        try:
+            json.loads(data.decode("utf-8"))
+        except Exception:
+            return "not valid JSON"
+    return None
 
 def crawl(app_id, origin):
     from concurrent.futures import ThreadPoolExecutor
@@ -86,6 +119,10 @@ def crawl(app_id, origin):
             if "html" in ctype and ext not in ("", ".html", ".htm"):
                 continue
             if "." not in os.path.basename(rel):
+                continue
+            why = check_asset(rel, data, ctype)
+            if why:
+                REFUSED.append("%s %s: %s" % (app_id, rel, why))
                 continue
             segs = rel.split("/")
             if len(segs) > 5 or any(segs[i] == segs[i + 1] for i in range(len(segs) - 1)):
@@ -162,6 +199,12 @@ def main():
         total = sum(len(v) for v in files.values())
         ok = "index.html" in files and total > 1500
         ch = content_hash(files)
+        bad = [(r, check_asset(r, d)) for r, d in files.items() if check_asset(r, d)]
+        homes = [r for r, d in files.items() if r != "index.html" and r.endswith("index.html") and d == files.get("index.html")]
+        deep = [r for r in files if len(r.split("/")) > 5 or any(a == b for a, b in zip(r.split("/"), r.split("/")[1:]))]
+        if bad or homes or deep:
+            print("ERROR: %s bundle contains files that are not what their path says: %s" % (app_id, (bad + [(h, "home page copy") for h in homes] + [(d, "runaway path") for d in deep])[:8]), file=sys.stderr)
+            sys.exit(5)
         if update:
             write_dir(os.path.join(VENDOR, app_id), files)
             old = old_pins.get(app_id, {}).get("payload_sha256")
@@ -193,6 +236,8 @@ def main():
             import datetime
             fh.write("\n## Bump %s UTC\n" % datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
             fh.write("\n".join(log) + "\n" if log else "(no app changed)\n")
+            for r in REFUSED:
+                fh.write("- refused: %s\n" % r)
             for r in RETRIES:
                 fh.write("- retry: %s\n" % r)
         print("vendored copy and pin updated. changed:\n" + ("\n".join(log) or "none"))
