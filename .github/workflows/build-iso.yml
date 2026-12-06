@@ -65,9 +65,11 @@ jobs:
         run: bash build/boot-test.sh
 
       - name: Boot menu entry - safe mode
+        if: always()
         run: bash build/boot-entry-test.sh 1 ORION_SAFEMODE safe
 
       - name: Boot menu entry - recovery
+        if: always()
         run: bash build/boot-entry-test.sh 2 ORION_RECOVERY recovery
 
       # Publish the ISO evidence the moment it exists. A slow install test later in
@@ -93,8 +95,12 @@ jobs:
       # red one, because a red run gets read. The ISO and its screenshots have
       # already been uploaded by the step above, so a failure here costs nothing but
       # the truth. Every stage prints stage | claim | artifact | state.
+      # Runs whatever happened above. Installing is the proof everything else waits
+      # on, and it only needs the ISO: a red boot stage must not be able to take it
+      # down with it the way it has three times now.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
+        if: always()
         timeout-minutes: 210
         run: bash build/install-test.sh
 

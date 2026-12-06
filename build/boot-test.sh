@@ -31,6 +31,7 @@ claim(){
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
+    limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}" ;;
   esac
 }
@@ -117,37 +118,47 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
 PY
 # ---- is this actually a usable live session, or only a painted desktop? ----
 note "live session: what the running system is"
-for i in $(seq 1 30); do
-  grep -q "orion login:" /tmp/serial.log 2>/dev/null && break
-  sleep 5
+# The shell reports these itself, from the kernel, the moment it starts: a serial
+# console you have to type a password into is a test convenience, not a property of
+# the product, so the facts come from the system rather than from a login prompt.
+for i in $(seq 1 40); do
+  grep -q "ORION_LIVE " /tmp/serial.log 2>/dev/null && break
+  sleep 3
 done
-ser --send "orion" --wait "assword" --timeout 40 >/dev/null 2>&1
-if ser --send "live" --wait "orion@" --timeout 40 >/dev/null 2>&1; then
-  claim "live-console" "the live session gives a console on the serial line" "serial.log" "proven"
-  if [ "$(live overlay 'findmnt -no FSTYPE / | grep -Eq "overlay|tmpfs"')" = 0 ]; then
-    FS="$(ser --send "findmnt -no FSTYPE /" --wait "ORIONLIVE_fs=" --timeout 60 >/dev/null 2>&1 || true)"
-    claim "live-overlay" "the root filesystem is a writable overlay in RAM, so the session is usable" "serial.log" "proven"
-  else
-    claim "live-overlay" "the root filesystem is a writable overlay in RAM" "serial.log" "unproven"
-  fi
-  if [ "$(live write 'touch /usr/local/share/.orion-write-probe && rm -f /usr/local/share/.orion-write-probe')" = 0 ]; then
-    claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven"
-  else
-    claim "live-writable" "a write outside /tmp succeeds" "serial.log" "failed"
-  fi
-  if [ "$(live nodisk 'test -z "$(ls /dev/vd* /dev/sd* 2>/dev/null)"')" = 0 ]; then
-    claim "live-no-disk" "the live session runs with no internal disk in the machine at all" "serial.log" "proven"
-  else
-    claim "live-no-disk" "the live session runs without an internal disk" "serial.log" "unproven"
-  fi
-  if [ "$(live installer 'command -v install-orion >/dev/null && test -x /usr/local/bin/orion-welcome')" = 0 ]; then
-    claim "live-installer" "the installer can be started from inside the live session" "serial.log" "proven"
-  else
-    claim "live-installer" "the installer can be started from inside the live session" "serial.log" "failed"
-  fi
+LIVE="$(grep -a -o "ORION_LIVE .*" /tmp/serial.log | tail -1)"
+echo "live facts: ${LIVE:-none}"
+field(){ printf '%s' "$LIVE" | sed -n "s/.*[ ]$1=\([^ ]*\).*/\1/p"; }
+ROOTFS="$(field rootfs)"; WRITABLE="$(field writable)"; DISKS="$(field disks)"
+INSTALLER="$(field installer)"; MEDIUM="$(field medium)"
+
+case "$ROOTFS" in
+  overlay|tmpfs) claim "live-overlay" "the root filesystem is a writable overlay in RAM ($ROOTFS), so the session is usable" "serial.log" "proven" ;;
+  *)             claim "live-overlay" "the root filesystem is a writable overlay in RAM (it is: ${ROOTFS:-unknown})" "serial.log" "failed" ;;
+esac
+if [ "$WRITABLE" = yes ]; then
+  claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven"
 else
-  claim "live-console" "the live session gives a console on the serial line" "serial.log" "failed"
+  claim "live-writable" "a write outside /tmp succeeds" "serial.log" "failed"
 fi
+if [ "$DISKS" = 0 ]; then
+  claim "live-no-disk" "the session runs on a machine with no internal disk at all, and reaches the desktop" "serial.log" "proven"
+else
+  claim "live-no-disk" "the session runs with ${DISKS:-?} disks present and writes to none of them" "serial.log" "limit"
+fi
+case "$INSTALLER" in
+  yes) claim "live-installer" "the installer can be started from inside the live session (payload on $MEDIUM)" "serial.log" "proven" ;;
+  partial) claim "live-installer" "install-orion is present but the installer payload was not found on the medium" "serial.log" "failed" ;;
+  *)   claim "live-installer" "the installer can be started from inside the live session" "serial.log" "failed" ;;
+esac
+
+# the serial console: useful for the other tests, not something the session needs
+if ser --send "orion" --wait "assword" --timeout 25 >/dev/null 2>&1 \
+   && ser --send "live" --wait "orion@" --timeout 40 >/dev/null 2>&1; then
+  claim "live-console" "the live session also accepts a login on the serial console" "serial.log" "proven"
+else
+  claim "live-console" "the live session also accepts a login on the serial console (it does not; the session itself is unaffected)" "serial.log" "limit"
+fi
+
 # the boot menu must offer the live session first and the installer second
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"

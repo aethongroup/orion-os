@@ -146,22 +146,32 @@ set_menu_width
 # try entry so the countdown lands on it.
 order_menu() {
   [ -f "$B/isolinux/live.cfg" ] || return 0
-  python3 - "$B/isolinux/live.cfg" "$B/isolinux/isolinux.cfg" "$LOG" <<'PYORD'
-import re, sys
-live, isocfg, log = sys.argv[1:4]
-text = open(live).read().splitlines(True)
-pre, blocks, cur = [], [], None
-for line in text:
-    if re.match(r"^label\s+", line):
-        if cur is not None:
-            blocks.append(cur)
-        cur = [line]
-    elif cur is None:
-        pre.append(line)
-    else:
-        cur.append(line)
-if cur is not None:
-    blocks.append(cur)
+  python3 - "$B/isolinux/live.cfg" "$B/isolinux/install.cfg" "$B/isolinux/isolinux.cfg" "$LOG" <<'PYORD'
+import os, re, sys
+live, inst, isocfg, log = sys.argv[1:5]
+
+def blocks_of(path):
+    pre, blocks, cur = [], [], None
+    for line in open(path).read().splitlines(True):
+        if re.match(r"^label\s+", line):
+            if cur is not None:
+                blocks.append(cur)
+            cur = [line]
+        elif cur is None:
+            pre.append(line)
+        else:
+            cur.append(line)
+    if cur is not None:
+        blocks.append(cur)
+    return pre, blocks
+
+pre, blocks = blocks_of(live)
+# the installer entries live in their own file, which isolinux includes after this
+# one, so they could never be second. Pull them in here and leave that file empty.
+if os.path.exists(inst):
+    _, ib = blocks_of(inst)
+    blocks += ib
+    open(inst, "w").write("# The installer entries are in live.cfg, in menu order.\n")
 
 def rank(b):
     head = "".join(b[:2]).lower()

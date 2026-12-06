@@ -262,6 +262,52 @@ class Shell:
         self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
         GLib.timeout_add(4000, self.show_pending_notices)
+        self.report_live()
+
+    # ---- is this a live session, and is it actually usable? ----
+    # The ISO is meant to be run before it is installed, so the session has to say
+    # what it is: a writable overlay in RAM with no disk behind it, and an installer
+    # reachable from inside it. Reading that from the kernel is worth more than a
+    # claim in a report, and it is the only check that survives on a machine whose
+    # serial console cannot be typed into.
+    def live_facts(self):
+        facts = {"rootfs": "unknown", "writable": "no", "disks": "0",
+                 "installer": "no", "medium": "none"}
+        try:
+            for line in open("/proc/mounts"):
+                parts = line.split()
+                if len(parts) > 2 and parts[1] == "/":
+                    facts["rootfs"] = parts[2]
+                    break
+        except OSError:
+            pass
+        probe = "/usr/local/share/.orion-write-probe"
+        try:
+            with open(probe, "w") as fh:
+                fh.write("ok")
+            os.remove(probe)
+            facts["writable"] = "yes"
+        except OSError:
+            pass
+        try:
+            import glob
+            facts["disks"] = str(len(glob.glob("/dev/vd*") + glob.glob("/dev/sd*")))
+        except Exception:
+            pass
+        for m in ("/run/live/medium", "/lib/live/mount/medium"):
+            if os.path.isdir(m):
+                facts["medium"] = m
+                if os.path.isfile(os.path.join(m, "install", "vmlinuz")):
+                    facts["installer"] = "yes"
+                break
+        if os.path.exists("/usr/local/bin/install-orion"):
+            facts["installer"] = "yes" if facts["installer"] == "yes" else "partial"
+        return facts
+
+    def report_live(self):
+        f = self.live_facts()
+        self.emit("ORION_LIVE rootfs=%s writable=%s disks=%s installer=%s medium=%s"
+                  % (f["rootfs"], f["writable"], f["disks"], f["installer"], f["medium"]))
 
     # ---- ORION start state (temporary, until the shell can take a start flag) ----
     # The published shell is the ORION product app. With no saved state it opens its
