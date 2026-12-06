@@ -31,9 +31,21 @@ REF = [
 UA = {"User-Agent": "Mozilla/5.0 ORION-bundler"}
 
 def fetch(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.read(), r.headers.get("content-type", "")
+    import time
+    last = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read(), r.headers.get("content-type", "")
+        except urllib.error.HTTPError as exc:
+            if 400 <= exc.code < 500:
+                raise
+            last = exc
+        except Exception as exc:
+            last = exc
+        time.sleep(2 * (attempt + 1))
+    raise last
 
 def local_path(origin, url):
     p = urllib.parse.urlparse(url)
@@ -85,6 +97,8 @@ def crawl(app_id, origin):
                         if not ref or re.search(r"[\s{}<>,;()]", ref) or not ref.isascii() or ref.startswith(("data:", "javascript:", "mailto:", "blob:", "tel:")):
                             continue
                         full = urllib.parse.urljoin(key, ref)
+                        if re.match(r"^/(dl|get)(/|$)", urllib.parse.urlparse(full).path):
+                            continue  # download redirects, not part of the app
                         if urllib.parse.urlparse(full).netloc != urllib.parse.urlparse(origin).netloc:
                             continue
                         level.append(full)
