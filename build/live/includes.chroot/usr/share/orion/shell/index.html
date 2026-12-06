@@ -385,6 +385,12 @@ document.addEventListener('click', function(e){
   if(e.target.closest('.panel') || e.target.closest('#dock') || e.target.closest('#deskicons')) return;
   hidePanels();
 });
+window.orionNotice = function(msg){
+  var el = document.createElement('div'); el.className = 'orion-toast';
+  el.style.cssText = 'position:fixed;right:24px;bottom:118px;width:340px;z-index:99999;padding:14px 16px;border-radius:16px;font:14px/1.45 system-ui,sans-serif;color:#fff;background:rgba(24,18,60,.92);border:1px solid rgba(160,150,255,.5);box-shadow:0 12px 40px rgba(0,0,0,.5)';
+  el.textContent = msg; document.body.appendChild(el);
+  setTimeout(function(){ el.remove(); }, 60000);
+};
 window.orionSysinfo = function(data){ state.sys = data; state.online = !!data.online; if(!$('#info').classList.contains('hidden')) openInfo(); };
 window.orionSelfOpen = function(id){ launch(id); };
 window.orionSelfState = function(){

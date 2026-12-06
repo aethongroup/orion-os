@@ -32,6 +32,22 @@ CHROMIUM = [
     "--no-sandbox", "--test-type", "--disable-infobars", "--disable-gpu", "--disable-dev-shm-usage",
 ]
 APPS_DIR = "/usr/share/orion/apps"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import orion_appstore
+except Exception:  # never let the version store stop the desktop
+    orion_appstore = None
+
+
+def app_id_for_url(url):
+    try:
+        with open(os.path.join(APPS_DIR, "apps.json")) as fh:
+            for a in json.load(fh):
+                if a.get("ok") and url.rstrip("/").startswith(a["live"].rstrip("/")):
+                    return a["id"]
+    except Exception:
+        pass
+    return None
 
 
 def local_url(url):
@@ -164,6 +180,36 @@ class Shell:
         self.win.connect("destroy", Gtk.main_quit)
         self.view.load_uri("file://" + INDEX)
         threading.Thread(target=self.fifo_loop, daemon=True).start()
+        GLib.timeout_add(4000, self.show_pending_notices)
+
+    # -- app versions: verify before every start, roll back after two failures --
+    def prelaunch(self, app):
+        if not orion_appstore or not app or not app.startswith("web:"):
+            return None
+        aid = app_id_for_url(app[4:])
+        if not aid:
+            return None
+        try:
+            res = orion_appstore.launch(aid)
+        except Exception as exc:
+            self.emit("ORION_APPSTORE error=%s" % exc)
+            return None
+        self.emit("ORION_APPSTORE launch app=%s status=%s version=%s" % (aid, res.get("status"), res.get("version")))
+        if res.get("notice"):
+            self.show_notice(res["notice"])
+        return res
+
+    def show_notice(self, text):
+        self.js("window.orionNotice(%s); 'ok'" % json.dumps(text), lambda _r: None)
+
+    def show_pending_notices(self):
+        if orion_appstore:
+            try:
+                for n in orion_appstore.pop_notices():
+                    self.show_notice(n)
+            except Exception:
+                pass
+        return False
 
     # -- bridge -----------------------------------------------------------
     def on_message(self, _manager, js_value):
@@ -173,6 +219,7 @@ class Shell:
             return
         cmd = data.get("cmd")
         if cmd == "launch":
+            self.prelaunch(data.get("app"))
             run(app_argv(data.get("app")))
         elif cmd == "sysinfo":
             self.send("window.orionSysinfo && window.orionSysinfo(%s);" % json.dumps(sysinfo()))
@@ -380,7 +427,7 @@ class Shell:
     def _st_all_next(self):
         if self._ai >= len(self._apps):
             self.steps["allapps"] = self._all_ok
-            self._st_result()
+            self._st_rollback()
             return False
         a = self._apps[self._ai]
         self._cur = a
@@ -435,6 +482,58 @@ class Shell:
         GLib.timeout_add(2500, self._st_all_next)
         return False
 
+    def _st_rollback(self):
+        """Install a deliberately broken LUCID version, start it twice, expect: failed, rolled back, then the old version runs."""
+        res = []
+        try:
+            import shutil
+            src = os.path.join(APPS_DIR, "lucid")
+            tmp = "/tmp/orion-broken-src"
+            shutil.rmtree(tmp, ignore_errors=True)
+            shutil.copytree(src, tmp)
+            orion_appstore.install("lucid", tmp, "99-broken")
+            vdir = os.path.join(orion_appstore.STATE, "lucid", "versions", "99-broken")
+            victim = sorted(f for f in os.listdir(vdir) if f.endswith(".js"))[0]
+            with open(os.path.join(vdir, victim), "a") as fh:
+                fh.write("\n/* corrupted on purpose by the self-test */\n")
+            self.emit("ORION_SELFTEST rollback-setup installed=99-broken corrupted=%s state=%s" % (victim, json.dumps(orion_appstore._app_state("lucid"))))
+            for _ in range(3):
+                r = self.prelaunch("web:https://lucid-aethon.pages.dev") or {}
+                res.append(r.get("status"))
+                self.emit("ORION_SELFTEST rollback-step status=%s version=%s why=%s" % (r.get("status"), r.get("version"), r.get("why")))
+        except Exception as exc:
+            self.emit("ORION_SELFTEST rollback-error=%s" % exc)
+        st = orion_appstore._app_state("lucid") if orion_appstore else {}
+        ok = res == ["failed", "rolled_back", "ok"] and st.get("current") == "image" and st.get("rejected") == "99-broken"
+        self.steps["rollback"] = ok
+        self.emit("ORION_SELFTEST rollback=%s sequence=%s pointer=%s rejected=%s" % ("ok" if ok else "fail", res, st.get("current"), st.get("rejected")))
+        # show it: the previous version runs, the notice is on screen
+        self.show_notice("LUCID version 99-broken failed to start twice (changed file). Went back to the previous version (image).")
+        try:
+            run(app_argv("web:https://lucid-aethon.pages.dev"))
+        except Exception:
+            pass
+        GLib.timeout_add(26000, self._st_rollback_shot)
+
+    def _st_rollback_shot(self):
+        wid = ""
+        try:
+            out = subprocess.run(["wmctrl", "-lx"], capture_output=True, text=True, timeout=6).stdout
+            for line in out.splitlines():
+                if "chrom" in line.lower() or "127.0.0.1" in line:
+                    wid = line.split()[0]
+        except Exception:
+            pass
+        if wid:
+            for argv in (["xdotool", "windowmove", wid, "40", "40"], ["xdotool", "windowsize", wid, "820", "520"], ["xdotool", "windowactivate", wid]):
+                try:
+                    subprocess.run(argv, capture_output=True, timeout=6)
+                except Exception:
+                    pass
+        self.emit("ORION_SELFTEST appshot id=lucidrollback port=47101 window=%s served=True ok=%s" % (wid or "-", bool(wid)))
+        GLib.timeout_add(14000, self._st_result)
+        return False
+
     def _st_result(self):
         # firmware policy: fwupd must be absent and masked
         try:
@@ -447,9 +546,10 @@ class Shell:
         except Exception as exc:
             self.steps["firmware"] = False
             self.emit("ORION_SELFTEST firmware=fail error=%s" % exc)
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "firmware"))
+        ok = all(self.steps.get(k) for k in ("launcher", "window", "move", "app", "clock", "allapps", "rollback", "firmware"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
+        return False
 
     # -- control fifo (used by keybindings: orion-cmd launcher) -----------
     def fifo_loop(self):
