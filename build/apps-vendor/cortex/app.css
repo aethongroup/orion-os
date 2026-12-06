@@ -1179,3 +1179,10 @@ body[data-ui="phone"] .window.sheet::before {
   background: linear-gradient(to bottom, var(--panel-solid, #06180f) 0 70%, transparent 100%);
   pointer-events: none; z-index: 5;
 }
+
+/* v5.121: template and object icons are vector marks, not emoji. An emoji icon depends on the
+   device's emoji font, and a missing one draws a box on a card a person is meant to pick.
+   (The screenshot that started this: U+1F4AC has no font in the test container at all.) */
+.tpl-icon .tpl-mk { width: 26px; height: 26px; color: var(--gold); }
+h2 .tpl-mk { width: 20px; height: 20px; color: var(--gold); vertical-align: -3px; margin-inline-end: 6px; }
+.vs-tool .vs-mk { width: 20px; height: 20px; color: var(--text); vertical-align: -4px; }

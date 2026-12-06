@@ -22,7 +22,7 @@ from gi.repository import Gdk, GLib, Gtk, WebKit2  # noqa: E402
 SHELL_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(SHELL_DIR, "index.html")
 FIFO = "/tmp/orion-shell.fifo"
-VERSION = "1.0 (Aurora)"
+VERSION = "Preview"
 READY_MARK = "ORION_DESKTOP_READY"
 
 CHROMIUM = [

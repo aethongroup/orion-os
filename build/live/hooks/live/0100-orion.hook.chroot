@@ -4,11 +4,10 @@ export DEBIAN_FRONTEND=noninteractive
 
 # ---------- OS identity ----------
 cat > /etc/os-release <<'EOS'
-PRETTY_NAME="ORION 1.0 (Aurora) by DATUM"
+PRETTY_NAME="ORION Preview by DATUM"
 NAME="ORION"
-VERSION="1.0 (Aurora)"
-VERSION_ID="1.0"
-VERSION_CODENAME=aurora
+VERSION="Preview"
+VERSION_ID="0.9"
 ID=orion
 ID_LIKE=debian
 HOME_URL="https://aethongroup.pages.dev"
@@ -17,11 +16,11 @@ BUG_REPORT_URL="https://aethongroup.pages.dev"
 EOS
 rm -f /usr/lib/os-release
 ln -s /etc/os-release /usr/lib/os-release
-printf 'ORION OS 1.0  \\n  \\l\n\n' > /etc/issue
+printf 'ORION Preview  \\n  \\l\n\n' > /etc/issue
 echo orion > /etc/hostname
 cat > /etc/motd <<'EOM'
 
-  ORION OS 1.0  -  by DATUM
+  ORION Preview  -  by DATUM
 
 EOM
 

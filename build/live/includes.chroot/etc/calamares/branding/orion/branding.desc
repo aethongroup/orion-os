@@ -4,10 +4,10 @@ componentName: orion
 strings:
     productName:         ORION
     shortProductName:    ORION
-    version:             1.0
-    shortVersion:        1.0
-    versionedName:       ORION 1.0 "Aurora"
-    shortVersionedName:  ORION 1.0
+    version:             preview
+    shortVersion:        preview
+    versionedName:       ORION Preview
+    shortVersionedName:  ORION Preview
     bootloaderEntryName: ORION
     productUrl:          https://aethongroup.pages.dev
     supportUrl:          https://aethongroup.pages.dev

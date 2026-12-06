@@ -253,10 +253,47 @@ function packText(s) {
   for (const [k, v] of PENT) { if (s.includes(k)) s = s.split(k).join(v); }
   return s;
 }
+/* Bidi isolation: a Latin run (URL, protocol, version, file name, English word) inside a
+   right-to-left sentence is reordered by the bidi algorithm unless it is isolated. The protocol
+   alternative runs first so the whole token is taken at once: a run that stops at the last letter
+   leaves the trailing "://" outside and the screen reads "//:https". Applied where text is painted,
+   never to the stored strings. Measured by bidi-guard.mjs --measure. */
+const BIDI_PROTO = /[A-Za-z][A-Za-z0-9+.\-]*:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*/g;
+const BIDI_LATIN = /[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*]*[A-Za-z0-9]|[A-Za-z0-9]/g;
+/* A numeric expression stays one unit even when its separator is a dash or a math sign:
+   "1\u20132", "10\u201320", "12:30", "2 \u00d7 3", "50%". The Latin alternative stops at
+   those characters, so the pair split into two isolates and the neutral separator between them
+   took the paragraph direction, which painted "2\u20131". */
+const BIDI_NUM = /[vV]?[0-9\u0660-\u0669]+(?: ?[.,:\/\u2013\u2014\u2212+\-\u00d7\u00f7x*\u066b\u066c] ?[0-9\u0660-\u0669]+)*(?:\s?[A-Za-z%\u2030]{1,4}(?![A-Za-z]))?/;
+const BIDI_RUN = new RegExp(BIDI_PROTO.source + '|(?:' + BIDI_NUM.source + ')|' + BIDI_LATIN.source, 'g');
+const RTL_UI = /^(ar|fa|he|ur|ug|sd|ps|yi)\b/i;
+function isRtlUi() { return RTL_UI.test(String(S.lang || 'ar').split('-')[0] + ''); }
+function isolateLtr(s) {
+  if (!s || !isRtlUi()) return s;
+  return String(s).replace(BIDI_RUN, m => '\u2066' + m + '\u2069');
+}
+/* Same pass over already-built HTML, leaving pre/code alone: those carry their own dir="ltr". */
+function isolateHtml(html) {
+  if (!html || !isRtlUi()) return html;
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  const walk = node => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        if (n.parentElement && n.parentElement.closest('pre,code,textarea')) continue;
+        const v = isolateLtr(n.nodeValue);
+        if (v !== n.nodeValue) n.nodeValue = v;
+      } else if (n.nodeType === 1) walk(n);
+    }
+  };
+  walk(box);
+  return box.innerHTML;
+}
+
 function trText(s) {
-  if (S.lang === 'ar') return s;
+  if (S.lang === 'ar') return isolateLtr(s);
   if (HAS_AR.test(s)) { for (const [k, v] of EN_ENTRIES) { if (s.includes(k)) s = s.split(k).join(v); } }
-  return PACKED ? packText(s) : s;
+  return isolateLtr(PACKED ? packText(s) : s);
 }
 window.trText = trText;
 const SKIP_SEL = '.md,.bubble,.voice-transcript,textarea,[data-notr],.chat-list .t,.folder-chip,.preview-bubble';
@@ -674,12 +711,12 @@ function renderMessages() {
 function msgNode(m, c) {
   const wrap = el('div', 'msg ' + (m.role === 'user' ? 'user' : 'ai'));
   if (m.role === 'user') {
-    wrap.innerHTML = `<div class="avatar"></div><div class="bubble" dir="auto">${esc(m.content).replace(/\n/g, '<br>')}
+    wrap.innerHTML = `<div class="avatar"></div><div class="bubble" dir="auto">${esc(isolateLtr(m.content)).replace(/\n/g, '<br>')}
       ${m.attachments && m.attachments.length ? `<div class="msg-meta">${m.attachments.map(a => a.thumb ? `<img class="thumb" src="${a.thumb}" alt="">` : `<span class="att-sent">${esc(a.name)}</span>`).join(' ')}</div>` : ''}
       <div class="msg-meta"><span>${esc(m.time || '')}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('edit')}</button></span></div></div>`;
   } else {
     wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble" dir="auto">
-      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}">⤓ Save</a></div>` : ''}<div class="md">${mdToHtml(m.content)}</div>${m.sources && m.sources.length ? `<div class="sources">${m.sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${i + 1}] ${esc(s.title.slice(0, 60))}</a>`).join('')}</div>` : ''}
+      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}">⤓ Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>${m.sources && m.sources.length ? `<div class="sources">${m.sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${i + 1}] ${esc(s.title.slice(0, 60))}</a>`).join('')}</div>` : ''}
       <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(m.time || '')}</span>
       <span class="msg-tools"><button class="tool-btn" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn" data-regen="${m.id}">${t('regen')}</button></span></div></div>`;
   }

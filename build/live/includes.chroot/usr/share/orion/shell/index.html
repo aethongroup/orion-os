@@ -181,7 +181,7 @@ html[dir="rtl"] #quick{right:auto;left:26px}
     <button class="btn ghost" id="wInstall"></button>
   </div>
 </div>
-<div class="foot">ORION 1.0 · by DATUM</div>
+<div class="foot">ORION Preview · by DATUM</div>
 <script>
 const APPS = [
   {id:'files',    icon:'files',    web:false},
@@ -328,7 +328,7 @@ function openInfo(){
   hidePanels();
   const s = state.sys || {};
   const rows = [
-    [t('version'), 'ORION 1.0 (Aurora) · by DATUM'],
+    [t('version'), 'ORION Preview · by DATUM'],
     [t('user'), s.user || 'orion'],
     [t('kernel'), s.kernel || '-'],
     [t('memory'), s.mem_total_mb ? (s.mem_total_mb + ' MB') : '-'],

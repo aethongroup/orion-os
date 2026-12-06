@@ -16,7 +16,7 @@ Rectangle {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.5 + 30
-        text: "ORION OS 1.0"
+        text: "ORION OS Preview"
         color: "#ffffff"
         font.pixelSize: 34
         font.bold: true

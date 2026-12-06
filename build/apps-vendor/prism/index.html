@@ -400,8 +400,8 @@ input[type=checkbox]{width:18px;height:18px;min-width:18px;min-height:18px}
 #permOv .pbox{width:min(94vw,440px);max-height:82dvh;overflow-y:auto;background:var(--panel2);border:1px solid var(--line);border-radius:2px;padding:14px}
 #permOv h3{margin:0 0 4px;font-size:16px;letter-spacing:.14em;text-transform:uppercase}
 #permOv .psub{font-size:11.5px;color:var(--dim);margin-bottom:10px;line-height:1.45}
-.prow2{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
-.prow2 .pn{flex:1;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-width:0}
+.prow2{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.prow2 .pn{flex:1 1 120px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-width:0;overflow-wrap:anywhere}
 .prow2 .pv{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 6px;border:1px solid var(--line);text-transform:uppercase;white-space:nowrap}
 .prow2 .pv.ok{color:#2ee6a8;border-color:#1d7a5c}
 .prow2 .pv.no{color:#ff5c78;border-color:#7a1f32}
@@ -1714,10 +1714,59 @@ function applyI18n(){
   document.querySelectorAll("[data-i]").forEach(el=>{const v=T(el.dataset.i);if(typeof v==="string")el.textContent=v;});
   buildTabs();renderTimeline();drawPreview();
   trAttrs();
-  if(typeof window.__PAUTH==="function"){try{window.__PAUTH();}catch(e){}}
+  repaintSurfaces();
+}
+/* Language-change repaint: every surface built once and cached must be rebuilt here.
+   A hook that throws (for example because it was registered outside the closure that
+   owns its state) leaves that surface in the previous language. That failure must be
+   visible, not swallowed: thrown errors are recorded in window.__I18NFAIL and the
+   sweep asserts the list is empty. window.__I18NHOOKS reports which hooks have
+   registered, so a missing registration is also testable rather than silent. */
+const I18N_SURFACES={account:"__PAUTH",permissions:"__PPERM",panels:"__PREPAINT"};
+window.__I18NFAIL=[];
+window.__I18NHOOKS=()=>Object.keys(I18N_SURFACES).filter(n=>typeof window[I18N_SURFACES[n]]==="function");
+function repaintSurfaces(){
+  for(const name in I18N_SURFACES){
+    const h=I18N_SURFACES[name],fn=window[h];
+    if(typeof fn!=="function")continue;   /* not loaded yet; __I18NHOOKS reports it */
+    try{fn();}
+    catch(e){recordFail(name,(e&&e.message)||String(e));}
+  }
+}
+function recordFail(name,why){
+  window.__I18NFAIL.push({surface:name,reason:why,at:Date.now()});
+  try{console.error("[i18n] repaint failed:",name,"-",why);}catch(e){}
 }
 /* Translate tooltips, aria-labels and placeholders too (original English kept in data-o-*). */
 let _arRev=null;
+/* RTL bidi isolation, applied at paint time to every string a right-to-left locale shows.
+   Three classes of token must keep their own character order inside a right-to-left paragraph:
+   a protocol token ("cortex://" paints as "//:cortex"), a multi-part number ("1-2" paints as
+   "2-1", "1080x1920" with the multiplication sign paints as "1920x1080", "1.0.53-2" paints as
+   "2-1.0.53"), and a percentage ("50%" paints as "%50"). The inner ":" "/" "-" "." and "%" are
+   bidi-neutral, so left outside an isolate the bidi algorithm reads them with the surrounding
+   right-to-left text. All three are measured in Chrome at 360px with a Range per character.
+   The numeric alternative comes before the plain Latin run so a multi-part number is taken as
+   one unit, and the plain Latin run must end on a letter or digit, so a sentence-final period
+   stays outside the isolate and keeps rendering on the paragraph's side (".DATUM" is correct
+   right-to-left rendering, not a defect). Pattern shared with the CORTEX agent's checker.
+   Isolation is skipped when the string already carries an isolate, so two paint paths cannot
+   double-wrap, and markup is split off first so a tag name is never broken by an isolate.
+   The packs themselves stay free of invisible characters; renameguard proves that. */
+const RTL_LANGS=["ar","he","fa","ur","ps","sd","yi"];
+const BIDI_PROTO=/[A-Za-z][A-Za-z0-9+.\-]*:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]*/g;
+const BIDI_NUM=/[vV]?\d+(?:[.,:\-\u2013\u2014\u2212\u00d7\/]\d+)*(?:\s?[A-Za-z%\u2030\u066a]{1,4}(?![A-Za-z]))?/g;
+const BIDI_LATIN=/[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*]*[A-Za-z0-9]|[A-Za-z0-9]/g;
+const BIDI_RUN=new RegExp(BIDI_PROTO.source+"|"+BIDI_NUM.source+"|"+BIDI_LATIN.source,"g");
+function bidiNum(s){
+  if(s==null||typeof s!=="string")return s;
+  if(!RTL_LANGS.includes(LANG))return s;
+  if(s.indexOf("\u2066")>=0||s.indexOf("\u2069")>=0)return s;
+  const wrap=t=>t.replace(BIDI_RUN,m=>"\u2066"+m+"\u2069");
+  if(s.indexOf("<")<0)return wrap(s);
+  return s.split(/(<[^>]*>)/g).map((seg,i)=>i%2?seg:wrap(seg)).join("");
+}
+window.__BIDINUM=bidiNum;
 function trAttr(v){
   if(LANG==="en")return v;
   if(LANG==="ar"){if(!_arRev){_arRev={};for(const k in I18N.en){const e=I18N.en[k];if(typeof e==="string"&&I18N.ar&&typeof I18N.ar[k]==="string")_arRev[e]=I18N.ar[k];}}return _arRev[v]||(typeof AB_AR!=="undefined"&&AB_AR[v])||v;}
@@ -1738,7 +1787,7 @@ function trAttrs(root){
     });
   });
 }
-(function(){let t=null;try{new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{try{trAttrs()}catch(e){}},400)}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
+(function(){let t=null;try{new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{try{trAttrs()}catch(e){try{(window.__I18NFAIL=window.__I18NFAIL||[]).push({surface:"attributes",reason:(e&&e.message)||String(e),at:Date.now()});console.error("[i18n] repaint failed: attributes",e);}catch(x){}}},400)}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){try{console.error("[i18n] attribute observer not installed",e);}catch(x){}}})();
 
 /* ---------- State ---------- */
 const S={
@@ -2205,8 +2254,11 @@ function drawClip(ctx,c,t,W,H,xa){
       }
     }else lines.forEach((ln,i)=>{
       const yy=-total/2+lh*i+lh/2;
-      if((tx.outlineW||0)>0){ctx.lineWidth=tx.outlineW;ctx.strokeStyle=tx.outline||"#000";ctx.lineJoin="round";ctx.strokeText(ln,0,yy);}
-      ctx.fillText(ln,0,yy);
+      /* canvas text goes through the same bidi isolation as DOM text: without it an Arabic
+         template line with "50%" paints "%50" and a range paints reversed. */
+      const bl=bidiNum(ln);
+      if((tx.outlineW||0)>0){ctx.lineWidth=tx.outlineW;ctx.strokeStyle=tx.outline||"#000";ctx.lineJoin="round";ctx.strokeText(bl,0,yy);}
+      ctx.fillText(bl,0,yy);
     });
     try{ctx.letterSpacing="0px";}catch(e){}
   }else if(c.kind==="shape"){
@@ -2567,7 +2619,7 @@ function renderTimeline(){
           wv.style.cssText="position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none"+(S.waveBoost?";transform:scaleY(2.2);transform-origin:center":"");
           el.insertBefore(wv,el.firstChild);}}
       const nm=document.createElement("div");nm.className="nm";
-      nm.textContent=c.kind==="text"?(c.textKey?T(c.textKey):c.text.str):(c.nkey?T(c.nkey):c.name);
+      nm.textContent=bidiNum(c.kind==="text"?(c.textKey?T(c.textKey):c.text.str):(c.nkey?T(c.nkey):c.name));
       el.appendChild(nm);
       const hl=document.createElement("div");hl.className="hdl hL";el.appendChild(hl);
       const hr=document.createElement("div");hr.className="hdl hR";el.appendChild(hr);
@@ -4371,7 +4423,7 @@ const open=()=>{ret=document.activeElement;ab.classList.add("open");$("btnAbClos
 const close=()=>{ab.classList.remove("open");if(ret&&ret.focus)ret.focus();};
 $("btnAbout").onclick=open;$("btnAbClose").onclick=close;ab.addEventListener("click",e=>{if(e.target===ab)close();});
 const AB_AR={"Licences":"التراخيص","Play / Pause":"تشغيل / إيقاف","Split":"تقسيم","Delete clip":"حذف المقطع","Undo / Redo":"تراجع / إعادة","Nudge clip (Shift 1 s, Ctrl shorten / lengthen)":"تحريك المقطع (Shift = ثانية، Ctrl للتقصير / التطويل)","Move clip to another track":"نقل المقطع إلى مسار آخر","Trim the start (Shift 1 s)":"قصّ البداية (Shift = ثانية)","Marker":"علامة","Loop":"تكرار","This panel":"هذه النافذة","Video & Design Studio":"استوديو فيديو وتصميم","A Product of DATUM Technology Group":"منتج من مجموعة DATUM للتقنية","Install app":"تثبيت التطبيق","Close":"إغلاق","Online":"متصل","Offline: your work stays saved on this device":"غير متصل: شغلك محفوظ على جهازك"};
-const abT=s=>{if(LANG==="en")return s;if(LANG==="ar")return AB_AR[s]||s;if(XT){const v=XT[s];if(typeof v==="string"&&v)return v;}return s;};
+const abT=s=>bidiNum((()=>{if(LANG==="en")return s;if(LANG==="ar")return AB_AR[s]||s;if(XT){const v=XT[s];if(typeof v==="string"&&v)return v;}return s;})());
 const net=()=>{$("abNet").textContent=abT(navigator.onLine?"Online":"Offline: your work stays saved on this device");};net();
 {const lb=$("btnLic");if(lb)lb.onclick=()=>{const pr=$("licPre");if(pr.hidden){pr.textContent=$("licText").textContent.trim();pr.hidden=false;pr.scrollTop=0;}else pr.hidden=true;};}
 const abFill=()=>{document.querySelectorAll("#about .ab-t").forEach(el=>{if(!el.dataset.en)el.dataset.en=el.textContent;el.textContent=abT(el.dataset.en);});net();};abFill();
@@ -4577,7 +4629,7 @@ function applyTpl(t){
 function tpl12(body){
   const h=document.createElement("div");h.className="muted";h.dataset.i="tplProjects";h.textContent=T("tplProjects");h.style.marginTop="12px";body.appendChild(h);
   const w=document.createElement("div");w.className="chips";
-  TP12.forEach(t=>{const b=document.createElement("button");b.textContent=t.k;b.style.minHeight="40px";b.onclick=()=>applyTpl(t);w.appendChild(b);});
+  TP12.forEach(t=>{const b=document.createElement("button");b.textContent=bidiNum(t.k);b.style.minHeight="40px";b.onclick=()=>applyTpl(t);w.appendChild(b);});
   body.appendChild(w);
 }
 
@@ -4665,6 +4717,11 @@ function buildCtrl(){if(!PS)return;const l=PS.layers[PS.sel];const c=modeChips()
       c.appendChild(sliderRow(T("psRotate"),-180,180,l.rot,"°",v=>{l.rot=v;render();}));}
   }
 }
+/* Repaint hook for the photo studio layer bar. Registered HERE, inside this
+   closure, because PS and layersBar() are local to it: a hook defined in another
+   closure cannot see them and silently does nothing. Verified by test — see
+   /downloads/trace/overlayprobe.mjs. */
+window.__PSREPAINT=()=>{if(!(PS&&PS.layers&&$("psLayers")))return;layersBar();};
 function layersBar(){const bar=$("psLayers");bar.innerHTML="";
   PS.layers.forEach((l,i)=>{const b=document.createElement("button");b.style.minWidth="64px";
     b.textContent=l.nkey?T(l.nkey):l.name;if(i===PS.sel)b.classList.add("on");if(!l.vis)b.style.opacity=".45";
@@ -4875,7 +4932,7 @@ function draw(){if(!BC||!BC.live)return;const x=BC.ctx,W=BC.W,H=BC.H;
   for(const s of sc.sources){if(!s.visible)continue;
     const w=s.w*W;const cx=s.x*W,cy=s.y*H;
     if(s.kind==="text"){x.save();x.font="700 "+Math.round(s.size*H/720)+"px system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";
-      x.lineWidth=6;x.strokeStyle="rgba(0,0,0,.6)";x.strokeText(s.text,cx,cy);x.fillStyle=s.color;x.fillText(s.text,cx,cy);x.restore();continue;}
+      const btx=bidiNum(s.text);x.lineWidth=6;x.strokeStyle="rgba(0,0,0,.6)";x.strokeText(btx,cx,cy);x.fillStyle=s.color;x.fillText(btx,cx,cy);x.restore();continue;}
     const el=s.kind==="image"?s.img:s.video;
     if(!el)continue;
     const iw=el.videoWidth||el.naturalWidth||16,ih=el.videoHeight||el.naturalHeight||9;
@@ -4894,8 +4951,13 @@ function srcBar(){const bar=$("bcSrcs");bar.innerHTML="";const sc=curScene();
     b.onclick=()=>{BC.sel=s.id;srcBar();srcCtrl();};bar.appendChild(b);});
   const add=document.createElement("button");add.textContent="＋";add.title=T("bcAddSource");add.setAttribute("aria-label",T("bcAddSource"));
   add.onclick=()=>{BC.addMenu.style.display=BC.addMenu.style.display==="block"?"none":"block";};bar.appendChild(add);}
-function sceneBar(){const bar=$("bcScenes");bar.innerHTML="";
-  BC.scenes.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.nkey?T(s.nkey)+" "+(s.num||i+1):s.name;if(i===BC.cur)b.classList.add("on");
+/* Repaint hook for the broadcast scene/source bars. Registered HERE, inside this
+   closure, for the same reason as __PSREPAINT: BC, sceneBar() and srcBar() are
+   local to it. An earlier version put this call in another closure where BC was
+   not in scope; it threw, was swallowed, and the scene bar kept the old language.
+   The overlay probe caught it ("مشهد 1" surviving a switch to Japanese). */
+window.__BCREPAINT=()=>{if(!(BC&&BC.scenes&&$("bcScenes")))return;sceneBar();srcBar();};
+function sceneBar(){const bar=$("bcScenes");bar.innerHTML="";  BC.scenes.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.nkey?T(s.nkey)+" "+(s.num||i+1):s.name;if(i===BC.cur)b.classList.add("on");
     b.onclick=()=>{BC.cur=i;BC.sel=null;sceneBar();srcBar();srcCtrl();};bar.appendChild(b);});
   const add=document.createElement("button");add.textContent="＋";add.title=T("bcAddScene");add.setAttribute("aria-label",T("bcAddScene"));
   add.onclick=()=>{BC.scenes.push(Object.assign(newScene(T("bcScene")+" "+(BC.scenes.length+1)),{nkey:"bcScene",num:BC.scenes.length+1}));BC.cur=BC.scenes.length-1;BC.sel=null;sceneBar();srcBar();srcCtrl();};bar.appendChild(add);
@@ -4954,7 +5016,7 @@ function build(){ov=document.createElement("div");ov.id="bcm";
   const am=document.createElement("div");am.className="chips";am.style.cssText="justify-content:center;margin-top:4px;display:none";
   [["bcCam","cam"],["bcScreen","screen"],["bcImage","image"],["bcText","text"]].forEach(a=>{const b=document.createElement("button");b.dataset.i=a[0];b.textContent=T(a[0]);b.onclick=()=>addSource(a[1]);am.appendChild(b);});
   ov.querySelector("#psEditor").appendChild(am);
-  BC={scenes:[newScene(T("bcScene")+" 1")],cur:0,sel:null,live:false,W:1280,H:720,cv:null,ctx:null,rec:null,addMenu:am};
+  BC={scenes:[Object.assign(newScene(T("bcScene")+" 1"),{nkey:"bcScene",num:1})],cur:0,sel:null,live:false,W:1280,H:720,cv:null,ctx:null,rec:null,addMenu:am};
   BC.cv=ov.querySelector("#bcCv");BC.cv.width=1280;BC.cv.height=720;BC.ctx=BC.cv.getContext("2d");
   $("bcClose").onclick=()=>{if(BC.rec)return toast(T("rcStopFirst"));ov.classList.remove("open");};
   $("bcLive").onclick=()=>{if(!BC.live){start();$("bcLive").textContent=T("bcStopPr");}else{BC.live=false;$("bcLive").textContent=T("bcGoLive");}};
@@ -5130,7 +5192,26 @@ async function refresh(){
     r.querySelectorAll("button")[1].textContent=L("Settings","الإعدادات");
   }
 }
-function open(){if(!ov)build();ov.classList.add("open");refresh();}
+function open(){if(!ov)build();else{const wasOpen=ov.classList.contains("open");rebuild();if(wasOpen)ov.classList.add("open");}ov.classList.add("open");refresh();}
+function rebuild(){try{if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);}catch(e){}ov=null;body=null;build();}
+/* Permissions overlay: rebuilt (not just repainted) because build() bakes the
+   translated labels into the DOM once. Registered here; ov/body/build() are local
+   to this closure. */
+window.__PPERM=()=>{if(ov)rebuild();};
+/* Dispatcher called from applyI18n(). Each panel's state lives in its own closure,
+   so every repaint hook has to be registered inside the closure that owns it.
+   Do not inline BC/PS access here: those names are not in scope and the error is
+   swallowed by the try/catch. */
+/* Dispatcher called from applyI18n(). Each panel's state lives in its own closure,
+   so every repaint hook has to be registered inside the closure that owns it.
+   Failures are recorded, not swallowed: a surface that throws here would otherwise
+   stay in the previous language and look fine. Read window.__I18NFAIL in tests. */
+window.__PREPAINT=()=>{
+  const fail=(n,e)=>{try{(window.__I18NFAIL=window.__I18NFAIL||[]).push({surface:n,reason:(e&&e.message)||String(e),at:Date.now()});console.error("[i18n] repaint failed:",n,e);}catch(x){}};
+  try{if($("pmod")&&$("pmod").classList.contains("open"))pmRender();}catch(e){fail("projects",e);}
+  if(typeof window.__BCREPAINT!=="function")fail("broadcast","hook not registered");else try{window.__BCREPAINT();}catch(e){fail("broadcast",e);}
+  if(typeof window.__PSREPAINT!=="function")fail("photo","hook not registered");else try{window.__PSREPAINT();}catch(e){fail("photo",e);}
+};
 window.openPermissions=open;
 (function(){
   const pop=$("morePop");if(!pop||$("btnPerms"))return;

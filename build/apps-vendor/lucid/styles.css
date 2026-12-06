@@ -527,13 +527,20 @@ svg.ic{stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .shell-desktop body{padding-top:40px}
 .shell-desktop .app{height:calc(100dvh - 40px)}
 .shell-desktop .sidebar{top:40px}
-#appbar{position:fixed;top:0;left:0;right:0;height:40px;z-index:1000;display:flex;align-items:center;gap:8px;direction:ltr;
+#appbar{position:fixed;top:0;left:0;right:0;height:40px;z-index:100000;display:flex;align-items:center;gap:8px;direction:ltr;
   padding-left:14px;padding-right:calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 10px);
   background:var(--bg);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:13px;letter-spacing:.04em}
 #appbar b{font-weight:800}#appbar i{font-style:normal;color:var(--muted);font-size:11px}
 #appbar .ab-orb{width:18px;height:18px;border-radius:50%;background:center/cover url(icon-96.png);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 50%,transparent)}
 .plat-darwin #appbar{padding-left:84px}
 #appbar .ab-sp{flex:1}
+#appbar .ab-dots{display:flex;align-items:center;gap:8px;margin-right:10px;-webkit-app-region:no-drag}
+#appbar .ab-dot{width:12px;height:12px;border-radius:50%;border:0;padding:0;cursor:pointer;-webkit-app-region:no-drag;transition:filter .15s,transform .1s}
+#appbar .ab-dot:hover{filter:brightness(1.15)}
+#appbar .ab-dot:active{transform:scale(.9)}
+#appbar .ab-close{background:#ff5f57}
+#appbar .ab-min{background:#febc2e}
+#appbar .ab-max{background:#28c840}
 #appbar .ab-b{-webkit-app-region:no-drag;width:46px;height:40px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
 #appbar .ab-b svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
 #appbar .ab-b:hover{background:rgba(124,92,255,.18);color:var(--text,#fff)}

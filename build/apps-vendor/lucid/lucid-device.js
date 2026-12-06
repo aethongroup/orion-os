@@ -110,8 +110,22 @@
   function mountAppbar() {
     if (!desk || document.getElementById('appbar')) return;
     var bar = document.createElement('div'); bar.id = 'appbar';
-    bar.innerHTML = '<span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i>';
+    /* macOS keeps its own traffic lights; everywhere else the page draws mac-style dots. */
+    var dots = (desk.platform === 'darwin') ? '' :
+      '<span class="ab-dots">' +
+      '<button class="ab-dot ab-close" type="button" aria-label="Close" title="Close"></button>' +
+      '<button class="ab-dot ab-min" type="button" aria-label="Minimize" title="Minimize"></button>' +
+      '<button class="ab-dot ab-max" type="button" aria-label="Maximize" title="Maximize"></button>' +
+      '</span>';
+    bar.innerHTML = dots + '<span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i>';
     document.body.insertBefore(bar, document.body.firstChild);
+    if (desk.platform !== 'darwin') {
+      var q = function (s) { return bar.querySelector(s); };
+      q('.ab-close').addEventListener('click', function (e) { e.stopPropagation(); if (desk.winClose) desk.winClose(); });
+      q('.ab-min').addEventListener('click', function (e) { e.stopPropagation(); if (desk.winMinimize) desk.winMinimize(); });
+      q('.ab-max').addEventListener('click', function (e) { e.stopPropagation(); if (desk.winToggleMax) desk.winToggleMax(); });
+      bar.addEventListener('dblclick', function (e) { if (e.target.closest('.ab-dot')) return; if (desk.winToggleMax) desk.winToggleMax(); });
+    }
     var push = function () { var th = root.dataset.theme; if (desk.setTheme) desk.setTheme(th === 'light' ? 'light' : 'dark'); };
     new MutationObserver(push).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); push();
     

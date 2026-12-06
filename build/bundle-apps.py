@@ -87,6 +87,11 @@ def crawl(app_id, origin):
                 continue
             if "." not in os.path.basename(rel):
                 continue
+            segs = rel.split("/")
+            if len(segs) > 5 or any(segs[i] == segs[i + 1] for i in range(len(segs) - 1)):
+                continue  # runaway relative path (e.g. i18n/i18n/i18n), not a real file
+            if rel != "index.html" and rel.endswith("index.html") and "index.html" in files and data == files["index.html"]:
+                continue  # SPA fallback: the server answered with the home page
             if len(data) > 3_000_000 or sum(len(v) for v in files.values()) + len(data) > 30_000_000:
                 continue
             files[rel] = data

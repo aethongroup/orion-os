@@ -90,7 +90,7 @@ jobs:
           set -e
           TAG="orion-v1.0.0-b${GITHUB_RUN_NUMBER}"
           {
-            echo "ORION OS 1.0 (Aurora), by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
+            echo "ORION OS Preview, by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
             echo
             echo "Bundled web apps (pinned payloads, content hash over every bundled file):"
             jq -r '.[] | "- \(.id): \(.live) | \(.files) files, \(.bytes) bytes | pinned payload sha256 \(.payload_sha256)"' build/live/includes.chroot/usr/share/orion/apps/apps.json
@@ -101,6 +101,6 @@ jobs:
           gh release create "$TAG" \
             output/orion-os-1.0-amd64.iso output/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "ORION OS 1.0 (Aurora), build ${GITHUB_RUN_NUMBER}" \
+            --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
             --notes-file /tmp/notes.md
           gh release upload "$TAG" screenshots/*.png --repo "$GITHUB_REPOSITORY"

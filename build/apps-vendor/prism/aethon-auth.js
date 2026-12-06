@@ -26,7 +26,7 @@
   Object.keys(TEN).forEach(function (k) { var e = TEN[k]; Object.defineProperty(TEN, k, { get: function () { return tr(e); }, configurable: true }); });
   var T = ar ? TAR : TEN;
   function syncLang() { ar = isAr(); T = ar ? TAR : TEN; }
-  window.__PAUTH = function () { syncLang(); try { if (ui.out) ui.out.textContent = T.out; if (ui.btn) ui.btn.title = st.token ? T.acct : T.sub; if (ui.modal && ui.modal.parentNode) buildModal(); } catch (e) {} };
+  window.__PAUTH = function () { syncLang(); try { if (ui.out) ui.out.textContent = T.out; if (ui.btn) ui.btn.title = st.token ? T.acct : T.sub; if (ui.modal && ui.modal.parentNode) buildModal(); } catch (e) { try { (window.__I18NFAIL = window.__I18NFAIL || []).push({surface: 'account', reason: (e && e.message) || String(e), at: Date.now()}); console.error('[i18n] repaint failed: account', e); } catch (x) {} throw e; } };
   var ui = {};
   function paint() {
     if (!ui.btn) return;

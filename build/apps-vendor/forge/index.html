@@ -17,6 +17,28 @@ if(document.readyState==='complete'){requestAnimationFrame(function(){requestAni
 else{document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(function(){requestAnimationFrame(done)})});
 window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(done)})})}
 })();</script>
+<script>
+/* RTL render-time isolation, installed before any other script so every later one can call it.
+   Latin runs and multi-part numbers inside a right-to-left string are wrapped in LRI/PDI so the
+   bidi algorithm lays them out in reading order. A protocol token and a multi-part number must be
+   isolated as ONE unit: "https://" ends in bidi-neutral characters and "1-2" / "50%" end in a
+   neutral separator or sign, so a run that stops early leaves those characters to be read with the
+   surrounding right-to-left text ("//:https", "2-1", "%50" on screen). Non-ASCII separators count:
+   en dash, em dash, multiplication sign, Arabic percent. Measured by tests/check-bidi.js on a
+   skeleton with the isolate marks stripped, so a token the wrapper splits is still judged whole. */
+(function(){
+ var RTL_LANGS="ar he fa ur ps ku sd yi ug".split(" ");
+ var SEP="\\u2013\\u2014\\u2212\\u00d7\\u066b\\u060c\\u0020\\u00a0";
+ var PROTO="[A-Za-z][A-Za-z0-9+.\\-]*:\\/\\/[A-Za-z0-9\\-._~:\\/?#\\[\\]@!$&'()*+,;=%]*";
+ var NUM="[0-9\\u0660-\\u0669](?:[0-9\\u0660-\\u0669.,:\\/\\-"+SEP+"]*[0-9\\u0660-\\u0669])?(?:[\\u0020\\u00a0][A-Za-z]{1,8})?[%\\u066a\\u2030]?";
+ var LATIN="[A-Za-z0-9][A-Za-z0-9 .,:;\\/#?&=+@%_~'\\u2019\\-*]*[A-Za-z0-9]|[A-Za-z0-9]";
+ var ALL=new RegExp(PROTO+"|"+NUM+"|"+LATIN,"g");
+ window.RTL_LANGS=RTL_LANGS;
+ window.wrapLtrRuns=function(t){return (t&&typeof t==="string")?t.replace(ALL,function(m){return "\u2066"+m+"\u2069"}):t};
+ window.rtlUI=function(){var l=document.documentElement.lang||"";return RTL_LANGS.indexOf(l)>=0};
+ window.iso=function(t){return window.rtlUI()?window.wrapLtrRuns(t):t};
+})();
+</script>
 <style id="prebootcss">html.preboot,html.preboot *{transition:none!important}html.preboot *{animation:none!important}html[data-i18n=wait] body{visibility:hidden}</style>
 <title>Forge by DATUM: describe it, get a website</title>
 <meta name="description" content="Forge turns a short description into a multi-page website you can edit on your phone, preview, and download. Free. By DATUM.">
@@ -735,7 +757,7 @@ function pageHere(l){var m=l.match(/\b(?:on|in|to)\s+(?:the\s+)?(.+?)\s+page\b/)
 function splitMsg(msg){return msg.split(SPLIT).map(function(x){return x.trim()}).filter(Boolean)}
 
 /* ---- executor ---- */
-function T2(en,ar,a){return (a||S.lang==="ar")?ar:((window.TLD&&window.TLD[en])||en)}
+function T2(en,ar,a){return iso((a||S.lang==="ar")?ar:((window.TLD&&window.TLD[en])||en))}
 function execOp(o,ar,notes,flags){
  var tn=function(k){return UI[ar?"ar":"en"].t[k]};
  switch(o.op){
@@ -1150,9 +1172,11 @@ document.body.appendChild(cx);
 // move the old header controls into Settings
 document.getElementById("lang").style.display="none";document.getElementById("slgs").appendChild(document.getElementById("lsel"));document.getElementById("sths").appendChild(document.getElementById("th"));
 var ls=document.getElementById("lsel");ls.style.cssText="width:100%;max-width:none;min-height:46px;font-size:16px";document.getElementById("slgs").style.cssText="flex:1;min-width:200px;display:block";
+
 var TX={en:{ph:"Tell Forge what to build...",send:"Send",hello:"Hi, I am Forge. Tell me what you want to build, in your own words. I can make websites and small working apps (todo, notes, calculator, timer, expenses, habits, bookings, invoices, flashcards, shopping list, attendance, grades, counter, contacts, shop manager). Then keep talking to me to change anything. Use the buttons above to see the Preview, the Files and to Download.",askname:"What is it called?",built:"Done. Tap Preview to see it full screen, Files for the code, Download to get the project. Keep telling me what to change.",ai:"Use Forge AI",rules:"Rules mode (built in, works offline)",set:"Settings",pv:"Preview",fi:"Files",dl:"Download",un:"Undo",nw:"New",ph:"Tell Forge what to build...",phone:"Phone",desk:"Desktop",cp:"Copy",lg:"Language",th:"Theme",aiT:"AI",back:"Welcome back. Your last project is open. Use Preview, Files or Download above.",ex:["A website for my coffee shop called Nile Coffee, fresh coffee delivered in Cairo","A todo app","A portfolio for a photographer","A gym website called Iron House, open 6am to midnight"],aiwait:"Working...",stR:"Rules mode",stA:"Forge AI is on. Do not enter private data.",none:"Build something first."},
  ar:{ph:"قول لـForge يبني إيه...",send:"إرسال",hello:"أهلاً، أنا Forge. قولي عايز تبني إيه بكلامك. أقدر أعمل مواقع وتطبيقات صغيرة شغالة (مهام، ملاحظات، آلة حاسبة، مؤقت، مصروفات، عادات، حجوزات، فواتير، فلاش كاردز، قائمة تسوق، حضور وغياب، درجات، عدّاد، دفتر تليفونات، إدارة محل). وبعدها كمل كلام معايا وغير أي حاجة. الأزرار فوق للمعاينة والملفات والتحميل.",askname:"اسمه إيه؟",built:"تمام. دوس معاينة تشوفه ملء الشاشة، ملفات للكود، تحميل تنزل المشروع. كمل قولي أغير إيه.",ai:"استخدم Forge AI",rules:"وضع القواعد (مدمج، يشتغل بدون إنترنت)",set:"الإعدادات",pv:"معاينة",fi:"الملفات",dl:"تحميل",un:"تراجع",nw:"جديد",phone:"موبايل",desk:"كمبيوتر",cp:"نسخ",lg:"اللغة",th:"المظهر",aiT:"الذكاء الاصطناعي",back:"أهلاً بعودتك. آخر مشروع مفتوح. استخدم معاينة أو ملفات أو تحميل فوق.",ex:["موقع لمحل القهوة بتاعي اسمه نيل كوفي، قهوة طازة توصيل في القاهرة","تطبيق مهام","معرض أعمال لمصور","موقع جيم اسمه آيرون هاوس، مفتوح من 6 الصبح لحد 12 بالليل"],aiwait:"بشتغل...",stR:"وضع القواعد",stA:"Forge AI شغال. متدخلش بيانات خاصة.",none:"ابني حاجة الأول."}};
-function X(k){var v=(TX[S.lang]||TX.en)[k],D=window.TLD;if(D&&v){if(typeof v==="string"&&D[v])return D[v];if(v&&v.map)return v.map(function(x){return D[x]||x})}return v}
+
+function X(k){var v=(TX[S.lang]||TX.en)[k],D=window.TLD;if(D&&v){if(typeof v==="string"&&D[v])return iso(D[v]);if(v&&v.map)return v.map(function(x){return iso(D[x]||x)})}return iso(v)}
 var step=0,idea="",fsel2=null,pvMode="ph";
 function $$(i){return document.getElementById(i)}
 function btn(txt,fn,cls){var b=document.createElement("button");b.className="chip"+(cls===0?"":" sm");b.textContent=txt;b.onclick=fn;return b}
@@ -1198,8 +1222,8 @@ function typeOf(s){for(var i=0;i<TYPERX.length;i++)if(TYPERX[i][1].test(s))retur
 function buildSite(desc,name){
  var ar=/[\u0600-\u06FF]/.test(desc+name);var o={name:name,desc:desc,type:typeOf(desc),contact:"",col:F.col,style:F.style,olang:ar?"ar":"en",pages:1,take:0};
  var s=build(o);
- if(aiOK&&AIC&&F.ai){chatSay("a",X("aiwait"));ai(o,s).then(function(r){start(r);chatSay("a",X("built"))},function(){start(s);chatSay("a",X("built"))})}
- else{start(s);chatSay("a",X("built"))}}
+ if(aiOK&&AIC&&F.ai){chatSay("a",X("aiwait"));ai(o,s).then(function(r){start(r);chatSay("a",X("built"))},function(){start(s);chatSay("a",basicDone())})}
+ else{start(s);chatSay("a",basicDone())}}
 function first(v){
  if(step===0){chatSay("u",v);
   var ak=appOf(v);if(ak){var al=/[\u0600-\u06FF]/.test(v)?"ar":(curTL()||"en");startApp(ak,nameOf(v)||"",al);return}
@@ -1229,7 +1253,7 @@ var _t=setInterval(labels,1500);setTimeout(function(){clearInterval(_t)},9000);
 window.b64u8=function(d){var b=atob(d.split(",")[1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 /* ---------- attach files ---------- */
 function b64u8(d){var b=atob(d.split(",")[1]),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-function T2(en,ar){return S.lang==="ar"?ar:((window.TLD&&window.TLD[en])||en)}
+function T2(en,ar){return iso(S.lang==="ar"?ar:((window.TLD&&window.TLD[en])||en))}
 var PEND=[];
 var _sf0=siteFiles;
 siteFiles=function(s){var f=_sf0(s);Object.keys(s.extra||{}).forEach(function(p){f.push({path:p,content:s.extra[p]})});Object.keys(s.assets||{}).forEach(function(p){f.push({path:p,content:"[image file, "+Math.round(s.assets[p].length*0.75/1024)+" KB. Included in the download.]",asset:s.assets[p]})});return f};
@@ -1393,8 +1417,8 @@ buildSite=function(desc,name){var I=intent(desc+" "+name),ar=I.lang==="ar";
  if(/price|pricing|cost|اسعار|سعر|باقات|اشتراك/.test(sn))addS("pricing",3);if(/faq|question|اسئله|استفسار/.test(sn))addS("faq",4);if(/step|how it works|process|خطوات|ازاي/.test(sn))addS("steps",2);
  var o={name:name,desc:cleanDesc(desc,name),type:ty,contact:I.contact||"",col:I.col||COLS[h%COLS.length],style:I.style||F.style,olang:ar?"ar":"en",pages:I.pages,take:h%6,secs:secs};
  var s=build(o);
- if(aiOK&&AIC&&F.ai){chatSay("a",X("aiwait"));ai(o,s).then(function(r){start(r);chatSay("a",X("built"))},function(){start(s);chatSay("a",X("built"))})}
- else{start(s);chatSay("a",X("built")+(I.col||I.contact||I.pages>1?" "+T2("I picked up: "+[I.col?"your colour":"",I.contact?"your contact detail":"",I.pages>1?"several pages":""].filter(Boolean).join(", ")+".","فهمت منك: "+[I.col?"اللون":"",I.contact?"بيانات التواصل":"",I.pages>1?"عدة صفحات":""].filter(Boolean).join("، ")+"."):""))}};
+ if(aiOK&&AIC&&F.ai){chatSay("a",X("aiwait"));ai(o,s).then(function(r){start(r);chatSay("a",X("built"))},function(){start(s);chatSay("a",basicDone())})}
+ else{start(s);chatSay("a",basicDone()+(I.col||I.contact||I.pages>1?" "+T2("I picked up: "+[I.col?"your colour":"",I.contact?"your contact detail":"",I.pages>1?"several pages":""].filter(Boolean).join(", ")+".","فهمت منك: "+[I.col?"اللون":"",I.contact?"بيانات التواصل":"",I.pages>1?"عدة صفحات":""].filter(Boolean).join("، ")+"."):""))}};
 
 var _dc9=drawChat;
 drawChat=function(){_dc9();if(window.__aiAsk&&!window.__aiDone&&CHAT.some(function(m){return m.ask})){var box=$$("cxlog"),d=document.createElement("div");d.className="cc";d.style.cssText="display:flex;gap:8px;flex-wrap:wrap;padding:10px;background:none;border:0";
@@ -1593,8 +1617,23 @@ var st=document.createElement("style");st.textContent="#fdevwrap{display:block!i
 
 /* ---------- publish with a link (Cloudflare Worker; see publish/ and PUBLISH_README.md) ---------- */
 var FORGE_PUBLISH_URL="https://forge-publish.aethongroup.workers.dev";
-var FORGE_VERSION="v5";
-var stv=document.createElement("style");stv.textContent="span:has(+#cxby)::after{content:' "+FORGE_VERSION+"';font-size:11px;font-weight:700;opacity:.65;margin-inline-start:4px}";document.head.appendChild(stv);
+/* One number, the one the deploy verifies: the build id in sw.js. There is no separate product
+   version constant, because a second number in the source is a number that can drift from the real
+   one without anything catching it. Read once from the service worker, then painted in the header
+   and in Settings. */
+var FORGE_BUILD="";
+var stv=document.createElement("style");stv.textContent="#cxbld{font-size:11px;font-weight:700;opacity:.65;margin-inline-start:4px;white-space:nowrap}#cxbld:empty{display:none}";document.head.appendChild(stv);
+(function(){var t=document.getElementById("cxtop");if(!t||document.getElementById("cxbld"))return;
+ var b=document.createElement("b");b.id="cxbld";b.setAttribute("translate","no");b.setAttribute("aria-label","build");
+ var by=document.getElementById("cxby");if(by&&by.parentNode===t)t.insertBefore(b,by);else t.appendChild(b)})();
+function paintBuild(){
+ var v=FORGE_BUILD||"";
+ var b=document.getElementById("cxbld");
+ if(b)b.textContent=v;                       /* set whole, never concatenated */
+ var fv=document.getElementById("fgver");
+ if(fv)fv.innerHTML="<img class='dmk dmk-m' src='/datum-mark.svg' alt=''><img class='dmk dmk-l' src='/datum-mark-mono-dark.svg' alt=''>"+("Forge "+v+" \u00b7 by DATUM").replace(/\s+/g," ");
+}
+try{fetch("sw.js",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=/forge-v(\d+)/.exec(t);FORGE_BUILD=m?("v"+m[1]):"";paintBuild()}).catch(function(){})}catch(e){}
 (function(){
 var K_URL="forge-pub-url",K_KEYS="forge-pub-keys";
 var tx=function(a,b){return T2(a,b)};
@@ -1681,7 +1720,7 @@ function install(){
  if(ob&&!document.getElementById("pubsi")){var sr=document.createElement("div");sr.className="srow";var l=document.createElement("b");l.id="pubsl";var i=document.createElement("input");i.id="pubsi";i.type="url";i.style.cssText=INP;
   i.onchange=function(){var v=i.value.trim().replace(/\/+$/,"");if(!v){lsPut(K_URL,"");return}if(validUrl(v))lsPut(K_URL,v);else i.value=lsGet(K_URL)};
   var n=document.createElement("div");n.id="pubsn";n.className="snote";sr.append(l,i,n);ob.appendChild(sr)}
- var ob2=document.querySelector("#ovst .ob");if(ob2&&!document.getElementById("fgver")){var fv=document.createElement("div");fv.id="fgver";fv.className="snote";fv.style.cssText="text-align:center;opacity:.7;padding:12px 0";fv.innerHTML="<img class='dmk dmk-m' src='/datum-mark.svg' alt=''><img class='dmk dmk-l' src='/datum-mark-mono-dark.svg' alt=''>Forge "+FORGE_VERSION+" · by DATUM";ob2.appendChild(fv)}
+ var ob2=document.querySelector("#ovst .ob");if(ob2&&!document.getElementById("fgver")){var fv=document.createElement("div");fv.id="fgver";fv.className="snote";fv.style.cssText="text-align:center;opacity:.7;padding:12px 0";paintBuild();ob2.appendChild(fv)}
  labelAll()}
 install();
 var _lbp=labels;labels=function(){var r=_lbp.apply(this,arguments);try{install()}catch(e){}return r};
@@ -2342,7 +2381,7 @@ appFiles=function(s){var a=s.app;if(s.raw||!a||!APPD[a.tpl])return _af0(s);
 var editOn=false,editY=0;
 (function(){
 function ar(){return S.lang==="ar"}
-function tx(en,a){return ar()?a:en}
+function tx(en,a){return iso(ar()?a:en)}
 function norm(s){return String(s==null?"":s).replace(/\s+/g," ").trim()}
 
 /* script injected into the preview iframe while edit mode is on */
@@ -2503,4 +2542,5 @@ function arm(){all();setTimeout(all,300);setTimeout(all,1200)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arm);else arm();
 window.addEventListener('resize',function(){all()});window.addEventListener('load',arm);
 try{new MutationObserver(function(){all()}).observe(document.body,{childList:true,subtree:true})}catch(e){}})();</script>
+<script>window.basicDone=function(){return T2("Done. This is the basic template: a fixed layout, not built from your description, so the text on it is placeholder for you to change. Tap Preview to see it full screen, Files for the code, Download to get the project. Tell me what to change, or turn on Forge AI to build from what you described.","تمام. دي النسخة الأساسية: تخطيط جاهز مش مبني من وصفك، فالكلام اللي عليها مكان مؤقت تغيّره. دوس معاينة تشوفه بالشاشة الكاملة، ملفات للكود، وتنزيل تاخد المشروع. قوللي تغيّر إيه، أو شغّل الذكاء الاصطناعي يبني من اللي وصفته.")};</script>
 </body></html>
