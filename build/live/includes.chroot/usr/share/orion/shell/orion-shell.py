@@ -411,7 +411,7 @@ class Shell:
         "const w=o?o.WINS():[];"
         "return JSON.stringify({api:!!o,wins:w.length,"
         "winEls:document.querySelectorAll('[data-win]').length,"
-        "dock:document.querySelectorAll('.dk').length,"
+        "dock:document.querySelectorAll('#mdock .mdk').length||document.querySelectorAll('.dk').length,"
         "clock:(document.getElementById('tclk')||{}).textContent||'',"
         "title:document.title||''});"
         "}catch(e){return JSON.stringify({err:String(e)})}})()"
@@ -427,10 +427,50 @@ class Shell:
             cb(st)
         self.js(self.SHELL_PROBE, done)
 
+    # Is the machine actually on the desktop yet? The shell paints its boot splash and
+    # then its own sign-in card; the desktop (and the dock) only exist after that. Probing
+    # at load time measured the sign-in screen and called the desktop missing.
+    DESKTOP_WAIT = (
+        "(()=>{try{"
+        "const vis=e=>!!e&&e.getBoundingClientRect().width>0&&getComputedStyle(e).display!=='none';"
+        "return JSON.stringify({"
+        "desk:vis(document.getElementById('desktop')),"
+        "login:vis(document.getElementById('login')),"
+        "splash:vis(document.getElementById('sp')),"
+        "dock:document.querySelectorAll('#mdock .mdk').length||document.querySelectorAll('.dk').length});"
+        "}catch(e){return JSON.stringify({err:String(e)})}})()"
+    )
+
     def start_selftest(self):
         self.steps = {}
+        self._waited = 0
         self.emit("ORION_SELFTEST start")
-        self._probe(self._st_launcher)
+        self._wait_desktop()
+        return False
+
+    def _wait_desktop(self):
+        def done(raw):
+            st = {}
+            try:
+                st = json.loads(raw or "{}")
+            except Exception:
+                pass
+            self._waited += 2
+            ready = bool(st.get("desk")) and int(st.get("dock") or 0) >= 2 and not st.get("login")
+            if ready:
+                self.steps["desktop"] = True
+                self.emit("ORION_SELFTEST desktop=ok waited=%ss dock=%s splash=%s"
+                          % (self._waited, st.get("dock"), st.get("splash")))
+                self._probe(self._st_launcher)
+                return
+            if self._waited >= 240:
+                self.steps["desktop"] = False
+                self.emit("ORION_SELFTEST desktop=fail waited=%ss desk=%s login=%s splash=%s dock=%s"
+                          % (self._waited, st.get("desk"), st.get("login"), st.get("splash"), st.get("dock")))
+                self._st_launcher({"api": False, "dock": 0, "title": ""})
+                return
+            GLib.timeout_add(2000, self._wait_desktop)
+        self.js(self.DESKTOP_WAIT, done)
         return False
 
     def _st_launcher(self, st):
@@ -486,7 +526,12 @@ class Shell:
         def done(st):
             txt = str(st.get("clock") or "")
             now = time.localtime()
-            ok = bool(txt) and ("%02d:%02d" % (now.tm_hour, now.tm_min) in txt)
+            # the shell's clock and ours can sit either side of a minute boundary
+            stamps = ["%02d:%02d" % (now.tm_hour, now.tm_min)]
+            for back in (1, -1):
+                t = time.localtime(time.time() + back * 60)
+                stamps.append("%02d:%02d" % (t.tm_hour, t.tm_min))
+            ok = bool(txt) and any(x in txt for x in stamps)
             self.steps["clock"] = ok
             self.emit("ORION_SELFTEST clock=%s shell=%r system=%02d:%02d"
                       % ("ok" if ok else "fail", txt, now.tm_hour, now.tm_min))
@@ -681,7 +726,7 @@ class Shell:
         except Exception as exc:
             self.steps["kernel"] = False
             self.emit("ORION_SELFTEST kernel=fail error=%s" % exc)
-        ok = all(self.steps.get(k) for k in ("launcher", "window", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
+        ok = all(self.steps.get(k) for k in ("desktop", "launcher", "window", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
         return False

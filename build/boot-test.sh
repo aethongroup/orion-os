@@ -45,10 +45,20 @@ while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
 done
 echo "ready marker: $READY after ~${elapsed}s"
 
+# The desktop only exists once the shell's own sign-in is done. Shoot it when the
+# shell says it is there, not at a fixed moment: under emulation that took 90s.
+d=0
+while [ "$d" -lt 300 ] && ! grep -q "ORION_SELFTEST desktop=" /tmp/serial.log 2>/dev/null; do
+  sleep 5; d=$((d+5))
+  if ! kill -0 $QPID 2>/dev/null; then echo "qemu exited early"; break; fi
+done
+sleep 3
 shot /tmp/shots/90-desktop.ppm
 # per-app proof: shoot 5s after each "appshot" line the shell logs (window rendered, network off)
 ( n=0; while true; do
-    c=$(grep -c "ORION_SELFTEST appshot" /tmp/serial.log 2>/dev/null || echo 0)
+    # grep -c already prints 0 and exits 1 when nothing matches; appending another 0
+    # gave "0\n0" and every numeric test in this loop failed with an integer error.
+    c=$(grep -c "ORION_SELFTEST appshot" /tmp/serial.log 2>/dev/null || true); c=${c:-0}
     while [ "$n" -lt "$c" ]; do
       n=$((n+1)); id=$(grep "ORION_SELFTEST appshot" /tmp/serial.log | sed -n "${n}p" | sed 's/.*id=\([a-z]*\).*/\1/')
       sleep 5; shot "/tmp/shots/a${n}-app-${id}.ppm"
@@ -91,7 +101,10 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
 PY
 echo "--- shell self test ---"
 grep ORION_SELFTEST /tmp/serial.log 2>/dev/null || echo "(no self test lines)"
-if grep -q "ORION_SELFTEST result=ok" /tmp/serial.log 2>/dev/null; then
+if grep -q "ORION_SELFTEST desktop=fail" /tmp/serial.log 2>/dev/null; then
+  echo "ERROR: the shell never reached the desktop; the machine is stuck on its splash or sign-in" >&2
+  exit 1
+elif grep -q "ORION_SELFTEST result=ok" /tmp/serial.log 2>/dev/null; then
   echo "OK: the ISO booted to the ORION desktop and the shell passed its own live test"
 elif grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
   echo "ERROR: the shell painted a desktop but its live test did not pass" >&2
