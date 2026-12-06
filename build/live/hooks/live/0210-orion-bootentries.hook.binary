@@ -1,9 +1,18 @@
 #!/bin/sh
 # Safe mode and recovery are reachable from the boot menu, not buried.
 set -e
+# where is the binary tree? live-build versions differ on the working directory
+LOG=${ORION_HOOK_LOG:-/tmp/orion-bootentries.log}
+echo "cwd=$(pwd)" > "$LOG"; ls -la >> "$LOG" 2>&1
+B=""
+for c in binary . ../binary "$(pwd)/binary"; do
+  if [ -d "$c/isolinux" ] || [ -d "$c/boot/grub" ]; then B="$c"; break; fi
+done
+echo "B=$B" >> "$LOG"
+[ -n "$B" ] || { echo "no binary tree found" >> "$LOG"; exit 0; }
 add_iso() {
-  F=binary/isolinux/live.cfg
-  [ -f "$F" ] || return 0
+  F=$B/isolinux/live.cfg
+  [ -f "$F" ] || { echo "no $F; isolinux has: $(ls $B/isolinux 2>&1)" >> "$LOG"; return 0; }
   KERNEL=$(awk '/^[ \t]*linux /{print $2; exit}' "$F")
   INITRD=$(awk '/^[ \t]*initrd /{print $2; exit}' "$F")
   APPEND=$(awk '/^[ \t]*append /{sub(/^[ \t]*append /,""); print; exit}' "$F")
@@ -25,10 +34,10 @@ EOT
   awk 'BEGIN{n=0} /^label /{n++; if(n==2){while((getline l < "/tmp/orion-entries.cfg")>0) print l}} {print}' "$F" > "$F.new"
   if [ "$(grep -c '^label ' "$F")" -lt 2 ]; then cat /tmp/orion-entries.cfg >> "$F.new"; fi
   mv "$F.new" "$F"
-  echo "isolinux entries added:"; grep -n "menu label" "$F"
+  echo "isolinux entries added:" >> "$LOG"; grep -n "menu label" "$F" >> "$LOG"; cat "$F" >> "$LOG"
 }
 add_grub() {
-  for G in binary/boot/grub/grub.cfg binary/EFI/boot/grub.cfg; do
+  for G in $B/boot/grub/grub.cfg $B/EFI/boot/grub.cfg; do
     [ -f "$G" ] || continue
     LINE=$(grep -m1 -E '^[ \t]*linux ' "$G") || continue
     INIT=$(grep -m1 -E '^[ \t]*initrd ' "$G")

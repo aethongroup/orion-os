@@ -48,6 +48,7 @@ chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
+echo "== boot entries hook log =="; cat /tmp/orion-bootentries.log 2>/dev/null | head -120 || true
 
 ISO="$(ls -1 "$WORK"/live-image-amd64.hybrid.iso 2>/dev/null || true)"
 if [ -z "$ISO" ]; then
