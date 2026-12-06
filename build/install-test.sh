@@ -80,8 +80,10 @@ start_installed_vm(){
 menu_index(){
   # the hook writes the order the boot menu actually shows
   local f=/tmp/orion-bootentries.log
-  [ -f "$f" ] || { echo 4; return; }
-  awk '/^MENUINDEX /{i=$2; $1=""; $2=""; sub(/^  /,""); if ($0 ~ /install \(automatic/) {print i; found=1; exit}} END{if(!found) print 4}' "$f"
+  [ -f "$f" ] || { echo -1; return; }
+  # match on what the entry does, not on a label that has been reworded twice:
+  # "Install ORION (erases disk 1 - type orion)" is the automatic one
+  awk '/^MENUINDEX /{i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ /install/ && tolower($0) ~ /automatic|erases/) {print i; found=1; exit}} END{if(!found) print -1}' "$f"
 }
 
 ser(){ python3 "$HERE/serial-run.py" "$WORK/ser2.sock" "$CURLOG" "$@"; }
@@ -146,6 +148,12 @@ PY2
 note "stage 1: install to disk (automatic entry, typed confirmation)"
 IDX="$(menu_index)"
 echo "boot menu: the automatic install entry is at index $IDX"
+if [ "$IDX" -lt 0 ]; then
+  echo "ERROR: the menu index has no install entry; the menu is:"
+  grep -a "MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null || echo "(no menu index at all)"
+  claim "install-start" "the automatic entry starts the Debian installer after the typed word" "-" "failed"
+  exit 1
+fi
 
 # The menu auto-boots three seconds after it is drawn. Shoot frames until it is
 # there, then send every arrow and the Enter as one burst: the first keypress
