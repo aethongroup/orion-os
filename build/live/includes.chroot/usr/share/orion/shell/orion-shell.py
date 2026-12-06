@@ -281,7 +281,9 @@ class Shell:
                     break
         except OSError:
             pass
-        probe = "/usr/local/share/.orion-write-probe"
+        # the session runs as the live user, so probe where that user can write:
+        # a root-only path would report the session unwritable when it is not
+        probe = os.path.join(os.path.expanduser("~"), ".orion-write-probe")
         try:
             with open(probe, "w") as fh:
                 fh.write("ok")

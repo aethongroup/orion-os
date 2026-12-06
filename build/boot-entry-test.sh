@@ -1,10 +1,18 @@
 #!/bin/bash
 # Boot the ISO, pick one boot-menu entry with the keyboard, and prove it started. Network off.
-# usage: boot-entry-test.sh <downs> <serial-marker> <name>
+# usage: boot-entry-test.sh <serial-marker> <name> <menu-label-substring> [downs]
+# The menu order is decided at build time (try, install, install, safe, recovery),
+# so the number of Down presses is looked up in the menu index the build wrote
+# instead of being hardcoded here and going stale the next time the order changes.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="$HERE/../output/orion-os-0.9-amd64.iso"; OUT="$HERE/../screenshots"
-DOWNS="$1"; MARK="$2"; NAME="$3"
+MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
+if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ -f /tmp/orion-bootentries.log ]; then
+  DOWNS="$(awk -v m="$MATCH" 'tolower($0) ~ /^MENUINDEX / {i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ tolower(m)) {print i; exit}}' /tmp/orion-bootentries.log)"
+fi
+DOWNS="${DOWNS:-1}"
+echo "entry $NAME: menu index $DOWNS"
 D=/tmp/shots-$NAME
 mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
 KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi

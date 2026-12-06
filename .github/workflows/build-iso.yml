@@ -66,11 +66,11 @@ jobs:
 
       - name: Boot menu entry - safe mode
         if: always()
-        run: bash build/boot-entry-test.sh 1 ORION_SAFEMODE safe
+        run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
         if: always()
-        run: bash build/boot-entry-test.sh 2 ORION_RECOVERY recovery
+        run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
       # Publish the ISO evidence the moment it exists. A slow install test later in
       # this job must never be able to take the ISO and its screenshots down with it:

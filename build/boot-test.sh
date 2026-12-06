@@ -94,29 +94,6 @@ w=0
 while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
 sleep 8; kill $WATCH 2>/dev/null
 shot /tmp/shots/93-desktop.ppm
-kill $QPID 2>/dev/null
-sleep 1
-echo "--- serial tail ---"
-tail -80 /tmp/serial.log || true
-
-python3 - "$OUT" <<'PY'
-import glob, os, sys
-from PIL import Image
-out = sys.argv[1]
-rows = []
-for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
-    name = os.path.basename(ppm)[:-4] + '.png'
-    try:
-        im = Image.open(ppm).convert('RGB')
-    except Exception as exc:
-        print('cannot read %s: %s' % (ppm, exc)); continue
-    im.save(os.path.join(out, name))
-    px = list(im.resize((200, 120)).getdata())
-    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    rows.append((name, im.size, lit, len(set(px))))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
-PY
-# ---- is this actually a usable live session, or only a painted desktop? ----
 note "live session: what the running system is"
 # The shell reports these itself, from the kernel, the moment it starts: a serial
 # console you have to type a password into is a test convenience, not a property of
@@ -159,6 +136,29 @@ else
   claim "live-console" "the live session also accepts a login on the serial console (it does not; the session itself is unaffected)" "serial.log" "limit"
 fi
 
+kill $QPID 2>/dev/null
+sleep 1
+echo "--- serial tail ---"
+tail -80 /tmp/serial.log || true
+
+python3 - "$OUT" <<'PY'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+rows = []
+for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    rows.append((name, im.size, lit, len(set(px))))
+    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PY
+# ---- is this actually a usable live session, or only a painted desktop? ----
 # the boot menu must offer the live session first and the installer second
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"
