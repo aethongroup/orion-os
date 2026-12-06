@@ -149,28 +149,64 @@ echo "boot menu: the automatic install entry is at index $IDX"
 # The menu auto-boots three seconds after it is drawn. Shoot frames until it is
 # there, then send every arrow and the Enter as one burst: the first keypress
 # cancels the countdown, and nothing after it can lose that race.
+bar_y(){ python3 "$HERE/menu-bar.py" "$1" 2>/dev/null || echo -1; }
+
 pick_install_entry(){
-  local mode="${1:-burst}" i
-  for i in $(seq 1 300); do
+  local i y0 y1 cur got ok tries before
+  # Wait for the menu itself, not for a lit screen: the splash is lit too, and a
+  # key sent before the menu is drawn is lost with no trace.
+  y0=-1
+  for i in $(seq 1 400); do
     shot "$SHOTS/10-probe.ppm"
-    if python3 "$HERE/menu-drawn.py" "$SHOTS/10-probe.ppm"; then break; fi
+    y0="$(bar_y "$SHOTS/10-probe.ppm")"
+    [ "$y0" -ge 0 ] && break
     kill -0 "$Q" 2>/dev/null || break
     sleep 0.1
   done
   shot "$SHOTS/11-menu.ppm"
-  if [ "$mode" = split ]; then
-    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
-    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down "$((IDX-1))" >/dev/null 2>&1
-  else
-    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down "$IDX" >/dev/null 2>&1
+  if [ "$y0" -lt 0 ]; then
+    echo "ERROR: the boot menu never appeared (no selection bar on screen)"
+    return 1
   fi
+  echo "menu drawn, selection bar at y=$y0"
+  # One arrow cancels the three-second countdown. Prove it moved the bar before
+  # trusting the rest: a key that never arrived looks exactly like a key that
+  # arrived and did nothing, and both end with the live system booting.
+  cur="$y0"; got=0
+  for tries in 1 2 3 4 5 6; do
+    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
+    shot "$SHOTS/11-down.ppm"
+    y1="$(bar_y "$SHOTS/11-down.ppm")"
+    if [ "$y1" -gt "$cur" ]; then cur="$y1"; got=1; break; fi
+  done
+  if [ "$got" -ne 1 ]; then
+    echo "ERROR: the arrow keys never reached the boot menu (the bar stayed at y=$cur)"
+    return 2
+  fi
+  echo "first arrow landed, bar now at y=$cur"
+  while [ "$got" -lt "$IDX" ]; do
+    before="$cur"; ok=0
+    for tries in 1 2 3; do
+      python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
+      shot "$SHOTS/12-selected.ppm"
+      y1="$(bar_y "$SHOTS/12-selected.ppm")"
+      if [ "$y1" -gt "$before" ]; then cur="$y1"; ok=1; break; fi
+    done
+    if [ "$ok" -ne 1 ]; then
+      echo "ERROR: arrow $((got + 1)) did not move the selection (bar stuck at y=$before)"
+      return 2
+    fi
+    got=$((got + 1))
+  done
+  echo "selection is on entry $got (bar at y=$cur)"
   shot "$SHOTS/12-selected.ppm"
   python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
   sleep 1
-  # the entry asks for the word before it wipes anything
+  # the destructive entry asks for the word first; any other entry boots straight away
   shot "$SHOTS/13-confirm.ppm"
   python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" type orion >/dev/null 2>&1
   python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
+  return 0
 }
 
 # What actually started: the installer writes d-i text to the serial console, the
@@ -192,9 +228,10 @@ STARTED=none
 for attempt in 1 2; do
   : > "$LOG1"
   start_install_vm
-  if [ "$attempt" -eq 1 ]; then pick_install_entry burst; else pick_install_entry split; fi
+  pick_install_entry
+  KEYS=$?
   STARTED="$(what_started)"
-  echo "attempt $attempt: what the install VM started: $STARTED"
+  echo "attempt $attempt: keys rc=$KEYS, what the install VM started: $STARTED"
   [ "$STARTED" = installer ] && break
   shot "$SHOTS/14-attempt$attempt.ppm"
   stopq

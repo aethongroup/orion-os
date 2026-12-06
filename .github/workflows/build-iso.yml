@@ -115,6 +115,7 @@ jobs:
           name: orion-os-install-proof
           path: |
             install-logs/*.log
+            screenshots/install-*.png
           retention-days: 14
 
       - name: Publish release

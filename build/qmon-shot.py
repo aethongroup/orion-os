@@ -15,23 +15,33 @@ def shot(sock_path, out_path):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(15)
     s.connect(sock_path)
-    time.sleep(0.4)
+    time.sleep(0.15)
     try:
         s.recv(65536)
     except Exception:
         pass
     s.sendall(("screendump %s\n" % out_path).encode())
-    time.sleep(1.5)
+    # Poll for the file instead of sleeping on it: a shot that costs two seconds
+    # is a shot that loses a three-second boot-menu countdown, and the caller
+    # needs to press a key the moment it has seen the menu.
+    resp = ""
+    for _ in range(100):
+        if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
+            try:
+                s.settimeout(0.05)
+                resp = s.recv(65536).decode(errors="ignore")
+            except Exception:
+                pass
+            print("shot -> %s (%d bytes) %s" % (out_path, os.path.getsize(out_path), resp.strip()[:120]))
+            s.close()
+            return
+        time.sleep(0.05)
     try:
+        s.settimeout(0.2)
         resp = s.recv(65536).decode(errors="ignore")
     except Exception:
-        resp = ""
+        pass
     s.close()
-    for _ in range(10):
-        if os.path.exists(out_path) and os.path.getsize(out_path) > 1000:
-            print("shot -> %s (%d bytes) %s" % (out_path, os.path.getsize(out_path), resp.strip()[:120]))
-            return
-        time.sleep(0.5)
     raise SystemExit("screendump produced no file: %s" % resp.strip()[:200])
 
 
