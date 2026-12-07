@@ -734,7 +734,7 @@ fi
 
   # ---- a photograph of each Windows program under Wine, not an exit code ----
   note "stage 4h: the Windows programs under Wine, photographed"
-  for wid in whatsapp teams steam; do
+  for wid in whatsapp teams steam winrar; do
     run_step "wine_$wid" 420 <<EOS
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &'
 sleep 60

@@ -82,11 +82,11 @@ EVERYDAY = [
      "exe_hint": "Steam.exe", "bin": "orion-steam",
      "note": "the Windows program, run under Wine: the Linux client needs 32-bit multiarch and contrib"},
     {"id": "torrent", "name": "Transmission", "kind": "apt", "pkg": ["transmission-gtk"], "bin": "transmission-gtk"},
-    {"id": "winrar", "name": "WinRAR", "kind": "unavailable",
-     "why": "WinRAR for Linux is shareware: it may be used for 40 days and then needs a paid licence, "
-            "so it cannot be installed for someone else. ORION installs the free unar and 7-Zip, which "
-            "open .rar files, and the WinRAR decision is yours"},
     {"id": "unar", "name": "Archive manager (.rar)", "kind": "apt", "pkg": ["unar"], "bin": "unar"},
+    {"id": "winrar", "name": "WinRAR", "kind": "wine", "scrape": "rarlab",
+     "exe_hint": "WinRAR.exe", "bin": "orion-winrar",
+     "note": "the Windows program under Wine: 40-day trial, then it asks to be bought. "
+             "He knows, and wants it there. unar and 7-Zip stay because they open .rar freely"},
     {"id": "github-desktop", "name": "GitHub Desktop", "kind": "github", "repo": "shiftkey/desktop",
      "pattern": r"\.deb$", "bin": "github-desktop"},
 ]
@@ -119,6 +119,24 @@ def head_size(url):
             h.update(chunk)
             n += len(chunk)
     return final, n, h.hexdigest()
+
+
+def rarlab_latest():
+    """The newest stable WinRAR for 64-bit Windows, from rarlab.com's own page.
+
+    The page lists the betas first and the stable release below them, and the
+    installer name is the version with the dots taken out (7.23 -> winrar-x64-723.exe).
+    If the name changes, the download fails and the program is reported unavailable
+    instead of being installed from a guessed URL.
+    """
+    req = urllib.request.Request("https://www.rarlab.com/download.htm", headers={"User-Agent": UA})
+    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    vers = re.findall(r"WinRAR 64-bit (\d+(?:\.\d+)+)", html)
+    if not vers:
+        raise RuntimeError("no WinRAR version on the vendor's download page")
+    v = vers[-1]
+    name = "winrar-x64-%s.exe" % v.replace(".", "")
+    return "https://www.rarlab.com/rar/" + name, name, v
 
 
 def newest_github_asset(repo, pattern, token):
@@ -198,6 +216,8 @@ def main():
             continue
         try:
             if kind == "wine":
+                if app.get("scrape") == "rarlab":
+                    app["url"], app["asset"], app["version"] = rarlab_latest()
                 final, size, sha = head_size(app["url"])
                 if not sha:
                     raise RuntimeError("no sha256 could be established")
