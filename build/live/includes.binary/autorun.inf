@@ -1,0 +1,9 @@
+; ORION - the name and the icon this drive shows in Explorer.
+; Windows ignores the open= line on removable media on purpose (Microsoft blocked
+; programs starting from a USB stick), so the menu is the double-click on
+; "Start ORION". The label and the icon below are still honoured.
+[autorun]
+label=ORION
+icon=ORION.ico
+action=Open the ORION menu
+open=Start ORION.cmd

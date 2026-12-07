@@ -63,9 +63,9 @@ EOT
 # names the user sees: the product name from brand.env, not "Live system"
 for f in "$B"/isolinux/live.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
   [ -f "$f" ] || continue
-  sed -i -e "s/\^Live system (amd64)/^Try $NAME - runs from the ISO, nothing is written/" \
+  sed -i -e "s/\^Live system (amd64)/^Run $NAME - opens the system, nothing is written/" \
          -e "s/Live system (amd64 fail-safe mode)/$NAME (fail-safe graphics)/" \
-         -e "s/Live system (amd64)/Try $NAME - runs from the ISO, nothing is written/" "$f"
+         -e "s/Live system (amd64)/Run $NAME - opens the system, nothing is written/" "$f"
 done
 ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
@@ -207,8 +207,19 @@ def rank(b):
 blocks.sort(key=rank)
 out = list(pre)
 last_install = max([i for i, b in enumerate(blocks) if rank(b) == 2] or [-1])
+# Everything below the two things a person came here to do is one group with a
+# heading over it. The heading is a disabled label, the documented way to put a
+# line of text in a syslinux menu: it is not an entry, so Enter on it does nothing
+# and no entry has been taken away. It sits after the installer entries so that
+# navigating down from the default still reaches the installer on the same key.
+insert_at = last_install if last_install >= 0 else 0
+heading = ("\n# a heading, not an entry\n"
+           "label orion-more\n\tmenu label Also on this stick\n\tmenu disable\n")
+others = any(rank(b) >= 3 for b in blocks)
 for i, b in enumerate(blocks):
     out += b
+    if i == insert_at and others:
+        out.append(heading)
     if i == last_install and os.path.exists(stock):
         out.append("\n# Debian's own installer entries, unchanged, below ours\n")
         out.append("include install-stock.cfg\n")
@@ -256,14 +267,29 @@ def walk(path, seen):
     Counting every label inside it put "ORION safe mode" at 18 when it is the
     sixth row on the screen, so every keyboard test pressed the wrong number of
     arrows and booted something else.
+
+    A disabled label is not a row the arrow keys stop on - syslinux skips it,
+    which is the whole point of MENU DISABLE - so it is not counted either. The
+    heading "Also on this stick" is one of those: it is text above a group, and
+    counting it would put every entry below it one arrow out of reach.
     """
     if not os.path.isfile(path) or path in seen:
         return []
     seen.add(path)
+    lines = open(path, errors="replace").read().splitlines()
+
+    def disabled_block(i):
+        for l in lines[i + 1:]:
+            if re.match(r"\s*(label\s|menu\s+begin\b|menu\s+end\b)", l):
+                return False
+            if re.match(r"\s*menu\s+disable\b", l):
+                return True
+        return False
+
     out = []
     depth = 0
     want_row = False
-    for line in open(path, errors="replace").read().splitlines():
+    for i, line in enumerate(lines):
         if re.match(r"\s*menu\s+begin\b", line):
             depth += 1
             if depth == 1:
@@ -278,6 +304,8 @@ def walk(path, seen):
             continue
         m = re.match(r"\s*menu label\s+(.*)", line)
         if m:
+            if disabled_block(i):
+                continue
             if depth == 0:
                 out.append(m.group(1).strip())
             elif depth == 1 and want_row:

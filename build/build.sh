@@ -29,9 +29,9 @@ lb config noauto \
   --security false \
   --memtest none \
   --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
-  --iso-application "ORION OS" \
+  --iso-application "ORION by DATUM" \
   --iso-publisher "DATUM" \
-  --iso-volume ORION_OS \
+  --iso-volume ORION \
   --linux-flavours amd64 \
   --linux-packages linux-image \
   --debian-installer live \

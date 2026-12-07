@@ -66,6 +66,21 @@ jobs:
           ls -lh output/
           sha256sum output/*.iso | tee output/SHA256SUMS.txt
           7z l output/orion-os-0.9-amd64.iso | tail -25
+          # The stick carries its own menu for the machine it is plugged into while
+          # that machine is running. Windows will not run it by itself, so what has
+          # to be there is the file the person double-clicks, the page it opens, the
+          # icon the drive shows, and the autorun.inf that gives the drive its name.
+          # Presence is all this proves; the page itself is rendered and inspected
+          # separately, and nothing here claims Windows behaviour.
+          echo "== what the stick carries at its root =="
+          for f in autorun.inf ORION.ico ORION.html "Start ORION.cmd"; do
+            if 7z l output/orion-os-0.9-amd64.iso | grep -qF "$f"; then
+              echo "STICK ok      $f"
+            else
+              echo "STICK MISSING $f"
+              exit 1
+            fi
+          done
 
       - name: Boot the ISO in QEMU and capture screenshots
         run: bash build/boot-test.sh
