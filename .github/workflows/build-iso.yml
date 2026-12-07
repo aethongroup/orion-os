@@ -112,7 +112,11 @@ jobs:
         # killed with no readable log - which is why the cap is now close enough that
         # the script, not the runner, decides when to stop.
         timeout-minutes: 120
-        run: bash build/install-test.sh
+        # A hard stop the script cannot talk its way out of. The script's own total cap
+        # only fires at a phase boundary, so a single long phase could run past it - which
+        # is exactly what happened on 447c5a9, where the install step ran 120 minutes.
+        # timeout ends it at ninety from the operating system, wherever it is.
+        run: timeout --signal=TERM 5400 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse

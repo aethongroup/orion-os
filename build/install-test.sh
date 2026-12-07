@@ -26,7 +26,11 @@ mkdir -p "$OUT" "$WORK" "$SHOTS"
 rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 : > "$LOG1"; : > "$CURLOG"
 
-INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-1200}"
+# The installer needs about twenty-five minutes under emulation to finish a real
+# install: the run of 447c5a9 was still at "remove-live-packages..." at eighteen
+# minutes, which is the last thing live-installer does. Twenty minutes marked a
+# finished install as unfinished, so the window is back to forty-five.
+INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-2700}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A total cap that ends the run by itself, well inside the workflow's step timeout.
