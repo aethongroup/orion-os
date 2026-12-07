@@ -29,6 +29,21 @@ rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-1200}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
+# A total cap that ends the run by itself, well inside the workflow's step timeout.
+# A run killed by the workflow leaves no readable log at all - that is what happened
+# to the cancelled run - so this cap is not about saving time, it is about making
+# sure the run ends in a state where its own evidence can still be read.
+MAX_TOTAL="${MAX_TOTAL:-5400}"
+START_TS=$(date +%s)
+total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
+  local now elapsed
+  now=$(date +%s); elapsed=$((now - START_TS))
+  if [ "$elapsed" -ge "$MAX_TOTAL" ]; then
+    echo "PHASE_TOTAL_CAP reached ${elapsed}s of ${MAX_TOTAL}s - ending here so the log stays readable"
+    convert_shots 2>/dev/null || true
+    exit 1
+  fi
+}
 
 KVM=""
 if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
@@ -116,7 +131,14 @@ run_step(){
 FAILED=()
 UNPROVEN=()
 PROOF=()
-note(){ echo "== $*"; }
+# Every phase boundary prints a line with a timestamp and the elapsed time, and the
+# total guard runs here. A stuck run then leaves a last marker behind it that says
+# which phase it was in and for how long, instead of a progress bar and no answer.
+note(){
+  local elapsed; elapsed=$(( $(date +%s) - START_TS ))
+  echo "PHASE $(date -u +%H:%M:%S) +${elapsed}s :: $*"
+  total_guard
+}
 
 # A claim only counts when its precondition holds. A check that can pass on an
 # empty disk is worse than no check at all: it says ok when nothing happened.

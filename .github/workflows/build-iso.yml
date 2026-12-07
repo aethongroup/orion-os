@@ -107,7 +107,11 @@ jobs:
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
         if: always()
-        timeout-minutes: 210
+        # The script ends itself at 90 minutes (MAX_TOTAL) and prints where it was, so
+        # this cap is only a backstop. It used to be 210, and a run that reached it was
+        # killed with no readable log - which is why the cap is now close enough that
+        # the script, not the runner, decides when to stop.
+        timeout-minutes: 120
         run: bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
