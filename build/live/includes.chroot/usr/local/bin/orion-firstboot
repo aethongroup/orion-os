@@ -167,7 +167,9 @@ class Installer(threading.Thread):
         st["phase"] = "installing"
         save_state(st)
 
-        todo = [a for a in self.apps if a.get("kind") != "unavailable"
+        # apt packages and .deb files here; the Windows programs are installed
+        # later, by wine_apps(), once Wine is actually there
+        todo = [a for a in self.apps if a.get("kind") in ("apt", "deb")
                 and st["apps"].get(a["id"], {}).get("state") != "done"]
         log("%d programs to install" % len(todo))
         apt_ready = False
