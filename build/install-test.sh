@@ -286,6 +286,31 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
 done
 # the last frame must be taken while the machine is still alive to give one
 shot "$SHOTS/19-last.ppm"
+
+# A dialog that says "a step failed" and nothing else has cost three runs. The
+# installer keeps its own shell on this serial line: dismiss the dialog, open the
+# shell, and ask the machine itself what it did and did not do to the target.
+if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
+  note "asking the installer itself why it stopped"
+  ser --send "" --timeout 10 >/dev/null 2>&1          # dismiss <Continue>
+  sleep 4
+  ser --send "2" --timeout 10 >/dev/null 2>&1          # the shell from the tab bar
+  sleep 4
+  if ser --send "" --wait "#" --timeout 60 >/dev/null 2>&1; then
+    echo "OK: the installer's own shell answered"
+    ser --send 'echo ORIONDIAG_START' \
+        --send 'grep -c "^Package: grub-pc$" /target/var/lib/dpkg/status 2>&1' \
+        --send 'ls -l /target/usr/sbin/grub-install /target/sbin/grub-install 2>&1' \
+        --send 'ls /target/boot 2>&1 | head' \
+        --send 'ls -l /target/etc/apt/sources.list /target/etc/apt/sources.list.d 2>&1' \
+        --send 'grep -iE "grub|unable to locate|E:|error" /var/log/syslog 2>&1 | tail -30' \
+        --send 'echo ORIONDIAG_END' \
+        --wait "ORIONDIAG_END" --timeout 150 >/dev/null 2>&1 || true
+    shot "$SHOTS/19b-diag.ppm"
+  else
+    echo "WARN: the installer's shell did not answer; no diagnosis from inside"
+  fi
+fi
 stopq
 echo "--- installer serial tail ---"
 tail -40 "$LOG1"
