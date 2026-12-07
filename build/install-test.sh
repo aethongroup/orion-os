@@ -287,30 +287,6 @@ done
 # the last frame must be taken while the machine is still alive to give one
 shot "$SHOTS/19-last.ppm"
 
-# A dialog that says "a step failed" and nothing else has cost three runs. The
-# installer keeps its own shell on this serial line: dismiss the dialog, open the
-# shell, and ask the machine itself what it did and did not do to the target.
-if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
-  note "asking the installer itself why it stopped"
-  ser --send "" --timeout 10 >/dev/null 2>&1          # dismiss <Continue>
-  sleep 4
-  ser --send "2" --timeout 10 >/dev/null 2>&1          # the shell from the tab bar
-  sleep 4
-  if ser --send "" --wait "#" --timeout 60 >/dev/null 2>&1; then
-    echo "OK: the installer's own shell answered"
-    ser --send 'echo ORIONDIAG_START' \
-        --send 'grep -c "^Package: grub-pc$" /target/var/lib/dpkg/status 2>&1' \
-        --send 'ls -l /target/usr/sbin/grub-install /target/sbin/grub-install 2>&1' \
-        --send 'ls /target/boot 2>&1 | head' \
-        --send 'ls -l /target/etc/apt/sources.list /target/etc/apt/sources.list.d 2>&1' \
-        --send 'grep -iE "grub|unable to locate|E:|error" /var/log/syslog 2>&1 | tail -30' \
-        --send 'echo ORIONDIAG_END' \
-        --wait "ORIONDIAG_END" --timeout 150 >/dev/null 2>&1 || true
-    shot "$SHOTS/19b-diag.ppm"
-  else
-    echo "WARN: the installer's shell did not answer; no diagnosis from inside"
-  fi
-fi
 stopq
 echo "--- installer serial tail ---"
 tail -40 "$LOG1"
@@ -330,6 +306,54 @@ else
   claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "unproven"
 fi
 qemu-img info "$DISK" | sed -n '1,6p'
+
+# A failed install is not the end of the evidence: the disk it half-wrote is right
+# here. Boot the live system with that disk attached, mount the target and read
+# what is actually on it - whether grub-pc is in its dpkg status, whether
+# grub-install exists, what /boot holds and what apt sources it got. That is the
+# difference between knowing and guessing.
+if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
+  note "reading what the failed install actually left on the disk"
+  CURLOG=$WORK/serial-diag.log; : > "$CURLOG"
+  start_live_edit_vm
+  DIAG_SH=$(cat <<'EOS'
+for p in /dev/vda1 /dev/vda2 /dev/vda3; do
+  mkdir -p /mnt/t
+  mount "$p" /mnt/t 2>/dev/null || continue
+  if [ -f /mnt/t/var/lib/dpkg/status ]; then echo "DIAG_MOUNT=$p"; break; fi
+  umount /mnt/t 2>/dev/null
+done
+echo "DIAG_ROOT=$(ls /mnt/t 2>&1 | tr '\n' ' ')"
+echo "DIAG_STATUS_LINES=$(wc -l < /mnt/t/var/lib/dpkg/status 2>&1)"
+echo "DIAG_GRUBPC=$(grep -c '^Package: grub-pc$' /mnt/t/var/lib/dpkg/status 2>&1)"
+echo "DIAG_GRUBINSTALL=$(ls -l /mnt/t/usr/sbin/grub-install 2>&1)"
+echo "DIAG_GRUBMODS=$(ls /mnt/t/usr/lib/grub/i386-pc 2>/dev/null | wc -l)"
+echo "DIAG_BOOT=$(ls /mnt/t/boot 2>&1 | tr '\n' ' ')"
+echo "DIAG_SOURCES=$(head -4 /mnt/t/etc/apt/sources.list 2>&1 | tr '\n' '|')"
+echo "DIAG_LIVEINST=$(grep -c '^Package: live-installer$' /mnt/t/var/lib/dpkg/status 2>&1)"
+echo "DIAG_SQUASHFS=$(grep -c '^Package: squashfs-tools$' /mnt/t/var/lib/dpkg/status 2>&1)"
+echo DIAG_DONE
+EOS
+)
+  DIAG_B64=$(printf '%s\n' "$DIAG_SH" | base64 -w0)
+  if serlive --until "login:" --send "orion" --wait "assword" --timeout 300 >/dev/null 2>&1; then
+    serlive --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
+    if serlive --send "echo $DIAG_B64 | base64 -d > /tmp/diag.sh" \
+                --send "echo live | sudo -S sh /tmp/diag.sh" \
+                --wait "DIAG_DONE" --timeout 300; then
+      echo "OK: the disk answered"
+      grep -a "^DIAG_" "$CURLOG" | tail -12
+    else
+      echo "WARN: could not read the target disk"
+    fi
+    serlive --send "echo live | sudo -S poweroff" --timeout 15 || true
+  else
+    echo "WARN: could not log in to the live system to read the target disk"
+  fi
+  w=0
+  while [ "$w" -lt 120 ] && kill -0 "$Q" 2>/dev/null; do sleep 5; w=$((w + 5)); done
+  stopq
+fi
 
 # An install that wrote nothing cannot prove anything downstream. Stop in minutes
 # instead of waiting out every later cap on an empty disk.
