@@ -206,6 +206,15 @@ if [ -f /etc/calamares/settings.conf ]; then
 fi
 
 
+# ---------- the GRUB packages must survive every removal below ----------
+# The purge further down takes unused dependencies with it, and it has taken
+# grub-pc with it: the live system is copied to the installed disk, so an image
+# without grub-pc is an installed system without grub-pc, and the installer's
+# GRUB step then tries to fetch it over apt on a machine that may have no network
+# at all. That is the failure the automatic install kept dying on. Mark them
+# manual so no autoremove can reach them, and check at the end of this hook.
+apt-mark manual grub-pc grub-pc-bin grub2-common os-prober grub-efi-amd64-bin >/dev/null 2>&1 || true
+
 # ---------- firmware is never flashed by the system ----------
 # fwupd, PackageKit and software centers are the usual paths that flash firmware
 # or update drivers behind the user's back. Remove them, mask them, and pin them
@@ -317,3 +326,19 @@ Icon=orion
 Terminal=false
 Categories=System;Settings;
 EOD
+
+# ---------- the last word: the image must carry what the installer needs ----
+# A green build that ships an image without grub-pc is worse than a red one: it
+# costs a full install test to find out. Fail the build here instead.
+for p in grub-pc grub2-common os-prober; do
+  if ! dpkg -s "$p" >/dev/null 2>&1; then
+    apt-get install -y --no-install-recommends "$p" >/dev/null 2>&1 || true
+  fi
+  if ! dpkg -s "$p" >/dev/null 2>&1; then
+    echo "ORION BUILD ERROR: $p is not installed in the image." >&2
+    echo "The installer writes GRUB from the copy it makes of this filesystem;" >&2
+    echo "without $p that step falls back to apt and fails on a machine with no network." >&2
+    exit 1
+  fi
+done
+echo "ORION: grub-pc, grub2-common and os-prober are in the image"

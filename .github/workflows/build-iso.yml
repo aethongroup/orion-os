@@ -13,9 +13,13 @@ on:
 permissions:
   contents: write
 
+# A new commit supersedes the build before it. Without this, a push waits behind
+# the previous run for up to three hours: the install test alone is long, and the
+# queue made every fix cost two runs. Pushes never publish (only workflow_dispatch
+# does), so cancelling the older run of the same branch costs nothing.
 concurrency:
   group: iso-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
