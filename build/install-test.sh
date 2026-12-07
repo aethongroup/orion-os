@@ -323,7 +323,7 @@ elif [ "${STALLED:-0}" = 1 ]; then
 elif grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
   echo "OK: the installer ran to the end"
   INSTALL_OK=1
-  claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "proven"
+  claim "install-finish" "the installer ran to the end, with d-i's own GRUB step skipped by the preseed and the loader installed by our late_command" "install-logs/serial-install.log" "proven"
 else
   echo "WARN: no clear end-of-install message in the installer log"
   claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "unproven"
@@ -393,6 +393,12 @@ echo "DIAG_PART=$(sfdisk -d /dev/vda 2>&1 | tr '\n' '|' | cut -c1-300)"
 # target. That log is what happened in the minutes the serial console only showed as
 # a progress bar - the d-i side of the story, in its own words.
 echo "DIAG_INSTALLER_LOGS=$(ls /mnt/t/var/log/installer 2>&1 | tr '\n' ' ' | cut -c1-200)"
+# The installer's own syslog, copied to the target every five seconds while it ran.
+# This is the d-i side of the story, which the serial console never showed.
+echo "DIAG_INSTALLER_SYSLOG=$(tail -25 /mnt/t/root/.installer-syslog 2>&1 | tr '\n' '|' | cut -c1-1400)"
+# Which side installed the boot loader. d-i's GRUB step is skipped by the preseed and
+# our late_command does it; this line is what keeps the report from claiming d-i works.
+echo "DIAG_BOOTLOADER=$(cat /mnt/t/root/orion-bootloader.log 2>&1 | tr '\n' '|' | cut -c1-400)"
 echo "DIAG_DI_SYSLOG_TAIL=$(tail -25 /mnt/t/var/log/installer/syslog 2>&1 | tr '\n' '|' | cut -c1-1200)"
 # Whether the medium could serve as a package archive at all - the question that
 # decides if an offline debootstrap is possible, or whether installing ourselves

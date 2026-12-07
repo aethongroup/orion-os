@@ -6,6 +6,27 @@ set -e
 # a marker the install test (and a curious user) can look for
 echo "ORION Preview, installed $(date -u '+%Y-%m-%d %H:%M UTC')" > /etc/orion-installed
 
+# The boot loader. d-i's own GRUB step is skipped by the preseed because it fails in
+# this environment; this is the install path doing it instead, every time, unattended,
+# with the target's /proc, /sys and /dev in place - which is exactly what the hand run
+# that returned 0 had and what the failing step evidently did not.
+BOOTDEV="${1:-/dev/vda}"
+for d in proc sys dev; do
+  mountpoint -q "/$d" 2>/dev/null || mount --bind "/$d" "/$d" 2>/dev/null || true
+done
+{
+  echo "boot device: $BOOTDEV"
+  echo "grub-install:"
+} > /root/orion-bootloader.log 2>&1
+GRUB_RC=0
+grub-install --recheck "$BOOTDEV" >> /root/orion-bootloader.log 2>&1 || GRUB_RC=$?
+echo "grub-install exit: $GRUB_RC" >> /root/orion-bootloader.log
+if [ "$GRUB_RC" = 0 ] && grep -q "No error reported" /root/orion-bootloader.log; then
+  echo "ORION: boot loader installed on $BOOTDEV"
+else
+  echo "ORION: BOOT LOADER FAILED on $BOOTDEV, see /root/orion-bootloader.log"
+fi
+
 # Serial console: off on a normal boot. A getty that answers on a serial line as
 # a passwordless user is remote access we would have put there ourselves, so the
 # unit only starts when the kernel command line asks for it by name
