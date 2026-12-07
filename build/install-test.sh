@@ -124,12 +124,41 @@ wait_shell(){
 
 # run a root step on the installed system: the script goes over the serial line
 # base64-encoded, so nothing in it needs quoting on the way in
+# A command typed into a console that is still printing is a command the shell never
+# sees: stage 4b timed out at 300 seconds on run 447c5a9 while the boot's own self-test
+# was still writing to that console. Wait for the output to stop before typing.
+wait_quiet(){
+  local last=-1 stable=0 i sz
+  for i in $(seq 1 90); do
+    sz=$(stat -c%s "$CURLOG" 2>/dev/null || echo 0)
+    if [ "$sz" = "$last" ]; then stable=$((stable+1)); else stable=0; last=$sz; fi
+    [ "$stable" -ge 3 ] && return 0
+    sleep 1
+  done
+  return 1
+}
 run_step(){
-  local name="$1" tmo="$2" b64
-  b64="$(base64 -w0)"
-  ser --send "echo $b64 | base64 -d > /tmp/$name.sh" \
-      --send "echo orion | sudo -S sh /tmp/$name.sh" \
-      --wait "ORIONSTEP_$name" --timeout "$tmo"
+  # The script is typed into the console, so it has to be proved to have arrived
+  # byte for byte before it is allowed to run: a base64 payload that lost a
+  # character decodes into a script that does something else and still exits 0.
+  local name="$1" tmo="$2" src b64 want try
+  src="$(cat)"
+  want="$(printf '%s' "$src" | sha256sum | cut -d' ' -f1)"
+  b64="$(printf '%s' "$src" | base64 -w0)"
+  for try in 1 2 3; do
+    wait_quiet || echo "WARN: the console never went quiet; typing anyway"
+    if ser --send "echo $b64 | base64 -d > /tmp/$name.sh" \
+           --send "sha256sum /tmp/$name.sh" \
+           --wait "$want" --timeout 180; then
+      break
+    fi
+    echo "WARN: /tmp/$name.sh did not arrive intact (attempt $try of 3); sending it again"
+  done
+  if ! grep -q "$want" "$CURLOG" 2>/dev/null; then
+    echo "ERROR: /tmp/$name.sh never arrived intact; not running it"
+    return 1
+  fi
+  ser --send "echo orion | sudo -S sh /tmp/$name.sh" --wait "ORIONSTEP_$name" --timeout "$tmo"
 }
 
 FAILED=()
@@ -570,6 +599,20 @@ else
   claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "failed"
 fi
 
+note "stage 3b: the installed user's password is the one the installer declares"
+if run_step pwcheck 120 <<'EOS'
+id
+echo "WHOAMI=$(id -un) UID=$(id -u)"
+echo ORIONSTEP_pwcheck
+EOS
+then
+  echo "OK: the installed user's password is the one the preseed declares"
+  claim "installed-password" "the installed user's password is the one the preseed declares" "install-logs/serial-boot2.log" "proven"
+else
+  echo "ERROR: sudo on the installed system rejected the password the preseed declares"
+  claim "installed-password" "the installed user's password is the one the preseed declares (sudo rejected it)" "install-logs/serial-boot2.log" "failed"
+fi
+
 note "stage 4: what the installed system says about its own kernel"
 if run_step state "$STEP_TIMEOUT" <<'EOS'
 set -x
@@ -627,6 +670,46 @@ then
 else
   echo "ERROR: could not read the performance state"
   claim "performance" "performance state read back after boot" "install-logs/serial-boot2.log" "failed"
+fi
+
+# whether this machine can host Android at all: the kernel driver, the device node,
+# and the filesystem Waydroid allocates its own binder nodes from. Nothing here
+# installs anything; it is the gate that says whether Waydroid is even possible on
+# this ISO, and it is reported as its own line rather than assumed.
+note "stage 4b2: whether this machine can host Android at all"
+if run_step android 300 <<'EOS'
+set +e
+modprobe binder_linux 2>&1; echo "BINDER_MOD_RC=$?"
+ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | sed 's/^/BINDER_DEV= /'
+echo "BINDER_FS=[$(grep -w binder /proc/filesystems | head -1)]"
+mkdir -p /tmp/binderfs; mount -t binder binder /tmp/binderfs 2>&1; echo "BINDERFS_MOUNT_RC=$?"
+ls /tmp/binderfs 2>&1 | sed 's/^/BINDERFS_NODE= /'
+umount /tmp/binderfs 2>/dev/null
+echo "ANDROID_KO=[$(find /lib/modules/$(uname -r) -name 'binder*ko*' 2>/dev/null | tr '\n' ' ')]"
+echo "ANDROID_WAYLAND=[$(dpkg -l cage waydroid 2>/dev/null | grep '^ii' | awk '{printf "%s ", $2}')]"
+echo ORIONSTEP_android
+EOS
+then
+  BINDER_RC="$(grep -o 'BINDER_MOD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  BINDER_DEV="$(grep -c 'BINDER_DEV= .*binder' "$CURLOG")"
+  BINDERFS_RC="$(grep -o 'BINDERFS_MOUNT_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  ANDROID_KO="$(grep -o 'ANDROID_KO=\[.*\]' "$CURLOG" | tail -1)"
+  ANDROID_WL="$(grep -o 'ANDROID_WAYLAND=\[.*\]' "$CURLOG" | tail -1)"
+  echo "android probe: modprobe rc ${BINDER_RC:-?}, binder device nodes ${BINDER_DEV:-?}, binderfs mount rc ${BINDERFS_RC:-?}"
+  echo "android probe: ${ANDROID_KO:-ANDROID_KO=?} ${ANDROID_WL:-ANDROID_WAYLAND=?}"
+  if [ "${BINDER_RC:-1}" = 0 ] && [ "${BINDER_DEV:-0}" -ge 1 ]; then
+    claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder" "install-logs/serial-boot2.log" "proven"
+  else
+    claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder (modprobe rc ${BINDER_RC:-?})" "install-logs/serial-boot2.log" "failed"
+  fi
+  if [ "${BINDERFS_RC:-1}" = 0 ]; then
+    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes" "install-logs/serial-boot2.log" "proven"
+  else
+    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes (mount rc ${BINDERFS_RC:-?})" "install-logs/serial-boot2.log" "limit"
+  fi
+else
+  echo "ERROR: could not run the Android gate on the installed system"
+  claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder" "install-logs/serial-boot2.log" "unproven"
 fi
 
 # the desktop the user sees is the deployed ORION shell, byte for byte

@@ -33,6 +33,14 @@ def main():
     ap.add_argument('--timeout', type=int, default=180)
     ap.add_argument('--connect-timeout', type=int, default=60)
     ap.add_argument('--settle', type=float, default=0.4)
+    # A whole 800-byte command line written in one call overruns the guest's
+    # emulated UART: run 447c5a9 arrived at the installed system with bytes
+    # changed inside a base64 payload ("sys\u00b3temctl" where "systemctl"
+    # belonged), so the script that ran was not the script that was sent.
+    # Send it in small pieces with a pause, the way a person types.
+    ap.add_argument('--pace', type=int, default=32, help='bytes per write when sending')
+    ap.add_argument('--pace-delay', type=float, default=0.01,
+                    help='seconds between writes when sending')
     a = ap.parse_args()
 
     s = connect(a.sock, a.connect_timeout)
@@ -60,10 +68,17 @@ def main():
         if not sent:
             time.sleep(a.settle)
             try:
+                s.setblocking(True)
                 for line in a.send:
-                    s.sendall(line.encode() + b'\n')
+                    data = line.encode() + b'\n'
+                    for i in range(0, len(data), max(1, a.pace)):
+                        s.sendall(data[i:i + max(1, a.pace)])
+                        if a.pace_delay:
+                            time.sleep(a.pace_delay)
             except OSError as exc:
                 print('send failed: %s' % exc, file=sys.stderr)
+            finally:
+                s.setblocking(False)
             sent = True
             if not a.wait:
                 time.sleep(2)

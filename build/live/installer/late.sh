@@ -6,6 +6,14 @@ set -e
 # a marker the install test (and a curious user) can look for
 echo "ORION Preview, installed $(date -u '+%Y-%m-%d %H:%M UTC')" > /etc/orion-installed
 
+# The password the preseed declares, said again here inside the target. This
+# system is a copy of the live filesystem, and that copy carries the live
+# session's own password (orion:live, set in the live build's chroot hook), so
+# the installed machine was left with the live password instead of the one the
+# installer promises. Run 47868052634 showed it: sudo on the installed system
+# rejected "orion". Set it where it cannot be skipped.
+echo 'orion:orion' | chpasswd
+
 # The boot loader. d-i's own GRUB step is skipped by the preseed because it fails in
 # this environment; this is the install path doing it instead, every time, unattended,
 # with the target's /proc, /sys and /dev in place - which is exactly what the hand run
