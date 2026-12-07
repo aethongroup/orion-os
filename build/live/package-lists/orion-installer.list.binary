@@ -1,0 +1,9 @@
+# Packages the installer needs to have on the medium, not in the live system.
+# live-build puts these in pool/ on the ISO; the installer's own apt installs
+# from that pool. Without grub-pc here, grub-installer asks apt for it, the pool
+# does not have it, and a machine with no network cannot install a boot loader.
+# That is the step the automatic install has been failing on.
+grub-pc
+grub-pc-bin
+grub2-common
+os-prober
