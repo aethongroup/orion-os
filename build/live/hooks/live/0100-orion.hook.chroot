@@ -267,6 +267,19 @@ if [ -d /usr/share/icons/hicolor ]; then
   gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 
+# ---------- apt sources ----------
+# The live system is a copy of this filesystem, and the installed system is a copy
+# of the live one, so both inherit this file. Without it the installed machine has
+# no apt sources at all, and the installer's own GRUB step has nothing to install
+# grub-pc from - which is the step the automatic install has been dying on.
+cat > /etc/apt/sources.list <<'EOA'
+deb http://deb.debian.org/debian bookworm main
+deb http://deb.debian.org/debian-security bookworm-security main
+deb http://deb.debian.org/debian bookworm-updates main
+EOA
+mkdir -p /etc/apt/sources.list.d
+rm -f /etc/apt/sources.list.d/live-build.list 2>/dev/null || true
+
 # ---------- first boot: the machine completes itself ----------
 # The ISO ships small on purpose. The programs arrive on the first boot of an
 # installed system, from the releases the build pinned, each verified against the

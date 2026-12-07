@@ -47,6 +47,9 @@ calamares-settings-debian
 squashfs-tools
 rsync
 grub-pc-bin
+grub-pc
+grub2-common
+os-prober
 grub-efi-amd64-bin
 efibootmgr
 kexec-tools
