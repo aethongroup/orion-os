@@ -26,7 +26,7 @@ mkdir -p "$OUT" "$WORK" "$SHOTS"
 rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 : > "$LOG1"; : > "$CURLOG"
 
-INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-2700}"
+INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-1200}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 
@@ -300,6 +300,7 @@ elif [ "${STALLED:-0}" = 1 ]; then
   claim "install-finish" "the installer reported that it ran to the end (it stopped responding)" "install-logs/serial-install.log" "failed"
 elif grep -qi "installation complete\|Reboot: Power down\|reboot: Restarting" "$LOG1"; then
   echo "OK: the installer ran to the end"
+  INSTALL_OK=1
   claim "install-finish" "the installer reported that it ran to the end" "install-logs/serial-install.log" "proven"
 else
   echo "WARN: no clear end-of-install message in the installer log"
@@ -312,7 +313,7 @@ qemu-img info "$DISK" | sed -n '1,6p'
 # what is actually on it - whether grub-pc is in its dpkg status, whether
 # grub-install exists, what /boot holds and what apt sources it got. That is the
 # difference between knowing and guessing.
-if grep -qi "Installation step failed" "$LOG1" 2>/dev/null; then
+if [ "${INSTALL_OK:-0}" != 1 ]; then
   note "reading what the failed install actually left on the disk"
   CURLOG=$WORK/serial-diag.log; : > "$CURLOG"
   start_live_edit_vm
@@ -331,8 +332,21 @@ echo "DIAG_GRUBMODS=$(ls /mnt/t/usr/lib/grub/i386-pc 2>/dev/null | wc -l)"
 echo "DIAG_BOOT=$(ls /mnt/t/boot 2>&1 | tr '\n' ' ')"
 echo "DIAG_SOURCES=$(head -4 /mnt/t/etc/apt/sources.list 2>&1 | tr '\n' '|')"
 echo "DIAG_LIVEINST=$(grep -c '^Package: live-installer$' /mnt/t/var/lib/dpkg/status 2>&1)"
+# The one line that actually separates "copy of the live filesystem" from "fresh base
+# pulled from the medium": does the target carry OUR files. live-installer's own
+# package does not settle it - in live mode it is a udeb and need never appear in the
+# target's dpkg status even when it ran - and apt-setup writes its cdrom and mirror
+# lines on both paths. Our tree, our unit and our live user are unambiguous.
+echo "DIAG_ORION_TREE=$(ls /mnt/t/usr/share/orion 2>&1 | tr '\n' ' ' | cut -c1-200)"
+echo "DIAG_ORION_UNIT=$(ls -l /mnt/t/etc/systemd/system/orion-performance.service 2>&1 | cut -c1-160)"
+echo "DIAG_ORION_HOME=$(ls /mnt/t/home 2>&1 | tr '\n' ' ')"
+echo "DIAG_LIVEBOOT=$(grep -c '^Package: live-boot$' /mnt/t/var/lib/dpkg/status 2>&1)"
+echo "DIAG_PKGS=$(grep -c '^Package: ' /mnt/t/var/lib/dpkg/status 2>&1)"
 echo "DIAG_SQUASHFS=$(grep -c '^Package: squashfs-tools$' /mnt/t/var/lib/dpkg/status 2>&1)"
 echo "DIAG_SOURCES_FULL=$(cat /mnt/t/etc/apt/sources.list 2>&1 | tr '\n' '|')"
+# The second line read as "deebian" once. Byte-exact this time: od shows what is
+# really in the file, so a typo and a console artefact cannot be confused again.
+echo "DIAG_SOURCES_L2_BYTES=$(sed -n '2p' /mnt/t/etc/apt/sources.list 2>&1 | od -An -c -v | tr -s ' ' | tr '\n' '|' | cut -c1-300)"
 # The target already has grub-pc, grub-install and the i386-pc modules, so the
 # installer's GRUB step is not failing for want of a package. Run the same command
 # it runs, in the same target, and read what grub-install itself says.
@@ -344,6 +358,25 @@ chroot /mnt/t update-grub >/tmp/ug.log 2>&1
 echo "DIAG_UPDATEGRUB_RC=$?"
 echo "DIAG_UPDATEGRUB_LOG=$(tail -8 /tmp/ug.log 2>&1 | tr '\n' '|')"
 for d in dev sys proc; do umount /mnt/t/$d 2>/dev/null; done
+# Whether the boot loader reached the disk at all, at the level of bytes. "Never
+# written" and "written but not found" are different bugs: the first is grub-install
+# refusing, the second is a gap too small to hold core.img.
+echo "DIAG_MBR_HEAD=$(dd if=/dev/vda bs=1 count=16 2>/dev/null | od -An -tx1 -v | tr -d ' \n')"
+echo "DIAG_MBR_GRUB_OFFSET=$(dd if=/dev/vda bs=1 skip=384 count=64 2>/dev/null | od -An -c -v | tr -d '\n' | tr -s ' ')"
+echo "DIAG_MBR_SIG=$(dd if=/dev/vda bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 -v | tr -d ' \n')"
+echo "DIAG_GAP_NONZERO=$(dd if=/dev/vda bs=512 skip=1 count=2047 2>/dev/null | tr -d '\000' | wc -c)"
+echo "DIAG_GAP_STR=$(dd if=/dev/vda bs=512 skip=1 count=2047 2>/dev/null | strings 2>/dev/null | head -3 | tr '\n' '|' | cut -c1-200)"
+echo "DIAG_PART=$(sfdisk -d /dev/vda 2>&1 | tr '\n' '|' | cut -c1-300)"
+# The installer keeps its own log, and on a finished install it copies it to the
+# target. That log is what happened in the minutes the serial console only showed as
+# a progress bar - the d-i side of the story, in its own words.
+echo "DIAG_INSTALLER_LOGS=$(ls /mnt/t/var/log/installer 2>&1 | tr '\n' ' ' | cut -c1-200)"
+echo "DIAG_DI_SYSLOG_TAIL=$(tail -25 /mnt/t/var/log/installer/syslog 2>&1 | tr '\n' '|' | cut -c1-1200)"
+# Whether the medium could serve as a package archive at all - the question that
+# decides if an offline debootstrap is possible, or whether installing ourselves
+# means copying this filesystem instead.
+echo "DIAG_MEDIUM_DISTS=$(ls /run/live/medium/dists 2>&1 | tr '\n' ' ' | cut -c1-200)"
+echo "DIAG_MEDIUM_PACKAGES=$(ls /run/live/medium/dists/*/main/binary-amd64/Packages* 2>&1 | tr '\n' ' ' | cut -c1-200)"
 echo DIAG_DONE
 EOS
 )
