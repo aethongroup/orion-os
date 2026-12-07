@@ -204,12 +204,64 @@ class Installer(threading.Thread):
                 self.on_status(aid, "failed: %s" % exc)
                 log("failed %s: %s" % (name, exc))
             save_state(st)
+        if any(a.get("kind") == "wine" for a in self.apps) and st.get("wine") == "yes":
+            log("installing the Windows programs under Wine")
+            self.wine_apps()
         st["phase"] = "wine-choice" if st.get("wine") == "unset" else "complete"
         if st["phase"] == "complete":
             st["done"] = True
         save_state(st)
         log("programs finished; wine is %s" % st.get("wine"))
         self.on_done("apps-done", "")
+
+    def wine_apps(self):
+        """The programs that have no Linux build, installed from their Windows
+        installer under Wine. A program that installs and then cannot open is
+        worse than one that is absent, so a missing executable is a failure."""
+        st = self.state
+        for app in [a for a in self.apps if a.get("kind") == "wine"]:
+            if st["apps"].get(app["id"], {}).get("state") == "done":
+                continue
+            aid, name = app["id"], app["name"]
+            self.on_status(aid, "starting")
+            try:
+                dest = os.path.join(CACHE, "%s-%s" % (aid, app.get("asset") or "setup.exe"))
+                if not (os.path.exists(dest) and os.path.getsize(dest) == app.get("size")):
+                    self.on_status(aid, "downloading")
+                    download(app["url"], dest, app.get("sha256"),
+                             lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                self.on_status(aid, "installing")
+                env = dict(os.environ)
+                env["DISPLAY"] = ":0"
+                env["WINEDEBUG"] = "-all"
+                log("wine installer %s" % dest)
+                p = subprocess.run(["wine", dest, "/S"], env=env, capture_output=True,
+                                   text=True, timeout=1800)
+                log("wine installer %s exit=%s" % (name, p.returncode))
+                exe = self.find_exe(app.get("exe_hint") or "")
+                if not exe:
+                    raise RuntimeError("the installer ran but %s was not found afterwards"
+                                       % (app.get("exe_hint") or "the program"))
+                ok, _ = ctl("wine-launcher", aid, exe, name, app.get("exe_hint") or "")
+                if not ok:
+                    raise RuntimeError("the launcher could not be written")
+                st["apps"][aid] = {"state": "done", "at": int(time.time()), "exe": exe}
+                self.on_status(aid, "installed")
+                log("installed %s under Wine" % name)
+            except Exception as exc:
+                st["apps"][aid] = {"state": "failed", "why": str(exc)[:200]}
+                self.on_status(aid, "failed: %s" % exc)
+                log("failed %s under Wine: %s" % (name, exc))
+            save_state(st)
+
+    @staticmethod
+    def find_exe(hint):
+        base = os.path.expanduser("~/.wine/drive_c")
+        for root, _dirs, files in os.walk(base):
+            for f in files:
+                if f.lower() == hint.lower():
+                    return os.path.join(root, f)
+        return ""
 
     def install_wine(self):
         self.on_status("__head__", "Adding Windows support")
@@ -405,6 +457,9 @@ def build_ui(apps, state, installer_ref):
         def go():
             if inst is not None:
                 ok = inst.install_wine()
+                if ok:
+                    inst.wine_apps()
+                    save_state(state)
             else:
                 ok, _ = ctl("install-wine")
                 state["wine"] = "yes" if ok else "failed"
@@ -430,8 +485,9 @@ def build_ui(apps, state, installer_ref):
     # would fight over the package lock, and a half-finished list is not a choice
     b_yes.set_sensitive(False)
     b_no.set_sensitive(False)
-    card_text.set_text("Wine lets a Windows program open when you tap it. It is about 1 GB, "
-                       "it is not needed for anything else, and you can decide once the list below is done.")
+    card_text.set_text("Wine runs the Windows versions of WhatsApp, Teams and Steam, and any .exe you "
+                       "tap afterwards. About 1 GB. It is suggested because those three have no Linux "
+                       "build; you can skip it and add it later from ORION setup in the menu.")
 
     if state.get("wine") == "yes":
         btns.hide()
@@ -461,6 +517,8 @@ def main():
         ok, _ = ctl("install-wine")
         st["wine"] = "yes" if ok else "failed"
         if ok:
+            w = Installer(load_apps().get("apps", []), st, lambda *a: None, lambda *a: None)
+            w.wine_apps()
             st["done"] = True
             st["phase"] = "complete"
         save_state(st)

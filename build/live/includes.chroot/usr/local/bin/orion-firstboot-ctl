@@ -41,6 +41,17 @@ case "${1:-}" in
     rm -f "$P"
     say ok "install-deb $ID"
     ;;
+  wine-launcher)
+    ID="${2:-}"; EXE="${3:-}"; NAME="${4:-}"; HINT="${5:-}"
+    case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
+    case "$EXE" in /home/orion/.wine/*) ;; *) die "refusing an executable outside the Wine prefix: $EXE" ;; esac
+    [ -f "$EXE" ] || die "no such program: $EXE"
+    printf '#!/bin/sh\n# %s: the Windows program, run under Wine\nexec wine "%s" "$@"\n' "$NAME" "$EXE" > "/usr/local/bin/orion-$ID"
+    chmod 755 "/usr/local/bin/orion-$ID"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s (Windows program, runs under Wine)\nExec=/usr/local/bin/orion-%s\nIcon=wine\nTerminal=false\nCategories=Network;Utility;\n' \
+      "$NAME" "$NAME" "$ID" > "/usr/share/applications/orion-$ID.desktop"
+    say ok "wine-launcher $ID"
+    ;;
   install-wine)
     apt-get install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
     # a .exe opens in Wine from now on: the association is already in the image,

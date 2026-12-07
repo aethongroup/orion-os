@@ -732,6 +732,32 @@ else
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})" "install-37-exe-open.png" "failed"
 fi
 
+  # ---- a photograph of each Windows program under Wine, not an exit code ----
+  note "stage 4h: the Windows programs under Wine, photographed"
+  for wid in whatsapp teams steam; do
+    run_step "wine_$wid" 420 <<EOS
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &'
+sleep 60
+echo "WINE_${wid}_WINS=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
+echo "WINE_${wid}_LOG=$(tail -2 /tmp/$wid.log 2>/dev/null | tr '\n' ' ' | cut -c1-120)"
+echo ORIONSTEP_wine_$wid
+EOS
+    sleep 6
+    shot2 "$SHOTS/38-$wid.ppm"
+    WN="$(grep -o "WINE_${wid}_WINS=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    echo "$wid under Wine: windows on screen ${WN:-?}"
+    if [ "${WN:-0}" -ge 1 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed)" "install-38-$wid.png" "proven"
+    else
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: see the photograph)" "install-38-$wid.png" "failed"
+    fi
+    run_step "wine_kill_$wid" 120 <<EOS
+pkill -f -i "$wid" 2>/dev/null || true
+wineserver -k 2>/dev/null || true
+echo ORIONSTEP_wine_kill_$wid
+EOS
+  done
+
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"
 if run_step holdblocks 900 <<'EOS'
 set -x

@@ -53,16 +53,17 @@ EVERYDAY = [
      "pkg": ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk3"],
      "bin": "libreoffice"},
     {"id": "pdf", "name": "PDF reader", "kind": "apt", "pkg": ["evince"], "bin": "evince"},
-    {"id": "whatsapp", "name": "WhatsApp", "kind": "unavailable",
-     "why": "WhatsApp publishes no Linux desktop program (it runs in a browser) and there is no maintained "
-            "Linux package to pin, so ORION does not ship a lookalike wrapper; the honest alternative is "
-            "WhatsApp in a browser window, and that is your call"},
+    {"id": "whatsapp", "name": "WhatsApp", "kind": "wine",
+     "url": "https://web.whatsapp.com/desktop/windows/release/ia32/WhatsAppSetup.exe",
+     "exe_hint": "WhatsApp.exe", "bin": "orion-whatsapp",
+     "note": "the Windows program, run under Wine: WhatsApp publishes no Linux build"},
     {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
     {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
      "bin": "zoom"},
-    {"id": "teams", "name": "Microsoft Teams", "kind": "url",
-     "url": "https://packages.microsoft.com/repos/ms-teams/pool/main/t/teams/teams_1.5.00.10453_amd64.deb",
-     "bin": "teams"},
+    {"id": "teams", "name": "Microsoft Teams", "kind": "wine",
+     "url": "https://statics.teams.cdn.office.net/production-windows-x86/latest/Teams_windows_x86.exe",
+     "exe_hint": "Teams.exe", "bin": "orion-teams",
+     "note": "the Windows program, run under Wine: Microsoft's Linux package is only a web wrapper"},
     {"id": "discord", "name": "Discord", "kind": "url",
      "url": "https://discord.com/api/download?platform=linux&format=deb", "bin": "discord"},
     {"id": "gimp", "name": "GIMP", "kind": "apt", "pkg": ["gimp"], "bin": "gimp"},
@@ -76,9 +77,10 @@ EVERYDAY = [
     {"id": "git", "name": "git", "kind": "apt", "pkg": ["git"], "bin": "git"},
     {"id": "python", "name": "Python 3", "kind": "apt", "pkg": ["python3"], "bin": "python3"},
     {"id": "sevenzip", "name": "7-Zip", "kind": "apt", "pkg": ["7zip"], "bin": "7zz"},
-    {"id": "steam", "name": "Steam", "kind": "unavailable",
-     "why": "Steam needs 32-bit multiarch and Debian's contrib archive, neither of which this base enables, "
-            "and it cannot start without a graphics card. It is not installed rather than installed broken"},
+    {"id": "steam", "name": "Steam", "kind": "wine",
+     "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+     "exe_hint": "Steam.exe", "bin": "orion-steam",
+     "note": "the Windows program, run under Wine: the Linux client needs 32-bit multiarch and contrib"},
     {"id": "torrent", "name": "Transmission", "kind": "apt", "pkg": ["transmission-gtk"], "bin": "transmission-gtk"},
     {"id": "winrar", "name": "WinRAR", "kind": "unavailable",
      "why": "WinRAR for Linux is shareware: it may be used for 40 days and then needs a paid licence, "
@@ -195,6 +197,15 @@ def main():
             log("%-14s apt %s" % (app["id"], ",".join(app["pkg"])))
             continue
         try:
+            if kind == "wine":
+                final, size, sha = head_size(app["url"])
+                if not sha:
+                    raise RuntimeError("no sha256 could be established")
+                app.update({"url": final, "size": size, "sha256": sha,
+                            "asset": final.rsplit("/", 1)[-1].split("?")[0]})
+                apps.append(app)
+                log("%-14s wine %-30s %10d %s" % (app["id"], app["asset"][:30], size, sha[:16]))
+                continue
             if kind == "github":
                 got = newest_github_asset(app["repo"], app["pattern"], a.token)
                 if not got:
