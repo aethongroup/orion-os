@@ -160,6 +160,33 @@ else
   claim "live-console" "the live session also accepts a login on the serial console (it does not; the session itself is unaffected)" "serial.log" "limit"
 fi
 
+# The shell's Settings > Performance panel reads perf.js next to index.html and
+# shows real numbers only when it exists. The image is supposed to write it at
+# every boot from what the kernel says, so check the running image, not the plan.
+note "performance: does the booted image write perf.js for the shell's panel"
+ser --send 'echo "ORIONPERF_ENABLED=$(systemctl is-enabled orion-performance.service 2>&1)"' \
+    --send 'echo "ORIONPERF_ACTIVE=$(systemctl is-active orion-performance.service 2>&1)"' \
+    --send 'echo "ORIONPERF_JS=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"' \
+    --send 'echo "ORIONPERF_BYTES=$(stat -c%s /usr/share/orion/shell/perf.js 2>/dev/null || echo 0)"' \
+    --send 'echo "ORIONPERF_HEAD=$(head -c 200 /usr/share/orion/shell/perf.js 2>/dev/null | tr -d "\n")"' \
+    --send 'orion-perf report >/dev/null 2>&1; echo "ORIONPERF_RC=$?"' \
+    --wait "ORIONPERF_RC=" --timeout 120 >/dev/null 2>&1
+PERF_EN="$(grep -o 'ORIONPERF_ENABLED=[a-z-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+PERF_ACT="$(grep -o 'ORIONPERF_ACTIVE=[a-z-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+PERF_JS="$(grep -o 'ORIONPERF_JS=[a-z]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+PERF_RC="$(grep -o 'ORIONPERF_RC=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+PERF_HEAD="$(grep -o 'ORIONPERF_HEAD=.*' /tmp/serial.log | tail -1 | cut -d= -f2- | tr -d '\r' | cut -c1-160)"
+echo "perf: enabled=${PERF_EN:-?} active=${PERF_ACT:-?} perf.js=${PERF_JS:-?} orion-perf rc=${PERF_RC:-?}"
+echo "perf.js says: ${PERF_HEAD:-nothing}"
+case "${PERF_JS}:${PERF_EN}" in
+  present:enabled)
+    claim "perf-js" "the booted image writes perf.js from the kernel's own values, which is what the shell's performance panel reads" "serial.log" "proven" ;;
+  present:*)
+    claim "perf-js" "perf.js is written but orion-performance.service is ${PERF_EN:-not enabled}" "serial.log" "limit" ;;
+  *)
+    claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
+esac
+
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"

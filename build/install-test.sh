@@ -332,6 +332,18 @@ echo "DIAG_BOOT=$(ls /mnt/t/boot 2>&1 | tr '\n' ' ')"
 echo "DIAG_SOURCES=$(head -4 /mnt/t/etc/apt/sources.list 2>&1 | tr '\n' '|')"
 echo "DIAG_LIVEINST=$(grep -c '^Package: live-installer$' /mnt/t/var/lib/dpkg/status 2>&1)"
 echo "DIAG_SQUASHFS=$(grep -c '^Package: squashfs-tools$' /mnt/t/var/lib/dpkg/status 2>&1)"
+echo "DIAG_SOURCES_FULL=$(cat /mnt/t/etc/apt/sources.list 2>&1 | tr '\n' '|')"
+# The target already has grub-pc, grub-install and the i386-pc modules, so the
+# installer's GRUB step is not failing for want of a package. Run the same command
+# it runs, in the same target, and read what grub-install itself says.
+for d in proc sys dev; do mount --bind /$d /mnt/t/$d 2>/dev/null; done
+chroot /mnt/t grub-install --recheck /dev/vda >/tmp/gi.log 2>&1
+echo "DIAG_GRUBINSTALL_RC=$?"
+echo "DIAG_GRUBINSTALL_LOG=$(tail -25 /tmp/gi.log 2>&1 | tr '\n' '|')"
+chroot /mnt/t update-grub >/tmp/ug.log 2>&1
+echo "DIAG_UPDATEGRUB_RC=$?"
+echo "DIAG_UPDATEGRUB_LOG=$(tail -8 /tmp/ug.log 2>&1 | tr '\n' '|')"
+for d in dev sys proc; do umount /mnt/t/$d 2>/dev/null; done
 echo DIAG_DONE
 EOS
 )
