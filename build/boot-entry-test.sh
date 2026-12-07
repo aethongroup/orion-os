@@ -9,9 +9,16 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="$HERE/../output/orion-os-0.9-amd64.iso"; OUT="$HERE/../screenshots"
 MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
 if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ -f /tmp/orion-bootentries.log ]; then
-  DOWNS="$(awk -v m="$MATCH" 'tolower($0) ~ /^MENUINDEX / {i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ tolower(m)) {print i; exit}}' /tmp/orion-bootentries.log)"
+  # $1 is the word MENUINDEX. The old test lowercased the line and then matched
+  # an uppercase pattern, so it never matched anything and every run silently
+  # pressed one arrow and booted the wrong entry.
+  DOWNS="$(awk -v m="$MATCH" '$1 == "MENUINDEX" {i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ tolower(m)) {print i; exit}}' /tmp/orion-bootentries.log)"
 fi
-DOWNS="${DOWNS:-1}"
+if [ -z "$DOWNS" ]; then
+  echo "ERROR: no boot-menu entry matches \"$MATCH\"; the menu is:" >&2
+  grep -a "^MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null >&2 || echo "(no menu index)" >&2
+  exit 1
+fi
 echo "entry $NAME: menu index $DOWNS"
 D=/tmp/shots-$NAME
 mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
@@ -20,19 +27,28 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga s
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!; trap 'kill $QPID 2>/dev/null' EXIT
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
-# the menu auto-boots after 3s: catch it the moment it is drawn; any key stops the countdown
-for i in $(seq 1 400); do
+# Wait for the selection bar (not just "something lit"), then stop the countdown
+# with an arrow key so the menu stays put while the arrows are counted.
+BAR=-1
+for i in $(seq 1 900); do
   shot $D/probe.ppm
-  if python3 "$HERE/menu-drawn.py" $D/probe.ppm; then break; fi
-  sleep 0.25
+  BAR="$(python3 "$HERE/menu-bar.py" $D/probe.ppm 2>/dev/null || echo -1)"
+  [ "$BAR" -ge 0 ] && break
+  kill -0 $QPID 2>/dev/null || break
+  sleep 0.15
 done
-python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down 1 >/dev/null 2>&1
+if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 1; fi
+echo "menu drawn, selection bar at y=$BAR"
+python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
 sleep 1
 shot $D/1-menu.ppm
-REST=$((DOWNS-1))
-if [ "$REST" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME down "$REST" >/dev/null 2>&1; fi
+if [ "$DOWNS" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$DOWNS" >/dev/null 2>&1; fi
 sleep 1
 shot $D/2-selected.ppm
+NEWBAR="$(python3 "$HERE/menu-bar.py" $D/2-selected.ppm 2>/dev/null || echo -1)"
+if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; then
+  echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2; exit 1
+fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 w=0; while [ $w -lt 600 ] && ! grep -q "$MARK" /tmp/serial-$NAME.log; do sleep 5; w=$((w+5)); done
 sleep 6; shot $D/3-running.ppm

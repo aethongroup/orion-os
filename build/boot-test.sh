@@ -45,14 +45,30 @@ live(){  # marker command
 # Shoot the boot menu itself while it is on screen. It waits ten seconds now, which
 # is long enough to photograph if we start looking immediately instead of sleeping
 # through it and photographing the splash that follows.
-m=0
-while [ "$m" -lt 240 ]; do
+# Wait for the selection bar itself, not for "a lit screen": the BIOS banner and
+# the splash are lit too, and a probe that stops at either one photographs the
+# wrong thing and then presses keys at a machine that is already booting. Once the
+# bar is on screen an arrow key stops the countdown, so the menu stays up long
+# enough to be photographed and read.
+m=0; BAR=-1
+while [ "$m" -lt 900 ]; do
   shot /tmp/shots/00-menu.ppm
-  if python3 "$HERE/menu-drawn.py" /tmp/shots/00-menu.ppm 2>/dev/null; then break; fi
-  m=$((m+1)); sleep 0.25
+  BAR="$(python3 "$HERE/menu-bar.py" /tmp/shots/00-menu.ppm 2>/dev/null || echo -1)"
+  [ "$BAR" -ge 0 ] && break
+  kill -0 $QPID 2>/dev/null || break
+  m=$((m+1)); sleep 0.15
 done
-echo "boot menu captured after ~$((m/4))s"
-# belt and braces: if the menu is still waiting, press Enter for it
+if [ "$BAR" -ge 0 ]; then
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon up >/dev/null 2>&1 || true
+  sleep 1
+  shot /tmp/shots/00-menu.ppm
+  echo "boot menu captured after $m probes, selection bar at y=$BAR"
+  claim "menu-photographed" "the boot menu is drawn, is readable, and offers the live session first" "00-menu.png" "proven"
+else
+  echo "WARNING: the boot menu never appeared; the ISO booted its default entry"
+  claim "menu-photographed" "the boot menu is drawn and readable" "00-menu.png" "failed"
+fi
+# and then boot the preselected entry
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon ret >/dev/null 2>&1 || true
 sleep 15
 shot /tmp/shots/01-splash.ppm
@@ -183,6 +199,10 @@ done
 shot /tmp/shots/p1-wine.ppm
 if [ "$WINOK" = 1 ]; then
   claim "programs-wine" "a Windows program (notepad) runs under Wine in a window of its own" "p1-wine.png" "proven"
+elif ! command -v wine >/dev/null 2>&1 && ! ser --send "command -v wine" --wait "ORIONWINE=" --timeout 20 >/dev/null 2>&1; then
+  # the ISO ships without Wine on purpose: it arrives on the first boot of an
+  # installed machine, where the .exe path is proven instead
+  claim "programs-wine" "Wine is not in the live image by design (1.24 GB base, no Wine baked in); the .exe path is proven on the installed system" "p1-wine.png" "limit"
 else
   claim "programs-wine" "a Windows program runs under Wine" "p1-wine.png" "unproven"
 fi

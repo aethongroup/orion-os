@@ -58,7 +58,5 @@ glib-networking
 gtk-update-icon-cache
 shared-mime-info
 desktop-file-utils
-wine
-wine64
 gdebi
 gdebi-core

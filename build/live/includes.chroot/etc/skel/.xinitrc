@@ -33,6 +33,12 @@ if [ -d /run/live/medium ] || [ -d /lib/live/mount/medium ]; then
   /usr/local/bin/orion-welcome || true
 fi
 python3 /usr/share/orion/shell/orion-appserver.py &
+# Installed system only: the first boot finishes the machine. It runs behind the
+# desktop, it can be closed, and it never blocks the session - a machine that
+# boots to a system with nothing in it would be worse than a big ISO.
+if [ ! -d /run/live/medium ] && [ ! -d /lib/live/mount/medium ]; then
+  /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &
+fi
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11

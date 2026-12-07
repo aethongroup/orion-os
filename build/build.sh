@@ -13,6 +13,12 @@ cd "$WORK"
 echo "== bundle the company apps (offline) =="
 python3 "$HERE/bundle-apps.py"
 
+# The programs an installed machine gets on its first boot. Resolved here, at
+# build time, so the list is what was newest today and every file carries the
+# sha256 this build measured - never a version written down in a commit.
+echo "== pin the programs the first boot installs =="
+python3 "$HERE/resolve-apps.py" --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json" || echo "WARNING: the first-boot list could not be fully resolved; see above"
+
 echo "== lb config =="
 lb config noauto \
   --mode debian \

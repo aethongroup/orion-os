@@ -218,13 +218,22 @@ with open(log, "a") as fh:
     fh.write("menu order written, default entry: %s\n" % first)
 try:
     cfg = open(isocfg).read()
-    if re.search(r"^default\s+", cfg, re.M):
-        cfg = re.sub(r"^default\s+.*$", "default %s" % first, cfg, count=1, flags=re.M)
+    # `default` in isolinux.cfg names the menu program, not an entry: it is
+    # "default vesamenu.c32". Writing an entry label there deleted the menu, and
+    # the ISO booted the default entry straight from a bare text prompt - which is
+    # why no test had ever photographed a boot menu. The entry that is preselected
+    # is set by "menu default" on its label, and live.cfg already carries that.
+    m = re.search(r"^default\s+(\S+)", cfg, re.M)
+    if m and m.group(1).endswith(".c32"):
+        pass
+    elif m:
+        cfg = re.sub(r"^default\s+.*$", "default vesamenu.c32", cfg, count=1, flags=re.M)
     else:
-        cfg = "default %s\n" % first + cfg
+        cfg = "default vesamenu.c32\n" + cfg
     open(isocfg, "w").write(cfg)
     with open(log, "a") as fh:
-        fh.write("isolinux default: %s\n" % first)
+        fh.write("isolinux default (menu program): %s\n"
+                 % (re.search(r"^default\s+(\S+)", cfg, re.M) or ["?"])[1])
 except OSError as exc:
     with open(log, "a") as fh:
         fh.write("could not set the default: %s\n" % exc)
@@ -240,18 +249,40 @@ import os, re, sys
 top, log = sys.argv[1:3]
 
 def walk(path, seen):
+    """The rows a person sees, in the order the screen shows them.
+
+    A "menu begin ... menu end" block is ONE row on the parent menu (its first
+    menu label is the row's name) and its contents are on a submenu of its own.
+    Counting every label inside it put "ORION safe mode" at 18 when it is the
+    sixth row on the screen, so every keyboard test pressed the wrong number of
+    arrows and booted something else.
+    """
     if not os.path.isfile(path) or path in seen:
         return []
     seen.add(path)
     out = []
+    depth = 0
+    want_row = False
     for line in open(path, errors="replace").read().splitlines():
+        if re.match(r"\s*menu\s+begin\b", line):
+            depth += 1
+            if depth == 1:
+                want_row = True
+            continue
+        if re.match(r"\s*menu\s+end\b", line):
+            depth = max(0, depth - 1)
+            continue
         m = re.match(r"\s*include\s+(\S+)", line)
-        if m:
+        if m and depth == 0:
             out += walk(os.path.join(os.path.dirname(path), m.group(1)), seen)
             continue
         m = re.match(r"\s*menu label\s+(.*)", line)
         if m:
-            out.append(m.group(1).strip())
+            if depth == 0:
+                out.append(m.group(1).strip())
+            elif depth == 1 and want_row:
+                out.append(m.group(1).strip())
+                want_row = False
     return out
 
 labels = walk(top, set())

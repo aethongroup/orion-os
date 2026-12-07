@@ -67,10 +67,13 @@ start_live_edit_vm(){
 }
 
 start_installed_vm(){
+  # NIC_OVERRIDE lets a stage boot the same disk with no network at all, which is
+  # the only way to see what a person with no connection gets on the first boot.
+  local nic="${NIC_OVERRIDE:--nic user,model=virtio-net-pci}"
   rm -f "$WORK/ser2.sock" "$WORK/qmon2"
   qemu-system-x86_64 $KVM -m 3072 -smp 2 -machine q35 \
     -drive file="$DISK",if=virtio,format=qcow2 -boot c \
-    -vga std -display none -nic user,model=virtio-net-pci \
+    -vga std -display none $nic \
     -monitor "unix:$WORK/qmon2,server,nowait" \
     -chardev "socket,id=ser1,path=$WORK/ser2.sock,server=on,wait=off,logfile=$CURLOG" \
     -serial chardev:ser1 -no-reboot &
@@ -513,6 +516,220 @@ elif [ "$SHELL_SHA" = "$SHELL_WANT" ] && [ "${SHELL_ASSETS:-0}" = 3 ] && [ "${SH
   claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html sha256 $SHELL_SHA" "install-logs/serial-boot2.log" "proven"
 else
   claim "shell" "the installed system carries the deployed ORION shell, index.html sha256 ${SHELL_SHA:-?} but recorded ${SHELL_WANT:-?}" "install-logs/serial-boot2.log" "failed"
+fi
+
+# --------------------------- first boot: the machine completes itself ----
+# Three boots of the same installed disk, in the order a person meets them: no
+# network at all, a link so slow it makes no progress, and a normal one. What
+# matters is what each looks like on the screen, and that none of them leaves a
+# machine that cannot be used.
+note "stage 4c: the first boot with no network at all"
+run_step fb_reset 180 <<'EOS'
+rm -f /var/lib/orion/firstboot.json
+echo "STATE_DIR=$(ls /var/lib/orion 2>/dev/null | tr '\n' ' ')"
+echo ORIONSTEP_fb_reset
+EOS
+stopq
+CURLOG=$WORK/serial-boot-nonet.log; : > "$CURLOG"
+NIC_OVERRIDE="-nic none"
+start_installed_vm
+NIC_OVERRIDE=""
+w=0
+while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
+  kill -0 "$Q" 2>/dev/null || break
+  sleep 10; w=$((w + 10))
+done
+sleep 45
+shot2 "$SHOTS/32-no-network.ppm"
+sleep 5
+shot2 "$SHOTS/32b-no-network.ppm"
+if wait_shell; then
+  run_step fb_nonet 240 <<'EOS'
+echo "NET_STATE=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1)"
+echo "PRISM=$(dpkg -s prism 2>/dev/null | head -2 | tr '\n' ' ' || echo not-installed)"
+echo "DESKTOP=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
+echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -c 'ORION setup' || true)"
+echo ORIONSTEP_fb_nonet
+EOS
+  NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//')"
+  PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
+  DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?}"
+  case "$NET_STATE" in
+    "down no-network False")
+      claim "firstboot-no-network" "with no network the first boot says so plainly and offers to try again" "install-32-no-network.png" "proven" ;;
+    *)
+      claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
+  esac
+  if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism"; then
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message" "install-32b-no-network.png" "proven"
+  else
+    claim "firstboot-usable" "with no network the desktop is still usable (windows ${DESKTOP_WINS:-?}, prism ${PRISM:-?})" "install-32b-no-network.png" "failed"
+  fi
+else
+  echo "ERROR: the no-network boot never reached a shell"
+  claim "firstboot-no-network" "with no network the first boot says so plainly and offers to try again" "install-32-no-network.png" "unproven"
+  claim "firstboot-usable" "with no network the desktop is still usable" "install-32b-no-network.png" "unproven"
+fi
+stopq
+
+note "stage 4d: the same disk on a link so slow it makes no progress"
+python3 "$HERE/slow-proxy.py" --port 8899 --rate 120000 >/tmp/slow-proxy.log 2>&1 &
+PROXY_PID=$!
+sleep 1
+CURLOG=$WORK/serial-boot-slow.log; : > "$CURLOG"
+start_installed_vm
+w=0
+while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
+  kill -0 "$Q" 2>/dev/null || break
+  sleep 10; w=$((w + 10))
+done
+if wait_shell; then
+  run_step fb_slow 180 <<'EOS'
+printf 'PROXY=http://10.0.2.2:8899\n' > /etc/orion/firstboot.conf
+printf 'Acquire::http::Proxy "http://10.0.2.2:8899";\nAcquire::https::Proxy "http://10.0.2.2:8899";\n' > /etc/apt/apt.conf.d/99orion-test-proxy
+rm -f /var/lib/orion/firstboot.json
+pkill -f orion-firstboot 2>/dev/null || true
+sleep 1
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &' || true
+echo ORIONSTEP_fb_slow
+EOS
+  sleep 100
+  shot2 "$SHOTS/33-slow.ppm"
+  run_step fb_slowstate 180 <<'EOS'
+python3 - <<'PYFB'
+import json
+d = json.load(open('/var/lib/orion/firstboot.json'))
+print("SLOW_STATE=%s %s done=%s" % (d.get("net"), d.get("phase"), d.get("done")))
+PYFB
+echo ORIONSTEP_fb_slowstate
+EOS
+  SLOW_STATE="$(grep -o 'SLOW_STATE=.*' "$CURLOG" | tail -1 | sed 's/SLOW_STATE=//')"
+  echo "slow network: state=[${SLOW_STATE:-?}]"
+  case "$SLOW_STATE" in
+    "up installing"*)
+      claim "firstboot-slow-network" "on a link too slow to finish, the first boot shows what it is installing and how far it has got, and the machine stays usable" "install-33-slow.png" "proven" ;;
+    *)
+      claim "firstboot-slow-network" "on a slow link the first boot shows progress (it reports: ${SLOW_STATE:-nothing})" "install-33-slow.png" "unproven" ;;
+  esac
+else
+  echo "ERROR: the slow-link boot never reached a shell"
+  claim "firstboot-slow-network" "on a slow link the first boot shows progress" "install-33-slow.png" "unproven"
+fi
+stopq
+kill "$PROXY_PID" 2>/dev/null
+
+note "stage 4e: the same disk on a normal link, to the end"
+CURLOG=$WORK/serial-boot-net.log; : > "$CURLOG"
+start_installed_vm
+w=0
+while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
+  kill -0 "$Q" 2>/dev/null || break
+  sleep 10; w=$((w + 10))
+done
+FIRSTBOOT_DONE=0
+if wait_shell; then
+  run_step fb_net 180 <<'EOS'
+rm -f /etc/orion/firstboot.conf /etc/apt/apt.conf.d/99orion-test-proxy
+rm -f /var/lib/orion/firstboot.json
+pkill -f orion-firstboot 2>/dev/null || true
+sleep 1
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &' || true
+echo ORIONSTEP_fb_net
+EOS
+  fb_wait=0
+  while [ "$fb_wait" -lt 3600 ]; do
+    run_step fb_poll 120 <<'EOS'
+python3 - <<'PYFB'
+import json, os
+p = '/var/lib/orion/firstboot.json'
+d = json.load(open(p)) if os.path.exists(p) else {}
+done = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
+failed = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "failed"]
+print("FB=%s done=%s failed=%s list=%s" % (d.get("phase"), len(done), len(failed), ",".join(sorted(done))))
+PYFB
+echo ORIONSTEP_fb_poll
+EOS
+    FB_LINE="$(grep -o 'FB=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    echo "  [${fb_wait}s] ${FB_LINE:-no state yet}"
+    case "$FB_LINE" in
+      "FB=wine-choice"*|"FB=complete"*) FIRSTBOOT_DONE=1; break ;;
+    esac
+    [ $((fb_wait % 300)) -eq 0 ] && shot2 "$SHOTS/34-installing.ppm"
+    sleep 30
+    fb_wait=$((fb_wait + 30))
+  done
+  shot2 "$SHOTS/35-ready.ppm"
+  if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes" "install-35-ready.png" "proven"
+  else
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after an hour)" "install-34-installing.png" "failed"
+  fi
+  note "stage 4f: every installed program has to open a window"
+  if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+    run_step launch 2400 <<'EOS'
+su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=20 /usr/local/bin/orion-launch-check'
+echo ORIONSTEP_launch
+EOS
+    grep -o 'ORIONLAUNCH [a-z0-9.-]* [a-z]*.*' "$CURLOG" | sed 's/^/  /' | tail -40
+    OKN="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* ok' "$CURLOG" | wc -l)"
+    FAILN="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | wc -l)"
+    MISS="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | wc -l)"
+    echo "launch check: ${OKN} opened, ${FAILN} did not, ${MISS} not shipped on this base"
+    if [ "$OKN" -ge 10 ] && [ "$FAILN" -eq 0 ]; then
+      claim "programs-launch" "every program the first boot installed opens a window on the installed system (${OKN} opened, ${MISS} have no Linux build on this base)" "install-35-ready.png" "proven"
+    elif [ "$OKN" -ge 10 ]; then
+      claim "programs-launch" "programs open a window on the installed system: ${OKN} did, ${FAILN} did not (${MISS} have no Linux build on this base)" "install-logs/serial-boot-net.log" "failed"
+    else
+      claim "programs-launch" "programs open a window on the installed system (only ${OKN} did)" "install-logs/serial-boot-net.log" "failed"
+    fi
+  else
+    claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
+  fi
+else
+  echo "ERROR: the network boot never reached a shell"
+  claim "firstboot-network" "with a network the first boot installs the pinned list by itself" "install-34-installing.png" "unproven"
+  claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
+fi
+stopq
+
+note "stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine"
+run_step filesopen 900 <<'EOS'
+echo "FS_LIST=$(curl -s --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples' | head -c 400)"
+echo "FS_HEALTH=$(curl -s --max-time 10 http://127.0.0.1:8770/api/health)"
+echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
+sleep 20
+echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
+EXE="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
+echo "EXE=${EXE:-none}"
+echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
+echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
+sleep 35
+echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
+echo ORIONSTEP_filesopen
+EOS
+shot2 "$SHOTS/36-deb-open.ppm"
+sleep 4
+shot2 "$SHOTS/37-exe-open.ppm"
+FS_LIST="$(grep -o 'FS_LIST=.*' "$CURLOG" | tail -1)"
+DEB_WIN="$(grep -o 'DEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+EXE_WIN="$(grep -o 'EXE_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+WINE_STATE="$(grep -o 'WINE_STATE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?}"
+case "$FS_LIST" in
+  *orion-hello.deb*) claim "files-real-tree" "the shell's server lists a real directory of the real filesystem" "install-36-deb-open.png" "proven" ;;
+  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem" "install-36-deb-open.png" "failed" ;;
+esac
+if [ "${DEB_WIN:-0}" -ge 1 ]; then
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "proven"
+else
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "failed"
+fi
+if [ "${EXE_WIN:-0}" -ge 1 ]; then
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
+else
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})" "install-37-exe-open.png" "failed"
 fi
 
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"

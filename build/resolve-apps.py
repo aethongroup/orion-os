@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Resolve the newest Linux package for every program ORION installs on first boot.
+
+Runs at build time in CI and writes the pinned list into the image at
+/usr/share/orion/firstboot/apps.json. Nothing is rebuilt: each program comes from
+its published release, its vendor's own download, or the Debian archive.
+
+Two kinds of pin:
+  * a file we download (a .deb or an AppImage) carries the sha256 we measured
+    here, and the machine verifies those exact bytes before installing them;
+  * a package apt installs is pinned by Debian's signed archive, and the version
+    seen at build time is recorded in the list for the record, not enforced.
+
+A program with no Linux build, or one that cannot run on this base, stays in the
+list as "unavailable" with the reason. It is never dropped quietly: the first-boot
+screen shows what was asked for, including what did not make it and why.
+
+usage: python3 build/resolve-apps.py [--out PATH] [--token TOKEN]
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+API = "https://api.github.com"
+COMPANY_REPO = "aethongroup/aethon-desktop"
+UA = "orion-os-build/1.0 (+https://github.com/aethongroup/orion-os)"
+
+# the seven company programs, by the prefix of the release tag that ships them
+COMPANY = [
+    ("prism", "PRISM", "prism-", "prism"),
+    ("lucid", "LUCID", "lucid-desktop-", "lucid"),
+    ("eon", "EON", "eon-", "eon"),
+    ("forge", "FORGE", "forge-desktop-", "forge"),
+    ("cortex", "CORTEX", "cortex-desktop-", "cortex"),
+    ("redline", "REDLINE", "redline-", "overdrive"),
+    ("sentrix", "Sentrix", "sentrix-v", "sentrix"),
+]
+
+# everyday programs. kind "apt" installs from Debian's archive; kind "url" downloads
+# a vendor file and pins its sha256; "unavailable" is a decision, with the reason.
+EVERYDAY = [
+    {"id": "chrome", "name": "Google Chrome", "kind": "url",
+     "url": "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb",
+     "bin": "google-chrome"},
+    {"id": "firefox", "name": "Firefox", "kind": "apt", "pkg": ["firefox-esr"], "bin": "firefox-esr"},
+    {"id": "libreoffice", "name": "LibreOffice", "kind": "apt",
+     "pkg": ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk3"],
+     "bin": "libreoffice"},
+    {"id": "pdf", "name": "PDF reader", "kind": "apt", "pkg": ["evince"], "bin": "evince"},
+    {"id": "whatsapp", "name": "WhatsApp", "kind": "unavailable",
+     "why": "WhatsApp publishes no Linux desktop program (it runs in a browser) and there is no maintained "
+            "Linux package to pin, so ORION does not ship a lookalike wrapper; the honest alternative is "
+            "WhatsApp in a browser window, and that is your call"},
+    {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
+    {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
+     "bin": "zoom"},
+    {"id": "teams", "name": "Microsoft Teams", "kind": "url",
+     "url": "https://packages.microsoft.com/repos/ms-teams/pool/main/t/teams/teams_1.5.00.10453_amd64.deb",
+     "bin": "teams"},
+    {"id": "discord", "name": "Discord", "kind": "url",
+     "url": "https://discord.com/api/download?platform=linux&format=deb", "bin": "discord"},
+    {"id": "gimp", "name": "GIMP", "kind": "apt", "pkg": ["gimp"], "bin": "gimp"},
+    {"id": "inkscape", "name": "Inkscape", "kind": "apt", "pkg": ["inkscape"], "bin": "inkscape"},
+    {"id": "davinci", "name": "DaVinci Resolve", "kind": "unavailable",
+     "why": "Blackmagic ships it only behind a licence form (no stable download URL) and it "
+            "needs a working OpenCL GPU; it cannot be installed unattended and would not run here"},
+    {"id": "vlc", "name": "VLC", "kind": "apt", "pkg": ["vlc"], "bin": "vlc"},
+    {"id": "vscode", "name": "Visual Studio Code", "kind": "url",
+     "url": "https://update.code.visualstudio.com/latest/linux-deb-x64/stable", "bin": "code"},
+    {"id": "git", "name": "git", "kind": "apt", "pkg": ["git"], "bin": "git"},
+    {"id": "python", "name": "Python 3", "kind": "apt", "pkg": ["python3"], "bin": "python3"},
+    {"id": "sevenzip", "name": "7-Zip", "kind": "apt", "pkg": ["7zip"], "bin": "7zz"},
+    {"id": "steam", "name": "Steam", "kind": "unavailable",
+     "why": "Steam needs 32-bit multiarch and Debian's contrib archive, neither of which this base enables, "
+            "and it cannot start without a graphics card. It is not installed rather than installed broken"},
+    {"id": "torrent", "name": "Transmission", "kind": "apt", "pkg": ["transmission-gtk"], "bin": "transmission-gtk"},
+    {"id": "winrar", "name": "WinRAR", "kind": "unavailable",
+     "why": "WinRAR for Linux is shareware: it may be used for 40 days and then needs a paid licence, "
+            "so it cannot be installed for someone else. ORION installs the free unar and 7-Zip, which "
+            "open .rar files, and the WinRAR decision is yours"},
+    {"id": "unar", "name": "Archive manager (.rar)", "kind": "apt", "pkg": ["unar"], "bin": "unar"},
+    {"id": "github-desktop", "name": "GitHub Desktop", "kind": "github", "repo": "shiftkey/desktop",
+     "pattern": r"\.deb$", "bin": "github-desktop"},
+]
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def api(url, token):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA, "Accept": "application/vnd.github+json"})
+    if token:
+        req.add_header("Authorization", "token " + token)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def head_size(url):
+    """Follow redirects and report (final url, size, sha256) without keeping the file."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    h = hashlib.sha256()
+    n = 0
+    with urllib.request.urlopen(req, timeout=180) as r:
+        final = r.geturl()
+        while True:
+            chunk = r.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+            n += len(chunk)
+    return final, n, h.hexdigest()
+
+
+def newest_github_asset(repo, pattern, token):
+    rels = api("%s/repos/%s/releases?per_page=30" % (API, repo), token)
+    best = None
+    for rel in rels:
+        if rel.get("draft"):
+            continue
+        for a in rel.get("assets") or []:
+            name = a.get("name") or ""
+            if not re.search(pattern, name, re.I) or name.endswith(".sha256"):
+                continue
+            key = rel.get("published_at") or ""
+            if best is None or key > best[0]:
+                best = (key, rel.get("tag_name"), a)
+    if not best:
+        return None
+    when, tag, a = best
+    digest = a.get("digest") or ""
+    return {
+        "url": a["browser_download_url"],
+        "size": a["size"],
+        "sha256": digest.split("sha256:")[-1] if digest else "",
+        "version": tag,
+        "asset": a["name"],
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="build/live/includes.chroot/usr/share/orion/firstboot/apps.json")
+    ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    a = ap.parse_args()
+
+    apps = []
+    for aid, name, prefix, binname in COMPANY:
+        try:
+            rels = api("%s/repos/%s/releases?per_page=100" % (API, COMPANY_REPO), a.token)
+        except Exception as exc:
+            log("company: cannot read releases: %s" % exc)
+            rels = []
+        pick = None
+        for rel in rels:
+            tag = (rel.get("tag_name") or "")
+            if rel.get("draft") or not tag.lower().startswith(prefix):
+                continue
+            for asset in rel.get("assets") or []:
+                nm = asset.get("name") or ""
+                if not nm.lower().endswith(".deb") or "linux" not in nm.lower() and not nm.startswith("lucid-desktop_"):
+                    continue
+                key = rel.get("published_at") or ""
+                if pick is None or key > pick[0]:
+                    pick = (key, tag, asset)
+        if not pick:
+            apps.append({"id": aid, "name": name, "kind": "unavailable",
+                         "why": "no Linux .deb in the newest releases of %s" % COMPANY_REPO})
+            log("%-14s UNAVAILABLE (no .deb)" % aid)
+            continue
+        _, tag, asset = pick
+        digest = (asset.get("digest") or "").split("sha256:")[-1]
+        apps.append({"id": aid, "name": name, "kind": "deb", "bin": binname,
+                     "url": asset["browser_download_url"], "size": asset["size"],
+                     "sha256": digest, "version": tag, "asset": asset["name"]})
+        log("%-14s %-28s %10d %s" % (aid, asset["name"], asset["size"], digest[:16]))
+
+    for spec in EVERYDAY:
+        app = dict(spec)
+        kind = app.get("kind")
+        if kind == "unavailable":
+            apps.append(app)
+            log("%-14s UNAVAILABLE (%s)" % (app["id"], app["why"][:60]))
+            continue
+        if kind == "apt":
+            app["version"] = ""
+            apps.append(app)
+            log("%-14s apt %s" % (app["id"], ",".join(app["pkg"])))
+            continue
+        try:
+            if kind == "github":
+                got = newest_github_asset(app["repo"], app["pattern"], a.token)
+                if not got:
+                    raise RuntimeError("no matching asset in %s releases" % app["repo"])
+                sha = got["sha256"]
+                size = got["size"]
+                if not sha:
+                    # older releases carry no digest: measure the bytes ourselves
+                    _, size, sha = head_size(got["url"])
+                app.update({"kind": "deb", "url": got["url"], "size": size,
+                            "sha256": sha, "version": got["version"],
+                            "asset": got["asset"]})
+            else:
+                final, size, sha = head_size(app["url"])
+                app.update({"kind": "deb", "url": final, "size": size, "sha256": sha,
+                            "version": "", "asset": final.rsplit("/", 1)[-1].split("?")[0]})
+            if not app.get("sha256"):
+                raise RuntimeError("no sha256 could be established")
+            apps.append(app)
+            log("%-14s %-34s %10d %s" % (app["id"], app.get("asset", "")[:34], app["size"], app["sha256"][:16]))
+        except Exception as exc:
+            app.update({"kind": "unavailable", "why": str(exc)[:200]})
+            apps.append(app)
+            log("%-14s UNAVAILABLE (%s)" % (app["id"], str(exc)[:80]))
+
+    doc = {
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "base": "Debian 12 (bookworm), amd64",
+        "apps": apps,
+    }
+    out = a.out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as fh:
+        json.dump(doc, fh, indent=1)
+        fh.write("\n")
+    ok = [x for x in apps if x.get("kind") != "unavailable"]
+    log("\n%d programs pinned, %d unavailable; written to %s" % (len(ok), len(apps) - len(ok), out))
+    for x in apps:
+        if x.get("kind") == "unavailable":
+            log("  not shipped: %-14s %s" % (x["id"], x.get("why")))
+
+
+if __name__ == "__main__":
+    main()

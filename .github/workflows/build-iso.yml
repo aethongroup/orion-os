@@ -51,6 +51,8 @@ jobs:
         run: python3 build/guard.py
 
       - name: Build ISO
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
@@ -119,6 +121,7 @@ jobs:
           mkdir -p install-logs
           cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
           cp -f /tmp/orion-update-test/serial.log install-logs/serial-update.log 2>/dev/null || true
+          cp -f /tmp/orion-install/serial-boot*.log install-logs/ 2>/dev/null || true
           echo "== install test summary =="
           tail -40 install-logs/serial-install.log 2>/dev/null || true
           echo "== installed system =="

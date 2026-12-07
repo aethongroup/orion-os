@@ -1,0 +1,492 @@
+#!/usr/bin/env python3
+"""ORION first boot: make the machine complete without being asked anything.
+
+The ISO ships small. Everything else arrives here: the seven company programs and
+the everyday ones, each taken from its published release and checked against the
+sha256 the build measured before it is installed. Wine is the one choice - it is
+offered plainly, accepted or skipped, and can be added later from ORION setup in
+the menu.
+
+It never holds the desktop hostage: the window can be closed, the work carries on,
+and the state file says exactly what happened. With no network it says so and
+offers to try again rather than sitting on a spinner.
+
+State:  /var/lib/orion/firstboot.json
+Log:    /var/log/orion-firstboot.log
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+APPS_JSON = "/usr/share/orion/firstboot/apps.json"
+STATE = "/var/lib/orion/firstboot.json"
+CACHE = "/var/cache/orion/firstboot"
+LOG = "/var/log/orion-firstboot.log"
+CTL = "/usr/local/bin/orion-firstboot-ctl"
+PROBE = "https://deb.debian.org/debian/dists/bookworm/Release"
+
+os.environ.setdefault("DISPLAY", ":0")
+
+
+def log(msg):
+    line = "%s %s" % (time.strftime("%H:%M:%S"), msg)
+    try:
+        with open(LOG, "a") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+    print(line, flush=True)
+
+
+def load_apps():
+    with open(APPS_JSON) as fh:
+        return json.load(fh)
+
+
+def load_state():
+    try:
+        with open(STATE) as fh:
+            return json.load(fh)
+    except Exception:
+        return {"net": "unknown", "wine": "unset", "apps": {}, "done": False, "phase": "start"}
+
+
+def save_state(st):
+    try:
+        tmp = STATE + ".new"
+        with open(tmp, "w") as fh:
+            json.dump(st, fh, indent=1)
+        os.replace(tmp, STATE)
+    except OSError as exc:
+        log("cannot write state: %s" % exc)
+
+
+CONF = "/etc/orion/firstboot.conf"
+
+
+def apply_conf():
+    """An optional proxy, from /etc/orion/firstboot.conf (a test or an admin sets it)."""
+    try:
+        for line in open(CONF):
+            line = line.strip()
+            if line.startswith("PROXY="):
+                v = line.split("=", 1)[1].strip().strip("\"'")
+                if v:
+                    os.environ["http_proxy"] = v
+                    os.environ["https_proxy"] = v
+                    log("using proxy %s" % v)
+    except OSError:
+        pass
+
+
+def net_up():
+    try:
+        req = urllib.request.Request(PROBE, headers={"User-Agent": "orion-firstboot/1"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            r.read(64)
+        return True
+    except Exception as exc:
+        log("network check failed: %s" % exc)
+        return False
+
+
+def ctl(*args):
+    cmd = ["sudo", "-n", CTL] + list(args)
+    log("ctl %s" % " ".join(args[:2]))
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    out = (p.stdout or "") + (p.stderr or "")
+    for line in out.splitlines():
+        if line.startswith("ORIONCTL"):
+            log(line)
+    return p.returncode == 0, out
+
+
+def download(url, dest, want_sha, progress):
+    """Fetch url to dest, verifying the sha256 the build pinned. Returns dest."""
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    part = dest + ".part"
+    h = hashlib.sha256()
+    got = 0
+    req = urllib.request.Request(url, headers={"User-Agent": "orion-firstboot/1"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as fh:
+        total = int(r.headers.get("Content-Length") or 0)
+        while True:
+            chunk = r.read(1 << 18)
+            if not chunk:
+                break
+            fh.write(chunk)
+            h.update(chunk)
+            got += len(chunk)
+            progress(got, total)
+    digest = h.hexdigest()
+    if want_sha and digest != want_sha:
+        os.unlink(part)
+        raise RuntimeError("sha256 mismatch: got %s, expected %s" % (digest[:16], want_sha[:16]))
+    os.replace(part, dest)
+    return dest
+
+
+class Installer(threading.Thread):
+    """The work. Talks to the window through the callbacks it was given."""
+
+    def __init__(self, apps, state, on_status, on_done):
+        super().__init__(daemon=True)
+        self.apps = apps
+        self.state = state
+        self.on_status = on_status
+        self.on_done = on_done
+        self.stop = False
+
+    def run(self):
+        try:
+            self._run()
+        except Exception as exc:
+            log("installer stopped: %s" % exc)
+            self.state["phase"] = "error"
+            save_state(self.state)
+            self.on_done("error", str(exc))
+
+    def _run(self):
+        st = self.state
+        st["phase"] = "checking"
+        save_state(st)
+        self.on_status("__head__", "Checking the network")
+        if not net_up():
+            st["net"] = "down"
+            st["phase"] = "no-network"
+            save_state(st)
+            log("no network: waiting, the desktop stays usable")
+            self.on_done("no-network", "")
+            return
+        st["net"] = "up"
+        st["phase"] = "installing"
+        save_state(st)
+
+        todo = [a for a in self.apps if a.get("kind") != "unavailable"
+                and st["apps"].get(a["id"], {}).get("state") != "done"]
+        log("%d programs to install" % len(todo))
+        apt_ready = False
+        for n, app in enumerate(todo, 1):
+            if self.stop:
+                return
+            aid, name = app["id"], app["name"]
+            head = "%d of %d · %s" % (n, len(todo), name)
+            self.on_status("__head__", "Installing %s" % name)
+            self.on_status(aid, "starting")
+            try:
+                if app["kind"] == "apt":
+                    if not apt_ready:
+                        ok, _ = ctl("apt-update")
+                        apt_ready = True
+                    ok, out = ctl("install-apt", *app["pkg"])
+                    if not ok:
+                        raise RuntimeError("apt could not install %s" % ",".join(app["pkg"]))
+                else:
+                    dest = os.path.join(CACHE, "%s-%s" % (aid, os.path.basename(app.get("asset") or "package.deb")))
+                    if not (os.path.exists(dest) and os.path.getsize(dest) == app.get("size")):
+                        self.on_status(aid, "downloading")
+                        download(app["url"], dest, app.get("sha256"), 
+                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                    self.on_status(aid, "installing")
+                    ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid)
+                    if not ok:
+                        raise RuntimeError("the package did not install")
+                st["apps"][aid] = {"state": "done", "at": int(time.time())}
+                self.on_status(aid, "installed")
+                log("installed %s" % name)
+            except Exception as exc:
+                st["apps"][aid] = {"state": "failed", "why": str(exc)[:200]}
+                self.on_status(aid, "failed: %s" % exc)
+                log("failed %s: %s" % (name, exc))
+            save_state(st)
+        st["phase"] = "wine-choice" if st.get("wine") == "unset" else "complete"
+        if st["phase"] == "complete":
+            st["done"] = True
+        save_state(st)
+        log("programs finished; wine is %s" % st.get("wine"))
+        self.on_done("apps-done", "")
+
+    def install_wine(self):
+        self.on_status("__head__", "Adding Windows support")
+        ok, out = ctl("install-wine")
+        self.state["wine"] = "yes" if ok else "failed"
+        if ok:
+            self.state["done"] = True
+            self.state["phase"] = "complete"
+        save_state(self.state)
+        log("wine: %s" % self.state["wine"])
+        return ok
+
+
+def build_ui(apps, state, installer_ref):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk, Gdk
+
+    css = b"""
+    window { background-color: #070912; }
+    #head { color: #ffffff; font-size: 26px; font-weight: bold; }
+    #sub  { color: #b9c0d8; font-size: 13px; }
+    #mark { color: #ffffff; }
+    .row  { color: #d7dbe8; font-size: 13px; }
+    .done { color: #8fe3b0; }
+    .fail { color: #ff9b9b; }
+    .off  { color: #8a8fa6; }
+    progressbar trough { background-color: #151a2e; border-radius: 4px; min-height: 10px; }
+    progressbar progress { background-color: #76a1d0; border-radius: 4px; min-height: 10px; }
+    button { background-color: #1b2138; color: #eef1f8; border-radius: 6px; padding: 8px 16px; border: 1px solid #2b3352; }
+    button:hover { background-color: #243052; }
+    #card { background-color: #10152a; border: 1px solid #232a44; border-radius: 8px; padding: 14px; }
+    """
+    prov = Gtk.CssProvider()
+    prov.load_from_data(css)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    win = Gtk.Window(title="ORION setup")
+    win.set_default_size(780, 600)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    win.set_decorated(True)
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    outer.set_margin_top(22)
+    outer.set_margin_bottom(18)
+    outer.set_margin_start(26)
+    outer.set_margin_end(26)
+    win.add(outer)
+
+    head = Gtk.Label(label="Setting up ORION")
+    head.set_name("head")
+    head.set_xalign(0)
+    outer.pack_start(head, False, False, 0)
+    sub = Gtk.Label(label="The programs that come with this machine are being installed now.")
+    sub.set_name("sub")
+    sub.set_xalign(0)
+    outer.pack_start(sub, False, False, 0)
+
+    bar = Gtk.ProgressBar()
+    bar.set_fraction(0.0)
+    bar.set_show_text(True)
+    outer.pack_start(bar, False, False, 6)
+
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroller.set_size_request(-1, 260)
+    rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+    scroller.add(rows_box)
+    outer.pack_start(scroller, True, True, 0)
+
+    labels = {}
+    for app in apps:
+        r = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        n = Gtk.Label(label=app["name"])
+        n.set_xalign(0)
+        n.set_size_request(210, -1)
+        n.get_style_context().add_class("row")
+        s = Gtk.Label(label="waiting" if app.get("kind") != "unavailable"
+                      else "not available: " + (app.get("why") or "")[:90])
+        s.set_xalign(0)
+        s.set_line_wrap(True)
+        s.get_style_context().add_class("row")
+        if app.get("kind") == "unavailable":
+            s.get_style_context().add_class("off")
+        r.pack_start(n, False, False, 0)
+        r.pack_start(s, True, True, 0)
+        rows_box.pack_start(r, False, False, 0)
+        labels[app["id"]] = s
+        done = state.get("apps", {}).get(app["id"], {}).get("state")
+        if done == "done":
+            s.set_text("installed")
+            s.get_style_context().add_class("done")
+
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    card.set_name("card")
+    outer.pack_start(card, False, False, 0)
+    card_title = Gtk.Label(label="Windows programs (.exe)")
+    card_title.set_xalign(0)
+    card_title.get_style_context().add_class("row")
+    card_text = Gtk.Label(label="Wine lets a Windows program open when you tap it. It is about "
+                                "1 GB, it is not needed for anything else, and you can add it later "
+                                "from ORION setup in the menu.")
+    card_text.set_xalign(0)
+    card_text.set_line_wrap(True)
+    card_text.set_name("sub")
+    btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+    b_yes = Gtk.Button(label="Add Windows support")
+    b_no = Gtk.Button(label="Not now")
+    btns.pack_start(b_yes, False, False, 0)
+    btns.pack_start(b_no, False, False, 0)
+    card.pack_start(card_title, False, False, 0)
+    card.pack_start(card_text, False, False, 0)
+    card.pack_start(btns, False, False, 0)
+
+    state["_ui"] = {"labels": labels, "bar": bar, "head": head, "sub": sub, "card": card,
+                    "btns": btns, "win": win, "n": len([a for a in apps if a.get("kind") != "unavailable"])}
+
+    def status(aid, text):
+        def apply():
+            if aid == "__head__":
+                head.set_text(text)
+                return False
+            lbl = labels.get(aid)
+            if lbl is not None:
+                lbl.set_text(text)
+                ctx = lbl.get_style_context()
+                for c in ("done", "fail", "off"):
+                    ctx.remove_class(c)
+                if text.startswith("installed"):
+                    ctx.add_class("done")
+                elif text.startswith("failed"):
+                    ctx.add_class("fail")
+            done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") == "done"])
+            bar.set_fraction(min(1.0, done / float(max(1, len([a for a in apps if a.get("kind") != "unavailable"])))))
+            bar.set_text("%d of %d" % (done, len([a for a in apps if a.get("kind") != "unavailable"])))
+            return False
+        GLib.idle_add(apply)
+
+    def finished(why, detail):
+        def apply():
+            if why == "no-network":
+                head.set_text("No network")
+                sub.set_text("ORION could not reach the internet, so the programs are not installed yet. "
+                             "Everything else works: use the machine, and this will finish when you are online.")
+                bar.set_text("waiting for a network")
+                btns.hide()
+                card.show_all()
+                t = Gtk.Label(label="No network. Connect to the internet and tap Try again.")
+                t.set_name("sub")
+                t.set_xalign(0)
+                b = Gtk.Button(label="Try again")
+                b.connect("clicked", lambda *_: retry())
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+                box.pack_start(t, False, False, 0)
+                box.pack_start(b, False, False, 0)
+                outer.pack_start(box, False, False, 0)
+                box.show_all()
+                state["_ui"]["retrybox"] = box
+            elif why == "apps-done":
+                head.set_text("ORION is ready")
+                sub.set_text("Every program that comes with this machine is installed.")
+                b_yes.set_sensitive(True)
+                b_no.set_sensitive(True)
+                card_text.set_text("Windows programs (.exe): Wine lets one open when you tap it. "
+                                   "About 1 GB, and you can add it later from ORION setup in the menu.")
+            elif why == "error":
+                head.set_text("Setup stopped")
+                sub.set_text(str(detail))
+            return False
+        GLib.idle_add(apply)
+
+    def close_soon():
+        # the machine is complete: get out of the way instead of leaving a window
+        # in front of the desktop
+        GLib.timeout_add_seconds(6, lambda: (win.hide(), False)[1])
+
+    def retry():
+        box = state["_ui"].get("retrybox")
+        if box is not None:
+            box.hide()
+        start_worker()
+
+    def start_worker():
+        nonlocal installer_ref
+        inst = Installer(apps, state, status, finished)
+        installer_ref["i"] = inst
+        inst.start()
+
+    def wine_yes(_b):
+        btns.hide()
+        inst = installer_ref.get("i")
+
+        def go():
+            if inst is not None:
+                ok = inst.install_wine()
+            else:
+                ok, _ = ctl("install-wine")
+                state["wine"] = "yes" if ok else "failed"
+                save_state(state)
+            GLib.idle_add(lambda: (card_text.set_text(
+                "Windows programs are supported. A .exe now opens when you tap it."), False)[1])
+            GLib.idle_add(lambda: (close_soon(), False)[1])
+        threading.Thread(target=go, daemon=True).start()
+
+    def wine_no(_b):
+        btns.hide()
+        state["wine"] = "no"
+        state["done"] = True
+        state["phase"] = "complete"
+        save_state(state)
+        close_soon()
+        card_text.set_text("Windows programs are not set up. You can add them later from "
+                           "ORION setup in the menu.")
+
+    b_yes.connect("clicked", wine_yes)
+    b_no.connect("clicked", wine_no)
+    # nothing can be answered until the list is installed: two apt runs at once
+    # would fight over the package lock, and a half-finished list is not a choice
+    b_yes.set_sensitive(False)
+    b_no.set_sensitive(False)
+    card_text.set_text("Wine lets a Windows program open when you tap it. It is about 1 GB, "
+                       "it is not needed for anything else, and you can decide once the list below is done.")
+
+    if state.get("wine") == "yes":
+        btns.hide()
+        card_text.set_text("Windows programs are supported.")
+    elif state.get("wine") == "no":
+        btns.hide()
+        card_text.set_text("Windows programs are not set up. You can add them later from ORION setup in the menu.")
+
+    win.connect("delete-event", lambda w, e: (w.hide(), True)[1])
+    win.show_all()
+    return win, start_worker
+
+
+def main():
+    want_ui = "--ui" in sys.argv
+    if "--accept-wine" in sys.argv or "--decline-wine" in sys.argv:
+        # the same two answers the buttons give, for a machine nobody is sitting at
+        apply_conf()
+        st = load_state()
+        if "--decline-wine" in sys.argv:
+            st["wine"] = "no"
+            st["done"] = True
+            st["phase"] = "complete"
+            save_state(st)
+            log("wine: declined from the command line")
+            return 0
+        ok, _ = ctl("install-wine")
+        st["wine"] = "yes" if ok else "failed"
+        if ok:
+            st["done"] = True
+            st["phase"] = "complete"
+        save_state(st)
+        log("wine: accepted from the command line: %s" % st["wine"])
+        return 0 if ok else 1
+    doc = load_apps()
+    apps = doc.get("apps", [])
+    state = load_state()
+    if not want_ui and state.get("done") and state.get("wine") != "unset":
+        log("first boot is already complete; nothing to do")
+        return 0
+    if os.path.isdir("/run/live/medium") or os.path.isdir("/lib/live/mount/medium"):
+        log("live session: first boot does not run here")
+        return 0
+    apply_conf()
+    log("first boot starting: %d programs, %d of them unavailable on this base"
+        % (len(apps), len([a for a in apps if a.get("kind") == "unavailable"])))
+    ref = {}
+    win, start = build_ui(apps, state, ref)
+    start()
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

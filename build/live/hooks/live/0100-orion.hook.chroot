@@ -266,3 +266,41 @@ EOP
 if [ -d /usr/share/icons/hicolor ]; then
   gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
+
+# ---------- first boot: the machine completes itself ----------
+# The ISO ships small on purpose. The programs arrive on the first boot of an
+# installed system, from the releases the build pinned, each verified against the
+# sha256 in /usr/share/orion/firstboot/apps.json before it is installed.
+mkdir -p /var/lib/orion /var/cache/orion/firstboot
+chown orion:orion /var/lib/orion /var/cache/orion/firstboot
+chmod 755 /var/lib/orion /var/cache/orion/firstboot
+touch /var/log/orion-firstboot.log
+chown orion:orion /var/log/orion-firstboot.log
+chmod 644 /var/log/orion-firstboot.log
+cat > /etc/sudoers.d/013_orion-firstboot <<'EOSU'
+orion ALL=(root) NOPASSWD: /usr/local/bin/orion-firstboot-ctl
+EOSU
+chmod 440 /etc/sudoers.d/013_orion-firstboot
+
+# the host bridge, for a person who wants it as a command rather than through the
+# desktop
+cat > /usr/local/bin/orion-host <<'EOH'
+#!/bin/sh
+# The shell's own server: the shell tree over http, plus the real filesystem.
+exec python3 /usr/lib/orion/orion_host.py "$@"
+EOH
+chmod 755 /usr/local/bin/orion-host
+
+# "ORION setup" stays in the menu after the first boot, so Windows support can be
+# added later, and so the list can be seen and retried if it was interrupted.
+cat > /usr/share/applications/orion-setup.desktop <<'EOD'
+[Desktop Entry]
+Type=Application
+Name=ORION setup
+Name[ar]=إعداد ORION
+Comment=Install the programs this machine comes with, and add Windows support
+Exec=/usr/local/bin/orion-firstboot --ui
+Icon=orion
+Terminal=false
+Categories=System;Settings;
+EOD

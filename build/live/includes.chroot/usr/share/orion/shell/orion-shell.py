@@ -51,6 +51,16 @@ try:
     import orion_appstore
 except Exception:  # never let the version store stop the desktop
     orion_appstore = None
+# The host bridge is the shell's own server: the same tree over http, plus the
+# real filesystem behind it (/api/fs/list, /api/fs/read) and /api/open, which
+# hands a file to whatever the system says opens it - gdebi for a .deb, Wine for
+# a .exe. Files in the shell calls it; nothing else may.
+sys.path.insert(0, "/usr/lib/orion")
+try:
+    import orion_host
+except Exception:
+    orion_host = None
+HOST_PORT = 8770
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -60,8 +70,8 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-class ShellHandler(QuietHandler):
-    """Static files, except version.json, which tells the truth about the channel.
+class ShellHandler(orion_host.H if orion_host else QuietHandler):
+    """The host bridge, except version.json, which tells the truth about the channel.
 
     The deployed shell checks for updates by fetching version.json from wherever it
     was loaded from. On a real machine that is this server, so the shell compared
@@ -395,7 +405,19 @@ class Shell:
         the same tree.
         """
         try:
-            handler = functools.partial(ShellHandler, directory=SHELL_DIR)
+            if orion_host is None:
+                raise RuntimeError("the host bridge is missing from the image")
+            orion_host.WWW = SHELL_DIR
+            srv = http.server.ThreadingHTTPServer(("127.0.0.1", HOST_PORT), ShellHandler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            self.shell_port = HOST_PORT
+            self.emit("ORION_SHELL served http://127.0.0.1:%d/ from %s (host bridge: real filesystem behind /api)"
+                      % (HOST_PORT, SHELL_DIR))
+            return "http://127.0.0.1:%d/index.html" % HOST_PORT
+        except Exception as exc:
+            self.emit("ORION_SHELL host-bridge-error=%s, falling back to a private server" % exc)
+        try:
+            handler = functools.partial(QuietHandler, directory=SHELL_DIR)
             srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
             port = srv.server_address[1]
             threading.Thread(target=srv.serve_forever, daemon=True).start()

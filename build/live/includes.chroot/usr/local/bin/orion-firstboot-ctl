@@ -1,0 +1,53 @@
+#!/bin/sh
+# The only root work first boot does, and the only shapes it may do it in.
+# Everything here is called by /usr/local/bin/orion-firstboot as the desktop user;
+# nothing else is allowed, and no argument is passed through to a shell.
+set -u
+LOG=/var/log/orion-firstboot.log
+say(){ echo "$(date -u +%H:%M:%S) ctl: $*" >> "$LOG" 2>/dev/null; echo "ORIONCTL $*"; }
+die(){ say "fail $*"; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "not root"
+export DEBIAN_FRONTEND=noninteractive
+export APT_LISTCHANGES_FRONTEND=none
+
+case "${1:-}" in
+  apt-update)
+    apt-get update -qq >> "$LOG" 2>&1 || die "apt-update"
+    say ok apt-update
+    ;;
+  install-apt)
+    shift
+    [ "$#" -ge 1 ] || die "install-apt without a package"
+    for p in "$@"; do
+      case "$p" in
+        *[!a-z0-9.+-]*) die "bad package name: $p" ;;
+      esac
+    done
+    # shellcheck disable=SC2086
+    apt-get install -y -qq --no-install-recommends "$@" >> "$LOG" 2>&1 || die "install-apt $*"
+    say ok "install-apt $*"
+    ;;
+  install-deb)
+    P="${2:-}"; WANT="${3:-}"; ID="${4:-}"
+    case "$P" in
+      /var/cache/orion/firstboot/*.deb) ;;
+      *) die "refusing a path outside the first-boot cache: $P" ;;
+    esac
+    [ -f "$P" ] || die "no such file: $P"
+    GOT="$(sha256sum "$P" | cut -d' ' -f1)"
+    [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] || die "sha256 mismatch for $ID ($GOT != $WANT)"
+    apt-get install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1 || die "install-deb $ID"
+    rm -f "$P"
+    say ok "install-deb $ID"
+    ;;
+  install-wine)
+    apt-get install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
+    # a .exe opens in Wine from now on: the association is already in the image,
+    # it only needed the program behind it
+    say ok install-wine
+    ;;
+  *)
+    die "unknown command: ${1:-}"
+    ;;
+esac
