@@ -37,7 +37,10 @@ python3 /usr/share/orion/shell/orion-appserver.py &
 # desktop, it can be closed, and it never blocks the session - a machine that
 # boots to a system with nothing in it would be worse than a big ISO.
 if [ ! -d /run/live/medium ] && [ ! -d /lib/live/mount/medium ]; then
-  /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &
+  # after the shell has drawn its desktop, not before: a setup window that opens
+  # first ends up behind a full-screen shell and looks like nothing happened
+  ( for i in $(seq 1 240); do [ -e /run/orion-shell-ready ] && break; sleep 2; done
+    exec /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 ) &
 fi
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session
