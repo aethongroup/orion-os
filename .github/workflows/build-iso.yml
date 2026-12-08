@@ -24,7 +24,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    # 350, not 300: the install stage is now allowed 240 minutes of its own so that one
+    # run can finish it instead of being cut off mid-install, and the update test still
+    # needs its 40 after that. GitHub's own ceiling for a job is 360.
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -122,21 +125,20 @@ jobs:
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
         if: always()
-        # The outer timeout has to be longer than the script's own cap (MAX_TOTAL, 6600s)
-        # or it is the outer one that decides where the run stops: at 5400s it cut stage
-        # 4g in run 48002161347 and stage 4e before that, both times with a summary that
-        # said "stopped early". The script's own cap ends the run at a phase boundary and
-        # prints the table; this outer limit is only the last resort.
-        # The script ends itself at 110 minutes (MAX_TOTAL) and prints where it was, so
-        # this cap is only a backstop. It used to be 210, and a run that reached it was
-        # killed with no readable log - which is why the cap is now close enough that
-        # the script, not the runner, decides when to stop.
-        timeout-minutes: 120
+        # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
+        # 13200s) or it is the outer one that decides where the run stops. Three runs in
+        # a row ended at a cap in the middle of the install, and a step cut off mid-way
+        # cannot be told apart from a hang, so the install now gets 240 minutes here and
+        # 220 inside the script. The script's own cap ends the run at a phase boundary
+        # and prints the table; this outer limit is only the last resort.
+        timeout-minutes: 240
         # A hard stop the script cannot talk its way out of. The script's own total cap
         # only fires at a phase boundary, so a single long phase could run past it - which
         # is exactly what happened on 447c5a9, where the install step ran 120 minutes.
-        # timeout ends it at ninety from the operating system, wherever it is.
-        run: timeout --signal=TERM 8700 bash build/install-test.sh
+        # timeout ends it at 230 minutes from the operating system, wherever it is: inside
+        # this step's 240, and above the script's own 220 minute cap so the script, not the
+        # runner, decides where it stops and prints the table.
+        run: timeout --signal=TERM 13800 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse

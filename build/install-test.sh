@@ -34,17 +34,18 @@ rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 # the next was still installing when the window closed, which turned a claim that
 # had just been proven into an unproven one. The window is patience, not a
 # product claim, so it is 55 minutes and the claim still names how long it took.
-INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-3300}"
-BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
+INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-5400}"
+BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
-# The cap was 5400s and it cut stage 4e, the normal-link first boot, at +5400s with
-# that stage still running. The step timeout is 7200s, so the cap is 6600s: enough
-# for the last boot, still inside the workflow's own limit so the log stays readable.
-# A total cap that ends the run by itself, well inside the workflow's step timeout.
+# The cap was 8400s (140 minutes) and it, not the work, ended three runs in a row:
+# each one stopped mid-install, which cannot be told apart from a hang. It is now
+# 13200s (220 minutes) with the install phase itself allowed 90 minutes, so one run
+# can actually finish and answer whether the install works. It still ends at a phase
+# boundary and prints the table, well inside the workflow's step timeout.
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-8400}"
+MAX_TOTAL="${MAX_TOTAL:-13200}"
 START_TS=$(date +%s)
 total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
   local now elapsed
@@ -63,7 +64,24 @@ qemu-img create -f qcow2 "$DISK" 12G >/dev/null || exit 1
 
 Q=""
 shot(){ python3 "$HERE/qmon-shot.py" "$WORK/qmon" "$1" >/dev/null 2>&1 || true; }
-shot2(){ python3 "$HERE/qmon-shot.py" "$WORK/qmon2" "$1" >/dev/null 2>&1 || true; }
+shot2(){
+  python3 "$HERE/qmon-shot.py" "$WORK/qmon2" "$1" >/dev/null 2>&1 || true
+  # the PNG is written next to the frame as it is taken. It used to be converted in
+  # one batch at the end, so a stage claimed a picture that did not exist yet, and a
+  # run killed by its timeout uploaded an artifact with no pictures in it at all
+  # while the table said "proven [install-30-installed-desktop.png]".
+  case "$1" in
+    *.ppm) python3 - "$1" "$OUT" >/dev/null 2>&1 <<'PY3' || true
+import os, sys
+from PIL import Image
+src, out = sys.argv[1:3]
+os.makedirs(out, exist_ok=True)
+Image.open(src).convert("RGB").save(
+    os.path.join(out, "install-%s.png" % os.path.basename(src)[:-4]))
+PY3
+    ;;
+  esac
+}
 stopq(){ [ -n "$Q" ] && kill "$Q" 2>/dev/null; sleep 2; Q=""; }
 cleanup(){ stopq; }
 trap cleanup EXIT
@@ -218,8 +236,23 @@ note(){
 # Every stage records one line here, and the summary is printed from these lines
 # instead of being written by hand.
 claim(){
-  local stage="$1" what="$2" artifact="$3" state="$4"
-  PROOF+=("$stage|$what|${artifact:--}|$state")
+  local stage="$1" what="$2" artifact="$3" state="$4" why=""
+  # The file is the proof. A stage that says "proven" and names a screenshot nobody
+  # can open is worse than an honest unproven: run 48002161347 printed
+  # "install-30-installed-desktop.png proven" and uploaded an artifact with eight
+  # logs and zero pictures. So the claim is checked against the disk here, at the
+  # moment it is made, and anything missing becomes UNPROVEN with the reason.
+  if [ "$state" = "proven" ] && [ -n "$artifact" ] && [ "$artifact" != "-" ]; then
+    local found=""
+    for base in "$OUT" "$HERE/.." "."; do
+      if [ -s "$base/$artifact" ]; then found="$base/$artifact"; break; fi
+    done
+    if [ -z "$found" ]; then
+      state="unproven"
+      why=" (no file at $artifact, so the check saw something it cannot show)"
+    fi
+  fi
+  PROOF+=("$stage|$what|${artifact:--}|$state$why")
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
