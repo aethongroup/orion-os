@@ -122,8 +122,13 @@ async function readPage(url) {
     await send("Page.enable");
     await send("Page.navigate", { url });
     for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
-    await sleep(4000);
-    const probe = await send("Runtime.evaluate", {
+    // Wait for the page to finish rather than for a fixed number of seconds. A fixed
+    // sleep read a desktop that was still loading its icons on a slower runner, and the
+    // failure looked like a broken palette when it was only a slow one. The deadline is
+    // generous; what the check then asserts is unchanged, and at the deadline the message
+    // still says exactly how many icons had loaded.
+    const read = async () => {
+      const probe = await send("Runtime.evaluate", {
       expression: `(() => {
         const root = getComputedStyle(document.documentElement);
         const w = window.WALLMOTION || {};
@@ -140,8 +145,18 @@ async function readPage(url) {
       })()`,
       returnByValue: true,
     });
+      return JSON.parse(probe.result.value);
+    };
+    let got = await read();
+    for (let i = 0; i < 100; i++) {
+      const ready = got.images > 0 && got.loaded === got.images && got.canvas >= 1
+        && typeof got.hueShift === "number";
+      if (ready) break;
+      await sleep(300);
+      got = await read();
+    }
     ws.close();
-    return JSON.parse(probe.result.value);
+    return got;
   } finally {
     chrome.kill("SIGKILL");
   }
