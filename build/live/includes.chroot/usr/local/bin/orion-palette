@@ -10,7 +10,8 @@ the previous boot.
   orion-palette pick        choose this boot's accent (idempotent within a boot)
   orion-palette show        the current accent as text
   orion-palette css         the shell's :root override for the current accent
-  orion-palette apply       write it into the session: GTK, openbox, state
+  orion-palette apply       write it into the session: GTK, openbox, state, installer
+  orion-palette installer   the installer's stylesheet in this boot's colours
   orion-palette next        step to the next accent by hand
   orion-palette mode dark|light
 """
@@ -144,6 +145,43 @@ def openbox_themerc(pal, mode):
                .replace("@AC3@", c["ac3"]).replace("@LINE@", c["ac3"]))
 
 
+def mix(a, b, t):
+    """A colour between two others, used for the borders the palettes do not name."""
+    ra, ga, ba = rgb(a)
+    rb, gb, bb = rgb(b)
+    return "#%02x%02x%02x" % (round(ra + (rb - ra) * t), round(ga + (gb - ga) * t),
+                              round(ba + (bb - ba) * t))
+
+
+CALAMARES_TEMPLATE = os.path.join(PAL_DIR, "calamares-stylesheet.qss.template")
+CALAMARES_DIR = os.environ.get("ORION_CALAMARES_DIR", "/etc/calamares/branding/orion")
+
+
+def calamares_css(pal, mode):
+    """The installer's stylesheet, in this boot's colours.
+
+    The installer is on screen longer than anything else in the product, and its
+    stylesheet used to be a fixed blue that ignored the accent entirely. It is a
+    template now, filled here, so the installer is the same colour as the desktop
+    it was launched from.
+    """
+    c = pal[mode]
+    try:
+        tpl = open(CALAMARES_TEMPLATE).read()
+    except OSError:
+        return ""
+    vals = {
+        "@BG@": c["bg"], "@BG2@": c["bg2"], "@TX@": c["tx"],
+        "@AC@": c["ac"], "@AC2@": c["ac2"], "@AC3@": c["ac3"],
+        "@BORDER@": mix(c["bg2"], c["ac"], 0.35),
+    }
+    for k, v in vals.items():
+        tpl = tpl.replace(k, v)
+    if "@" in tpl.replace("@media", ""):
+        return ""  # a token nobody filled: leave the old file alone rather than ship it
+    return tpl
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -197,6 +235,19 @@ def bootstrap(pal, mode, st):
     )
 
 
+def installer():
+    """Write the installer stylesheet for this boot, if this image has an installer."""
+    st, pal, mode = current()
+    css = calamares_css(pal, mode)
+    if not css:
+        return False
+    if not os.path.isdir(CALAMARES_DIR):
+        return False
+    write(os.path.join(CALAMARES_DIR, "stylesheet.qss"), css)
+    print("%s (%s) installer" % (pal["name"], mode))
+    return True
+
+
 def apply():
     st, pal, mode = current()
     home = os.path.expanduser("~")
@@ -206,6 +257,7 @@ def apply():
     if themerc:
         write(os.path.join(home, ".themes/ORION/openbox-3/themerc"), themerc)
     print("%s (%s)" % (pal["name"], mode))
+    installer()
     return 0
 
 
@@ -230,6 +282,8 @@ def main():
         return 0
     if cmd == "apply":
         return apply()
+    if cmd == "installer":
+        return 0 if installer() else 1
     if cmd == "next":
         st = current()[0]
         pals = load_palettes()
@@ -247,7 +301,8 @@ def main():
         st["mode"] = want
         save_state(st)
         return apply()
-    print("usage: orion-palette pick|show|css|apply|next|mode dark|light", file=sys.stderr)
+    print("usage: orion-palette pick|show|css|apply|installer|next|mode dark|light",
+          file=sys.stderr)
     return 2
 
 

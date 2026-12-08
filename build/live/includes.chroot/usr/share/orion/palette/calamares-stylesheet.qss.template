@@ -1,0 +1,51 @@
+/* ORION installer stylesheet, generated at boot from this boot's palette.
+   The template beside it in /usr/share/orion/palette is the source; do not edit
+   this file by hand, it is rewritten on every boot. */
+QWidget {
+    background: @BG@;
+    color: @TX@;
+    font-family: "Noto Sans", "DejaVu Sans";
+    font-size: 11pt;
+}
+QWidget#sidebarApp, QWidget#sidebar {
+    background: @BG2@;
+}
+QLabel { background: transparent; }
+QLabel#heading, QLabel#title { font-size: 20pt; font-weight: 700; color: #ffffff; }
+QPushButton {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 @AC@, stop:1 @AC2@);
+    color: #ffffff; border: 0; border-radius: 10px; padding: 10px 24px; font-weight: 600;
+}
+QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 @AC@, stop:1 @AC2@); }
+QPushButton:disabled { background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.35); }
+QPushButton#quitButton, QPushButton#aboutButton { background: rgba(255,255,255,0.08); }
+QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit, QListView, QTreeView {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 6px 8px;
+    color: @TX@;
+    selection-background-color: @AC@;
+}
+QComboBox QAbstractItemView { background: @BG2@; border: 1px solid @BORDER@; }
+QGroupBox {
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    margin-top: 16px;
+    padding: 14px;
+}
+QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: @AC@; }
+QProgressBar {
+    border: 0; border-radius: 6px; background: rgba(255,255,255,0.10);
+    height: 8px; text-align: center; color: transparent;
+}
+QProgressBar::chunk {
+    border-radius: 6px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 @AC@, stop:1 @AC3@);
+}
+QScrollBar:vertical { background: transparent; width: 10px; }
+QScrollBar::handle:vertical { background: rgba(255,255,255,0.18); border-radius: 5px; min-height: 24px; }
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QCheckBox, QRadioButton { background: transparent; }
+QToolTip { background: @BG2@; color: @TX@; border: 1px solid @BORDER@; }
+QHeaderView::section { background: rgba(255,255,255,0.06); color: @AC@; border: 0; padding: 6px; }
