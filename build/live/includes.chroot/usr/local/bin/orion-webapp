@@ -1,5 +1,5 @@
 #!/bin/sh
-# A web app in its own window, labelled for what it is.
+# A web app in its own window, labelled for what it is, wearing its own mark.
 #
 # Some programs have no build this machine can install: WhatsApp's Windows app is
 # an MSIX the Microsoft Store installs, which Wine cannot, and Teams' Windows app
@@ -7,12 +7,32 @@
 # is that version, in a window of its own with its own taskbar entry, saying it is
 # the web version rather than pretending to be an installed program.
 #
-# usage: orion-webapp <url> <window-class> <profile-name>
+# The icon is the site's own favicon, fetched from the site and cached, because a
+# favicon is the mark a site uses for itself, the same thing a bookmark shows.
+# Nothing is drawn or borrowed. Without a network the cached copy is used; with no
+# cached copy the menu keeps the browser icon it shipped with.
+#
+# usage: orion-webapp <url> <window-class> <profile-name> <menu-entry-name>
 set -u
-URL="${1:?usage: orion-webapp <url> <window-class> <profile-name>}"
+URL="${1:?usage: orion-webapp <url> <window-class> <profile-name> <menu-entry-name>}"
 CLASS="${2:-WebApp}"
 PROF="${3:-webapp}"
-shift 3
+ENTRY="${4:-}"
+shift 4
+
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/orion-webapp"
+MENUS="$HOME/.local/share/applications"
+mkdir -p "$DATA" "$MENUS" 2>/dev/null || true
+
+# the site's own mark, cached; empty when it could not be had (offline, no icon)
+ICON="$(python3 /usr/local/bin/orion-webapp-icon "$URL" "$DATA" "$PROF" 2>/dev/null || true)"
+
+SYS="/usr/share/applications/${ENTRY}.desktop"
+USR="$MENUS/${ENTRY}.desktop"
+if [ -n "${ICON:-}" ] && [ -f "${ICON:-}" ] && [ -f "$SYS" ]; then
+  sed "s|^Icon=.*|Icon=$ICON|" "$SYS" > "$USR.tmp" 2>/dev/null && mv "$USR.tmp" "$USR" 2>/dev/null || true
+fi
+
 for b in google-chrome-stable google-chrome chromium chromium-browser; do
   if command -v "$b" >/dev/null 2>&1; then
     exec "$b" --app="$URL" --class="$CLASS" --user-data-dir="$HOME/.config/orion-$PROF" "$@"

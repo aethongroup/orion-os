@@ -19,6 +19,44 @@ python3 "$HERE/bundle-apps.py"
 echo "== pin the programs the first boot installs =="
 python3 "$HERE/resolve-apps.py" --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json" || echo "WARNING: the first-boot list could not be fully resolved; see above"
 
+# The web apps wear the site's own favicon: a site's favicon is the mark it uses
+# for itself, the same thing a bookmark shows, so nothing is drawn or borrowed.
+# Fetch it here so the menu is right before anyone opens it; the launcher
+# refreshes the copy later. A site that cannot be reached keeps the browser icon.
+echo "== fetch the web apps' own icons =="
+python3 - "$ROOT" <<'PYICON'
+import os
+import re
+import subprocess
+import sys
+
+root = sys.argv[1]
+chroot = os.path.join(root, "build/live/includes.chroot")
+tool = os.path.join(chroot, "usr/local/bin/orion-webapp-icon")
+dest = os.path.join(chroot, "usr/share/orion/webapp-icons")
+os.makedirs(dest, exist_ok=True)
+for entry, url in (("orion-whatsapp-web", "https://web.whatsapp.com"),
+                   ("orion-teams-web", "https://teams.microsoft.com")):
+    prof = entry.replace("orion-", "").replace("-web", "")
+    icon = ""
+    try:
+        out = subprocess.run([sys.executable, tool, url, dest, prof],
+                             capture_output=True, text=True, timeout=120)
+        icon = (out.stdout or "").strip()
+    except Exception as exc:
+        print("  %-22s no icon: %s" % (entry, exc))
+    dpath = os.path.join(chroot, "usr/share/applications/%s.desktop" % entry)
+    if not icon or not os.path.exists(icon):
+        print("  %-22s kept the browser icon" % entry)
+        continue
+    with open(dpath) as fh:
+        text = fh.read()
+    text = re.sub(r"^Icon=.*$", "Icon=%s" % icon.replace(chroot, ""), text, count=1, flags=re.M)
+    with open(dpath, "w") as fh:
+        fh.write(text)
+    print("  %-22s %s" % (entry, icon.replace(chroot, "")))
+PYICON
+
 echo "== lb config =="
 lb config noauto \
   --mode debian \
