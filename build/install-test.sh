@@ -30,7 +30,11 @@ rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 # install: the run of 447c5a9 was still at "remove-live-packages..." at eighteen
 # minutes, which is the last thing live-installer does. Twenty minutes marked a
 # finished install as unfinished, so the window is back to forty-five.
-INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-2700}"
+# Forty-five minutes was too close to the real time: one run finished at 2580s and
+# the next was still installing when the window closed, which turned a claim that
+# had just been proven into an unproven one. The window is patience, not a
+# product claim, so it is 55 minutes and the claim still names how long it took.
+INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-3300}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A total cap that ends the run by itself, well inside the workflow's step timeout.
@@ -680,8 +684,20 @@ echo "PERF_UNITSTATE=$(systemctl show -p ActiveState -p SubState -p Result -p Ex
 echo "PERF_JOURNAL=$(journalctl -u orion-performance.service -n 4 --no-pager 2>&1 | tr '\n' '|' | tail -c 400)"
 echo "PERF_PERFJS=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"
 /usr/bin/orion-perf report; echo "PERF_RC=$?"
-echo "SHELL_SHA=$(sha256sum /usr/share/orion/shell/index.html 2>/dev/null | cut -d' ' -f1)"
-echo "SHELL_WANT=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json'))['files']['index.html']['sha256'])" 2>/dev/null)"
+# The comparison is made where both values live, and only the verdict crosses the
+# serial line. Two runs in a row had the console duplicate a character inside a
+# 64-character hash, and a hash read off a console cannot be trusted to be the
+# hash the system has.
+echo "SHELL_MATCH=$(python3 -c "
+import json,hashlib
+try:
+    want=json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json'))['files']['index.html']['sha256']
+    got=hashlib.sha256(open('/usr/share/orion/shell/index.html','rb').read()).hexdigest()
+    print('yes' if want==got else 'no:'+got[:12])
+except Exception as e:
+    print('error:'+type(e).__name__)
+" 2>&1 | tail -1)"
+echo "SHELL_SHA=$(sha256sum /usr/share/orion/shell/index.html 2>/dev/null | cut -c1-16)"
 echo "SHELL_ASSETS=$(ls /usr/share/orion/shell/manifest.webmanifest /usr/share/orion/shell/icon.svg /usr/share/orion/shell/version.json 2>/dev/null | wc -l)"
 echo "SHELL_API=$(grep -c '__orion' /usr/share/orion/shell/index.html 2>/dev/null || true)"
 echo "SHELL_BUILD=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('build',''))" 2>/dev/null)"
@@ -722,6 +738,12 @@ mkdir -p /tmp/binderfs; mount -t binder binder /tmp/binderfs 2>&1; echo "BINDERF
 echo "BINDERFS_WHY=[$(dmesg 2>/dev/null | tail -5 | tr '\n' '|' | tail -c 300)]"
 ls /tmp/binderfs 2>&1 | sed 's/^/BINDERFS_NODE= /'
 umount /tmp/binderfs 2>/dev/null
+# binderfs is not in this kernel (/proc/filesystems has no binder), so the device
+# nodes have to come from the module itself. Debian builds it with only "binder"
+# and the names can be given when it is loaded; Waydroid needs all three.
+modprobe -r binder_linux 2>&1
+modprobe binder_linux devices=binder,hwbinder,vndbinder 2>&1; echo "BINDER_RELOAD_RC=$?"
+ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | sed 's/^/BINDER_DEV3= /'
 echo "ANDROID_KO=[$(find /lib/modules/$(uname -r) -name 'binder*ko*' 2>/dev/null | tr '\n' ' ')]"
 echo "ANDROID_WAYLAND=[$(dpkg -l cage waydroid 2>/dev/null | grep '^ii' | awk '{printf "%s ", $2}')]"
 echo ORIONSTEP_android
@@ -739,6 +761,14 @@ then
   else
     claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder (modprobe rc ${BINDER_RC:-?})" "install-logs/serial-boot2.log" "failed"
   fi
+  BINDER_RELOAD="$(grep -o 'BINDER_RELOAD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  BINDER_NODES="$(grep -c 'BINDER_DEV3= c' "$CURLOG")"
+  echo "android probe: reload with three device names rc ${BINDER_RELOAD:-?}, nodes present ${BINDER_NODES:-?} of 3"
+  if [ "${BINDER_RELOAD:-1}" = 0 ] && [ "${BINDER_NODES:-0}" -ge 3 ]; then
+    claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for" "install-logs/serial-boot2.log" "proven"
+  else
+    claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (${BINDER_NODES:-?} of 3, rc ${BINDER_RELOAD:-?})" "install-logs/serial-boot2.log" "failed"
+  fi
   if [ "${BINDERFS_RC:-1}" = 0 ]; then
     claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes" "install-logs/serial-boot2.log" "proven"
   else
@@ -751,17 +781,17 @@ fi
 
 # the desktop the user sees is the deployed ORION shell, byte for byte
 SHELL_SHA="$(grep -o 'SHELL_SHA=[0-9a-f]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-SHELL_WANT="$(grep -oE 'SHELL_WA[A-Z]*=[0-9a-f]{64}' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+SHELL_MATCH="$(grep -o 'SHELL_MATCH=[a-z0-9:]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_ASSETS="$(grep -o 'SHELL_ASSETS=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_API="$(grep -o 'SHELL_API=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_BUILD="$(grep -o 'SHELL_BUILD=[a-z0-9.-]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-echo "shell read-back: installed ${SHELL_SHA:-?} recorded ${SHELL_WANT:-?} assets ${SHELL_ASSETS:-?} shell-api-hits ${SHELL_API:-?}"
-if [ -z "$SHELL_SHA" ] || [ -z "$SHELL_WANT" ]; then
+echo "shell read-back: verdict ${SHELL_MATCH:-?} (index.html ${SHELL_SHA:-?}) assets ${SHELL_ASSETS:-?} shell-api-hits ${SHELL_API:-?}"
+if [ -z "$SHELL_MATCH" ]; then
   claim "shell" "the installed system carries the deployed ORION shell, hash for hash" "install-logs/serial-boot2.log" "unproven"
-elif [ "$SHELL_SHA" = "$SHELL_WANT" ] && [ "${SHELL_ASSETS:-0}" = 3 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
-  claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html sha256 $SHELL_SHA" "install-logs/serial-boot2.log" "proven"
+elif [ "$SHELL_MATCH" = yes ] && [ "${SHELL_ASSETS:-0}" = 3 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
+  claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html matches the recorded hash" "install-logs/serial-boot2.log" "proven"
 else
-  claim "shell" "the installed system carries the deployed ORION shell, index.html sha256 ${SHELL_SHA:-?} but recorded ${SHELL_WANT:-?}" "install-logs/serial-boot2.log" "failed"
+  claim "shell" "the installed system carries the deployed ORION shell, the check said ${SHELL_MATCH}" "install-logs/serial-boot2.log" "failed"
 fi
 
 # --------------------------- first boot: the machine completes itself ----
