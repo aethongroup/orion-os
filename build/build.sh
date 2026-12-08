@@ -19,6 +19,15 @@ python3 "$HERE/bundle-apps.py"
 echo "== pin the programs the first boot installs =="
 python3 "$HERE/resolve-apps.py" --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json" || echo "WARNING: the first-boot list could not be fully resolved; see above"
 
+# The accent is picked on the machine, so nobody chooses it and nobody can look
+# away from a bad one: every palette is checked for legibility before it ships,
+# and the seed the machine injects into the shell is checked against the shell's
+# own default settings - a seed missing one of them drew a launcher with labels
+# and no icons, which no contrast floor would catch.
+echo "== check the palettes and the shell seed =="
+python3 "$HERE/check-palettes.py" --quiet
+python3 "$HERE/check-shell-seed.py"
+
 # The web apps wear the site's own favicon: a site's favicon is the mark it uses
 # for itself, the same thing a bookmark shows, so nothing is drawn or borrowed.
 # Fetch it here so the menu is right before anyone opens it; the launcher
