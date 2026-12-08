@@ -203,7 +203,7 @@ print_summary(){
     echo "OK: every stage produced its own proof"
   fi
 }
-trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; print_summary; cleanup' EXIT
+trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
 # Every phase boundary prints a line with a timestamp and the elapsed time, and the
 # total guard runs here. A stuck run then leaves a last marker behind it that says
 # which phase it was in and for how long, instead of a progress bar and no answer.
@@ -701,7 +701,7 @@ except Exception as e:
     print('error:'+type(e).__name__)
 " 2>&1 | tail -1)"
 echo "SHELL_SHA=$(sha256sum /usr/share/orion/shell/index.html 2>/dev/null | cut -c1-16)"
-echo "SHELL_ASSETS=$(ls /usr/share/orion/shell/manifest.webmanifest /usr/share/orion/shell/icon.svg /usr/share/orion/shell/version.json 2>/dev/null | wc -l)"
+echo "SHELL_ASSETS=$(ls /usr/share/orion/shell/manifest.webmanifest /usr/share/orion/shell/version.json /usr/share/orion/shell/icon-256.png /usr/share/orion/shell/orion-tile-96.png /usr/share/orion/shell/orion-icons.js 2>/dev/null | wc -l)"
 echo "SHELL_API=$(grep -c '__orion' /usr/share/orion/shell/index.html 2>/dev/null || true)"
 echo "SHELL_BUILD=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('build',''))" 2>/dev/null)"
 echo ORIONSTEP_perf
@@ -791,7 +791,7 @@ SHELL_BUILD="$(grep -o 'SHELL_BUILD=[a-z0-9.-]*' "$CURLOG" 2>/dev/null | tail -1
 echo "shell read-back: verdict ${SHELL_MATCH:-?} (index.html ${SHELL_SHA:-?}) assets ${SHELL_ASSETS:-?} shell-api-hits ${SHELL_API:-?}"
 if [ -z "$SHELL_MATCH" ]; then
   claim "shell" "the installed system carries the deployed ORION shell, hash for hash" "install-logs/serial-boot2.log" "unproven"
-elif [ "$SHELL_MATCH" = yes ] && [ "${SHELL_ASSETS:-0}" = 3 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
+elif [ "$SHELL_MATCH" = yes ] && [ "${SHELL_ASSETS:-0}" = 5 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
   claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html matches the recorded hash" "install-logs/serial-boot2.log" "proven"
 else
   claim "shell" "the installed system carries the deployed ORION shell, the check said ${SHELL_MATCH}" "install-logs/serial-boot2.log" "failed"
@@ -839,12 +839,12 @@ echo "DESKTOP=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -
 echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -c 'ORION setup' || true)"
 echo ORIONSTEP_fb_nonet
 EOS
-  NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//')"
+  NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
   PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
   DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?}"
   case "$NET_STATE" in
-    "down no-network False")
+    "down no-network False"*)
       claim "firstboot-no-network" "with no network the first boot says so plainly and offers to try again" "install-32-no-network.png" "proven" ;;
     *)
       claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
