@@ -1,11 +1,14 @@
 {
   "source": "https://orion-2t5.pages.dev/",
-  "fetched_at": "2026-12-08T19:58:17+02:00",
+  "deployment": "fbf6ed53",
+  "build": "orion-web-v325",
+  "version": "0.3.3",
+  "fetched_at": "2026-12-08T23:42:12+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "apple-touch-icon.png": {
-      "sha256": "6c6c69cbd5d8a49f61b836442cd54dfa12c893086dcfd6b76d912097d74428d0",
-      "bytes": 37130
+      "sha256": "672cf912718d21ed4f6714840e49cdb000d8d6dbf744838ff949c3558773aaf0",
+      "bytes": 36125
     },
     "assets/1/about-d.svg": {
       "sha256": "e797ab6cea2d360f0b550089cebd8a754fa342cc65b4dfa46ed817a2d3a8a2b3",
@@ -120,39 +123,39 @@
       "bytes": 46645
     },
     "favicon-16.png": {
-      "sha256": "bd888570e491aade6d4da2e957fbee0977311982bbe3f3566daa657b2f68342b",
-      "bytes": 706
+      "sha256": "d319e64385ca8499a9d7a2d9327bf04359faf02c6e596c58829dc93843b30280",
+      "bytes": 771
     },
     "favicon-32.png": {
-      "sha256": "9dd00c351881d0d4dc2c5feb017ccb2a88bd5b16e532fb5ccfdd6e1b9491021d",
-      "bytes": 2080
+      "sha256": "b27c5f70ea92bba43f4ef99d92e153eddd25c95a1bd37eb544800e915987574b",
+      "bytes": 2320
     },
     "icon-1024.png": {
-      "sha256": "1106e79a3f443cd10568549337eaa931f0578ed48eb1adf35d8491d1f9e35c3e",
-      "bytes": 524414
+      "sha256": "7db5ee9d51f4fbe9f12ae9cf5e7c599f4c1edce1698bbc619b37f8baaa14a229",
+      "bytes": 473963
     },
     "icon-256.png": {
-      "sha256": "e50de4c838e45ad20c66bb838c0565100c7438f5bd81dc9e750a2a29f4feab60",
-      "bytes": 59731
+      "sha256": "57664a7e5dc0daffe5bd52d1f7b15730ba4a38090cfb0ef109a82be78c8c6835",
+      "bytes": 64676
     },
     "icon-512.png": {
-      "sha256": "251c399095e6eb371d2192fb45ea9e782d88ab808d6947b7e2702a20f6a366d2",
-      "bytes": 172288
+      "sha256": "d7d8838a9c6b08c08ad8b022b5dc29ccd9d9d4b8aa5b798f0494159338f4a8e3",
+      "bytes": 182629
     },
     "icon-maskable-512.png": {
-      "sha256": "a0f7f430fb8ed39fe3869519a77e86c4f39e8b1041712781927715c28d973a28",
-      "bytes": 167709
+      "sha256": "703f61e0a6100f6c3d244ff29874b48d907c47f7e9b698b547db6887e5bac1ea",
+      "bytes": 121496
     },
     "index.html": {
-      "sha256": "ebebc7fbf9facd89e37286df5ddc51c24cd78e436c6c018dbb07163c93c54180",
-      "bytes": 1324099
+      "sha256": "f4a44a1025caff21f07d11ed11ebba6f233a57d57407f389089213f5a830c1ad",
+      "bytes": 1326102
     },
     "lang/index.json": {
-      "sha256": "b1164cfc5f8870fd02e6afaf11b96f2b57340e8892920b77326d4a3072ddb5f1",
+      "sha256": "026a4b59641182b0c2694880f7b4d27d69affe33ebd638d61399f0ac258ab88e",
       "bytes": 9540
     },
     "manifest.webmanifest": {
-      "sha256": "c263c976614434705adaf5a13b2c29b18e792cbc85c4810838a98d146da4b8ba",
+      "sha256": "9b02c8707a70e9883c8b971898526649cf80287db152414bdb3215e11ab3ab51",
       "bytes": 769
     },
     "og.png": {
@@ -160,24 +163,24 @@
       "bytes": 155980
     },
     "orion-bar-glyph-192.png": {
-      "sha256": "8a1764914ad26d108756310e0471d3b981e54fb0390957f0b9a30ebf6b1d84c7",
-      "bytes": 52171
+      "sha256": "bf1badb43c250a08617d9644aff2f2289663c0e7f41594213448827bc260264f",
+      "bytes": 40208
     },
     "orion-bar-glyph-48.png": {
-      "sha256": "612204e3e78686d9e7bcca954d09ad7d2ce775777fb2b4b7fa785fe4d010b7b4",
-      "bytes": 5238
+      "sha256": "ea1183c39dbabf017057c3e0619405621df6c572247f0ba5fe43f17dbd4134cc",
+      "bytes": 4372
     },
     "orion-bar-glyph-96.png": {
-      "sha256": "418c37d5d0bf3eaac68fdee9ba6661162d61a79630d95720c7321a3a99b9833d",
-      "bytes": 16843
+      "sha256": "9c438598b629b8a8514e5a8634aa014cf538825eaf63be6ad7dbf0996623620b",
+      "bytes": 13265
     },
     "orion-icons.js": {
       "sha256": "4eaf6064cff5bb14c2fac5b0a9cdda8b2cd99e306a7fc105fca0d3f363ce6779",
       "bytes": 6586
     },
     "orion-mark-96.png": {
-      "sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55",
-      "bytes": 12303
+      "sha256": "9c438598b629b8a8514e5a8634aa014cf538825eaf63be6ad7dbf0996623620b",
+      "bytes": 13265
     },
     "orion-mark.png": {
       "sha256": "d028c22a79df2256372d837d230943108275e179586388a7bebfeae66bcfcca5",
@@ -208,12 +211,12 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "d2c0da6da39c4d4f2d94e0b01b0e94ac35d492ebcf5a0e35cfa1a482ed79e7cb",
+      "sha256": "083c36a3fc1f5224e30d40216fb7af22495775e075b7c129163a4e1d027bb1ea",
       "bytes": 3796
     },
     "version.json": {
-      "sha256": "7fdc70a7201e1214551cdb38a81ffb23958db66ffbb862d83ccc5a808ca7d320",
-      "bytes": 3513
+      "sha256": "7d22dce297489d13a23c645434e413bd20935bf719309769612dbe9e35bbe7ec",
+      "bytes": 9265
     },
     "wall/208-orbit-arcs-dark.jpg": {
       "sha256": "e038648cf599ecb7f1bb54de1a4c0150a13c55d5b1198ede1bbc5e32102925fb",

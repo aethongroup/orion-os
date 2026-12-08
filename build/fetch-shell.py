@@ -139,6 +139,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
     ap.add_argument("--source", default=SOURCE)
+    # The tree is a deployment, not a git ref: two deployments can serve the same
+    # commit and a commit can be deployed twice with different files. Record the
+    # deployment the bytes actually came from, and the build id the tree itself
+    # carries, so "which shell is in this ISO" is answerable without guessing.
+    ap.add_argument("--deployment", help="Cloudflare Pages deployment id this tree was fetched from")
     args = ap.parse_args()
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
@@ -207,9 +212,19 @@ def main():
                     "bytes": os.path.getsize(full),
                 }
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2)))
+    build = version = None
+    try:
+        with open(os.path.join(SHELL, "version.json")) as vh:
+            v = json.load(vh)
+        build, version = v.get("build"), v.get("version")
+    except Exception:
+        pass
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
+            "deployment": args.deployment,
+            "build": build,
+            "version": version,
             "fetched_at": now.isoformat(timespec="seconds"),
             "note": NOTE,
             "files": dict(sorted(files.items())),

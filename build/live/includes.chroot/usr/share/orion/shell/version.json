@@ -1,7 +1,43 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v318",
+ "build": "orion-web-v325",
  "notes": [
+  {
+   "en": "Language: the launcher's app names now follow the interface language. Every tile is labelled from the same table the clock, the widgets and the category headings read, so an Arabic system shows Arabic app names instead of English ones. Every app carries an Arabic name, and an app registered without one now says so instead of shipping its English name silently. Launcher: on a wide screen the last category row no longer sits behind the dock, so every app is reachable.",
+   "ar": "اللغة: أسماء التطبيقات في المشغّل تتبع لغة الواجهة الآن. كل مربّع يُسمّى من الجدول نفسه الذي تقرأ منه الساعة والودجات وعناوين الأقسام، فالنظام العربي يعرض أسماء التطبيقات بالعربية بدل الإنجليزية. وكل تطبيق يحمل اسمًا عربيًا، وأي تطبيق يُسجَّل بلا اسم عربي يقول ذلك الآن بدل أن يُشحن باسمه الإنجليزي صامتًا. المشغّل: على الشاشة العريضة لم يعد آخر صف من الأقسام يجلس خلف شريط المهام، فكل تطبيق يمكن الوصول إليه."
+  },
+  {
+   "en": "Opening screen: while the system is still coming up, the ring carries a travelling arc and the mark breathes, so the screen reads as working instead of frozen. The bar creeps but never completes before the system is actually ready, and only then does it reach 100 and say Ready.",
+   "ar": "شاشة البدء: ما دام النظام يُحمَّل، تحمل الحلقة قوسًا يسير حولها وتتنفّس العلامة، فتبدو الشاشة عاملة لا متجمّدة. والشريط يزحف ولا يكتمل قبل أن يصبح النظام جاهزًا فعلًا، وحينها فقط يبلغ ١٠٠ وتقول «جاهز»."
+  },
+  {
+   "en": "Opening screen: the animation now plays in full on every machine and then holds on the finished mark, with the bar just short of complete and the status still saying it is loading, until the system is actually up. Only then does it land on Ready. A fast machine still sees the whole sequence; nothing jumps to the end.",
+   "ar": "شاشة البدء: الحركة الآن تُكمل تسلسلها كاملًا على أي جهاز، ثم تثبت على العلامة المنتهية، والشريط قريب من الاكتمال دون أن يكتمل، وسطر الحالة ما زال يقول إن النظام يُحمَّل، إلى أن يصبح النظام جاهزًا فعلًا. حينها فقط تصل إلى «جاهز». والجهاز السريع يرى التسلسل كله أيضًا؛ لا شيء يقفز إلى النهاية."
+  },
+  {
+   "en": "Opening screen: the four orbs keep their places through the load. The pair that turns spins on its own centre, the two in opposite directions, so no orb ever trades corners while the system loads.",
+   "ar": "شاشة البدء: الكرات الأربع تبقى في مواضعها طوال التحميل. الزوج الذي يدور يدور حول مركزه، والاثنان في اتجاهين متعاكسين، فلا تتبادل أي كرة موقعها أثناء التحميل."
+  },
+  {
+   "en": "Opening screen: the rounded tile behind the mark is gone. The four orbs sit straight on the background, with only the ring and the glow, which are what follow the launch colour.",
+   "ar": "شاشة البدء: أُزيل المربّع المستدير خلف العلامة. الكرات الأربع تجلس على الخلفية مباشرة، ولم يبقَ سوى الحلقة والتوهّج، وهما ما يتبع لون التشغيل."
+  },
+  {
+   "en": "Opening screen: the four circles carry the mark's own orb colours, and the screen settles on the mark file itself, so what it rests on is what the dock and the About row draw. The colour that changes on every launch is now the glow, the ring and the order the circles arrive in.",
+   "ar": "شاشة البدء: الكرات الأربع تحمل ألوان علامة ORION نفسها، والشاشة تستقرّ على ملف العلامة ذاته، فما تراه هو ما يرسمه الشريط وسطر «عن ORION». واللون الذي يتغيّر في كل تشغيل صار هو التوهّج والحلقة وترتيب وصول الكرات."
+  },
+  {
+   "en": "Taskbar: the ORION mark in bar mode is the four orbs alone as well, with no tile behind it.",
+   "ar": "شريط المهام: علامة ORION في وضع الشريط هي الكرات الأربع وحدها أيضًا، بلا مربّع خلفها."
+  },
+  {
+   "en": "Icons: the ORION mark is the four orbs alone on every surface - home screen icon, launcher, app grid, dock and installer - with no plate behind it. The launcher button in the dock no longer draws a box of its own.",
+   "ar": "الأيقونات: علامة ORION هي الكرات الأربع وحدها على كل سطح — أيقونة الشاشة الرئيسية والمشغّل وشبكة التطبيقات والشريط والمثبّت — بلا لوح خلفها. وزر المشغّل في الشريط لم يعد يرسم مربّعًا خاصًّا به."
+  },
+  {
+   "en": "Language: the picker now lists every language that has a pack, 98 of them, and each row says how much of that language is translated instead of hiding the unfinished ones.",
+   "ar": "اللغة: قائمة الاختيار تعرض الآن كل لغة لها حزمة، ٩٨ لغة، ويقول كل سطر مقدار ما ترجم منها بدل أن يخفي غير المكتمل."
+  },
   {
    "en": "Android apps: a new window that connects to an Android runtime on your own machine - an emulator, or a phone over its cable - and shows its screen inside ORION with touch and keyboard passed through. With no runtime it says so plainly; ORION does not run Android itself.",
    "ar": "تطبيقات أندرويد: نافذة جديدة تتصل بمشغّل أندرويد على جهازك — محاكي أو هاتف بالكابل — وتعرض شاشته داخل ORION مع تمرير اللمس ولوحة المفاتيح. وبدون مشغّل تقول ذلك بصراحة؛ النظام لا يشغّل أندرويد بنفسه."
