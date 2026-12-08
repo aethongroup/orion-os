@@ -68,7 +68,10 @@ function page(index, home) {
   const end = html.toLowerCase().lastIndexOf("</head>");
   html = html.slice(0, end) + '<link rel="stylesheet" href="/orion-palette.css">' + html.slice(end);
   writeFileSync(indexPath, html);
-  return dir;
+  // hand the seed back as well as the tree: when a palette fails, the next question is
+  // whether the page was served the wrong seed or the read came back from somewhere
+  // else, and only the seed itself can tell those apart
+  return { dir, seed: seed.stdout };
 }
 
 function serve(dir) {
@@ -166,7 +169,8 @@ let bad = 0;
 for (let i = 0; i < palettes.length; i++) {
   const want = palettes[i].dark.ac;
   const home = mkdtempSync(join(tmpdir(), "orion-home-"));
-  const dir = page(i, home);
+  const { dir, seed } = page(i, home);
+  const seedAccent = (seed.match(/a="(#[0-9a-fA-F]{6})"/) || [])[1] || "not in the seed";
   const srv = await serve(dir);
   const url = `http://127.0.0.1:${srv.address().port}/index.html`;
   let got;
@@ -192,7 +196,7 @@ for (let i = 0; i < palettes.length; i++) {
     problems.push(`wallpaper rotation ${got.hueShift} deg (want ${wantShift.toFixed(0)})`);
   }
   if (problems.length) bad++;
-  console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ")
+  console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ") + ` (the seed it was served said ${seedAccent})`
     : `ok  icons ${got.loaded}/${got.images}  accent ${got.accent}  wallpaper +${got.hueShift.toFixed(0)} deg`}`);
 }
 if (bad) {
