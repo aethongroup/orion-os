@@ -1,7 +1,11 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v325",
+ "build": "orion-web-v326",
  "notes": [
+  {
+   "en": "Launcher: the product card is a window, not an app, so it no longer takes a tile on the desktop. It still opens with a product attached, from search and from the product lists; the generic tile that landed on a blank card is gone.",
+   "ar": "المشغّل: بطاقة المنتج نافذة وليست تطبيقًا، فلم تعد تأخذ مربّعًا على سطح المكتب. وهي تُفتح كما كانت مع منتج محدَّد، من البحث ومن قوائم المنتجات؛ والمربّع العام الذي كان يفتح بطاقة فارغة أُزيل."
+  },
   {
    "en": "Language: the launcher's app names now follow the interface language. Every tile is labelled from the same table the clock, the widgets and the category headings read, so an Arabic system shows Arabic app names instead of English ones. Every app carries an Arabic name, and an app registered without one now says so instead of shipping its English name silently. Launcher: on a wide screen the last category row no longer sits behind the dock, so every app is reachable.",
    "ar": "اللغة: أسماء التطبيقات في المشغّل تتبع لغة الواجهة الآن. كل مربّع يُسمّى من الجدول نفسه الذي تقرأ منه الساعة والودجات وعناوين الأقسام، فالنظام العربي يعرض أسماء التطبيقات بالعربية بدل الإنجليزية. وكل تطبيق يحمل اسمًا عربيًا، وأي تطبيق يُسجَّل بلا اسم عربي يقول ذلك الآن بدل أن يُشحن باسمه الإنجليزي صامتًا. المشغّل: على الشاشة العريضة لم يعد آخر صف من الأقسام يجلس خلف شريط المهام، فكل تطبيق يمكن الوصول إليه."
