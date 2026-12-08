@@ -125,12 +125,16 @@ jobs:
         if: always() && steps.iso.outcome == 'success'
         run: bash build/boot-test.sh
 
+      # After a cancelled run these used to report "failure" against an empty workspace,
+      # which reads as three product failures when nothing was ever built (run
+      # 48121590470 was cancelled during "Install build tools" and still printed
+      # failures for safe mode, recovery and the install test). They need an ISO.
       - name: Boot menu entry - safe mode
-        if: always()
+        if: always() && steps.iso.outcome == 'success'
         run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
-        if: always()
+        if: always() && steps.iso.outcome == 'success'
         run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
       # Publish the ISO evidence the moment it exists. A slow install test later in
@@ -161,7 +165,7 @@ jobs:
       # down with it the way it has three times now.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
-        if: always()
+        if: always() && steps.iso.outcome == 'success'
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
         # a row ended at a cap in the middle of the install, and a step cut off mid-way
@@ -182,7 +186,7 @@ jobs:
       # an unsigned one, put the previous build back. Nothing is published, so the
       # shipped channel stays empty and inert.
       - name: Prove the update path against a local channel
-        if: always()
+        if: always() && steps.iso.outcome == 'success'
         timeout-minutes: 40
         run: bash build/update-test.sh
 
