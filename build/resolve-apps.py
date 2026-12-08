@@ -53,10 +53,11 @@ EVERYDAY = [
      "pkg": ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk3"],
      "bin": "libreoffice"},
     {"id": "pdf", "name": "PDF reader", "kind": "apt", "pkg": ["evince"], "bin": "evince"},
-    {"id": "whatsapp", "name": "WhatsApp", "kind": "wine",
-     "url": "https://web.whatsapp.com/desktop/windows/release/ia32/WhatsAppSetup.exe",
-     "exe_hint": "WhatsApp.exe", "bin": "orion-whatsapp",
-     "note": "the Windows program, run under Wine: WhatsApp publishes no Linux build"},
+    {"id": "whatsapp", "name": "WhatsApp", "kind": "unavailable",
+     "why": "WhatsApp ships its Windows app only as an MSIX through the Microsoft Store now: "
+            "the old direct installer URL redirects to the web page instead of serving a file, "
+            "and WhatsApp's own download page tells people to use the Store. Wine cannot "
+            "install an MSIX. WhatsApp Web works in the browsers this machine installs"},
     {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
     {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
      "bin": "zoom"},
@@ -106,17 +107,31 @@ def api(url, token):
         return json.load(r)
 
 
-def head_size(url):
-    """Follow redirects and report (final url, size, sha256) without keeping the file."""
+def head_size(url, magic=None):
+    """Follow redirects and report (final url, size, sha256) without keeping the file.
+
+    `magic` is what the first bytes must be: b"MZ" for a Windows program, b"!<arch>"
+    for a .deb. Without it a redirect to a web page is pinned as an installer, which
+    is exactly what happened to WhatsApp: the URL answered 200 with an HTML page,
+    the build recorded its hash, and the first boot would have handed Wine a web
+    page to install. A wrong file type is now an error naming what arrived.
+    """
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     h = hashlib.sha256()
     n = 0
     with urllib.request.urlopen(req, timeout=180) as r:
         final = r.geturl()
+        ctype = r.headers.get("Content-Type", "")
+        first = True
         while True:
             chunk = r.read(1 << 20)
             if not chunk:
                 break
+            if first:
+                first = False
+                if magic and not chunk.startswith(magic):
+                    raise RuntimeError("the URL served %s starting with %r, not %r (final URL %s)"
+                                       % (ctype or "an unknown type", chunk[:16], magic, final))
             h.update(chunk)
             n += len(chunk)
     return final, n, h.hexdigest()
@@ -219,7 +234,7 @@ def main():
             if kind == "wine":
                 if app.get("scrape") == "rarlab":
                     app["url"], app["asset"], app["version"] = rarlab_latest()
-                final, size, sha = head_size(app["url"])
+                final, size, sha = head_size(app["url"], b"MZ")
                 if not sha:
                     raise RuntimeError("no sha256 could be established")
                 app.update({"url": final, "size": size, "sha256": sha,
@@ -235,12 +250,12 @@ def main():
                 size = got["size"]
                 if not sha:
                     # older releases carry no digest: measure the bytes ourselves
-                    _, size, sha = head_size(got["url"])
+                    _, size, sha = head_size(got["url"], b"!<arch>")
                 app.update({"kind": "deb", "url": got["url"], "size": size,
                             "sha256": sha, "version": got["version"],
                             "asset": got["asset"]})
             else:
-                final, size, sha = head_size(app["url"])
+                final, size, sha = head_size(app["url"], b"!<arch>")
                 app.update({"kind": "deb", "url": final, "size": size, "sha256": sha,
                             "version": "", "asset": final.rsplit("/", 1)[-1].split("?")[0]})
             if not app.get("sha256"):
