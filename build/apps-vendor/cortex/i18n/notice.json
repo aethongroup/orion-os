@@ -1,21 +1,626 @@
 {
-"en":["This language is hand-written.","This language is translated automatically and may read awkwardly in places.","Hand-written:","All other languages are translated automatically."],
-"ar":["هذه اللغة مكتوبة يدويًا.","هذه اللغة مترجمة آليًا وقد تبدو الصياغة غير سلسة في بعض المواضع.","مكتوبة يدويًا:","باقي اللغات مترجمة آليًا."],
-"es":["Este idioma está escrito por una persona.","Este idioma se traduce automáticamente y puede sonar poco natural en algunos puntos.","Escritos por personas:","El resto de los idiomas se traducen automáticamente."],
-"pt":["Este idioma foi escrito por uma pessoa.","Este idioma é traduzido automaticamente e pode soar pouco natural em alguns trechos.","Escritos por pessoas:","Os demais idiomas são traduzidos automaticamente."],
-"fr":["Cette langue a été rédigée par une personne.","Cette langue est traduite automatiquement et peut sembler peu naturelle par endroits.","Rédigées par des personnes :","Toutes les autres langues sont traduites automatiquement."],
-"de":["Diese Sprache wurde von Menschen geschrieben.","Diese Sprache wird automatisch übersetzt und kann stellenweise unnatürlich klingen.","Von Menschen geschrieben:","Alle anderen Sprachen werden automatisch übersetzt."],
-"it":["Questa lingua è stata scritta da una persona.","Questa lingua è tradotta automaticamente e in alcuni punti può suonare poco naturale.","Scritte da persone:","Tutte le altre lingue sono tradotte automaticamente."],
-"ru":["Этот язык написан человеком.","Этот язык переведён автоматически, и местами текст может звучать неестественно.","Написаны человеком:","Остальные языки переведены автоматически."],
-"ja":["この言語は人が書いています。","この言語は自動翻訳で、不自然な表現が含まれる場合があります。","人が書いた言語：","それ以外の言語はすべて自動翻訳です。"],
-"ko":["이 언어는 사람이 직접 작성했습니다.","이 언어는 자동 번역이며 일부 표현이 어색할 수 있습니다.","사람이 작성한 언어:","나머지 언어는 모두 자동 번역입니다."],
-"zh-CN":["此语言由人工撰写。","此语言为自动翻译，部分内容读起来可能不自然。","人工撰写：","其他语言均为自动翻译。"],
-"hi":["यह भाषा किसी व्यक्ति ने लिखी है।","यह भाषा स्वचालित रूप से अनुवादित है और कुछ जगहों पर अटपटी लग सकती है।","व्यक्ति द्वारा लिखी गई:","बाकी सभी भाषाएँ स्वचालित रूप से अनुवादित हैं।"],
-"id":["Bahasa ini ditulis oleh manusia.","Bahasa ini diterjemahkan otomatis dan di beberapa bagian mungkin terdengar janggal.","Ditulis oleh manusia:","Semua bahasa lainnya diterjemahkan otomatis."],
-"tr":["Bu dil bir insan tarafından yazıldı.","Bu dil otomatik olarak çevrilmiştir ve bazı yerlerde doğal okunmayabilir.","İnsan tarafından yazılanlar:","Diğer tüm diller otomatik olarak çevrilmiştir."],
-"vi":["Ngôn ngữ này do con người viết.","Ngôn ngữ này được dịch tự động và có thể có chỗ đọc chưa tự nhiên.","Do con người viết:","Các ngôn ngữ còn lại được dịch tự động."],
-"pl":["Ten język został napisany przez człowieka.","Ten język jest tłumaczony automatycznie i w niektórych miejscach może brzmieć nienaturalnie.","Napisane przez człowieka:","Wszystkie pozostałe języki są tłumaczone automatycznie."],
-"nl":["Deze taal is door een mens geschreven.","Deze taal wordt automatisch vertaald en kan op sommige plekken onnatuurlijk klinken.","Door een mens geschreven:","Alle andere talen worden automatisch vertaald."],
-"th":["ภาษานี้แปลโดยมนุษย์","ภาษานี้แปลโดยอัตโนมัติ และอาจอ่านไม่เป็นธรรมชาติในบางจุด","แปลโดยมนุษย์:","ภาษาอื่นทั้งหมดแปลโดยอัตโนมัติ"],
-"uk":["Цю мову написала людина.","Цю мову перекладено автоматично, тому подекуди текст може звучати неприродно.","Написані людиною:","Усі інші мови перекладено автоматично."]
+ "en": [
+  "This language is hand-written.",
+  "This language is translated automatically and may read awkwardly in places.",
+  "Hand-written:",
+  "All other languages are translated automatically."
+ ],
+ "ar": [
+  "هذه اللغة مكتوبة يدويًا.",
+  "هذه اللغة مترجمة آليًا وقد تبدو الصياغة غير سلسة في بعض المواضع.",
+  "مكتوبة يدويًا:",
+  "باقي اللغات مترجمة آليًا."
+ ],
+ "es": [
+  "Este idioma está escrito por una persona.",
+  "Este idioma se traduce automáticamente y puede sonar poco natural en algunos puntos.",
+  "Escritos por personas:",
+  "El resto de los idiomas se traducen automáticamente."
+ ],
+ "pt": [
+  "Este idioma foi escrito por uma pessoa.",
+  "Este idioma é traduzido automaticamente e pode soar pouco natural em alguns trechos.",
+  "Escritos por pessoas:",
+  "Os demais idiomas são traduzidos automaticamente."
+ ],
+ "fr": [
+  "Cette langue a été rédigée par une personne.",
+  "Cette langue est traduite automatiquement et peut sembler peu naturelle par endroits.",
+  "Rédigées par des personnes :",
+  "Toutes les autres langues sont traduites automatiquement."
+ ],
+ "de": [
+  "Diese Sprache wurde von Menschen geschrieben.",
+  "Diese Sprache wird automatisch übersetzt und kann stellenweise unnatürlich klingen.",
+  "Von Menschen geschrieben:",
+  "Alle anderen Sprachen werden automatisch übersetzt."
+ ],
+ "it": [
+  "Questa lingua è stata scritta da una persona.",
+  "Questa lingua è tradotta automaticamente e in alcuni punti può suonare poco naturale.",
+  "Scritte da persone:",
+  "Tutte le altre lingue sono tradotte automaticamente."
+ ],
+ "ru": [
+  "Этот язык написан человеком.",
+  "Этот язык переведён автоматически, и местами текст может звучать неестественно.",
+  "Написаны человеком:",
+  "Остальные языки переведены автоматически."
+ ],
+ "ja": [
+  "この言語は人が書いています。",
+  "この言語は自動翻訳で、不自然な表現が含まれる場合があります。",
+  "人が書いた言語：",
+  "それ以外の言語はすべて自動翻訳です。"
+ ],
+ "ko": [
+  "이 언어는 사람이 직접 작성했습니다.",
+  "이 언어는 자동 번역이며 일부 표현이 어색할 수 있습니다.",
+  "사람이 작성한 언어:",
+  "나머지 언어는 모두 자동 번역입니다."
+ ],
+ "zh-CN": [
+  "此语言由人工撰写。",
+  "此语言为自动翻译，部分内容读起来可能不自然。",
+  "人工撰写：",
+  "其他语言均为自动翻译。"
+ ],
+ "hi": [
+  "यह भाषा किसी व्यक्ति ने लिखी है।",
+  "यह भाषा स्वचालित रूप से अनुवादित है और कुछ जगहों पर अटपटी लग सकती है।",
+  "व्यक्ति द्वारा लिखी गई:",
+  "बाकी सभी भाषाएँ स्वचालित रूप से अनुवादित हैं।"
+ ],
+ "id": [
+  "Bahasa ini ditulis oleh manusia.",
+  "Bahasa ini diterjemahkan otomatis dan di beberapa bagian mungkin terdengar janggal.",
+  "Ditulis oleh manusia:",
+  "Semua bahasa lainnya diterjemahkan otomatis."
+ ],
+ "tr": [
+  "Bu dil bir insan tarafından yazıldı.",
+  "Bu dil otomatik olarak çevrilmiştir ve bazı yerlerde doğal okunmayabilir.",
+  "İnsan tarafından yazılanlar:",
+  "Diğer tüm diller otomatik olarak çevrilmiştir."
+ ],
+ "vi": [
+  "Ngôn ngữ này do con người viết.",
+  "Ngôn ngữ này được dịch tự động và có thể có chỗ đọc chưa tự nhiên.",
+  "Do con người viết:",
+  "Các ngôn ngữ còn lại được dịch tự động."
+ ],
+ "pl": [
+  "Ten język został napisany przez człowieka.",
+  "Ten język jest tłumaczony automatycznie i w niektórych miejscach może brzmieć nienaturalnie.",
+  "Napisane przez człowieka:",
+  "Wszystkie pozostałe języki są tłumaczone automatycznie."
+ ],
+ "nl": [
+  "Deze taal is door een mens geschreven.",
+  "Deze taal wordt automatisch vertaald en kan op sommige plekken onnatuurlijk klinken.",
+  "Door een mens geschreven:",
+  "Alle andere talen worden automatisch vertaald."
+ ],
+ "th": [
+  "ภาษานี้แปลโดยมนุษย์",
+  "ภาษานี้แปลโดยอัตโนมัติ และอาจอ่านไม่เป็นธรรมชาติในบางจุด",
+  "แปลโดยมนุษย์:",
+  "ภาษาอื่นทั้งหมดแปลโดยอัตโนมัติ"
+ ],
+ "uk": [
+  "Цю мову написала людина.",
+  "Цю мову перекладено автоматично, тому подекуди текст може звучати неприродно.",
+  "Написані людиною:",
+  "Усі інші мови перекладено автоматично."
+ ],
+ "af": [
+  "Hierdie taal is met die hand geskryf.",
+  "Hierdie taal is outomaties vertaal en kan op plekke ongemaklik lees.",
+  "Met die hand geskryf:",
+  "Alle ander tale word outomaties vertaal."
+ ],
+ "am": [
+  "ይህ ቋንቋ በእጅ የተጻፈ ነው።",
+  "ይህ ቋንቋ በራስ-ሰር የተተረጎመ ነው እና በአንዳንድ ቦታዎች ላይ ሊያስቸግር ይችላል።",
+  "በእጅ የተጻፈ፦",
+  "ሌሎቹ ቋንቋዎች በሙሉ በራስ-ሰር ይተረጎማሉ።"
+ ],
+ "az": [
+  "Bu dil əl ilə yazılıb.",
+  "Bu dil avtomatik tərcümə olunub və bəzi yerlərdə oxunaqsız ola bilər.",
+  "Əl ilə yazılıb:",
+  "Bütün digər dillər avtomatik tərcümə olunur."
+ ],
+ "be": [
+  "Гэта мова напісана ўручную.",
+  "Гэта мова перакладзена аўтаматычна і месцамі можа чытацца няёмка.",
+  "Напісана ўручную:",
+  "Усе іншыя мовы перакладаюцца аўтаматычна."
+ ],
+ "bg": [
+  "Този език е написан на ръка.",
+  "Този език е преведен автоматично и на места може да звучи неудобно.",
+  "Написани на ръка:",
+  "Всички останали езици се превеждат автоматично."
+ ],
+ "bn": [
+  "এই ভাষাটি হাতে লেখা।",
+  "এই ভাষাটি স্বয়ংক্রিয়ভাবে অনুবাদ করা এবং কিছু জায়গায় অস্বস্তিকর লাগতে পারে।",
+  "হাতে লেখা:",
+  "অন্য সব ভাষা স্বয়ংক্রিয়ভাবে অনুবাদ করা হয়।"
+ ],
+ "bs": [
+  "Ovaj jezik je napisan ručno.",
+  "Ovaj jezik je preveden automatski i mjestimično može zvučati nezgrapno.",
+  "Napisano ručno:",
+  "Svi ostali jezici prevode se automatski."
+ ],
+ "ca": [
+  "Aquesta llengua està escrita a mà.",
+  "Aquesta llengua està traduïda automàticament i pot sonar forçada en alguns llocs.",
+  "Escrites a mà:",
+  "Totes les altres llengües es tradueixen automàticament."
+ ],
+ "ceb": [
+  "Kini nga pinulongan gisulat sa kamot.",
+  "Kini nga pinulongan awtomatikong gihubad ug mahimong kiwaw paminawon sa ubang bahin.",
+  "Gisulat sa kamot:",
+  "Ang tanang ubang pinulongan awtomatikong gihubad."
+ ],
+ "co": [
+  "Sta lingua hè scritta à manu.",
+  "Sta lingua hè tradutta automaticamente è pò sunà goffu in certi lochi.",
+  "Scritte à manu:",
+  "Tutte l'altre lingue sò tradutte automaticamente."
+ ],
+ "cs": [
+  "Tento jazyk je psaný ručně.",
+  "Tento jazyk je přeložen automaticky a místy může znít neobratně.",
+  "Psané ručně:",
+  "Všechny ostatní jazyky se překládají automaticky."
+ ],
+ "cy": [
+  "Mae'r iaith hon wedi'i hysgrifennu â llaw.",
+  "Mae'r iaith hon wedi'i chyfieithu'n awtomatig a gall swnio'n lletchwith mewn mannau.",
+  "Wedi'u hysgrifennu â llaw:",
+  "Mae pob iaith arall yn cael ei chyfieithu'n awtomatig."
+ ],
+ "da": [
+  "Dette sprog er skrevet i hånden.",
+  "Dette sprog er oversat automatisk og kan virke kejtet nogle steder.",
+  "Skrevet i hånden:",
+  "Alle andre sprog oversættes automatisk."
+ ],
+ "el": [
+  "Αυτή η γλώσσα είναι γραμμένη με το χέρι.",
+  "Αυτή η γλώσσα έχει μεταφραστεί αυτόματα και μπορεί κατά τόπους να διαβάζεται άβολα.",
+  "Γραμμένες με το χέρι:",
+  "Όλες οι άλλες γλώσσες μεταφράζονται αυτόματα."
+ ],
+ "eo": [
+  "Ĉi tiu lingvo estas mane skribita.",
+  "Ĉi tiu lingvo estas aŭtomate tradukita kaj povas loke legiĝi mallerte.",
+  "Mane skribitaj:",
+  "Ĉiuj aliaj lingvoj estas aŭtomate tradukitaj."
+ ],
+ "et": [
+  "See keel on käsitsi kirjutatud.",
+  "See keel on masintõlgitud ja võib kohati kohmakas lugeda.",
+  "Käsitsi kirjutatud:",
+  "Kõik teised keeled on masintõlgitud."
+ ],
+ "eu": [
+  "Hizkuntza hau eskuz idatzita dago.",
+  "Hizkuntza hau automatikoki itzuli da eta tokiren batean trakets irakur daiteke.",
+  "Eskuz idatzitakoak:",
+  "Beste hizkuntza guztiak automatikoki itzultzen dira."
+ ],
+ "fa": [
+  "این زبان با دست نوشته شده است.",
+  "این زبان بهطور خودکار ترجمه شده و در جاهایی ممکن است ناهموار خوانده شود.",
+  "نوشتهشده با دست:",
+  "همه زبانهای دیگر بهطور خودکار ترجمه میشوند."
+ ],
+ "fi": [
+  "Tämä kieli on kirjoitettu käsin.",
+  "Tämä kieli on konekäännetty ja voi paikoin tuntua kömpelöltä.",
+  "Käsin kirjoitetut:",
+  "Kaikki muut kielet käännetään automaattisesti."
+ ],
+ "fy": [
+  "Dizze taal is mei de hân skreaun.",
+  "Dizze taal is automatysk oerset en kin op plakken ûnhandich lêze.",
+  "Mei de hân skreaun:",
+  "Alle oare talen wurde automatysk oerset."
+ ],
+ "ga": [
+  "Tá an teanga seo scríofa de láimh.",
+  "Tá an teanga seo aistrithe go huathoibríoch agus b'fhéidir go mbraithfear neamhshlite i n-áiteanna.",
+  "Scríofa de láimh:",
+  "Aistrítear gach teanga eile go huathoibríoch."
+ ],
+ "gd": [
+  "Tha an cànan seo sgrìobhte le làimh.",
+  "Tha an cànan seo air eadar-theangachadh gu fèin-obrachail agus dh'fhaodadh e a bhith cliobach an siud 's an seo.",
+  "Sgrìobhte le làimh:",
+  "Tha a h-uile cànan eile air eadar-theangachadh gu fèin-obrachail."
+ ],
+ "gl": [
+  "Esta lingua está escrita a man.",
+  "Esta lingua está traducida automaticamente e pode soar torpe nalgúns puntos.",
+  "Escritas a man:",
+  "Todas as outras linguas tradúcense automaticamente."
+ ],
+ "gu": [
+  "આ ભાષા હાથે લખાયેલી છે.",
+  "આ ભાષા આપોઆપ અનુવાદિત છે અને કેટલીક જગ્યાએ અટપટી લાગી શકે.",
+  "હાથે લખાયેલી:",
+  "બીજી બધી ભાષાઓ આપોઆપ અનુવાદિત થાય છે."
+ ],
+ "ha": [
+  "An rubuta wannan harshe da hannu.",
+  "An fassara wannan harshe ta na'ura kuma yana iya zama maras daɗi a wasu wurare.",
+  "An rubuta da hannu:",
+  "Ana fassara duk sauran harsuna ta na'ura."
+ ],
+ "haw": [
+  "Ua kākau lima ʻia kēia ʻōlelo.",
+  "Ua unuhi ʻakomi ʻia kēia ʻōlelo a hiki ke ʻano paʻakikī i kekahi mau wahi.",
+  "Kākau lima ʻia:",
+  "Ua unuhi ʻakomi ʻia nā ʻōlelo ʻē aʻe a pau."
+ ],
+ "he": [
+  "השפה הזו כתובה ביד.",
+  "השפה הזו תורגמה אוטומטית וייתכן שהיא נקראת במבוכה במקומות מסוימים.",
+  "כתובות ביד:",
+  "כל שאר השפות מתורגמות אוטומטית."
+ ],
+ "hr": [
+  "Ovaj je jezik napisan ručno.",
+  "Ovaj je jezik strojno preveden i mjestimično može zvučati nezgrapno.",
+  "Napisano ručno:",
+  "Svi se ostali jezici prevode automatski."
+ ],
+ "ht": [
+  "Lang sa a ekri alamen.",
+  "Lang sa a tradwi otomatikman epi li ka parèt gòch nan kèk kote.",
+  "Ekri alamen:",
+  "Tout lòt lang yo tradwi otomatikman."
+ ],
+ "hu": [
+  "Ez a nyelv kézzel íródott.",
+  "Ez a nyelv gépi fordítású, és helyenként esetlenül hangozhat.",
+  "Kézzel írtak:",
+  "Minden más nyelv gépi fordítású."
+ ],
+ "hy": [
+  "Այս լեզուն ձեռքով գրված է։",
+  "Այս լեզուն մեքենայական թարգմանված է և որոշ տեղերում կարող է անհարթ հնչել։",
+  "Ձեռքով գրված՝",
+  "Մնացած բոլոր լեզուները մեքենայական թարգմանվում են։"
+ ],
+ "ig": [
+  "Edere aka dee asụsụ a.",
+  "Asụsụ a bụ ntụgharị igwe ma nwere ike ịdị arọ n'akụkụ ụfọdụ.",
+  "Edere aka:",
+  "A na-atụgharị asụsụ ndị ọzọ niile site na igwe."
+ ],
+ "is": [
+  "Þetta tungumál er handskrifað.",
+  "Þetta tungumál er vélþýtt og getur hljómað stirðlega á köflum.",
+  "Handskrifuð:",
+  "Öll önnur tungumál eru vélþýdd."
+ ],
+ "jw": [
+  "Basa iki ditulis nganggo tangan.",
+  "Basa iki diterjemahake kanthi mesin lan ing sawetara panggonan bisa krasa kaku.",
+  "Ditulis nganggo tangan:",
+  "Kabeh basa liyane diterjemahake kanthi mesin."
+ ],
+ "ka": [
+  "ეს ენა ხელით არის დაწერილი.",
+  "ეს ენა მანქანურად თარგმნილია და ზოგან შეიძლება უხერხულად იკითხებოდეს.",
+  "ხელით დაწერილი:",
+  "ყველა სხვა ენა მანქანურად ითარგმნება."
+ ],
+ "kk": [
+  "Бұл тіл қолмен жазылған.",
+  "Бұл тіл машиналық аударылған және кейбір жерлерде оқылмай тұруы мүмкін.",
+  "Қолмен жазылған:",
+  "Басқа тілдердің барлығы машиналық аударылады."
+ ],
+ "km": [
+  "ភាសានេះសរសេរដោយដៃ។",
+  "ភាសានេះបកប្រែដោយម៉ាស៊ីន ហើយអាចអានខ្ទាស់ក្នុងកន្លែងខ្លះ។",
+  "សរសេរដោយដៃ៖",
+  "ភាសាផ្សេងទៀតទាំងអស់បកប្រែដោយម៉ាស៊ីន។"
+ ],
+ "kn": [
+  "ಈ ಭಾಷೆಯನ್ನು ಕೈಯಿಂದ ಬರೆಯಲಾಗಿದೆ.",
+  "ಈ ಭಾಷೆಯನ್ನು ಯಂತ್ರದಿಂದ ಅನುವಾದಿಸಲಾಗಿದೆ ಮತ್ತು ಕೆಲವು ಕಡೆ ಒರಟಾಗಿ ಓದಬಹುದು.",
+  "ಕೈಯಿಂದ ಬರೆದವು:",
+  "ಉಳಿದ ಎಲ್ಲಾ ಭಾಷೆಗಳನ್ನು ಯಂತ್ರದಿಂದ ಅನುವಾದಿಸಲಾಗುತ್ತದೆ."
+ ],
+ "ku": [
+  "Ev ziman bi dest hatiye nivîsandin.",
+  "Ev ziman bi makîneyê hatiye wergerandin û dibe li hin cihan giran were xwendin.",
+  "Bi dest nivîsandin:",
+  "Hemû zimanên din bi makîneyê têne wergerandin."
+ ],
+ "ky": [
+  "Бул тил кол менен жазылган.",
+  "Бул тил машиналык которулган жана кээ бир жерлерде оор окулушу мүмкүн.",
+  "Кол менен жазылган:",
+  "Калган бардык тилдер машиналык которулат."
+ ],
+ "la": [
+  "Haec lingua manu scripta est.",
+  "Haec lingua a machina translata est et locis quibusdam dura legi potest.",
+  "Manu scriptae:",
+  "Omnes aliae linguae a machina transferuntur."
+ ],
+ "lo": [
+  "ພາສານີ້ຂຽນດ້ວຍມື.",
+  "ພາສານີ້ແປດ້ວຍເຄື່ອງ ແລະ ອາດອ່ານແຂງບາງບ່ອນ.",
+  "ຂຽນດ້ວຍມື:",
+  "ພາສາອື່ນໆທັງໝົດແປດ້ວຍເຄື່ອງ."
+ ],
+ "lt": [
+  "Ši kalba parašyta ranka.",
+  "Ši kalba išversta mašininiu būdu ir kai kur gali skambėti nerangiai.",
+  "Parašytos ranka:",
+  "Visos kitos kalbos verčiamos mašininiu būdu."
+ ],
+ "lv": [
+  "Šī valoda ir rakstīta ar roku.",
+  "Šī valoda ir mašīntulkota un vietām var šķist neveikla.",
+  "Rakstītas ar roku:",
+  "Visas pārējās valodas tiek mašīntulkotas."
+ ],
+ "mg": [
+  "Ity fiteny ity dia nosoratana an-tanana.",
+  "Ity fiteny ity dia nadika tamin'ny milina ary mety ho sarotra vakiana amin'ny toerana sasany.",
+  "Nosoratana an-tanana:",
+  "Ny fiteny hafa rehetra dia adika amin'ny milina."
+ ],
+ "mi": [
+  "Kua tuhia ā-ringatia tēnei reo.",
+  "Kua whakamāorihia ā-miihini tēnei reo, ā, ka āhua mārō pea i ētahi wāhi.",
+  "Kua tuhia ā-ringatia:",
+  "Ka whakamāorihia ā-miihini ngā reo katoa."
+ ],
+ "mk": [
+  "Овој јазик е напишан рачно.",
+  "Овој јазик е машински преведен и на места може да звучи незгодно.",
+  "Напишано рачно:",
+  "Сите други јазици се преведуваат машински."
+ ],
+ "ml": [
+  "ഈ ഭാഷ കൈകൊണ്ട് എഴുതിയതാണ്.",
+  "ഈ ഭാഷ യന്ത്രവിവർത്തനം ചെയ്തതാണ്, ചിലയിടങ്ങളിൽ വായിക്കാൻ പ്രയാസമാകാം.",
+  "കൈകൊണ്ട് എഴുതിയത്:",
+  "മറ്റെല്ലാ ഭാഷകളും യന്ത്രവിവർത്തനം ചെയ്യുന്നു."
+ ],
+ "mn": [
+  "Энэ хэл гараар бичигдсэн.",
+  "Энэ хэл машинаар орчуулагдсан бөгөөд зарим газарт бүдэг сонсогдож болно.",
+  "Гараар бичсэн:",
+  "Бусад бүх хэл машинаар орчуулагддаг."
+ ],
+ "mr": [
+  "ही भाषा हाताने लिहिली आहे.",
+  "ही भाषा यंत्राने भाषांतरित आहे आणि काही ठिकाणी कठीण वाटू शकते.",
+  "हाताने लिहिलेली:",
+  "इतर सर्व भाषा यंत्राने भाषांतरित होतात."
+ ],
+ "ms": [
+  "Bahasa ini ditulis dengan tangan.",
+  "Bahasa ini diterjemah secara mesin dan mungkin kedengaran janggal di sesetengah tempat.",
+  "Ditulis dengan tangan:",
+  "Semua bahasa lain diterjemah secara mesin."
+ ],
+ "mt": [
+  "Dan il-lingwa hija miktuba bl-idejn.",
+  "Din il-lingwa hija tradotta bil-magna u tista' tinqara skomda f'xi postijiet.",
+  "Miktuba bl-idejn:",
+  "Il-lingwi l-oħra kollha jiġu tradotti bil-magna."
+ ],
+ "my": [
+  "ဤဘာသာစကားကို လက်ဖြင့် ရေးထားသည်။",
+  "ဤဘာသာစကားကို စက်ဖြင့် ဘာသာပြန်ထားပြီး အချို့နေရာများတွင် ခက်ခဲစွာ ဖတ်ရနိုင်သည်။",
+  "လက်ဖြင့် ရေးထားသည်:",
+  "ကျန်ဘာသာစကားအားလုံးကို စက်ဖြင့် ဘာသာပြန်သည်။"
+ ],
+ "ne": [
+  "यो भाषा हातले लेखिएको हो।",
+  "यो भाषा मेसिनबाट अनुवाद गरिएको हो र केही ठाउँमा अप्ठ्यारो लाग्न सक्छ।",
+  "हातले लेखिएका:",
+  "अरू सबै भाषा मेसिनबाट अनुवाद गरिन्छ।"
+ ],
+ "no": [
+  "Dette språket er skrevet for hånd.",
+  "Dette språket er maskinoversatt og kan virke keitete enkelte steder.",
+  "Skrevet for hånd:",
+  "Alle andre språk maskinoversettes."
+ ],
+ "ny": [
+  "Chinenero ichi chinalembedwa ndi manja.",
+  "Chinenero ichi chamasuliridwa ndi makina ndipo m'malo ena chingakhale chovuta kuwerenga.",
+  "Zinalembedwa ndi manja:",
+  "Zinenero zina zonse zimasuliridwa ndi makina."
+ ],
+ "or": [
+  "ଏହି ଭାଷା ହାତରେ ଲେଖା ଯାଇଛି।",
+  "ଏହି ଭାଷା ଯନ୍ତ୍ର ଦ୍ୱାରା ଅନୁବାଦିତ ଏବଂ କେତେକ ସ୍ଥାନରେ କଠିନ ଲାଗିପାରେ।",
+  "ହାତରେ ଲେଖା:",
+  "ଅନ୍ୟ ସମସ୍ତ ଭାଷା ଯନ୍ତ୍ର ଦ୍ୱାରା ଅନୁବାଦ ହୁଏ।"
+ ],
+ "pa": [
+  "ਇਹ ਭਾਸ਼ਾ ਹੱਥ ਨਾਲ ਲਿਖੀ ਗਈ ਹੈ।",
+  "ਇਹ ਭਾਸ਼ਾ ਮਸ਼ੀਨ ਦੁਆਰਾ ਅਨੁਵਾਦ ਕੀਤੀ ਗਈ ਹੈ ਅਤੇ ਕੁਝ ਥਾਵਾਂ 'ਤੇ ਭਾਰੀ ਲੱਗ ਸਕਦੀ ਹੈ।",
+  "ਹੱਥ ਨਾਲ ਲਿਖੀਆਂ:",
+  "ਬਾਕੀ ਸਾਰੀਆਂ ਭਾਸ਼ਾਵਾਂ ਮਸ਼ੀਨ ਦੁਆਰਾ ਅਨੁਵਾਦ ਹੁੰਦੀਆਂ ਹਨ।"
+ ],
+ "ps": [
+  "دا ژبه په لاس لیکل شوې ده.",
+  "دا ژبه په ماشین ژباړل شوې او په ځینو ځایونو کې درنه لوستل کېدای شي.",
+  "په لاس لیکل شوې:",
+  "نورې ټولې ژبې په ماشین ژباړل کېږي."
+ ],
+ "ro": [
+  "Această limbă este scrisă de mână.",
+  "Această limbă este tradusă automat și poate suna stângaci pe alocuri.",
+  "Scrise de mână:",
+  "Toate celelalte limbi sunt traduse automat."
+ ],
+ "rw": [
+  "Uru rurimi rwanditswe n'intoki.",
+  "Uru rurimi rwahinduwe n'imashini kandi hari aho rushobora kumvikana nabi.",
+  "Yanditswe n'intoki:",
+  "Izindi ndimi zose zihindurwa n'imashini."
+ ],
+ "sd": [
+  "هي ٻولي هٿ سان لکيل آهي.",
+  "هي ٻولي مشين سان ترجمو ٿيل آهي ۽ ڪن هنڌن تي ڏکي لڳي سگهي ٿي.",
+  "هٿ سان لکيل:",
+  "ٻيون سڀ ٻوليون مشين سان ترجمو ٿين ٿيون."
+ ],
+ "si": [
+  "මෙම භාෂාව අතින් ලියා ඇත.",
+  "මෙම භාෂාව යන්ත්‍රයෙන් පරිවර්තනය කර ඇති අතර සමහර තැන්වල අපහසු ලෙස කියවිය හැක.",
+  "අතින් ලියූ:",
+  "අනෙක් සියලු භාෂා යන්ත්‍රයෙන් පරිවර්තනය වේ."
+ ],
+ "sk": [
+  "Tento jazyk je písaný ručne.",
+  "Tento jazyk je preložený automaticky a miestami môže znieť neobratne.",
+  "Písané ručne:",
+  "Všetky ostatné jazyky sa prekladajú automaticky."
+ ],
+ "sl": [
+  "Ta jezik je napisan ročno.",
+  "Ta jezik je strojno preveden in lahko na mestih deluje nerodno.",
+  "Napisano ročno:",
+  "Vsi drugi jeziki so strojno prevedeni."
+ ],
+ "sm": [
+  "Ua tusia lima lenei gagana.",
+  "Ua faaliliuina e se masini lenei gagana ma e ono faaletonu i nisi vaega.",
+  "Tusia lima:",
+  "O isi gagana uma e faaliliuina e se masini."
+ ],
+ "sn": [
+  "Mutauro uyu wakanyorwa nemaoko.",
+  "Mutauro uyu wakashandurwa nemuchina uye unogona kunetsa kuverenga mune dzimwe nzvimbo.",
+  "Zvakanyorwa nemaoko:",
+  "Mimwe mitauro yose inoshandurwa nemuchina."
+ ],
+ "so": [
+  "Luqaddan waxaa lagu qoray gacan.",
+  "Luqaddan waxaa lagu tarjumay mashiin waxaana laga yaabaa inay meelaha qaarkood adag tahay in la akhriyo.",
+  "Ku qoran gacan:",
+  "Dhammaan luqadaha kale waxaa lagu tarjumaa mashiin."
+ ],
+ "sq": [
+  "Kjo gjuhë është shkruar me dorë.",
+  "Kjo gjuhë është përkthyer me makinë dhe mund të tingëllojë e ngathët në disa vende.",
+  "Të shkruara me dorë:",
+  "Të gjitha gjuhët e tjera përkthehen me makinë."
+ ],
+ "sr": [
+  "Овај језик је написан ручно.",
+  "Овај језик је машински преведен и местимично може звучати незграпно.",
+  "Написано ручно:",
+  "Сви остали језици се преводе машински."
+ ],
+ "su": [
+  "Basa ieu ditulis ku leungeun.",
+  "Basa ieu ditarjamahkeun ku mesin sarta di sababaraha tempat bisa karasa kaku.",
+  "Ditulis ku leungeun:",
+  "Sakabéh basa séjén ditarjamahkeun ku mesin."
+ ],
+ "sv": [
+  "Det här språket är handskrivet.",
+  "Det här språket är maskinöversatt och kan kännas klumpigt på sina håll.",
+  "Handskrivna:",
+  "Alla andra språk maskinöversätts."
+ ],
+ "sw": [
+  "Lugha hii imeandikwa kwa mkono.",
+  "Lugha hii imetafsiriwa kwa mashine na inaweza kusikika kwa ugumu sehemu fulani.",
+  "Zilizoandikwa kwa mkono:",
+  "Lugha nyingine zote hutafsiriwa kwa mashine."
+ ],
+ "ta": [
+  "இந்த மொழி கையால் எழுதப்பட்டது.",
+  "இந்த மொழி இயந்திரத்தால் மொழிபெயர்க்கப்பட்டது, சில இடங்களில் கடினமாகத் தோன்றலாம்.",
+  "கையால் எழுதப்பட்டவை:",
+  "மற்ற அனைத்து மொழிகளும் இயந்திரத்தால் மொழிபெயர்க்கப்படுகின்றன."
+ ],
+ "te": [
+  "ఈ భాష చేతితో రాయబడింది.",
+  "ఈ భాష యంత్రం ద్వారా అనువదించబడింది మరియు కొన్ని చోట్ల గరుకుగా అనిపించవచ్చు.",
+  "చేతితో రాసినవి:",
+  "మిగిలిన అన్ని భాషలు యంత్రం ద్వారా అనువదించబడతాయి."
+ ],
+ "tg": [
+  "Ин забон бо даст навишта шудааст.",
+  "Ин забон ба таври мошинӣ тарҷума шудааст ва дар баъзе ҷойҳо дурушт хонда мешавад.",
+  "Бо даст навишташуда:",
+  "Ҳамаи забонҳои дигар ба таври мошинӣ тарҷума мешаванд."
+ ],
+ "tl": [
+  "Ang wikang ito ay isinulat ng kamay.",
+  "Ang wikang ito ay isinalin ng makina at maaaring mabigat basahin sa ilang bahagi.",
+  "Isinulat ng kamay:",
+  "Ang lahat ng iba pang wika ay isinasalin ng makina."
+ ],
+ "ug": [
+  "بۇ تىل قولدا يېزىلغان.",
+  "بۇ تىل ماشىنا تەرجىمىسى بولۇپ، بەزى جايلاردا ئوقۇش قىيىن بولۇشى مۇمكىن.",
+  "قولدا يېزىلغان:",
+  "قالغان بارلىق تىللار ماشىنا تەرجىمىسى."
+ ],
+ "ur": [
+  "یہ زبان ہاتھ سے لکھی گئی ہے۔",
+  "یہ زبان مشین سے ترجمہ شدہ ہے اور کچھ جگہوں پر بھاری لگ سکتی ہے۔",
+  "ہاتھ سے لکھی گئی:",
+  "باقی تمام زبانیں مشین سے ترجمہ ہوتی ہیں۔"
+ ],
+ "uz": [
+  "Bu til qo'lda yozilgan.",
+  "Bu til mashina tarjimasi bo'lib, ba'zi joylarda og'ir o'qilishi mumkin.",
+  "Qo'lda yozilgan:",
+  "Boshqa barcha tillar mashina tarjimasi bilan beriladi."
+ ],
+ "xh": [
+  "Olu lwimi lubhalwe ngesandla.",
+  "Olu lwimi luguqulelwe ngomatshini kwaye kwezinye iindawo lunokufundeka nzima.",
+  "Kubhalwe ngesandla:",
+  "Zonke ezinye iilwimi ziguqulelwa ngomatshini."
+ ],
+ "yi": [
+  "די שפּראַך איז געשריבן מיט דער האַנט.",
+  "די שפּראַך איז מאַשין־איבערגעזעצט און קען ערטערווײַז לייענען זיך שווער.",
+  "געשריבן מיט דער האַנט:",
+  "אַלע אַנדרע שפּראַכן ווערן מאַשין־איבערגעזעצט."
+ ],
+ "yo": [
+  "A fi ọwọ́ kọ èdè yìí.",
+  "A ti tú èdè yìí nípasẹ̀ ẹ̀rọ, ó sì lè máà dun kíkà ní àwọn ibòmíì.",
+  "Tí a fi ọwọ́ kọ:",
+  "Gbogbo èdè mìíràn ni a ń tú nípasẹ̀ ẹ̀rọ."
+ ],
+ "zh-TW": [
+  "此語言為手寫。",
+  "此語言由機器翻譯，部分地方讀起來可能生硬。",
+  "手寫：",
+  "其他所有語言皆由機器翻譯。"
+ ],
+ "zu": [
+  "Lolu limi lubhalwe ngesandla.",
+  "Lolu limi luhunyushwe ngomshini futhi kwezinye izindawo kungase kube nzima ukulufunda.",
+  "Kubhalwe ngesandla:",
+  "Zonke ezinye izilimi zihunyushwa ngomshini."
+ ]
 }

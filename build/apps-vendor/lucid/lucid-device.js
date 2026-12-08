@@ -14,18 +14,18 @@
   function na() { if (NA) return NA; try { NA = (C && C.Plugins && C.Plugins.LucidNative) || (C && C.registerPlugin ? C.registerPlugin('LucidNative') : {}); } catch (e) { NA = {}; } return NA; }
 
   var T = {
-    en: { title: 'Permissions', mic: 'Microphone', micd: 'Used for voice calls and dictation.', on: 'ON', off: 'OFF', ask: 'NOT ASKED', na: 'UNAVAILABLE',
+    en: { title: 'Permissions', mic: 'Microphone', micd: 'Used for voice calls and nothing else.', on: 'ON', off: 'OFF', ask: 'NOT ASKED', na: 'UNAVAILABLE',
       allow: 'Allow', retry: 'Try again', settings: 'Open settings', files: 'Saving files', filesAndroid: 'Downloads go to Downloads/LUCID. No storage permission needed.',
       filesDesk: 'You pick where each file is saved.', filesWeb: 'Downloads go to your browser download folder.', none: 'LUCID asks only for what it uses.',
       webOff: 'Blocked. Change it from the lock icon in your browser address bar, then tap Refresh.', refresh: 'Refresh', saved: 'Saved to ', saveFail: 'Could not save the file',
       deskOff: 'Blocked by the system. Open settings and allow LUCID, then tap Refresh.', linuxHint: 'Your system asks for microphone access only when a call starts.' },
-    ar: { title: 'الصلاحيات', mic: 'الميكروفون', micd: 'بيتستخدم في المكالمات الصوتية والإملاء.', on: 'شغّال', off: 'مقفول', ask: 'لسه متسألش', na: 'مش متاح',
+    ar: { title: 'الصلاحيات', mic: 'الميكروفون', micd: 'تُستخدم للمكالمات الصوتية فقط، ولا شيء غيرها.', on: 'شغّال', off: 'مقفول', ask: 'لسه متسألش', na: 'مش متاح',
       allow: 'اسمح', retry: 'جرّب تاني', settings: 'افتح الإعدادات', files: 'حفظ الملفات', filesAndroid: 'التحميلات بتتحفظ في Downloads/LUCID. مش محتاج صلاحية تخزين.',
       filesDesk: 'إنت اللي بتختار مكان حفظ كل ملف.', filesWeb: 'التحميلات بتروح لمجلد التحميل في المتصفح.', none: 'LUCID بيطلب بس اللي بيستخدمه.',
       webOff: 'متمنوع. غيّره من أيقونة القفل جنب العنوان في المتصفح وبعدين دوس تحديث.', refresh: 'تحديث', saved: 'اتحفظ في ', saveFail: 'معرفتش أحفظ الملف',
       deskOff: 'النظام مانعه. افتح الإعدادات واسمح لـ LUCID وبعدين دوس تحديث.', linuxHint: 'النظام بيسأل عن الميكروفون لما المكالمة تبدأ.' }
   };
-  function L() { return T[root.lang === 'ar' ? 'ar' : 'en']; }
+  function L() { return /^ar/i.test(String(root.lang || '')) ? T.ar : T.en; }
   function TT(x) { try { return typeof trText === 'function' ? trText(x) : x; } catch (e) { return x; } }
   function say(m) { try { if (typeof window.toast === 'function') return window.toast(m); } catch (e) {} }
 

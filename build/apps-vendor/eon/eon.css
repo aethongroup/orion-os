@@ -1,15 +1,38 @@
-:root{--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38)}
 [data-theme=light]{--bg:#eef8fc;--bg2:#dff1f8;--card:rgba(255,255,255,.88);--line:rgba(8,70,100,.16);--tx:#06203a;--mu:#4a6a7c;--c1:#0e7490;--c2:#075985;--on:#fff;--ok:#047857;--warn:#9a4a08;--bad:#b91c1c;--glow:rgba(8,145,178,.22)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
 body{background:radial-gradient(900px 500px at 80% -10%,color-mix(in srgb,var(--c2) 22%,transparent),transparent),radial-gradient(700px 500px at -10% 10%,color-mix(in srgb,var(--c1) 18%,transparent),transparent),var(--bg);background-attachment:fixed;min-height:100vh}
 button,input,textarea,select{font:inherit;color:inherit}
-.wrap{max-width:760px;margin:0 auto;padding:14px 14px 96px}
-.top{display:flex;align-items:center;gap:10px;padding:8px 0 14px}
+/* A scrim the height of the status-bar inset: scrolling content passes under it instead of
+   showing through the notch area. Zero height on a flat phone. */
+.sft{position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--bg);z-index:6;pointer-events:none}
+.wrap{max-width:760px;margin:0 auto;padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(96px + var(--sab)) calc(14px + var(--sal))}
+/* The header row must always fit the phone. The icon buttons keep their own width and never wrap (a language
+   chip that wraps to two lines and clips is the defect this rule exists for), while the wordmark and the
+   account pill give up room first. Android's text autosizing is switched off at the root so a system font
+   scale cannot inflate the controls past the row. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.top{display:flex;align-items:center;gap:10px;padding:8px 0 14px;min-width:0}
+/* The wordmark is the one thing in this row that may not be shortened: it is the brand line, so it keeps its
+   width and the account pill gives up the room instead (it already ellipsizes). */
+.brand{flex:0 0 auto;min-width:0;overflow:visible}
+.brand b,.brand small{white-space:nowrap}
+.dacc .datum-account-btn{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* A control narrower than its own label is not a tight fit, it reads as broken. Below the width where the
+   label can be read the account control becomes icon-only: same height and hit target, a person mark drawn
+   as a background image so the shared control's own repaint cannot wipe it, and the label kept in the
+   button's aria-label and title for anyone using a screen reader or a tooltip. The label returns the moment
+   there is room, because the fit is measured, never assumed. */
+.dacc .datum-account-btn.compact,.dacc .datum-account-btn.compact.on{width:34px;min-width:34px;max-width:34px;padding:0;gap:0;justify-content:center;
+  overflow:visible;text-overflow:clip;background-repeat:no-repeat;background-position:center;background-size:16px 16px;
+  background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNicgaGVpZ2h0PScxNicgdmlld0JveD0nMCAwIDI0IDI0JyBmaWxsPSdub25lJyBzdHJva2U9JyNjZmUzZmYnIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJz48Y2lyY2xlIGN4PScxMicgY3k9JzgnIHI9JzMuNicvPjxwYXRoIGQ9J000LjggMjBjMS4zLTMuNiA0LTUuNCA3LjItNS40czUuOSAxLjggNy4yIDUuNCcvPjwvc3ZnPg==")}
+html[data-theme=light] .dacc .datum-account-btn.compact,html[data-theme=light] .dacc .datum-account-btn.compact.on{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNicgaGVpZ2h0PScxNicgdmlld0JveD0nMCAwIDI0IDI0JyBmaWxsPSdub25lJyBzdHJva2U9JyMxMjE2MmInIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJz48Y2lyY2xlIGN4PScxMicgY3k9JzgnIHI9JzMuNicvPjxwYXRoIGQ9J000LjggMjBjMS4zLTMuNiA0LTUuNCA3LjItNS40czUuOSAxLjggNy4yIDUuNCcvPjwvc3ZnPg==")}
+.dacc .datum-account-btn.compact .lbl,.dacc .datum-account-btn.compact .dot{display:none}
 .logo{width:34px;height:34px;background:url(arcs-192.png) center/contain no-repeat;filter:drop-shadow(0 0 8px var(--glow))}
 .brand b{letter-spacing:.14em;font-size:15px}.brand small{display:block;color:var(--mu);font-size:11px;letter-spacing:.04em}
 .sp{flex:1}
-.ib{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:38px;height:38px;padding:0 10px;cursor:pointer}
+.ib{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:38px;height:38px;padding:0 10px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;backdrop-filter:blur(10px)}
 .card h3{margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:var(--mu);text-transform:uppercase}
 h1{font-size:22px;margin:4px 0 6px}h2{font-size:17px;margin:0 0 8px}
@@ -41,8 +64,11 @@ textarea{resize:vertical;min-height:76px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
 .tab{white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer;font-size:13px}
 .tab.on{background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on);border-color:transparent}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.nav a{flex:1;text-align:center;color:var(--mu);text-decoration:none;font-size:11px;padding:4px 0}.nav a svg{display:block;margin:0 auto 2px}.nav a.on{color:var(--c1)}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));z-index:5}
+/* Label boxes hold two lines at their longest word, and the bar follows the label instead of a fixed height:
+   a German compound or a Welsh word is longer than the English key and will not break on its own. The tab bar
+   has no set height, so a wrapped label makes it taller and the measured bottom stack follows it. */
+.nav a{flex:1;text-align:center;color:var(--mu);text-decoration:none;font-size:11px;padding:4px 0;line-height:1.2;hyphens:auto}.nav a svg{display:block;margin:0 auto 2px}.nav a.on{color:var(--c1)}
 .chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:10px}
 .m{padding:9px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-break:break-word}
 .m.u{align-self:flex-end;background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on)}
@@ -50,20 +76,27 @@ textarea{resize:vertical;min-height:76px}
 .log{font:12px/1.5 ui-monospace,Menlo,monospace}.log div{padding:3px 0;border-bottom:1px solid var(--line)}.log em{color:var(--c1);font-style:normal}
 pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;overflow:auto;font-size:11.5px;margin:6px 0}
 .chip{display:inline-block;background:var(--bg2);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;margin:2px 3px 2px 0}
-.tg{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.tg{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+/* A control beside a description keeps its own width and drops under the text when it cannot share the line.
+   German and Welsh labels run two to three times the English key, and a squeezed button turns into a tall
+   column of one word per line instead of a button. */
+.tg>div:first-child{flex:1 1 auto;min-width:0}
+.tg>.row{flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.tg>.row .btn{flex:0 0 auto;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .tg:last-child{border:0}
 .sw{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;border:0;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on::after{left:21px}.sw.lock{opacity:.5;cursor:not-allowed}
 [dir=rtl] .sw::after{left:auto;right:3px}[dir=rtl] .sw.on::after{right:21px;left:auto}
 svg text{fill:var(--tx);font-size:11px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--bg2);border:1px solid var(--c1);padding:9px 16px;border-radius:12px;z-index:9;max-width:90%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--stack) + var(--kb) + 12px);background:var(--bg2);border:1px solid var(--c1);padding:9px 16px;border-radius:12px;z-index:9;max-width:90%}
 .note{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;color:var(--mu);font-size:12.5px}
 .orb .orbi{position:absolute;inset:34px;width:82px;height:82px;animation:pulse 3s ease-in-out infinite;filter:drop-shadow(0 0 14px var(--glow))}
-.stbar{display:flex;align-items:center;gap:8px;margin:0 0 10px}.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:11px;letter-spacing:.1em;color:var(--mu)}.chip b{color:var(--c1)}/* Sized from the widest locale, not from Arabic: Kannada measures 179px at 18px, Greek 155,
+.stbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap;row-gap:4px}.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:11px;letter-spacing:.1em;color:var(--mu)}.chip b{color:var(--c1)}/* Sized from the widest locale, not from Arabic: Kannada measures 179px at 18px, Greek 155,
    Amharic 151, Chinese Traditional 134. Above 360px the clock holds that width so the header
    keeps the same weight in every language; below it the space is not there, so it sizes to
    its own text and the 14px rule keeps it on one line. */
 .clk{margin-inline-start:auto;font:700 18px ui-monospace,monospace;color:var(--c1);letter-spacing:.06em;white-space:nowrap;text-align:end}
-@media(min-width:361px){.clk{min-width:180px}}
+.clk{min-width:0}
+@media(min-width:520px){.clk{min-width:180px}}
 @media(max-width:360px){.clk{font-size:14px;letter-spacing:.02em}}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mu)}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn)}.dot.off{background:var(--mu);opacity:.5}
 .core .ct{font-size:30px;font-weight:800;letter-spacing:.5em;color:var(--c1);text-shadow:0 0 18px var(--glow);margin-inline-start:.5em}.core .cs{font-size:11px;letter-spacing:.22em;color:var(--mu);margin-top:2px}
@@ -87,8 +120,8 @@ details summary{cursor:pointer}.nh{animation:pulse 3s ease-in-out infinite;trans
 .dh-top,.dh-a,.dh-b,.dh-c,.ng-l,.ng-r,.ed-l,.ed-r{min-width:0}
 @media(min-width:1000px){
  body{font-size:15.5px}
- .wrap{max-width:none;margin:0;margin-inline-start:230px;padding:22px 40px 40px}
- .nav{top:0;bottom:0;left:0;right:auto;width:230px;height:100vh;flex-direction:column;justify-content:flex-start;gap:4px;padding:96px 14px 20px;border-top:0;border-inline-end:1px solid var(--line);z-index:5}
+ .wrap{max-width:none;margin:0;margin-inline-start:230px;padding:calc(22px + var(--sat)) calc(40px + var(--sar)) calc(40px + var(--sab)) calc(40px + var(--sal))}
+ .nav{top:0;bottom:0;left:0;right:auto;width:230px;height:100vh;flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(96px + var(--sat)) calc(14px + var(--sar)) calc(20px + var(--sab)) calc(14px + var(--sal));border-top:0;border-inline-end:1px solid var(--line);z-index:5}
  [dir=rtl] .nav{left:auto;right:0}
  .nav::before{content:"";position:absolute;top:22px;inset-inline-start:22px;width:44px;height:44px;background:url(arcs-192.png) center/contain no-repeat;filter:drop-shadow(0 0 10px var(--glow))}
  .nav::after{content:"EON";position:absolute;top:26px;inset-inline-start:76px;font-weight:800;font-size:22px;letter-spacing:.24em}
@@ -109,7 +142,7 @@ details summary{cursor:pointer}.nh{animation:pulse 3s ease-in-out infinite;trans
  .ng{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start}.ng-l .card svg{max-height:640px}
  .ed{display:grid;grid-template-columns:460px 1fr;gap:22px;align-items:start}.ed-l{position:sticky;top:18px}
  .ed-l .tabs{flex-wrap:wrap}.chat{max-height:62vh}
- .toast{bottom:30px}
+ .toast{bottom:calc(var(--stack) + var(--kb) + 8px)}
 }
 @media(min-width:1000px) and (max-width:1400px){.dh{grid-template-columns:1fr 1fr}.dh-a{grid-column:1/-1}.dh-b{grid-column:1}.dh-c{grid-column:2}.dh-top{grid-template-areas:"st st" "hero hero" "stats stats"}.dh-top .hero{width:auto}}
 
@@ -118,7 +151,7 @@ html,body{font-family:"Helvetica Neue","Segoe UI","Avenir Next",system-ui,"Noto 
 body{background:var(--bg)!important}
 b,strong,.stat b{font-weight:400}
 h1{font-weight:200;font-size:30px;letter-spacing:.06em;margin:14px 0 14px}h2{font-weight:300;font-size:20px;letter-spacing:.05em}
-.wrap{padding:22px 22px 110px}
+.wrap{padding:calc(22px + var(--sat)) calc(22px + var(--sar)) calc(110px + var(--sab)) calc(22px + var(--sal))}
 .top{padding:14px 0 30px}
 .brand b{font-weight:200;letter-spacing:.5em;font-size:20px}.brand small{font-size:10px;letter-spacing:.3em;text-transform:lowercase}
 .logo{filter:none;width:30px;height:30px}
@@ -157,8 +190,8 @@ svg{stroke-width:1}
 
 .aeth-auth{display:none!important}
 
-.xo{position:fixed;inset:0;z-index:99999;background:rgba(3,12,27,.55);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);display:flex;align-items:flex-end;justify-content:center;animation:xf .22s ease both}
-.xs{width:100%;max-width:520px;background:linear-gradient(180deg,rgba(125,225,245,.10),rgba(8,26,50,.82) 38%);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(125,225,245,.22);border-bottom:0;border-radius:24px 24px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -14px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);animation:xu .32s cubic-bezier(.2,.9,.25,1) both;text-align:start}
+.xo{position:fixed;inset:0;z-index:99999;background:rgba(3,12,27,.55);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);display:flex;align-items:flex-end;justify-content:center;animation:xf .22s ease both;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+.xs{width:100%;max-width:520px;background:linear-gradient(180deg,rgba(125,225,245,.10),rgba(8,26,50,.82) 38%);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(125,225,245,.22);border-bottom:0;border-radius:24px 24px 0 0;padding:26px 22px calc(22px + var(--sab));box-shadow:0 -14px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);animation:xu .32s cubic-bezier(.2,.9,.25,1) both;text-align:start}
 .xi{width:54px;height:54px;border-radius:16px;border:1px solid rgba(125,225,245,.3);display:flex;align-items:center;justify-content:center;margin-bottom:14px;background:rgba(125,225,245,.06)}.xi img{width:32px;height:32px}
 .xs h3{margin:0 0 6px;font:300 22px "Helvetica Neue","Segoe UI",sans-serif;letter-spacing:.04em;color:#eaf9ff}.xs p{margin:0 0 20px;color:#8fb3c4;font-size:14px;line-height:1.5}
 .xb{display:flex;flex-direction:column;gap:9px}.xb button{width:100%;min-height:48px;border-radius:14px;font:500 14px inherit;font-family:inherit;letter-spacing:.06em;cursor:pointer;transition:background .2s,transform .12s,border-color .2s}
@@ -170,8 +203,8 @@ svg{stroke-width:1}
 @keyframes xu{from{transform:translateY(40px) scale(.98);opacity:0}to{transform:none;opacity:1}}@keyframes xd{to{transform:translateY(30px);opacity:0}}
 @media(min-width:700px){.xo{align-items:flex-start;padding-top:16vh}.xs{border-bottom:1px solid rgba(125,225,245,.22);border-radius:22px;padding:28px;max-width:440px}.xb{flex-direction:row-reverse}.xb button{width:auto;flex:1}}
 @media(prefers-reduced-motion:reduce){.xo,.xs{animation:none!important}}
-.xo{position:fixed;inset:0;z-index:99999;background:rgba(3,12,27,.55);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);display:flex;align-items:flex-end;justify-content:center;animation:xf .22s ease both}
-.xs{width:100%;max-width:520px;background:linear-gradient(180deg,rgba(125,225,245,.10),rgba(8,26,50,.92) 38%);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(125,225,245,.22);border-bottom:0;border-radius:24px 24px 0 0;padding:24px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -14px 60px rgba(0,0,0,.55);animation:xu .32s cubic-bezier(.2,.9,.25,1) both;text-align:start;max-height:88vh;display:flex;flex-direction:column}
+.xo{position:fixed;inset:0;z-index:99999;background:rgba(3,12,27,.55);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);display:flex;align-items:flex-end;justify-content:center;animation:xf .22s ease both;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+.xs{width:100%;max-width:520px;background:linear-gradient(180deg,rgba(125,225,245,.10),rgba(8,26,50,.92) 38%);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(125,225,245,.22);border-bottom:0;border-radius:24px 24px 0 0;padding:24px 20px calc(18px + var(--sab));box-shadow:0 -14px 60px rgba(0,0,0,.55);animation:xu .32s cubic-bezier(.2,.9,.25,1) both;text-align:start;max-height:88vh;display:flex;flex-direction:column}
 .xs h3{margin:0 0 6px;font:300 22px "Helvetica Neue","Segoe UI",sans-serif;letter-spacing:.04em;color:#eaf9ff;text-transform:none}.xs p{margin:0 0 12px;color:#8fb3c4;font-size:13px;line-height:1.5}
 .xb{display:flex;gap:9px;margin-top:12px}.xb button{width:100%;min-height:46px;border-radius:14px;font-family:inherit;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s}
 .xg{background:rgba(125,225,245,.05);color:#eaf9ff;border:1px solid rgba(125,225,245,.28)}.xg:hover{background:rgba(125,225,245,.14);border-color:#7de1f5}
@@ -188,12 +221,14 @@ svg{stroke-width:1}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 :focus-visible{outline:2px solid var(--c1);outline-offset:2px}
 /* first-open: once per device */
-.fo{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:26px 26px 60px;background:radial-gradient(620px 460px at 50% 30%,color-mix(in srgb,var(--c1) 13%,transparent),transparent 72%),var(--bg);animation:fof .32s ease both;overflow:hidden;cursor:pointer}
+.fo{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:calc(26px + var(--sat)) calc(26px + var(--sar)) calc(60px + var(--sab)) calc(26px + var(--sal));background:radial-gradient(620px 460px at 50% 30%,color-mix(in srgb,var(--c1) 13%,transparent),transparent 72%),var(--bg);overflow:hidden;cursor:pointer}
 .fo.xc{animation:fou .4s ease both}
 .fo:focus,.fo:focus-visible{outline:none}
 @keyframes fof{from{opacity:0}to{opacity:1}}
 @keyframes fou{to{opacity:0}}
-.fob{width:100%;max-width:430px;text-align:center}
+/* The overlay itself is opaque from its first frame, so the app never shows through the opening
+   screen; only the content fades in. */
+.fob{width:100%;max-width:430px;text-align:center;animation:fof .32s ease both}
 .fom{width:132px;height:132px;position:relative;margin:0 auto 22px;background:url(arcs-512.png) center/contain no-repeat;filter:drop-shadow(0 0 14px var(--glow));animation:fobr 6s ease-in-out infinite}
 .fom.vid{width:176px;height:176px;background:none;animation:none;margin-bottom:24px}
 .fom.vid::after{inset:-16px}
@@ -217,7 +252,7 @@ svg{stroke-width:1}
 @media(prefers-reduced-motion:reduce){.fom,.fom::after,.fop,.fow b,.fow span,.fol,.foc,.fobt{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}}
 
 /* in-app update card */
-.ota{position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-top-color:var(--c1);border-radius:14px;background:color-mix(in srgb,var(--bg2) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 34px rgba(0,0,0,.42);animation:otain .34s cubic-bezier(.2,.9,.25,1) both}
+.ota{position:fixed;left:12px;right:12px;bottom:calc(70px + var(--sab));z-index:9997;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-top-color:var(--c1);border-radius:14px;background:color-mix(in srgb,var(--bg2) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 34px rgba(0,0,0,.42);animation:otain .34s cubic-bezier(.2,.9,.25,1) both}
 .ota.xc{animation:otaout .22s ease both}
 @keyframes otain{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes otaout{to{opacity:0;transform:translateY(10px)}}
@@ -231,3 +266,233 @@ svg{stroke-width:1}
 @media(min-width:700px){.ota{left:auto;right:18px;bottom:18px;max-width:420px}}
 @media(prefers-reduced-motion:reduce){.ota,.ota.xc,.otai{animation:none!important}}
 .dmk{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin-inline-end:.55em;background:url(datum-mark-mono-light.svg) center/contain no-repeat;flex:none}[data-theme=light] .dmk{background-image:url(datum-mark-mono-dark.svg)}
+/* Site footer: the bilingual legal link, same in every language, direction-safe. */
+.ft{margin-top:26px;padding:16px 0 calc(6px + var(--sab));border-top:1px solid var(--line);text-align:center;font-size:12px;display:flex;justify-content:center;align-items:baseline;gap:22px;flex-wrap:wrap}
+.ft a{color:var(--mu);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:1px}
+.ft a:hover,.ft a:focus-visible{color:var(--c1);border-bottom-color:currentColor;outline:none}
+
+
+/* ---------- keyboard and landscape ----------
+   The on-screen keyboard must never cover the field you are typing in, and a phone held sideways
+   must still show the app rather than one full-screen hero. --kb is the height the keyboard takes
+   from the layout viewport (0 on Android, where the layout viewport itself shrinks, and the real
+   inset on iOS, where only the visual viewport shrinks). */
+:root{--kb:0px;--ch:112px;--fh:26px;--nh:58px;--stack:196px}
+.wrap{padding-bottom:calc(96px + var(--sab) + var(--kb))}
+.chat{max-height:46vh;max-height:46dvh}
+@media(min-width:1000px){.wrap{padding-bottom:calc(110px + var(--sab) + var(--kb))}}
+@media (orientation:landscape) and (max-height:560px){
+  .wrap{padding-top:calc(8px + var(--sat));padding-bottom:calc(60px + var(--sab) + var(--kb))}
+  .top{padding:2px 0 8px}
+  .hero{padding:4px 8px 2px}
+  .orb{width:96px;height:96px;margin:2px auto 4px}
+  .orb .orbi{inset:21px;width:54px;height:54px}
+  .core .ct{font-size:22px}
+  .core .cs{font-size:10px;letter-spacing:.16em}
+  .grid{gap:8px}
+  .stat{padding:9px 10px}
+  .nav{padding:3px calc(4px + var(--sar)) calc(3px + var(--sab)) calc(4px + var(--sal))}
+  .nav a{font-size:10px;padding:2px 0}
+  .nav a svg{width:18px;height:18px;margin-bottom:1px}
+  .ft{margin-top:12px;padding:10px 0 calc(4px + var(--sab))}
+  .chat{max-height:52vh;max-height:52dvh}
+  h1{font-size:22px;margin:6px 0 8px}
+}
+
+/* long translations: a row of buttons wraps instead of pushing the page wider than the phone */
+.row{flex-wrap:wrap}
+.row>.btn,.row>button{min-width:0;flex:1 1 auto}
+@media(max-width:360px){.row>.btn,.row>button{flex:1 1 100%}}
+
+/* a single unbreakable translated word (Malayalam, Kyrgyz) must not widen the page */
+.btn,button,.chip,.qc,.nav a{overflow-wrap:anywhere}
+
+.pn{min-width:0;flex-wrap:wrap}
+.pn b,.pn em{min-width:0;overflow-wrap:anywhere}
+
+/* The shared DATUM sign-in modal, wearing EON's night: cyan on deep navy, thin lines.
+   The modal appends its own <style> when it loads, so these rules are doubled up (.aam.aam) to win
+   at equal specificity instead of relying on load order. */
+.dacc{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;overflow:visible;margin-inline-start:2px}
+/* The icon-only form is a fixed square: the host may not shrink it, or the square gets clipped into the
+   sliver this form exists to replace. */
+.dacc:has(.datum-account-btn.compact){flex:0 0 auto}
+.top.tight #bT{display:none}
+/* Same shape as the header's own buttons (.ib: 36px, thin line, square corner) so the account control reads as
+   part of the bar rather than a pill dropped on top of it. */
+.dacc .datum-account-btn{height:36px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:0 12px;max-width:none}
+.dacc .datum-account-btn:hover{background:rgba(112,224,240,.08);border-color:var(--c1)}
+.dacc .datum-account-btn .dot{width:6px;height:6px;background:var(--c1)}
+.dacc .datum-account-btn.on{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.5)}
+@media(max-width:420px){
+  /* The sign-in control is a primary button: its label never truncates. Give it the room by
+     tightening the icon buttons beside it, and let the label keep its natural width. */
+  .dacc .datum-account-btn{max-width:none;padding:0 8px;font-size:11px;letter-spacing:0;white-space:nowrap;text-overflow:clip}
+  header .ib{width:auto;min-width:32px;white-space:nowrap;padding:0 9px}
+header .ib.s3{font-size:11px;padding:0 7px;letter-spacing:0}
+  /* Six tabs must fit the row at 390 instead of scrolling, so no tab is ever clipped to a sliver. */
+  .tabs{gap:4px;overflow-x:visible}
+  .tab{padding:7px 9px;font-size:11px;letter-spacing:.06em}
+}
+html[data-theme=dark] .aam.aam{--bg:#030c1b;--fg:#e8f4f8;--mut:#93a6b8;--card:rgba(112,224,240,.07);--bd:rgba(112,224,240,.24);--c1:#a5f3fc;--c2:#22d3ee;--c3:#70e0f0;--r:18px;--shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+html[data-theme=dark] .aam.aam .ambk{background:rgba(3,12,27,.8)}
+html[data-theme=dark] .aam.aam .amd{background:#071426;border-color:rgba(112,224,240,.24)}
+html[data-theme=dark] .aam.aam .btn{background:linear-gradient(135deg,#70e0f0,#22d3ee)!important;color:#03121a!important}
+html[data-theme=light] .aam.aam .btn{background:linear-gradient(135deg,#0e7490,#075985)!important;color:#fff!important}
+.aam .btn:hover:not(:disabled){filter:brightness(1.08)}
+html[data-theme=dark] .aam.aam .btn.ghost{background:rgba(112,224,240,.08);color:var(--fg);border-color:var(--bd)}
+html[data-theme=dark] .aam.aam input{background:rgba(255,255,255,.03)}
+html[data-theme=dark] .aam.aam input:focus{outline-color:#22d3ee}
+html[data-theme=dark] .aam.aam .lnk{color:#70e0f0}
+html[data-theme=dark] .aam.aam .obtn:hover{border-color:#22d3ee}
+/* The shared modal reuses plain class names (.btn, .note, label, input) that EON's shell styles globally, and a
+   few of those rules carry !important, so they leak into the modal and flatten it. These put the modal back to
+   the design it ships with, using the modal's own tokens (--fg, --mut, --bd, --c2) so both themes keep working. */
+.aam .note{border:0!important;background:none!important;padding:0!important;border-radius:0!important;color:var(--mut);font-size:13px;line-height:1.6}
+.aam label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;letter-spacing:.02em}
+.aam label>span{display:block;margin:0 0 6px}
+.aam input,.aam textarea,.aam select{width:100%!important;background:transparent!important;border:1px solid var(--bd)!important;border-bottom:1px solid var(--bd)!important;border-radius:10px!important;padding:13px 14px!important;color:inherit!important;font:inherit!important;font-weight:400!important;outline:none}
+.aam input:focus,.aam textarea:focus{border-color:var(--c2)!important;outline:2px solid var(--c2)!important;outline-offset:1px}
+.aam .btn{border-radius:12px!important;padding:12px 16px!important;font-size:14px!important;letter-spacing:0!important;text-transform:none!important;font-weight:600!important;border:0}
+.aam .btn.ghost{background:rgba(112,224,240,.08)!important;color:var(--fg)!important;border:1px solid var(--bd)!important}
+.aam .lnk{color:var(--c3);background:none;border:0;padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.aam .ax{background:none;border:0;color:var(--mut);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}
+.aam h2{font-size:22px;font-weight:400;letter-spacing:.01em;margin:0 0 14px;color:var(--fg)}
+/* Glass, not fills: every surface EON still painted solid is a translucent pane over what is behind it, with a
+   real backdrop blur so the background reads as depth instead of a smudge, and a hairline border to carry the
+   shape a translucent pane cannot get from its own edge. Colours stay EON's (deep navy, ice cyan) in both themes;
+   the fill is dark or light enough that text keeps its contrast over a busy background. */
+:root{--glass:rgba(8,28,54,.52);--glass-hi:rgba(10,34,64,.66);--glass-line:rgba(125,225,245,.26)}
+[data-theme=light]{--glass:rgba(255,255,255,.58);--glass-hi:rgba(255,255,255,.72);--glass-line:rgba(8,70,100,.20)}
+.toast{background:var(--glass-hi)!important;backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid var(--glass-line)!important;box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
+.chip{background:var(--glass)!important;backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);border:1px solid var(--glass-line)!important}
+pre{background:var(--glass)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-line)!important}
+.m.e{background:var(--glass)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:var(--glass-line)!important}
+/* The sheet is its own surface: fields inside it take the sheet's tint, not the page's, or a light theme would
+   drop a pale field onto a dark pane. And in light mode the sheet itself is light glass with dark text. */
+.xs input,.xs textarea,.xs select{background:rgba(125,225,245,.10)!important;border-color:rgba(125,225,245,.30)!important}
+.xs input::placeholder,.xs textarea::placeholder{color:rgba(234,249,255,.55)!important}
+.ota{background:var(--glass-hi)!important;backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid var(--glass-line)!important}
+
+/* Entity descriptions: each one takes its own direction from its first strong character, so a
+   trailing full stop stays at the end of the line in both RTL and LTR screens. */
+.desc{unicode-bidi:plaintext;text-align:start}
+/* Conversation text: no letter-spacing or word-stretching. Arabic joins its letters, so any
+   tracking opens gaps inside words, and justification spreads words across the line. */
+.m,.m.e,.m.u{letter-spacing:0;word-spacing:0;text-align:start;text-justify:none;hyphens:none;unicode-bidi:plaintext}
+/* Status pill: the label and the value are separated by space, not by a glyph. A middot at 11px
+   sits on the baseline like a zero and reads as a number that is not there. */
+.stbar .chip .stl{margin-inline-end:6px}
+/* The composer sits on the bottom edge of the window, above the tab bar, and the conversation scrolls
+   behind it. Sticky was not enough: at full page scroll the card ended and the composer came to rest
+   186px above the edge, which is the travelling the owner saw. Fixed pins it to the edge whatever the
+   conversation does, and the page reserves room under it so no message hides behind it. */
+.composer{position:fixed;left:0;right:0;bottom:calc(var(--stack) - var(--fh) - var(--ch) + var(--kb));z-index:6;background:var(--bg);
+  padding:10px calc(14px + var(--sar)) 8px calc(14px + var(--sal));border-top:1px solid var(--line);
+  box-shadow:0 -12px 24px -18px rgba(0,0,0,.9)}
+/* The legal row is a band of its own, above the composer. It used to sit in the flow after main, where
+   the fixed composer crossed it: at 390x844 the row landed on the calls line and the input bar clipped
+   it. The row and the composer now each report their own height into --fh and --ch, the row is pinned
+   into the band above the composer, and the page reserves both heights so no message hides under the
+   pair and no control lies across the row. Measured in fitBottom(), never typed.
+   The three heights are summed in one place, measureStack(), and published as --stack: the composer's
+   offset, the row's offset, the toast's offset and the page's reservation are all that one number, so no
+   two of them can drift apart. The tab bar's own measured height already carries the safe-area padding,
+   which is why none of these chains adds it again. The keyboard inset is the one term that stays outside
+   the measured number, because CSS has to move the stack with it on the frame the keyboard animates, not
+   on the next measurement. */
+.pg:has(.composer){padding-bottom:calc(var(--stack) + 10px + var(--kb))}
+.pg:has(.composer)~.ft{position:fixed;left:0;right:0;bottom:calc(var(--stack) - var(--fh) + var(--kb));z-index:7;
+  margin:0;padding:5px 0 7px;border-top:none;background:var(--bg)}
+/* The conversation is capped against the visible height, not against 46dvh. With the keyboard up the fixed
+   composer covers the lower part of the box, so a message's text showed under the input bar. The cap keeps
+   the box inside the visible area above the bottom stack, with a floor of one third of the visible height so
+   a large inset shortens the conversation instead of collapsing it. Where the visible area cannot hold the
+   stack plus the floor, the floor wins and the page scrolls - the floor is the promise, the cap is the fit. */
+.pg:has(.composer) .chat{max-height:clamp(calc((100dvh - var(--kb))/3),46dvh,calc(100dvh - var(--stack) - 10px - var(--kb)))}
+/* Belt for the same bug: an anchored or keyboard scroll keeps the last bubble clear of the composer's measured
+   height, never a magic number. */
+.pg:has(.composer) .chat{scroll-padding-bottom:calc(var(--ch) + var(--fh) + 8px)}
+/* Nothing sits below the message box: the calls line reads above the input, so the composer is the
+   last thing on the screen before the tab bar. */
+.composer .cnt{margin:0 0 6px}
+
+/* Phone header: everything has to fit in one row at 320 px. The logo mark goes first (the wordmark beside it
+   still says EON by DATUM), the gaps tighten, and the account label is capped rather than pushing the row
+   wider than the screen - a header that scrolls sideways at 320 px is the defect this block exists for. */
+/* Below 340 px the row has four controls and a wordmark: the gaps tighten before anything is dropped, so the
+   brand line stays whole and the language chip keeps its width. */
+/* At 320 px five tabs leave 62 px each, and the longest Welsh label (Rhwydwaith) needs 62.6 px at 10 px and
+   59.5 px at 9.5 px: the type steps down by the measured amount so the word stays whole and the bar grows a
+   line instead of breaking the label. */
+@media(max-width:340px){.nav a{font-size:9.5px}}
+/* Between 341 and 380 the five tabs get 70 to 73 px each and Rhwydwaith needs 69 of them at 11 px: one pixel of
+   headroom is not headroom, because the font a device actually renders is not the one this was measured in. The
+   type steps to 10 px here, which leaves seven. */
+@media(min-width:341px) and (max-width:380px){.nav a{font-size:10px}}
+@media(max-width:340px){
+  /* At 320 px the row has four controls and a wordmark: the gaps, the side padding and the two icon buttons
+     tighten before anything is dropped, so the brand line stays whole, the language chip keeps its width and
+     the account control keeps its square. */
+  .top{gap:2px}
+  .wrap{padding-left:calc(8px + var(--sal));padding-right:calc(8px + var(--sar))}
+  header .ib{min-width:34px;padding:0 6px}
+  .dacc .datum-account-btn.compact,.dacc .datum-account-btn.compact.on{width:30px;min-width:30px;max-width:30px;background-size:14px 14px}
+  header .ib{min-width:34px;padding:0 6px}
+  .dacc .datum-account-btn.compact,.dacc .datum-account-btn.compact.on{width:30px;min-width:30px;max-width:30px;background-size:14px 14px}
+  .wrap{padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}
+  .dacc{margin-inline-start:0}
+  header .ib{padding:0 5px}
+}
+@media(max-width:380px){
+  .top{gap:6px}
+  .top .logo{display:none}
+  .brand small{font-size:9px;letter-spacing:.06em}
+  header .ib{padding:0 7px}
+  .dacc .datum-account-btn{max-width:84px;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* Stat cells: the number and its label belong together. A cell that stretches to the grid row puts the
+   label at the far end of a tall empty box, and a pair of them under a second row reads as a stray repeat. */
+.grid{align-items:start}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat b{line-height:1.1;margin:0}
+.stat>span:last-child{line-height:1.25;margin:0}
+.grid .stat{margin:0}
+
+/* The conversation ends above the footer: the list carries the footer's real height as bottom padding,
+   so the last message can always be scrolled clear of the fixed footer and composer. */
+.chat{padding-bottom:calc(var(--fh,26px) + 12px)}
+
+/* A tab strip that runs off the screen pushes the whole document sideways and hides its last tab.
+   Six short tabs fit on two lines; wrapping keeps every one of them reachable. */
+.tabs{flex-wrap:wrap;overflow-x:visible}
+
+/* The composer and the legal band sit over the conversation, so they take the same glass as the tab bar
+   instead of an opaque fill: the nav's card colour, the same blur, and a hairline. */
+.composer{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.ft{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+/* Input and button stay on one line: when they wrap, the fixed stack grows by about 50px and takes that
+   space out of the conversation. */
+.composer .row{flex-wrap:nowrap}
+/* The composer is not a row of equal actions. The field takes everything left over and SEND keeps its own
+   width; the global .row rule above gives every button flex:1 1 auto (it exists so long translations wrap),
+   and in this row it made SEND 223px against a 131px field at 390, which reads as a broken row, not a design. */
+.composer .row>.btn,.composer .row>button{flex:0 0 auto;max-width:42%}
+.composer input{min-width:0}
+/* Same rule, same specificity as the band's own placement rule, so the glass is what actually paints. */
+.pg:has(.composer)~.ft{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+
+@media(max-width:899px){.pg{padding-bottom:calc(var(--stack,196px) + 14px)}}
+.stbar .stl{margin-inline-end:2px}
+.stbar .stsep{font-style:normal;opacity:.5;margin:0 5px}
+
+@media(max-width:360px){.composer .row>.btn,.composer .row>button{flex:0 0 auto;width:auto}}
+.composer .row input{min-width:96px}
+
+.top .ib svg{display:block}
+
+.dacc{flex:0 0 auto}
+.dacc .datum-account-btn{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap}
+@media(max-width:360px){.dacc .datum-account-btn{padding:0 9px;font-size:11px}}

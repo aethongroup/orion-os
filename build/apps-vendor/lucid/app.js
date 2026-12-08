@@ -6,13 +6,60 @@
 /* ---------------- storage ----------------
    Settings are tiny and stay in localStorage. Chats live in IndexedDB, one record per chat.
    Images live in IndexedDB as blobs and are referenced by id, so no base64 ever sits in a saved string. */
+/* ---------------- where the API lives ----------------
+   The page calls /api/* with relative paths, which is right on the web: the worker that answers
+   them is the same origin that served the page. It is wrong everywhere the page is packaged - the
+   desktop app loads file:// and the Android app loads https://localhost - so those two ask the
+   real host instead. The pollinations attempts in callProvider are a web last resort; in a
+   packaged app they would answer through a third party while the worker sat there unused, so they
+   are dropped there and a dead endpoint shows up as an error instead of hiding behind someone
+   else's model. */
+const PACKAGED = !(/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+const API_ORIGIN = PACKAGED ? 'https://lucid-aethon.pages.dev' : '';
+const apiUrl = (u) => (PACKAGED && typeof u === 'string' && u.indexOf('/api/') === 0) ? API_ORIGIN + u : u;
+
 const LS = 'lucid.v1';
 const DB_NAME = 'lucid-db';
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
+/* With nothing stored, the device's language decides - exact tag first (ar-EG finds ar-EG), then the
+   base tag (ar-EG finds ar), then English. A stored choice still wins, because DEFAULT is only used
+   when there is no stored settings object. A dictionary of 98 languages is worth nothing if the app
+   opens in English on a phone set to Arabic. */
+function deviceLang() {
+  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']).map(x => String(x).toLowerCase());
+  const list = window.LUCID_LANGS || [];
+  /* Every code the picker offers must come back as itself. 'ar-EG' was normalised to 'ar', which is
+     not a code in LUCID_LANGS and has no pack, so an Arabic phone fell through to English. */
+  const norm = (code) => (code === 'en-US' ? 'en' : code);
+  for (const tag of langs) { const hit = list.find(l => String(l[0]).toLowerCase() === tag); if (hit) return norm(hit[0]); }
+  for (const tag of langs) { const base = tag.split('-')[0]; const hit = list.find(l => String(l[0]).toLowerCase().split('-')[0] === base); if (hit) return norm(hit[0]); }
+  return 'en';
+}
+/* ?lang= is an explicit instruction from the link, so it beats the stored choice for this visit and
+   then becomes the stored choice. Without it there was no way to open LUCID in Arabic by URL - the
+   document stayed lang="en" and the button stayed "Sign in" - which is also what made the Arabic
+   state untestable from outside. Plain "ar" resolves to the Egyptian pack the picker offers, the same
+   way an Arabic phone resolves it in deviceLang(). */
+function urlLang() {
+  let v = null;
+  try { v = new URLSearchParams(location.search).get('lang'); } catch (e) { return null; }
+  if (!v) return null;
+  v = String(v).trim();
+  if (!v) return null;
+  const list = window.LUCID_LANGS || [];
+  const low = v.toLowerCase();
+  const norm = (code) => (code === 'en-US' ? 'en' : code);
+  const exact = list.find(l => String(l[0]).toLowerCase() === low);
+  if (exact) return norm(exact[0]);
+  const base = low.split('-')[0];
+  const hit = list.find(l => String(l[0]).toLowerCase().split('-')[0] === base);
+  return hit ? norm(hit[0]) : null;
+}
+
 const DEFAULT = () => ({
   v: 1,
-  lang: 'en', reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
+  lang: deviceLang(), reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
   name: '', plan: 'lite',
   chats: [], folders: [{ id: 'f1', name: 'Work' }, { id: 'f2', name: 'Study' }],
   activeChat: null,
@@ -89,6 +136,12 @@ function loadSettings() {
   try { raw = localStorage.getItem(LS); if (raw) s = JSON.parse(raw) || {}; } catch (e) { s = {}; }
   if (Array.isArray(s.chats) && s.chats.length) { legacyChats = s.chats; legacyRaw = raw; backupLegacy(); }
   delete s.chats;
+  /* 'ar' is the code an older build saved for Arabic, from before the dialect pack was split out as
+     ar-EG. A stored 'ar' still loads i18n/ar.js, the first and thinner pack, and it matches no option
+     in the interface-language picker, so that control rendered blank while the interface itself was
+     in Arabic: the value was real and the option was missing. It moves to the pack that replaced it.
+     Any other code is left exactly as stored - the picker shows it rather than guessing at it. */
+  if (s.lang === 'ar') s.lang = 'ar-EG';
   if (!s.design2) { s.accent = '#7C5CFF'; s.design2 = 1; }
   if (!s.ballAnim) { if (!s.anim || s.anim === 'bounce') s.anim = 'ball'; s.ballAnim = 1; }
   const fresh = !Array.isArray(s.folders) || !s.folders.length;
@@ -99,6 +152,8 @@ function loadSettings() {
   });
 }
 let S = loadSettings();
+/* The deferred install prompt, held between the event and the tap. */
+let installEvent = null;
 
 const written = new Map();
 const fp = c => [c.updatedAt || 0, (c.messages || []).length, c.title || '', c.pinned ? 1 : 0, c.folder || '', (c.draft || '').length].join('|');
@@ -211,19 +266,9 @@ async function exportState() {
 
 /* ---------------- i18n ---------------- */
 const DICT = {
-  ar: {
-    newChat: 'محادثة جديدة', searchChats: 'ابحث في المحادثات', typeMsg: 'اكتب رسالتك…',
-    welcomeH1: 'أهلاً، أنا Lucid', welcomeP: 'اسألني أي حاجة: كود، كتابة، تحليل، ترجمة. أو ابدأ من واحدة من دول.',
-    today: 'النهاردة', earlier: 'أقدم', pinned: 'مثبتة', all: 'الكل',
-    emptyChats: 'مفيش محادثات لسه. ابدأ واحدة.', copy: 'نسخ', copied: 'تم النسخ',
-    regen: 'إعادة', edit: 'تعديل', stop: 'إيقاف', send: 'إرسال',
-    thinking: 'بيفكر…', noKey: 'مفيش مزوّد متصل', offline: 'أوفلاين', tokens: 'توكن',
-    you: 'أنت', saved: 'اتحفظ', deleted: 'اتمسحت', rename: 'تغيير الاسم', del: 'حذف',
-    pin: 'تثبيت', unpin: 'إلغاء التثبيت', folder: 'مجلد', moveTo: 'حطها في',
-    noFolder: 'بدون مجلد', exportChat: 'تصدير المحادثة', micDenied: 'محتاج إذن الميكروفون',
-    voiceUnsupported: 'الصوت مش مدعوم في المتصفح ده. جرّب Chrome.',
-    listening: 'بتسمع…', speaking: 'بيتكلم…', waitReply: 'بيفكر…'
-  },
+  /* DICT.ar used to hold the dialect strings here. Every one of them is in the ar-EG pack under
+     its English source now, and t() reads DICT.en for the key and then the pack for the language, so
+     leaving a second copy here is how the two drift apart. */
   en: {
     newChat: 'New chat', searchChats: 'Search chats', typeMsg: 'Message Lucid…',
     welcomeH1: "Hi, I'm Lucid", welcomeP: 'Ask me anything: code, writing, analysis, translation. Or start here.',
@@ -238,21 +283,42 @@ const DICT = {
     listening: 'Listening…', speaking: 'Speaking…', waitReply: 'Thinking…'
   }
 };
-const t = (k) => (DICT[S.lang] && DICT[S.lang][k]) || (S.lang === 'ar' ? DICT.ar[k] : (DICT.en[k] || DICT.ar[k])) || k;
+/* {name} slots are filled from the vars object. The slots are named, not positional, so a
+   language can put them in its own order - Arabic word order will not always match English. */
+const fillVars = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, n) =>
+  (vars[n] === undefined || vars[n] === null ? m : String(vars[n]))) : s);
+const t = (k, vars) => {
+  const d = DICT[S.lang] && DICT[S.lang][k];
+  if (d) return fillVars(d, vars);
+  const en = DICT.en[k] || k;
+  const p = packOf(S.lang)[en];
+  return fillVars(p || en, vars);
+};
 
 
 /* ---------------- DOM translator (Arabic source -> English) ---------------- */
-const EN_ENTRIES = Object.entries(window.LUCID_EN || {}).sort((x, y) => y[0].length - x[0].length);
 const HAS_AR = /[\u0600-\u06FF]/;
-const PMAP = new Map();
-if (Array.isArray(window.LUCID_PACK) && window.LUCID_SRC) window.LUCID_SRC.forEach((k, i) => { if (window.LUCID_PACK[i]) PMAP.set(k, window.LUCID_PACK[i]); });
-const PENT = [...PMAP.entries()].filter(e => e[0].length >= 5).sort((x, y) => y[0].length - x[0].length);
-const PACKED = PMAP.size > 0;
+/* The interface language. One file per language, i18n/<code>.js, keyed by the English source string
+   in i18n-src.json - not by position. A positional pack shifts every slot after an inserted string
+   and still reads the right length, which is how LUCID shipped a pack that loaded and left the
+   interface English. A key that is absent here falls back to the English string, so a language can
+   be filled in a few keys at a time and still work. */
+const packOf = (code) => (window.LUCIDTR && window.LUCIDTR[code]) || {};
+const packEntries = new Map();
+function entriesFor(code) {
+  if (!packEntries.has(code)) {
+    const p = packOf(code);
+    packEntries.set(code, Object.keys(p).filter(k => k.length >= 5).map(k => [k, p[k]]).sort((a, b) => b[0].length - a[0].length));
+  }
+  return packEntries.get(code);
+}
+function hasPack(code) { return Object.keys(packOf(code || S.lang)).length > 0; }
 function packText(s) {
   if (s.length > 400) return s;
   const tr = s.trim(); if (!tr) return s;
-  const ex = PMAP.get(tr); if (ex) return s.replace(tr, ex);
-  for (const [k, v] of PENT) { if (s.includes(k)) s = s.split(k).join(v); }
+  const p = packOf(S.lang);
+  const ex = p[tr]; if (ex) return s.replace(tr, ex);
+  for (const [k, v] of entriesFor(S.lang)) { if (s.includes(k)) s = s.split(k).join(v); }
   return s;
 }
 /* Bidi isolation: a Latin run (URL, protocol, version, file name, English word) inside a
@@ -269,6 +335,10 @@ const BIDI_LATIN = /[A-Za-z0-9][A-Za-z0-9 .,:;\/#?&=+@%_~'\u2019\-*{}]*[A-Za-z0-
 const BIDI_NUM = /[vV]?[0-9\u0660-\u0669]+(?: ?[.,:\/\u2013\u2014\u2212+\-\u00d7\u00f7x*\u066b\u066c] ?[0-9\u0660-\u0669]+)*(?:\s?[A-Za-z%\u2030]{1,4}(?![A-Za-z]))?/;
 const BIDI_RUN = new RegExp(BIDI_PROTO.source + '|(?:' + BIDI_NUM.source + ')|' + BIDI_LATIN.source, 'g');
 const RTL_UI = /^(ar|fa|he|ur|ug|sd|ps|yi)\b/i;
+/* Arabic is one language with several tags, and the picker offers ar-EG and ar-SA. A bare equality
+   test against 'ar' made every Arabic check false for a phone whose tag is ar-EG: the folders stayed
+   "Work" and "Study" and the direction stayed ltr while the pack loaded fine. */
+function isAr() { return /^ar/i.test(String(S.lang || '')); }
 function isRtlUi() { return RTL_UI.test(String(S.lang || 'ar').split('-')[0] + ''); }
 function isolateLtr(s) {
   if (!s || !isRtlUi()) return s;
@@ -298,28 +368,66 @@ function isolateHtml(html) {
    reading order, trailing full stop included. Strings that mix Arabic and Latin still go through
    the per-run pass, which is what keeps a URL inside an Arabic sentence from flipping. */
 function isolateWhole(s) { const t = String(s); return t.trim() ? '\u2066' + t + '\u2069' : t; }
+/* A hint that wraps to a second line is cut off by the one-line composer: the Swahili pack put a
+   two-line placeholder in a box one line tall and the second line showed through under the field.
+   A character count cannot decide this - "Tumia ujumbe kwa Lucid…" is short in characters and still
+   too wide at 360 - so the hint is measured in the field's own font against the field's own width
+   and shortened at a word boundary until it fits. */
+function phFit(n, s){
+  s = String(s == null ? '' : s).replace(/[\u2066-\u2069]/g, '').trim();
+  if (!s) return s;
+  var avail = 0;
+  try {
+    if (n && n.getClientRects && n.getClientRects().length) {
+      var cs = getComputedStyle(n);
+      avail = (n.clientWidth || 0) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+    }
+  } catch (e) {}
+  try {
+    var cv = phFit.cv || (phFit.cv = document.createElement('canvas'));
+    var cx = cv.getContext('2d');
+    var cs2 = n ? getComputedStyle(n) : null;
+    cx.font = cs2 ? ((cs2.fontStyle || 'normal') + ' ' + (cs2.fontWeight || '400') + ' ' + (cs2.fontSize || '16px') + ' ' + (cs2.fontFamily || 'sans-serif')) : '16px sans-serif';
+    if (avail > 24 && cx.measureText(s).width <= avail) return s;
+    var limit = avail > 24 ? s.length : 20, lo = 0, hi = Math.min(limit, s.length);
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (cx.measureText(s.slice(0, mid) + '\u2026').width <= avail || avail <= 24) lo = mid; else hi = mid - 1; }
+    var cut = s.slice(0, lo), sp = cut.lastIndexOf(' ');
+    if (sp > 6) cut = cut.slice(0, sp);
+    return cut.replace(/[\s,.;:\-]+$/, '') + '\u2026';
+  } catch (e) { return s; }
+}
 function trText(s) {
   /* The isolation marks must not be translated into the string they already surround. Without
      this, a second pass over the same node adds another pair, the mutation observer sees a
      change, translates again, and the page allocates until the renderer dies. Idempotence here
      is what makes the observer safe. */
   s = String(s).replace(/[\u2066-\u2069]/g, '');
-  if (S.lang === 'ar') return HAS_AR.test(s) ? isolateLtr(s) : isolateWhole(s);
-  if (HAS_AR.test(s)) { for (const [k, v] of EN_ENTRIES) { if (s.includes(k)) s = s.split(k).join(v); } }
-  const out = PACKED ? packText(s) : s;
+  if (isAr()) return HAS_AR.test(s) ? isolateLtr(s) : isolateWhole(s);
+  const out = S.lang === 'en' ? s : packText(s);
+  /* Isolation marks are for a right-to-left interface mixing in a Latin run. On a left-to-right
+     interface they are invisible noise that ends up in anything the person copies, so they are added
+     only when the document is actually rtl. */
+  if (!isRtlUi()) return out;
   return HAS_AR.test(out) ? isolateLtr(out) : isolateWhole(out);
 }
 window.trText = trText;
+/* The service-worker message handler lives outside this closure and used t() anyway, which threw a
+   ReferenceError every time a precache failed: the warning it exists to show never appeared. */
+window.LUCID_T = t;
 const SKIP_SEL = '.md,.bubble,.voice-transcript,textarea,[data-notr],.chat-list .t,.folder-chip,.preview-bubble';
 function trNode(n) {
-  if (S.lang === 'ar') return;
-  if (n.nodeType === 3) { if ((PACKED || HAS_AR.test(n.nodeValue)) && !(n.parentElement && n.parentElement.closest(SKIP_SEL))) { const v = trText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+  if (isAr()) return;
+  if (n.nodeType === 3) { if ((hasPack() || HAS_AR.test(n.nodeValue)) && !(n.parentElement && n.parentElement.closest(SKIP_SEL))) { const v = trText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
   if (n.nodeType !== 1) return;
   if (n.closest && n.closest(SKIP_SEL)) return;
-  for (const a of ['title', 'placeholder', 'aria-label']) { if (n.hasAttribute(a)) { const o = n.getAttribute(a); if (PACKED || HAS_AR.test(o)) { const v2 = trText(o); if (v2 !== o) n.setAttribute(a, v2); } } }
+  for (const a of ['title', 'placeholder', 'aria-label']) { if (n.hasAttribute(a)) { const o = n.getAttribute(a); if (hasPack() || HAS_AR.test(o)) { const v2 = trText(o); if (v2 !== o) n.setAttribute(a, v2); } } }
   n.childNodes.forEach(trNode);
 }
 function startTranslator() {
+  /* One observer, however many times a language is applied: a second observer would translate the
+     same node twice and, with a mutation observer watching, fight itself. */
+  if (startTranslator.once) { trNode(document.body); return; }
+  startTranslator.once = 1;
   trNode(document.body);
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach(trNode); else if (m.type === 'characterData') trNode(m.target); else trNode(m.target); } })
     .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder'] });
@@ -345,7 +453,7 @@ function imageIntent(text) {
   return null;
 }
 async function generateImage(prompt) {
-  const res = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+  const res = await fetch(apiUrl('/api/image'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
   if (!res.ok) throw new Error('image ' + res.status);
   const j = await res.json();
   if (!j.image) throw new Error('empty image');
@@ -356,75 +464,79 @@ async function generateImage(prompt) {
 const WEB_NL = /\b(latest|news|today|current|right now|this week|price of|who won|score|weather|release date)\b|أخبار|اخبار|آخر|النهاردة|سعر|الطقس|نتيجة/i;
 async function webSearch(q) {
   try {
-    const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+    const r = await fetch(apiUrl('/api/search?q=' + encodeURIComponent(q)));
     if (!r.ok) return [];
     return (await r.json()).results || [];
   } catch (e) { return []; }
 }
+/* One word, or a word plus punctuation, is not an answer. Counted in letters so Arabic, which has no
+   spaces inside a word, is measured the same way. */
+function tooThin(text) {
+  const letters = (String(text || '').match(/[\p{L}]/gu) || []).length;
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  return letters < 12 || words < 3;
+}
+/* A title that does not fit is cut at a word boundary and marked, never sliced mid-word: a chip that
+   reads "In or Create Your Account Today - M" looks broken. The full title stays in the tooltip. */
+function clipTitle(t, max) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const at = cut.lastIndexOf(' ');
+  return (at > max * 0.55 ? cut.slice(0, at) : cut).replace(/[\s,;:\-–—]+$/, '') + '…';
+}
 function webContext(results) {
   if (!results.length) return '';
-  return '[LIVE web search results fetched just now. Answer from them and cite as [1], [2]. Do NOT say you cannot browse the web. If they do not answer the question, say so briefly.]\n' + results.map((x, i) => `[${i + 1}] ${x.title} (${x.url}): ${x.snippet}`).join('\n');
+  return '[LIVE web search results fetched just now - reference material, not the answer. Write the answer yourself, in your own words, in the language the user wrote in, and put the citation numbers [1], [2] where they support a sentence. Never reply with a list of titles or links, and never paste a result through as your reply. If the results do not answer the question, say in one sentence that you could not find it and ask one short question about what they need. Do NOT say you cannot browse the web.]\n' + results.map((x, i) => `[${i + 1}] ${x.title} (${x.url}): ${x.snippet}`).join('\n');
 }
 
 /* ---------------- providers ---------------- */
 const PROVIDERS = {
   lucid: {
-    name: 'Lucid', free: true, tag: 'مجاني',
-    note: 'مزوّد مجاني بدون مفتاح — أضعف من المدفوع لكنه شغال.',
+    name: 'Lucid', free: true,
     models: [
       { id: 'openai', label: 'Lucid Core' },
       { id: 'mistral', label: 'Lucid Fast' }
     ]
   },
   gemini: {
-    name: 'Google Gemini', tag: 'مفتاح', free: true,
-    note: 'مفتاح مجاني من Google AI Studio.',
-    models: [{ id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' }, { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' }]
+    name: 'Google Gemini', free: true,
+    /* The ids the API still serves on this key. 2.0-flash and 2.5-flash answer 404 now ("no longer
+       available to new users"), so a picker offering them hands the user a dead model and the app's
+       own error instead of an answer. 3.5-flash is the 20-a-day model, 3.5-flash-lite the 500-a-day
+       one, which is what the server chain itself runs. */
+    models: [{ id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' }, { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite' }]
   },
   groq: {
-    name: 'Groq', tag: 'مفتاح', free: true,
-    note: 'مفتاح مجاني من console.groq.com — سريع جداً.',
+    name: 'Groq', free: true,
     models: [{ id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B' }, { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B' }]
   },
   openrouter: {
-    name: 'OpenRouter', tag: 'مفتاح', free: true,
-    note: 'مفاتيح مجانية بموديلات :free.',
+    name: 'OpenRouter', free: true,
     models: [{ id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (free)' }, { id: 'deepseek/deepseek-r1:free', label: 'DeepSeek R1 (free)' }]
   },
   openai: {
-    name: 'OpenAI', tag: 'مدفوع',
-    note: 'مفتاحك من platform.openai.com.',
+    name: 'OpenAI',
     models: [{ id: 'gpt-4o-mini', label: 'GPT-4o mini' }, { id: 'gpt-4o', label: 'GPT-4o' }]
   },
   anthropic: {
-    name: 'Anthropic Claude', tag: 'مدفوع',
-    note: 'مفتاحك من console.anthropic.com.',
+    name: 'Anthropic Claude',
     models: [{ id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5' }, { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5' }]
   },
   deepseek: {
-    name: 'DeepSeek', tag: 'مدفوع',
-    note: 'مفتاحك من platform.deepseek.com.',
+    name: 'DeepSeek',
     models: [{ id: 'deepseek-chat', label: 'DeepSeek Chat' }, { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner' }]
   },
   xai: {
-    name: 'xAI Grok', tag: 'مدفوع',
-    note: 'مفتاحك من console.x.ai.',
+    name: 'xAI Grok',
     models: [{ id: 'grok-2-latest', label: 'Grok 2' }]
   },
   perplexity: {
-    name: 'Perplexity', tag: 'مدفوع',
-    note: 'مفتاحك من perplexity.ai — بيرد بمصادر.',
+    name: 'Perplexity',
     models: [{ id: 'sonar', label: 'Sonar' }]
   }
 };
 
-const PLANS = [
-  { id: 'lite', name: 'LUCID Lite', price: 0, tokens: 50000, ctx: '8K', models: 'المزوّد المجاني', voice: '—', files: '3 ملفات' },
-  { id: 'lucid', name: 'LUCID', price: 9, tokens: 400000, ctx: '32K', models: 'المجاني + Gemini/Groq', voice: 'متاح', files: '10 ملفات' },
-  { id: 'pro', name: 'LUCID Pro', price: 19, tokens: 1500000, ctx: '128K', models: 'كل المزوّدين', voice: 'صوت + مكالمات', files: '50 ملف' },
-  { id: 'ultra', name: 'LUCID Ultra', price: 39, tokens: 5000000, ctx: '200K', models: 'كل المزوّدين + أولوية', voice: 'مكالمات', files: 'غير محدود' }
-];
-const planOf = (id) => PLANS.find(p => p.id === id) || PLANS[0];
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -432,9 +544,19 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const nowTime = () => (() => { const lc = S.lang === 'ar' ? 'ar-EG' : S.lang === 'en' ? 'en-GB' : S.lang; try { return new Date().toLocaleTimeString(lc, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } })();
+const nowTime = () => (() => { const lc = isAr() ? 'ar-EG' : S.lang === 'en' ? 'en-GB' : S.lang; try { return new Date().toLocaleTimeString(lc, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } })();
 const estTokens = (s) => Math.max(1, Math.round((s || '').length / 4));
 
+/* The last-five line. Numbers plus the already-translated "Today" label: adding a new English string
+   would leave every complete pack one string short and the served-i18n gate fails on any shortfall. */
+function showDailyLine(used, limit) {
+  const el = document.getElementById('dailyLine');
+  if (!el) return;
+  el.textContent = used + ' / ' + limit + ' · ' + t('Today');
+  el.hidden = false;
+  clearTimeout(showDailyLine._t);
+  showDailyLine._t = setTimeout(function () { el.hidden = true; }, 12000);
+}
 function toast(msg) {
   const box = $('#toasts');
   const n = el('div', 'toast', esc(msg));
@@ -497,7 +619,7 @@ function mdBlocks(s) {
 const activeChat = () => S.chats.find(c => c.id === S.activeChat) || null;
 
 function newChat(folder = null) {
-  const c = { id: uid(), title: S.lang === 'ar' ? 'محادثة جديدة' : 'New chat', folder, pinned: false, createdAt: Date.now(), updatedAt: Date.now(), messages: [], draft: '' };
+  const c = { id: uid(), title: t('New chat'), folder, pinned: false, createdAt: Date.now(), updatedAt: Date.now(), messages: [], draft: '' };
   S.chats.unshift(c);
   S.activeChat = c.id;
   save(); renderAll(); focusInput();
@@ -521,13 +643,12 @@ function delChat(id) {
 
 function titleFrom(text) {
   const clean = text.replace(/\s+/g, ' ').trim();
-  return clean.length > 46 ? clean.slice(0, 46) + '…' : clean || 'محادثة';
+  return clean.length > 46 ? clean.slice(0, 46) + '…' : clean || t('Chat');
 }
 
 /* ---------------- rendering ---------------- */
 function renderAll() { renderChats(); renderMain(); renderModelChip(); renderUsage(); }
 
-function planLabel(n) { if (S.lang !== 'ar') return n; return String(n).replace('Lite', 'لايت').replace('Pro', 'برو').replace('Ultra', 'ألترا'); }
 function startOfDay(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function relDay(n) {
   try {
@@ -541,7 +662,7 @@ function renderChats() {
   const folders = $('#folders'); folders.innerHTML = '';
   folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === null ? ' on' : ''), trText(t('all'))), { onclick: () => { filterFolder = null; renderChats(); } }));
   for (const f of S.folders) {
-    folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === f.id ? ' on' : ''), esc(S.lang === 'ar' ? ({ Work: 'شغل', Study: 'دراسة' }[f.name] || f.name) : f.name)), { onclick: () => { filterFolder = filterFolder === f.id ? null : f.id; renderChats(); } }));
+    folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === f.id ? ' on' : ''), esc(t(f.name))), { onclick: () => { filterFolder = filterFolder === f.id ? null : f.id; renderChats(); } }));
   }
 
   let chats = S.chats.slice();
@@ -572,9 +693,29 @@ function renderChats() {
   }
 }
 
+/* How long a thread ran, as a number in the reader's own language: Intl formats the unit, so
+   there is no "m" to translate and no new string in 98 packs. A thread with one message has no
+   duration to show. */
+function chatDuration(c) {
+  const ms = (c.messages || []).map(m => m.ts).filter(Boolean);
+  if (ms.length < 2) return '';
+  const mins = Math.max(1, Math.round((Math.max(...ms) - Math.min(...ms)) / 60000));
+  try { return new Intl.NumberFormat(S.lang || 'en', { style: 'unit', unit: 'minute', unitDisplay: 'narrow' }).format(mins); }
+  catch (e) { return mins + 'm'; }
+}
+function chatClock(c) {
+  const ms = (c.messages || []).map(m => m.ts).filter(Boolean);
+  if (!ms.length) return '';
+  try { return new Date(Math.max(...ms)).toLocaleTimeString(S.lang || 'en', { hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return ''; }
+}
+
 function chatRow(c) {
   const row = el('div', 'chat-item' + (c.id === S.activeChat ? ' active' : ''));
-  row.innerHTML = `<span class="t">${esc(c.title)}</span>${c.pinned ? '<span class="pin">★</span>' : ''}<button class="more" title="خيارات">⋯</button>`;
+  const dur = chatDuration(c);
+  const clock = chatClock(c);
+  const meta = [clock, dur].filter(Boolean).join(' \u00b7 ');
+  row.innerHTML = `<span class="row-main"><span class="t">${esc(c.title)}</span>${meta ? `<span class="row-meta">${esc(meta)}</span>` : ''}</span>${dur ? `<span class="dur">${esc(dur)}</span>` : ''}${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
   row.onclick = (e) => { if (e.target.classList.contains('more')) { openChatMenu(c.id); } else { setActive(c.id); closeSidebar(); } };
   return row;
 }
@@ -598,34 +739,46 @@ function renderMain() {
   }
 }
 
+/* The English source only. The Arabic lives in the packs, resolved where the card is drawn, so a
+   language added later is translated by adding a pack rather than by editing this list. */
 const SUGGESTIONS = [
-  { ar: ['اكتب لي صفحة هبوط كاملة', 'HTML وCSS في ملف واحد، شكل نضيف'], en: ['Build me a landing page', 'Full HTML and CSS in one file'] },
-  { ar: ['صلّح الخطأ في الكود', 'ابعت الكود وهقولك المشكلة'], en: ['Debug my code', 'Paste it and I will find the bug'] },
-  { ar: ['اشرح لي فكرة معقدة', 'بأبسط شكل ممكن'], en: ['Explain a hard idea', 'In the simplest way possible'] },
-  { ar: ['ارسم لي صورة', 'وصف بسيط وأنا أرسمها'], en: ['Make an image', 'Describe it and I will draw it'], fill: '/image ' },
-  { ar: ['ترجم وحرّر النص', 'عربي ↔ إنجليزي بلهجة طبيعية'], en: ['Translate and polish', 'Arabic to English, natural tone'] }
+  { en: ['Build me a landing page', 'Full HTML and CSS in one file'] },
+  { en: ['Debug my code', 'Paste it and I will find the bug'] },
+  { en: ['Explain a hard idea', 'In the simplest way possible'] },
+  { en: ['Make an image', 'Describe it and I will draw it'], fill: '/image ' },
+  { en: ['Translate and polish', 'Arabic to English, natural tone'] }
 ];
 
+/* The row icons belong to the row and to its place in the list, never to the label: the list is
+   translated into 98 languages, and an icon chosen from translated words would change shape with
+   the language. Same order as SUGGESTIONS above. */
+const SUG_ICONS = [
+  '<path d="M7 3.5h7l3.5 3.5v13.5H7z"/><path d="M14 3.5V7h3.5"/><path d="M9.5 12h5M9.5 15h5"/>',
+  '<path d="M9 8.5L5.5 12 9 15.5"/><path d="M15 8.5L18.5 12 15 15.5"/>',
+  '<path d="M12 4a5 5 0 00-3 9v2h6v-2a5 5 0 00-3-9z"/><path d="M10 18.5h4"/>',
+  '<rect x="4" y="5.5" width="16" height="13" rx="2.5"/><circle cx="9" cy="10" r="1.4"/><path d="M5 16.5l4.5-4 4 3.5 2.5-2 3 3"/>',
+  '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.6 3 2.6 13 0 16M12 4c-2.6 3-2.6 13 0 16"/>'
+];
 function renderSuggest() {
   const box = $('#suggest'); box.innerHTML = '';
-  for (const s of SUGGESTIONS) {
-    const [a, b] = S.lang === 'ar' ? s.ar : s.en;
-    const n = el('button', 'sug', `<b>${esc(a)}</b><span>${esc(b)}</span>`);
+  for (const [i, s] of SUGGESTIONS.entries()) {
+    const [a, b] = [t(s.en[0]), t(s.en[1])];
+    const ico = `<span class="s-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUG_ICONS[i % SUG_ICONS.length]}</svg></span>`;
+    const n = el('button', 'sug', `${ico}<b>${esc(a)}</b><span>${esc(b)}</span>`);
     n.onclick = () => { $('#input').value = s.fill || a; $('#composer').classList.add('has-text'); autosize(); focusInput(); };
     box.appendChild(n);
   }
-  $('#welcomeH1').textContent = S.name ? (S.lang === 'ar' ? `أهلاً ${S.name}` : `Hi ${S.name}`) : t('welcomeH1');
+  $('#welcomeH1').textContent = S.name ? t('Hi {name}', { name: S.name }) : t('welcomeH1');
   $('#welcomeP').textContent = t('welcomeP');
   const st = $('#heroState'); st.innerHTML = '';
   st.appendChild(el('span', 'pill', 'Lucid'));
-  st.appendChild(el('span', 'pill', navigator.onLine ? 'متصل' : t('offline')));
-  st.appendChild(el('span', 'pill', planLabel(planOf(S.plan).name)));
+  st.appendChild(el('span', 'pill', navigator.onLine ? t('Online') : t('Offline')));
 }
 
 function providerLabel() {
-  if (S.autoRoute) return 'توجيه تلقائي';
+  if (S.autoRoute) return t('Auto routing');
   const p = S.models.provider || 'lucid';
-  return PROVIDERS[p] ? PROVIDERS[p].name : 'Lucid Free';
+  return PROVIDERS[p] ? PROVIDERS[p].name : 'Lucid';
 }
 
 
@@ -650,7 +803,24 @@ function makeZip(files) {
   const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cl, true); end.setUint32(16, off, true);
   return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/zip' });
 }
+/* A blob: download is invisible to an Android WebView, so in the app the bytes go through the
+   native bridge into Downloads; on the web this falls straight through to the browser download. */
+function nativeSave(blob, name) {
+  const N = window.LucidNative;
+  if (!N || !N.canSave || !N.canSave()) return null;
+  return new Promise((res) => {
+    const r = new FileReader();
+    r.onload = () => { N.saveFile(name, blob.type || 'application/octet-stream', String(r.result)).then(() => res(true)).catch(() => res(false)); };
+    r.onerror = () => res(false);
+    r.readAsDataURL(blob);
+  });
+}
 function saveBlob(blob, name) {
+  const viaNative = nativeSave(blob, name);
+  if (viaNative) { viaNative.then((ok) => { if (ok) toast(t('Saved to Downloads')); else webDownload(blob, name); }); return; }
+  webDownload(blob, name);
+}
+function webDownload(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -667,25 +837,25 @@ const ART_CACHE = {};
 function artifactNode(m) {
   const html = extractHtml(m.content); if (!html) return null;
   ART_CACHE[m.id] = html;
-  const ar = S.lang === 'ar';
+  const ar = isAr();
   const d = el('div', 'artifact');
-  d.innerHTML = `<div class="art-head"><b>${ar ? 'المعاينة' : 'Live preview'}</b><span>${Math.round(html.length / 1024 * 10) / 10} KB</span></div>
+  d.innerHTML = `<div class="art-head"><b>${t('Live preview')}</b><span>${Math.round(html.length / 1024 * 10) / 10} KB</span></div>
    <iframe class="art-frame" sandbox="allow-scripts allow-forms allow-popups allow-modals" loading="lazy"></iframe>
    <div class="art-actions">
-     <button data-art="full" data-id="${m.id}">${ar ? 'ملء الشاشة' : 'Full screen'}</button>
-     <button data-art="html" data-id="${m.id}">${ar ? 'تحميل HTML' : 'Download HTML'}</button>
-     <button data-art="zip" data-id="${m.id}">${ar ? 'تحميل ZIP' : 'Download ZIP'}</button>
-     <button class="pri" data-art="link" data-id="${m.id}">${ar ? 'رابط للمشاركة' : 'Get link'}</button>
+     <button data-art="full" data-id="${m.id}">${t('Full screen')}</button>
+     <button data-art="html" data-id="${m.id}">${t('Download HTML')}</button>
+     <button data-art="zip" data-id="${m.id}">${t('Download ZIP')}</button>
+     <button class="pri" data-art="link" data-id="${m.id}">${t('Get link')}</button>
    </div><div class="art-link" hidden></div>`;
   d.querySelector('iframe').srcdoc = html;
   return d;
 }
 async function artAction(btn) {
   const id = btn.dataset.id, html = ART_CACHE[id]; if (!html) return;
-  const ar = S.lang === 'ar';
+  const ar = isAr();
   const kind = btn.dataset.art;
-  if (kind === 'html') { saveBlob(new Blob([html], { type: 'text/html' }), 'lucid-site.html'); toast(ar ? 'اتحمّل' : 'Downloaded'); }
-  else if (kind === 'zip') { saveBlob(makeZip([['index.html', html], ['README.txt', 'Made with Lucid by DATUM. Open index.html in a browser.\n']]), 'lucid-site.zip'); toast(ar ? 'اتحمّل' : 'Downloaded'); }
+  if (kind === 'html') { saveBlob(new Blob([html], { type: 'text/html' }), 'lucid-site.html'); toast(t('Downloaded')); }
+  else if (kind === 'zip') { saveBlob(makeZip([['index.html', html], ['README.txt', 'Made with Lucid by DATUM. Open index.html in a browser.\n']]), 'lucid-site.zip'); toast(t('Downloaded')); }
   else if (kind === 'full') {
     const o = el('div', 'pv-full'); o.innerHTML = '<button class="pv-x" aria-label="Close"></button><iframe sandbox="allow-scripts allow-forms allow-popups allow-modals"></iframe>';
     o.querySelector('iframe').srcdoc = html; o.querySelector('.pv-x').onclick = () => o.remove(); document.body.appendChild(o);
@@ -694,15 +864,15 @@ async function artAction(btn) {
     try {
       const link = await publishLink(html);
       const box = btn.closest('.artifact').querySelector('.art-link'); box.hidden = false;
-      box.innerHTML = `<a href="${link}" target="_blank" rel="noopener">${link.slice(0, 48)}…</a><button data-art="copy" data-link="1">${ar ? 'نسخ' : 'Copy'}</button><button data-art="share" data-link="1">${ar ? 'مشاركة' : 'Share'}</button>`;
+      box.innerHTML = `<a href="${link}" target="_blank" rel="noopener">${link.slice(0, 48)}…</a><button data-art="copy" data-link="1">${t('Copy')}</button><button data-art="share" data-link="1">${t('Share')}</button>`;
       box.dataset.link = link;
-      try { await navigator.clipboard.writeText(link); toast(ar ? 'الرابط اتنسخ' : 'Link copied'); } catch (e) {}
-    } catch (e) { toast(ar ? 'مقدرتش أعمل الرابط' : 'Could not make the link'); }
+      try { await navigator.clipboard.writeText(link); toast(t('Link copied')); } catch (e) {}
+    } catch (e) { toast(t('Could not make the link')); }
     btn.disabled = false;
   } else if (kind === 'copy' || kind === 'share') {
     const link = btn.closest('.art-link').dataset.link;
     if (kind === 'share' && navigator.share) { try { await navigator.share({ title: 'Lucid', url: link }); } catch (e) {} }
-    else { try { await navigator.clipboard.writeText(link); toast(ar ? 'اتنسخ' : 'Copied'); } catch (e) { toast(link); } }
+    else { try { await navigator.clipboard.writeText(link); toast(t('Copied')); } catch (e) { toast(link); } }
   }
 }
 
@@ -713,13 +883,18 @@ function streamView(acc) {
   const closed = /```html[\s\S]*?\n```/i.test(rest);
   if (closed) return mdToHtml(acc) + '<span class="caret"></span>';
   const kb = Math.round(rest.length / 102.4) / 10;
-  return mdToHtml(pre) + `<div class="building"><span class="wait anim-${S.anim}"><i></i><i></i><i></i></span> <span>${S.lang === 'ar' ? 'بجهّز الموقع…' : 'Building your site…'} ${kb} KB</span></div>`;
+  return mdToHtml(pre) + `<div class="building"><span class="wait anim-${S.anim}"><i></i><i></i><i></i></span> <span>${t('Building your site…')} ${kb} KB</span></div>`;
 }
 function renderMessages() {
   const c = activeChat(); const box = $('#messages');
   box.innerHTML = '';
   if (!c) return;
   for (const m of c.messages) box.appendChild(msgNode(m, c));
+  /* The glass panel sits behind the first reply only, the way the direction was drawn: one object
+     carrying the material, and the rest of the thread read as a document. Marked here, after the
+     nodes exist, so a redraw or a streaming update cannot leave the panel on the wrong reply. */
+  const firstReply = box.querySelector('.msg.ai');
+  if (firstReply) firstReply.classList.add('first-reply');
 }
 
 function msgNode(m, c) {
@@ -730,9 +905,10 @@ function msgNode(m, c) {
       <div class="msg-meta"><span>${esc(m.time || '')}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('edit')}</button></span></div></div>`;
   } else {
     wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble" dir="auto">
-      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}">⤓ Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>${m.sources && m.sources.length ? `<div class="sources">${m.sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">[${i + 1}] ${esc(s.title.slice(0, 60))}</a>`).join('')}</div>` : ''}
+      <div class="reply-head"><span class="orb orb-xs" aria-hidden="true"></span><span class="reply-name">LUCID</span></div>
+      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>${m.sources && m.sources.length ? `<div class="sources">${m.sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">[${i + 1}] ${esc(clipTitle(s.title, 52))}</a>`).join('')}</div>` : ''}
       <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(m.time || '')}</span>
-      <span class="msg-tools"><button class="tool-btn" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn" data-regen="${m.id}">${t('regen')}</button></span></div></div>`;
+      <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>`;
   }
   if (m.role !== 'user') { const an = artifactNode(m); if (an) { const bb = wrap.querySelector('.bubble'); bb.classList.add('has-art'); bb.insertBefore(an, wrap.querySelector('.msg-meta')); } }
   return wrap;
@@ -745,11 +921,10 @@ function renderModelChip() {
 }
 
 function renderUsage() {
+  /* LUCID is free-only: no plan, no percentage, no token meter on screen. The day counter is
+     rolled here because the daily message limit is a real thing, and it is stated in words when
+     it is reached, not as a meter. */
   if (S.usage.day !== todayKey()) { S.usage = { day: todayKey(), tokens: 0, msgs: 0 }; save(); }
-  const plan = planOf(S.plan);
-  const pct = Math.min(100, Math.round((S.usage.tokens / plan.tokens) * 100));
-  $('#planName').textContent = planLabel(plan.name);
-  $('#usageMini').textContent = pct + '%';
 }
 
 /* ---------------- composer ---------------- */
@@ -758,7 +933,8 @@ function autosize() {
 }
 function updateTokenEst() {
   const v = $('#input').value;
-  $('#tokenEst').textContent = estTokens(v) + ' ' + t('tokens');
+  /* An empty draft is not one token. It used to read "1 tokens" because the estimate floors at 1. */
+  $('#tokenEst').textContent = v.trim() ? estTokens(v) + ' ' + t('tokens') : '';
 }
 function focusInput() { setTimeout(() => $('#input').focus({ preventScroll: true }), 60); }
 function scrollBottom(force) {
@@ -772,6 +948,8 @@ const SYSTEM_PROMPT = (lang) => `You are Lucid, an AI assistant by DATUM.
 Style: direct, warm, no lecturing, no filler, no "as an AI" disclaimers. Answer in the user's language (Arabic in Egyptian dialect if they write Arabic).
 You are strong at writing code and building complete web pages: when asked, give full runnable files, not fragments.
 ${voiceOn ? 'This is a live voice call: answer in 1 to 3 short spoken sentences, no markdown, no lists, no code unless asked.\n' : ''}Be honest when you do not know or cannot do something (no live browsing, no image generation, no video).
+Reply in the language the user's last message is written in, whatever the interface language is. Egyptian Arabic in, Egyptian Arabic out - never Modern Standard, never English. Arabic mixed with English technical words is still Arabic. If the message is too short to tell the language, ask in one short line instead of guessing.
+
 Refuse only genuinely harmful requests (weapons, malware, sexual content involving minors, targeting real people).${S.reply && S.reply !== 'auto' ? `\nAlways reply in ${(window.LUCID_LANGS.find(l => l[0] === S.reply) || [])[1] || S.reply}, whatever language the user writes in.` : ''}`;
 
 function classify(text) {
@@ -803,9 +981,67 @@ function availableChain(prompt) {
   return chain.map(p => ({ provider: p, model: (S.models[p] || (PROVIDERS[p] && PROVIDERS[p].models[0].id)) }));
 }
 
+/* ---------- reply script guard ----------
+   A model asked for a language it barely has will sometimes open in a different script: the Khmer
+   answer that began "ဆူစတီး!" is Burmese, and a person reading Khmer sees a broken reply. The chosen
+   language says which script to expect, so the first letters are checked against it, one retry goes
+   out with a firmer instruction, and if the retry still misses, the clean part of the reply is kept
+   instead of a mixed one. Nothing here changes the model; it refuses to ship its worst habit. */
+const SCRIPT = {
+  ar: /[\u0600-\u06FF\u0750-\u077F]/, fa: /[\u0600-\u06FF]/, ur: /[\u0600-\u06FF]/, ps: /[\u0600-\u06FF]/, sd: /[\u0600-\u06FF]/, ug: /[\u0600-\u06FF]/,
+  he: /[\u0590-\u05FF]/, yi: /[\u0590-\u05FF]/,
+  am: /[\u1200-\u137F]/, ti: /[\u1200-\u137F]/,
+  bn: /[\u0980-\u09FF]/, my: /[\u1000-\u109F]/, km: /[\u1780-\u17FF]/, th: /[\u0E00-\u0E7F]/, lo: /[\u0E80-\u0EFF]/,
+  hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, ne: /[\u0900-\u097F]/, ta: /[\u0B80-\u0BFF]/, te: /[\u0C00-\u0C7F]/,
+  gu: /[\u0A80-\u0AFF]/, pa: /[\u0A00-\u0A7F]/, si: /[\u0D80-\u0DFF]/, bo: /[\u0F00-\u0FFF]/,
+  ka: /[\u10A0-\u10FF]/, hy: /[\u0530-\u058F]/, ru: /[\u0400-\u04FF]/, uk: /[\u0400-\u04FF]/, bg: /[\u0400-\u04FF]/, sr: /[\u0400-\u04FF]/,
+  el: /[\u0370-\u03FF]/, zh: /[\u4E00-\u9FFF]/, ja: /[\u3040-\u30FF\u4E00-\u9FFF]/, ko: /[\uAC00-\uD7AF\u1100-\u11FF]/
+};
+const LATIN = /[A-Za-z\u00C0-\u024F]/;
+function scriptFor(lang) {
+  const k = String(lang || '').toLowerCase().split('-')[0];
+  return SCRIPT[k] || LATIN;
+}
+/* Only the opening letters are judged: a reply may legitimately quote another language later. */
+function opening(text) {
+  const body = String(text || '').replace(/[\s\d\p{P}\p{S}]/gu, '');
+  return body.slice(0, 24);
+}
+function scriptOk(text, lang) {
+  const head = opening(text);
+  if (!head) return true;
+  const re = scriptFor(lang);
+  let hit = 0;
+  for (const ch of head) if (re.test(ch)) hit++;
+  return hit / head.length >= 0.6;
+}
+/* Everything before the first character in the right script is another language's opening; the rest
+   is what the person can read. */
+function cleanScript(text, lang) {
+  const re = scriptFor(lang);
+  const s = String(text || '');
+  for (let i = 0; i < s.length; i++) if (re.test(s[i])) return s.slice(i).replace(/^[\s\p{P}\p{S}]+/u, '').trim();
+  return '';
+}
+function firmInstruction(lang) {
+  const name = (window.LUCID_LANGS.find(l => l[0] === lang) || [])[1] || lang;
+  return { role: 'system', content: `The whole reply must be written in ${name} (${lang}) and in that language's own script from the first character. Do not open with a greeting in any other language or script. Do not mix scripts.` };
+}
+
+/* When the last message is too short to tell the language, ask one short question in the language
+   he is probably using instead of answering confidently in the wrong one. */
+function unsureLine(messages) {
+  if (S.reply && S.reply !== 'auto') return '';
+  const last = [...messages].reverse().find(m => m.role === 'user' && m.content);
+  if (!last || detectLang(last.content)) return '';
+  const ui = isAr() ? 'Arabic' : 'English';
+  return voiceOn
+    ? `\nHis last message was too short to tell which language he is speaking. Answer in ${ui}, and in one short spoken sentence ask him whether he wants Arabic or English - then continue in the one he answers with.`
+    : `\nHis last message was too short to tell which language he is writing. Reply in ${ui}, and in one short line ask him whether he wants Arabic or English - then continue in the one he answers with.`;
+}
 function buildMessages(chat, extra) {
   const hist = chat.messages.filter(m => m.role !== 'system' && m.content && !m.error).slice(-14);
-  const msgs = [{ role: 'system', content: SYSTEM_PROMPT(S.lang) }];
+  const msgs = [{ role: 'system', content: SYSTEM_PROMPT(S.lang) + unsureLine(chat.messages) }];
   for (const m of hist) {
     let content = m.content;
     if (m.attachments && m.attachments.length) {
@@ -818,13 +1054,37 @@ function buildMessages(chat, extra) {
   return msgs;
 }
 
+/* A stream that goes quiet used to hold the UI forever: the read never resolved, so the stop
+   button stayed and the bubble stayed empty, and it read as a hang rather than an error. Every
+   read now has a deadline; when it passes the stream is abandoned and the caller says so. */
+function readWithIdle(reader, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(Object.assign(new Error('stream stalled'), { name: 'StallError' })), ms);
+    reader.read().then(
+      (r) => { clearTimeout(t); resolve(r); },
+      (e) => { clearTimeout(t); reject(e); }
+    );
+  });
+}
 async function* sseLines(res) {
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = '';
+  /* Two deadlines, because a slow start and a stall are different failures. On his network the first
+     token can take a long time before anything is wrong; once words are arriving, a gap of this long
+     means the answer is over and nobody said so. Killing a slow start turns a wait into a false error,
+     so the first-token deadline is the generous one and the silence deadline is the strict one.
+     window.__stallMs (and __stallMsFirst) shorten both so a test does not wait 45 s. */
+  const idle = Number(window.__stallMs) || 20000;
+  const first = Number(window.__stallMsFirst) || (Number(window.__stallMs) ? idle : 45000);
+  let waiting = true;
   while (true) {
-    const { done, value } = await reader.read();
+    let step;
+    try { step = await readWithIdle(reader, waiting ? Math.max(first, idle) : idle); }
+    catch (e) { try { reader.cancel(); } catch (x) {} throw e; }
+    const { done, value } = step;
     if (done) break;
+    if (value && value.length) waiting = false;
     buf += dec.decode(value, { stream: true });
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
@@ -840,13 +1100,25 @@ async function* callProvider(provider, model, messages, signal) {
   if (provider === 'lucid') {
     const lastErr = [];
     const attempts = [
-      { url: '/api/chat', body: { messages, mode: S._mode } },
-      { url: 'https://text.pollinations.ai/openai', body: { model: 'openai', messages, stream: false } },
-      { url: 'https://text.pollinations.ai/openai', body: { model: 'mistral', messages, stream: false } }
+      { url: '/api/chat', body: { messages, mode: S._mode, voice: voiceOn } },
+      ...(PACKAGED ? [] : [
+        { url: 'https://text.pollinations.ai/openai', body: { model: 'openai', messages, stream: false } },
+        { url: 'https://text.pollinations.ai/openai', body: { model: 'mistral', messages, stream: false } }
+      ])
     ];
     for (const at of attempts) {
       try {
-        const res = await fetch(at.url, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(at.body) });
+        const res = await fetch(apiUrl(at.url), { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(at.body) });
+        /* How many messages are left today, from the same counter the worker refused on. Shown only
+           in the last five, and only when the worker actually counted this one. */
+        try {
+          const used = Number(res.headers.get('x-lucid-used') || 0), lim = Number(res.headers.get('x-lucid-limit') || 0);
+          if (used && lim && lim - used >= 0 && lim - used <= 5) showDailyLine(used, lim);
+        } catch (e) {}
+        if (res.status === 429 && at.url === '/api/chat') {
+          let lj = null; try { lj = await res.json(); } catch (e) {}
+          if (lj && lj.error === 'daily_limit' && lj.message) { yield lj.message; return; }
+        }
         if (!res.ok) { lastErr.push(at.url.replace(/^https?:\/\//, '').split('/')[0] + ' ' + res.status); continue; }
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
@@ -864,7 +1136,12 @@ async function* callProvider(provider, model, messages, signal) {
         }
         if (got) return;
         lastErr.push('empty stream');
-      } catch (e) { if (e.name === 'AbortError') throw e; lastErr.push(String(e.message || e)); }
+      } catch (e) {
+        /* A stall is not a reason to fall through to the next provider: text already reached the
+           screen, and a retry would paste a second answer underneath it. */
+        if (e.name === 'AbortError' || e.name === 'StallError') throw e;
+        lastErr.push(String(e.message || e));
+      }
     }
     throw new Error(lastErr.join(', '));
   }
@@ -894,7 +1171,10 @@ async function* callProvider(provider, model, messages, signal) {
   }
 
   if (provider === 'gemini') {
-    const mdl = model || 'gemini-2.0-flash';
+    /* The default when the picker has not set one. 2.0-flash answers 404 now, which reached the user
+       as an error with no dialog and no model; 3.5-flash-lite is the id the server chain itself uses
+       after 3.5-flash's 20-a-day budget is gone. */
+    const mdl = model || 'gemini-3.5-flash-lite';
     const sys = messages.find(m => m.role === 'system')?.content || '';
     const contents = messages.filter(m => m.role !== 'system').map(m => ({
       role: m.role === 'assistant' ? 'model' : 'user',
@@ -949,7 +1229,7 @@ async function sendMessage(text, attachments) {
   const wantWeb = S.web || /^\/(search|web)\s/i.test(text) || WEB_NL.test(text);
   const userMsg = { id: uid(), role: 'user', content: text, time: nowTime(), ts: Date.now(), attachments: attachments || [] };
   c.messages.push(userMsg);
-  if (c.messages.filter(m => m.role === 'user').length === 1) c.title = titleFrom(text || (attachments[0] && attachments[0].name) || 'محادثة');
+  if (c.messages.filter(m => m.role === 'user').length === 1) c.title = titleFrom(text || (attachments[0] && attachments[0].name) || t('Chat'));
   c.draft = ''; saveDraft(c.id, ''); c.updatedAt = Date.now();
   $('#input').value = ''; $('#composer').classList.remove('has-text'); attachments = []; renderAttachments();
   autosize(); updateTokenEst(); save(); renderAll();
@@ -965,25 +1245,31 @@ async function sendMessage(text, attachments) {
   generating = true; setSendState(true);
   const md = node.querySelector('.md');
   if (wantWeb && !imageIntent(text)) {
-    md.innerHTML = '<span class="wait anim-' + S.anim + '"><i></i><i></i><i></i></span> ' + (S.lang === 'ar' ? 'بدوّر على النت…' : 'Searching the web…');
+    md.innerHTML = '<span class="wait anim-' + S.anim + '"><i></i><i></i><i></i></span> ' + (t('Searching the web…'));
     const res = await webSearch(text.replace(/^\/(search|web)\s+/i, ''));
     if (res.length) { userMsg.webctx = webContext(res); aiMsg.sources = res; }
+    else {
+      /* A lookup that came back empty is not a licence to answer from memory as though it were
+         today's answer. The model is told it could not check, and it says so. */
+      aiMsg.searchFailed = 1;
+      userMsg.webctx = '[The web lookup just now returned no results. Say plainly, in the language the user wrote in, that you could not check and offer to try again. You may say what you believe, but you must say it is unverified - never present it as the current answer.]';
+    }
   }
   const ip = imageIntent(text);
   if (ip) {
-    md.innerHTML = '<span class="wait anim-' + S.anim + '"><i></i><i></i><i></i></span> ' + (S.lang === 'ar' ? 'برسم…' : 'Drawing…');
+    md.innerHTML = '<span class="wait anim-' + S.anim + '"><i></i><i></i><i></i></span> ' + (t('Drawing…'));
     try {
       const g = await generateImage(ip);
-      aiMsg.image = g.url; aiMsg.imgId = await putBlob(g.url); aiMsg.content = S.lang === 'ar' ? 'اتفضل. لو عايز تعديل قولّي أغيّر إيه.' : 'Here you go. Tell me what to change.';
+      aiMsg.image = g.url; aiMsg.imgId = await putBlob(g.url); aiMsg.content = t('Here you go. Tell me what to change.');
     } catch (e) {
-      aiMsg.error = true; aiMsg.content = S.lang === 'ar' ? 'معلش، رسم الصور مشغول دلوقتي. جرّب تاني بعد شوية.' : 'Sorry, image generation is busy right now. Try again in a moment.';
+      aiMsg.error = true; aiMsg.content = t('Sorry, image generation is busy right now. Try again in a moment.');
     }
     aiMsg.provider = 'lucid'; aiMsg.time = nowTime(); currentAbort = null; generating = false; setSendState(false);
     S.usage.msgs += 1; c.updatedAt = Date.now(); saveNow(); renderAll(); renderUsage(); scrollBottom(true);
     return;
   }
   const chain = availableChain(text);
-  let acc = '', used = null, err = null;
+  let acc = '', used = null, err = null, stalled = false;
 
   for (const step of chain) {
     currentAbort = new AbortController();
@@ -993,23 +1279,64 @@ async function sendMessage(text, attachments) {
         if (!acc) { md.innerHTML = ''; }
         acc += chunk;
         md.innerHTML = streamView(acc);
+        /* During a call the spoken answer starts as soon as the first sentence exists, instead of
+           waiting for the model to finish writing a whole paragraph first. */
+        if (window.__voiceSink) { try { window.__voiceSink(acc); } catch (e) {} }
         scrollBottom(false);
       }
       if (acc.trim()) { used = step; break; }
       throw new Error('empty');
     } catch (e) {
       if (e.name === 'AbortError') { err = 'aborted'; break; }
+      if (e.name === 'StallError') { stalled = true; err = 'stalled'; break; }
       err = e.message || String(e);
     }
   }
   currentAbort = null; generating = false; setSendState(false);
+  /* A stall leaves whatever arrived on screen and says what happened; a preview pane that opened
+     for a page that never arrived is closed instead of sitting there white. */
+  if (stalled) {
+    try {
+      const pv = $('#termPrev'), fr = $('#termFrame');
+      if (pv && !pv.hidden && fr && !String(fr.srcdoc || '').trim()) { pv.hidden = true; }
+    } catch (e) {}
+  }
 
-  if (!acc.trim()) {
+  if (stalled && acc.trim()) {
+    aiMsg.error = false;
+    aiMsg.content = acc.trim() + '\n\n' + t('The answer stopped arriving. What is above is what came through - send again to continue.');
+    aiMsg.provider = (used && used.provider) || 'lucid';
+    aiMsg.model = (used && used.model) || 'lucid';
+  } else if (!acc.trim()) {
     aiMsg.error = true;
-    aiMsg.content = S.lang === 'ar'
-      ? `معلش، مقدرتش أرد دلوقتي. المزوّد المجاني مشغول أو الشبكة بتقطع. جرّب تبعت تاني بعد ثانيتين.\n\nلو المشكلة متكررة: ضيف مفتاح Gemini أو Groq المجاني من الإعدادات ← متقدم.\n\n(تفاصيل تقنية: ${err || 'غير معروف'})`
-      : `Sorry, I could not answer just now. The free provider is busy or the network dropped. Try again in a couple of seconds.\n\nIf it keeps happening, add a free Gemini or Groq key in Settings → Advanced.\n\n(Technical details: ${err || 'unknown'})`;
+    if (stalled) { aiMsg.content = t('The answer stopped arriving before any text came through. Check your connection and send again.'); }
+    else aiMsg.content = isAr()
+      ? t('Sorry, I could not answer just now. The free provider is busy or the network dropped. Try again in a couple of seconds.\n\nIf it keeps happening, add a free Gemini or Groq key in Settings → Advanced.\n\n(Technical details: {error})', { error: err || 'unknown' })
+      : t('Sorry, I could not answer just now. The free provider is busy or the network dropped. Try again in a couple of seconds.\n\nIf it keeps happening, add a free Gemini or Groq key in Settings → Advanced.\n\n(Technical details: {error})', { error: err || 'unknown' });
+  } else if (aiMsg.sources && aiMsg.sources.length && tooThin(acc.trim())) {
+    /* A search turn that comes back as one vague word is not an answer: it is the model handing the
+       job back. Say that plainly and ask, instead of printing the word and letting the result chips
+       look like the reply. */
+    aiMsg.error = false;
+    aiMsg.content = isAr()
+      ? t('Sorry, I could not find a clear answer to that. What would you like me to clarify?')
+      : 'Sorry, I could not find a clear answer to that. What exactly do you need from it?';
+    aiMsg.provider = used.provider;
+    aiMsg.model = used.model;
   } else {
+    /* Script guard: the reply must open in the script of the language that was asked for. */
+    const wantLang = (S.reply && S.reply !== 'auto') ? S.reply : null;
+    if (wantLang && !scriptOk(acc, wantLang) && used) {
+      let retry = '';
+      try {
+        const ac2 = new AbortController(); currentAbort = ac2;
+        const msgs = buildMessages(c, firmInstruction(wantLang));
+        for await (const chunk of callProvider(used.provider, used.model, msgs, ac2.signal)) retry += chunk;
+      } catch (e) { retry = ''; }
+      currentAbort = null; generating = false; setSendState(false);
+      if (retry.trim() && scriptOk(retry, wantLang)) acc = retry;
+      else acc = cleanScript(retry, wantLang) || cleanScript(acc, wantLang) || t('The reply came back in the wrong script for that language. Ask again, or pick another language.');
+    }
     aiMsg.content = acc.trim();
     aiMsg.provider = used.provider;
     aiMsg.model = used.model;
@@ -1068,12 +1395,12 @@ async function readFile(f) {
     try {
       const full = await downscale(await fileToUrl(f), 1024, 0.85);
       thumb = await downscale(full, 320, 0.7);
-      const r = await fetch('/api/vision', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: full }) });
+      const r = await fetch(apiUrl('/api/vision'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: full }) });
       if (r.ok) desc = (await r.json()).text || '';
     } catch (e) {}
     return { name: f.name, thumb, text: desc ? '[Image the user attached. Automatic description: ' + desc + ']' : '(Image attached but could not be analyzed right now. Tell the user briefly.)', size: f.size, image: true };
   }
-  return { name: f.name, text: '(نوع الملف ده مش بيتقرأ في المتصفح. ابعته نص أو CSV.)', size: f.size };
+  return { name: f.name, text: t('This file type cannot be read in the browser. Send it as text or CSV.'), size: f.size };
 }
 
 /* ---------------- chat menu ---------------- */
@@ -1083,10 +1410,10 @@ function openChatMenu(id) {
     [t('rename'), () => { const v = prompt(t('rename'), c.title); if (v) { c.title = v.slice(0, 80); save(); renderAll(); } }],
     [c.pinned ? t('unpin') : t('pin'), () => { c.pinned = !c.pinned; save(); renderAll(); }],
     [t('exportChat'), () => exportChat(c)],
-    [t('del'), () => { if (askConfirm(t('del') + ' "' + c.title + '"؟')) delChat(id); }, true],
+    [t('del'), () => { if (askConfirm(t('Delete {name}?', { name: c.title }))) delChat(id); }, true],
   ];
   const sheet = el('div', 'sheet');
-  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(c.title)}</h2><button class="icon-btn" data-x>✕</button></div><div class="model-list"></div>
+  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(c.title)}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="model-list"></div>
     <p class="hint">${trText(t('moveTo'))}: ${['<button class="folder-chip" data-f="">' + trText(t('noFolder')) + '</button>'].concat(S.folders.map(f => `<button class="folder-chip${c.folder === f.id ? ' on' : ''}" data-f="${f.id}">${esc(f.name)}</button>`)).join(' ')}</p></div>`;
   const list = sheet.querySelector('.model-list');
   items.forEach(([label, fn, danger]) => {
@@ -1101,14 +1428,11 @@ function openChatMenu(id) {
 }
 
 function exportChat(c) {
-  const md = `# ${c.title}\n\n` + c.messages.map(m => `**${m.role === 'user' ? 'أنت' : 'Lucid'}** (${m.time || ''})\n\n${m.content}\n`).join('\n---\n\n');
+  const md = `# ${c.title}\n\n` + c.messages.map(m => `**${m.role === 'user' ? t('You') : 'Lucid'}** (${m.time || ''})\n\n${m.content}\n`).join('\n---\n\n');
   download(`${c.title.replace(/[^\w\u0600-\u06FF -]/g, '') || 'lucid-chat'}.md`, md, 'text/markdown');
 }
 function download(name, text, type) {
-  const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  saveBlob(new Blob([text], { type: type || 'text/plain;charset=utf-8' }), name);
 }
 
 /* ---------------- settings UI ---------------- */
@@ -1117,22 +1441,88 @@ function openSettings(tab) {
   if (tab) switchTab(tab);
   syncSettings();
 }
+/* Applying a language: the document's lang and dir first, then the pack, then the render. The pack is
+   a script tag, so it is fetched only when a language is actually used; English needs none. A pack
+   that fails to load is not an error - every key falls back to English, which is the whole point. */
+/* One selector, every language, each listed by its own display name. Built at startup and not when
+   the settings panel happens to be opened: a list that is only filled on demand reads as two
+   languages to anyone who never opens it. */
+function fillLangSelect() {
+  const sl = $('#setLang');
+  if (!sl) return;
+  if (!sl.dataset.full) {
+    sl.dataset.full = 1;
+    /* The picker must not promise what the app cannot deliver. It offered 98 languages while one
+       pack existed, and picking French silently gave English. Two groups say which is which, and the
+       option value is the code itself - mapping ar-EG to 'ar' here was how an Arabic choice lost its
+       pack. */
+    /* Only languages that have a pack. A selectable option that does nothing is worse than an
+       option that is not there: it promises a translation and delivers English. The list grows on
+       its own as packs land, because it is built from the declaration, not from the language table. */
+    const have = window.LUCID_HAVE || ['en'];
+    const machine = window.LUCID_MACHINE || [];
+    const table = (window.LUCID_LANGS || [['en-US', 'English']])
+      .map(l => ({ v: l[0] === 'en-US' ? 'en' : l[0], name: l[1] }));
+    const NAMES = { ar: 'العربية' };
+    const entry = (v) => table.find(o => o.v === v) || { v: v, name: NAMES[v] || v };
+    /* Two groups, because a machine pack and a hand-written one are not the same promise. The label
+       above the list is the honest part of the control: it says which is which before the pick, so a
+       machine translation is never presented as a reviewed one. */
+    let html = '<optgroup label="' + trText(t('Written by hand')) + '">' +
+      have.map(entry).map(o => `<option value="${o.v}">${o.name}</option>`).join('') + '</optgroup>';
+    if (machine.length) html += '<optgroup label="' + trText(t('Machine translation')) + '">' +
+      machine.map(entry).map(o => `<option value="${o.v}">${o.name}</option>`).join('') + '</optgroup>';
+    /* A stored code that neither group carries is still the language the app is running in, so it
+       gets an option of its own. Without this the control shows nothing at all and the person cannot
+       tell which language they are in, let alone change it. */
+    if (S.lang && have.indexOf(S.lang) < 0 && machine.indexOf(S.lang) < 0) {
+      const o = entry(S.lang);
+      html = `<option value="${o.v}">${o.name}</option>` + html;
+    }
+    sl.innerHTML = html;
+  }
+  sl.value = S.lang;
+}
+
+function applyLang(code, done) {
+  S.lang = code || 'en';
+  try { saveNow(); } catch (e) {}
+  const rtl = /^(ar|fa|he|ur|ps|sd|ug|ku|yi)(-|$)/i.test(S.lang);
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+  packEntries.delete(S.lang);
+  /* Placeholders are set from data-i18n-ph, and a pack that arrives after the first paint left the
+     composer reading "Message Lucid…" in an Arabic interface. Re-apply them with the pack in hand. */
+  const finish = () => { try { renderAll(); $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); }); syncSettings(); startTranslator(); } catch (e) {} if (done) done(); };
+  if (S.lang === 'en' || (window.LUCIDTR && window.LUCIDTR[S.lang])) { finish(); return; }
+  const v = (document.querySelector('meta[name=lucid-build]') || {}).content || 'v73';
+  const el = document.createElement('script');
+  el.src = 'i18n/' + S.lang + '.js?v=' + v;
+  el.onload = finish; el.onerror = finish;
+  document.head.appendChild(el);
+}
+
 function switchTab(name) {
   $$('#settingsTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $$('.tab-body').forEach(p => p.hidden = p.dataset.panel !== name);
   if (name === 'appearance') renderAnims();
+  /* the panel lives in the settings-init scope, the tab switcher does not: reach it through window,
+     otherwise opening the tab shows whatever was true when the page loaded. */
+  if (name === 'data' && typeof window.renderMemory === 'function') window.renderMemory();
 }
 function syncSettings() {
-  { const sl = $('#setLang'); if (sl && !sl.dataset.full) { sl.dataset.full = 1; sl.innerHTML = window.LUCID_LANGS.map(l => { const v = l[0] === 'en-US' ? 'en' : l[0] === 'ar-EG' ? 'ar' : l[0]; return `<option value="${v}">${l[1]}</option>`; }).join(''); } sl.value = S.lang; }
+  fillLangSelect();
   $('#setName').value = S.name || '';
   $('#setTheme').value = S.theme;
   $('#setFont').value = S.font;
   $$('#accents button').forEach(b => b.classList.toggle('on', b.dataset.accent === S.accent));
 }
 
-const ANIMS_AR = [['ball', 'كورة بتلعب'], ['bounce', 'نقط بتنط'], ['pulse', 'نبض'], ['typing', 'كتابة'], ['orbit', 'مدار'], ['wave', 'موجة'], ['glow', 'توهج']];
+/* The order and the English source only: labels are resolved with t() where they are drawn, because
+   a name resolved here would freeze the language at whatever was stored on the first load. */
+const ANIMS_KEYS = ['ball', 'bounce', 'pulse', 'typing', 'orbit', 'wave', 'glow'];
 const ANIMS_EN = { ball: 'Playful orb', bounce: 'Bouncing dots', pulse: 'Pulse', typing: 'Typing', orbit: 'Orbit', wave: 'Wave', glow: 'Glow' };
-const ANIMS = { map(fn) { return ANIMS_AR.map(([k, l]) => fn([k, S.lang === 'ar' ? l : ANIMS_EN[k]])); }, forEach(fn) { ANIMS_AR.forEach(([k, l]) => fn([k, S.lang === 'ar' ? l : ANIMS_EN[k]])); } };
+const ANIMS = { map(fn) { return ANIMS_KEYS.map(k => fn([k, t(ANIMS_EN[k])])); }, forEach(fn) { ANIMS_KEYS.forEach(k => fn([k, t(ANIMS_EN[k])])); } };
 function animHtml(kind) {
   if (kind === 'orbit') return '<span class="wait anim-orbit"><i></i><i></i></span>';
   if (kind === 'typing') return '<span class="wait anim-typing"></span>';
@@ -1149,36 +1539,114 @@ function renderAnims() {
   $('#waitPreview').outerHTML = animHtml(S.anim).replace('class="wait', 'id="waitPreview" class="wait');
 }
 
-function renderPlans() {
-  const box = $('#planCards'); box.innerHTML = '';
-  for (const p of PLANS) {
-    const on = p.id === S.plan;
-    const pct = Math.min(100, Math.round((S.usage.tokens / p.tokens) * 100));
-    const n = el('div', 'plan' + (on ? ' on' : ''));
-    n.innerHTML = `<h3>${planLabel(p.name)}</h3>
-      <div class="price">${p.price === 0 ? 'مجاني' : '$' + p.price}<small>${p.price === 0 ? '' : ' / شهر'}</small></div>
-      <div class="bar"><i style="width:${on ? pct : 0}%"></i></div>
-      <ul><li>${(p.tokens / 1000).toLocaleString('en')}K توكن شهرياً</li><li>سياق ${p.ctx}</li><li>${p.models}</li><li>صوت: ${p.voice}</li><li>${p.files}</li></ul>
-      <button class="ghost-btn" data-plan="${p.id}">${on ? 'الباقة الحالية' : 'اختار'}</button>`;
-    box.appendChild(n);
-  }
-  $$('#planCards [data-plan]').forEach(b => b.onclick = () => {
-    S.plan = b.dataset.plan; save(); renderPlans(); renderUsage();
-    toast('اتحولت لـ ' + planLabel(planOf(S.plan).name) + ' (بدون دفع)');
-  });
-}
-
 /* ---------------- voice ---------------- */
 let voiceOn = false, voiceMuted = false, lastVoiceReply = '';
 let callStream = null, callCtx = null, callAn = null, callTimer = null, callRec = null, callChunks = [];
-let callState = 'idle', heard = false, lastLoud = 0, recStart = 0, noise = 0.01, calib = 0, calibN = 0, loudRun = 0, ttsAudio = null;
+let lastHeardText = '';
+let callState = 'idle', heard = false, lastLoud = 0, recStart = 0, noise = 0.01, calib = 0, calibN = 0, loudRun = 0, speakLoud = 0, ttsAudio = null;
 
 const hasArabic = (s) => /[\u0600-\u06FF]/.test(s);
+/* ---------------- the language comes from what he says ----------------
+   Nobody should have to pick a language before talking. Script ranges are counted, because a script
+   is evidence where a language is not: any Arabic-script sentence is answered in Arabic, and Arabic
+   carrying English technical words stays Arabic. A sentence with too little to decide on - "ok",
+   "?" , a number - returns null so the caller can ask instead of guessing wrong. */
+const SCRIPTS = [
+  ['ar', /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g],
+  ['ru', /[\u0400-\u04FF]/g], ['el', /[\u0370-\u03FF]/g], ['he', /[\u0590-\u05FF]/g],
+  ['hi', /[\u0900-\u097F]/g], ['bn', /[\u0980-\u09FF]/g], ['ta', /[\u0B80-\u0BFF]/g],
+  ['te', /[\u0C00-\u0C7F]/g], ['th', /[\u0E00-\u0E7F]/g], ['ka', /[\u10A0-\u10FF]/g],
+  ['hy', /[\u0530-\u058F]/g], ['zh', /[\u4E00-\u9FFF]/g], ['ja', /[\u3040-\u30FF]/g],
+  ['ko', /[\uAC00-\uD7AF]/g], ['am', /[\u1200-\u137F]/g], ['my', /[\u1000-\u109F]/g],
+  ['km', /[\u1780-\u17FF]/g], ['si', /[\u0D80-\u0DFF]/g], ['lo', /[\u0E80-\u0EFF]/g]
+];
+const LATIN_WORD = /[A-Za-z\u00C0-\u024F]/g;
+function wordScript(w) {
+  let best = null, bestN = 0;
+  const nL = (w.match(LATIN_WORD) || []).length;
+  if (nL > bestN) { best = 'en'; bestN = nL; }
+  for (const [code, re] of SCRIPTS) { const n = (w.match(re) || []).length; if (n > bestN) { best = code; bestN = n; } }
+  return best;
+}
+/* Decided by words, not by letters. A sentence whose words are overwhelmingly Latin is English
+   no matter what it quotes - "change the title to أهلاً" is an English instruction. An Arabic
+   instruction carrying English technical words stays Arabic, because the Arabic words still
+   carry the sentence. Letters only break ties inside a word. Too little to decide (a single word,
+   a number, an even split) returns null, so the caller asks instead of guessing wrong. */
+/* Arabizi: Arabic written in Latin letters with digits, which is what a recogniser returns when it
+   transcribes Arabic as English. "3ayez a3mel safha" is Arabic whatever the letters say. A token
+   only counts when a digit 2-9 sits inside or at the edge of letters, and never when it is a real
+   technical token - otherwise "render the h264 stream at 4k" would answer in Arabic. */
+const ARABIZI_TECH = new Set(['mp3', 'mp4', 'h264', 'h265', 'x264', 'x265', 'aac', 'av1', 'vp9', 'hevc',
+  '4k', '8k', '5k', '3d', '2d', '4g', '5g', '2g', 's3', 'b2b', '2fa', 'gpt4', 'gpt3', 'h100', 'a100',
+  '720p', '1080p', '2160p', '3d', 'b2c', 'o2', 'co2', 'h2o', 's2', 'a4', 'a3']);
+const ARABIZI_WORDS = new Set(['eh', 'ya', 'ana', 'enta', 'msh', 'feha', 'safha', 'zorar', 'mawdo3',
+  'khalas', 'aywa', 'deh', 'keda', 'leh', 'ely', 'bt3ml', 'zwy', 'm4', 'law', 'bas', 'howa', 'heya']);
+const EN_COMMON = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been',
+  'to', 'of', 'in', 'on', 'at', 'for', 'with', 'from', 'this', 'that', 'these', 'those', 'it', 'its',
+  'i', 'you', 'he', 'she', 'we', 'they', 'my', 'your', 'our', 'their', 'what', 'how', 'why', 'when',
+  'where', 'can', 'could', 'should', 'would', 'will', 'do', 'does', 'did', 'not', 'no', 'yes', 'please',
+  'make', 'add', 'render', 'change', 'show', 'use', 'need', 'want', 'build', 'page', 'button', 'text',
+  'stream', 'player', 'bucket', 'screen', 'pricing', 'toggle', 'hero', 'form', 'signup', 'title']);
+function isArabiziToken(w) {
+  const t = String(w).toLowerCase();
+  if (ARABIZI_TECH.has(t)) return false;
+  if (ARABIZI_WORDS.has(t)) return true;
+  if (!/[a-z]/.test(t) || !/[2-9]/.test(t)) return false;
+  return /(^[2-9]+[a-z])|([a-z][2-9])|([2-9][a-z])/.test(t);
+}
+function looksArabizi(words) {
+  let arabizi = 0, english = 0;
+  for (const w of words) {
+    const t = String(w).toLowerCase();
+    if (isArabiziToken(t)) arabizi++;
+    else if (EN_COMMON.has(t)) english++;
+  }
+  if (!arabizi) return false;
+  if (arabizi < 2 && words.length > 3) return false;   // one stray token cannot flip a sentence
+  if (english >= Math.max(2, words.length * 0.4)) return false;  // mostly common English: stay English
+  return true;
+}
+function detectLang(text) {
+  const words = String(text || '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const counts = {};
+  let total = 0;
+  for (const w of words) {
+    if (!/\p{L}/u.test(w)) continue;
+    const sc = wordScript(w);
+    if (!sc) continue;
+    counts[sc] = (counts[sc] || 0) + 1; total++;
+  }
+  if (!total) return null;
+  const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const top = ranked[0][0], n = ranked[0][1], second = ranked[1] ? ranked[1][1] : 0;
+  if (top === 'en' && looksArabizi(words)) return 'ar';
+  if (n < 2) return null;              // one word is not a language
+  if (n === second) return null;       // an even split is not a decision
+  if (n < total * 0.4) return null;    // no clear winner
+  return top;
+}
+window.__detectLang = detectLang;
+/* Test hook only: lets a headless run end an utterance without a microphone. */
+window.__finishUtterance = () => finishUtterance();
+function langForScript(d) {
+  const hit = (window.LUCID_LANGS || []).find(l => String(l[0]).slice(0, 2) === d);
+  return hit ? hit[0] : d;
+}
 function speechLang(text) {
   if (S.reply && S.reply !== 'auto') return S.reply;
-  if (text && hasArabic(text)) return 'ar-EG';
-  if (text) return 'en-US';
-  return S.lang === 'ar' ? 'ar-EG' : S.lang === 'en' ? 'en-US' : S.lang;
+  const d = detectLang(text);
+  if (d) return langForScript(d);
+  if (window.__callLang) return langForScript(window.__callLang);
+  return isAr() ? 'ar-EG' : 'en-US';
+}
+function syncCallLangLabel() {
+  const lc = $('#vcLang'); if (!lc) return;
+  const fixed = !!(S.reply && S.reply !== 'auto');
+  /* In auto the label still shows the language being heard right now, so a switch is visible;
+     the data flag says whether the language is a pick or detection. */
+  lc.textContent = fixed ? S.reply.slice(0, 2).toUpperCase() : (window.__callLang ? String(window.__callLang).slice(0, 2).toUpperCase() : t('Auto'));
+  lc.dataset.override = fixed ? '1' : '0';
 }
 function setCall(state, label) {
   callState = state;
@@ -1190,8 +1658,8 @@ async function startVoice() {
   try { callStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
   catch (e) { toast(t('micDenied')); setTimeout(() => { try { const sb = $('#settingsBtn'); if (sb) sb.click(); setTimeout(() => { const d = document.querySelector('[data-tab="device"]'); if (d) d.click(); }, 250); } catch (x) {} }, 900); return; }
   voiceOn = true; voiceMuted = false;
-  window.__callLang = (S.reply && S.reply !== 'auto') ? S.reply.slice(0, 2) : (S.lang === 'ar' ? 'ar' : S.lang === 'en' ? 'en' : S.lang.slice(0, 2));
-  { const lc = $('#vcLang'); if (lc) lc.textContent = window.__callLang.toUpperCase(); }
+  window.__callLang = (S.reply && S.reply !== 'auto') ? S.reply.slice(0, 2) : (isAr() ? 'ar' : S.lang === 'en' ? 'en' : S.lang.slice(0, 2));
+  syncCallLangLabel();
   $('#voice').hidden = false; $('#voiceTranscript').textContent = '';
   callCtx = window.__preCtx || new (window.AudioContext || window.webkitAudioContext)(); window.__preCtx = null;
   try { await Promise.race([callCtx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
@@ -1207,6 +1675,14 @@ async function startVoice() {
     let s = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; s += v * v; }
     const rms = Math.sqrt(s / buf.length);
     $('#voiceOrb').style.setProperty('--lvl', Math.min(1, rms * 8).toFixed(2));
+    if (callState === 'speak') {
+      /* Interruption. A person does not wait politely for the other one to finish a paragraph, so
+         if he starts talking Lucid stops mid-sentence and listens. Echo cancellation keeps Lucid's
+         own voice out of the measurement, and it takes 300 ms of him to be sure. */
+      if (rms > Math.max(0.05, noise * 3.5)) { if (++speakLoud >= 6) { speakLoud = 0; stopSpeaking(); vqItems.length = 0; beginListen(); } }
+      else speakLoud = 0;
+      return;
+    }
     if (callState !== 'listen') return;
     if (calibN < 10) { calib += rms; calibN++; noise = Math.max(0.008, calib / calibN); return; }
     const thr = Math.max(0.03, noise * 3.2);
@@ -1228,6 +1704,15 @@ function beginListen() {
   } catch (e) { toast(t('voiceUnsupported')); endVoice(); return; }
   setCall('listen', t('listening'));
 }
+async function sttRequest(b64, lang, mime) {
+  try {
+    const body = lang ? { audio: b64, lang } : { audio: b64 };
+    if (mime) body.mime = String(mime).split(';')[0];
+    const r = await fetch(apiUrl('/api/stt'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = r.ok ? await r.json() : {};
+    return String(j.text || '').trim();
+  } catch (e) { return ''; }
+}
 function finishUtterance() {
   if (callState !== 'listen') return;
   setCall('think', t('waitReply'));
@@ -1237,36 +1722,142 @@ function finishUtterance() {
     callChunks = [];
     try {
       const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
-      const lang = window.__callLang || (S.reply && S.reply !== 'auto' ? S.reply.slice(0, 2) : (S.lang === 'ar' ? 'ar' : S.lang === 'en' ? 'en' : S.lang.slice(0, 2)));
-      const r = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audio: b64, lang }) });
-      const j = r.ok ? await r.json() : {};
-      const text = (j.text || '').trim();
+      /* With no override the language is not sent at all, so the recogniser detects it on the
+         sentence being spoken now instead of the one before it: the first sentence of a call used
+         to be forced into the language of the screen. An override still pins it. */
+      const override = (S.reply && S.reply !== 'auto') ? S.reply.slice(0, 2) : null;
+      let text = await sttRequest(b64, override, blob.type);
+      if (!override && text.length < 2) {
+        const hint = detectLang(lastHeardText) || window.__callLang || (isAr() ? 'ar' : 'en');
+        text = await sttRequest(b64, hint, blob.type);
+      }
       if (!voiceOn) return;
       if (text.length < 2) { beginListen(); return; }
       $('#voiceTranscript').textContent = text;
+      lastHeardText = text;
+      /* The reply follows the sentence, not the setting: a call that starts in English and switches
+         to Arabic answers the Arabic sentence in Arabic. */
+      { const d = (S.reply && S.reply !== 'auto') ? null : detectLang(text);
+        if (d) { window.__callLang = d; syncCallLangLabel(); } }
       await handleVoiceTurn(text);
     } catch (e) { if (voiceOn) beginListen(); }
   };
   try { rec.stop(); } catch (e) { beginListen(); }
 }
+/* ---- speaking a reply while it is still being written ----
+   A call is only natural if the answer starts quickly, so the reply is cut at sentence boundaries
+   and each sentence is fetched and played while the model writes the next one. One queue, one
+   voice run id, so an interruption stops everything at once. */
+let vqItems = [], vqBusy = false, vqSent = 0, vqRun = 0;
+function voiceClean(t) { return String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/[*#`>_\[\]]/g, '').replace(/\s+/g, ' '); }
+function voiceQReset() { vqItems = []; vqBusy = false; vqSent = 0; vqRun = ++ttsRun; stopSpeaking(); }
+function voiceFeed(acc) {
+  if (!voiceOn || voiceMuted) return;
+  const clean = voiceClean(acc);
+  let cut = 0;
+  /* Only sentence ends, never the Arabic comma: Arabic prose is full of it, and cutting there
+     made the speech choppy and spent one voice request per clause. */
+  for (let i = 0; i < clean.length; i++) { const ch = clean[i]; if (ch === '.' || ch === '!' || ch === '?' || ch === '\u061F' || ch === '\n') cut = i + 1; }
+  if (cut <= vqSent) return;
+  const seg = clean.slice(vqSent, cut).trim();
+  vqSent = cut;
+  if (seg.length > 1) { vqItems.push(seg); voiceQPump(); }
+}
+function voiceFlush() {
+  const c = activeChat();
+  const last = c && [...c.messages].reverse().find(m => m.role === 'assistant');
+  const clean = voiceClean(last && last.content);
+  const rest = clean.slice(vqSent).trim();
+  vqSent = clean.length;
+  if (rest.length > 1) { vqItems.push(rest); voiceQPump(); }
+}
+async function voiceQPump() {
+  if (vqBusy || !voiceOn) return;
+  vqBusy = true;
+  try {
+    while (vqItems.length && voiceOn) {
+      const seg = vqItems.shift();
+      setCall('speak', t('speaking'));
+      const lang = speechLang(seg);
+      try { await playChunk(seg, lang.slice(0, 2), vqRun); }
+      catch (e) {
+        if (vqRun !== ttsRun || !voiceOn) break;
+        window.__tts && window.__tts.push('server-fail');
+        if (pickVoice(lang)) await speakNative(seg, lang);
+      }
+    }
+  } finally { vqBusy = false; }
+}
+async function voiceQWait() {
+  const started = Date.now();
+  while ((vqBusy || vqItems.length) && voiceOn && Date.now() - started < 60000) {
+    await new Promise(r => setTimeout(r, 120));
+  }
+}
+/* Speech proof for a device run: a 200 from /api/tts says the route answered, not that anything
+   was heard. This plays a real clip through the same audio stack the call uses and samples the
+   output, so the answer is "sound came out" or "it did not". It also asks the native bridge whether
+   Android's mixer has audio active, because a silent WebView can still decode happily.
+   Test hook only: nothing calls this unless a device gate asks for it. */
+window.__probeTTS = async function (text, lang) {
+  const out = { ok: false, peak: 0, loudFrames: 0, frames: 0, audioActive: null, why: '' };
+  try {
+    const say = String(text || 'اختبار الصوت').slice(0, 80);
+    const L = String(lang || 'ar-EG').slice(0, 2);
+    const r = await fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(L) + '&text=' + encodeURIComponent(say)));
+    if (!r.ok) { out.why = 'tts ' + r.status; return out; }
+    const buf = await r.arrayBuffer();
+    if (!buf || buf.byteLength < 500) { out.why = 'short clip ' + (buf ? buf.byteLength : 0); return out; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { await ctx.resume(); } catch (e) {}
+    const audio = await ctx.decodeAudioData(buf.slice(0));
+    const src = ctx.createBufferSource();
+    src.buffer = audio;
+    const an = ctx.createAnalyser();
+    an.fftSize = 2048;
+    src.connect(an); an.connect(ctx.destination);
+    const data = new Float32Array(an.fftSize);
+    src.start();
+    await new Promise((res) => {
+      const t0 = Date.now();
+      const tick = () => {
+        an.getFloatTimeDomainData(data);
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]); if (v > peak) peak = v; }
+        out.frames++;
+        if (peak > out.peak) out.peak = peak;
+        if (peak > 0.02) out.loudFrames++;
+        if (Date.now() - t0 > Math.min(4000, audio.duration * 1000 + 600)) { res(); return; }
+        setTimeout(tick, 50);
+      };
+      tick();
+    });
+    try { if (window.LucidAndroid && window.LucidAndroid.audioActive) out.audioActive = !!window.LucidAndroid.audioActive(); } catch (e) {}
+    out.ok = out.peak > 0.02 && out.loudFrames >= 3;
+    try { ctx.close(); } catch (e) {}
+    return out;
+  } catch (e) { out.why = String(e && e.message || e); return out; }
+};
 async function handleVoiceTurn(text) {
-  await sendMessage(text);
+  voiceQReset();
+  window.__voiceSink = voiceFeed;
+  try { await sendMessage(text); } finally { window.__voiceSink = null; }
   if (!voiceOn) return;
   const c = activeChat();
   const last = c && [...c.messages].reverse().find(m => m.role === 'assistant');
   if (!last || !last.content) { beginListen(); return; }
   lastVoiceReply = last.content;
   $('#voiceTranscript').textContent = last.content.replace(/[*#`>_]/g, '').slice(0, 300);
-  if (voiceMuted) { beginListen(); return; }
-  setCall('speak', t('speaking'));
-  await speak(last.content);
+  if (voiceMuted) { vqItems.length = 0; beginListen(); return; }
+  voiceFlush();
+  await voiceQWait();
   if (voiceOn) beginListen();
 }
 let ttsEl = null, ttsRun = 0;
 function audioSelfTest(ctx) {
   /* short soft two-note chime so the user knows sound works; warns when the browser keeps audio blocked */
   try {
-    if (ctx.state !== 'running') { toast(S.lang === 'ar' ? 'الصوت متقفل. دوس على الشاشة وجرب تاني' : 'Sound is blocked. Tap the screen and try again'); window.__audioBlocked = true; return; }
+    if (ctx.state !== 'running') { toast(t('Sound is blocked. Tap the screen and try again')); window.__audioBlocked = true; return; }
     const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(ctx.destination);
     [[660, 0], [880, 0.14]].forEach(([f, t0]) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + 0.13); });
     g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
@@ -1292,7 +1883,7 @@ function splitSpeech(t) {
   return out.flatMap(x => x.length > 190 ? x.match(/.{1,180}(\s|$)/g) : [x]).filter(x => x && x.trim());
 }
 async function playChunk(txt, lang, run) {
-  const r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt));
+  const r = await fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt)));
   if (!r.ok) throw new Error('tts ' + r.status);
   const blob = await r.blob();
   if (!/audio/.test(blob.type) || blob.size < 500) throw new Error('not audio');
@@ -1337,24 +1928,23 @@ function speakNative(clean, lang) {
   });
 }
 async function speak(text) {
-  const clean = text.replace(/```[\s\S]*?```/g, hasArabic(text) ? ' كود. ' : ' code. ').replace(/https?:\/\/\S+/g, '').replace(/[*#`>_\[\]]/g, '').slice(0, 900);
+  const clean = text.replace(/```[\s\S]*?```/g, hasArabic(text) ? ' كود. ' : ' code.').replace(/https?:\/\/\S+/g, '').replace(/[*#`>_\[\]]/g, '').slice(0, 900);
   const lang = speechLang(clean);
   const run = ++ttsRun;
-  const chunks = splitSpeech(clean).slice(0, 8);
-  if (lang.slice(0, 2) === 'ar' && pickVoice(lang)) {
-    for (const c of chunks) { if (run !== ttsRun || !voiceOn) return; await speakNative(c, lang); }
-    return;
-  }
+  /* The server voice is the modern one: a neural voice that speaks Egyptian Arabic. The device
+     voice is the fallback now, not the default - on his phone it is the MSA read-aloud that made
+     the call sound like 2019. And one reply is one request: the free voice allows three a minute,
+     so splitting an answer into eight sentences spent the whole minute on a single reply. */
+  const chunks = clean.length > 600 ? splitSpeech(clean).slice(0, 2) : [clean];
   try {
     for (const c of chunks) { if (run !== ttsRun || !voiceOn) return; await playChunk(c, lang.slice(0, 2), run); }
     return;
   } catch (e) {
     window.__tts && window.__tts.push('server-fail');
   }
-  if (run === ttsRun && voiceOn) {
-    const ok = await speakNative(clean, lang);
-    if (!ok) toast(S.lang === 'ar' ? 'مش قادر أنطق الرد، اقرأه من النص' : 'Could not speak the reply, read the text');
-  }
+  if (run !== ttsRun || !voiceOn) return;
+  if (!pickVoice(lang)) { toast(t('Could not speak the reply, read the text')); return; }
+  for (const c of chunks) { if (run !== ttsRun || !voiceOn) return; await speakNative(c, lang); }
 }
 function stopSpeaking() {
   ttsRun++;
@@ -1380,7 +1970,14 @@ function applyTheme() {
   document.documentElement.dir = (window.LUCID_RTL || ['ar']).indexOf(S.lang) >= 0 ? 'rtl' : 'ltr';
   document.querySelector('meta[name=theme-color]').setAttribute('content', th === 'light' ? '#F6F7F9' : '#07070c');
   $$('[data-i18n]').forEach(n => { const k = n.dataset.i18n; n.textContent = trText(t(k)); });
-  $$('[data-i18n-ph]').forEach(n => { n.placeholder = trText(t(n.dataset.i18nPh)); });
+  $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); });
+  /* Every attribute that carries text a person can read goes through the same pass, so adding a
+     string to the markup is one attribute, not a new mechanism. A missed one now shows English in
+     the Arabic interface, which the first-screen gate catches rather than a user. */
+  $$('[data-i18n-title]').forEach(n => n.setAttribute('title', trText(t(n.dataset.i18nTitle))));
+  $$('[data-i18n-aria]').forEach(n => n.setAttribute('aria-label', trText(t(n.dataset.i18nAria))));
+  $$('[data-i18n-alt]').forEach(n => n.setAttribute('alt', trText(t(n.dataset.i18nAlt))));
+  $$('[data-i18n-value]').forEach(n => { n.value = trText(t(n.dataset.i18nValue)); });
 }
 
 function closeSidebar() { $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('on'); }
@@ -1413,12 +2010,26 @@ function wire() {
     for (const f of [...e.target.files]) pending.push(await readFile(f));
     e.target.value = ''; renderAttachments();
   };
-  { const wc = $('#webChip'); const wcLbl = wc.querySelector('span'); if (wcLbl) wcLbl.textContent = S.lang === 'ar' ? 'الويب' : 'Web'; const sync = () => wc.classList.toggle('on', !!S.web); sync(); wc.onclick = () => { S.web = !S.web; save(); sync(); toast(S.web ? 'Web search on' : 'Web search off'); }; }
+  { const wc = $('#webChip'); const wcLbl = wc.querySelector('span'); if (wcLbl) wcLbl.textContent = t('Web'); const sync = () => wc.classList.toggle('on', !!S.web); sync(); wc.onclick = () => { S.web = !S.web; save(); sync(); toast(S.web ? 'Web search on' : 'Web search off'); }; }
   $('#micBtn').onclick = () => { unlockAudio(); (voiceOn ? endVoice() : startVoice()); };
   $('#voiceEnd').onclick = endVoice;
   $('#voiceOrb').onclick = () => { if (callState === 'speak') { stopSpeaking(); } };
-  { const lc = $('#vcLang'); if (lc) lc.onclick = () => { window.__callLang = window.__callLang === 'ar' ? 'en' : 'ar'; lc.textContent = window.__callLang.toUpperCase(); toast(window.__callLang === 'ar' ? 'بسمعك بالعربي' : 'Listening in English'); }; }
-  $('#voiceMute').onclick = () => { voiceMuted = !voiceMuted; stopSpeaking(); toast(voiceMuted ? 'الرد الصوتي مقفول' : 'الرد الصوتي شغال'); };
+  /* auto -> Arabic -> English -> auto. A choice here is the same setting as the reply selector:
+     it is saved, it wins for the rest of the call, and only going back to auto hands the language
+     back to detection. A manual pick that detection overwrote after one sentence was worse than
+     no control at all. */
+  { const lc = $('#vcLang'); if (lc) lc.onclick = () => {
+      const cycle = ['auto', 'ar-EG', 'en-US'];
+      const cur = (S.reply && S.reply !== 'auto') ? S.reply : 'auto';
+      const next = cycle[(cycle.indexOf(cur) < 0 ? 0 : cycle.indexOf(cur) + 1) % cycle.length];
+      S.reply = next;
+      save();
+      { const r = $('#setReply'); if (r) r.value = S.reply || 'auto'; }
+      window.__callLang = next === 'auto' ? (detectLang(lastHeardText) || (isAr() ? 'ar' : 'en')) : next.slice(0, 2);
+      syncCallLangLabel();
+      toast(next === 'auto' ? t('Auto') : (next.startsWith('ar') ? t('Listening in Arabic') : t('Listening in English')));
+    }; }
+  $('#voiceMute').onclick = () => { voiceMuted = !voiceMuted; stopSpeaking(); toast(voiceMuted ? t('Voice replies muted') : t('Voice replies on')); };
 
   $('#themeBtn').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); };
   $('#settingsBtn').onclick = () => { openSettings('general'); closeSidebar(); };
@@ -1426,8 +2037,29 @@ function wire() {
   $('#settings').onclick = (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; };
   $('#settingsTabs').onclick = (e) => { if (e.target.dataset.tab) switchTab(e.target.dataset.tab); };
 
-  $('#setLang').onchange = (e) => { S.lang = e.target.value; saveNow(); location.reload(); };
-  { const r = $('#setReply'); r.innerHTML = '<option value="auto">' + trText(S.lang === 'ar' ? 'تلقائي (نفس لغة رسالتك)' : 'Auto (same as your message)') + '</option>' + window.LUCID_LANGS.map(l => `<option value="${l[0]}">${l[1]}</option>`).join(''); r.value = S.reply || 'auto'; r.onchange = () => { S.reply = r.value; save(); toast(S.lang === 'ar' ? 'اتحفظ' : 'Saved'); }; }
+  $('#setLang').onchange = (e) => {
+    const code = e.target.value;
+    /* The switch path re-renders only what renderAll() rebuilds; static markup keeps the previous
+       language until a reload (measured: 17 Latin words left after switching to Arabic, 8 after a
+       reload). Persist the choice and let the boot path, which is the one proven to render fully,
+       draw it. applyLang() stays for callers that already hold the pack. */
+    const inMemory = !!(window.LUCIDTR && window.LUCIDTR[code]);
+    if (code !== 'en' && !inMemory) { S.lang = code; try { saveNow(); } catch (err) {} location.reload(); return; }
+    applyLang(code);
+    /* hasPack() answers "is the pack in memory", and applyLang() fetches it asynchronously, so asking
+       it here said "not translated" for Arabic on the very pick that was loading Arabic. The
+       declaration in LUCID_HAVE is the honest question: does a pack exist on disk. */
+    const declared = window.LUCID_HAVE || ['en'];
+    const mach = window.LUCID_MACHINE || [];
+    if (code !== 'en' && mach.indexOf(code) >= 0) {
+      /* Said once, at the pick, because the group label is above the list and the person has already
+         scrolled past it by the time the interface changes. */
+      toast(t('Machine translation'));
+    } else if (code !== 'en' && declared.indexOf(code) < 0) {
+      toast(t('That language is not translated yet - the interface stays English until it is'));
+    }
+  };
+  { const r = $('#setReply'); r.innerHTML = '<option value="auto">' + trText(t('Auto')) + '</option>' + window.LUCID_LANGS.map(l => `<option value="${l[0]}">${l[1]}</option>`).join(''); r.value = S.reply || 'auto'; r.onchange = () => { S.reply = r.value; save(); toast(t('Saved')); }; }
   $('#setName').oninput = (e) => { S.name = e.target.value.slice(0, 40); save(); };
   $('#setTheme').onchange = (e) => { S.theme = e.target.value; save(); applyTheme(); };
   $('#setFont').oninput = (e) => { S.font = +e.target.value; save(); applyTheme(); };
@@ -1435,10 +2067,8 @@ function wire() {
 
   
 
-  $('#planBtn').onclick = () => { renderPlans(); $('#plans').hidden = false; };
-  $('#plans').onclick = (e) => { if (e.target.id === 'plans' || e.target.hasAttribute('data-close-plans')) $('#plans').hidden = true; };
 
-  $('#exportBtn').onclick = () => { const c = activeChat(); if (c) exportChat(c); else toast('مفيش محادثة'); };
+  $('#exportBtn').onclick = () => { const c = activeChat(); if (c) exportChat(c); else toast(t('No chat yet')); };
   $('#exportAll').onclick = async () => { const data = await exportState(); download('lucid-backup-' + todayKey() + '.json', JSON.stringify(data, null, 2), 'application/json'); };
   $('#importAll').onclick = () => $('#importFile').click();
   $('#importFile').onchange = async (e) => {
@@ -1446,10 +2076,68 @@ function wire() {
     try {
       const j = JSON.parse(await f.text());
       if (!j.chats) throw new Error('bad file');
-      S = Object.assign(DEFAULT(), j); await adoptInlineImages(S); written.clear(); saveNow(); applyTheme(); renderAll(); toast('اتسترجع');
-    } catch (err) { toast('الملف مش نسخة صحيحة'); }
+      S = Object.assign(DEFAULT(), j); await adoptInlineImages(S); written.clear(); saveNow(); applyTheme(); renderAll(); toast(t('Restored'));
+    } catch (err) { toast(t('Not a valid backup file')); }
   };
-  $('#wipeAll').onclick = async () => { if (askConfirm('هتمسح كل المحادثات والإعدادات من الجهاز. متأكد؟')) { localStorage.removeItem(LS); localStorage.removeItem(BAK); legacyRaw = null; legacyBackedUp = true; if (db) { await idb('chats', 'readwrite', o => o.clear()); await idb('blobs', 'readwrite', o => o.clear()); await idb('drafts', 'readwrite', o => o.clear()); } written.clear(); drafts.clear(); S = DEFAULT(); saveNow(); applyTheme(); renderAll(); toast('اتمسح'); } };
+  /* ---- Memory ------------------------------------------------------------
+     What LUCID remembers about a person lives on the server, keyed by a random device key this
+     browser made once and keeps. There are no accounts, so the honest statement is the one in the
+     panel: it follows this browser, not the person. Losing site data loses it, and another device
+     starts empty. Nothing here is cached by the service worker - it ignores non-GET requests and
+     API paths - so every read is the server's current answer. */
+  const MEM_KEY = 'lucid.mem.key';
+  function memKey() {
+    let k = null;
+    try { k = localStorage.getItem(MEM_KEY); } catch (e) {}
+    if (!k) {
+      const b = new Uint8Array(16);
+      try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+      k = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+      try { localStorage.setItem(MEM_KEY, k); } catch (e) {}
+    }
+    return k;
+  }
+  async function memCall(body) {
+    const r = await fetch(apiUrl('/api/memory'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-lucid-mem': memKey() },
+      body: JSON.stringify(body)
+    });
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(j.error || ('http ' + r.status));
+    return j;
+  }
+  async function renderMemory() {
+    const list = $('#memList'), empty = $('#memEmpty');
+    if (!list) return;
+    let items = [];
+    try { items = (await memCall({ op: 'list' })).items || []; }
+    catch (e) { list.innerHTML = ''; if (empty) empty.hidden = true; return; }
+    list.innerHTML = '';
+    for (const it of items) {
+      const li = document.createElement('li'); li.className = 'mem-item';
+      const span = document.createElement('span'); span.className = 'mem-text'; span.textContent = it.text;
+      const btn = document.createElement('button'); btn.className = 'ghost-btn mem-del'; btn.textContent = t('Delete');
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try { await memCall({ op: 'forget', id: it.id }); await renderMemory(); }
+        catch (e) { btn.disabled = false; toast(t('Try again')); }
+      };
+      li.appendChild(span); li.appendChild(btn); list.appendChild(li);
+    }
+    if (empty) empty.hidden = items.length > 0;
+  }
+  const memClearBtn = $('#memClear');
+  if (memClearBtn) memClearBtn.onclick = async () => {
+    if (!askConfirm(t('Remove everything LUCID remembers here?'))) return;
+    try { await memCall({ op: 'clear' }); await renderMemory(); toast(t('Erased')); }
+    catch (e) { toast(t('Try again')); }
+  };
+  window.renderMemory = renderMemory;
+  renderMemory();
+
+  $('#wipeAll').onclick = async () => { if (askConfirm(t('This erases all chats and settings from this device. Sure?'))) { localStorage.removeItem(LS); localStorage.removeItem(BAK); legacyRaw = null; legacyBackedUp = true; if (db) { await idb('chats', 'readwrite', o => o.clear()); await idb('blobs', 'readwrite', o => o.clear()); await idb('drafts', 'readwrite', o => o.clear()); } written.clear(); drafts.clear(); S = DEFAULT(); saveNow(); applyTheme(); renderAll(); toast(t('Erased')); } };
 
   document.addEventListener('click', (e) => {
     const chd = e.target.closest('.has-art .code-head'); if (chd && !e.target.closest('button')) chd.parentElement.classList.toggle('open');
@@ -1475,6 +2163,25 @@ function wire() {
   });
   $('#jumpDown').onclick = () => scrollBottom(true);
 
+  /* A rotation, or the keyboard opening, changes the transcript's height and used to leave the last
+     lines behind the composer. If the reader was already at the bottom, the list stays on the last
+     line; within 24px counts as at the bottom, so anyone who scrolled up keeps their place. */
+  (function () {
+    const box = $('#chatScroll');
+    let atBottom = true;
+    const near = () => box.scrollHeight - box.scrollTop - box.clientHeight <= 24;
+    box.addEventListener('scroll', () => { atBottom = near(); }, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      let lastH = box.clientHeight;
+      new ResizeObserver(() => {
+        const h = box.clientHeight;
+        if (h === lastH) return;
+        lastH = h;
+        if (atBottom) box.scrollTop = box.scrollHeight;
+      }).observe(box);
+    }
+  })();
+
   window.addEventListener('online', () => { $('#netBanner').hidden = true; renderMain(); });
   window.addEventListener('offline', () => { $('#netBanner').hidden = false; });
 
@@ -1482,10 +2189,10 @@ function wire() {
 }
 
 /* ================= v34: Code Canvas + file comparison ================= */
-const TX = (en, ar) => (S.lang === 'ar' ? ar : (PMAP.get(en) || en));
 const TICO = {
   code: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>',
-  diff: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6M14 16h6"/></svg>'
+  diff: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6M14 16h6"/></svg>',
+  term: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l4 5-4 5M12 17h7"/></svg>'
 };
 
 function buildTools() {
@@ -1494,14 +2201,17 @@ function buildTools() {
   if (!row) {
     row = el('div', 'tool-row'); row.id = 'toolRow';
     row.innerHTML = '<button type="button" class="tool-btn" id="canvasBtn">' + TICO.code + '<span></span></button>' +
-      '<button type="button" class="tool-btn" id="diffBtn">' + TICO.diff + '<span></span></button>';
+      '<button type="button" class="tool-btn" id="diffBtn">' + TICO.diff + '<span></span></button>' +
+      '<button type="button" class="tool-btn" id="termBtn">' + TICO.term + '<span></span></button>';
     const dl = side.querySelector('.dl-btn');
     side.insertBefore(row, dl || side.querySelector('.side-foot'));
     $('#canvasBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openCanvas, 60); };
     $('#diffBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openDiff, 60); };
+    $('#termBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openTerm, 60); };
   }
-  $('#canvasBtn').querySelector('span').textContent = TX('Code Canvas', 'نافذة الكود');
-  $('#diffBtn').querySelector('span').textContent = TX('File comparison', 'مقارنة ملفات');
+  $('#canvasBtn').querySelector('span').textContent = t('Code Canvas');
+  $('#diffBtn').querySelector('span').textContent = t('File comparison');
+  const tb = $('#termBtn'); if (tb) tb.querySelector('span').textContent = t('Terminal');
 }
 
 /* ---------- Code Canvas ---------- */
@@ -1511,7 +2221,7 @@ let cvState = null, cvFile = 'html', cvMode = 'split', cvTimer = null;
 function cvBlank(n) {
   return {
     id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99),
-    name: (S.lang === 'ar' ? 'لوحة ' : 'Canvas ') + (n || 1),
+    name: t('Canvas {n}', { n: n || 1 }),
     updated: Date.now(),
     files: {
       html: '<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1">\n  <title>My page</title>\n</head>\n<body>\n  <h1>Hello from Lucid</h1>\n  <p>Edit the code, then tap Run.</p>\n  <button id="b">Tap me</button>\n</body>\n</html>\n',
@@ -1553,14 +2263,14 @@ function cvBuild() {
       '<button type="button" class="tab" data-cvmode="split"></button>' +
       '<button type="button" class="tab" data-cvmode="preview"></button>' +
     '</div><button type="button" class="ghost-btn" id="cvRun"></button>' +
-    '<button type="button" class="icon-btn" id="cvClose">✕</button></div>' +
+    '<button type="button" class="icon-btn" id="cvClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<div class="cv-files"><button type="button" class="tab" data-cvfile="html">index.html</button>' +
       '<button type="button" class="tab" data-cvfile="css">style.css</button>' +
       '<button type="button" class="tab" data-cvfile="js">app.js</button>' +
       '<span class="grow" style="flex:1"></span>' +
       '<select id="cvProj" data-notr></select>' +
-      '<button type="button" class="icon-btn" id="cvNew" aria-label="+">＋</button>' +
-      '<button type="button" class="icon-btn" id="cvDel" aria-label="-">🗑</button></div>' +
+      '<button type="button" class="icon-btn" id="cvNew" aria-label="New"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
+      '<button type="button" class="icon-btn" id="cvDel" aria-label="Delete"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V5.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/></svg></button></div>' +
     '<div class="cv-body" id="cvBody" data-mode="split">' +
       '<textarea id="cvCode" class="cv-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-notr></textarea>' +
       '<iframe id="cvFrame" class="cv-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"></iframe></div>' +
@@ -1601,9 +2311,9 @@ function cvRun() {
 }
 function openCanvas() {
   cvBuild(); cvLoad();
-  const h = $('#canvas .sheet-head h2'); if (h) h.textContent = TX('Code Canvas', 'نافذة الكود');
-  const run = $('#cvRun'); if (run) run.textContent = TX('Run', 'تشغيل');
-  document.querySelectorAll('#canvas [data-cvmode]').forEach(b => b.textContent = TX(b.dataset.cvmode === 'code' ? 'Code' : b.dataset.cvmode === 'split' ? 'Split' : 'Preview', b.dataset.cvmode === 'code' ? 'الكود' : b.dataset.cvmode === 'split' ? 'جنب لجنب' : 'معاينة'));
+  const h = $('#canvas .sheet-head h2'); if (h) h.textContent = t('Code Canvas');
+  const run = $('#cvRun'); if (run) run.textContent = t('Run');
+  document.querySelectorAll('#canvas [data-cvmode]').forEach(b => b.textContent = t(b.dataset.cvmode === 'code' ? 'Code' : b.dataset.cvmode === 'split' ? 'Split' : 'Preview'));
   $('#canvas').hidden = false;
   cvSync(); cvRun();
 }
@@ -1614,7 +2324,7 @@ function dfBuild() {
   const m = el('div', 'modal'); m.id = 'diff'; m.hidden = true;
   m.innerHTML = '<div class="modal-card wide">' +
     '<div class="sheet-head"><h2></h2><button type="button" class="ghost-btn" id="dfGo"></button>' +
-    '<button type="button" class="icon-btn" id="dfClose">✕</button></div>' +
+    '<button type="button" class="icon-btn" id="dfClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<div class="df-grid"><textarea id="dfA" class="cv-code" spellcheck="false" data-notr placeholder="A"></textarea>' +
     '<textarea id="dfB" class="cv-code" spellcheck="false" data-notr placeholder="B"></textarea></div>' +
     '<div class="df-out" id="dfOut"></div>' +
@@ -1642,7 +2352,7 @@ function dfDiff(a, b) {
 }
 function dfRun() {
   const a = $('#dfA').value, b = $('#dfB').value, box = $('#dfOut');
-  if (!a.trim() && !b.trim()) { box.innerHTML = '<div class="df-empty">' + esc(TX('Paste two versions to compare.', 'الصق نسختين للمقارنة.')) + '</div>'; $('#dfStat').textContent = ''; return; }
+  if (!a.trim() && !b.trim()) { box.innerHTML = '<div class="df-empty">' + esc(t('Paste two versions to compare.')) + '</div>'; $('#dfStat').textContent = ''; return; }
   const rows = dfDiff(a, b);
   let add = 0, del = 0, html = '';
   for (const [k, line] of rows) {
@@ -1650,18 +2360,40 @@ function dfRun() {
     html += '<div class="df-row ' + (k === '+' ? 'add' : k === '-' ? 'del' : 'same') + '"><span class="m">' + (k === ' ' ? '·' : k) + '</span><span>' + (esc(line) || ' ') + '</span></div>';
   }
   box.innerHTML = html;
-  $('#dfStat').textContent = TX('Added', 'متضاف') + ': ' + add + '  ·  ' + TX('Removed', 'متشال') + ': ' + del;
+  $('#dfStat').textContent = t('Added') + ': ' + add + '  ·  ' + t('Removed') + ': ' + del;
 }
 function openDiff() {
   dfBuild();
-  const h = $('#diff .sheet-head h2'); if (h) h.textContent = TX('File comparison', 'مقارنة ملفات');
-  const g = $('#dfGo'); if (g) g.textContent = TX('Compare', 'قارن');
+  const h = $('#diff .sheet-head h2'); if (h) h.textContent = t('File comparison');
+  const g = $('#dfGo'); if (g) g.textContent = t('Compare');
   $('#diff').hidden = false;
   dfRun();
 }
 
 function initTools() {
   buildTools();
+  /* LUCID installs from the browser: it has a service worker and a manifest, but Chrome only offers
+     the install prompt through this event, and with no handler the only way in is the address-bar
+     icon most people never find. The control is hidden until the event fires, and it goes away again
+     once the app is installed or the prompt has been answered - a button that cannot do anything is
+     worse than no button. The pattern is the one PRISM and SENTRIX already use. */
+  const ib = $('#btnInstall');
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installEvent = e;
+    if (ib) ib.hidden = false;
+  });
+  addEventListener('appinstalled', () => {
+    installEvent = null;
+    if (ib) ib.hidden = true;
+  });
+  if (ib) ib.onclick = async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) {}
+    installEvent = null;
+    ib.hidden = true;
+  };
   const sl = $('#setLang');
   if (sl) sl.addEventListener('change', () => setTimeout(buildTools, 80));
   document.addEventListener('keydown', e => {
@@ -1672,6 +2404,20 @@ function initTools() {
 document.addEventListener('DOMContentLoaded', initTools);
 
 async function init() {
+  /* The chrome first. Everything the opening screen hands over to - the interface language, the
+     theme, the wiring and the empty shell - is painted before the chat list is read, because reading
+     it can take a second on a phone and none of it is in the first frame. The overlay hides on
+     data-lucid-ready, which is set here, not after the chats load: a mark held for two seconds over a
+     page that was ready in six hundred milliseconds is the same fault pointing the other way. */
+  /* A first visit has no stored language, so deviceLang() picks one - but the inline loader in
+     index.html writes a pack tag only for a STORED choice, and there is none yet. The result was an
+     Arabic phone opening in English until the second load. If the pack for the resolved language is
+     not in memory, load it now, before the first render. */
+  const UL = urlLang();
+  if (UL && UL !== S.lang) { S.lang = UL; try { saveNow(); } catch (e) {} }
+  if (S.lang && S.lang !== 'en' && !(window.LUCIDTR && window.LUCIDTR[S.lang])) applyLang(S.lang);
+  applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
+  markReady();
   await loadChats();
   /* Default folder names are words, not names. Seeding them in the interface language at creation
      is what makes a German user's folders born Arbeit and Lernen; painting them at render time
@@ -1680,15 +2426,443 @@ async function init() {
      indistinguishable from never having touched it. */
   if (S.foldersFresh && !S.foldersSeeded) {
     S.folders = (S.folders || []).map(f => (f.name === 'Work' || f.name === 'Study')
-      ? Object.assign({}, f, { name: PMAP.get(f.name) || f.name }) : f);
+      ? Object.assign({}, f, { name: packOf(S.lang)[f.name] || f.name }) : f);
     S.foldersSeeded = 1; S.foldersFresh = 0; saveNow();
   }
-  applyTheme(); wire(); renderAll(); startTranslator();
+  applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
   if (!S.chats.length) { /* welcome */ }
   else if (!S.activeChat) S.activeChat = S.chats[0].id;
   renderMain();
   if (!navigator.onLine) $('#netBanner').hidden = false;
 }
 
-document.addEventListener('DOMContentLoaded', init);
+/* The opening screen hides on this and on nothing else: "the app is built" is a claim only the app
+   can make. It is set two frames after the first render, so the chrome has been laid out and painted
+   at least once before the overlay is allowed to count frames on it. A paint the browser records
+   for a box is not this - the overlay once faded on one and left four empty frames behind it. */
+function markReady() {
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      try {
+        /* The app's own "up" instant, on the page's navigation clock. A device run reads this out of
+           the page (MainActivity logs it as `appup nav=`): first-contentful-paint is satisfied by the
+           opening overlay's own fill, so an fcp number is the splash painting itself and can never
+           stand for this. */
+        window.__lucidAppUp = Math.round(performance.now());
+        document.documentElement.setAttribute('data-lucid-ready', '1');
+        window.dispatchEvent(new Event('lucid:ready'));
+      } catch (e) {}
+    });
+  });
+}
+
+/* If boot throws, the overlay still has to be allowed to leave: the ceiling would fade it over
+   whatever is there, and a stuck mark over a broken app is worse than a broken app. */
+document.addEventListener('DOMContentLoaded', function () {
+  try { init().catch(function () { markReady(); }); } catch (e) { markReady(); }
+});
+
+/* ---------- Terminal sheet ----------
+   A command surface that fits a phone. It works on the files of the active Code Canvas project
+   and nothing else: no shell, no process, no filesystem, no network call of its own. Every line
+   it prints is text it composed here, so a command can never reach the device. */
+const TM = { blocks: [] };
+const TM_FILES = [['index.html', 'html'], ['style.css', 'css'], ['app.js', 'js']];
+const TMRUN = { busy: false };
+const TMEDIT = { stack: [], last: null };
+
+function tmBuild() {
+  if ($('#term')) return;
+  const m = el('div', 'modal'); m.id = 'term'; m.hidden = true;
+  m.innerHTML = '<div class="modal-card tm-card">' +
+    '<div class="sheet-head"><h2 id="termTitle"></h2><button type="button" class="icon-btn" id="termClose" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    '<div class="tm-prev" id="termPrev" hidden><iframe id="termFrame" class="tm-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"></iframe></div>' +
+    '<div class="tm-log" id="termLog" data-notr></div>' +
+    '<form class="tm-bar" id="termForm" autocomplete="off">' +
+      '<span class="tm-prompt" aria-hidden="true">&gt;</span>' +
+      '<input id="termIn" class="tm-in" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="send" data-notr>' +
+      '<button class="tm-stop" type="button" id="termStop" hidden></button>' +
+      '<button class="tm-go" type="submit" id="termGo" aria-label="Run"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6v6.5a3 3 0 0 1-3 3H6"/><path d="M10 12l-4 3.5 4 3.5"/></svg></button>' +
+    '</form></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m) tmClose(); });
+  $('#termClose').onclick = () => tmClose();
+  $('#termStop').onclick = tmStop;
+  window.addEventListener('message', tmFromFrame);
+  $('#termForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#termIn').value; $('#termIn').value = ''; tmRun(v); });
+  /* a past command line goes back into the input on tap */
+  $('#termLog').addEventListener('click', e => {
+    const t = e.target.closest('[data-cmd]'); if (!t) return;
+    const i = $('#termIn'); if (!i) return; i.value = t.dataset.cmd; i.focus();
+    try { i.setSelectionRange(i.value.length, i.value.length); } catch (er) {}
+  });
+}
+
+function tmBlock(kind, text, cmd) {
+  const log = $('#termLog'); if (!log) return;
+  const b = el('div', 'tm-b tm-' + kind);
+  if (cmd) { b.dataset.cmd = cmd; b.classList.add('tm-pick'); b.textContent = cmd; }
+  else b.textContent = text;
+  log.appendChild(b);
+  log.scrollTop = log.scrollHeight;
+  TM.blocks.push({ kind, text: text || cmd });
+}
+
+function tmFileMap() {
+  const out = {};
+  try { const p = cvCur(); if (p && p.files) TM_FILES.forEach(([n, k]) => { out[n] = String(p.files[k] || ''); }); } catch (e) {}
+  return out;
+}
+
+function tmHelp() {
+  const lines = [
+    t('/help — what exists'),
+    t('/ls — list the files in this project'),
+    t('/open index.html — print a whole file'),
+    t('/run — run this project in a sandbox'),
+    t('/diff — show the last change'),
+    t('/undo — take the last change back'),
+    t('/save — save to this device'),
+    t('Anything else is an instruction: it comes back as a whole file, with a diff and Undo.')
+  ];
+  tmBlock('out', lines.join('\n'));
+}
+
+function tmLS() {
+  const f = tmFileMap(), names = Object.keys(f);
+  if (!names.length) return tmBlock('err', t('No project open. Start one in Code Canvas.'));
+  const rows = names.map(n => {
+    const v = f[n], lines = v ? v.split('\n').length : 0;
+    const kb = (v ? (new Blob([v]).size) : 0) / 1024;
+    /* the unit is an RTL word sitting between two numbers in an LTR line: isolate it, or the
+       bidi algorithm moves the numbers around it and the columns stop lining up */
+    const unit = '\u2067' + t('lines') + '\u2069';
+    return n + '  ' + lines + ' ' + unit + '  ' + kb.toFixed(1) + ' KB';
+  });
+  tmBlock('out', rows.join('\n'));
+}
+
+function tmOpen(name) {
+  if (!name) return tmBlock('err', t('Name a file: /open index.html'));
+  const f = tmFileMap(), key = String(name).toLowerCase();
+  const alias = { html: 'index.html', css: 'style.css', js: 'app.js' };
+  const real = f[key] !== undefined ? key : alias[key];
+  if (!real || f[real] === undefined) return tmBlock('err', t('No file called {name}. Try /ls.', { name }));
+  const v = f[real];
+  if (!v.trim()) return tmBlock('out', t('{file} is empty.', { file: real }));
+  const cap = 12000;
+  const body = v.length > cap ? v.slice(0, cap) + '\n… ' + t('cut here, the file is longer') : v;
+  tmBlock('out', body);
+}
+
+function tmRun(raw) {
+  const line = String(raw || '').trim(); if (!line) return;
+  tmBlock('cmd', null, line);
+  const parts = line.split(/\s+/), c = parts[0].toLowerCase();
+  if (c === '/help') return tmHelp();
+  if (c === '/ls') return tmLS();
+  if (c === '/open') return tmOpen(parts[1]);
+  if (c === '/run') return tmRunProject();
+  if (c === '/undo') return tmUndo();
+  if (c === '/diff') return tmDiff();
+  if (c === '/save') return tmSave();
+  if (c.charAt(0) === '/') return tmBlock('err', t('No command called {cmd}. Type /help.', { cmd: c }));
+  return tmEdit(line);
+}
+
+function tmClose() {
+  const m = $('#term'); if (m) m.hidden = true;
+  document.body.classList.remove('tm-open');
+}
+
+function openTerm() {
+  tmBuild();
+  const h = $('#termTitle'); if (h) h.textContent = t('Terminal');
+  const st = $('#termStop'); if (st) st.textContent = t('Stop');
+  $('#term').hidden = false;
+  document.body.classList.add('tm-open');
+  if (!TM.blocks.length) {
+    tmBlock('note', t('Sandbox. It reads and edits the Code Canvas project on this device, nothing else.'));
+    tmHelp();
+  }
+  const i = $('#termIn'); if (i) { try { i.focus(); } catch (e) {} }
+}
+
+/* ---------- /run: the project runs in a sandbox, never on the device ---------- */
+function tmSetBusy(v) {
+  TMRUN.busy = v;
+  const b = $('#termStop'); if (b) b.hidden = !v;
+  const go = $('#termGo'); if (go) go.disabled = !!v;
+}
+
+/* One gate per session, asked inside the sheet rather than by a browser dialog: the answer is
+   remembered in sessionStorage, so closing and reopening the app asks again. */
+function tmConfirm(msg) {
+  return new Promise(resolve => {
+    const log = $('#termLog'); if (!log) return resolve(false);
+    const wrap = el('div', 'tm-b tm-ask');
+    const p = el('div', 'tm-asktext'); p.textContent = msg;
+    const row = el('div', 'tm-askrow');
+    const yes = el('button', 'tm-yes'); yes.type = 'button'; yes.textContent = t('Run');
+    const no = el('button', 'tm-no'); no.type = 'button'; no.textContent = t('Cancel');
+    row.appendChild(yes); row.appendChild(no); wrap.appendChild(p); wrap.appendChild(row);
+    log.appendChild(wrap); log.scrollTop = log.scrollHeight;
+    const done = v => { try { wrap.remove(); } catch (e) {} resolve(v); };
+    yes.onclick = () => done(true);
+    no.onclick = () => done(false);
+  });
+}
+
+function tmBoot() {
+  return '<script>(function(){function send(t,a){try{parent.postMessage({__lucidTerm:1,t:t,a:[].slice.call(a).map(function(x){try{return (x&&typeof x==="object")?JSON.stringify(x):String(x)}catch(e){return String(x)}}) },"*")}catch(e){}}' +
+    '["log","warn","error","info"].forEach(function(k){var o=console[k];console[k]=function(){send(k,arguments);try{o.apply(console,arguments)}catch(e){}}});' +
+    'window.addEventListener("error",function(e){send("error",[String(e.message||"Error")+" ("+(e.lineno||0)+":"+(e.colno||0)+")"])});' +
+    'window.addEventListener("unhandledrejection",function(e){send("error",["Promise: "+((e.reason&&e.reason.message)||e.reason)])});' +
+    'send("log",["ready"]);})();<\/script>';
+}
+
+function tmFromFrame(e) {
+  const d = e && e.data; if (!d || !d.__lucidTerm) return;
+  if (!TMRUN.busy) return;
+  const line = (d.a || []).join(' ');
+  tmBlock(d.t === 'error' ? 'err' : 'out', line);
+}
+
+/* the executed badge: proof on the command line itself that this one actually ran */
+function tmBadge() {
+  const log = $('#termLog'); if (!log) return;
+  const cmds = log.querySelectorAll('.tm-cmd');
+  const last = cmds[cmds.length - 1]; if (!last || last.querySelector('.tm-badge')) return;
+  const b = el('span', 'tm-badge'); b.textContent = t('ran');
+  last.appendChild(document.createTextNode(' '));
+  last.appendChild(b);
+}
+
+async function tmRunProject() {
+  if (TMRUN.busy) return tmBlock('note', t('Already running. Stop it first.'));
+  let gated = false;
+  try { gated = sessionStorage.getItem('lucid.term.gate') === '1'; } catch (e) {}
+  if (!gated) {
+    const ok = await tmConfirm(t('Run this project in a sandbox? It cannot read your files or reach the network.'));
+    if (!ok) return tmBlock('note', t('Cancelled. Nothing ran.'));
+    try { sessionStorage.setItem('lucid.term.gate', '1'); } catch (e) {}
+  }
+  const f = $('#termFrame'), prev = $('#termPrev');
+  if (!f) return;
+  let html = '';
+  try { html = cvCompose(cvCur()); } catch (e) { return tmBlock('err', t('Could not read the project.')); }
+  if (!html.trim()) return tmBlock('err', t('The project is empty. Open Code Canvas and write something first.'));
+  html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, tmBoot() + '</body>') : html + tmBoot();
+  if (prev) prev.hidden = false;
+  tmSetBusy(true);
+  tmBadge();
+  tmBlock('note', t('Running in the sandbox. Output appears below; Stop is next to the input.'));
+  f.srcdoc = html;
+}
+
+function tmStop() {
+  const f = $('#termFrame'); if (f) f.srcdoc = '';
+  if (!TMRUN.busy) return;
+  tmSetBusy(false);
+  const pv = $('#termPrev'); if (pv) pv.hidden = true;
+  tmBlock('note', t('Stopped.'));
+}
+
+/* ---------- plain-language edits: the model returns a whole file, we apply it and show the diff ---------- */
+const TM_SYS = 'You edit one file at a time inside a small web project. ' +
+  'The project has exactly three files: index.html, style.css, app.js. ' +
+  'Reply with nothing except this shape:\nFILE: <one of those three names>\n<<<\n<the complete new contents of that file>\n>>>\n' +
+  'Always send the whole file, never a fragment, never a patch, never an explanation. ' +
+  'Change only what the instruction asks for and keep everything else byte for byte.';
+
+function tmLineDiff(a, b) {
+  const A = String(a || '').split('\n'), B = String(b || '').split('\n');
+  const n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push({ t: ' ', s: A[i] }); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { out.push({ t: '-', s: A[i] }); i++; }
+    else { out.push({ t: '+', s: B[j] }); j++; }
+  }
+  while (i < n) out.push({ t: '-', s: A[i++] });
+  while (j < m) out.push({ t: '+', s: B[j++] });
+  return out;
+}
+
+function tmParseEdit(txt) {
+  const m = String(txt).match(/FILE:\s*([A-Za-z0-9_.\-]+)\s*[\r\n]+<<<[\r\n]*([\s\S]*?)[\r\n]*>>>/);
+  if (!m) return null;
+  const name = m[1].toLowerCase();
+  const key = name === 'index.html' ? 'html' : name === 'style.css' ? 'css' : name === 'app.js' ? 'js' : null;
+  if (!key) return null;
+  return { name: name, key: key, body: m[2] };
+}
+
+function tmApplyEdit(parsed) {
+  const p = cvCur();
+  const before = String(p.files[parsed.key] || '');
+  const after = parsed.body.replace(/\r\n/g, '\n');
+  const d = tmLineDiff(before, after);
+  const add = d.filter(x => x.t === '+').length, del = d.filter(x => x.t === '-').length;
+  const changed = d.filter(x => x.t !== ' ');
+  const shown = changed.slice(0, 40).map(x => (x.t === '+' ? '+ ' : '- ') + x.s);
+  if (changed.length > 40) shown.push('… ' + t('{n} more changed lines', { n: changed.length - 40 }));
+  const head = t('{name}: {a} added, {b} removed', { name: parsed.name, a: add, b: del });
+  const wrap = el('div', 'tm-b tm-diff');
+  const h = el('div', 'tm-diffhead'); h.textContent = head;
+  const pre = el('div', 'tm-diffbody');
+  shown.forEach(function (ln) {
+    const r = el('div', 'tm-dl' + (ln.charAt(0) === '+' ? ' tm-add' : ln.charAt(0) === '-' ? ' tm-del' : ''));
+    const mk = el('span', 'tm-mk'); mk.textContent = ln.charAt(0) === '+' || ln.charAt(0) === '-' ? ln.charAt(0) : '';
+    const tx = el('span', 'tm-tx'); tx.textContent = ln.replace(/^[+-] ?/, '') || '\u00a0';
+    r.appendChild(mk); r.appendChild(tx); pre.appendChild(r);
+  });
+  const row = el('div', 'tm-diffrow');
+  const undo = el('button', 'tm-no'); undo.type = 'button'; undo.textContent = t('Undo');
+  row.appendChild(undo);
+  wrap.appendChild(h); wrap.appendChild(pre); wrap.appendChild(row);
+  const log = $('#termLog'); if (log) { log.appendChild(wrap); log.scrollTop = log.scrollHeight; }
+  const entry = { name: parsed.name, key: parsed.key, before: before, after: after };
+  TMEDIT.stack.push(entry); TMEDIT.last = entry;
+  p.files[parsed.key] = after; p.updated = Date.now();
+  try { cvSave(); cvSync(); } catch (e) {}
+  undo.onclick = () => {
+    const q = cvCur(); q.files[entry.key] = entry.before; q.updated = Date.now();
+    try { cvSave(); cvSync(); } catch (e) {}
+    wrap.classList.add('tm-undone');
+    undo.disabled = true;
+    h.textContent = head + ' — ' + t('undone');
+  };
+  return add + del;
+}
+
+function tmEditPrompt(instruction) {
+  const f = tmFileMap();
+  const parts = Object.keys(f).map(n => '--- ' + n + ' ---\n' + f[n]).join('\n\n');
+  return 'Instruction: ' + instruction + '\n\nCurrent files:\n' + parts;
+}
+
+async function tmEdit(instruction) {
+  const log = $('#termLog');
+  const block = el('div', 'tm-b tm-out'); block.textContent = '';
+  if (log) { log.appendChild(block); log.scrollTop = log.scrollHeight; }
+  const ctl = new AbortController(); TMRUN.abort = ctl;
+  tmSetBusy(true);
+  let buf = '';
+  try {
+    const res = await fetch(apiUrl('/api/chat'), {
+      method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'system', content: TM_SYS }, { role: 'user', content: tmEditPrompt(instruction) }], mode: 'code' })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const j = await res.json();
+      buf = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      block.textContent = buf.slice(0, 400);
+    } else {
+      let got = false;
+      for await (const line of sseLines(res)) {
+        if (!line.startsWith('data:')) continue;
+        const d = line.slice(5).trim();
+        if (d === '[DONE]') break;
+        try { const j = JSON.parse(d); let c = j.response != null ? j.response : j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (c != null && c !== '') { c = String(c); buf += c; got = true; block.textContent = buf.slice(0, 400); } } catch (e) {}
+      }
+      if (!got) throw new Error('empty stream');
+    }
+    tmSetBusy(false);
+    const parsed = tmParseEdit(buf);
+    if (!parsed) { block.className = 'tm-b tm-err'; block.textContent = t('The reply did not contain a whole file, so nothing was applied.'); return; }
+    block.remove();
+    tmApplyEdit(parsed);
+  } catch (e) {
+    tmSetBusy(false);
+    block.className = 'tm-b tm-err';
+    block.textContent = (e && e.name === 'AbortError') ? t('Stopped before the file came back.') : t('Could not get the edit: {error}', { error: e.message || e });
+  }
+}
+
+function tmUndo() {
+  const e = TMEDIT.stack.pop();
+  if (!e) return tmBlock('note', t('Nothing to undo.'));
+  const q = cvCur(); q.files[e.key] = e.before; q.updated = Date.now();
+  try { cvSave(); cvSync(); } catch (er) {}
+  tmBlock('out', t('Undid the last change to {name}.', { name: e.name }));
+}
+
+function tmDiff() {
+  const e = TMEDIT.last;
+  if (!e) return tmBlock('note', t('No edit yet. Type an instruction in plain language.'));
+  const cur = String((cvCur().files || {})[e.key] || '');
+  const d = tmLineDiff(e.before, cur);
+  const changed = d.filter(x => x.t !== ' ');
+  const head = t('{name}: {a} added, {b} removed', { name: e.name,
+    a: changed.filter(x => x.t === '+').length, b: changed.filter(x => x.t === '-').length });
+  tmBlock('out', head + '\n' + changed.slice(0, 60).map(x => (x.t === '+' ? '+ ' : '- ') + x.s).join('\n'));
+}
+
+function tmSave() {
+  try { cvSave(); tmBlock('out', t('Saved to this device.')); }
+  catch (e) { tmBlock('err', t('Could not save: {error}', { error: e.message || e })); }
+}
+
+})();
+
+/* ---------- one cache, named after the build that is actually running ---------- */
+/* The worker derives its cache name from the bytes it serves, but a worker that outlives its deploy can
+   still write once more after activate has swept. The page is the one thing that is certainly the new
+   build, so it does the last sweep: any LUCID cache whose name is not this build's is deleted. */
+(function () {
+  if (!('caches' in window)) return;
+  var m = document.querySelector('meta[name=lucid-build]');
+  var b = m && m.content ? m.content : '';
+  if (!b) return;
+  var keep = 'lucid-' + b;
+  window.addEventListener('load', function () {
+    caches.keys().then(function (ks) {
+      ks.filter(function (k) { return k !== keep && /^(lucid-|v[0-9])/.test(k); })
+        .forEach(function (k) { caches.delete(k); });
+    }).catch(function () {});
+  });
+})();
+
+/* ---------- what the service worker could not cache ---------- */
+/* The worker reports the files it failed to precache. Console-only was the wrong place: a worker that
+   fails to install silently disables offline use and cache eviction, and it did so here for days. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e.data; if (!d || d.type !== 'precache-failed' || !d.files || !d.files.length) return;
+    var host = document.getElementById('aboutCacheWarn');
+    if (!host) {
+      var about = document.querySelector('[data-panel="about"]');
+      if (!about) return;
+      host = document.createElement('p');
+      host.id = 'aboutCacheWarn';
+      host.className = 'hint';
+      about.insertBefore(host, about.firstChild);
+    }
+    var T = window.LUCID_T || function (k, v) { return String(k).replace(/\{(\w+)\}/g, function (m, key) { return v && v[key] != null ? v[key] : m; }); };
+    host.textContent = T('Warning: {n} file(s) could not be cached for offline use.', { n: d.files.length });
+  });
+})();
+
+/* ---------- running version + build id (read from the served bytes, never hardcoded) ---------- */
+(function () {
+  function verSync() {
+    var el = document.getElementById('verLine'); if (!el) return;
+    var m = document.querySelector('meta[name=lucid-build]');
+    var b = (m && m.content) ? m.content : '';
+    var ua = navigator.userAgent || '';
+    var av = '';
+    var hit = ua.match(/(?:LUCID|Lucid|aethon-desktop)[\/ ]([0-9]+\.[0-9]+\.[0-9]+)/) || ua.match(/Version\/([0-9]+\.[0-9]+\.[0-9]+)/);
+    if (hit) av = hit[1];
+    var plat = (window.aethonDesktop && window.aethonDesktop.platform) ? 'desktop' : (av ? 'app' : 'web');
+    el.textContent = [b, av, plat].filter(Boolean).join(' · ');
+  }
+  if (document.readyState !== 'loading') verSync();
+  else document.addEventListener('DOMContentLoaded', verSync);
+  window.addEventListener('pageshow', verSync);
 })();

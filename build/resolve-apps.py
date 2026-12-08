@@ -42,6 +42,40 @@ COMPANY = [
     ("sentrix", "Sentrix", "sentrix-v", "sentrix"),
 ]
 
+# What counts as this machine's package is decided by the platform it is built for,
+# not by a word in the file name. EON publishes EON-1.12.7-amd64.deb, which carries no
+# "linux" in its name, so a rule that asked for one reported a published product as
+# "no Linux .deb" and the first-boot list told the person it did not exist.
+LINUX_DEB = re.compile(r"\.deb$", re.I)
+OTHER_ARCH = re.compile(r"(aarch64|arm64|armhf|armel|i386|ppc64|s390x)", re.I)
+THIS_ARCH = re.compile(r"(amd64|x86_64|x64)", re.I)
+
+
+def linux_deb(assets):
+    """The .deb this machine can install, preferring one named for its architecture."""
+    best = None
+    for a in assets:
+        nm = a.get("name") or ""
+        if not LINUX_DEB.search(nm) or OTHER_ARCH.search(nm):
+            continue
+        score = 2 if THIS_ARCH.search(nm) else 1
+        if best is None or score > best[0]:
+            best = (score, a)
+    return best[1] if best else None
+
+
+# When a product has nothing this machine can install, say what is actually true, in
+# words a person can use. A sentence about which repository lacks which file reads like
+# a bug in the machine. What the owners report, kept here so the list is not guessing:
+# LUCID and FORGE have Linux pipelines with nothing published, CORTEX has no Linux
+# target, REDLINE has no desktop build at all.
+NO_BUILD = {
+    "lucid": "the Linux build is a draft release, not published yet",
+    "forge": "no Linux release has been published yet",
+    "cortex": "CORTEX has no Linux build",
+    "redline": "REDLINE has no desktop build",
+}
+
 # everyday programs. kind "apt" installs from Debian's archive; kind "url" downloads
 # a vendor file and pins its sha256; "unavailable" is a decision, with the reason.
 EVERYDAY = [
@@ -197,21 +231,27 @@ def main():
             log("company: cannot read releases: %s" % exc)
             rels = []
         pick = None
+        draft_has_one = False
         for rel in rels:
             tag = (rel.get("tag_name") or "")
-            if rel.get("draft") or not tag.lower().startswith(prefix):
+            if not tag.lower().startswith(prefix):
                 continue
-            for asset in rel.get("assets") or []:
-                nm = asset.get("name") or ""
-                if not nm.lower().endswith(".deb") or "linux" not in nm.lower() and not nm.startswith("lucid-desktop_"):
-                    continue
-                key = rel.get("published_at") or ""
-                if pick is None or key > pick[0]:
-                    pick = (key, tag, asset)
+            asset = linux_deb(rel.get("assets") or [])
+            if asset is None:
+                continue
+            if rel.get("draft"):
+                draft_has_one = True
+                continue
+            key = rel.get("published_at") or ""
+            if pick is None or key > pick[0]:
+                pick = (key, tag, asset)
         if not pick:
-            apps.append({"id": aid, "name": name, "kind": "unavailable",
-                         "why": "no Linux .deb in the newest releases of %s" % COMPANY_REPO})
-            log("%-14s UNAVAILABLE (no .deb)" % aid)
+            if draft_has_one:
+                why = "the Linux build is a draft release, not published yet"
+            else:
+                why = NO_BUILD.get(aid, "no Linux build has been published for this machine")
+            apps.append({"id": aid, "name": name, "kind": "unavailable", "why": why})
+            log("%-14s UNAVAILABLE (%s)" % (aid, why))
             continue
         _, tag, asset = pick
         digest = (asset.get("digest") or "").split("sha256:")[-1]

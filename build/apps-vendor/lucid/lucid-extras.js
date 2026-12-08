@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   var root = document.documentElement;
-  var ar = function () { return root.lang === 'ar'; };
+  /* ar-EG and ar-SA are Arabic too: testing for the legacy code 'ar' left the account block and
+     the download labels in English for every Arabic interface that ships today. */
+  var ar = function () { return /^ar/i.test(String(root.lang || '')); };
   var $ = function (s) { return document.querySelector(s); };
   var tx = { listen: ['Listen', 'اسمع'], stop: ['Stop', 'وقّف'], quote: ['Quote', 'اقتبس'], keys: [
     'Shortcuts: Ctrl/Cmd+K search, Ctrl/Cmd+Shift+O new chat, / focus message, Esc stop or close, Ctrl/Cmd+, settings',
@@ -155,7 +157,13 @@
   });
 })();
 
-/* ---- Download button (web only): links to /dl/<os>, which the site Worker resolves to the latest release ---- */
+/* ---- Download button (web only): links to /dl/<os>, which the site Worker resolves to the latest release.
+   On a Mac the build differs by chip: arm64 and Intel dmgs are separate files and an arm64 dmg does not
+   run on an Intel Mac. The button picks by the browser's own architecture report and says on its face
+   which build it picked, so the choice is never a silent guess; the two links under it are the manual
+   switch for any browser that cannot tell (Safari has no userAgentData, and most Mac users are on it).
+   When the architecture genuinely cannot be determined the button stays on /dl/mac, the arm64 build,
+   and the label makes no claim about which chip. ---- */
 (function () {
   if (window.LucidNative && window.LucidNative.isNative) return;
   var ua = navigator.userAgent || '', plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
@@ -167,10 +175,39 @@
   else if (/Linux|X11|CrOS/i.test(plat + ua)) os = 'linux';
   var NAMES = { android: 'Android', windows: 'Windows', linux: 'Linux', mac: 'macOS', ios: '' };
   var OS_AR = { android: 'أندرويد', windows: 'ويندوز', linux: 'لينكس', mac: 'ماك', ios: '' };
-  function paintOs() {
-    var isAr = document.documentElement.lang === 'ar';
-    document.querySelectorAll('[data-dl] .dl-os').forEach(function (o) { o.textContent = isAr ? (OS_AR[os] || '') : (NAMES[os] || ''); });
+  /* Chip names stay as they are in every language, the way the sheet below already shows them. */
+  var CHIP = { arm64: 'Apple silicon', x86: 'Intel' };
+  var arch = null;   // null means this browser did not say, not that the Mac is unknown
+  function macHref() { return arch === 'x86' ? '/dl/mac-intel' : '/dl/mac'; }
+  function label() {
+    var isAr = /^ar/i.test(String(document.documentElement.lang || ''));
+    var base = isAr ? (OS_AR[os] || '') : (NAMES[os] || '');
+    if (os === 'mac' && arch && CHIP[arch]) base += ' · ' + CHIP[arch];
+    return base;
   }
+  function paint() {
+    if (OFF.indexOf(os) >= 0) {
+      document.querySelectorAll('[data-dl]').forEach(function (b) { b.hidden = true; });
+      document.querySelectorAll('[data-dl-arch]').forEach(function (row) { row.hidden = true; });
+      return;
+    }
+    var href = os === 'mac' ? macHref() : '/dl/' + os;
+    document.querySelectorAll('[data-dl]').forEach(function (b) {
+      if (os && os !== 'ios') b.href = href;
+      var o = b.querySelector('.dl-os'); if (o) o.textContent = label();
+    });
+    document.querySelectorAll('[data-dl-arch]').forEach(function (row) {
+      row.hidden = os !== 'mac';
+      row.querySelectorAll('a[data-arch]').forEach(function (a) {
+        if (a.getAttribute('data-arch') === arch) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    });
+  }
+  /* The Android route is off until a build passes its control gate; lucid-web/_worker.js says the same
+     thing in DL_OS. A card that leads to a 404 is its own defect, so the card is hidden and the sheet
+     does not offer Android either. Both come back in the same change that turns the route on. */
+  var OFF = ['android'];
   var ALL = [['Android', 'android'], ['Windows', 'windows'], ['macOS (Apple silicon)', 'mac'], ['macOS (Intel)', 'mac-intel'], ['Linux AppImage', 'linux'], ['Linux .deb', 'linux-deb']];
   var ALL_AR = { 'Android': 'أندرويد', 'Windows': 'ويندوز', 'macOS (Apple silicon)': 'ماك (Apple silicon)', 'macOS (Intel)': 'ماك (Intel)', 'Linux AppImage': 'لينكس AppImage', 'Linux .deb': 'لينكس deb' };
   var sheet = null;
@@ -181,24 +218,27 @@
       sheet = document.createElement('div'); sheet.className = 'dl-sheet'; sheet.hidden = true;
       var c = document.createElement('div'); c.className = 'dl-card';
       var h = document.createElement('h4'); h.textContent = tt('نزّل التطبيق'); c.appendChild(h);
-      ALL.forEach(function (a) { var l = document.createElement('a'); l.href = '/dl/' + a[1]; l.textContent = (document.documentElement.lang === 'ar') ? (ALL_AR[a[0]] || a[0]) : a[0]; c.appendChild(l); });
+      ALL.forEach(function (a) { if (OFF.indexOf(a[1]) >= 0) return; var l = document.createElement('a'); l.href = '/dl/' + a[1]; l.textContent = (document.documentElement.lang === 'ar') ? (ALL_AR[a[0]] || a[0]) : a[0]; c.appendChild(l); });
       sheet.appendChild(c); sheet.onclick = function (ev) { if (ev.target === sheet) sheet.hidden = true; };
       document.body.appendChild(sheet);
     }
     sheet.hidden = false;
   }
   function init() {
-    var arm = null;
-    try { new MutationObserver(paintOs).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] }); } catch (e) {}
+    try { new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] }); } catch (e) {}
     document.querySelectorAll('[data-dl]').forEach(function (b) {
+      if (OFF.indexOf(os) >= 0) { b.hidden = true; return; }
       b.hidden = false;
-      paintOs();
       if (os === 'ios' || !os) { b.href = '#'; b.addEventListener('click', openSheet); }
-      else b.href = '/dl/' + os;
     });
+    paint();
     if (os === 'mac' && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
       navigator.userAgentData.getHighEntropyValues(['architecture']).then(function (v) {
-        if (v && v.architecture === 'x86') document.querySelectorAll('[data-dl]').forEach(function (b) { b.href = '/dl/mac-intel'; });
+        /* Chrome reports 'arm' for Apple silicon, not 'arm64', and 'x86' for Intel. Anything else is
+           left as unknown rather than assumed, so the label never claims a chip it was not told. */
+        var a = v && v.architecture ? String(v.architecture).toLowerCase() : '';
+        if (/x86|intel/.test(a)) { arch = 'x86'; paint(); }
+        else if (/arm/.test(a)) { arch = 'arm64'; paint(); }
       }).catch(function () {});
     }
   }

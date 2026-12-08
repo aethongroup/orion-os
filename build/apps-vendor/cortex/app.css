@@ -11,11 +11,15 @@
 }
 html, body { margin: 0; height: 100%; }
 body {
-  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Noto Sans TC", "Malgun Gothic", "Apple SD Gothic Neo", "Hiragino Sans", "Microsoft YaHei", "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
 }
+/* While the app is booting the background stays the flat theme colour, so the opening screen and the
+   app are one continuous surface: no wallpaper wash, no empty coloured screen before the app. */
+body.boot { background: var(--bg, #04100b) !important; }
+body.boot::before, body.boot::after { opacity: 0 !important; }   /* the coloured glow arrives with the app, not before it */
 body[data-wallpaper="aurora"] { background: radial-gradient(1200px 800px at 75% -10%, #1a2c5e 0%, transparent 60%), radial-gradient(900px 700px at -10% 110%, #123b46 0%, transparent 55%), var(--bg); }
 body[data-wallpaper="deep"] { background: radial-gradient(1000px 700px at 50% -20%, #241a4e 0%, transparent 60%), var(--bg); }
 body[data-wallpaper="dune"] { background: radial-gradient(1000px 700px at 80% 110%, #4e341a 0%, transparent 55%), radial-gradient(900px 600px at 0% 0%, #1a2c5e 0%, transparent 50%), var(--bg); }
@@ -268,6 +272,8 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 .lm-item { display: flex; flex-direction: column; gap: 2px; padding: 10px; background: none; border: 1px solid var(--line); border-radius: 10px; text-align: start; }
 .lm-item.cur { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .lm-native { font-size: 14px; }
+.lm-sub { grid-column: 1 / -1; margin: 6px 2px 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.lm-extra { opacity: .92; }
 .lm-code { font-size: 11px; color: var(--muted); }
 
 /* notifications */
@@ -328,7 +334,7 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 .clock-time { font-variant-numeric: tabular-nums; }
 
 /* OS home screen (v1.2) */
-.home.os { max-width: 520px; padding: 18px 16px 120px; min-height: 100%; }
+.home.os { max-width: 520px; padding: 18px 16px 120px; min-height: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .os-clock { text-align: center; margin: 6px 0 14px; }
 .os-time { font-size: 54px; font-weight: 200; letter-spacing: 2px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .os-date { color: var(--muted); font-size: 15px; margin-top: 2px; }
@@ -346,12 +352,12 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 #root:has(.window:not(.min)) .os-dock { display: none; }
 
 /* ===== v1.3 premium redesign ===== */
-:root { --font: "SF Pro Display", Inter, "Segoe UI Variable", system-ui, -apple-system, "Noto Sans", sans-serif; --glass: rgba(255,255,255,.07); --glass-b: rgba(255,255,255,.14); --blob1: #3b5bff; --blob2: #14c8b4; }
+:root { --font: "SF Pro Display", Inter, "Segoe UI Variable", system-ui, -apple-system, "Noto Sans", "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Noto Sans TC", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", "Hiragino Sans", "Microsoft YaHei", sans-serif; --glass: rgba(255,255,255,.07); --glass-b: rgba(255,255,255,.14); --blob1: #3b5bff; --blob2: #14c8b4; }
 body { font-family: var(--font); letter-spacing: -.01em; }
 body[data-theme="neon"] { --bg: #05030c; --blob1: #8a2bff; --blob2: #ff2e93; --panel: rgba(20,10,34,.78); --panel-solid: #140a22; --line: rgba(190,120,255,.22); --muted: #b49ad6; }
 body[data-theme="frost"] { --bg: #e9eef8; --text: #0e1730; --muted: #55648a; --panel: rgba(255,255,255,.72); --panel-solid: #fff; --line: rgba(40,60,120,.14); --glass: rgba(255,255,255,.6); --glass-b: rgba(255,255,255,.9); --blob1: #8fb0ff; --blob2: #9ff0e0; }
 body[data-theme] { background: var(--bg) !important; }
-body::before, body::after { content: ""; position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .5; z-index: 0; pointer-events: none; will-change: transform; }
+body::before, body::after { content: ""; position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .5; z-index: 0; pointer-events: none; will-change: transform; transition: opacity .4s ease; }
 body::before { background: var(--blob1); top: -30vmax; right: -25vmax; animation: drift1 26s ease-in-out infinite alternate; }
 body::after { background: var(--blob2); bottom: -35vmax; left: -30vmax; opacity: .32; animation: drift2 32s ease-in-out infinite alternate; }
 @keyframes drift1 { to { transform: translate(-12vmax, 10vmax) scale(1.1); } }
@@ -361,12 +367,15 @@ body::after { background: var(--blob2); bottom: -35vmax; left: -30vmax; opacity:
 #screen { inset: 48px 0 0 0; }
 body[data-theme="frost"] .tb-btn, body[data-theme="frost"] #tb-title { color: var(--text); }
 
-.itile { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; color: #fff; position: relative;
-  background: linear-gradient(145deg, var(--g1), var(--g2)); box-shadow: 0 10px 22px -8px var(--g2), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -8px 14px rgba(0,0,0,.18); }
-.itile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 52%); pointer-events: none; }
-.itile svg { width: 56%; height: 56%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.28)); position: relative; z-index: 1; }
+/* Icons are the shape only, on transparency: no plate, no rounded square, no backing card.
+   His standing rule. The glyph carries the app's own gradient so the products still differ. */
+.itile { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 0; color: #fff; position: relative;
+  background: none; box-shadow: none; }
+.itile::after { content: none; }
+.itile svg { width: 74%; height: 74%; position: relative; z-index: 1;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) drop-shadow(0 0 6px rgba(0,0,0,.28)); }
 .itile.dock { width: 58px; height: 58px; }
-.itile.mini { width: 22px; height: 22px; border-radius: 7px; box-shadow: 0 3px 8px -3px var(--g2), inset 0 1px 0 rgba(255,255,255,.4); vertical-align: middle; }
+.itile.mini { width: 22px; height: 22px; border-radius: 0; background: none; box-shadow: none; vertical-align: middle; }
 .w-icon, .task-item .itile { display: inline-flex; }
 .task-item { display: inline-flex; align-items: center; gap: 7px; }
 
@@ -774,11 +783,11 @@ body[data-dock="top"] .pg-wrap { margin-bottom: 8px; margin-top: 90px; }
 .pg-page .os-grid .app-icon { gap: 4px; padding: 2px; min-width: 0; height: var(--pitch); justify-content: flex-start; }
 .pg-page .os-grid .itile { width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * .3); flex: none; }
 .pg-page .os-grid .itile svg { width: 56%; height: 56%; }
-.pg-page .os-grid .ai-name { font-size: var(--pfont); line-height: 1.12; -webkit-line-clamp: 2; }
+.pg-page .os-grid .ai-name { font-size: var(--pfont); line-height: 1.12; }
 .pg-wrap .pg-page { padding-top: 2px; }
 /* v2.9: keep the last lines clear of the fixed dock */
 #screen { scroll-padding-bottom: 140px; }
-body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 body[data-ui="phone"][data-dock="top"] .home.os:not(.pg-mode) { padding-bottom: 40px; }
 body[data-ui="phone"] .home-foot { margin-bottom: 8px; }
 .pg-in { height: 100%; will-change: transform, opacity; }
@@ -883,6 +892,11 @@ h1 b, .tv-brand b { font-style: italic; font-weight: 600; }
 #tb-title { font-size: 17px; font-weight: 600; line-height: 1.05; letter-spacing: .5px; }
 #tb-title::after { content: "by DATUM"; display: block; font: 500 8px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: 2.4px; text-transform: uppercase; color: var(--gold); opacity: .9; }
 .about h1, .b-logo { line-height: 1.1; }
+/* Legal links sit at the foot of About, under the DATUM lockup: one line, bilingual labels that
+   read in either page direction, opening in a new tab (the desk shell sends them to the browser). */
+.about-legal { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: baseline; margin: 10px 0 2px; }
+.about-legal a { color: var(--muted); font-size: 12px; text-decoration: none; border-bottom: 1px solid transparent; }
+.about-legal a:hover, .about-legal a:focus-visible { color: var(--ink, #e8f5ee); border-bottom-color: currentColor; }
 /* shapes: everything rounder and softer */
 .window { border-radius: 30px; border: 1px solid rgba(245,197,66,.16); box-shadow: 0 30px 70px -22px rgba(0,0,0,.75), 0 0 60px -30px rgba(16,185,129,.55), inset 0 1px 0 rgba(255,255,255,.1); backdrop-filter: blur(30px) saturate(1.3); }
 .titlebar { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -951,8 +965,8 @@ body[data-ui="desktop"] .os-hero { display: none !important; }
 .tb-btn { flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 /* ===== v4.4 phone: no bottom glass anywhere, no top bar ===== */
 body[data-ui="phone"] #taskbar, body[data-ui="phone"] #topbar { display: none !important; }
-body[data-ui="phone"] #screen { inset: 0 !important; padding-top: env(safe-area-inset-top, 0px); }
-body[data-ui="phone"] .window.sheet { inset: env(safe-area-inset-top, 0px) 0 0 0 !important; }
+body[data-ui="phone"] #screen { inset: 0 !important; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+body[data-ui="phone"] .window.sheet { inset: var(--sat) var(--sar) var(--sab) var(--sal) !important; }
 body[data-ui="phone"] .home.os { padding-top: 14px; }
 .os-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: relative; }
 .os-search input { flex: 1; min-width: 0; }
@@ -964,13 +978,13 @@ body[data-ui="phone"] .hs-btns { display: flex; }
 /* v4.6 navigation stack: only the top sheet is shown, the ones below stay alive for Back */
 .window.sheet.under { visibility: hidden; pointer-events: none; }
 /* v4.6 phone: no title strip inside apps, only a small floating back button */
-body[data-ui="phone"] .window.sheet .titlebar { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); inset-inline-start: 10px; width: auto; padding: 0; margin: 0; background: none !important; border: 0 !important; box-shadow: none; z-index: 6; }
+body[data-ui="phone"] .window.sheet .titlebar { position: absolute; top: calc(8px + var(--sat)); inset-inline-start: calc(10px + var(--sal)); width: auto; padding: 0; margin: 0; background: none !important; border: 0 !important; box-shadow: none; z-index: 6; }
 body[data-ui="phone"] .window.sheet .titlebar > :not(.w-actions), body[data-ui="phone"] .window.sheet .w-min, body[data-ui="phone"] .window.sheet .w-max { display: none !important; }
 body[data-ui="phone"] .window.sheet .w-actions { display: flex; }
 body[data-ui="phone"] .window.sheet .w-close { width: 40px; height: 40px; border-radius: 50%; font-size: 0; background: rgba(8,24,18,.62); border: 1px solid rgba(245,197,66,.28); backdrop-filter: blur(10px); color: var(--text); box-shadow: 0 6px 16px -6px rgba(0,0,0,.6); }
 body[data-ui="phone"] .window.sheet .w-close::before { content: "\2039"; font: 600 30px/1 var(--serif); display: block; margin-top: -4px; }
 html[dir="rtl"] body[data-ui="phone"] .window.sheet .w-close::before { content: "\203A"; }
-body[data-ui="phone"] .window.sheet .w-body { padding-top: calc(54px + env(safe-area-inset-top, 0px)); }
+body[data-ui="phone"] .window.sheet .w-body { padding-top: calc(54px + var(--sat)); }
 /* v4.6 speed: short, cheap navigation on phones (no blur/filter animation, no backdrop blur on sheets) */
 body[data-ui="phone"] .window.sheet { animation: sheetIn .16s ease-out both; backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--panel-solid, #06180f); box-shadow: none; border-radius: 0; border: 0; }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -1193,3 +1207,464 @@ h2 .tpl-mk { width: 20px; height: 20px; color: var(--gold); vertical-align: -3px
 .upd-bar>i{display:block;block-size:100%;inline-size:0;border-radius:99px;background:var(--accent,#2fbf8f);transition:inline-size .2s}
 .upd-actions{display:flex;gap:8px;flex-wrap:wrap}
 .upd-actions .cta,.upd-actions .ghost{min-block-size:36px}
+
+/* ===== v5.136 safe areas: the status bar and the gesture bar own their strips =====
+   Nothing is drawn under the top inset and nothing is clipped by the bottom one. The device supplies
+   the numbers through env(); the layout only reads these variables, so a notched phone and a flat one
+   share one code path, in portrait and in landscape (the side insets matter when the notch is at the
+   edge). Values are set here once, at the end of the sheet, so every earlier rule picks them up. */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+#topbar { height: calc(48px + var(--sat)); padding-top: var(--sat); padding-inline: calc(10px + var(--sal)) calc(10px + var(--sar)); }
+#screen { top: calc(48px + var(--sat)); padding-inline: var(--sal) var(--sar); }
+body.launcher #topbar { height: calc(44px + var(--sat)); }
+body.launcher #screen { top: calc(46px + var(--sat)); }
+#taskbar { padding-bottom: calc(7px + var(--sab)); }
+body[data-ui="desktop"] #screen { bottom: calc(52px + var(--sab)); }
+body[data-ui="phone"] #screen { inset: 0 !important; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+body[data-ui="phone"] .window.sheet { inset: var(--sat) var(--sar) var(--sab) var(--sal) !important; }
+body[data-ui="phone"] .os-dock { bottom: calc(14px + var(--sab)); }
+body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(84px + var(--sab)); }
+
+/* v5.139 — landscape phone layout. In landscape the phone is ~390px tall: the home grid used to run
+   under the top bar and behind the floating dock. Here the scrolling area ends above the dock strip,
+   the clock row and search get compact, and the grid takes more, smaller columns so a full screen of
+   apps is reachable without the dock sitting on top of them. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* the scrolling area ends above the dock strip, so no icon is ever drawn behind the dock.
+     When a window is open the dock is hidden, and the screen takes the full height back. */
+  body[data-ui="phone"] #root:not(:has(.window:not(.min))) #screen { bottom: calc(88px + var(--sab, 0px)) !important; }
+  #screen { bottom: calc(88px + var(--sab, 0px)); }
+  .home.os { max-width: none; padding: 0 18px 10px; }
+  .os-status { padding: 2px 2px 0; font-size: 12px; }
+  .os-search { margin-bottom: 8px; max-width: none; }
+  .home-search input { padding: 11px 16px; }
+  .app-grid.os-grid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px 2px; }
+  .os-grid .app-icon { padding: 2px; }
+  .itile { width: 48px; height: 48px; border-radius: 14px; }
+  .os-grid .ai-name { font-size: 10px; }
+  .os-dock { bottom: calc(8px + var(--sab, 0px)); padding: 8px 12px; gap: 10px; }
+  .itile.dock { width: 46px; height: 46px; }
+  .os-worlds { margin-top: 10px; }
+}
+
+/* v5.140 — measured rule: nothing is drawn under the status bar at the top, and nothing is clipped by
+   the navigation or gesture bar at the bottom, on every surface. The screen ends above the gesture
+   area instead of merely padding its content, and the lock screen, start menu and sheets take the
+   same insets on all four sides. */
+/* the scroll viewport itself starts below the status bar and ends above the gesture bar, so scrolled
+   content can never pass under either of them */
+body[data-ui="phone"] #screen { inset: var(--sat, 0px) var(--sar, 0px) var(--sab, 0px) var(--sal, 0px) !important; padding: 0; }
+#lockscreen { padding: calc(18px + var(--sat, 0px)) calc(20px + var(--sar, 0px)) calc(34px + var(--sab, 0px)) calc(20px + var(--sal, 0px)); }
+body[data-ui="phone"] #start-menu { inset: calc(48px + var(--sat, 0px)) var(--sar, 0px) var(--sab, 0px) var(--sal, 0px); }
+body.launcher[data-ui="phone"] #start-menu { top: calc(46px + var(--sat, 0px)); }
+.window.sheet { inset: calc(44px + var(--sat, 0px)) var(--sar, 0px) calc(42px + var(--sab, 0px)) var(--sal, 0px) !important; }
+body[data-ui="phone"] .window.max { inset: calc(44px + var(--sat, 0px)) var(--sar, 0px) calc(42px + var(--sab, 0px)) var(--sal, 0px) !important; }
+
+/* v5.141 — text that must not be cut in any of the 98 languages, and the Store's install mark.
+   Arabic is the widest of the shipped scripts at the same point size: the home search placeholder
+   needed 416px where a phone gives the field 110-162px, the bookmarks button cut its label by 31px,
+   and the settings app names were clipped to "مدير التحديث والح…". Labels wrap or step down instead. */
+.app-icon { position: relative; }
+.ai-new { position: absolute; top: 6px; inset-inline-end: 8px; width: 9px; height: 9px; border-radius: 50%;
+  /* emerald core, dark gap, gold rim: reads on a gold tile and on an emerald one */
+  background: #10b981; box-shadow: 0 0 0 2px #04100c, 0 0 0 3.2px rgba(255, 216, 107, .95); }
+.at-btn { height: auto; min-height: 34px; max-width: 100%; padding-block: 6px; }
+.at-btn > span { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; text-align: start; }
+.fav-row .fav-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: break-word; }
+
+/* a placeholder steps down or the field gets the room, rather than being cut */
+.b-bar #b-go { flex: 0 0 auto; padding-inline: 10px; }
+#ps-url, #cs-login-otp { font-size: 13px; }
+/* v5.145 — the column floor is the field's need, not a round number: at 576 the 160px floor made three
+   176px columns, and "name@example.com" needs 170px of text in 144px of room, so it was cut. 200px gives
+   two 268px columns at 576 and still one column below 520. */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+@media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* v5.147 — the dock is chrome, and no content is drawn under it. v5.142 only padded the grid so the
+   last row COULD scroll clear, which left the row under the translucent dock at rest: measured at
+   390x844 the last row's labels sat behind it while the padding check passed at max scroll. The
+   scroller now ends at the dock's top edge, so its overflow clip keeps every row above it, and the
+   padding that only existed for the old behaviour is gone. */
+body[data-ui="phone"] #screen { bottom: calc(var(--sab, 0px) + 96px) !important; }
+body[data-ui="phone"] #root:has(.window:not(.min)) #screen { bottom: var(--sab, 0px) !important; }
+body[data-ui="phone"] .home.os { padding-bottom: 56px; }
+/* v5.148 — the scroller's edge is a fade, not a slice. A row cut through its letters reads as broken;
+   28px of fade says there is more below without any letter visibly ending. It is a mask on the
+   scroller itself, so it can only affect what that box paints and can never reach the dock. The extra
+   28px of padding above keeps the last row out of the faded band at max scroll. Windows are exempt:
+   a mask would become their containing block. */
+body[data-ui="phone"] #root:not(:has(.window:not(.min))) #screen {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); }
+body[data-ui="phone"] .pg-page .os-grid,
+body[data-ui="phone"] .home > .os-grid { padding-bottom: 24px; }
+
+/* v5.143 — a phone zooms the page in when a field under 16px takes focus, and the zoom stays after the
+   field goes: a 390 layout becomes 364 of visible width and everything laid out for 390 is cut on one
+   side. That is the only mechanism that produces the uniform 7.1% zoom seen in a capture, and headless
+   Chrome does not emulate it. 16px is the threshold, so phone fields are 16px. */
+@media (max-width: 640px) {
+  body[data-ui="phone"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  body[data-ui="phone"] textarea,
+  body[data-ui="phone"] select { font-size: 16px; }
+  #ps-url, #cs-login-otp { font-size: 16px; }
+}
+
+/* v5.144 — 360px, where a label that only just fits at 390 does not. The file row's second line wraps to
+   two lines instead of being cut, and the search app's field steps its placeholder down like the home
+   field does (measured: "Search this device and the Network" is 285px in a 262px field at 360). */
+.f-row .f-meta .muted { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ---- DATUM account: CORTEX's own chrome, so it wears CORTEX's glass, not the shared pill ---- */
+#tb-account{display:inline-flex;align-items:center;flex:0 0 auto}
+#os-status #tb-account{margin-inline-start:6px}
+#os-status .datum-account-btn,#topbar .datum-account-btn{height:26px;padding:0 10px;border-radius:999px;font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;
+  border:1px solid rgba(16,185,129,.30);background:rgba(16,185,129,.08);color:#eaf5ef;max-width:108px;gap:6px}
+#os-status .datum-account-btn:hover,#topbar .datum-account-btn:hover{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.5)}
+#os-status .datum-account-btn .dot,#topbar .datum-account-btn .dot{background:#10b981;width:6px;height:6px}
+#os-status .datum-account-btn.on,#topbar .datum-account-btn.on{background:rgba(245,214,123,.12);border-color:rgba(245,214,123,.45)}
+#os-status .datum-account-btn.on .dot,#topbar .datum-account-btn.on .dot{background:#f5d67b}
+#os-status .datum-account-btn:focus-visible,#topbar .datum-account-btn:focus-visible{outline:2px solid #f5d67b;outline-offset:2px}
+@media (max-width:430px){
+  #os-status .datum-account-btn,#topbar .datum-account-btn{max-width:none;padding:0 7px;font-size:10px;gap:0}
+  #os-status .datum-account-btn .dot,#topbar .datum-account-btn .dot{display:none}
+}
+
+/* The shared modal is dark on its own, but it is DATUM blue, not CORTEX: it reads its palette from
+   these variables and never from the host page. Repaint them so the modal belongs to this app. */
+/* doubled class: the modal injects its own .aam rule into <head> at runtime, so a single class loses on order */
+.aam.aam{--bg:#04100b;--fg:#eaf5ef;--mut:#9fb8ac;--card:rgba(16,185,129,.07);--bd:rgba(16,185,129,.22);
+  --c1:#a7f3d0;--c2:#10b981;--c3:#f5d67b;--shadow:0 30px 80px -30px rgba(0,0,0,.78)}
+.aam.aam .amd{background:linear-gradient(170deg,#061a12,#04100b 60%);border-color:rgba(16,185,129,.22)}
+.aam.aam .btn{background:linear-gradient(110deg,var(--c1),var(--c2) 60%,var(--c3));color:#04100b}
+
+/* ---- window controls: three plain coloured dots, top-left, red close first, no glyph in any state ----
+   His rule, given at 01:55 and applied to every program: the dots carry no cross, no minus, no plus,
+   and no hover glyph either. The rest of the titlebar keeps CORTEX's own look. */
+.titlebar{position:relative}
+.titlebar .w-dots{position:absolute;left:12px;top:50%;transform:translateY(-50%);margin:0;gap:8px;display:flex;direction:ltr;align-items:center;z-index:7}
+/* physically left in Arabic too: the dots are pinned, not laid out in the reading direction */
+.titlebar{padding-left:64px}
+.titlebar .w-dots button{width:12px;height:12px;min-width:12px;min-height:12px;max-height:12px;align-self:center;flex:0 0 auto;padding:0;border:0;border-radius:50%;font-size:0;line-height:0;
+  color:transparent;background:currentColor;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25);transition:filter .12s ease}
+.titlebar .w-dots button::before,.titlebar .w-dots button::after{content:none !important;display:none !important}
+.titlebar .w-dots .w-close{color:#ff5f57}
+.titlebar .w-dots .w-min{color:#febc2e}
+.titlebar .w-dots .w-max{color:#28c840}
+.titlebar .w-dots button:hover{filter:brightness(1.12)}
+.titlebar .w-dots button:active{filter:brightness(.9)}
+/* the phone sheet used to hide minimise/maximise and dress close as a big chevron: the dots win */
+body[data-ui="phone"] .window.sheet .titlebar > :not(.w-actions){display:none !important}
+body[data-ui="phone"] .window.sheet .w-min,body[data-ui="phone"] .window.sheet .w-max{display:inline-block !important}
+body[data-ui="phone"] .window.sheet .w-close{width:12px;height:12px;font-size:0;color:#ff5f57;background:currentColor;border:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.25);backdrop-filter:none}
+body[data-ui="phone"] .window.sheet .w-close::before{content:none !important;display:none !important}
+body[data-ui="phone"] .window.sheet .titlebar{position:relative;left:0;right:0;width:auto;min-height:44px;padding:11px 14px;background:inherit;border-bottom:1px solid var(--line);box-shadow:none;z-index:auto;display:flex;align-items:center}
+
+/* ---- legal footer: the privacy policy and the terms, on the home screen and in About ---- */
+.os-legal{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 max(18px,env(safe-area-inset-bottom));padding:0 12px}
+.os-legal a{color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;border-bottom:1px solid transparent;padding:6px 2px}
+.os-legal a:hover,.os-legal a:focus-visible{color:var(--ink,#e8f5ee);border-bottom-color:currentColor}
+.os-legal-sep{color:var(--muted);font-size:12px;opacity:.7}
+
+/* ---- Icons are the shape only, on transparency (his rule, restated 12:25) -------------------
+   No plate, no rounded square, no backing card anywhere a glyph appears: app grid, dock,
+   taskbar, launcher, store rows, favourites, pages. This block is last on purpose so it beats
+   the theme plates above it. The glyph keeps the product's own gradient (painted in icons.js). */
+.itile,
+.app-icon .itile,
+.os-dock .itile,
+.pg-page .os-grid .itile,
+.store-icon .itile,
+.fav-row .itile,
+.ai-ico .itile,
+.site-pin .itile,
+.task-item .itile {
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  overflow: visible !important;
+}
+.itile::after, .itile::before,
+.app-icon .itile::after, .app-icon .itile::before { content: none !important; display: none !important; }
+.app-icon, .app-icon::before, .app-icon::after {
+  background: none !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+}
+.app-icon { border-radius: 12px; }
+
+/* Status strip follows the theme instead of one hard-coded pale mint: in the light themes
+   (#cfe6d8 on a pale wallpaper) the clock and the network chip were unreadable. */
+.os-status { color: var(--text); }
+#os-status .datum-account-btn, #topbar .datum-account-btn { color: var(--text); }
+
+/* Glass, on the phone too. The phone sheet used to paint panel-solid and drop the blur, so every
+   app on the phone was an opaque card while the desktop was glass. Same rule everywhere now:
+   translucent panel, real backdrop blur, the border defines the shape. */
+body[data-ui="phone"] .window.sheet {
+  background: color-mix(in srgb, var(--panel-solid, #06180f) 78%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.35);
+  backdrop-filter: blur(30px) saturate(1.35);
+  border-top: 1px solid var(--glass-b);
+}
+
+/* A search field whose prompt you cannot read is a field you do not use. The placeholder was sitting
+   at the muted colour over glass; it now clears 4.5:1 against the field in both themes (measured). */
+:is(.os-search, .home-search) input::placeholder,
+:is(.os-search, .home-search) input::-webkit-input-placeholder {
+  color: color-mix(in srgb, var(--text) 66%, transparent);
+  opacity: 1;
+  -webkit-text-fill-color: color-mix(in srgb, var(--text) 66%, transparent);
+}
+
+/* A window that clips its own content is worse than one that is slightly too tall: the panel now
+   always shows a scrollbar when there is more below, and the last row has room to land. */
+body[data-ui="desktop"] .w-body { padding-bottom: 26px; scrollbar-width: thin; scrollbar-color: var(--glass-b) transparent; }
+.w-body::-webkit-scrollbar { width: 10px; height: 10px; }
+.w-body::-webkit-scrollbar-track { background: transparent; }
+.w-body::-webkit-scrollbar-thumb { background: var(--glass-b); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+.w-body::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: content-box; }
+
+/* The cue itself: a soft edge at the bottom of a panel that still has content below it. It is drawn
+   in the panel's own colour so it reads on glass, and it never blocks a click. */
+.window.has-more::after { content: ""; position: absolute; inset-inline: 1px; bottom: 1px; height: 52px; pointer-events: none; z-index: 3;
+  background: linear-gradient(to top, color-mix(in srgb, var(--panel-solid, #06180f) 88%, transparent), transparent);
+  border-radius: 0 0 22px 22px; }
+.window.sheet.has-more::after { border-radius: 0; }
+
+/* The trailing row of the phone home grid used to hang at the reading edge: 25 apps make six rows of
+   four plus one icon alone at the right, which reads as a stray column. Full rows are untouched
+   (four items at a quarter width look exactly as before); an incomplete last row centres. */
+body[data-ui="phone"] .home.os .os-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: start; gap: 14px 6px; }
+body[data-ui="phone"] .home.os .os-grid > .app-icon { min-width: 0; max-width: none; }
+
+/* App labels are text people read, not decoration. At 11px the Arabic letters merged (ت read as ن)
+   and the muted green on green was dim in every language. Bigger, heavier, and in the text colour;
+   Arabic gets one more step because its letters separate later. Four columns are unchanged. */
+.app-icon .ai-name, .os-grid .ai-name { color: var(--text); opacity: .94; font-weight: 600; font-size: 12px; letter-spacing: 0; line-height: 1.2; }
+html[lang="ar"] .app-icon .ai-name, html[lang="ar"] .os-grid .ai-name { font-size: 13px; line-height: 1.28; font-weight: 600; }
+
+/* A store card whose description runs to a paragraph cannot share one row with the icon and the
+   button on a phone: at 360px the text column came out 145px wide and the two-build copy set in a
+   ribbon. Wide cards stack the text under the title and keep the button beside the title, so the
+   paragraph gets the full width of the card. Short cards keep the row. */
+.store-item-wide .store-meta { flex: 1 1 0; }
+@media (max-width: 560px) {
+  .store-item-wide { flex-wrap: wrap; row-gap: 10px; }
+  .store-item-wide .store-icon { order: 1; align-self: flex-start; }
+  .store-item-wide .store-actions { order: 2; margin-inline-start: auto; align-self: flex-start; }
+  .store-item-wide .store-meta { order: 3; flex: 1 1 100%; }
+}
+
+/* The APK size and hash are one Latin run inside a card that may be right-to-left. Left to the bidi
+   algorithm the row came out reordered - the ellipsis moved to the front and "4.2 MB" split around
+   it, which reads as a truncated size. The run is isolated and kept LTR, and it wraps rather than
+   clipping when the card is narrow. */
+.store-meta .apk-meta { direction: ltr; unicode-bidi: isolate; white-space: normal; overflow-wrap: anywhere; display: inline-block; max-width: 100%; vertical-align: bottom; }
+
+/* ===== v5.149 — an icon label holds any language ===== */
+/* German compounds (Netzwerkverwaltung, Systemkontrolle) and Welsh (Rheolwr Rhwydwaith) run two to
+   three times the length of the English key, and a tile is 96px on the desktop grid, 74-84px on a
+   phone. A single unbreakable word used to run out of its tile and across the next one; English was
+   short enough that the grid hid it.
+   The rule is now: wrap at spaces, never inside a word. src/labelfit.js measures each label and
+   scales it down until its longest word fits, to a 9px floor that is still readable on a phone, and
+   only a word that cannot fit even at the floor is cut with an ellipsis (.lbl-tight). A break inside
+   a word reads as a typo, and "Einstellunge / n" is worse than a smaller "Einstellungen".
+   hyphens:auto is deliberately absent: this browser has no German hyphenation dictionary, so it
+   never fired, and the breaks it appeared to make were overflow-wrap's arbitrary ones. */
+.os-grid .app-icon, .sm-grid .app-icon { min-width: 0; }
+/* A tile is 85px on a 360px phone with 4px of padding inside it and 6px of gap outside, so the
+   label's own box was 70-77px and a Japanese katakana name two characters from fitting went to an
+   ellipsis. The label takes the tile's full width and 4px of the gap on each side; the words that
+   still do not fit at the 9px floor are 18 characters long and are cut honestly. */
+.os-grid .ai-name, .sm-grid .ai-name, .tv-apps .ai-name, .qs-tile > span {
+  width: calc(100% + 8px);
+  max-width: none;
+  margin-inline: -4px;
+}
+.lm-item .lm-native { width: 100%; max-width: 100%; }
+.os-grid .ai-name, .sm-grid .ai-name, .tv-apps .ai-name, .os-dock .ai-name, .qs-tile > span, .lm-item .lm-native {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  text-align: center;
+  overflow: visible;
+}
+.lm-item .lm-native { text-align: start; }
+/* word-break: keep-all is the rule itself: a label breaks only where it has a space, never inside
+   a run of Japanese, Chinese or Korean characters. "ネットワーク管理" used to break 7+1 and leave
+   one character alone on the second line, which is the Japanese form of "Einstellunge / n".
+   With keep-all an unbreakable label either shrinks to one line (src/labelfit.js) or is cut with
+   an ellipsis; it never breaks in the middle.
+   No line-clamp anywhere here: Chrome caps a clamped box below one line, which cuts a label
+   instead of limiting it. src/labelfit.js enforces the line budget by measuring. */
+.os-grid .ai-name.lbl-tight, .sm-grid .ai-name.lbl-tight, .tv-apps .ai-name.lbl-tight,
+.os-dock .ai-name.lbl-tight, .qs-tile > span.lbl-tight, .lm-item .lm-native.lbl-tight {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The paged phone home follows the same rule: wrap at spaces, size from src/labelfit.js. */
+.pg-page .ai-name { -webkit-line-clamp: none; display: block; word-break: keep-all; overflow-wrap: normal; overflow: visible; }
+/* The TV row sizes each tile to its own label; a stretched tile cut the second line. */
+.tv-apps { align-items: flex-start; }
+.tv-apps .app-icon { height: auto; }
+
+/* ===== v5.150 — the phone status bar holds its shape ===== */
+/* At 360 in Japanese the row was 40px short and every item paid for it by breaking inside itself:
+   "オンライン" went one character per line down the left edge and the date split under the clock.
+   These are not icon labels and must not shrink to the label floor, so the rule is the other way
+   round: an item never breaks inside itself, and when the longest language still does not fit, the
+   row wraps between items. Nothing is clipped and no word is cut. */
+.os-status { flex-wrap: wrap; row-gap: 1px; }
+.os-status > * { white-space: nowrap; flex: 0 0 auto; }
+.os-status .os-sp { flex: 1 1 0; }
+.os-status .os-date, .os-status .os-net { min-width: 0; }
+/* A narrow phone gives the row 328px; at the default sizes the clock, date, network word and the
+   account control need 340, which pushed the account control onto a second line of its own.
+   Six pixels of gap and one pixel of type keep all four on the one line down to 360px. */
+@media (max-width: 430px) {
+  .os-status { gap: 1px 6px; }
+  .os-status .os-clock { font-size: 14px; }
+  .os-status .os-date { font-size: 13px; }
+  .os-status .os-net { font-size: 12px; }
+}
+/* Welsh's sign-in label is the longest of the 98 ("Mewngofnodwch"), and at 360 it pushed itself
+   onto a second row, which makes the whole grid jump down in that one language. On a narrow phone
+   the control keeps its own size and cuts its own label instead: one row in every language. */
+@media (max-width: 430px) {
+  #os-status .datum-account-btn, #topbar .datum-account-btn {
+    font-size: 10px; padding: 0 6px; gap: 0;
+    max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+/* At 390 in Welsh the growing spacer filled the row and pushed the account control onto a second
+   line; the spacer does no work at phone width, so it leaves the flow and the control takes the
+   right edge with an auto margin, which does not affect where the row breaks. */
+@media (max-width: 430px) {
+  .os-status .os-sp { display: none; }
+  #os-status #tb-account { margin-inline-start: auto; }
+  #os-status .datum-account-btn { max-width: 92px; }
+}
+
+/* Store detail page: a view inside the Store window, opened from a card's name, closed with Back. */
+.store-meta[data-detail] { cursor: pointer; }
+.store-detail { display: flex; gap: 14px; align-items: flex-start; margin: 14px 0 10px; }
+.store-detail .store-icon { font-size: 44px; line-height: 1; }
+.store-detail h2 { margin: 0 0 4px; }
+.store-detail p { margin: 0 0 8px; }
+.store-detail-meta { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.store-preview { height: 360px; overflow: hidden; border-radius: 18px; border: 1px solid rgba(255,255,255,.09); background: rgba(0,0,0,.28); position: relative; margin-bottom: 8px; }
+.store-preview-inner { width: 400px; height: 440px; transform: scale(.8); transform-origin: top left; overflow: hidden; }
+/* Store detail: preview on the left, the app's description, version and actions on the right, so a
+   wide window is not half empty and Remove sits beside Install instead of stacking under it. */
+.store-detail-body { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; margin-top: 10px; }
+.store-detail-left { flex: 0 0 auto; min-width: 0; }
+.store-detail-left h3 { margin: 0 0 8px; }
+.store-detail-right { flex: 1 1 260px; min-width: 0; }
+.store-detail-right h3 { margin: 0 0 8px; }
+.store-detail-desc { margin: 0 0 14px; max-width: 46ch; line-height: 1.5; }
+
+/* Phone chrome: since v4.6 the sheet titlebar sits in flow (relative, 44px tall), but .w-body kept
+   the 54px top padding that existed to clear an absolutely positioned one. The result was ~98px of
+   chrome before the first line of content, about an eighth of a phone screen, and most of it empty.
+   The titlebar is in flow now, so the body needs no clearance and the bar itself gets shorter. */
+body[data-ui="phone"] .window.sheet .w-body { padding-top: 0; }
+body[data-ui="phone"] .window.sheet .titlebar { min-height: 38px; padding: 5px 14px; }
+/* The legal row on the surfaces outside the home app: the desktop styles (fixed to the corner of the
+   desk) and the TV landing (in flow under the app row). */
+.os-legal.desk-legal{position:absolute;left:16px;bottom:10px;z-index:60;margin:0;padding:0;justify-content:flex-start}
+.os-legal.tv-legal{margin:10px 0 20px;justify-content:flex-start}
+.pn-legal{grid-column:1/-1;margin:0;padding:0;justify-content:flex-start}
+
+/* The account control sits under the search field, not in it: inside the row it took the field's width and
+   left a sliver of a search box at 360. Nothing above the search box, so it goes below. */
+.hs-account-row{display:flex;justify-content:flex-end;margin:2px 0 6px}
+.hs-account-row:empty{display:none}
+.hs-account{display:inline-flex;align-items:center}
+.hs-account .datum-account-btn{max-width:none}
+.hs-account .datum-account-btn .lbl{max-width:none;overflow:visible;text-overflow:clip}
+
+/* --- switches: the app's own control, not the browser's white square ------------------------------
+   The default checkbox is a white square with a black tick sitting in a glass OS. These are the same
+   inputs, drawn as the product's switch: emerald when on, quiet when off, knob mirrored in Arabic. */
+.fav-row input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 auto;
+  width:46px;height:27px;border-radius:14px;margin:0 0 0 auto;background:rgba(148,163,184,.26);
+  border:1px solid rgba(148,163,184,.34);transition:background .18s ease,border-color .18s ease;cursor:pointer}
+.fav-row input[type="checkbox"]::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;
+  border-radius:50%;background:#e9f7f2;box-shadow:0 1px 3px rgba(0,0,0,.35);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s ease}
+.fav-row input[type="checkbox"]:checked{background:var(--accent,#10b981);border-color:transparent}
+.fav-row input[type="checkbox"]:checked::after{transform:translateX(19px);background:#04100b}
+.fav-row input[type="checkbox"]:focus-visible{outline:2px solid var(--accent,#10b981);outline-offset:2px}
+[dir="rtl"] .fav-row input[type="checkbox"]{margin-left:0;margin-right:auto}
+[dir="rtl"] .fav-row input[type="checkbox"]::after{left:auto;right:2px}
+[dir="rtl"] .fav-row input[type="checkbox"]:checked::after{transform:translateX(-19px)}
+
+/* The last control in a full-height window must not sit flush on the edge of the screen. */
+.w-body{padding-bottom:18px}
+
+/* A window that fills the phone hides the dock on purpose, not because it happens to cover it. */
+@media (max-width:600px){ body:has(.window.sheet) .os-dock{display:none} }
+
+/* --- the rest of the browser's furniture, drawn as the OS's own --------------------------------
+   A default checkbox in one app is the same defect as a default switch in another, so the rule covers
+   every native control the app still shows: checkboxes, selects, ranges and number fields. Radios and
+   date/time pickers do not appear anywhere in the app (checked: 0 uses). */
+.td-item label{display:flex;align-items:center;gap:10px}
+.td-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 auto;
+  width:38px;height:23px;border-radius:12px;margin:0;background:rgba(148,163,184,.26);
+  border:1px solid rgba(148,163,184,.34);transition:background .18s ease,border-color .18s ease;cursor:pointer}
+.td-item input[type="checkbox"]::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;
+  border-radius:50%;background:#e9f7f2;box-shadow:0 1px 3px rgba(0,0,0,.35);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s ease}
+.td-item input[type="checkbox"]:checked{background:var(--accent,#10b981);border-color:transparent}
+.td-item input[type="checkbox"]:checked::after{transform:translateX(15px);background:#04100b}
+[dir="rtl"] .td-item input[type="checkbox"]::after{left:auto;right:2px}
+[dir="rtl"] .td-item input[type="checkbox"]:checked::after{transform:translateX(-15px)}
+
+select{appearance:none;-webkit-appearance:none;color:var(--text);font:inherit;
+  background-color:var(--glass);border:1px solid var(--glass-b);border-radius:12px;
+  padding:10px 12px;padding-inline-end:34px;max-width:100%;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+[dir="rtl"] select{background-position:17px 50%,12px 50%}
+select option{background:#07130f;color:var(--text)}
+
+.pad input[type="range"]{appearance:none;-webkit-appearance:none;width:100%;height:26px;background:transparent;cursor:pointer}
+.pad input[type="range"]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(148,163,184,.3)}
+.pad input[type="range"]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:20px;height:20px;
+  border-radius:50%;background:var(--accent,#10b981);border:2px solid #04100b;margin-top:-7px;
+  box-shadow:0 2px 6px rgba(0,0,0,.45)}
+
+.cv-row input{background:var(--glass);border:1px solid var(--glass-b);border-radius:12px;color:var(--text);
+  font:inherit;padding:10px 12px;max-width:100%}
+/* .start-sel is a class, so it outranked the bare select rule and kept the browser's 12px end padding,
+   leaving the chevron sitting on the text. */
+select.start-sel, select#cv-f, select#cv-t { padding-inline-end: 34px; }
+/* The chevron has to be visible: the muted colour at 5px read as nothing on the glass field. */
+select{background-image:linear-gradient(45deg,transparent 50%,#cfe6dc 50%),linear-gradient(135deg,#cfe6dc 50%,transparent 50%)}
+/* `.start-sel` sets the `background` shorthand, which resets background-image to none and outranks a bare
+   `select` rule - so the chevron was never drawn. Set the layers at the same specificity, after it. */
+select, select.start-sel, .cv-row select {
+  background-image: linear-gradient(45deg, transparent 50%, #cfe6dc 50%), linear-gradient(135deg, #cfe6dc 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  background-color: var(--glass);
+}
+[dir="rtl"] select, [dir="rtl"] select.start-sel, [dir="rtl"] .cv-row select {
+  background-position: 17px 50%, 12px 50%;
+}

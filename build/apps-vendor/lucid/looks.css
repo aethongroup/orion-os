@@ -377,3 +377,57 @@ html[data-look="slate"] .wait i:nth-child(3){animation-delay:.4s}
 .chat-scroll{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .chat-scroll::-webkit-scrollbar{width:8px}
 .chat-scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
+
+/* Running version + build id on the This device panel. Monospace and isolated so a
+   mixed-script label cannot reorder the digits. */
+.ver-line{font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal}
+
+/* ---------- Terminal sheet (phone first: 360px is the target, not a fallback) ---------- */
+.tm-card{width:min(680px,100%);height:min(82vh,680px);height:min(82dvh,680px);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.tm-card .sheet-head{padding:10px 12px;margin:0;border-bottom:1px solid var(--line2)}
+.tm-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:7px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;unicode-bidi:isolate}
+.tm-b{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-width:0;max-width:100%}
+.tm-cmd{color:var(--txt);font-weight:700;padding:3px 0 0;cursor:pointer;border-radius:6px}
+.tm-cmd::before{content:'> ';color:var(--accent)}
+.tm-pick:active{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.tm-out{color:var(--muted)}
+.tm-note{color:var(--muted);font-style:italic}
+.tm-err{color:#ff8f8f}
+.tm-bar{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line2);background:var(--panel)}
+.tm-prompt{color:var(--accent);font:700 13px/1 ui-monospace,Menlo,monospace}
+.tm-in{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--txt);font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;unicode-bidi:isolate}
+.tm-go{flex:0 0 auto;width:44px;height:44px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;cursor:pointer}
+.tm-prev{height:140px;flex:0 0 auto;border-bottom:1px solid var(--line2);background:#0b0b12}
+.tm-frame{width:100%;height:100%;border:0;display:block;background:#0b0b12}
+.tm-stop{flex:0 0 auto;height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);color:var(--txt);font:700 12.5px/1 var(--ls);cursor:pointer}
+.tm-go[disabled]{opacity:.45}
+.tm-ask{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.tm-asktext{color:var(--txt)}
+.tm-askrow{display:flex;gap:8px}
+.tm-yes,.tm-no{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--txt);font:700 13px/1 var(--ls);cursor:pointer}
+.tm-yes{background:var(--accent);border-color:var(--accent);color:#fff}
+html[dir="rtl"] .tm-ask{direction:rtl;text-align:right}
+html[dir="rtl"] .tm-askrow{flex-direction:row-reverse;justify-content:flex-end}
+.tm-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent);font:600 10.5px/1.6 var(--ls);vertical-align:middle;unicode-bidi:isolate}
+.tm-diff{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--panel)}
+.tm-diffhead{color:var(--txt);font-weight:700;margin-bottom:6px}
+.tm-diffbody{margin:0;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;unicode-bidi:isolate;color:var(--muted)}
+.tm-diffrow{display:flex;gap:8px;margin-top:8px}
+.tm-undone{opacity:.62}
+/* the update card floats above every sheet; inside the terminal it would cover the command
+   input, so it steps aside while that sheet is open and comes back when it closes */
+body.tm-open #otacard{display:none !important}
+/* Running version + build id on the This device panel. Monospace and isolated so a
+   mixed-script label cannot reorder the digits. */
+.ver-line{font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);direction:ltr;unicode-bidi:isolate;white-space:nowrap;overflow-wrap:normal}
+
+.tm-diffbody{white-space:normal}
+.tm-dl{display:flex;gap:6px;align-items:flex-start;direction:ltr;text-align:left}
+.tm-mk{flex:0 0 1ch;font-weight:700}
+.tm-tx{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tm-add .tm-mk,.tm-add .tm-tx{color:#5fd38d}
+.tm-del .tm-mk,.tm-del .tm-tx{color:#ff8f8f}
+
+/* the plan row and its usage percentage are retired: there is no token meter, and limits are enforced server-side */
+.plan-pill[hidden]{display:none !important}
+.side-foot{justify-content:flex-end}

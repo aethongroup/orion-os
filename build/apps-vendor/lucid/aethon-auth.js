@@ -3,13 +3,20 @@
    Nothing is gated: apps work signed out. */
 (function () {
   if (window.AethonAuth) return;
-  var BASE = 'https://aethongroup.pages.dev', SK = 'aethon_auth_v1';
+  /* One host, and it is datumhq, for both the page and the API.
+     aethongroup.pages.dev answers every /api/auth/* with a 301 to datumhq, and the account page
+     calls its own API with relative paths and credentials:'same-origin'. So on aethongroup the
+     login POST becomes a GET and never returns a session, and no handoff code is ever issued. The
+     same page is served byte for byte on datumhq, where the page and its API are one origin and
+     the flow works end to end. Sign-in therefore opens the page on datumhq and exchanges the code
+     there too; aethongroup is not used for either. */
+  var BASE = 'https://datumhq.pages.dev', API = 'https://datumhq.pages.dev', SK = 'aethon_auth_v1';
   var nat = window.AethonAuthNative, desk = window.aethonDesktop, cbs = {}, seq = 0;
   var st = { token: '', email: '' };
   try { var j = JSON.parse(localStorage.getItem(SK) || 'null'); if (j && j.token) st = j; } catch (e) {}
   function save() { try { if (st.token) localStorage.setItem(SK, JSON.stringify(st)); else localStorage.removeItem(SK); } catch (e) {} }
   function call(path, method, auth, body) {
-    var url = BASE + path, b = body ? JSON.stringify(body) : '';
+    var url = API + path, b = body ? JSON.stringify(body) : '';
     if (nat && nat.fetch) return new Promise(function (res) { var id = 'c' + (++seq); cbs[id] = res; nat.fetch(id, url, method, auth || '', b); });
     if (desk && desk.fetch) return desk.fetch(url, method, auth || '', b);
     var h = {}; if (b) h['content-type'] = 'application/json'; if (auth) h.authorization = 'Bearer ' + auth;

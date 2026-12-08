@@ -10,7 +10,12 @@
   var fromUrl = qs.get('look');
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var look = (fromUrl && LOOKS.some(function (l) { return l.id === fromUrl; })) ? fromUrl : (saved || null);
+  /* The first option is the default, always and for everyone: a fresh install, an empty storage, a
+     browser that cleared it. Not a random pick and not "whatever the stylesheet happens to do with
+     no attribute", so the app comes up on the same look every launch and looks the same for two
+     people opening it for the first time. A stored choice still wins. */
+  var valid = function (id) { return LOOKS.some(function (l) { return l.id === id; }); };
+  var look = (fromUrl && valid(fromUrl)) ? fromUrl : (saved && valid(saved) ? saved : LOOKS[0].id);
 
   function apply(id) {
     look = id;
@@ -23,7 +28,7 @@
       });
     }
   }
-  if (look) apply(look);
+  apply(look);
 
   function buildBar() {
     if (document.querySelector('.lookbar')) return;

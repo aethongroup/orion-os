@@ -1,10 +1,25 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="v71">
+<meta name="lucid-build" content="v823">
+<meta name="build" content="v774">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
+   browser this never fires and the CSS falls back to env(safe-area-inset-*). */
+window.__lucidPackaged=(function(){try{return location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!window.Capacitor}catch(e){return false}})();
+window.__aethonInsets=function(i){try{if(!i)return;var r=document.documentElement.style;
+if(i.top!=null)r.setProperty('--sat',i.top+'px');
+if(i.bottom!=null)r.setProperty('--sab',i.bottom+'px');
+if(i.left!=null)r.setProperty('--sal',i.left+'px');
+if(i.right!=null)r.setProperty('--sar',i.right+'px');
+if(i.ime!=null)r.setProperty('--ime',i.ime+'px')}catch(e){}};
+</script>
+
 <meta name="theme-color" content="#07070c">
+<style>/* LUCID paints its own dark from the first frame: no white flash between the Android launch
+   drawable and the web layer, and nothing to see if a stylesheet is slow. */
+html{background:#06060d}</style>
 <script>/* Boot: put the saved theme, look and direction on the page before the first paint, so nothing flashes a default. */
 (function(){try{
   var d=document.documentElement, s={};
@@ -26,40 +41,27 @@
   var done=function(){d.classList.remove('boot')};
   if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(done)})}else{setTimeout(done,60)}
 }catch(e){}})();</script>
-<title>LUCID — Lucid من DATUM</title>
-<meta name="description" content="LUCID — مساعد ذكاء اصطناعي من DATUM. محادثات، كود، ملفات وصوت.">
+<title>LUCID by DATUM</title>
+<script>/* The document title is never localized. It is laid out by whatever window manager the app is
+   running in, not by the page, and a right-to-left run inside it is reordered there: with an Arabic
+   credit the ORION desktop read "DATUM من LUCID — Lucid", the brand broken in the OS we ship. So the
+   title is the same Latin shape every other product uses, and only the description follows the
+   interface language. */
+(function(){try{var l=JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang;/* any ar* code, not the legacy 'ar' only: ar-EG and ar-SA are the packs people actually run, and this test left the Arabic interface with an English title */if(!/^ar/i.test(String(l||'')))return;
+/* the description meta is parsed after this script, so it is set once the document is ready */
+document.addEventListener('DOMContentLoaded',function(){var d=document.querySelector('meta[name=description]');
+if(d)d.setAttribute('content','LUCID — مساعد ذكاء اصطناعي من DATUM. محادثات، كود، ملفات وصوت.');});
+}catch(e){}})();</script>
+<meta name="description" content="LUCID by DATUM: chat, code, files and voice.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
-/* ---------- first open: Lucid says hello, once per device ---------- */
-#firstopen{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:-webkit-box;display:flex;-webkit-box-orient:vertical;-webkit-box-direction:normal;flex-direction:column;-webkit-box-align:center;align-items:center;-webkit-box-pack:center;justify-content:center;padding:34px 26px;text-align:center;opacity:1;background-color:#06060d;background-image:radial-gradient(115% 78% at 50% 22%,rgba(124,92,255,.30),rgba(6,6,13,0) 62%);color:#f5f3ff;font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
-#firstopen.fo-light{background-color:#F6F7F9;background-image:radial-gradient(115% 78% at 50% 22%,rgba(124,92,255,.22),rgba(246,247,249,0) 62%);color:#14161A}
-#firstopen.fo-on{opacity:1}
-#firstopen .fo-glow{position:absolute;left:50%;top:50%;width:360px;height:360px;margin:-180px 0 0 -180px;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.36),rgba(124,92,255,0) 64%);animation:fo-breathe 5.2s ease-in-out infinite;pointer-events:none}
-#firstopen.fo-light .fo-glow{background:radial-gradient(circle,rgba(124,92,255,.18),rgba(124,92,255,0) 64%)}
-#firstopen .fo-stage{position:relative;width:132px;height:132px;border-radius:50%;box-shadow:0 20px 64px rgba(124,92,255,.42);animation:fo-float 5.2s ease-in-out infinite;overflow:hidden;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 66%,rgba(0,0,0,0) 99%);mask-image:radial-gradient(circle at 50% 50%,#000 66%,rgba(0,0,0,0) 99%)}
-#firstopen .fo-ball{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;display:block}
-#firstopen .fo-film{position:absolute;left:0;top:0;width:100%;height:100%;-o-object-fit:cover;object-fit:cover;border-radius:50%;opacity:0;transition:opacity .4s ease;pointer-events:none;-webkit-transform:scale(1.42);transform:scale(1.42);-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
-#firstopen .fo-film.on{opacity:1}
-#firstopen .fo-title{position:relative;margin:34px 0 0;font-size:27px;font-size:clamp(23px,6.6vw,30px);font-weight:700;line-height:1.35;letter-spacing:-.01em;}
-#firstopen .fo-body{position:relative;margin:14px 0 0;max-width:31ch;font-size:15.5px;line-height:1.85;color:rgba(245,243,255,.62);}
-#firstopen.fo-light .fo-body{color:rgba(23,20,43,.62)}
-#firstopen .fo-foot{position:absolute;left:0;right:0;bottom:38px;bottom:calc(38px + env(safe-area-inset-bottom,0px));display:-webkit-box;display:flex;-webkit-box-orient:vertical;flex-direction:column;-webkit-box-align:center;align-items:center;}
-#firstopen .fo-brand{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(245,243,255,.42)}
-#firstopen.fo-light .fo-brand{color:rgba(23,20,43,.42)}
-#firstopen .fo-brand i{font-style:normal;letter-spacing:.02em;text-transform:none;color:rgba(245,243,255,.32)}
-#firstopen.fo-light .fo-brand i{color:rgba(23,20,43,.36)}
-#firstopen .fo-line{display:block;width:132px;height:2px;margin-top:14px;border-radius:2px;background:rgba(245,243,255,.14);overflow:hidden}
-#firstopen.fo-light .fo-line{background:rgba(23,20,43,.12)}
-#firstopen .fo-line i{display:block;width:0;height:100%;border-radius:2px;background:linear-gradient(90deg,#7C5CFF,#C0ADFF);animation:fo-fill 5.2s linear forwards}
-@keyframes fo-breathe{0%,100%{opacity:.55;-webkit-transform:scale(.94);transform:scale(.94)}50%{opacity:1;-webkit-transform:scale(1.06);transform:scale(1.06)}}
-@keyframes fo-float{0%,100%{-webkit-transform:translateY(0);transform:translateY(0)}50%{-webkit-transform:translateY(-7px);transform:translateY(-7px)}}
-@keyframes fo-fill{from{width:0}to{width:100%}}
-@media (prefers-reduced-motion: reduce){#firstopen .fo-glow,#firstopen .fo-stage,#firstopen .fo-line i{animation:none}#firstopen .fo-line i{width:100%}}
 /* ---------- in-app update card ---------- */
 #otacard{position:fixed;left:50%;z-index:100001;width:420px;width:min(calc(100vw - 28px),420px);margin-left:-210px;margin-left:calc(min(calc(100vw - 28px),420px) / -2);bottom:118px;bottom:calc(118px + env(safe-area-inset-bottom,0px));display:none;-webkit-box-align:center;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(124,92,255,.30);background:rgba(16,14,26,.90);color:var(--txt,#ECECF1);box-shadow:0 18px 46px rgba(0,0,0,.42),0 0 0 1px rgba(124,92,255,.08) inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 html[data-theme="light"] #otacard{background:rgba(252,251,255,.94);border-color:rgba(124,92,255,.28);box-shadow:0 16px 40px rgba(30,26,60,.16)}
+#otacard{position:static;left:auto;bottom:auto;margin:0 0 8px;margin-left:0;width:auto;max-width:none}
+body:has(#otacard.up) .messages,body:has(#otacard.up) .welcome{padding-bottom:84px}
 #otacard.up{display:-webkit-box;display:flex;animation:ota-in .42s cubic-bezier(.2,.75,.25,1) both}
 #otacard .ota-mark{position:relative;width:26px;height:26px;flex:none}
 #otacard .ota-mark i{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:center/cover no-repeat url(icon-192.png);box-shadow:0 0 16px rgba(124,92,255,.5)}
@@ -80,11 +82,25 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
 @keyframes ota-in{from{opacity:0;-webkit-transform:translateY(14px) scale(.97);transform:translateY(14px) scale(.97)}to{opacity:1;-webkit-transform:translateY(0) scale(1);transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion: reduce){#otacard.up{animation:none}}
 </style>
+<!-- The stylesheets stay render-blocking. They were moved off the critical path and measured on
+     2026-12-07: the page's first paint did not move (the opening screen is styled inline in
+     lucid-open.js, so it never waited for them) and the hand-over got 2.2s later, because with the
+     stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
+     finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
+     thing it was meant to help is not a change. -->
 <link rel="stylesheet" href="looks.css?v=61">
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="stylesheet" href="styles.css?v=779">
+<link rel="stylesheet" href="redesign.css?v=3">
 </head>
 <body>
-<link rel="preload" as="image" href="lucid-ball.webp?v=29">
+<!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
+     lucid-open.js, which is an external fetch: everything the browser paints while that fetch is in
+     flight was the app's own background, and a person saw the app flash before the opening screen
+     arrived. This div is parsed before any content and is the same colour as the cover; lucid-open.js
+     removes it the moment the real cover is in the document. -->
+<div id="lucidopen-pre" aria-hidden="true" style="position:fixed;inset:0;z-index:2147482999;background:#06060d;pointer-events:none"><img alt="" draggable="false" decoding="sync" src="data:image/webp;base64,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" style="position:absolute;left:50%;top:50%;width:calc(min(100vw,100vh) * 0.296);height:calc(min(100vw,100vh) * 0.296);margin:calc(min(100vw,100vh) * -0.148) 0 0 calc(min(100vw,100vh) * -0.148);object-fit:contain;object-position:50% 50%;display:block"></div>
+<script>/* If the cover never arrives, this layer must not sit over a working app. A timer, not a frame. */
+setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.parentNode)p.parentNode.removeChild(p)},6000)</script>
 <script>/* The language pack must be in place before app.js builds its string map, and the write must
    happen during parsing: from a tag at the end of the body it re-opened the document, the re-parse left
    app.js with an empty pack, and the interface stayed English while the pack loaded fine. Here it is
@@ -92,21 +108,39 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
    Sindhi, Uyghur and Kurdish get rtl instead of inheriting the document's ltr. */
 (function(){try{
   var l=JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang;
-  if(!l||!/^[a-zA-Z-]{2,7}$/.test(l))return;
+  /* 'ar' is the code an older build saved for Arabic, before the dialect pack was split out as
+     ar-EG. app.js moves the stored value to ar-EG, but that happens after this loader has already
+     written the script tag, so without this line the first load reads the older, thinner pack. */
+  if(l==='ar')l='ar-EG';
+  /* Nothing stored yet: the device's language decides, and its direction has to be on the document
+     before the first paint. app.js resolves the exact code from the same tags at init; here only the
+     direction and the tag are needed, because the shell painted first is language-neutral. */
+  if(!l||!/^[a-zA-Z-]{2,7}$/.test(l)){
+    var d=(navigator.languages&&navigator.languages[0])||navigator.language||'en';
+    document.documentElement.lang=String(d).slice(0,7);
+    document.documentElement.dir=/^(ar|fa|he|ur|ps|sd|ug|ku|yi)/i.test(d)?'rtl':'ltr';
+    return;
+  }
   document.documentElement.lang=l;
   document.documentElement.dir=/^(ar|fa|he|ur|ps|sd|ug|ku|yi)/i.test(l)?'rtl':'ltr';
   var m=document.querySelector('meta[name=lucid-build]');
-  var v=m&&m.content?m.content:'v71';
-  if(l!=='en'&&l!=='ar')document.write('<script src="l/'+l+'.js?v='+v+'"><\/script>');
+  var v=m&&m.content?m.content:'v73';
+  /* i18n/<code>.js, keyed by the English source string, loaded before app.js builds its text map.
+     The positional l/<code>.js packs are gone: they shifted with every inserted string and the
+     interface stayed English while the pack loaded cleanly. */
+  if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="aethon-splash.js?v=61"></script>
-<script>(function(){var th='dark';try{var s=JSON.parse(localStorage.getItem('lucid.v1')||'{}');th=s.theme||'dark';if(th==='system')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}
-var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9':'#06060d',glow:L?'rgba(124,92,255,.35)':'rgba(124,92,255,.55)',onDone:function(){if(window.__lucidFirstOpen)window.__lucidFirstOpen()}})})()</script>
+<script src="lucid-open.js?v=88"></script>
+<script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
+   saved, because the Android launch drawable is that same dark frame - a light opening screen
+   after a dark native splash would read as two screens. */</script>
+<script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
+<script src="native.js?v=1"></script>
 <script src="aethon-auth.js?v=5" defer></script>
 <script src="looks.js?v=61"></script>
 <script src="lucid-device.js?v=63"></script>
 <script src="lucid-extras.js?v=61"></script>
-<script src="lucid-union.js?v=61" defer></script>
+<script src="lucid-union.js?v=62" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -114,31 +148,27 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
     <div class="side-top">
       <a class="brand" href="#" onclick="return false">
         <span class="orb orb-sm" aria-hidden="true"></span>
-        <span class="brand-txt"><b>LUCID</b><small class="credit-mark">من DATUM</small></span>
+        <span class="brand-txt"><b>LUCID</b><small class="credit-mark" data-i18n="by DATUM">by DATUM</small></span>
       </a>
-      <button class="icon-btn" id="sideClose" title="إغلاق" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="icon-btn" id="sideClose" title="Close" data-i18n-title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
 
     <button class="new-chat" id="newChat">
-      <span class="plus"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span data-i18n="newChat">محادثة جديدة</span>
+      <span class="plus"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span data-i18n="newChat" data-i18n="New chat">New chat</span>
     </button>
 
     <div class="search-wrap">
       <span class="s-ico"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>
-      <input id="chatSearch" type="search" placeholder="ابحث في المحادثات" data-i18n-ph="searchChats" autocomplete="off">
+      <input id="chatSearch" type="search" placeholder="Search chats" data-i18n-ph="Search chats" autocomplete="off">
     </div>
 
     <div class="folders" id="folders"></div>
     <div class="chat-list" id="chatList"></div>
 
-    <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t">نزّل التطبيق</span><small class="dl-os"></small></a>
+    <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
+      <div class="dl-arch" data-dl-arch hidden><a href="/dl/mac" data-arch="arm64">Apple silicon</a><a href="/dl/mac-intel" data-arch="x86">Intel</a></div>
     <div class="side-foot">
-      <button class="plan-pill" id="planBtn">
-        <span class="dot"></span>
-        <span id="planName">LUCID Lite</span>
-        <span class="usage-mini" id="usageMini">0%</span>
-      </button>
-      <button class="icon-btn" id="settingsBtn" title="الإعدادات" aria-label="الإعدادات"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" title="Settings" data-i18n-title="Settings" aria-label="Settings" data-i18n-aria="Settings"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     </div>
   </aside>
   <div class="scrim" id="scrim"></div>
@@ -146,26 +176,31 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
   <!-- ============ MAIN ============ -->
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn only-mobile" id="menuBtn" aria-label="القائمة"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-      <button class="model-chip" id="modelChip" title="الموديل">
+      <button class="icon-btn only-mobile" id="menuBtn" aria-label="Menu" data-i18n-aria="Menu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+      <div class="top-brand"><span class="orb orb-xs" aria-hidden="true"></span><b>LUCID</b><span class="top-on"><i aria-hidden="true"></i><span data-i18n="Online">Online</span></span></div>
+      <button class="model-chip" id="modelChip" title="Model" data-i18n-title="Model">
         <span class="orb orb-xs"></span>
-        <span id="modelChipTxt">Lucid Free</span>
+        <span id="modelChipTxt">Lucid</span>
         
       </button>
       <div class="top-title" id="chatTitle"></div>
+      <!-- The account control lives in the header itself, not in .top-actions (that row is display:none
+           below 720px) and not in the sidebar foot (at 360 the drawer is off-canvas and the control was
+           measured at left -167px, top 751 - it never painted). -->
+      <span data-datum-account class="acct-mount"></span>
       <div class="top-actions">
-        <button class="icon-btn" id="exportBtn" title="تصدير" aria-label="تصدير"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg></button>
-        <button class="icon-btn" id="themeBtn" title="المظهر" aria-label="المظهر"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg></button>
+        <button class="icon-btn" id="exportBtn" title="Export" data-i18n-title="Export" aria-label="Export" data-i18n-aria="Export"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg></button>
+        <button class="icon-btn" id="themeBtn" title="Theme" data-i18n-title="Theme" aria-label="Theme" data-i18n-aria="Theme"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg></button>
       </div>
     </header>
 
-    <div class="net-banner" id="netBanner" hidden>أوفلاين: بتقدر تقرأ محادثاتك، لكن الردود محتاجة إنترنت.</div>
+    <div class="net-banner" id="netBanner" hidden data-i18n="Offline: you can read your chats, but replies need internet.">Offline: you can read your chats, but replies need internet.</div>
 
     <!-- Welcome -->
     <section class="welcome" id="welcome">
       <div class="orb orb-hero" id="heroOrb" aria-hidden="true"></div>
-      <h1 id="welcomeH1">أهلاً، أنا Lucid</h1>
-      <p id="welcomeP">اسألني أي حاجة: كود، كتابة، تحليل، ترجمة. أو ابدأ من واحدة من دول.</p>
+      <h1 id="welcomeH1" data-i18n="Hi, I'm Lucid">Hi, I'm Lucid</h1>
+      <p id="welcomeP" data-i18n="Ask me anything: code, writing, analysis, translation. Or start with one of these.">Ask me anything: code, writing, analysis, translation. Or start with one of these.</p>
       <div class="suggest" id="suggest"></div>
       <div class="hero-state" id="heroState"></div>
     </section>
@@ -178,24 +213,18 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
 
     <!-- Composer -->
     <div class="composer-wrap">
+      <div class="daily-line" id="dailyLine" hidden></div>
       <div class="attachments" id="attachments" hidden></div>
       <form class="composer" id="composer">
-        <button type="button" class="icon-btn" id="attachBtn" title="إرفاق" aria-label="إرفاق"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
+        <button type="button" class="icon-btn web-chip" id="webChip" title="Search the web" data-i18n-title="Search the web" aria-label="Search the web" data-i18n-aria="Search the web"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="vh">Web</span></button>
+        <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
         <input type="file" id="fileInput" multiple hidden accept="image/*,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.pdf,.docx,.xlsx">
-        <textarea id="input" rows="1" placeholder="اكتب رسالتك…" data-i18n-ph="typeMsg" autocomplete="off"></textarea>
-        <button type="button" class="call-btn" id="micBtn" title="مكالمة صوتية" aria-label="مكالمة صوتية"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
-        <button type="submit" class="send-btn" id="sendBtn" title="إرسال">
+        <textarea id="input" rows="1" placeholder="Message Lucid…" data-i18n-ph="typeMsg" autocomplete="off"></textarea>
+        <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <button type="submit" class="send-btn" id="sendBtn" title="Send" data-i18n-title="Send">
           <span id="sendIco"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6m0 0l-6 6m6-6l6 6"/></svg></span>
         </button>
       </form>
-      <div class="composer-foot">
-        <button type="button" class="web-chip" id="webChip"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Web</span></button>
-        <span id="tokenEst">0 توكن</span>
-        <span class="sep">·</span>
-        <span id="routeNote">توجيه تلقائي</span>
-        <span class="grow"></span>
-        <span class="brand-mini">LUCID <span class="credit-mark">من DATUM</span></span>
-      </div>
     </div>
   </main>
 </div>
@@ -203,31 +232,38 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
 <!-- ============ SETTINGS ============ -->
 <div class="modal" id="settings" hidden>
   <div class="modal-card">
-    <div class="sheet-head"><h2>الإعدادات</h2><button class="icon-btn" id="closeSettings">✕</button></div>
+    <div class="sheet-head"><h2 data-i18n="Settings">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tabs" id="settingsTabs">
-      <button class="tab active" data-tab="general">عام</button>
-      <button class="tab" data-tab="appearance">الشكل</button>
+      <button class="tab active" data-tab="general" data-i18n="General">General</button>
+      <button class="tab" data-tab="appearance" data-i18n="Appearance">Appearance</button>
       
-      <button class="tab" data-tab="data">البيانات</button>
-      <button class="tab" data-tab="about">عن Lucid</button>
+      <button class="tab" data-tab="data" data-i18n="Data">Data</button>
+      <button class="tab" data-tab="about" data-i18n="About Lucid">About Lucid</button>
     </div>
 
+    <!-- The legal links sit here, under the tabs and outside every panel, so they are on screen the
+         moment Settings opens. They used to be the only copy, inside the About panel's tab-body, which
+         is hidden until that tab is picked: the links were in the DOM, both pages answered 200 in both
+         languages, and nobody could reach them. -->
+    <div class="legal-row"><span data-datum-legal="lucid"></span></div>
+
     <div class="tab-body" data-panel="general">
-      <label class="row"><span>لغة الواجهة</span>
+      <label class="row"><span data-i18n="Interface language">Interface language</span>
         <select id="setLang" data-notr><option value="en">English</option><option value="ar">العربية</option></select>
       </label>
-      <label class="row"><span>لغة ردود Lucid (98 لغة)</span>
+      <label class="row"><span data-i18n="Lucid reply language (98 languages)">Lucid reply language (98 languages)</span>
         <select id="setReply" data-notr></select>
       </label>
-      <label class="row"><span>اسمك</span><input id="setName" type="text" placeholder="اسمك (اختياري)"></label>
-      <label class="row"><span>الوضع</span>
-        <select id="setTheme"><option value="dark">داكن</option><option value="light">فاتح</option><option value="system">حسب النظام</option></select>
+        <div class="row-hint" data-i18n="Changes Lucid's replies only. The interface stays in the language above.">Changes Lucid's replies only. The interface stays in the language above.</div>
+      <label class="row"><span data-i18n="Your name">Your name</span><input id="setName" type="text" placeholder="Your name (optional)" data-i18n-ph="Your name (optional)"></label>
+      <label class="row"><span data-i18n="Mode">Mode</span>
+        <select id="setTheme"><option value="dark" data-i18n="Dark">Dark</option><option value="light" data-i18n="Light">Light</option><option value="system" data-i18n="System">System</option></select>
       </label>
-      <label class="row"><span>حجم الخط</span><input id="setFont" type="range" min="90" max="120" step="5" value="100"></label>
+      <label class="row"><span data-i18n="Font size">Font size</span><input id="setFont" type="range" min="90" max="120" step="5" value="100"></label>
     </div>
 
     <div class="tab-body" data-panel="appearance" hidden>
-      <div class="row"><span>اللون</span>
+      <div class="row"><span data-i18n="Color">Color</span>
         <div class="swatches" id="accents">
           <button data-accent="#7C5CFF" style="--c:#7C5CFF"></button>
           <button data-accent="#A78BFF" style="--c:#A78BFF"></button>
@@ -236,43 +272,44 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
           <button data-accent="#F59E0B" style="--c:#F59E0B"></button>
         </div>
       </div>
-      <div class="row col"><span>حركة الانتظار</span>
+      <div class="row col"><span data-i18n="Waiting animation">Waiting animation</span>
         <div class="anim-grid" id="animGrid"></div>
       </div>
-      <div class="row col"><span>معاينة</span><div class="preview-bubble" id="animPreview"><span class="orb orb-xs"></span><span class="wait-anim" id="waitPreview"></span></div></div>
+      <div class="row col"><span data-i18n="Preview">Preview</span><div class="preview-bubble" id="animPreview"><span class="orb orb-xs"></span><span class="wait-anim" id="waitPreview"></span></div></div>
     </div>
 
 
     <div class="tab-body" data-panel="data" hidden>
-      <p class="hint">كل حاجة محفوظة على جهازك (متصفحك). مفيش حساب سحابي لسه، فالمحادثات مش بتتزامن بين الأجهزة.</p>
-      <div class="row"><span>نسخة احتياطية</span><button class="ghost-btn" id="exportAll">تصدير JSON</button></div>
-      <div class="row"><span>استرجاع</span><button class="ghost-btn" id="importAll">استيراد JSON</button><input type="file" id="importFile" accept="application/json" hidden></div>
-      <div class="row"><span>مسح كل البيانات</span><button class="danger-btn" id="wipeAll">مسح</button></div>
+      <p class="hint" data-i18n="Everything is stored on your device (your browser). There is no cloud account yet, so chats do not sync between devices.">Everything is stored on your device (your browser). There is no cloud account yet, so chats do not sync between devices.</p>
+      <div class="row"><span data-i18n="Version">Version</span><span id="verLine" class="ver-line" data-notr>—</span></div>
+      <div class="row"><span data-i18n="Backup">Backup</span><button class="ghost-btn" id="exportAll" data-i18n="Export JSON">Export JSON</button></div>
+      <div class="row"><span data-i18n="Restore">Restore</span><button class="ghost-btn" id="importAll" data-i18n="Import JSON">Import JSON</button><input type="file" id="importFile" accept="application/json" hidden></div>
+      <div class="row"><span data-i18n="Erase all data">Erase all data</span><button class="danger-btn" id="wipeAll" data-i18n="Erase">Erase</button></div>
+      <div class="mem-block">
+        <div class="row"><span data-i18n="Memory">Memory</span><button class="ghost-btn" id="memClear" data-i18n="Clear all">Clear all</button></div>
+        <p class="hint" data-i18n="Saved in this browser only. Clearing site data loses it, and another device starts empty.">Saved in this browser only. Clearing site data loses it, and another device starts empty.</p>
+        <ul class="mem-list" id="memList"></ul>
+        <p class="hint mem-empty" id="memEmpty" data-i18n="Nothing saved yet.">Nothing saved yet.</p>
+      </div>
     </div>
 
     <div class="tab-body" data-panel="about" hidden>
       <div class="about">
         <div class="orb orb-md"></div>
         <h3>LUCID</h3>
-        <p class="credit-mark">من DATUM. نسخة الويب 1.0 — مبنية من الأول بعيد عن Lovable.</p>
+        <div class="about-meta"><span id="tokenEst" data-i18n="0 tokens">0 tokens</span><span class="sep">·</span><span id="routeNote" data-i18n="Auto routing">Auto routing</span></div>
+        <div class="about-brand"><span class="brand-mini">LUCID <span class="credit-mark" data-i18n="by DATUM">by DATUM</span></span></div>
+        <button type="button" class="dl-btn" id="btnInstall" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span class="dl-t" data-i18n="Install app">Install app</span></button>
+        <p class="credit-mark" data-i18n="by DATUM. Web 1.0, built from scratch.">by DATUM. Web 1.0, built from scratch.</p>
         <ul class="truth">
-          <li>الشات والستريمنج والكود: شغالين فعلاً.</li>
-          <li>الصوت: مكالمة حية. صوتك بيروح لخدمة الكلام المجانية بتاعتنا والرد بيتنطق. مش مكالمة تليفون.</li>
-          <li>الحسابات: حساب محلي على الجهاز، مش سحابي.</li>
-          <li>الباقات: عرض وحدود محلية، مفيش دفع متوصل.</li>
+          <li data-i18n="Chat, streaming and code: working.">Chat, streaming and code: working.</li>
+          <li data-i18n="Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.">Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.</li>
+          <li data-i18n="Accounts: local on this device, not cloud.">Accounts: local on this device, not cloud.</li>
         </ul>
-        <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t">نزّل التطبيق</span><small class="dl-os"></small></a>
+        <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
+      <div class="dl-arch" data-dl-arch hidden><a href="/dl/mac" data-arch="arm64">Apple silicon</a><a href="/dl/mac-intel" data-arch="x86">Intel</a></div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- ============ PLANS ============ -->
-<div class="modal" id="plans" hidden>
-  <div class="modal-card wide">
-    <div class="sheet-head"><h2>الباقات</h2><button class="icon-btn" data-close-plans>✕</button></div>
-    <p class="hint">الدفع لسه مش متوصل. الباقات دي بتحدد حدود الاستخدام على الجهاز، ومفيش أي مبلغ بيتحسب.</p>
-    <div class="plans" id="planCards"></div>
   </div>
 </div>
 
@@ -281,31 +318,36 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
   <div class="voice-card">
     <div class="vc-top"><i></i><span>LUCID</span><b id="vcTimer">00:00</b><button type="button" id="vcLang" class="vc-lang" aria-label="Language">AR</button></div>
     <div class="voice-stage"><div class="orb orb-hero talking" id="voiceOrb"><span class="vwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div>
-    <div class="voice-state" id="voiceState">بتسمع…</div>
+    <div class="voice-state" id="voiceState" data-i18n="Listening…">Listening…</div>
     <div class="voice-transcript" id="voiceTranscript"></div>
     <div class="voice-actions">
-      <button class="ghost-btn" id="voiceMute">كتم الرد</button>
-      <button class="danger-btn" id="voiceEnd">إنهاء</button>
+      <button class="ghost-btn" id="voiceMute" data-i18n="Mute replies">Mute replies</button>
+      <button class="danger-btn" id="voiceEnd" data-i18n="End">End</button>
     </div>
   </div>
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n.js?v=71"></script>
-<script src="app.js?v=71"></script>
+<script src="i18n.js?v=83"></script>
+<script src="app.js?v=782"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
-  var BUILD="v71";
+  /* The build the app reports to its own updater is the build it actually is. This was a literal
+     "v73", so a packaged app told the update card it was v73 forever: the card could only ever offer
+     an update, and the release workflows that read this value saw a web build 680 releases old. */
+  var bm=document.querySelector('meta[name=lucid-build]');
+  var BUILD=(bm&&bm.content)?bm.content:"v73";
   var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false};
   window.__aethonOtaState=state;
   var node=null,pending=false,reg=null,auto=null;
   function lang(){var l='en';try{l=(JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang)||'en'}catch(e){}return l}
   /* a string the packs already carry, so no new source string and no retranslation */
-  function tr(en,ar){var l=lang();if(l==='ar')return ar;if(window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(en);if(i>-1&&window.LUCID_PACK[i])return window.LUCID_PACK[i]}return en}
+  function isArCode(v){return /^ar/i.test(String(v||''))}
+  function tr(en,ar){var l=lang();if(isArCode(l))return ar;if(window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(en);if(i>-1&&window.LUCID_PACK[i])return window.LUCID_PACK[i]}return en}
   function word(){var l=lang();
     /* desktop: the button downloads an installer, so it says Update rather than Refresh */
     if(window.aethonDesktop&&window.aethonDesktop.update){var gi=window.LUCID_SRC?window.LUCID_SRC.indexOf('Close'):-1;var xx=(l==='ar')?'إغلاق':((gi>-1&&window.LUCID_PACK&&window.LUCID_PACK[gi])||'Close');return {go:tr('Update','تحديث'),x:xx,name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
-    if(l==='ar')return {go:'تحديث',x:'إغلاق',name:'نسخة جديدة',again:'إعادة المحاولة',fail:'تعذّر تثبيت التحديث.'};
+    if(isArCode(l))return {go:'تحديث',x:'إغلاق',name:'نسخة جديدة',again:'إعادة المحاولة',fail:'تعذّر تثبيت التحديث.'};
     if(l!=='en'&&window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf('Refresh');if(i>-1&&window.LUCID_PACK[i])return {go:window.LUCID_PACK[i],x:(window.LUCID_SRC.indexOf('Close')>-1&&window.LUCID_PACK[window.LUCID_SRC.indexOf('Close')])||'Close',name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
     return {go:tr('Update','تحديث'),x:tr('Close','إغلاق'),name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
   function snap(){return JSON.parse(JSON.stringify(state))}
@@ -324,7 +366,13 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
         if(!state.visible||!node||node.contains(e.target))return;
         api.dismiss();
       },true);
-      document.body.appendChild(node);
+      /* The card goes inside the composer bar, not loose on the body. Fixed to the viewport it sat
+         wherever the screen height put it - over the hero chips and the last suggestion at 360 - and
+         the only escape was tapping it away. In the bar it is always directly above the composer at
+         every height, and the page reserves its height (see the :has rule in the style block) so it
+         cannot cover content either. */
+      var wrap=document.querySelector('.composer-wrap');
+      if(wrap&&wrap.firstChild){wrap.insertBefore(node,wrap.firstChild);}else{document.body.appendChild(node);}
     }
     var txt=node.querySelector('.ota-txt');
     var err=(state.status==='error'&&state.error)?true:false;
@@ -342,7 +390,7 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
     /* nothing to press while the download is running or the installer is starting: a second press
        would download and launch the same artifact again */
     go.style.display=(state.status==='applying')?'none':'';
-    var x=node.querySelector('.ota-x');x.textContent='\u2715';x.setAttribute('aria-label',w.x);
+    var x=node.querySelector('.ota-x');x.innerHTML='<svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.setAttribute('aria-label',w.x);
     node.className=err?'up ota-failed':'up';
     state.visible=true;
   }
@@ -451,43 +499,6 @@ var L=th==='light';AethonSplash.play({icon:'lucid-ball.webp?v=29',bg:L?'#F6F7F9'
     if(window.__aethonUpdateReady){show('shell',window.__aethonUpdate&&window.__aethonUpdate.version)}
   }catch(e){}
 })();</script>
-<script>/* First open, once per device. Never blocks: one tap, or it lets go by itself. */
-(function(){
-  var KEY='lucid.firstopen.v1';
-  function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){try{return sessionStorage.getItem(KEY)==='1'}catch(e2){return false}}}
-  function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}try{sessionStorage.setItem(KEY,'1')}catch(e2){}}
-  function text(){
-    var lang='en';try{lang=(JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang)||'en'}catch(e){}
-    var t='Hi, I\'m Lucid',b='Ask me anything: code, writing, analysis, translation. Or start with one of these.';
-    if(lang==='ar'){t='أهلاً، أنا Lucid';b='اسألني أي حاجة: كود، كتابة، تحليل، ترجمة. أو ابدأ من واحدة من دول.'}
-    else if(lang!=='en'&&window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(t);if(i>-1&&window.LUCID_PACK[i])t=window.LUCID_PACK[i];i=window.LUCID_SRC.indexOf(b);if(i>-1&&window.LUCID_PACK[i])b=window.LUCID_PACK[i]}
-    return {t:t,b:b,rtl:lang==='ar'||(window.LUCID_RTL||[]).indexOf(lang)>-1};
-  }
-  function theme(){var th='dark';try{th=JSON.parse(localStorage.getItem('lucid.v1')||'{}').theme||'dark'}catch(e){}if(th==='system'){try{th=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}}return th}
-  var node=null,timer=0,shown=false,kd=null;
-  function close(){if(!node)return;mark();clearTimeout(timer);if(kd){document.removeEventListener('keydown',kd);kd=null}var n=node;node=null;try{n.style.transition='opacity .28s ease';n.style.opacity='0'}catch(e){}setTimeout(function(){try{n.parentNode.removeChild(n)}catch(e){}},420)}
-  function show(){
-    if(shown||node||seen())return;shown=true;
-    var x=text(),d=document.createElement('div');
-    d.id='firstopen';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',x.t);
-    if(x.rtl){d.setAttribute('dir','rtl')}
-    if(theme()==='light'){d.className='fo-light'}
-    var calm=false;try{calm=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
-    var film=calm?'':'<video class="fo-film" muted playsinline autoplay loop preload="auto" aria-hidden="true" src="'+(window.innerWidth<=520?'lucid-open-360.mp4?v=41':'lucid-open-512.mp4?v=41')+'"></video>';
-    d.innerHTML='<div class="fo-glow"></div><div class="fo-stage"><img class="fo-ball" src="lucid-ball.webp?v=29" alt="" aria-hidden="true">'+film+'</div><h2 class="fo-title"></h2><p class="fo-body"></p><div class="fo-foot"><span class="fo-brand">LUCID <i class="credit-mark">من DATUM</i></span><span class="fo-line"><i></i></span></div>';
-    d.querySelector('.fo-title').textContent=x.t;d.querySelector('.fo-body').textContent=x.b;
-    var v=d.querySelector('.fo-film');
-    if(v){v.addEventListener('playing',function(){v.className='fo-film on'});try{v.play().catch(function(){})}catch(e){}}
-    document.body.appendChild(d);node=d;
-        timer=setTimeout(close,5200);
-    d.addEventListener('click',close);
-    d.addEventListener('touchstart',close,false);
-    kd=function(){close()};document.addEventListener('keydown',kd);
-  }
-  window.__lucidFirstOpen=show;
-  if(seen())return;
-  if(document.readyState==='complete'){setTimeout(show,3200)}else{window.addEventListener('load',function(){setTimeout(show,3200)})}
-  setTimeout(show,6000);
-})();</script>
-</body>
+
+<script src="https://datumhq.pages.dev/datum-account.js" defer></script></body>
 </html>

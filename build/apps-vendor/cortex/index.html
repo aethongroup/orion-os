@@ -1,36 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background:#04100b">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xz7yKrWGp1/YRaugQI4xhAZ/R97V+PFbFFQHscxbo1o=' 'sha256-lWLNCVUC2/z6sW2InYdXLGbgbaU20IJXPtOKS/uPdFo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data:; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-0gjQ+V++555Q5/K3MUZiq/R8E2lL9KD8SfQ3YteOrw4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#04100b">
+<style>html{background:#04100b}</style>
+<!-- The opening is the platform splash. It stays up until this page draws, so the payload paints no mark
+     of its own: the first thing it draws is the app. An in-payload opening here would be a second opening in
+     a row, which is what the wrapper agent's 5.16.9 frames showed (parent, 2026-12-08 11:48). -->
 <title>CORTEX</title>
-<meta name="description" content="CORTEX — an integrated digital environment: OMNI OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
+<meta name="description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
+<!-- A shared link has to unfurl with a title and a line of description, and an iOS home-screen
+     install has to carry the product name rather than whatever the system picks. Both are the
+     same words the page and the manifest already use; nothing here renames anything. -->
+<meta property="og:title" content="CORTEX">
+<meta property="og:description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CORTEX">
+<meta property="og:image" content="https://omniverse-6av.pages.dev/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:url" content="https://omniverse-6av.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CORTEX">
+<meta name="twitter:description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
+<meta name="twitter:image" content="https://omniverse-6av.pages.dev/icon-512.png">
+<meta name="apple-mobile-web-app-title" content="CORTEX">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="preload" as="image" href="/icon-splash.png?v=42">
+<link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+
 <!--PREPAINT--><script>(function(){var d=document;function go(){try{var b=d.body,g=function(k){try{var v=localStorage.getItem('omni.'+k);return v==null?null:JSON.parse(v)}catch(e){return null}};
 var A={ emerald: '#10b981', glass: '#5b8cff', neon: '#c04bff', frost: '#3b6bff', sunset: '#ff7a45', forest: '#2fd48a', ocean: '#2aa8ff', amoled: '#ffffff', sakura: '#ff6fa8', crimson: '#ff2d55', gold: '#ffcf4d', mint: '#2fe0b4', lavender: '#7a5ae0', graphite: '#8a93a8', cyber: '#fff200', desert: '#e0a85a', arctic: '#3a86c8' };
-var th=g('theme')||'emerald',ac=g('accent')||A[th]||'#10b981',wp=g('wallpaper')||'aurora';
-b.className+=' nt';b.dataset.theme=th;d.documentElement.style.setProperty('--accent',ac);b.dataset.wallpaper=wp;b.dataset.icons=g('iconShape')||'auto';
-var css=wp.indexOf('my:')===0?'#05070f':g('wpcss');
-if(css){var e=d.createElement('div');e.id='wp';e.style.background=css;b.insertBefore(e,b.firstChild);b.classList.add('has-wp')}
+var th=g('theme')||'emerald',ac=g('accent')||A[th]||'#10b981';
+b.className+=' nt boot';b.dataset.theme=th;d.documentElement.style.setProperty('--accent',ac);b.dataset.icons=g('iconShape')||'auto';
+/* The wallpaper is NOT painted here, and body[data-wallpaper] is NOT set here either. Painting it in the pre-paint step put a second full-screen
+   picture on the way to the app - a coloured screen before the opening screen. Only the flat theme
+   background is painted now, and app.js applies the wallpaper once the app is up, so the launch is
+   one continuous background and then the app. */
 var r=window.requestAnimationFrame||function(f){setTimeout(f,32)};r(function(){r(function(){b.classList.remove('nt')})})}catch(e){}}
 if(d.body)go();else{var mo=new MutationObserver(function(){if(d.body){mo.disconnect();go()}});mo.observe(d.documentElement,{childList:true})}})();</script><!--/PREPAINT-->
 <style>
 html,body{margin:0;background:#04100b}
 body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
 </style>
-<link rel="stylesheet" href="/app.css?v=565">
+<link rel="stylesheet" href="/app.css?v=5195-2752b743">
+<meta name="build" content="20261208112600">
 </head>
 <body>
-<script src="/anim/cortex-anim.js"></script>
-<script src="/aethon-splash.js?v=85"></script>
-<script src="/aethon-auth.js?v=5" defer></script>
-<script>(function(){var t='';try{t=JSON.parse(localStorage.getItem('omni.theme')||'""')}catch(e){}var L={frost:'#e9eef8',lavender:'#f1edff',arctic:'#e8f4ff'};var bg=L[t];var EM=!t||t==='emerald';if(window.AethonSplash)AethonSplash.play({speed:(/; wv\)/.test(navigator.userAgent)||matchMedia('(display-mode: standalone)').matches)?2:1,icon:'/icon-splash.png?v=42',bg:bg||(EM?'#04100b':'#070b16'),glow:bg?'rgba(91,140,255,.35)':(EM?'rgba(16,185,129,.5)':'rgba(91,140,255,.55)'),ring:EM?'rgba(245,197,66,.7)':undefined})})()</script>
+
 <div id="root" hidden>
   <div id="topbar">
     <button id="tb-home" class="tb-btn" title="OMNI HOME">◮</button>
@@ -38,6 +59,7 @@ body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
     <div id="tb-clock"></div>
     <span id="tb-offline" class="badge local" hidden>OFFLINE</span>
     <button id="tb-notif" class="tb-btn" title="Notifications"><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0111 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z"/><path d="M10 19a2 2 0 004 0"/></svg><i id="notif-dot" hidden></i></button>
+    <span id="tb-account" data-datum-account></span>
     <button id="tb-apps" class="tb-btn" title="All apps">⊞</button>
     <button id="tb-switch" class="tb-btn" title="Open apps">▢</button>
     <button id="tb-full" class="tb-btn" title="Fullscreen">⛶</button>
@@ -48,6 +70,7 @@ body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
   <div id="lang-modal" hidden></div>
   <div id="notif-panel" hidden></div>
 </div>
-<script src="/app.js?v=5132" defer></script>
+<script src="https://datumhq.pages.dev/datum-account.js" defer></script>
+<script src="/app.js?v=5196-703faf6b" defer></script>
 </body>
 </html>

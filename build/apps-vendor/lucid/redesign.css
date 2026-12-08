@@ -1,0 +1,236 @@
+/* LUCID redesign - the merged direction of looks 3 and 5.
+   Loaded after styles.css, so it wins without rewriting the older sheet. It carries the structure
+   and nothing else: the answer as a document, the question as a small margin note, one glass panel
+   behind the first reply only, the capsule composer, the bottom sheet with a grab handle, the
+   day-grouped thread list, and the tri-colour orb.
+   Colours are pulled from three tokens so dark and light stay one design, not two. */
+
+:root{
+  --tri1:#7C5CFF;          /* violet, the LUCID hue */
+  --tri2:#4FD1C5;          /* teal, the cool side of the orb */
+  --tri3:#F2A6C8;          /* rose, the warm side */
+  --doc:#ECECF1;           /* answer text */
+  --doc-muted:#9AA0AE;
+  --note:#B7ABE8;          /* the question in the margin */
+  --card:rgba(255,255,255,.045);
+  --card-line:rgba(255,255,255,.10);
+  --num:color-mix(in srgb,var(--tri1) 62%, #ffffff);
+}
+html[data-theme="light"]{
+  --doc:#14141C;
+  --doc-muted:#5C6170;
+  --note:#6B5FA8;
+  --card:rgba(255,255,255,.94);
+  --card-line:rgba(20,20,40,.08);
+  --num:color-mix(in srgb,var(--tri1) 82%, #14141C);
+}
+
+/* ---------- the room: three glows, one per orb colour ---------- */
+body{
+  background:
+    radial-gradient(880px 620px at 10% -6%, color-mix(in srgb, var(--tri1) 30%, transparent), transparent 62%),
+    radial-gradient(700px 520px at 98% 2%, color-mix(in srgb, var(--tri3) 13%, transparent), transparent 60%),
+    radial-gradient(900px 720px at 92% 106%, color-mix(in srgb, var(--tri2) 15%, transparent), transparent 64%),
+    var(--bg) !important;
+}
+html[data-theme="light"] body{
+  background:
+    radial-gradient(880px 620px at 8% -8%, color-mix(in srgb, var(--tri1) 14%, transparent), transparent 62%),
+    radial-gradient(700px 520px at 100% 0%, color-mix(in srgb, var(--tri3) 16%, transparent), transparent 60%),
+    radial-gradient(900px 720px at 92% 108%, color-mix(in srgb, var(--tri2) 13%, transparent), transparent 64%),
+    #F7F6FC !important;
+}
+
+/* ---------- the orb, in three colours ---------- */
+.orb{
+  background-image:
+    radial-gradient(circle at 32% 24%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.34) 11%, rgba(255,255,255,0) 31%),
+    radial-gradient(circle at 74% 78%, rgba(79,209,197,.95) 0%, rgba(79,209,197,0) 50%),
+    radial-gradient(circle at 80% 26%, rgba(242,166,200,.92) 0%, rgba(242,166,200,0) 48%),
+    radial-gradient(circle at 30% 70%, #8B6BFF 0%, #5B3FE0 52%, #2A1A6B 100%) !important;
+  background-size:cover !important;
+  box-shadow:0 0 26px color-mix(in srgb, var(--tri1) 34%, transparent), inset 0 -8px 18px rgba(18,10,52,.42) !important;
+}
+html[data-theme="light"] .orb{
+  box-shadow:0 6px 18px color-mix(in srgb, var(--tri1) 26%, transparent), inset 0 -6px 14px rgba(40,26,90,.20) !important;
+}
+
+/* ---------- header: orb, wordmark, one status line ---------- */
+.topbar{background:transparent !important;border-bottom:0 !important;backdrop-filter:none !important;padding:10px 14px 4px;gap:10px}
+.top-brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0;order:0}
+.top-brand b{font-size:15px;letter-spacing:.16em;font-weight:800}
+.top-on{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--doc-muted);white-space:nowrap}
+.top-on i{width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 9px #34D399;flex:none}
+.top-on:empty{display:none}
+.topbar .model-chip{display:none !important}
+.topbar .top-title{display:none !important}
+.topbar #menuBtn{order:3}
+.topbar .top-actions{order:2}
+/* The account control sits in the header row itself and stays there at every width: .top-actions is
+   hidden below 720px, and the drawer's copy is off-canvas at 360, so a control placed in either one
+   is a control a phone user never sees. */
+.topbar .acct-mount{display:inline-flex;align-items:center;flex:none;order:1;margin-inline-start:auto}
+.topbar .acct-mount:empty{display:none}
+/* The shared account pill draws a 7px blue dot before its label. It is not a state: the script adds
+   .on to the button when someone is signed in and never touches the dot, so in this header it is a
+   bullet with no meaning sitting against the one control that asks for trust. The label already says
+   what the control is, so the dot goes. */
+.topbar .acct-mount .datum-account-btn .dot{display:none}
+@media (max-width:720px){
+  .topbar .top-actions{display:none}
+  .topbar{padding-top:calc(10px + var(--sat))}
+}
+
+/* The welcome section is a scroll container, and in RTL its scrollbar paints on the LEFT edge: a 6px
+   grey track down the main screen with nothing behind it, which reads as a stray strip because that is
+   what it is. Measured from the pixels: rgb(139,139,139) at x0-5 of a 2x frame, all the way down the
+   page. This is a touch scroller on a phone; the track goes, the scrolling stays. */
+#welcome,.messages{scrollbar-width:none;-ms-overflow-style:none}
+#welcome::-webkit-scrollbar,.messages::-webkit-scrollbar{width:0;height:0}
+
+/* ---------- the answer as a document ---------- */
+.messages{max-width:760px;padding:10px 18px 20px;gap:24px}
+.msg{display:block;animation:rise .28s ease both}
+.msg .avatar{display:none !important}
+
+/* the question: a small note in the margin, right-aligned, no bubble */
+.msg.user .bubble{
+  background:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;
+  padding:0 !important;margin-inline-start:auto;max-width:88%;text-align:end;
+  color:var(--note) !important;font-size:13.5px;line-height:1.62;
+}
+/* The light theme paints this bubble white-on-violet in styles.css, and its selector outranks the note
+   rule above, so the question rendered white on a transparent note and all but vanished in light mode.
+   The ink stays the note's in both themes. */
+.msg.user .bubble .msg-meta{justify-content:flex-end;margin-top:5px;font-size:10.5px;color:color-mix(in srgb,var(--note) 62%, transparent) !important}
+.msg.user .bubble .tool-btn{color:color-mix(in srgb,var(--note) 62%, transparent) !important}
+.msg.user .bubble .thumb{max-width:150px;border-radius:12px}
+
+/* the reply: plain text, with the glass panel on the first one only */
+.msg.ai .bubble{
+  background:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;padding:0 !important;
+}
+.msg.ai.first-reply .bubble{
+  background:var(--card) !important;
+  border:1px solid var(--card-line) !important;
+  border-radius:22px;
+  padding:16px 17px 12px !important;
+  box-shadow:0 20px 54px rgba(5,3,24,.38), inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter:blur(20px) saturate(1.25) !important;
+}
+html[data-theme="light"] .msg.ai.first-reply .bubble{
+  box-shadow:0 14px 40px rgba(24,18,58,.09), inset 0 1px 0 #fff;
+}
+.reply-head{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:10.5px;letter-spacing:.15em;color:var(--doc-muted)}
+.reply-head .orb{width:18px;height:18px}
+
+.msg .md{font-size:16.5px;line-height:1.72;color:var(--doc)}
+.msg .md p{margin:0 0 14px}
+.msg .md p:last-child{margin-bottom:0}
+.msg .md h1,.msg .md h2,.msg .md h3{color:var(--doc);margin:18px 0 10px;letter-spacing:-.01em}
+.msg .md h1{font-size:20px}.msg .md h2{font-size:18px}.msg .md h3{font-size:16px}
+.msg .md strong{font-weight:700}
+.msg .md code{background:rgba(255,255,255,.08);border-radius:6px;padding:2px 6px;font-size:.88em}
+html[data-theme="light"] .msg .md code{background:rgba(20,20,40,.06)}
+.msg .md a{color:color-mix(in srgb,var(--tri1) 70%, #ffffff);text-decoration:underline;text-underline-offset:2px}
+
+/* numbered points: 01, 02, 03 in the margin of the list, the way direction 3 drew them.
+   The counter lives on the message, not on each <ol>: the answer arrives with a blank line between
+   points, so every point is its own one-item list, and a counter reset per list printed 01 three
+   times. Reset once per answer, increment per item, and the numbers run across the lists. */
+.msg .md{counter-reset:doc}
+.msg .md ol{list-style:none;padding-inline-start:38px;margin:16px 0}
+.msg .md ol>li{counter-increment:doc;position:relative;margin:11px 0}
+.msg .md ol>li::before{
+  content:counter(doc,decimal-leading-zero);position:absolute;inset-inline-start:-34px;top:.18em;
+  font-size:12.5px;font-weight:800;letter-spacing:.02em;color:var(--num);font-variant-numeric:tabular-nums;
+}
+.msg .md ul{padding-inline-start:20px}
+.msg .md li{margin:6px 0}
+
+/* the reply's own actions, always visible: a phone has no hover */
+.msg .msg-meta{margin-top:14px;gap:8px;font-size:11px;color:var(--doc-muted);opacity:1 !important}
+.msg .msg-tools{opacity:1 !important;gap:7px}
+.msg .tool-btn.pill{
+  border:1px solid var(--card-line);background:rgba(255,255,255,.03);border-radius:999px;
+  padding:7px 13px;font-size:12px;color:var(--doc-muted);display:inline-flex;align-items:center;gap:6px;
+}
+html[data-theme="light"] .msg .tool-btn.pill{background:#fff;border-color:rgba(20,20,40,.10);box-shadow:0 1px 2px rgba(24,18,58,.05)}
+.msg .tool-btn.pill:hover{color:var(--doc);border-color:color-mix(in srgb,var(--tri1) 45%, var(--card-line))}
+
+/* ---------- the composer: one capsule ---------- */
+.composer-wrap{padding:6px 14px calc(10px + var(--sab));background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 84%,transparent) 46%) !important}
+.composer{
+  max-width:760px;border-radius:999px;padding:6px 8px;gap:4px;
+  background:rgba(255,255,255,.055) !important;
+  border:1px solid rgba(255,255,255,.12) !important;
+  box-shadow:0 16px 44px rgba(4,3,22,.45) !important;
+  backdrop-filter:blur(20px) saturate(1.2);
+}
+.composer:focus-within{border-color:color-mix(in srgb,var(--tri1) 62%, transparent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--tri1) 16%, transparent),0 16px 44px rgba(4,3,22,.45) !important}
+html[data-theme="light"] .composer{
+  background:#FFFFFF !important;border:1px solid rgba(20,20,40,.11) !important;
+  box-shadow:0 10px 30px rgba(24,18,58,.12), 0 1px 0 rgba(255,255,255,.9) inset !important;
+}
+.composer textarea{font-size:15.5px;padding:9px 8px;min-height:40px;color:var(--doc)}
+.composer textarea::placeholder{color:var(--doc-muted)}
+.composer .icon-btn{width:38px;height:38px;border-radius:50%;border-color:transparent !important;background:transparent !important;box-shadow:none !important;color:var(--doc-muted)}
+.composer .call-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--card-line) !important;background:rgba(255,255,255,.05) !important}
+html[data-theme="light"] .composer .call-btn{background:#fff !important;border-color:rgba(20,20,40,.12) !important}
+.composer .send-btn{width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important}
+.daily-line{max-width:760px;margin:0 auto 6px;font-size:11px;color:var(--doc-muted);text-align:center}
+
+/* ---------- the welcome screen ---------- */
+.welcome{gap:12px}
+.welcome .orb-hero{width:104px;height:104px;margin-block-start:6px}
+.welcome h1{font-size:clamp(25px,6.6vw,32px);line-height:1.24;letter-spacing:-.02em;max-width:14ch}
+.welcome p{font-size:14px;line-height:1.65;max-width:36ch;color:var(--doc-muted)}
+.suggest{grid-template-columns:1fr;gap:9px;max-width:520px;margin-top:14px}
+.sug{
+  display:flex;align-items:center;gap:12px;border-radius:16px;padding:13px 14px;text-align:start;
+  background:rgba(255,255,255,.045) !important;border:1px solid rgba(255,255,255,.09) !important;box-shadow:none !important;
+}
+html[data-theme="light"] .sug{background:#FFFFFF !important;border:1px solid rgba(20,20,40,.08) !important;box-shadow:0 2px 8px rgba(24,18,58,.05) !important}
+.sug b{font-size:14px;font-weight:600}
+.sug .s-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:var(--doc-muted)}
+html[data-theme="light"] .sug .s-ico{background:#F4F2FC;border-color:rgba(20,20,40,.07)}
+.sug::after{content:'';width:7px;height:7px;flex:none;opacity:.6;border-inline-end:1.5px solid currentColor;border-block-start:1.5px solid currentColor;transform:rotate(45deg)}
+[dir="rtl"] .sug::after{transform:rotate(-135deg)}
+@media (max-width:720px){ .sug span{display:none} }
+
+/* ---------- secondary surfaces: bottom sheets with a grab handle ---------- */
+.sheet,.modal{background:rgba(6,5,18,.20) !important;backdrop-filter:blur(10px) !important}
+.sheet-card,.modal-card{
+  border-radius:24px;
+  background:color-mix(in srgb,var(--bg2) 94%,transparent) !important;
+  border:1px solid var(--card-line) !important;
+  box-shadow:0 -20px 60px rgba(4,3,22,.45);
+}
+html[data-theme="light"] .sheet-card,html[data-theme="light"] .modal-card{background:#FFFFFF !important;box-shadow:0 -18px 50px rgba(24,18,58,.12)}
+.sheet-card::before,.modal-card::before{
+  content:'';display:block;width:42px;height:4px;border-radius:99px;margin:-4px auto 12px;
+  background:color-mix(in srgb,var(--doc-muted) 45%, transparent);
+}
+@media (max-width:720px){
+  .modal{place-items:end center;padding:0}
+  .modal-card{width:100%;border-radius:26px 26px 0 0;max-height:90dvh;padding:18px 16px calc(18px + var(--sab))}
+}
+
+/* ---------- threads: a day-grouped list with times and durations ---------- */
+.sidebar{padding:14px 12px calc(12px + var(--sab))}
+.side-top{order:0}
+.sidebar .search-wrap{order:1}
+.sidebar .folders{order:2}
+.sidebar .chat-list{order:3}
+.sidebar .new-chat{order:4;margin-top:8px}
+.sidebar .side-foot{order:5}
+.new-chat{border-radius:999px !important}
+.group-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;margin:14px 6px 5px;color:var(--doc-muted)}
+.chat-item{border-radius:16px;padding:10px 12px;align-items:center;gap:8px}
+.chat-item .row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.chat-item .t{font-size:14px;font-weight:600;line-height:1.25}
+.chat-item .row-meta{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--doc-muted);font-variant-numeric:tabular-nums}
+.chat-item .row-meta .sep{opacity:.5}
+.chat-item .dur{font-size:11.5px;color:var(--doc-muted);flex:none;font-variant-numeric:tabular-nums}
+.chat-item.active{background:color-mix(in srgb,var(--tri1) 14%, transparent) !important;border-color:color-mix(in srgb,var(--tri1) 30%, transparent) !important}
+html[data-theme="light"] .chat-item.active{background:color-mix(in srgb,var(--tri1) 9%, #FFFFFF) !important}

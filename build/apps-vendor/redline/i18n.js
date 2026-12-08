@@ -1,7 +1,17 @@
 /* REDLINE site i18n: English and Arabic written by hand; other languages machine-translated, loaded on demand. House engine, same pattern as the AETHON site. */
 const WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk ru be lt lv et tr az ka hy he fa ur ps ku hi bn pa gu mr ta te kn ml si ne zh-CN zh-TW ja ko th vi id ms tl my km lo mn kk uz ky tg sw am ha yo ig zu xh af so sn mg ny rw ht ceb haw sm la eo is ga cy mt sq mk bs ca eu gl lb fy yi sd".split(" ");
 const RTLS=["ar","he","fa","ur","ps","ku","sd","yi"];
-let TL="";try{TL=new URLSearchParams(location.search).get("tl")||localStorage.getItem("redline-tl")||""}catch(e){}
+/* Which language this device opens in. A stored choice wins, so anyone who picked a language keeps it. With no
+   stored choice the device decides: the exact tag first (zh-CN, pt-BR), then the base tag (ar-EG finds ar), and
+   English only when nothing matches. Before this the variable started at "en", so a phone set to Arabic opened the
+   site in English with 99 dictionaries sitting unused. */
+function pickLang(){
+  var tags=[];
+  try{tags=(navigator.languages&&navigator.languages.length)?Array.prototype.slice.call(navigator.languages):[navigator.language||"en"]}catch(e){tags=["en"]}
+  for(var i=0;i<tags.length;i++){var t=String(tags[i]||"");if(WL.includes(t))return t;var b=t.split("-")[0];if(WL.includes(b))return b}
+  return "en";
+}
+let TL="";try{TL=new URLSearchParams(location.search).get("tl")||localStorage.getItem("redline-tl")||pickLang()}catch(e){TL="en"}
 const $=(s)=>document.querySelector(s),$$=(s)=>[...document.querySelectorAll(s)];
 function lname(c){try{const n=new Intl.DisplayNames([c],{type:"language"}).of(c);return n.charAt(0).toUpperCase()+n.slice(1)}catch(e){return c}}
 const I18N=(function(){
