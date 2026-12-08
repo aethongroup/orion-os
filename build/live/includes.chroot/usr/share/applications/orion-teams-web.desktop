@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Microsoft Teams Web
+Name[ar]=مايكروسوفت تيمز ويب
+Comment=Teams in its own window (the Windows app is a Microsoft Store package Wine cannot install)
+Comment[ar]=تيمز في نافذة لوحدها (تطبيق ويندوز بقى حزمة من متجر مايكروسوفت ومش بيتسطّب على واين)
+Exec=/usr/local/bin/orion-webapp https://teams.microsoft.com Teams teams
+Icon=web-browser
+Terminal=false
+Categories=Network;Chat;
+StartupNotify=true

@@ -1,0 +1,22 @@
+#!/bin/sh
+# A web app in its own window, labelled for what it is.
+#
+# Some programs have no build this machine can install: WhatsApp's Windows app is
+# an MSIX the Microsoft Store installs, which Wine cannot, and Teams' Windows app
+# is the same shape. Both have a real web version, so the honest thing in the menu
+# is that version, in a window of its own with its own taskbar entry, saying it is
+# the web version rather than pretending to be an installed program.
+#
+# usage: orion-webapp <url> <window-class> <profile-name>
+set -u
+URL="${1:?usage: orion-webapp <url> <window-class> <profile-name>}"
+CLASS="${2:-WebApp}"
+PROF="${3:-webapp}"
+shift 3
+for b in google-chrome-stable google-chrome chromium chromium-browser; do
+  if command -v "$b" >/dev/null 2>&1; then
+    exec "$b" --app="$URL" --class="$CLASS" --user-data-dir="$HOME/.config/orion-$PROF" "$@"
+  fi
+done
+# no Chromium-shaped browser: a normal window is still the same service
+exec firefox "$URL" "$@"

@@ -57,8 +57,8 @@ EVERYDAY = [
      "why": "WhatsApp ships its Windows app only as an MSIX through the Microsoft Store now. "
             "The URL that used to serve the installer answers with a web page instead of a file "
             "(a redirect for a plain client, HTTP 400 for a browser), and WhatsApp's own download "
-            "page tells people to use the Store. Wine cannot install an MSIX. WhatsApp Web works "
-            "in the browsers this machine installs"},
+            "page tells people to use the Store. Wine cannot install an MSIX. WhatsApp Web is in "
+            "the menu and opens in a window of its own"},
     {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
     {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
      "bin": "zoom"},
@@ -66,7 +66,8 @@ EVERYDAY = [
      "why": "Microsoft ended the classic Teams client on 2025-07-01 and the URL that served its "
             "installer now answers 404. The current client is an MSIX package provisioned by "
             "teamsbootstrapper.exe, which needs Windows app packaging that Wine cannot provide, "
-            "so there is nothing here that would install and then open"},
+            "so there is nothing here that would install and then open. Microsoft Teams Web is "
+            "in the menu and opens in a window of its own"},
     {"id": "discord", "name": "Discord", "kind": "url",
      "url": "https://discord.com/api/download?platform=linux&format=deb", "bin": "discord"},
     {"id": "gimp", "name": "GIMP", "kind": "apt", "pkg": ["gimp"], "bin": "gimp"},

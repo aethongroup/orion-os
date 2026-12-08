@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WhatsApp Web
+Name[ar]=واتساب ويب
+Comment=WhatsApp in its own window (the Windows app is a Microsoft Store package Wine cannot install)
+Comment[ar]=واتساب في نافذة لوحدها (تطبيق ويندوز بقى حزمة من متجر مايكروسوفت ومش بيتسطّب على واين)
+Exec=/usr/local/bin/orion-webapp https://web.whatsapp.com WhatsApp whatsapp
+Icon=web-browser
+Terminal=false
+Categories=Network;Chat;InstantMessaging;
+StartupNotify=true

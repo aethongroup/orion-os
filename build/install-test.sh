@@ -993,9 +993,29 @@ EOS
     else
       claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards: ORION setup opens and can change it" "install-logs/serial-boot-net.log" "failed"
     fi
+    run_step webapps 300 <<'EOS'
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-webapp https://web.whatsapp.com WhatsApp whatsapp &' >/dev/null 2>&1 || true
+sleep 35
+echo "WAWEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci whatsapp || true)"
+echo "WAWEB_ENTRY=$(ls /usr/share/applications/orion-whatsapp-web.desktop /usr/share/applications/orion-teams-web.desktop 2>/dev/null | wc -l)"
+echo ORIONSTEP_webapps
+EOS
+    shot2 "$SHOTS/35b-whatsapp-web.ppm"
+    grep -o 'WAWEB_WIN=[0-9]*\|WAWEB_ENTRY=[0-9]*' "$CURLOG" | sed 's/^/  /'
+    if [ "$(grep -o 'WAWEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -ge 1 ] &&
+       [ "$(grep -o 'WAWEB_ENTRY=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -eq 2 ]; then
+      claim "whatsapp-web" "WhatsApp, which has no installable Windows build, opens as WhatsApp Web in a window of its own, and both web entries are in the menu" "install-35b-whatsapp-web.png" "proven"
+    else
+      claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own" "install-logs/serial-boot-net.log" "failed"
+    fi
+    run_step webapps_kill 120 <<'EOS'
+su orion -s /bin/sh -c 'pkill -f orion-webapp; pkill -f "class=WhatsApp"' 2>/dev/null || true
+echo ORIONSTEP_webapps_kill
+EOS
   else
     claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
     claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards" "" "unproven"
+    claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own" "" "unproven"
   fi
 else
   echo "ERROR: the network boot never reached a shell"
