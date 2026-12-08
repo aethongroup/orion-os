@@ -39,7 +39,7 @@ COMPANY = [
     ("forge", "FORGE", "forge-desktop-", "forge"),
     ("cortex", "CORTEX", "cortex-desktop-", "cortex"),
     ("redline", "REDLINE", "redline-", "overdrive"),
-    ("sentrix", "Sentrix", "sentrix-v", "sentrix"),
+    ("sentrix", "IDENT", "sentrix-v", "sentrix"),
 ]
 
 # What counts as this machine's package is decided by the platform it is built for,
