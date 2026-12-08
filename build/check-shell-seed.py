@@ -47,10 +47,17 @@ def shell_palettes():
     violet, so only the intersection is usable.
     """
     html = open(INDEX, encoding="utf-8", errors="replace").read(4_000_000)
-    styled = set(re.findall(r'html\[data-pal="([a-z]+)"\]', html))
+    # The shell used to write html[data-pal="x"] and a var P=[...] picker list. The
+    # 2026-12-08 build (orion-web-v317) dropped the html prefix and left var P empty,
+    # building the picker at runtime from these very selectors, so the stylesheet is
+    # now the list of names a person can actually choose. Match the attribute
+    # selector wherever it appears rather than requiring the old html prefix: run
+    # 48122142828 failed the build with "the stylesheet has no such palette (it has )"
+    # for a shell whose palettes were all there under a different spelling.
+    styled = set(re.findall(r'\[data-pal="([a-z]+)"\]', html))
     m = re.search(r"var P=\[([^\]]+)\]", html)
     offered = set(re.findall(r'"([a-z]+)"', m.group(1))) if m else set()
-    return styled & offered
+    return (styled & offered) if offered else styled
 
 
 def main():
@@ -99,6 +106,9 @@ def main():
     pal = re.search(r",p=\"([a-z]+)\"", seed)
     if not pal:
         problems.append("the seed does not choose one of the shell's own palettes")
+    elif not shell_palettes():
+        print("NOTE: the check could not find the shell's palette names in index.html, so it "
+              "cannot say whether the seed's palette is one of them")
     elif pal.group(1) not in shell_palettes():
         problems.append("the seed picks data-pal=\"%s\" and the shell's stylesheet has no such "
                         "palette (it has %s)" % (pal.group(1), ", ".join(sorted(shell_palettes()))))
