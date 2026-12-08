@@ -34,7 +34,11 @@ root = sys.argv[1]
 chroot = os.path.join(root, "build/live/includes.chroot")
 tool = os.path.join(chroot, "usr/local/bin/orion-webapp-icon")
 dest = os.path.join(chroot, "usr/share/orion/webapp-icons")
-os.makedirs(dest, exist_ok=True)
+try:
+    os.makedirs(dest, exist_ok=True)
+except OSError as exc:
+    print("  no icon directory: %s" % exc)
+    raise SystemExit(0)
 for entry, url in (("orion-whatsapp-web", "https://web.whatsapp.com"),
                    ("orion-teams-web", "https://teams.microsoft.com")):
     prof = entry.replace("orion-", "").replace("-web", "")
@@ -49,12 +53,16 @@ for entry, url in (("orion-whatsapp-web", "https://web.whatsapp.com"),
     if not icon or not os.path.exists(icon):
         print("  %-22s kept the browser icon" % entry)
         continue
-    with open(dpath) as fh:
-        text = fh.read()
-    text = re.sub(r"^Icon=.*$", "Icon=%s" % icon.replace(chroot, ""), text, count=1, flags=re.M)
-    with open(dpath, "w") as fh:
-        fh.write(text)
-    print("  %-22s %s" % (entry, icon.replace(chroot, "")))
+    try:
+        with open(dpath) as fh:
+            text = fh.read()
+        text = re.sub(r"^Icon=.*$", "Icon=%s" % icon.replace(chroot, ""), text, count=1, flags=re.M)
+        with open(dpath, "w") as fh:
+            fh.write(text)
+        print("  %-22s %s" % (entry, icon.replace(chroot, "")))
+    except OSError as exc:
+        # a favicon is not worth failing a build over: the entry keeps its icon
+        print("  %-22s kept the browser icon: %s" % (entry, exc))
 PYICON
 
 echo "== lb config =="
