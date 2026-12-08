@@ -164,6 +164,39 @@ run_step(){
 FAILED=()
 UNPROVEN=()
 PROOF=()
+
+# The table is printed by a trap, not only at the end of the file. A run that is
+# stopped by its outside timeout still has to say what it proved: on run
+# 47931674262 the timeout landed during the last boot stage and the summary that
+# the whole report is built from was never written.
+SUMMARY_PRINTED=0
+print_summary(){
+  [ "$SUMMARY_PRINTED" = 1 ] && return 0
+  SUMMARY_PRINTED=1
+  echo
+  echo "--- install test summary (${SUMMARY_WHY:-ran to the end}, $(date -u +%H:%M:%SZ)) ---"
+  echo "installer ran to the end: $(grep -qi 'installation complete' "${LOG1:-/nonexistent}" 2>/dev/null && echo yes || echo unclear)"
+  echo "bytes written to the disk: ${ALLOC:-0}"
+  echo "kernel after update: ${NEWK:-unknown}"
+  echo "kernel on default boot: ${RUN_NEW:-unknown}"
+  echo "kernel after picking the previous entry: ${RUN_OLD:-unknown}"
+  echo
+  printf '%-18s %-58s %-32s %s\n' "STAGE" "CLAIM" "ARTIFACT" "STATE"
+  printf '%-18s %-58s %-32s %s\n' "-----" "-----" "--------" "-----"
+  local row st cl ar state
+  for row in "${PROOF[@]:-}"; do
+    [ -n "$row" ] || continue
+    IFS='|' read -r st cl ar state <<< "$row"
+    printf '%-18s %-58s %-32s %s\n' "$st" "$cl" "$ar" "$state"
+  done
+  echo
+  if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
+    echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
+  else
+    echo "OK: every stage produced its own proof"
+  fi
+}
+trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; print_summary; cleanup' EXIT
 # Every phase boundary prints a line with a timestamp and the elapsed time, and the
 # total guard runs here. A stuck run then leaves a last marker behind it that says
 # which phase it was in and for how long, instead of a progress bar and no answer.
@@ -642,6 +675,9 @@ if grep -qE '(^| )(maxcpus=|nosmt|isolcpus=)' /proc/cmdline; then echo PERF_CMDL
 echo "PERF_GOVERNORS=$(cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor 2>/dev/null | sort -u | tr '\n' ',')"
 for d in power-profiles-daemon tlp auto-cpufreq; do echo "PERF_DAEMON_$d=$(systemctl is-active $d 2>&1 | head -1)"; done
 echo "PERF_SERVICE=$(systemctl is-active orion-performance.service 2>&1 | head -1)"
+echo "PERF_ENABLED=$(systemctl is-enabled orion-performance.service 2>&1 | head -1)"
+echo "PERF_UNITSTATE=$(systemctl show -p ActiveState -p SubState -p Result -p ExecMainStatus --value orion-performance.service 2>&1 | tr '\n' ',' )"
+echo "PERF_JOURNAL=$(journalctl -u orion-performance.service -n 4 --no-pager 2>&1 | tr '\n' '|' | tail -c 400)"
 echo "PERF_PERFJS=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"
 /usr/bin/orion-perf report; echo "PERF_RC=$?"
 echo "SHELL_SHA=$(sha256sum /usr/share/orion/shell/index.html 2>/dev/null | cut -d' ' -f1)"
@@ -683,6 +719,7 @@ modprobe binder_linux 2>&1; echo "BINDER_MOD_RC=$?"
 ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | sed 's/^/BINDER_DEV= /'
 echo "BINDER_FS=[$(grep -w binder /proc/filesystems | head -1)]"
 mkdir -p /tmp/binderfs; mount -t binder binder /tmp/binderfs 2>&1; echo "BINDERFS_MOUNT_RC=$?"
+echo "BINDERFS_WHY=[$(dmesg 2>/dev/null | tail -5 | tr '\n' '|' | tail -c 300)]"
 ls /tmp/binderfs 2>&1 | sed 's/^/BINDERFS_NODE= /'
 umount /tmp/binderfs 2>/dev/null
 echo "ANDROID_KO=[$(find /lib/modules/$(uname -r) -name 'binder*ko*' 2>/dev/null | tr '\n' ' ')]"
@@ -714,7 +751,7 @@ fi
 
 # the desktop the user sees is the deployed ORION shell, byte for byte
 SHELL_SHA="$(grep -o 'SHELL_SHA=[0-9a-f]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-SHELL_WANT="$(grep -o 'SHELL_WANT=[0-9a-f]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+SHELL_WANT="$(grep -oE 'SHELL_WA[A-Z]*=[0-9a-f]{64}' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_ASSETS="$(grep -o 'SHELL_ASSETS=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_API="$(grep -o 'SHELL_API=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 SHELL_BUILD="$(grep -o 'SHELL_BUILD=[a-z0-9.-]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
@@ -754,7 +791,11 @@ sleep 5
 shot2 "$SHOTS/32b-no-network.ppm"
 if wait_shell; then
   run_step fb_nonet 240 <<'EOS'
-echo "NET_STATE=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1)"
+echo "NET_STATE=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1 | tr '\n' ' ')"
+echo "FB_AUTOSTART=[$(ls /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' ')]"
+echo "FB_RUNNING=[$(pgrep -af orion-firstboot 2>/dev/null | tr '\n' '|' | tail -c 200)]"
+echo "FB_LOG=[$(tail -8 /var/log/orion-firstboot.log 2>&1 | tr '\n' '|' | tail -c 600)]"
+echo "FB_DIR=[$(ls /var/lib/orion/ 2>&1 | tr '\n' ' ')]"
 echo "PRISM=$(dpkg -s prism 2>/dev/null | head -2 | tr '\n' ' ' || echo not-installed)"
 echo "DESKTOP=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
 echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -c 'ORION setup' || true)"
@@ -1085,22 +1126,8 @@ else
 fi
 
 echo
-echo "--- install test summary ---"
-echo "installer ran to the end: $(grep -qi 'installation complete' "$LOG1" 2>/dev/null && echo yes || echo unclear)"
-echo "bytes written to the disk: ${ALLOC:-0}"
-echo "kernel after update: ${NEWK:-unknown}"
-echo "kernel on default boot: ${RUN_NEW:-unknown}"
-echo "kernel after picking the previous entry: ${RUN_OLD:-unknown}"
-echo
-printf '%-15s %-58s %-32s %s\n' "STAGE" "CLAIM" "ARTIFACT" "STATE"
-printf '%-15s %-58s %-32s %s\n' "-----" "-----" "--------" "-----"
-for row in "${PROOF[@]}"; do
-  IFS='|' read -r st cl ar state <<< "$row"
-  printf '%-15s %-58s %-32s %s\n' "$st" "$cl" "$ar" "$state"
-done
-echo
+SUMMARY_WHY="ran to the end"
+print_summary
 if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
-  echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
   exit 1
 fi
-echo "OK: every stage produced its own proof"
