@@ -63,13 +63,13 @@ echo "install test: $ISO (kvm: ${KVM:-no})"
 qemu-img create -f qcow2 "$DISK" 12G >/dev/null || exit 1
 
 Q=""
-shot(){ python3 "$HERE/qmon-shot.py" "$WORK/qmon" "$1" >/dev/null 2>&1 || true; }
-shot2(){
-  python3 "$HERE/qmon-shot.py" "$WORK/qmon2" "$1" >/dev/null 2>&1 || true
-  # the PNG is written next to the frame as it is taken. It used to be converted in
-  # one batch at the end, so a stage claimed a picture that did not exist yet, and a
-  # run killed by its timeout uploaded an artifact with no pictures in it at all
-  # while the table said "proven [install-30-installed-desktop.png]".
+# A frame is written as a PNG the moment it is taken, by whichever monitor took it.
+# It used to be that only shot2() did that, while shot() left the .ppm for a batch
+# conversion at the end of the run, so every installer stage claimed a picture that
+# did not exist yet and read "unproven (no file at ...)" even when the frame was
+# there and showed the installer (run 48059097654: install-13-confirm.png was
+# 18,121 colours on disk, and the table still called it missing).
+shot_png(){
   case "$1" in
     *.ppm) python3 - "$1" "$OUT" >/dev/null 2>&1 <<'PY3' || true
 import os, sys
@@ -81,6 +81,13 @@ Image.open(src).convert("RGB").save(
 PY3
     ;;
   esac
+}
+shot(){ python3 "$HERE/qmon-shot.py" "$WORK/qmon" "$1" >/dev/null 2>&1 || true; shot_png "$1"; }
+shot2(){
+  python3 "$HERE/qmon-shot.py" "$WORK/qmon2" "$1" >/dev/null 2>&1 || true
+  # the PNG is written next to the frame as it is taken, so a claim made right after
+  # can see the picture it names.
+  shot_png "$1"
 }
 stopq(){ [ -n "$Q" ] && kill "$Q" 2>/dev/null; sleep 2; Q=""; }
 cleanup(){ stopq; }
