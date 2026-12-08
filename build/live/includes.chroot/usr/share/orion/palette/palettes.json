@@ -1,0 +1,254 @@
+{
+ "version": 1,
+ "note": "Curated accents ORION picks from, one per boot. Every pair here is checked for legibility in both the dark and the light surface set by build/check-palettes.py; a palette that fails is not shipped.",
+ "palettes": [
+  {
+   "name": "Ion",
+   "dark": {
+    "ac": "#8b9cff",
+    "ac2": "#5fe3ff",
+    "ac3": "#6d7cff",
+    "bg": "#07090f",
+    "bg2": "#0d1119",
+    "tx": "#eaf0ff",
+    "tx2": "#9aa7c7"
+   },
+   "light": {
+    "ac": "#4356d6",
+    "ac2": "#0e7fa8",
+    "ac3": "#3b49b8",
+    "bg": "#f6f7fb",
+    "bg2": "#ffffff",
+    "tx": "#10131c",
+    "tx2": "#4a5468"
+   },
+   "wall": {
+    "a": "#3b2f8f",
+    "b": "#0e6c9a",
+    "c": "#1b2350"
+   },
+   "wall_light": {
+    "a": "#d9dcff",
+    "b": "#c9e9f7",
+    "c": "#eceeff"
+   }
+  },
+  {
+   "name": "Ember",
+   "dark": {
+    "ac": "#ff8a4c",
+    "ac2": "#ffd166",
+    "ac3": "#ff6b57",
+    "bg": "#0d0908",
+    "bg2": "#171010",
+    "tx": "#fbeee6",
+    "tx2": "#c2a99a"
+   },
+   "light": {
+    "ac": "#c2410c",
+    "ac2": "#a16207",
+    "ac3": "#b91c1c",
+    "bg": "#fdf7f3",
+    "bg2": "#ffffff",
+    "tx": "#1a1210",
+    "tx2": "#6b5548"
+   },
+   "wall": {
+    "a": "#7a2e12",
+    "b": "#b3471a",
+    "c": "#2a1410"
+   },
+   "wall_light": {
+    "a": "#ffd9c2",
+    "b": "#ffe6b0",
+    "c": "#ffe9e0"
+   }
+  },
+  {
+   "name": "Jade",
+   "dark": {
+    "ac": "#34d399",
+    "ac2": "#7ef0c9",
+    "ac3": "#14b8a6",
+    "bg": "#060d0b",
+    "bg2": "#0d1614",
+    "tx": "#e6fbf2",
+    "tx2": "#9dbfb2"
+   },
+   "light": {
+    "ac": "#0f766e",
+    "ac2": "#15803d",
+    "ac3": "#0d9488",
+    "bg": "#f3fbf7",
+    "bg2": "#ffffff",
+    "tx": "#0c1512",
+    "tx2": "#456054"
+   },
+   "wall": {
+    "a": "#0f5132",
+    "b": "#0e7490",
+    "c": "#0b1f1a"
+   },
+   "wall_light": {
+    "a": "#c8efdb",
+    "b": "#c2e8ef",
+    "c": "#ddf3e7"
+   }
+  },
+  {
+   "name": "Amber",
+   "dark": {
+    "ac": "#f5b942",
+    "ac2": "#ffe08a",
+    "ac3": "#e09b1f",
+    "bg": "#0c0a06",
+    "bg2": "#16130c",
+    "tx": "#fdf6e6",
+    "tx2": "#c3b394"
+   },
+   "light": {
+    "ac": "#a16207",
+    "ac2": "#b45309",
+    "ac3": "#92400e",
+    "bg": "#fdfaf1",
+    "bg2": "#ffffff",
+    "tx": "#171208",
+    "tx2": "#6a5a3c"
+   },
+   "wall": {
+    "a": "#6b4a10",
+    "b": "#a16207",
+    "c": "#241a08"
+   },
+   "wall_light": {
+    "a": "#f7e2b6",
+    "b": "#ffe9c2",
+    "c": "#f2ead6"
+   }
+  },
+  {
+   "name": "Magenta",
+   "dark": {
+    "ac": "#ff5fa8",
+    "ac2": "#ff9ecb",
+    "ac3": "#c04cff",
+    "bg": "#0b0610",
+    "bg2": "#140c1c",
+    "tx": "#fdeaf4",
+    "tx2": "#c6a9bd"
+   },
+   "light": {
+    "ac": "#be1e6d",
+    "ac2": "#9d2f6a",
+    "ac3": "#7e22ce",
+    "bg": "#fdf4f9",
+    "bg2": "#ffffff",
+    "tx": "#180a12",
+    "tx2": "#6b4a5c"
+   },
+   "wall": {
+    "a": "#6d1a44",
+    "b": "#4c1d95",
+    "c": "#1c0f1e"
+   },
+   "wall_light": {
+    "a": "#f9cede",
+    "b": "#e6d2f7",
+    "c": "#f3e3ec"
+   }
+  },
+  {
+   "name": "Ice",
+   "dark": {
+    "ac": "#56c8ff",
+    "ac2": "#9be8ff",
+    "ac3": "#3b82f6",
+    "bg": "#050a0f",
+    "bg2": "#0a131c",
+    "tx": "#e8f6ff",
+    "tx2": "#96b4c8"
+   },
+   "light": {
+    "ac": "#0b6fa4",
+    "ac2": "#0e7490",
+    "ac3": "#1d4ed8",
+    "bg": "#f2f9ff",
+    "bg2": "#ffffff",
+    "tx": "#061019",
+    "tx2": "#44606f"
+   },
+   "wall": {
+    "a": "#12405c",
+    "b": "#1d4ed8",
+    "c": "#0a1a26"
+   },
+   "wall_light": {
+    "a": "#c9e6f7",
+    "b": "#d5dffb",
+    "c": "#e3f0f8"
+   }
+  },
+  {
+   "name": "Copper",
+   "dark": {
+    "ac": "#ff8f6b",
+    "ac2": "#ffc9a8",
+    "ac3": "#d2694a",
+    "bg": "#0a0706",
+    "bg2": "#15100d",
+    "tx": "#fdeee7",
+    "tx2": "#c2a396"
+   },
+   "light": {
+    "ac": "#b4441f",
+    "ac2": "#9a3412",
+    "ac3": "#8a4b1e",
+    "bg": "#fdf6f2",
+    "bg2": "#ffffff",
+    "tx": "#170f0b",
+    "tx2": "#6b5348"
+   },
+   "wall": {
+    "a": "#7c3418",
+    "b": "#8a4b1e",
+    "c": "#22120c"
+   },
+   "wall_light": {
+    "a": "#f8d8c6",
+    "b": "#f3e0cf",
+    "c": "#f5e6dd"
+   }
+  },
+  {
+   "name": "Lime",
+   "dark": {
+    "ac": "#b6f24a",
+    "ac2": "#d8ff8a",
+    "ac3": "#7fd41b",
+    "bg": "#080b04",
+    "bg2": "#11160a",
+    "tx": "#f3ffe6",
+    "tx2": "#a9bd8f"
+   },
+   "light": {
+    "ac": "#4d7c0f",
+    "ac2": "#3f6212",
+    "ac3": "#4d7c0f",
+    "bg": "#f8fdf0",
+    "bg2": "#ffffff",
+    "tx": "#0f1405",
+    "tx2": "#55663a"
+   },
+   "wall": {
+    "a": "#3f6212",
+    "b": "#4d7c0f",
+    "c": "#141a08"
+   },
+   "wall_light": {
+    "a": "#e2f5c0",
+    "b": "#eaf7c9",
+    "c": "#eef6dd"
+   }
+  }
+ ]
+}

@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""ORION's accent, picked fresh on every boot from a curated set.
+
+One fixed accent goes stale, and a random colour is how a system ends up with
+green text on a red panel. So the accent comes from a set that was checked for
+legibility before it shipped (build/check-palettes.py fails the build if any pair
+in it is unreadable), the choice is recorded, and it is never the same accent as
+the previous boot.
+
+  orion-palette pick        choose this boot's accent (idempotent within a boot)
+  orion-palette show        the current accent as text
+  orion-palette css         the shell's :root override for the current accent
+  orion-palette apply       write it into the session: GTK, openbox, state
+  orion-palette next        step to the next accent by hand
+  orion-palette mode dark|light
+"""
+import hashlib
+import json
+import os
+import sys
+
+PAL_DIR = os.environ.get("ORION_PALETTE_DIR", "/usr/share/orion/palette")
+PALETTES = os.path.join(PAL_DIR, "palettes.json")
+THEMERC = os.path.join(PAL_DIR, "openbox-themerc.template")
+STATE_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or
+                         os.path.expanduser("~/.config"), "orion")
+STATE = os.path.join(STATE_DIR, "palette.json")
+
+
+def load_palettes():
+    with open(PALETTES) as fh:
+        return json.load(fh)["palettes"]
+
+
+def boot_id():
+    try:
+        with open("/proc/sys/kernel/random/boot_id") as fh:
+            return fh.read().strip()
+    except OSError:
+        return "no-boot-id"
+
+
+def load_state():
+    try:
+        with open(STATE) as fh:
+            return json.load(fh)
+    except Exception:
+        return {}
+
+
+def save_state(st):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(st, fh, indent=1)
+    os.replace(tmp, STATE)
+
+
+def pick(st):
+    """This boot's accent: seeded by the boot id, so every surface agrees, and
+    never the same as the accent the previous boot used."""
+    pals = load_palettes()
+    boot = boot_id()
+    if st.get("boot") == boot and isinstance(st.get("index"), int):
+        return st
+    seed = int(hashlib.sha256(boot.encode()).hexdigest(), 16)
+    idx = seed % len(pals)
+    last = st.get("index")
+    if isinstance(last, int) and idx == last and len(pals) > 1:
+        idx = (idx + 1) % len(pals)
+    st.update({"index": idx, "boot": boot, "mode": st.get("mode") or "dark",
+               "name": pals[idx]["name"]})
+    save_state(st)
+    return st
+
+
+def current():
+    st = load_state()
+    if not isinstance(st.get("index"), int) or st.get("boot") != boot_id():
+        st = pick(st)
+    pals = load_palettes()
+    idx = st["index"] % len(pals)
+    mode = st.get("mode") or "dark"
+    return st, pals[idx], mode
+
+
+def rgb(hex_colour):
+    h = hex_colour.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def shell_css(pal, mode):
+    """The shell's own variable names, so the desktop follows the accent without
+    the shell tree being touched: the host serves this after the shell's styles."""
+    c = pal[mode]
+    r, g, b = rgb(c["ac"])
+    bg2 = rgb(c["bg2"])
+    tx = rgb(c["tx"])
+    wall = pal["wall"] if mode == "dark" else pal.get("wall_light", pal["wall"])
+    # !important because the shell sets some of these on the root element itself
+    # from its own settings; a plain rule would lose to that inline style and the
+    # accent would stay whatever it was, which is how eight palettes rendered as
+    # one identical screen.
+    imp = "!important"
+    return (
+        ":root{"
+        "--bg:%(bg)s;--bg2:%(bg2)s;"
+        "--glass:rgba(%(g1)d,%(g2)d,%(g3)d,.62);--glass2:rgba(%(g1)d,%(g2)d,%(g3)d,.80);"
+        "--line:rgba(%(t1)d,%(t2)d,%(t3)d,.10);"
+        "--tx:%(tx)s;--tx2:%(tx2)s;"
+        "--ac:%(ac)s %(imp)s;--ac2:%(ac2)s;--ac3:%(ac3)s;--acRGB:%(r)d,%(g)d,%(b)d %(imp)s;"
+        "--wallA:%(wa)s;--wallB:%(wb)s;--wallC:%(wc)s;"
+        "color-scheme:%(scheme)s;"
+        "}" % {"imp": imp,"bg": c["bg"], "bg2": c["bg2"], "g1": bg2[0], "g2": bg2[1], "g3": bg2[2],
+               "t1": tx[0], "t2": tx[1], "t3": tx[2],
+               "tx": c["tx"], "tx2": c["tx2"], "ac": c["ac"], "ac2": c["ac2"],
+               "ac3": c["ac3"], "r": r, "g": g, "b": b,
+               "wa": wall["a"], "wb": wall["b"], "wc": wall["c"],
+               "scheme": mode}
+    )
+
+
+def gtk_css(pal, mode):
+    c = pal[mode]
+    return (
+        "/* written by orion-palette: the accent of this boot */\n"
+        "@define-color orion_accent %(ac)s;\n"
+        "@define-color orion_accent2 %(ac2)s;\n"
+        "@define-color orion_bg %(bg)s;\n"
+        "@define-color orion_bg2 %(bg2)s;\n"
+        "@define-color orion_tx %(tx)s;\n"
+        "headerbar, .titlebar { background-image: none; background-color: %(bg2)s;"
+        " color: %(tx)s; box-shadow: none; }\n"
+        "headerbar:backdrop, .titlebar:backdrop { background-color: %(bg)s; color: %(tx2)s; }\n"
+        "button.suggested-action, .suggested-action { background-image: none;"
+        " background-color: %(ac)s; color: %(bg)s; }\n"
+        "progressbar progress, levelbar block.filled { background-color: %(ac)s; }\n"
+        "selection, *:selected { background-color: %(ac)s; color: %(bg)s; }\n"
+        % {"ac": c["ac"], "ac2": c["ac2"], "bg": c["bg"], "bg2": c["bg2"],
+           "tx": c["tx"], "tx2": c["tx2"]}
+    )
+
+
+def openbox_themerc(pal, mode):
+    c = pal[mode]
+    try:
+        with open(THEMERC) as fh:
+            tpl = fh.read()
+    except OSError:
+        return ""
+    return (tpl.replace("@AC@", c["ac"]).replace("@AC2@", c["ac2"])
+               .replace("@BG@", c["bg"]).replace("@BG2@", c["bg2"])
+               .replace("@TX@", c["tx"]).replace("@TX2@", c["tx2"])
+               .replace("@AC3@", c["ac3"]).replace("@LINE@", c["ac3"]))
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
+def bootstrap(pal, mode, st):
+    """The shell keeps its own settings in localStorage, including the accent and
+    which wallpaper it draws, so the palette is seeded there rather than fought
+    with in CSS. It is seeded once per boot: a change the person makes during a
+    session stands until the next boot, and the next boot brings a new accent."""
+    c = pal[mode]
+    wall = 101 + (int(st.get("index") or 0) % 16)
+    return (
+        "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,k='orion.v1',"
+        "st=JSON.parse(localStorage.getItem(k)||'{}');"
+        "if(!st.palBoot||st.palBoot!==b){st.settings=Object.assign({},st.settings||{},"
+        "{accent:a,theme:th,wall:w});st.palBoot=b;"
+        "localStorage.setItem(k,JSON.stringify(st));}}catch(e){}})();</script>"
+        % (json.dumps(boot_id()), json.dumps(c["ac"]), json.dumps(mode), wall)
+    )
+
+
+def apply():
+    st, pal, mode = current()
+    home = os.path.expanduser("~")
+    write(os.path.join(home, ".config/gtk-3.0/gtk.css"), gtk_css(pal, mode))
+    write(os.path.join(home, ".config/orion/palette.css"), shell_css(pal, mode) + "\n")
+    themerc = openbox_themerc(pal, mode)
+    if themerc:
+        write(os.path.join(home, ".themes/ORION/openbox-3/themerc"), themerc)
+    print("%s (%s)" % (pal["name"], mode))
+    return 0
+
+
+def main():
+    cmd = (sys.argv[1] if len(sys.argv) > 1 else "show").lower()
+    if cmd == "pick":
+        st = pick(load_state())
+        print("%s" % (load_palettes()[st["index"]]["name"],))
+        return 0
+    if cmd == "show":
+        st, pal, mode = current()
+        print("%s %s  accent %s  bg %s  text %s" %
+              (pal["name"], mode, pal[mode]["ac"], pal[mode]["bg"], pal[mode]["tx"]))
+        return 0
+    if cmd == "bootstrap":
+        st, pal, mode = current()
+        sys.stdout.write(bootstrap(pal, mode, st) + "\n")
+        return 0
+    if cmd == "css":
+        _st, pal, mode = current()
+        sys.stdout.write(shell_css(pal, mode) + "\n")
+        return 0
+    if cmd == "apply":
+        return apply()
+    if cmd == "next":
+        st = current()[0]
+        pals = load_palettes()
+        st["index"] = (st["index"] + 1) % len(pals)
+        st["boot"] = boot_id()
+        st["name"] = pals[st["index"]]["name"]
+        save_state(st)
+        return apply()
+    if cmd == "mode":
+        st = current()[0]
+        want = (sys.argv[2] if len(sys.argv) > 2 else "").lower()
+        if want not in ("dark", "light"):
+            print("usage: orion-palette mode dark|light", file=sys.stderr)
+            return 2
+        st["mode"] = want
+        save_state(st)
+        return apply()
+    print("usage: orion-palette pick|show|css|apply|next|mode dark|light", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

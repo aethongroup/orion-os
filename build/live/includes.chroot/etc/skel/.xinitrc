@@ -11,6 +11,10 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export WEBKIT_DISABLE_COMPOSITING_MODE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 export GDK_GL=disable
+# this boot's accent, before anything draws: the desktop, the window decorations
+# and the programs all take their colour from it, and it is a different one each
+# boot. A failure here must not cost the session, so it is best-effort.
+/usr/local/bin/orion-palette apply >/dev/null 2>&1 || true
 # window manager: window management only, the shell draws the desktop
 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable &
 sleep 1

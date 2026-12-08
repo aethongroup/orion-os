@@ -83,9 +83,68 @@ class ShellHandler(orion_host.H if orion_host else QuietHandler):
     """
 
     def do_GET(self):
-        if self.path.split("?")[0].rstrip("/").endswith("version.json"):
+        path = self.path.split("?")[0]
+        if path.rstrip("/").endswith("version.json"):
             return self._channel_version()
+        if path == "/orion-palette.css":
+            return self._palette_css()
+        if path in ("/", "/index.html"):
+            return self._index_with_palette()
         return super().do_GET()
+
+    def _palette_css(self):
+        """This boot's accent, served to the shell.
+
+        The shell is a fixed tree and is not edited by hand, so the accent arrives
+        as a stylesheet that loads after it. The palette is picked per boot, so
+        every surface on the machine moves together and the desktop is not the
+        same colour every time it starts.
+        """
+        body = b""
+        try:
+            body = subprocess.run(["/usr/local/bin/orion-palette", "css"],
+                                  capture_output=True, timeout=20).stdout
+        except Exception:
+            pass
+        if not body:
+            try:
+                body = open(os.path.expanduser("~/.config/orion/palette.css"), "rb").read()
+            except OSError:
+                body = b"/* no palette this boot: the shell keeps its own colours */\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/css; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _index_with_palette(self):
+        """The shell's index, with the accent's stylesheet linked before </head>."""
+        root = getattr(orion_host, "WWW", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            with open(os.path.join(root, "index.html"), "rb") as fh:
+                html = fh.read()
+        except OSError:
+            return self.send_error(404)
+        # two layers, because the shell keeps its own accent and wallpaper in
+        # localStorage: seed them once per boot, and serve the accent as a
+        # stylesheet for the surfaces that read the CSS variables directly.
+        head = b'<link rel="stylesheet" href="/orion-palette.css">'
+        try:
+            boot = subprocess.run(["/usr/local/bin/orion-palette", "bootstrap"],
+                                  capture_output=True, timeout=20).stdout
+        except Exception:
+            boot = b""
+        low = html.lower()
+        at = low.find(b"</head>")
+        if at >= 0:
+            html = html[:at] + boot + head + html[at:]
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(html)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(html)
 
     def _channel_version(self):
         channel = ""

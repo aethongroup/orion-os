@@ -1,0 +1,29 @@
+# ORION window decorations, written by orion-palette from the accent of this boot.
+# The @NAMES@ are filled in; the shape (flat titlebars, no handle, a 1px border in
+# the accent) is the same on every boot, only the colours move.
+border.width: 1
+padding.width: 3
+padding.height: 3
+window.handle.width: 0
+window.client.padding.width: 0
+window.client.padding.height: 0
+window.active.border.color: @AC3@
+window.inactive.border.color: @BG2@
+window.active.title.bg: Flat Solid
+window.active.title.bg.color: @BG2@
+window.inactive.title.bg: Flat Solid
+window.inactive.title.bg.color: @BG@
+window.active.label.text.color: @TX@
+window.inactive.label.text.color: @TX2@
+window.label.text.justify: center
+menu.items.bg: Flat Solid
+menu.items.bg.color: @BG2@
+menu.items.text.color: @TX@
+menu.items.active.bg: Flat Solid
+menu.items.active.bg.color: @AC@
+menu.items.active.text.color: @BG@
+menu.border.color: @AC3@
+menu.title.bg: Flat Solid
+menu.title.bg.color: @BG2@
+menu.title.text.color: @AC@
+font: Noto Sans 9
