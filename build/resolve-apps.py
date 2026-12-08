@@ -39,11 +39,11 @@ COMPANY = [
     ("forge", "FORGE", "forge-desktop-", "forge"),
     ("cortex", "CORTEX", "cortex-desktop-", "cortex"),
     ("redline", "REDLINE", "redline-", "overdrive"),
-    # IDENT's desktop package is tagged ident-v2.2.13, not sentrix-v: the product
-    # was renamed and the release tags went with it. A rule that only knew the old
-    # name reported "no Linux build has been published for this machine" while a
-    # 80 MB IDENT-Linux-x64 deb sat in a published release.
-    ("sentrix", "IDENT", ("sentrix-v", "ident-v"), "sentrix"),
+    # SENTRIX is its own product and keeps its own name. It has no Linux build
+    # published, and that is the honest reason, not a resolver bug. IDENT is a
+    # different product, not a rename, so its ident-v2.2.13 package is not this
+    # row's package and must never be installed under this name.
+    ("sentrix", "SENTRIX", "sentrix-v", "sentrix"),
 ]
 
 # What counts as this machine's package is decided by the platform it is built for,
@@ -238,8 +238,7 @@ def main():
         draft_has_one = False
         for rel in rels:
             tag = (rel.get("tag_name") or "")
-            prefixes = prefix if isinstance(prefix, tuple) else (prefix,)
-            if not any(tag.lower().startswith(x) for x in prefixes):
+            if not tag.lower().startswith(prefix):
                 continue
             asset = linux_deb(rel.get("assets") or [])
             if asset is None:
