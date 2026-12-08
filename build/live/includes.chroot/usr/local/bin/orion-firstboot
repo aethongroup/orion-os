@@ -516,8 +516,11 @@ def build_ui(apps, state, installer_ref):
                 state["done"] = True
                 state["phase"] = "complete"
             save_state(state)
-            GLib.idle_add(lambda: (card_text.set_text(
-                "Windows programs are supported. A .exe now opens when you tap it."), False)[1])
+            msg = ("Windows programs are supported. A .exe now opens when you tap it."
+                   if ok else
+                   "Windows support could not be added. Everything else on this machine "
+                   "is installed; you can try again from ORION setup in the menu.")
+            GLib.idle_add(lambda: (card_text.set_text(msg), False)[1])
             GLib.idle_add(lambda: (close_soon(), False)[1])
         threading.Thread(target=go, daemon=True).start()
 
