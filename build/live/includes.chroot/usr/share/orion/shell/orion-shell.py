@@ -136,9 +136,17 @@ class ShellHandler(orion_host.H if orion_host else QuietHandler):
         except Exception:
             boot = b""
         low = html.lower()
-        at = low.find(b"</head>")
+        # the seed goes first inside <head>: it has to be installed before
+        # wallmotion.js runs, because it hands the wallpaper engine the accent by
+        # wrapping the object that script publishes. At the end of <head> it
+        # arrived after the engine had published itself.
+        head_at = low.find(b"<head")
+        if head_at >= 0:
+            head_at = low.find(b">", head_at) + 1
+            html = html[:head_at] + boot + html[head_at:]
+        at = html.lower().rfind(b"</head>")
         if at >= 0:
-            html = html[:at] + boot + head + html[at:]
+            html = html[:at] + head + html[at:]
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(html)))

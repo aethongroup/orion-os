@@ -170,12 +170,25 @@ def bootstrap(pal, mode, st):
     c = pal[mode]
     wall = 101 + (int(st.get("index") or 0) % 16)
     return (
+        # the shell's own defaults for everything this seed does not set: a state
+        # written with only three keys made the launcher draw labels and no icons,
+        # because the shell reads the rest of its settings without a fallback
         "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,k='orion.v1',"
+        "d={theme:th,accent:a,wall:w,fs:16,look:'2',speak:false},"
         "st=JSON.parse(localStorage.getItem(k)||'{}');"
-        "if(!st.palBoot||st.palBoot!==b){st.settings=Object.assign({},st.settings||{},"
+        "if(!st.palBoot||st.palBoot!==b){st.settings=Object.assign({},d,st.settings||{},"
         "{accent:a,theme:th,wall:w});st.palBoot=b;"
         "localStorage.setItem(k,JSON.stringify(st));}}catch(e){}})();</script>"
-        % (json.dumps(boot_id()), json.dumps(c["ac"]), json.dumps(mode), wall)
+        # the wallpaper's own colour field is hardcoded in the shell's wallpaper
+        # engine, so the accent is handed to it: without this the desktop was
+        # captioning itself Magenta while drawing an orange wallpaper.
+        "<script>(function(){try{var A=%s,B=%s,C=%s;"
+        "Object.defineProperty(window,'WALLMOTION',{configurable:true,"
+        "get:function(){return window.__orionWall;},set:function(v){"
+        "try{var o=v.palette;v.palette=function(t){var p=o(t);p.a=A;p.b=B;p.c=C;p.d=C;return p;};}catch(e){}"
+        "window.__orionWall=v;}});}catch(e){}})();</script>"
+        % (json.dumps(boot_id()), json.dumps(c["ac"]), json.dumps(mode), wall,
+           json.dumps(c["ac"]), json.dumps(c["ac3"]), json.dumps(c["ac2"]))
     )
 
 
