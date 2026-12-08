@@ -623,7 +623,7 @@ def build_ui(apps, state, installer_ref):
                     inst.wine_apps()
                     save_state(state)
             else:
-                ok, _ = ctl("install-wine")
+                ok, _ = ctl("install-wine", timeout=1800)
                 state["wine"] = "yes" if ok else "failed"
             state["wine_seconds"] = int(time.time() - t0)
             log("wine: step took %ss, state %s" % (state["wine_seconds"], state.get("wine")))
