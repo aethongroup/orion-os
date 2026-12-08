@@ -59,6 +59,13 @@ jobs:
       - name: the stick page offers only the languages it speaks
         run: python3 build/stick-lang.py --check
 
+      # One credit line for every product, checked against the sites the build
+      # fetches from. This reports and does not fail: the titles belong to each
+      # product's own deployment, so a red build here would block the work that
+      # does belong to this repo. Pass --strict once every site serves the form.
+      - name: the credit line, one form in every product
+        run: python3 build/check-credit.py
+
       - name: Build ISO
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
