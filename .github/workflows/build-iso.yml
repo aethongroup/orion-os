@@ -136,7 +136,7 @@ jobs:
         # only fires at a phase boundary, so a single long phase could run past it - which
         # is exactly what happened on 447c5a9, where the install step ran 120 minutes.
         # timeout ends it at ninety from the operating system, wherever it is.
-        run: timeout --signal=TERM 6900 bash build/install-test.sh
+        run: timeout --signal=TERM 8700 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse

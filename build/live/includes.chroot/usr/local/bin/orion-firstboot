@@ -29,6 +29,10 @@ CACHE = "/var/cache/orion/firstboot"
 LOG = "/var/log/orion-firstboot.log"
 CTL = "/usr/local/bin/orion-firstboot-ctl"
 PROBE = "https://deb.debian.org/debian/dists/bookworm/Release"
+# Nobody may be sitting at the machine. Setup must finish anyway: after this many
+# seconds with no answer, Windows support is added by itself and the state records
+# that nobody chose. The choice stays changeable from ORION setup in the menu.
+DEFAULT_WINE_SECONDS = int(os.environ.get("ORION_WINE_DEFAULT_SECONDS", "30"))
 
 os.environ.setdefault("DISPLAY", ":0")
 
@@ -412,6 +416,33 @@ def build_ui(apps, state, installer_ref):
             return False
         GLib.idle_add(apply)
 
+    def arm_default():
+        """Answer the Wine question if nobody is there to answer it.
+
+        First boot used to sit on this card forever: the machine was fully usable
+        but the state said "wine-choice" and never "complete", so a machine nobody
+        was watching stopped half-decided. The default is to add Windows support,
+        it is recorded as the default rather than as the person's choice, and it
+        can be changed from ORION setup in the menu afterwards.
+        """
+        left = {"n": DEFAULT_WINE_SECONDS}
+
+        def tick():
+            if state.get("wine") != "unset":
+                return False        # someone answered; their answer stands
+            left["n"] -= 1
+            if left["n"] <= 0:
+                card_text.set_text("Nobody chose, so Windows support is being added now. "
+                                   "You can change it later from ORION setup in the menu.")
+                wine_yes(None, by="default")
+                return False
+            card_text.set_text("Windows programs (.exe): adding Windows support in %d seconds "
+                               "unless you choose Not now. About 1 GB, and you can change it "
+                               "later from ORION setup in the menu." % left["n"])
+            return True
+
+        GLib.timeout_add_seconds(1, tick)
+
     def finished(why, detail):
         def apply():
             if why == "no-network":
@@ -439,6 +470,7 @@ def build_ui(apps, state, installer_ref):
                 b_no.set_sensitive(True)
                 card_text.set_text("Windows programs (.exe): Wine lets one open when you tap it. "
                                    "About 1 GB, and you can add it later from ORION setup in the menu.")
+                arm_default()
             elif why == "error":
                 head.set_text("Setup stopped")
                 sub.set_text(str(detail))
@@ -462,8 +494,11 @@ def build_ui(apps, state, installer_ref):
         installer_ref["i"] = inst
         inst.start()
 
-    def wine_yes(_b):
+    def wine_yes(_b, by="person"):
         btns.hide()
+        state["wine_by"] = by
+        save_state(state)
+        log("wine: %s chose to add Windows support" % ("nobody" if by == "default" else "the person"))
         inst = installer_ref.get("i")
 
         def go():
@@ -475,7 +510,12 @@ def build_ui(apps, state, installer_ref):
             else:
                 ok, _ = ctl("install-wine")
                 state["wine"] = "yes" if ok else "failed"
-                save_state(state)
+            if not ok:
+                # Windows support is something this machine could not add, not a
+                # step it is stuck on: the first boot still ends, and says so
+                state["done"] = True
+                state["phase"] = "complete"
+            save_state(state)
             GLib.idle_add(lambda: (card_text.set_text(
                 "Windows programs are supported. A .exe now opens when you tap it."), False)[1])
             GLib.idle_add(lambda: (close_soon(), False)[1])
@@ -484,6 +524,7 @@ def build_ui(apps, state, installer_ref):
     def wine_no(_b):
         btns.hide()
         state["wine"] = "no"
+        state["wine_by"] = "person"
         state["done"] = True
         state["phase"] = "complete"
         save_state(state)
@@ -501,9 +542,30 @@ def build_ui(apps, state, installer_ref):
                        "tap afterwards. About 1 GB. It is suggested because those three have no Linux "
                        "build; you can skip it and add it later from ORION setup in the menu.")
 
+    def wine_off(_b=None):
+        ids = [a["id"] for a in apps if a.get("kind") == "wine"]
+
+        def go():
+            ok, out = ctl("wine-off", *ids) if ids else (True, "")
+            state["wine"] = "no"
+            state["wine_by"] = "person"
+            apps_done = state.setdefault("apps", {})
+            for aid in ids:
+                apps_done.pop(aid, None)
+            save_state(state)
+            log("wine: turned off from the desktop (%s)" % ("ok" if ok else out[-120:]))
+            GLib.idle_add(lambda: (card_text.set_text(
+                "Windows support is off. The Windows programs are out of the menu; "
+                "you can add it again here."), False)[1])
+        threading.Thread(target=go, daemon=True).start()
+
     if state.get("wine") == "yes":
         btns.hide()
-        card_text.set_text("Windows programs are supported.")
+        card_text.set_text("Windows programs are supported. A .exe opens when you tap it.")
+        off = Gtk.Button(label="Turn Windows support off")
+        off.connect("clicked", wine_off)
+        card.pack_start(off, False, False, 0)
+        off.show()
     elif state.get("wine") == "no":
         btns.hide()
         card_text.set_text("Windows programs are not set up. You can add them later from ORION setup in the menu.")
@@ -519,6 +581,15 @@ def main():
         # the same two answers the buttons give, for a machine nobody is sitting at
         apply_conf()
         st = load_state()
+        wine_ids = [a["id"] for a in load_apps().get("apps", []) if a.get("kind") == "wine"]
+        if "--decline-wine" in sys.argv and st.get("wine") == "no" and st.get("done"):
+            log("wine: already declined; nothing to do")
+            return 0
+        if "--accept-wine" in sys.argv and st.get("wine") == "yes" and st.get("done") and \
+                all((st.get("apps") or {}).get(i, {}).get("state") == "done" for i in wine_ids):
+            log("wine: already on and every Windows program installed; nothing to do")
+            return 0
+        st["wine_by"] = "unattended"
         if "--decline-wine" in sys.argv:
             st["wine"] = "no"
             st["done"] = True

@@ -70,6 +70,36 @@ def ancestors(pid):
     return chain
 
 
+def cmdline(pid):
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as fh:
+            return fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+    except Exception:
+        return ""
+
+
+def is_ours(wpid, pid, marks):
+    """Does this window belong to the program we started?
+
+    Two ways, both about identity rather than "a window appeared somewhere":
+    the window's process is ours or descends from ours, or its own command line
+    is the program we launched. The second one exists for Wine: the window is
+    drawn by the wine process, whose parent is wineserver, not by our wrapper.
+    Nothing here accepts a window just because it is new: the old check did that
+    and counted a window titled "Zoom Workplace" as proof that Inkscape opened.
+    """
+    if pid in ancestors(wpid):
+        return True
+    for p in ancestors(wpid)[:4]:
+        line = cmdline(p)
+        if not line:
+            continue
+        for mark in marks:
+            if mark and mark in line:
+                return True
+    return False
+
+
 def run_cli(path, env):
     for args in (["--version"], ["-version"], ["-v"], ["--help"]):
         try:
@@ -126,7 +156,7 @@ def main():
             print("ORIONLAUNCH %s fail exec:%s" % (aid, str(exc)[:60]))
             rc = 1
             continue
-        mine = set(ancestors(p.pid))
+        marks = [os.path.basename(binary), binary, app.get("exe_hint") or ""]
         seen = ""
         deadline = time.time() + WAIT
         while time.time() < deadline:
@@ -134,7 +164,7 @@ def main():
             for wid, wpid, title in wm_windows():
                 if wid in before:
                     continue
-                if wpid in mine or set(ancestors(wpid)) & mine:
+                if is_ours(wpid, p.pid, marks):
                     seen = title
                     break
             if seen:
@@ -144,7 +174,7 @@ def main():
                 # child, and the child is still ours
                 time.sleep(3)
                 for wid, wpid, title in wm_windows():
-                    if wid not in before and set(ancestors(wpid)) & mine:
+                    if wid not in before and is_ours(wpid, p.pid, marks):
                         seen = title
                 break
         if seen:

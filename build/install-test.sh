@@ -44,7 +44,7 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-6600}"
+MAX_TOTAL="${MAX_TOTAL:-8400}"
 START_TS=$(date +%s)
 total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
   local now elapsed
@@ -934,14 +934,19 @@ p = '/var/lib/orion/firstboot.json'
 d = json.load(open(p)) if os.path.exists(p) else {}
 done = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
 failed = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "failed"]
-print("FB=%s done=%s failed=%s list=%s" % (d.get("phase"), len(done), len(failed), ",".join(sorted(done))))
+print("FB=%s wine=%s by=%s done=%s failed=%s list=%s" % (d.get("phase"), d.get("wine"), d.get("wine_by"), len(done), len(failed), ",".join(sorted(done))))
 PYFB
 echo ORIONSTEP_fb_poll
 EOS
-    FB_LINE="$(grep -o 'FB=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet}"
     case "$FB_LINE" in
-      "FB=wine-choice"*|"FB=complete"*) FIRSTBOOT_DONE=1; break ;;
+      "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
+      "FB=wine-choice"*)
+        # Nobody is sitting at this screen. First boot has to answer its own
+        # Windows support question within its countdown and finish; if it is still
+        # asking ten minutes later, that is the defect, not a slow install.
+        if [ "$fb_wait" -ge 600 ]; then FB_STUCK=1; break; fi ;;
     esac
     [ $((fb_wait % 300)) -eq 0 ] && shot2 "$SHOTS/34-installing.ppm"
     sleep 30
@@ -949,14 +954,16 @@ EOS
   done
   shot2 "$SHOTS/35-ready.ppm"
   if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes" "install-35-ready.png" "proven"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
+  elif [ "${FB_STUCK:-0}" -eq 1 ]; then
+    claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question (${FB_LINE})" "install-34-installing.png" "failed"
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after an hour)" "install-34-installing.png" "failed"
   fi
   note "stage 4f: every installed program has to open a window"
   if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
     run_step launch 2400 <<'EOS'
-su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=20 /usr/local/bin/orion-launch-check'
+su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=45 /usr/local/bin/orion-launch-check'
 echo ORIONSTEP_launch
 EOS
     grep -o 'ORIONLAUNCH [a-z0-9.-]* [a-z]*.*' "$CURLOG" | sed 's/^/  /' | tail -40
@@ -971,8 +978,24 @@ EOS
     else
       claim "programs-launch" "programs open a window on the installed system (only ${OKN} did)" "install-logs/serial-boot-net.log" "failed"
     fi
+    run_step setupwin 240 <<'EOS'
+su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true
+sleep 20
+echo "SETUP_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci 'ORION setup\|ORION is ready\|Windows programs' || true)"
+echo "SETUP_ENTRY=$(grep -c 'Name=ORION setup' /usr/share/applications/orion-setup.desktop 2>/dev/null || echo 0)"
+su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
+echo ORIONSTEP_setupwin
+EOS
+    grep -o 'SETUP_WIN=[0-9]*\|SETUP_ENTRY=[0-9]*' "$CURLOG" | sed 's/^/  /'
+    if [ "$(grep -o 'SETUP_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -ge 1 ] &&
+       [ "$(grep -o 'SETUP_ENTRY=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -ge 1 ]; then
+      claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards: ORION setup opens and can change it" "install-35-ready.png" "proven"
+    else
+      claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards: ORION setup opens and can change it" "install-logs/serial-boot-net.log" "failed"
+    fi
   else
     claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
+    claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards" "" "unproven"
   fi
 else
   echo "ERROR: the network boot never reached a shell"

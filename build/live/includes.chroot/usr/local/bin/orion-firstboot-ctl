@@ -52,6 +52,15 @@ case "${1:-}" in
       "$NAME" "$NAME" "$ID" > "/usr/share/applications/orion-$ID.desktop"
     say ok "wine-launcher $ID"
     ;;
+  wine-off)
+    shift
+    [ "$#" -ge 1 ] || die "wine-off without a program id"
+    for ID in "$@"; do
+      case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
+      rm -f "/usr/local/bin/orion-$ID" "/usr/share/applications/orion-$ID.desktop"
+      say ok "wine-off $ID"
+    done
+    ;;
   install-wine)
     apt-get install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
     # a .exe opens in Wine from now on: the association is already in the image,
