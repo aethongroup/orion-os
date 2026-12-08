@@ -39,7 +39,11 @@ python3 /usr/share/orion/shell/orion-appserver.py &
 if [ ! -d /run/live/medium ] && [ ! -d /lib/live/mount/medium ]; then
   # after the shell has drawn its desktop, not before: a setup window that opens
   # first ends up behind a full-screen shell and looks like nothing happened
-  ( for i in $(seq 1 240); do [ -e /run/orion-shell-ready ] && break; sleep 2; done
+  ( for i in $(seq 1 90); do
+      [ -e /run/orion/shell-ready ] && break
+      [ -e /run/orion-shell-ready ] && break
+      sleep 2
+    done
     exec /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 ) &
 fi
 python3 /usr/share/orion/shell/orion-shell.py

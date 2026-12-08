@@ -38,7 +38,10 @@ STAGE = os.path.join(STATE, "stage")
 STAGED = os.path.join(STATE, "staged.json")
 PREV = os.path.join(STATE, "previous")
 JOURNAL = os.path.join(STATE, "journal.json")
-READY = "/run/orion-shell-ready"
+# the session writes /run/orion/shell-ready (that directory belongs to it, see
+# etc/tmpfiles.d/orion.conf); the bare path is what older images wrote, and on
+# an installed machine the session could never write it at all
+READY = ("/run/orion/shell-ready", "/run/orion-shell-ready")
 VERSION_FILE = os.path.join(ORION, "shell", "version.json")
 COMPONENTS = ("shell", "apps")
 FORBIDDEN = ("kernel", "firmware", "linux-image", "linux-headers")
@@ -258,7 +261,7 @@ def swap():
 
 
 def session_running():
-    return os.path.exists(READY)
+    return any(os.path.exists(p) for p in READY)
 
 
 def auto(channel=None):
@@ -287,7 +290,7 @@ def health():
     j = read_json(JOURNAL, {})
     if j.get("state") != "pending":
         return 0
-    if os.path.exists(READY):
+    if any(os.path.exists(p) for p in READY):
         j["state"] = "confirmed"
         j["confirmed_at"] = int(time.time())
         write_json(JOURNAL, j)

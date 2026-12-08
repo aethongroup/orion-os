@@ -498,12 +498,16 @@ class Shell:
         except Exception:
             pass
         # the update client keeps a new build only if it reached the desktop; this
-        # is the file it looks for after a boot
-        try:
-            with open("/run/orion-shell-ready", "w") as fh:
-                fh.write(json.dumps({"at": int(time.time()), "pid": os.getpid()}))
-        except OSError:
-            pass
+        # is the file it looks for after a boot. /run/orion belongs to the session
+        # (etc/tmpfiles.d/orion.conf); the older bare path is still written in case
+        # an older image's reader is looking for it, and it fails silently when
+        # /run is root's, which is what it did for every installed machine.
+        for path in ("/run/orion/shell-ready", "/run/orion-shell-ready"):
+            try:
+                with open(path, "w") as fh:
+                    fh.write(json.dumps({"at": int(time.time()), "pid": os.getpid()}))
+            except OSError:
+                pass
 
 
     # -- self test: prove the shell is alive, not just painted ------------
