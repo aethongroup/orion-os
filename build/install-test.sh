@@ -180,6 +180,13 @@ run_step(){
   # payload now goes in short pieces, appended one at a time, and the guest's own
   # hash is still what decides whether it runs.
   local name="$1" tmo="$2" src b64 want try k piece
+  # A machine that is not there is not a payload that arrived wrong. Without this,
+  # a dead console burns five attempts of sixty-second connect timeouts and then
+  # reports "never arrived intact", which reads as a transport bug in the product.
+  if ! ser --send "" --timeout 3 --connect-timeout 10 >/dev/null 2>&1; then
+    echo "ERROR: nothing is listening on $WORK/ser2.sock; $name cannot be sent at all"
+    return 1
+  fi
   src="$(cat)"
   want="$(printf '%s' "$src" | sha256sum | cut -d' ' -f1)"
   b64="$(printf '%s' "$src" | base64 -w0)"
@@ -581,21 +588,22 @@ if [ "${ALLOC:-0}" -lt 1073741824 ]; then
   echo "ERROR: stopping here; nothing after this stage can be proven" >&2
   exit 1
 fi
-# name an artifact that will exist: the last frame if the machine gave one, else the
-# newest of the periodic ones. A claim pointing at a file nobody can open proves nothing.
-if [ -f "$SHOTS/19-last.ppm" ]; then
-  WRITE_SHOT="install-19-last.png"
+# The evidence for a write is the installer's own log. A photograph of a text console
+# comes back one colour (run 48059097654: install-28-install.png was 3 KB of black), so
+# the stage now reads what the installer actually said it did, and the disk size is
+# asserted beside it. A frame is named only when it is a real picture.
+WROTE="$(grep -Eio 'partitioning|creating file systems|mkfs|installing the base system|base system' "$LOG1" 2>/dev/null | head -1)"
+FRAME=""
+if [ -f "$SHOTS/19-last.ppm" ] && python3 "$HERE/shot-has-content.py" "$OUT/install-19-last.png" >/dev/null 2>&1; then
+  FRAME="; frame install-19-last.png"
+fi
+if [ -n "$WROTE" ] && [ "${ALLOC:-0}" -ge 1073741824 ]; then
+  echo "OK: the installer wrote the system (log says: $WROTE; ${ALLOC} bytes on the disk)"
+  claim "install-write" "the installer partitions the disk and writes the system (log: $WROTE, ${ALLOC} bytes on the disk${FRAME})" "install-logs/serial-install.log" "proven"
 else
-  WRITE_SHOT="$(ls "$SHOTS" | grep -E '^2[0-9]+-install\.ppm$' | sort | tail -1 | sed 's/\.ppm$/.png/;s/^/install-/')"
-  echo "NOTE: no final frame was captured; the write is evidenced by ${WRITE_SHOT:-no screenshot}"
+  echo "ERROR: the installer log does not show the disk being partitioned and written"
+  claim "install-write" "the installer partitions the disk and writes the system (no partitioning line in the installer log)" "install-logs/serial-install.log" "failed"
 fi
-# a black frame proves nothing, so the write falls back to the installer's own log,
-# which is where the partitioning and the 4.89 GB it wrote are actually recorded
-if [ -n "$WRITE_SHOT" ] && ! python3 "$HERE/shot-has-content.py" "$OUT/$WRITE_SHOT" >/dev/null 2>&1; then
-  echo "NOTE: $WRITE_SHOT shows one colour; the write is evidenced by the installer log and the disk size"
-  WRITE_SHOT=""
-fi
-claim "install-write" "the installer partitions the disk and writes the system" "${WRITE_SHOT:-install-logs/serial-install.log}" "proven"
 
 # ------------------------------------------- installed system, first boot ----
 note "stage 2: first boot of the installed system, as a user gets it"
@@ -1098,6 +1106,22 @@ else
   claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
 fi
 stopq
+# The first-boot stages each end by stopping their machine, and this is where that
+# stopped being true for what follows: run 48059097654 ran stage 4g, the hold, the
+# kernel update and their claims against a socket nobody was listening on, printing
+# "cannot connect to ser2.sock" and "/tmp/holdblocks.sh never arrived intact" instead
+# of a result. Those four stages are not failing, they are not running. Bring the
+# machine back on the same disk before any of them type into a console.
+CURLOG=$WORK/serial-boot2.log
+start_installed_vm
+w=0
+while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
+  kill -0 "$Q" 2>/dev/null || break
+  sleep 10; w=$((w + 10))
+done
+if ! wait_shell; then
+  echo "ERROR: the installed system did not come back after the first-boot stages; the stages that follow have no machine to run on"
+fi
 
 note "stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine"
 run_step filesopen 900 <<'EOS'
