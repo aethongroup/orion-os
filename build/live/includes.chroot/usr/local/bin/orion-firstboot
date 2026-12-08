@@ -511,8 +511,23 @@ def build_ui(apps, state, installer_ref):
         """
         width = max(400, win.get_size()[0] or 780)
         need = min(1000, outer.get_preferred_height_for_width(width)[1] + 48)
-        if need > (win.get_size()[1] or 0):
+        # A window that grows past the screen is a card half off it. Run 48130552235's
+        # no-network frame showed exactly that: the card hanging over the right edge
+        # with its text cut, and the stage called it proven because it read the state
+        # file and never the screen. Cap the growth to the monitor and put the window
+        # back in the middle of it, so whatever is packed last is on screen.
+        try:
+            display = Gdk.Display.get_default()
+            mon = display.get_primary_monitor() or display.get_monitor(0)
+            geo = mon.get_geometry()
+            sw, sh = geo.width, geo.height
+        except Exception:
+            sw, sh = 1280, 800
+        width = min(width, max(400, sw - 80))
+        need = min(need, max(300, sh - 80))
+        if need > (win.get_size()[1] or 0) or width != (win.get_size()[0] or 0):
             win.resize(width, need)
+            win.move(max(0, (sw - width) // 2), max(0, (sh - need) // 2))
 
     # the states are reachable from outside so a check can render each one and read
     # the pixels: a window whose states cannot be reached is a window nobody can test

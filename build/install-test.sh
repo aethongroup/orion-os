@@ -920,15 +920,31 @@ echo "FB_DIR=[$(ls /var/lib/orion/ 2>&1 | tr '\n' ' ')]"
 echo "PRISM=$(dpkg -s prism 2>/dev/null | head -2 | tr '\n' ' ' || echo not-installed)"
 echo "DESKTOP=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
 echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -c 'ORION setup' || true)"
+# where the window actually is, not only that it exists: run 48130552235's no-network
+# frame showed the card hanging over the right edge with its text cut while the stage
+# read the state file and called it proven. The geometry is what a person sees.
+echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | grep 'ORION setup' | tr '\n' '|')]"
 echo ORIONSTEP_fb_nonet
 EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
   PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
   DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  SETUPGEO="$(grep -o 'SETUPGEO=\[.*\]' "$CURLOG" | tail -1 | sed 's/^SETUPGEO=\[//; s/\]$//')"
+  # the screen the frame was taken at, straight out of the frame itself
+  read -r SCR_W SCR_H < <(head -c 32 "$SHOTS/32-no-network.ppm" 2>/dev/null | tr '\n' ' ' | awk '{print $2, $3}')
+  # wmctrl -lG: id desktop x y w h host title. The card is on the screen only if all of
+  # it is inside the frame: a window whose right or bottom edge is past the screen is a
+  # card a person cannot read.
+  ONSCREEN="$(printf '%s' "$SETUPGEO" | tr '|' '\n' | awk -v sw="${SCR_W:-0}" -v sh="${SCR_H:-0}" '
+    /ORION setup/ { if ($3 >= 0 && $4 >= 0 && $3 + $5 <= sw && $4 + $6 <= sh) print "on"; else print "off"; exit }')"
   echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?}"
   case "$NET_STATE" in
     "down no-network False"*)
-      claim "firstboot-no-network" "with no network the first boot says so plainly and offers to try again" "install-32-no-network.png" "proven" ;;
+      if [ "${ONSCREEN:-}" = "on" ]; then
+        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, and the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen (${SETUPGEO:-no geometry})" "install-32-no-network.png" "proven"
+      else
+        claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame)" "install-32-no-network.png" "failed"
+      fi ;;
     *)
       claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
   esac
