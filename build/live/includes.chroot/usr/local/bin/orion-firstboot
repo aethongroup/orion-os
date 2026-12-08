@@ -494,6 +494,17 @@ def build_ui(apps, state, installer_ref):
         installer_ref["i"] = inst
         inst.start()
 
+    def offer_retry():
+        b2 = Gtk.Button(label="Try again")
+
+        def again(*_):
+            b2.hide()
+            wine_yes(None, by="person")
+
+        b2.connect("clicked", again)
+        card.pack_start(b2, False, False, 0)
+        b2.show()
+
     def wine_yes(_b, by="person"):
         btns.hide()
         state["wine_by"] = by
@@ -502,6 +513,24 @@ def build_ui(apps, state, installer_ref):
         inst = installer_ref.get("i")
 
         def go():
+            t0 = time.time()
+            if not net_up():
+                # The default must never depend on the network. A machine with no
+                # link finishes at a usable desktop in a stated state and says what
+                # is missing; it does not sit on a download that cannot start.
+                state["wine"] = "unavailable"
+                state["wine_seconds"] = int(time.time() - t0)
+                state["done"] = True
+                state["phase"] = "complete"
+                save_state(state)
+                log("wine: no network, left unavailable after %ss" % state["wine_seconds"])
+                GLib.idle_add(lambda: (card_text.set_text(
+                    "There is no internet, so Windows support was not added. Everything else "
+                    "on this machine works. Connect to the internet and use ORION setup in "
+                    "the menu to add it."), False)[1])
+                GLib.idle_add(lambda: (offer_retry(), False)[1])
+                GLib.idle_add(lambda: (close_soon(), False)[1])
+                return
             if inst is not None:
                 ok = inst.install_wine()
                 if ok:
@@ -510,6 +539,8 @@ def build_ui(apps, state, installer_ref):
             else:
                 ok, _ = ctl("install-wine")
                 state["wine"] = "yes" if ok else "failed"
+            state["wine_seconds"] = int(time.time() - t0)
+            log("wine: step took %ss, state %s" % (state["wine_seconds"], state.get("wine")))
             if not ok:
                 # Windows support is something this machine could not add, not a
                 # step it is stuck on: the first boot still ends, and says so
@@ -519,8 +550,10 @@ def build_ui(apps, state, installer_ref):
             msg = ("Windows programs are supported. A .exe now opens when you tap it."
                    if ok else
                    "Windows support could not be added. Everything else on this machine "
-                   "is installed; you can try again from ORION setup in the menu.")
+                   "is installed; you can try again here or from ORION setup in the menu.")
             GLib.idle_add(lambda: (card_text.set_text(msg), False)[1])
+            if not ok:
+                GLib.idle_add(lambda: (offer_retry(), False)[1])
             GLib.idle_add(lambda: (close_soon(), False)[1])
         threading.Thread(target=go, daemon=True).start()
 
@@ -569,6 +602,10 @@ def build_ui(apps, state, installer_ref):
         off.connect("clicked", wine_off)
         card.pack_start(off, False, False, 0)
         off.show()
+    elif state.get("wine") == "unavailable":
+        btns.hide()
+        card_text.set_text("Windows support was not added because there was no internet. "
+                           "Connect, then use ORION setup in the menu.")
     elif state.get("wine") == "no":
         btns.hide()
         card_text.set_text("Windows programs are not set up. You can add them later from ORION setup in the menu.")

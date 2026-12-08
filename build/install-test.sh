@@ -934,11 +934,11 @@ p = '/var/lib/orion/firstboot.json'
 d = json.load(open(p)) if os.path.exists(p) else {}
 done = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
 failed = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "failed"]
-print("FB=%s wine=%s by=%s done=%s failed=%s list=%s" % (d.get("phase"), d.get("wine"), d.get("wine_by"), len(done), len(failed), ",".join(sorted(done))))
+print("FB=%s wine=%s by=%s wsec=%s done=%s failed=%s list=%s" % (d.get("phase"), d.get("wine"), d.get("wine_by"), d.get("wine_seconds"), len(done), len(failed), ",".join(sorted(done))))
 PYFB
 echo ORIONSTEP_fb_poll
 EOS
-    FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet}"
     case "$FB_LINE" in
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
