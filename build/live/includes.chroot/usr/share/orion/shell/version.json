@@ -1,10 +1,14 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v13",
+ "build": "orion-web-v287",
  "notes": [
   {
-   "en": "All 98 AETHON site languages in the installer, right-to-left for Arabic, Hebrew, Persian, Urdu, Pashto, Kurdish, Sindhi and Yiddish",
-   "ar": "كل لغات موقع AETHON الـ98 داخل المثبّت، مع الكتابة من اليمين لليسار للعربية والعبرية والفارسية والأردية والبشتو والكردية والسندية واليديشية"
+   "en": "Icons: a new Icons section in Settings with eleven families, each showing real previews. Picking one repaints the launcher, dock, every open window and the taskbar at once, and the choice is remembered. Family 1 stays the default; the default family is precached for offline use.",
+   "ar": "الأيقونات: قسم جديد في الإعدادات فيه إحدى عشرة عائلة، كل واحدة بمعاينات حقيقية. اختيار عائلة يعيد رسم المشغّل والشريط وكل نافذة مفتوحة وشريط المهام في مرة واحدة، والاختيار يُحفظ. العائلة الأولى تبقى الافتراضية، وهي المخزّنة للعمل دون اتصال."
+  },
+  {
+   "en": "Animated wallpapers: ten of them at /motion, numbered, each a different motion, every label from the dictionary in both languages. 30fps cap with automatic back-off, reduced render scale, and each one pauses when hidden, off screen, idle, in battery saver or under reduced motion. Nothing is the default.",
+   "ar": "خلفيات متحركة: عشر على /motion، مرقّمة، ولكل واحدة حركة مختلفة، وكل اسم من القاموس باللغتين. سقف 30 إطاراً مع تخفيض تلقائي، ومقياس رسم مخفّض، وكل واحدة تتوقف عند إخفاء الصفحة أو خروجها من الشاشة أو الخمول أو موفّر البطارية أو طلب تقليل الحركة. لا شيء منها افتراضي."
   }
  ],
  "exe": {

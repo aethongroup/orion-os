@@ -1,40 +1,87 @@
 {
   "source": "https://orion-2t5.pages.dev/",
-  "fetched_at": "2026-12-06T16:26:00+02:00",
+  "fetched_at": "2026-12-08T07:23:13+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
-    "index.html": {
-      "sha256": "4bb15483c55aeec0fa2725a0817a66ba8a57a2834d67011820ea1a6a6b6af256",
-      "bytes": 2069299
+    "apple-touch-icon.png": {
+      "sha256": "41e3ddef8e72dcf2f1262c5ce1dccf3fa8aebcb9a6c4783b7e7e73cac07f3ddb",
+      "bytes": 58051
     },
-    "manifest.webmanifest": {
-      "sha256": "c5a71f5dc33e0869ad6e0c525c9e6c2b29d4c7ec933d35b1dd0704182c8d30ab",
-      "bytes": 530
+    "favicon-16.png": {
+      "sha256": "4f1e85b47664f9b7920d0596440c8117a41c49fc5ed69513fb0b09314ef90400",
+      "bytes": 968
     },
-    "icon.svg": {
-      "sha256": "a9071cc1007985f3ea36b726bab31357ea0e29572c9844a57a992d94afc59904",
-      "bytes": 3567
+    "favicon-32.png": {
+      "sha256": "fb0dea2d1ddd7e7b5f8216fd504b6445d976da48ed90a898e42f521815bc4404",
+      "bytes": 3025
     },
-    "icon-192.png": {
-      "sha256": "5795eb60b9114c0653283dfd6fa1afc632e557c8d376201cf9b7959a92f20403",
-      "bytes": 19362
+    "icon-1024.png": {
+      "sha256": "87510e6445155ba9cecb3469fbf1728a2949f6ca4f841ee48061c19bde25628b",
+      "bytes": 809880
+    },
+    "icon-256.png": {
+      "sha256": "13eadadae24f185cf74e946028d8daa9a7b0c7af53cf026c7dc1965a53e5ea96",
+      "bytes": 91450
     },
     "icon-512.png": {
-      "sha256": "0e690c6d5cf387483bc1df5a3e728d55d9059717f620815d9a81b25d78798984",
-      "bytes": 73612
+      "sha256": "343a8a4a1f798e0880a864c8f12c92ab26623edcd6a53ee589af0732f4e6eacd",
+      "bytes": 273512
     },
     "icon-maskable-512.png": {
-      "sha256": "cb8b137074ada4677658674e59aec8added8a18572cb43d331094635b5210ad1",
-      "bytes": 39847
+      "sha256": "c01254cf92478bcfc684665c27a5e91db09893743d75226e81274b3af80f7fa8",
+      "bytes": 159021
     },
-    "apple-touch-icon.png": {
-      "sha256": "c00bafa7fd296772d30014cd73c2aeed8469fbd076120703bdc229b82f7609ce",
-      "bytes": 14503
+    "index.html": {
+      "sha256": "f37c38a502c48f1fec73f6fbc064d5fffe563afad6079ee1605b49f16386c629",
+      "bytes": 1300248
+    },
+    "manifest.webmanifest": {
+      "sha256": "c263c976614434705adaf5a13b2c29b18e792cbc85c4810838a98d146da4b8ba",
+      "bytes": 769
+    },
+    "og.png": {
+      "sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9",
+      "bytes": 155980
+    },
+    "orion-bar-glyph-192.png": {
+      "sha256": "8a1764914ad26d108756310e0471d3b981e54fb0390957f0b9a30ebf6b1d84c7",
+      "bytes": 52171
+    },
+    "orion-bar-glyph-48.png": {
+      "sha256": "612204e3e78686d9e7bcca954d09ad7d2ce775777fb2b4b7fa785fe4d010b7b4",
+      "bytes": 5238
+    },
+    "orion-bar-glyph-96.png": {
+      "sha256": "418c37d5d0bf3eaac68fdee9ba6661162d61a79630d95720c7321a3a99b9833d",
+      "bytes": 16843
+    },
+    "orion-mark-96.png": {
+      "sha256": "418c37d5d0bf3eaac68fdee9ba6661162d61a79630d95720c7321a3a99b9833d",
+      "bytes": 16843
+    },
+    "orion-taskbar-orbs-16.png": {
+      "sha256": "33a3af49b81e2b17b0688e061bc65efebc9d34b7b457c7499635db3c5bb71f86",
+      "bytes": 910
+    },
+    "orion-taskbar-orbs-24.png": {
+      "sha256": "6d930f4c4fd3cab81a120e577c579cffb382c4baf6f67774547b7da2083f3b29",
+      "bytes": 1723
+    },
+    "orion-taskbar-orbs-32.png": {
+      "sha256": "0599349f51909d8caad1f2054e452f08d3ee7ba8bfe1195b56c67332e6ea9d95",
+      "bytes": 2775
+    },
+    "orion-taskbar-orbs-48.png": {
+      "sha256": "c79999910b76ce52a7a86cff88f18ea74195c70024d8ca89738572141107b449",
+      "bytes": 5282
+    },
+    "orion-tile-96.png": {
+      "sha256": "6d56f9f7714746157e415a4bd1dbc3a6cdeb5b58d1cb8ad2e8f29dff9b53fc9d",
+      "bytes": 18934
     },
     "version.json": {
-      "sha256": "266053dbbca6ce9d91c700d6ca6076960b7a8ef38f51a9b0b671ed49445251b7",
-      "bytes": 639
+      "sha256": "abc74024fef720851f98e81065fac15fee5c69d32d936bf0f1f6641fea5a4421",
+      "bytes": 1783
     }
-  },
-  "build": "orion-web-v13"
+  }
 }
