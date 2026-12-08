@@ -27,6 +27,35 @@ CAL = os.path.join(CHROOT, "etc/calamares/branding/orion")
 PLY = os.path.join(CHROOT, "usr/share/plymouth/themes/orion")
 
 
+def verify_marks():
+    """The mark is his file, not a drawing. Refuse to build brand art unless the two
+    masters on disk match the hashes recorded in BRAND-MANIFEST.json, and refuse if a
+    size in the tree is not the one generated from them."""
+    import hashlib
+    import json
+
+    man = os.path.join(MARK_DIR, "BRAND-MANIFEST.json")
+    if not os.path.isfile(man):
+        sys.exit("brand/BRAND-MANIFEST.json is missing: the masters have no recorded hashes")
+    rec = json.load(open(man))
+    for name, want in rec["masters"].items():
+        path = os.path.join(MARK_DIR, name)
+        if not os.path.isfile(path):
+            sys.exit("brand/%s is missing: it is a master and cannot be regenerated" % name)
+        got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if got != want:
+            sys.exit("brand/%s does not match its recorded hash\n  want %s\n  got  %s"
+                     % (name, want, got))
+    for name, want in rec["files"].items():
+        path = os.path.join(MARK_DIR, name)
+        if not os.path.isfile(path):
+            sys.exit("brand/%s is missing: every size is generated from the tile" % name)
+        got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if got != want:
+            sys.exit("brand/%s is not the file derived from the tile\n  want %s\n  got  %s"
+                     % (name, want, got))
+
+
 def read_env():
     vals = {}
     for line in open(ENV):
@@ -117,7 +146,7 @@ def welcome_banner(v, out):
         for y in range(H):
             t = y / float(H - 1)
             d.line([(0, y), (W, y)], fill=(int(10 + 12 * t), int(13 + 14 * t), int(22 + 20 * t)))
-    mark = Image.open(os.path.join(MARK_DIR, "orion-mark-256.png")).convert("RGBA")
+    mark = Image.open(os.path.join(MARK_DIR, "orion-tile-1024.png")).convert("RGBA")
     mw = 232
     mark = mark.resize((mw, mw), Image.LANCZOS)
     bg.paste(mark, ((W - mw) // 2, 78), mark)
@@ -156,6 +185,7 @@ def artifacts(v):
 
 
 def main():
+    verify_marks()
     check = "--check" in sys.argv
     v = read_env()
     if not check:

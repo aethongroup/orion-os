@@ -1,0 +1,19 @@
+{
+  "note": "Masters and every size derived from them. orion-tile-1024.png is the master: the framed app tile, edge to edge, no surround. orion-mark-1024.png is the same mark with breathing room, for layouts where it floats. Every other orion-mark-*.png is generated from the tile by build/make-brand.py. make-brand.py refuses to run if either master does not match its recorded hash.",
+  "masters": {
+    "orion-tile-1024.png": "87510e6445155ba9cecb3469fbf1728a2949f6ca4f841ee48061c19bde25628b",
+    "orion-mark-1024.png": "d028c22a79df2256372d837d230943108275e179586388a7bebfeae66bcfcca5"
+  },
+  "files": {
+    "orion-mark-1024.png": "d028c22a79df2256372d837d230943108275e179586388a7bebfeae66bcfcca5",
+    "orion-mark-128.png": "f92bd7627184e11b08b9c42dd1b9c325fc7bd9d5d57766bbd81631d494341d5f",
+    "orion-mark-16.png": "4f1e85b47664f9b7920d0596440c8117a41c49fc5ed69513fb0b09314ef90400",
+    "orion-mark-24.png": "22d8a86a26c21e84636ae0ceb552913adb12b1871e2784259fd1b8680f533301",
+    "orion-mark-256.png": "20e95e53f134343b5eee596b89bfa54f535e3bd597b9a3a433ae469d76b8cd8e",
+    "orion-mark-32.png": "fb0dea2d1ddd7e7b5f8216fd504b6445d976da48ed90a898e42f521815bc4404",
+    "orion-mark-48.png": "9199289bb9099ca9715c72ff8c583972f961f00393845fa064763bff971b6f76",
+    "orion-mark-512.png": "25334b1bd51e953aa88f111ac10ffacd7851eda644c6fd082a3a2af8aa0e8c71",
+    "orion-mark-64.png": "4927264608ac8b024144c0b3a34c3f0bf6400acad95df4eb9691885b5aee036d",
+    "orion-tile-1024.png": "87510e6445155ba9cecb3469fbf1728a2949f6ca4f841ee48061c19bde25628b"
+  }
+}
