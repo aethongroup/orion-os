@@ -56,6 +56,8 @@ jobs:
 
       - name: Guard (rename safety)
         run: python3 build/guard.py
+      - name: the stick page offers only the languages it speaks
+        run: python3 build/stick-lang.py --check
 
       - name: Build ISO
         env:
