@@ -265,12 +265,15 @@ claim(){
   # moment it is made, and anything missing becomes UNPROVEN with the reason.
   if [ "$state" = "proven" ] && [ -n "$artifact" ] && [ "$artifact" != "-" ]; then
     local found=""
-    for base in "$OUT" "$HERE/.." "."; do
+    for base in "$OUT" "$WORK" "$OUT/../install-logs" "$HERE/../install-logs" "$HERE/.." "."; do
       if [ -s "$base/$artifact" ]; then found="$base/$artifact"; break; fi
     done
+    if [ -z "$found" ] && [ "${artifact#install-logs/}" != "$artifact" ] && [ -s "$WORK/${artifact#install-logs/}" ]; then
+      found="$WORK/${artifact#install-logs/}"
+    fi
     if [ -z "$found" ]; then
       state="unproven"
-      why=" (no file at $artifact, so the check saw something it cannot show)"
+      why=" (the check could not show its evidence: no file at $artifact)"
     fi
     case "$artifact" in
       *.png)
@@ -1164,17 +1167,30 @@ EOS
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"
 if run_step holdblocks 900 <<'EOS'
 set -x
+echo "KERNEL_BEFORE=$(uname -r)"
 grep -q bookworm-backports /etc/apt/sources.list || echo "deb http://deb.debian.org/debian bookworm-backports main" >> /etc/apt/sources.list
 apt-get update -qq 2>&1 | tail -3
-apt-get install -y -t bookworm-backports linux-image-amd64 2>&1 | tail -6
+apt-get install -y -t bookworm-backports linux-image-amd64 2>&1 | tail -20
+echo "KERNEL_AFTER=$(uname -r)"
+ls -1 /boot/vmlinuz-* 2>/dev/null
 echo ORIONSTEP_holdblocks
 EOS
 then
-  echo "OK: attempted the update without the override"
-  claim "holdblocks" "apt refuses a kernel upgrade because of the hold" "install-logs/serial-boot2.log" "proven"
+  # The claim is that apt REFUSED because of the hold, so the refusal is what is
+  # asserted. Until run 48059097654 this only checked that apt ran, so a kernel that
+  # installed despite the hold still counted as "the hold blocks it".
+  HELD="$(grep -Eio 'held back|kept back|is held|held package|held broken packages' "$CURLOG" 2>/dev/null | tail -1)"
+  KERNEL_BEFORE="$(grep -o 'KERNEL_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  if [ -n "$HELD" ]; then
+    echo "OK: apt refused the upgrade because of the hold (it said: $HELD)"
+    claim "holdblocks" "apt refuses a kernel upgrade because of the hold (apt said: $HELD)" "install-logs/serial-boot2.log" "proven"
+  else
+    echo "ERROR: apt did not refuse the upgrade, so the hold is not doing its job"
+    claim "holdblocks" "apt refuses a kernel upgrade because of the hold (it did not: no held message from apt)" "install-logs/serial-boot2.log" "failed"
+  fi
 else
   echo "ERROR: the hold-block step did not finish"
-  claim "holdblocks" "apt refuses a kernel upgrade because of the hold" "install-logs/serial-boot2.log" "failed"
+  claim "holdblocks" "apt refuses a kernel upgrade because of the hold (the step did not finish)" "install-logs/serial-boot2.log" "failed"
 fi
 
 note "stage 6: install the newer kernel with the hold overridden on purpose"
@@ -1188,13 +1204,21 @@ grep '^menuentry' /boot/grub/grub.cfg | head -12
 echo ORIONSTEP_newkernel
 EOS
 then
-  echo "OK: installed the newer kernel"
-  claim "newkernel" "the newer kernel installs when the hold is overridden" "install-logs/serial-boot2.log" "proven"
+  NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" 2>/dev/null | tail -1 | sed 's/vmlinuz-//')"
+  if [ -n "$NEWK" ] && [ -n "${KERNEL_BEFORE:-}" ] && [ "$NEWK" != "$KERNEL_BEFORE" ]; then
+    echo "OK: installed the newer kernel ($NEWK, was $KERNEL_BEFORE)"
+    claim "newkernel" "the newer kernel installs when the hold is overridden ($NEWK, was $KERNEL_BEFORE)" "install-logs/serial-boot2.log" "proven"
+  elif [ -n "$NEWK" ]; then
+    echo "ERROR: the only kernel on disk is still $NEWK; nothing new was installed"
+    claim "newkernel" "the newer kernel installs when the hold is overridden (only $NEWK on disk, nothing new)" "install-logs/serial-boot2.log" "failed"
+  else
+    echo "ERROR: no kernel on disk after the step"
+    claim "newkernel" "the newer kernel installs when the hold is overridden (no kernel on disk)" "install-logs/serial-boot2.log" "failed"
+  fi
 else
   echo "ERROR: could not install the newer kernel"
-  claim "newkernel" "the newer kernel installs when the hold is overridden" "install-logs/serial-boot2.log" "failed"
+  claim "newkernel" "the newer kernel installs when the hold is overridden (the step did not finish)" "install-logs/serial-boot2.log" "failed"
 fi
-NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" | tail -1 | sed 's/vmlinuz-//')"
 echo "kernel on disk after the update: ${NEWK:-unknown}"
 
 note "stage 7: reboot into the newer kernel (default entry), with the boot menu captured"
@@ -1219,13 +1243,24 @@ echo "KERNEL=$(uname -r) ORIONSTEP_whichnew"
 echo ORIONSTEP_whichnew
 EOS
 then
-  echo "OK: read the running kernel after the default boot"
-  claim "whichnew" "the default boot runs the newer kernel" "install-41-newkernel-desktop.png" "proven"
+  RUN_NEW="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  # Running is not the claim. The claim is that it ran the NEWER kernel, so the
+  # version read back has to be the one the update put on disk. Until run 48059097654
+  # this passed by reading any version at all, and it went green twice on 6.1.0-50.
+  if [ -n "${RUN_NEW:-}" ] && [ -n "${NEWK:-}" ] && [ "$RUN_NEW" = "$NEWK" ]; then
+    echo "OK: the default boot runs the newer kernel ($RUN_NEW)"
+    claim "whichnew" "the default boot runs the newer kernel ($RUN_NEW)" "install-41-newkernel-desktop.png" "proven"
+  elif [ -n "${RUN_NEW:-}" ]; then
+    echo "ERROR: the default boot ran $RUN_NEW, and the newer kernel on disk is ${NEWK:-unknown}"
+    claim "whichnew" "the default boot runs the newer kernel (it ran $RUN_NEW, newer on disk is ${NEWK:-unknown})" "install-41-newkernel-desktop.png" "failed"
+  else
+    echo "ERROR: could not read the running kernel after the default boot"
+    claim "whichnew" "the default boot runs the newer kernel (the version could not be read)" "install-41-newkernel-desktop.png" "failed"
+  fi
 else
   echo "ERROR: could not read the running kernel after the default boot"
-  claim "whichnew" "the default boot runs the newer kernel" "install-41-newkernel-desktop.png" "failed"
+  claim "whichnew" "the default boot runs the newer kernel (the step did not finish)" "install-41-newkernel-desktop.png" "failed"
 fi
-RUN_NEW="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "running kernel after default boot: ${RUN_NEW:-unknown}"
 
 note "stage 8: reboot and pick the previous kernel from the menu"
@@ -1254,13 +1289,23 @@ echo "KERNEL=$(uname -r) ORIONSTEP_whichold"
 echo ORIONSTEP_whichold
 EOS
 then
-  echo "OK: read the running kernel after picking the previous entry"
-  claim "whichold" "picking the previous entry runs the older kernel" "install-52-oldkernel-desktop.png" "proven"
+  RUN_OLD="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  # The previous entry has to run a DIFFERENT kernel from the one the default entry
+  # ran, and it has to be the older one that was on the disk before the update.
+  if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ] && { [ -z "${KERNEL_BEFORE:-}" ] || [ "$RUN_OLD" = "$KERNEL_BEFORE" ]; }; then
+    echo "OK: picking the previous entry runs the older kernel ($RUN_OLD, after $RUN_NEW)"
+    claim "whichold" "picking the previous entry runs the older kernel ($RUN_OLD, after $RUN_NEW)" "install-52-oldkernel-desktop.png" "proven"
+  elif [ -n "${RUN_OLD:-}" ] && [ "$RUN_OLD" = "${RUN_NEW:-}" ]; then
+    echo "ERROR: both boots ran the same kernel ($RUN_OLD), so the previous entry proved nothing"
+    claim "whichold" "picking the previous entry runs the older kernel (both boots ran $RUN_OLD)" "install-52-oldkernel-desktop.png" "failed"
+  else
+    echo "ERROR: could not read the running kernel after picking the previous entry"
+    claim "whichold" "picking the previous entry runs the older kernel (the version could not be read)" "install-52-oldkernel-desktop.png" "failed"
+  fi
 else
   echo "ERROR: could not read the running kernel after picking the previous entry"
-  claim "whichold" "picking the previous entry runs the older kernel" "install-52-oldkernel-desktop.png" "failed"
+  claim "whichold" "picking the previous entry runs the older kernel (the step did not finish)" "install-52-oldkernel-desktop.png" "failed"
 fi
-RUN_OLD="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "running kernel after picking the previous entry: ${RUN_OLD:-unknown}"
 
 stopq
