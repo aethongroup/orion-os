@@ -37,11 +37,14 @@ rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-3300}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-600}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
+# The cap was 5400s and it cut stage 4e, the normal-link first boot, at +5400s with
+# that stage still running. The step timeout is 7200s, so the cap is 6600s: enough
+# for the last boot, still inside the workflow's own limit so the log stays readable.
 # A total cap that ends the run by itself, well inside the workflow's step timeout.
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-5400}"
+MAX_TOTAL="${MAX_TOTAL:-6600}"
 START_TS=$(date +%s)
 total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
   local now elapsed

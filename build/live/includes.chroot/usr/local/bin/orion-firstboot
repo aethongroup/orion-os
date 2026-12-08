@@ -57,12 +57,22 @@ def load_state():
 
 
 def save_state(st):
+    """Write the state the next boot reads.
+
+    Keys starting with an underscore hold window objects, not state: state["_ui"]
+    carries a Gtk label so the window can be updated later. Serialising that threw
+    TypeError, the write never happened, firstboot.json never existed, and a first
+    boot that worked perfectly reported a file-not-found error to the user. Only
+    plain data goes to disk, and a value json still cannot write is named in the
+    log instead of killing the setup.
+    """
+    plain = {k: v for k, v in st.items() if not str(k).startswith("_")}
     try:
         tmp = STATE + ".new"
         with open(tmp, "w") as fh:
-            json.dump(st, fh, indent=1)
+            json.dump(plain, fh, indent=1, default=str)
         os.replace(tmp, STATE)
-    except OSError as exc:
+    except (OSError, TypeError, ValueError) as exc:
         log("cannot write state: %s" % exc)
 
 

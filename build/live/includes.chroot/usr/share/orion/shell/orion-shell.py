@@ -502,7 +502,7 @@ class Shell:
         # (etc/tmpfiles.d/orion.conf); the older bare path is still written in case
         # an older image's reader is looking for it, and it fails silently when
         # /run is root's, which is what it did for every installed machine.
-        for path in ("/run/orion/shell-ready", "/run/orion-shell-ready"):
+        for path in ("/run/orion/shell-ready",):
             try:
                 with open(path, "w") as fh:
                     fh.write(json.dumps({"at": int(time.time()), "pid": os.getpid()}))
