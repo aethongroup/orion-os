@@ -36,7 +36,12 @@ case "${1:-}" in
     esac
     [ -f "$P" ] || die "no such file: $P"
     GOT="$(sha256sum "$P" | cut -d' ' -f1)"
-    [ -n "$WANT" ] && [ "$GOT" = "$WANT" ] || die "sha256 mismatch for $ID ($GOT != $WANT)"
+    # An unpinned hash is not a failed hash. The old one-liner died whenever WANT
+    # was empty, which turns "the build pinned nothing" into "the package did not
+    # install" and hides the real reason.
+    if [ -n "$WANT" ]; then
+      [ "$GOT" = "$WANT" ] || die "sha256 mismatch for $ID ($GOT != $WANT)"
+    fi
     apt-get install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1 || die "install-deb $ID"
     rm -f "$P"
     say ok "install-deb $ID"

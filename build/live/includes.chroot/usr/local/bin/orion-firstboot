@@ -195,10 +195,18 @@ class Installer(threading.Thread):
             self.on_status("__head__", "Installing %s" % name)
             self.on_status(aid, "starting")
             try:
+                # The lists have to be refreshed before the first install of any kind,
+                # not only before an apt one. A .deb carries Depends, and resolving
+                # them against empty lists fails exactly like an apt package would.
+                # Run 48059097654 installed nothing at all (done=0, failed=19), and
+                # this is the shape that does it: the company .debs come before the
+                # first apt program, so nothing had refreshed the lists yet.
+                if not apt_ready:
+                    ok, out = ctl("apt-update")
+                    apt_ready = True
+                    if not ok:
+                        log("apt-get update failed: %s" % (out or "").strip()[-300:])
                 if app["kind"] == "apt":
-                    if not apt_ready:
-                        ok, _ = ctl("apt-update")
-                        apt_ready = True
                     ok, out = ctl("install-apt", *app["pkg"])
                     if not ok:
                         raise RuntimeError("apt could not install %s" % ",".join(app["pkg"]))
@@ -211,7 +219,10 @@ class Installer(threading.Thread):
                     self.on_status(aid, "installing")
                     ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid)
                     if not ok:
-                        raise RuntimeError("the package did not install")
+                        # carry what the ctl said, so the state file names the reason
+                        # instead of repeating "did not install" nineteen times
+                        raise RuntimeError("the package did not install (%s)"
+                                           % (out or "").strip()[-160:])
                 st["apps"][aid] = {"state": "done", "at": int(time.time())}
                 self.on_status(aid, "installed")
                 log("installed %s" % name)
