@@ -790,7 +790,12 @@ shot2 "$SHOTS/32-no-network.ppm"
 sleep 5
 shot2 "$SHOTS/32b-no-network.ppm"
 if wait_shell; then
-  run_step fb_nonet 240 <<'EOS'
+  run_step fb_nonet 600 <<'EOS'
+# the first boot starts behind the desktop, so wait for it to have written
+# something rather than sampling one moment and reporting that moment as nothing
+i=0
+while [ ! -f /var/lib/orion/firstboot.json ] && [ "$i" -lt 60 ]; do sleep 5; i=$((i+1)); done
+echo "FB_WAITED=$((i*5))s"
 echo "NET_STATE=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1 | tr '\n' ' ')"
 echo "FB_AUTOSTART=[$(ls /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' ')]"
 echo "FB_RUNNING=[$(pgrep -af orion-firstboot 2>/dev/null | tr '\n' '|' | tail -c 200)]"

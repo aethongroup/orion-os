@@ -506,8 +506,14 @@ class Shell:
             try:
                 with open(path, "w") as fh:
                     fh.write(json.dumps({"at": int(time.time()), "pid": os.getpid()}))
-            except OSError:
-                pass
+            except OSError as exc:
+                # Keep the shell alive, but never swallow it: a silent failure here
+                # hid a permissions bug that made every installed machine wait eight
+                # minutes for a signal that could not arrive before its first boot.
+                try:
+                    self.emit("ORION_SHELL ready-file %s: %s" % (path, exc))
+                except Exception:
+                    pass
 
 
     # -- self test: prove the shell is alive, not just painted ------------
