@@ -85,6 +85,13 @@ jobs:
             fi
           done
 
+      # The contrast floor cannot see a desktop that drew no icons, and it cannot see a
+      # wallpaper that ignored the accent. This renders every palette the way the shell
+      # host does - seed, stylesheet, served over http - and reads back what the page
+      # computed: the accent, the wallpaper's rotation, the canvas, the icons.
+      - name: Every palette renders its icons, its accent and its wallpaper
+        run: node build/check-render.mjs
+
       - name: Boot the ISO in QEMU and capture screenshots
         run: bash build/boot-test.sh
 

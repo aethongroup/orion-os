@@ -1,37 +1,96 @@
-// Every palette has to render a desktop with its icons, not only with its text.
+// Every palette has to render a desktop with its icons, its accent and a wallpaper
+// that actually follows that accent.
 //
-// This exists because of a real near-miss: a launcher drew every label with no
-// icon above it, and the contrast floors said the palette was fine. The icons are
-// the shell's own layer and they are built asynchronously, so the check waits for
-// them and then asserts, for each palette, that the icon layer exists and that the
-// accent the page actually computed is the palette's accent.
+// This exists because of a real near-miss and a real miss. The near-miss: a
+// launcher drew every label with no icon above it, and the contrast floors said the
+// palette was fine. The miss: three palettes rendered one identical wallpaper,
+// because the seed never reached the shell and the wallpaper was static artwork.
 //
-//   node build/check-render.mjs            # every palette
+// So the check does what the machine does - runs orion-palette for each palette,
+// injects the seed and the stylesheet the way the shell host does, serves the tree
+// over http - and then reads back what the page itself computed: the accent on the
+// root element, the rotation the wallpaper engine applied, whether a wallpaper
+// canvas is mounted, and whether every icon finished loading.
+//
+//   node build/check-render.mjs              # every palette
 //   ORION_CHROME=/usr/bin/chromium node build/check-render.mjs
-import { spawn } from "node:child_process";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const here = dirname(new URL(import.meta.url).pathname);
 const chroot = join(here, "live/includes.chroot");
-const palettes = JSON.parse(readFileSync(join(chroot, "usr/share/orion/palette/palettes.json"), "utf8")).palettes;
+const palettes = JSON.parse(
+  readFileSync(join(chroot, "usr/share/orion/palette/palettes.json"), "utf8")).palettes;
 const shell = join(chroot, "usr/share/orion/shell");
 const engine = join(chroot, "usr/local/bin/orion-palette");
+const palDir = join(chroot, "usr/share/orion/palette");
 const chromeBin = process.env.ORION_CHROME || "google-chrome";
+const REF = 232.67; // the hue of #7c8cff, the accent the shipped wallpaper was drawn for
 
-function lum(hex) {
+function hue(hex) {
   const h = hex.replace("#", "");
-  const p = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return 0;
+  let x;
+  if (mx === r) x = ((g - b) / d + (g < b ? 6 : 0));
+  else if (mx === g) x = (b - r) / d + 2;
+  else x = (r - g) / d + 4;
+  return x * 60;
 }
-const same = (a, b) => Math.abs(lum(a) - lum(b)) < 0.004;
+const wrap = (d) => ((d % 360) + 360) % 360;
+const near = (a, b, tol) => Math.abs(((a - b + 180) % 360) - 180) <= tol;
 
-async function render(index) {
-  const port = 9600 + Math.floor(Math.random() * 300);
-  const profile = mkdtempSync(join(tmpdir(), "orion-render-"));
+// the page the shell host would serve, built here with the same two pieces
+function page(index, home) {
+  const dir = mkdtempSync(join(tmpdir(), "orion-render-"));
+  cpSync(shell, dir, { recursive: true });
+  const state = join(home, ".config/orion");
+  mkdirSync(state, { recursive: true });
+  const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  writeFileSync(join(state, "palette.json"),
+    JSON.stringify({ index, boot, mode: "dark" }));
+  const env = { ...process.env, HOME: home, ORION_PALETTE_DIR: palDir };
+  const seed = spawnSync(engine, ["bootstrap"], { env, encoding: "utf8" });
+  const css = spawnSync(engine, ["css"], { env, encoding: "utf8" });
+  if (seed.status !== 0 || css.status !== 0) {
+    throw new Error(`orion-palette failed: ${seed.stderr || css.stderr}`);
+  }
+  writeFileSync(join(dir, "orion-palette.css"), css.stdout);
+  const indexPath = join(dir, "index.html");
+  let html = readFileSync(indexPath, "utf8");
+  const at = html.toLowerCase().indexOf(">", html.toLowerCase().indexOf("<head")) + 1;
+  html = html.slice(0, at) + seed.stdout + html.slice(at);
+  const end = html.toLowerCase().lastIndexOf("</head>");
+  html = html.slice(0, end) + '<link rel="stylesheet" href="/orion-palette.css">' + html.slice(end);
+  writeFileSync(indexPath, html);
+  return dir;
+}
+
+function serve(dir) {
+  const types = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css",
+    ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+  const srv = createServer((req, res) => {
+    const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
+    try {
+      const body = readFileSync(join(dir, rel));
+      res.writeHead(200, { "content-type": types[extname(rel)] || "application/octet-stream" });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end("not found");
+    }
+  });
+  return new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv)));
+}
+
+async function readPage(url) {
+  const port = 9400 + Math.floor(Math.random() * 400);
+  const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
   const chrome = spawn(chromeBin, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
@@ -61,16 +120,24 @@ async function render(index) {
       const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params }));
     });
     await send("Page.enable");
-    await send("Page.navigate", { url: `file://${join(shell, "index.html")}` });
-    for (let i = 0; i < 120 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
-    await sleep(9000);
+    await send("Page.navigate", { url });
+    for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
+    await sleep(4000);
     const probe = await send("Runtime.evaluate", {
-      expression: `(() => JSON.stringify({
-        images: document.images.length,
-        complete: [...document.images].filter(i => i.complete && i.naturalWidth > 0).length,
-        accent: getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(),
-        icons: document.querySelectorAll('[class*="icon"], [data-icon], .appicon, .tile').length
-      }))()`,
+      expression: `(() => {
+        const root = getComputedStyle(document.documentElement);
+        const w = window.WALLMOTION || {};
+        let st = {}; try { st = JSON.parse(localStorage.getItem('orion.v1') || '{}').settings || {}; } catch (e) {}
+        return JSON.stringify({
+          accent: root.getPropertyValue('--ac').trim(),
+          sessionAccent: (() => { try { return sessionStorage.getItem('orion.accent'); } catch (e) { return null; } })(),
+          hueShift: typeof w.hueShift === 'function' ? w.hueShift() : null,
+          canvas: document.querySelectorAll('canvas').length,
+          wall: st.wall,
+          images: document.images.length,
+          loaded: [...document.images].filter(i => i.complete && i.naturalWidth > 0).length,
+        });
+      })()`,
       returnByValue: true,
     });
     ws.close();
@@ -83,14 +150,38 @@ async function render(index) {
 let bad = 0;
 for (let i = 0; i < palettes.length; i++) {
   const want = palettes[i].dark.ac;
-  const got = await render(i);
-  const okIcons = got.complete > 0 && got.images > 0;
-  const okAccent = same(got.accent, want);
-  if (!okIcons || !okAccent) bad++;
-  console.log(`${palettes[i].name.padEnd(8)} icons ${got.complete}/${got.images}  accent ${got.accent} (want ${want})  ${okIcons && okAccent ? "ok" : "FAIL"}`);
+  const home = mkdtempSync(join(tmpdir(), "orion-home-"));
+  const dir = page(i, home);
+  const srv = await serve(dir);
+  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  let got;
+  try {
+    got = await readPage(url);
+  } finally {
+    srv.close();
+  }
+  const problems = [];
+  if (got.accent.toLowerCase() !== want.toLowerCase()) {
+    problems.push(`accent ${got.accent} (want ${want})`);
+  }
+  if (got.sessionAccent && got.sessionAccent.toLowerCase() !== want.toLowerCase()) {
+    problems.push(`session accent ${got.sessionAccent}`);
+  }
+  if (!got.images || got.loaded !== got.images) {
+    problems.push(`icons ${got.loaded}/${got.images}`);
+  }
+  if (got.canvas < 1) problems.push("no wallpaper canvas");
+  if (!(got.wall >= 301 && got.wall <= 310)) problems.push(`wall ${got.wall} is not a motion wallpaper`);
+  const wantShift = wrap(hue(want) - REF);
+  if (typeof got.hueShift !== "number" || !near(got.hueShift, wantShift, 2)) {
+    problems.push(`wallpaper rotation ${got.hueShift} deg (want ${wantShift.toFixed(0)})`);
+  }
+  if (problems.length) bad++;
+  console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ")
+    : `ok  icons ${got.loaded}/${got.images}  accent ${got.accent}  wallpaper +${got.hueShift.toFixed(0)} deg`}`);
 }
 if (bad) {
-  console.log(`\n${bad} palette(s) did not render a complete desktop. A palette that draws no icons is not shippable.`);
+  console.log(`\n${bad} palette(s) did not render the desktop the palette asks for.`);
   process.exit(1);
 }
-console.log(`\nall ${palettes.length} palettes render a desktop with its icons and its accent`);
+console.log(`\nall ${palettes.length} palettes render their icons, their accent and a wallpaper that follows it`);

@@ -136,10 +136,11 @@ class ShellHandler(orion_host.H if orion_host else QuietHandler):
         except Exception:
             boot = b""
         low = html.lower()
-        # the seed goes first inside <head>: it has to be installed before
-        # wallmotion.js runs, because it hands the wallpaper engine the accent by
-        # wrapping the object that script publishes. At the end of <head> it
-        # arrived after the engine had published itself.
+        # the seed goes first inside <head>: it has to be in place before the
+        # shell's scripts run. It sets this session's accent, the settings and the
+        # wallpaper in the shell's own storage, and puts the accent on the document
+        # root, which is what the wallpaper engine reads to rotate its palette. At
+        # the end of <head> the shell had already drawn a frame without it.
         head_at = low.find(b"<head")
         if head_at >= 0:
             head_at = low.find(b">", head_at) + 1
