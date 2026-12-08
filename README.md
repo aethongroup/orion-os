@@ -12,3 +12,7 @@ gives you a machine that boots on its own.
 - `.github/workflows/build-iso.yml` - builds the ISO, boots it in QEMU, captures screenshots, publishes a release
 
 By DATUM. https://aethongroup.pages.dev
+
+---
+
+**DATUM site:** https://datumhq.pages.dev/ — products, release downloads and install links: https://datumhq.pages.dev/install/
