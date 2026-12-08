@@ -55,36 +55,21 @@
   .note b { color:#fff; }
   .cover { margin:0 12px 16px; font-size:12.5px; line-height:1.5; color:#9fb8cc; }
   html[dir=rtl] .item { text-align:right; }
-
-  header .brand { flex:1 1 auto; }
-  header select { font:inherit; font-size:13px; padding:7px 10px; border-radius:9px;
-    background:#0f1a2c; color:#dbeaf6; border:1px solid rgba(90,200,240,.28); max-width:210px; }
-  header select:focus { outline:2px solid rgba(95,208,232,.5); }
-  .note { margin:12px 12px 16px; padding:13px 16px; border-radius:10px; font-size:13px; line-height:1.5;
-    color:#cfeaf8; background:rgba(255,255,255,.04); border:1px solid rgba(140,190,220,.16); }
-  .note b { color:#fff; }
-  .cover { margin:0 12px 16px; font-size:12.5px; line-height:1.5; color:#9fb8cc; }
-  html[dir=rtl] .item { text-align:right; }
-
-  header .brand { flex:1 1 auto; }
-  header select { font:inherit; font-size:13px; padding:7px 10px; border-radius:9px;
-    background:#0f1a2c; color:#dbeaf6; border:1px solid rgba(90,200,240,.28); max-width:210px; }
-  header select:focus { outline:2px solid rgba(95,208,232,.5); }
-  .note { margin:12px 12px 16px; padding:13px 16px; border-radius:10px; font-size:13px; line-height:1.5;
-    color:#cfeaf8; background:rgba(255,255,255,.04); border:1px solid rgba(140,190,220,.16); }
-  .note b { color:#fff; }
-  .cover { margin:0 12px 16px; font-size:12.5px; line-height:1.5; color:#9fb8cc; }
-  html[dir=rtl] .item { text-align:right; }
-
-  header .brand { flex:1 1 auto; }
-  header select { font:inherit; font-size:13px; padding:7px 10px; border-radius:9px;
-    background:#0f1a2c; color:#dbeaf6; border:1px solid rgba(90,200,240,.28); max-width:210px; }
-  header select:focus { outline:2px solid rgba(95,208,232,.5); }
-  .note { margin:12px 12px 16px; padding:13px 16px; border-radius:10px; font-size:13px; line-height:1.5;
-    color:#cfeaf8; background:rgba(255,255,255,.04); border:1px solid rgba(140,190,220,.16); }
-  .note b { color:#fff; }
-  .cover { margin:0 12px 16px; font-size:12.5px; line-height:1.5; color:#9fb8cc; }
-  html[dir=rtl] .item { text-align:right; }
+  .fhead { display:flex; align-items:center; gap:12px; padding:14px 16px 8px; }
+  .fname { font-size:15px; font-weight:600; letter-spacing:.04em; color:#eaf6ff; }
+  .back { font:inherit; font-size:13px; padding:7px 14px; border-radius:9px; cursor:pointer;
+    color:#0a1020; background:#5fd0e8; border:0; }
+  .back:hover { background:#7ee0f2; }
+  .flist { padding:4px 12px 16px; max-height:430px; overflow:auto; }
+  .frow { display:flex; align-items:baseline; gap:12px; padding:10px 12px; border-radius:10px;
+    text-decoration:none; color:inherit; border:1px solid transparent; }
+  .frow:hover { background:rgba(70,200,235,.08); border-color:rgba(90,220,255,.20); }
+  .frow .name { flex:1 1 auto; min-width:0; }
+  .frow .name b { font-weight:600; font-size:14px; }
+  .frow .what { display:block; font-size:12px; color:#8fb2c9; margin-top:2px; }
+  .frow .size { font-size:12.5px; color:#b9d3e4; min-width:74px; text-align:end; }
+  .frow .date { font-size:12.5px; color:#7f9bb0; min-width:88px; text-align:end; }
+  .frow.dir .name b { color:#9be7ff; }
 </style>
 </head>
 <body>
@@ -94,29 +79,34 @@
     <div class="brand"><div class="t">ORION</div><div class="s">BY DATUM</div></div>
     <select id="lang" aria-label="Language"></select>
   </header>
-  <div class="items">
-    <a class="item first" href="#how-run" data-how="how-run">
-      <span class="n">1</span>
-      <span><h3 data-i="runT">Run ORION</h3><p data-i="runP">Restart this PC and start it from the stick. Nothing is written to this computer.</p></span>
-    </a>
-    <a class="item" href="#how-install" data-how="how-install">
-      <span class="n">2</span>
-      <span><h3 data-i="insT">Install ORION</h3><p data-i="insP">Restart this PC, start it from the stick, then choose Install. Erases the first disk.</p></span>
-    </a>
-    <a class="item" href="." target="_self">
-      <span class="n">3</span>
-      <span><h3 data-i="filT">View files</h3><p data-i="filP">Open the stick's files in this window.</p></span>
-    </a>
+  <div id="menu">
+    <div class="items">
+      <a class="item first" href="#how-run" data-how="how-run">
+        <span class="n">1</span>
+        <span><h3 data-i="runT">Run ORION</h3><p data-i="runP">Restart this PC and start it from the stick. Nothing is written to this computer.</p></span>
+      </a>
+      <a class="item" href="#how-install" data-how="how-install">
+        <span class="n">2</span>
+        <span><h3 data-i="insT">Install ORION</h3><p data-i="insP">Restart this PC, start it from the stick, then choose Install. Erases the first disk.</p></span>
+      </a>
+      <a class="item" href="#files" id="viewfiles">
+        <span class="n">3</span>
+        <span><h3 data-i="filT">View files</h3><p data-i="filP">Open the stick's files in this window.</p></span>
+      </a>
+    </div>
+    <div class="how" id="how-run"><p data-i="howRun"></p></div>
+    <div class="how" id="how-install"><p data-i="howIns"></p></div>
+    <div class="note">
+      <b data-i="noteB">Windows cannot hand this machine to the stick while it is running.</b>
+      <span data-i="noteT">This page cannot restart the PC for you, and no button on it can. Restart, pick the stick with F12 (Esc on some machines), then choose Run ORION or Install ORION in the menu.</span>
+    </div>
   </div>
-  <div class="how" id="how-run">
-    <p data-i="howRun"></p>
-  </div>
-  <div class="how" id="how-install">
-    <p data-i="howIns"></p>
-  </div>
-  <div class="note">
-    <b data-i="noteB">Windows cannot hand this machine to the stick while it is running.</b>
-    <span data-i="noteT">This page cannot restart the PC for you, and no button on it can. Restart, pick the stick with F12 (Esc on some machines), then choose Run ORION or Install ORION in the menu.</span>
+  <div id="files" hidden>
+    <div class="fhead">
+      <button class="back" id="back" type="button"><span data-i="backT">Back</span></button>
+      <div class="fname" id="flabel" data-i="filesT">What is on this stick</div>
+    </div>
+    <div class="flist" id="flist"></div>
   </div>
   <div class="cover" id="cover" hidden><span data-i="coverT"></span></div>
 </div>
@@ -131,7 +121,10 @@ var T = {
     howIns: "1. Restart this computer. 2. Start it from the stick the same way. 3. Choose Install ORION, and type the word orion when the menu asks. 4. The first disk on this computer is erased.",
     noteB: "Windows cannot hand this machine to the stick while it is running.",
     noteT: "This page cannot restart the PC for you, and no button on it can. Restart, pick the stick with F12 (Esc on some machines), then choose Run ORION or Install ORION in the menu.",
-    coverT: "This page is written in English and Arabic. ORION itself carries the full set of languages once it starts."
+    backT: "Back", filesT: "What is on this stick", folderT: "folder", emptyT: "The list could not be read.",
+    wPage: "This menu", wCmd: "Opens this menu on Windows", wAuto: "The name and icon this drive shows",
+    wIcon: "The icon this drive shows", wBoot: "The boot files: what starts when this stick boots",
+    wLive: "The running system, compressed", wInstall: "What the installer reads", wList: "This list"
   },
   ar: {
     runT: "تشغيل ORION", runP: "أعد تشغيل هذا الحاسوب وابدأ من الفلاشة. لا يُكتب شيء على هذا الحاسوب.",
@@ -141,14 +134,19 @@ var T = {
     howIns: "١. أعد تشغيل الحاسوب. ٢. ابدأ من الفلاشة بالطريقة نفسها. ٣. اختر تثبيت ORION، واكتب الكلمة orion عندما تسأل القائمة. ٤. يُمحى القرص الأول في هذا الحاسوب.",
     noteB: "ويندوز لا يستطيع تسليم الجهاز للفلاشة وهو يعمل.",
     noteT: "هذه الصفحة لا تستطيع إعادة تشغيل الحاسوب عنك، ولا أي زر فيها. أعد التشغيل، اختر الفلاشة بـ F12 (أو Esc في بعض الأجهزة)، ثم اختر تشغيل ORION أو تثبيت ORION من القائمة.",
-    coverT: "هذه الصفحة مكتوبة بالإنجليزية والعربية. أما ORION نفسه فيحمل المجموعة الكاملة من اللغات بعد أن يبدأ."
+    backT: "رجوع", filesT: "ما على هذه الفلاشة", folderT: "مجلد", emptyT: "تعذّرت قراءة القائمة.",
+    wPage: "هذه القائمة", wCmd: "يفتح هذه القائمة على ويندوز", wAuto: "اسم هذه الفلاشة وأيقونتها",
+    wIcon: "أيقونة هذه الفلاشة", wBoot: "ملفات الإقلاع: ما يبدأ عند الإقلاع من هذه الفلاشة",
+    wLive: "النظام أثناء العمل، مضغوطاً", wInstall: "ما يقرأه المثبّت", wList: "هذه القائمة"
   }
 };
+// The picker offers only the languages this page actually speaks. A list of ninety
+// languages that falls back to English is the same lie as a button that does nothing.
+var SPEAKS = Object.keys(T);
 var RTL = ["ar","he","fa","ur","ps","sd","yi"];
+var STICK_FILES = [{"name": "isolinux", "dir": true, "size": 0, "date": "2026-12-06", "key": "wBoot", "what": "The boot files: what starts when this stick boots"}, {"name": "autorun.inf", "dir": false, "size": 378, "date": "2026-12-07", "key": "wAuto", "what": "The name and icon this drive shows"}, {"name": "ORION.html", "dir": false, "size": 55723, "date": "2026-12-08", "key": "wPage", "what": "This menu"}, {"name": "ORION.ico", "dir": false, "size": 144288, "date": "2026-12-08", "key": "wIcon", "what": "The icon this drive shows"}, {"name": "Start ORION.cmd", "dir": false, "size": 954, "date": "2026-12-07", "key": "wCmd", "what": "Opens this menu on Windows"}];
 var sel = document.getElementById("lang");
 function nameOf(code) {
-  // the name a language gives itself, so a person finds their own language without
-  // reading English first
   try {
     var d = new Intl.DisplayNames([code], {type: "language"});
     var n = d.of(code);
@@ -156,12 +154,71 @@ function nameOf(code) {
   } catch (e) {}
   return code.toUpperCase();
 }
-LANGS.forEach(function (c) {
+SPEAKS.forEach(function (c) {
   var o = document.createElement("option");
   o.value = c;
   o.textContent = nameOf(c);
   sel.appendChild(o);
 });
+function T_(k) {
+  var code = document.documentElement.lang;
+  var d = T[code] || T.en;
+  return d[k] || T.en[k] || k;
+}
+function human(n) {
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+  if (n >= 1024) return Math.round(n / 1024) + " kB";
+  return n + " B";
+}
+function driveLabel() {
+  var m = location.pathname.match(/^\/([A-Za-z]:)/);
+  return m ? "ORION (" + m[1].toUpperCase() + ")" : "";
+}
+function drawFiles() {
+  var box = document.getElementById("flist");
+  box.innerHTML = "";
+  if (!STICK_FILES.length) {
+    var e = document.createElement("div");
+    e.className = "frow";
+    e.textContent = T_("emptyT");
+    box.appendChild(e);
+    return;
+  }
+  STICK_FILES.forEach(function (f) {
+    var a = document.createElement("a");
+    a.className = "frow" + (f.dir ? " dir" : "");
+    a.href = encodeURI(f.name) + (f.dir ? "/" : "");
+    var nm = document.createElement("div");
+    nm.className = "fcol name";
+    var b = document.createElement("b");
+    b.textContent = f.name;
+    nm.appendChild(b);
+    var what = (f.key && T_(f.key)) || f.what;   // T_() is the lookup, T_[] is not
+    if (what) {
+      var w = document.createElement("span");
+      w.className = "what";
+      w.textContent = what;
+      nm.appendChild(w);
+    }
+    var sz = document.createElement("div");
+    sz.className = "fcol size";
+    sz.textContent = f.dir ? T_("folderT") : human(f.size);
+    sz.setAttribute("dir", "ltr");   // a size reads "378 B", not "B 378", in Arabic too
+    var dt = document.createElement("div");
+    dt.className = "fcol date";
+    dt.textContent = f.date;
+    a.appendChild(nm); a.appendChild(sz); a.appendChild(dt);
+    box.appendChild(a);
+  });
+}
+function showFiles(on) {
+  document.getElementById("menu").hidden = on;
+  document.getElementById("files").hidden = !on;
+  if (on) {
+    document.getElementById("flabel").textContent = driveLabel() || T_("filesT");
+    drawFiles();
+  }
+}
 function apply(code) {
   var t = T[code] || null;
   document.documentElement.lang = code;
@@ -173,23 +230,21 @@ function apply(code) {
   });
   var cover = document.getElementById("cover");
   cover.hidden = !!t;
+  if (!document.getElementById("files").hidden) {
+    document.getElementById("flabel").textContent = driveLabel() || T_("filesT");
+    drawFiles();
+  }
   try { localStorage.setItem("orion-stick-lang", code); } catch (e) {}
 }
 sel.addEventListener("change", function () { apply(sel.value); });
 var saved = null;
 try { saved = localStorage.getItem("orion-stick-lang"); } catch (e) {}
-var sys = (navigator.language || "en").split("-")[0];
 var q = null;
 try { q = new URLSearchParams(location.search).get("lang"); } catch (e) {}
-var start = (q && LANGS.indexOf(q) >= 0) ? q : (saved && LANGS.indexOf(saved) >= 0 ? saved : (LANGS.indexOf(sys) >= 0 ? sys : (LANGS.indexOf("ar") >= 0 ? "ar" : "en")));
+var sys = (navigator.language || "en").split("-")[0];
+var start = (q && SPEAKS.indexOf(q) >= 0) ? q : (saved && SPEAKS.indexOf(saved) >= 0 ? saved : (SPEAKS.indexOf(sys) >= 0 ? sys : (SPEAKS.indexOf("ar") >= 0 ? "ar" : "en")));
 sel.value = start;
 apply(start);
-function openFromHash() {
-  var h = location.hash.replace('#', '');
-  document.querySelectorAll('.how').forEach(function (x) { x.classList.toggle('on', x.id === h); });
-}
-window.addEventListener('hashchange', openFromHash);
-openFromHash();
 document.querySelectorAll(".item[data-how]").forEach(function (a) {
   a.addEventListener("click", function (e) {
     e.preventDefault();
@@ -199,6 +254,12 @@ document.querySelectorAll(".item[data-how]").forEach(function (a) {
     });
   });
 });
+document.getElementById("viewfiles").addEventListener("click", function (e) {
+  e.preventDefault();
+  showFiles(true);
+});
+document.getElementById("back").addEventListener("click", function () { showFiles(false); });
+if (location.hash === "#files") { showFiles(true); }
 </script>
 </body>
 </html>

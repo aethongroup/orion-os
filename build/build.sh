@@ -107,6 +107,10 @@ echo "== install orion config tree =="
 mkdir -p config/package-lists config/includes.chroot config/hooks/live
 cp -a "$ROOT/build/live/package-lists/." config/package-lists/
 cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
+# the stick's own page lists what is on the stick, written from the tree that becomes
+# its root, so "View files" shows ORION's own list instead of the browser's index of
+# a path on the machine that built the ISO
+python3 "$HERE/stick-files.py" || echo "WARNING: the stick's file list could not be written"
 mkdir -p config/includes.binary
 cp -a "$ROOT/build/live/includes.binary/." config/includes.binary/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
