@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Draw the ORION boot-menu title image (640x480). Run from build/: python3 make-splash.py"""
+import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 W, H = 640, 480
 bg = Image.new('RGB', (W, H), (7, 9, 22)); d = ImageDraw.Draw(bg)
@@ -9,8 +10,28 @@ for y in range(H):
 glow = Image.new('RGB', (W, H), (0, 0, 0)); g = ImageDraw.Draw(glow)
 g.ellipse((-80, -100, 300, 200), fill=(70, 60, 200)); g.ellipse((380, 300, 760, 560), fill=(140, 40, 170))
 bg = ImageChops.add(bg, glow.filter(ImageFilter.GaussianBlur(70)).point(lambda v: int(v * 0.55)))
-tile = Image.open('live/includes.chroot/usr/share/orion/shell/assets/orion.png').convert('RGBA').resize((120, 120), Image.LANCZOS)
-bg.paste(tile, (40, 32), tile)
+# The tile is his mark, taken from the product's own asset and scaled DOWN to fit
+# the menu. It is never drawn, traced or rebuilt from geometry: what was here
+# before was a recreation of his image, and he could see the difference.
+# The 1024 tile, once it is in the tree, wins; until then the 256 of his image.
+TILE_CANDIDATES = (
+    'live/includes.chroot/usr/share/orion/brand/orion-tile-1024.png',
+    'live/includes.chroot/usr/share/orion/shell/assets/orion-4-256.png',
+)
+tile_path = next((t for t in TILE_CANDIDATES if os.path.exists(t)), None)
+if not tile_path:
+    raise SystemExit('make-splash: no ORION tile in the tree; refusing to draw one')
+tile = Image.open(tile_path).convert('RGBA')
+if tile.width < 120 or tile.height < 120:
+    raise SystemExit('make-splash: %s is smaller than the 120px the menu needs; '
+                     'refusing to scale it up' % tile_path)
+tile = tile.resize((120, 120), Image.LANCZOS)
+# his tile is a square with its own dark ground; the menu shows it with the same
+# rounded corners the rest of the product gives it. This is a mask on the paste,
+# not a change to the image itself.
+mask = Image.new('L', (120, 120), 0)
+ImageDraw.Draw(mask).rounded_rectangle((0, 0, 119, 119), radius=26, fill=255)
+bg.paste(tile, (40, 32), mask)
 F = lambda n, s: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/' + n, s)
 d = ImageDraw.Draw(bg)
 d.text((190, 34), 'ORION', font=F('DejaVuSans-Bold.ttf', 46), fill=(255, 255, 255))
