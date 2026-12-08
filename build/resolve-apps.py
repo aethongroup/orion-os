@@ -54,10 +54,11 @@ EVERYDAY = [
      "bin": "libreoffice"},
     {"id": "pdf", "name": "PDF reader", "kind": "apt", "pkg": ["evince"], "bin": "evince"},
     {"id": "whatsapp", "name": "WhatsApp", "kind": "unavailable",
-     "why": "WhatsApp ships its Windows app only as an MSIX through the Microsoft Store now: "
-            "the old direct installer URL redirects to the web page instead of serving a file, "
-            "and WhatsApp's own download page tells people to use the Store. Wine cannot "
-            "install an MSIX. WhatsApp Web works in the browsers this machine installs"},
+     "why": "WhatsApp ships its Windows app only as an MSIX through the Microsoft Store now. "
+            "The URL that used to serve the installer answers with a web page instead of a file "
+            "(a redirect for a plain client, HTTP 400 for a browser), and WhatsApp's own download "
+            "page tells people to use the Store. Wine cannot install an MSIX. WhatsApp Web works "
+            "in the browsers this machine installs"},
     {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
     {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
      "bin": "zoom"},
