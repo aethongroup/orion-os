@@ -1,7 +1,19 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v294",
+ "build": "orion-web-v316",
  "notes": [
+  {
+   "en": "Android apps: a new window that connects to an Android runtime on your own machine - an emulator, or a phone over its cable - and shows its screen inside ORION with touch and keyboard passed through. With no runtime it says so plainly; ORION does not run Android itself.",
+   "ar": "تطبيقات أندرويد: نافذة جديدة تتصل بمشغّل أندرويد على جهازك — محاكي أو هاتف بالكابل — وتعرض شاشته داخل ORION مع تمرير اللمس ولوحة المفاتيح. وبدون مشغّل تقول ذلك بصراحة؛ النظام لا يشغّل أندرويد بنفسه."
+  },
+  {
+   "en": "Short landscape: the start menu now keeps its whole pinned row above a scrollable app list at 380 px of height, instead of drawing the row over the footer buttons.",
+   "ar": "الشاشة القصيرة بالعرض: قائمة البدء تحتفظ بصف التثبيت كاملًا فوق قائمة تطبيقات قابلة للتمرير عند ارتفاع ٣٨٠ بكسل، بدلًا من رسم الصف فوق أزرار التذييل."
+  },
+  {
+   "en": "Icons: two more families from the window-icon sheets - 6, the glyph alone with no tile, and 18, a gradient tile under a fine dot texture. They sit beside the eleven that were already there; nothing already applied is changed.",
+   "ar": "الأيقونات: عائلتان جديدتان من شيتات أشكال أيقونات النوافذ: ٦ الرمز وحده بلا مربّع، و١٨ مربّع بتدرّج فوقه نقشة نقاط دقيقة. تُضاف إلى الإحدى عشرة الموجودة، ولا يتغيّر أي شيء مُطبَّق حاليًا."
+  },
   {
    "en": "Icons: a new Icons section in Settings with eleven families, each showing real previews. Picking one repaints the launcher, dock, every open window and the taskbar at once, and the choice is remembered. Family 1 stays the default; the default family is precached for offline use.",
    "ar": "الأيقونات: قسم جديد في الإعدادات فيه إحدى عشرة عائلة، كل واحدة بمعاينات حقيقية. اختيار عائلة يعيد رسم المشغّل والشريط وكل نافذة مفتوحة وشريط المهام في مرة واحدة، والاختيار يُحفظ. العائلة الأولى تبقى الافتراضية، وهي المخزّنة للعمل دون اتصال."

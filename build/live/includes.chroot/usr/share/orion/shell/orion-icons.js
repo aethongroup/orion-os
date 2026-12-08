@@ -18,7 +18,9 @@
     { key: '7',  name: 'Bare glyph, no tile',          note: 'No tile, colour glyph on the wallpaper.' },
     { key: '8',  name: 'Line-art on card',               note: 'Cream tile, black line glyph.' },
     { key: '9',  name: 'Dark tile, neon accent',                note: 'Black tile, neon line glyph.' },
-    { key: '10', name: 'Sticker, die-cut',               note: 'Single-hue flat glyph.' }
+    { key: '10', name: 'Sticker, die-cut',               note: 'Single-hue flat glyph.' },
+    { key: 'w6', name: 'Glyph only (window sheet 6)',   note: 'No tile: the glyph alone on the wallpaper, soft shadow.' },
+    { key: 'w18', name: 'Dot texture (window sheet 18)', note: 'Gradient tile under a fine dot texture, white glyph.' }
   ];
   var IDS = ['files','term','notes','edit','set','mon','calc','about','legal','prod','view','pdf','clock','weather','browse','media','cam','arc','store','shot','net','lucid','prism','cortex','eon','forge','sentrix','redline'];
   var PREVIEW = ['files', 'term', 'notes', 'set', 'view', 'weather'];
