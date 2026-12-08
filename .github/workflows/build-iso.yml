@@ -67,6 +67,7 @@ jobs:
         run: python3 build/check-credit.py
 
       - name: Build ISO
+        id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sudo -E bash build/build.sh
@@ -99,6 +100,7 @@ jobs:
       # host does - seed, stylesheet, served over http - and reads back what the page
       # computed: the accent, the wallpaper's rotation, the canvas, the icons.
       - name: Every palette renders its icons, its accent and its wallpaper
+        id: palettes
         run: node build/check-render.mjs
 
       # A stylesheet is not a picture. Adwaita paints a button face with a background
@@ -106,13 +108,21 @@ jobs:
       # out near-white on near-white on the installed system (run 48028503317). This
       # renders the window in every state it can be in and reads the pixels of every
       # button: the face against the label, 4.5:1 or it fails the build.
+      # A failing palette check must not hide the proof it sits next to. Run
+      # 48130552235 lost both this and the boot screenshots because the palette step
+      # above went red first, and a skipped step is worse than a red one: nobody
+      # reads it. This one renders its own window and needs no ISO, so it always runs.
       - name: The first-boot buttons can be read in every state
+        if: always()
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             xvfb python3-gi gir1.2-gtk-3.0 fonts-dejavu-core
           xvfb-run -a -s "-screen 0 1280x900x24" python3 build/check-firstboot-contrast.py
 
+      # The screenshots are the evidence a person is shown, so they run whenever there
+      # is an ISO to boot, even if a check above went red.
       - name: Boot the ISO in QEMU and capture screenshots
+        if: always() && steps.iso.outcome == 'success'
         run: bash build/boot-test.sh
 
       - name: Boot menu entry - safe mode
