@@ -1036,6 +1036,23 @@ EOS
     fb_wait=$((fb_wait + 30))
   done
   shot2 "$SHOTS/35-ready.ppm"
+  # Why the first boot installed what it installed. A frame names a reason per
+  # program, but a picture is not something the run can count, and "failed=19" told
+  # nobody whether that was nineteen problems or one repeated nineteen times. Ask
+  # the state file and the log, and count the distinct reasons.
+  run_step fb_why 180 <<'EOS'
+python3 - <<'PYW'
+import json
+d = json.load(open('/var/lib/orion/firstboot.json'))
+for k, v in sorted((d.get("apps") or {}).items()):
+    print("FBAPP=%s|%s|%s" % (k, v.get("state"), (v.get("why") or "")[:120].replace("\n", " ")))
+PYW
+echo "FBTAIL=$(tail -30 /var/log/orion-firstboot.log 2>/dev/null | tr '\n' '|' | tail -c 1800)"
+echo ORIONSTEP_fb_why
+EOS
+  grep -o 'FBAPP=[a-z0-9-]*|[a-z]*|.*' "$CURLOG" | sed 's/^/  /' | tail -30
+  FB_WHY="$(grep -o 'FBAPP=[a-z0-9-]*|failed|.*' "$CURLOG" | sed 's/^FBAPP=[a-z0-9-]*|failed|//' | sort | uniq -c | sort -rn | head -3 | tr '\n' ';')"
+  echo "first-boot failure reasons, most common first: ${FB_WHY:-none}"
   if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
