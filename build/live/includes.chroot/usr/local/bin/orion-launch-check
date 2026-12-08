@@ -25,6 +25,7 @@ because the old one was measuring the wrong thing:
 import json
 import os
 import shutil
+import tempfile
 import subprocess
 import sys
 import time
@@ -149,9 +150,11 @@ def main():
                 rc = 1
             continue
         before = set(w[0] for w in wm_windows())
+        # keep what the program said, so a program that opens nothing says why
+        # instead of leaving only "no-window" behind
+        logf = tempfile.NamedTemporaryFile(prefix="orion-launch-", suffix=".log", delete=False)
         try:
-            p = subprocess.Popen([path], env=env, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            p = subprocess.Popen([path], env=env, stdout=logf, stderr=logf, start_new_session=True)
         except Exception as exc:
             print("ORIONLAUNCH %s fail exec:%s" % (aid, str(exc)[:60]))
             rc = 1
@@ -185,7 +188,21 @@ def main():
                 pass
         else:
             code = p.poll()
-            print("ORIONLAUNCH %s fail no-window%s" % (aid, "" if code is None else " exit=%s" % code))
+            why = ""
+            try:
+                logf.flush()
+                with open(logf.name, "rb") as fh:
+                    lines = [l.strip() for l in fh.read().decode("utf-8", "replace").splitlines() if l.strip()]
+                if lines:
+                    why = " err=%s" % lines[-1][:90].replace(" ", " ")
+            except Exception:
+                pass
+            print("ORIONLAUNCH %s fail no-window%s%s"
+                  % (aid, "" if code is None else " exit=%s" % code, why))
+            try:
+                os.unlink(logf.name)
+            except Exception:
+                pass
             try:
                 p.kill()
             except Exception:
