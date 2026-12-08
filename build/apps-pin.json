@@ -7,11 +7,11 @@
   "pinned_at": "2026-12-08 12:37 UTC"
  },
  "cortex": {
-  "bytes": 2041836,
+  "bytes": 1930224,
   "files": 21,
-  "live": "https://omniverse-6av.pages.dev",
-  "payload_sha256": "2383e906a10a1202e88911a2b918e5aefbe1c3a01faa344a0a6075c7b716cf47",
-  "pinned_at": "2026-12-08 12:37 UTC"
+  "live": "https://cortex-datum.pages.dev",
+  "payload_sha256": "06aae1954f5f2a8958d6ebb2980e82a19c22f639c62d3fd200c9997b8f71f6c8",
+  "pinned_at": "2026-12-08 17:58 UTC"
  },
  "eon": {
   "bytes": 469074,

@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "live/includes.chroot/usr/share/orion/apps")
 APPS = [
     ("lucid", "https://lucid-aethon.pages.dev", 47101),
-    ("cortex", "https://omniverse-6av.pages.dev", 47102),
+    ("cortex", "https://cortex-datum.pages.dev", 47102),
     ("eon", "https://aethon-eon.pages.dev", 47103),
     ("sentrix", "https://sentrix.aethongroup.workers.dev", 47104),
     ("prism", "https://prism-axd.pages.dev", 47105),

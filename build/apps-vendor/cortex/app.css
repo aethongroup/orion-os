@@ -343,7 +343,9 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 .os-grid { grid-template-columns: repeat(4, 1fr); gap: 14px 6px; }
 .os-grid .app-icon { background: none; border: 0; padding: 4px; }
 .os-grid .ai-glyph { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 6px; font-size: 28px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 16%, #121a30); border: 1px solid rgba(140,170,255,.18); }
-.os-grid .ai-name { font-size: 11px; line-height: 1.15; display: block; text-align: center; }
+.os-grid .ai-name { font-size: 11.5px; line-height: 1.15; display: block; text-align: center;
+  /* Room for two lines on every label, so a name that wraps does not shift its row's baselines. */
+  min-height: 2.3em; }
 .os-worlds { margin-top: 20px; }
 .os-actions { justify-content: center; }
 .os-dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 16px; padding: 10px 16px; border-radius: 26px; background: rgba(14,20,40,.72); backdrop-filter: blur(14px); border: 1px solid rgba(140,170,255,.2); z-index: 5; }
@@ -961,7 +963,6 @@ body[data-ui="phone"] #tb-clock, body[data-ui="phone"] #tb-full { display: none;
 @media (prefers-reduced-motion: reduce) { .pg-page .os-grid .app-icon { animation: none; } }
 body[data-ui="desktop"] .os-hero { display: none !important; }
 #taskbar[hidden], body[data-ui="phone"] #taskbar:empty { display: none !important; }
-#tb-lang .lang-glyph { display: inline-flex; align-items: baseline; gap: 1px; white-space: nowrap; line-height: 1; font-size: 15px; } #tb-lang .lang-glyph small { font-size: 11px; }
 .tb-btn { flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 /* ===== v4.4 phone: no bottom glass anywhere, no top bar ===== */
 body[data-ui="phone"] #taskbar, body[data-ui="phone"] #topbar { display: none !important; }
@@ -1322,17 +1323,18 @@ body[data-ui="phone"] .home > .os-grid { padding-bottom: 24px; }
 .f-row .f-meta .muted { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* ---- DATUM account: CORTEX's own chrome, so it wears CORTEX's glass, not the shared pill ---- */
-#tb-account{display:inline-flex;align-items:center;flex:0 0 auto}
-#os-status #tb-account{margin-inline-start:6px}
-#os-status .datum-account-btn,#topbar .datum-account-btn{height:26px;padding:0 10px;border-radius:999px;font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;
-  border:1px solid rgba(16,185,129,.30);background:rgba(16,185,129,.08);color:#eaf5ef;max-width:108px;gap:6px}
+/* The box is the shared control's own business. datum-account.js sets its width, height and padding
+   with !important and compacts it by viewport at 600px with a 34px floor, so a product stylesheet that
+   pins the box only fights it - and a 26px pin is what made it 56x26 in a header. CORTEX styles the
+   colour, the dot and the focus ring; it does not size the control. */
+#os-status .datum-account-btn,#topbar .datum-account-btn{
+  border:1px solid rgba(16,185,129,.30);background:rgba(16,185,129,.08);color:#eaf5ef}
 #os-status .datum-account-btn:hover,#topbar .datum-account-btn:hover{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.5)}
 #os-status .datum-account-btn .dot,#topbar .datum-account-btn .dot{background:#10b981;width:6px;height:6px}
 #os-status .datum-account-btn.on,#topbar .datum-account-btn.on{background:rgba(245,214,123,.12);border-color:rgba(245,214,123,.45)}
 #os-status .datum-account-btn.on .dot,#topbar .datum-account-btn.on .dot{background:#f5d67b}
 #os-status .datum-account-btn:focus-visible,#topbar .datum-account-btn:focus-visible{outline:2px solid #f5d67b;outline-offset:2px}
 @media (max-width:430px){
-  #os-status .datum-account-btn,#topbar .datum-account-btn{max-width:none;padding:0 7px;font-size:10px;gap:0}
   #os-status .datum-account-btn .dot,#topbar .datum-account-btn .dot{display:none}
 }
 
@@ -1544,19 +1546,14 @@ html[lang="ar"] .app-icon .ai-name, html[lang="ar"] .os-grid .ai-name { font-siz
 /* Welsh's sign-in label is the longest of the 98 ("Mewngofnodwch"), and at 360 it pushed itself
    onto a second row, which makes the whole grid jump down in that one language. On a narrow phone
    the control keeps its own size and cuts its own label instead: one row in every language. */
-@media (max-width: 430px) {
-  #os-status .datum-account-btn, #topbar .datum-account-btn {
-    font-size: 10px; padding: 0 6px; gap: 0;
-    max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-}
+/* No box override here either: the shared control compacts itself at 600px and keeps a 34px floor,
+   which is what stopped the long-label row break this rule was written for. */
 /* At 390 in Welsh the growing spacer filled the row and pushed the account control onto a second
    line; the spacer does no work at phone width, so it leaves the flow and the control takes the
    right edge with an auto margin, which does not affect where the row breaks. */
 @media (max-width: 430px) {
   .os-status .os-sp { display: none; }
-  #os-status #tb-account { margin-inline-start: auto; }
-  #os-status .datum-account-btn { max-width: 92px; }
+
 }
 
 /* Store detail page: a view inside the Store window, opened from a card's name, closed with Back. */
@@ -1594,8 +1591,12 @@ body[data-ui="phone"] .window.sheet .titlebar { min-height: 38px; padding: 5px 1
 .hs-account-row{display:flex;justify-content:flex-end;margin:2px 0 6px}
 .hs-account-row:empty{display:none}
 .hs-account{display:inline-flex;align-items:center}
-.hs-account .datum-account-btn{max-width:none}
-.hs-account .datum-account-btn .lbl{max-width:none;overflow:visible;text-overflow:clip}
+/* A gutter on the end the row ends at. The shared control measures the room it has and drops to its
+   mark when a word will not fit; with no padding here it measured to x=360 of a 360 screen, decided the
+   word could not end with a margin, and went icon-only on a phone where the word fits. 8px of end
+   padding, so the measurement sees a real edge. Measured at 360 and 320 in en, de and ar. */
+.hs-account-row{padding-inline-end:8px}
+.hs-account .datum-account-btn .lbl{overflow:visible;text-overflow:clip}
 
 /* --- switches: the app's own control, not the browser's white square ------------------------------
    The default checkbox is a white square with a black tick sitting in a glass OS. These are the same
@@ -1667,4 +1668,30 @@ select, select.start-sel, .cv-row select {
 }
 [dir="rtl"] select, [dir="rtl"] select.start-sel, [dir="rtl"] .cv-row select {
   background-position: 17px 50%, 12px 50%;
+}
+
+/* The desktop home is one column. v3.4 reserved 380px on the right for a search box and two widgets and gave
+   the tiles a 1fr column that overflowed the rows it left them, which is what sliced a row. A column that
+   carries a search box and two small widgets does not earn a third of the window, so it gives the width back:
+   search, then the widgets full width, then the tiles in whole fixed-height rows. Nothing is hidden and no
+   space is reserved for nothing. */
+body[data-ui="desktop"] .home.os { display: block; width: 100%; max-width: 1320px; margin: 0 auto; padding: 18px 40px 80px; box-sizing: border-box; }
+body[data-ui="desktop"] .os-search { max-width: 560px; margin: 0 0 20px; }
+body[data-ui="desktop"] .os-widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 22px; }
+/* The tiles get their own scroll region, sized to a whole number of rows: the fold therefore always falls
+   between two rows, so a tile is either fully on screen or below it. 114px is the row pitch (104px tile plus
+   the 10px row gap). The plain calc() is the fallback for a browser without round(); the round() line after it
+   is what makes the height a whole multiple of the pitch. */
+/* The selector carries .home.os:not(.pg-mode) > because the phone rule that spreads the rows out with
+   align-content: space-evenly is more specific than a plain desktop rule, and it was still winning: it pushed
+   the third row 2px past the box, which is a sliced row by any other name. */
+body[data-ui="desktop"] .home.os:not(.pg-mode) > .os-grid:first-of-type,
+body[data-ui="desktop"] .home.os:not(.pg-mode) > .app-grid.os-grid:first-of-type,
+body[data-ui="desktop"] .home.os:not(.pg-mode) > .os-grid,
+body[data-ui="desktop"] .home.os:not(.pg-mode) > .app-grid.os-grid,
+body[data-ui="desktop"] .os-grid, body[data-ui="desktop"] .app-grid.os-grid {
+  grid-column: auto; grid-auto-rows: 104px; align-content: start; gap: 10px 8px;
+  overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100vh - 248px);
+  max-height: calc(round(down, calc(100vh - 250px), 114px) + 2px);
 }

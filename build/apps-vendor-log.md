@@ -32,3 +32,6 @@
 - forge: f8262d763fa2 -> 4c0e42cb4d64 (22 files, 766372 bytes)
 - redline: 0f7be111de35 -> 9cfaa3e6c1ca (14 files, 203495 bytes)
 - aethon: 53d59ac3a08e -> 093b2a61496c (49 files, 1258421 bytes)
+
+## Bump 2026-12-08 17:58 UTC
+- cortex: 2383e906a10a -> 06aae1954f5f (21 files, 1930224 bytes)

@@ -1,6 +1,6 @@
 {
   "source": "https://orion-2t5.pages.dev/",
-  "fetched_at": "2026-12-08T19:42:16+02:00",
+  "fetched_at": "2026-12-08T19:58:17+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "apple-touch-icon.png": {
@@ -144,8 +144,8 @@
       "bytes": 167709
     },
     "index.html": {
-      "sha256": "df6f3b73df76dcf398f760f5772a05c79d8a8b51a0c959df44e8c60b31b914d4",
-      "bytes": 1309938
+      "sha256": "ebebc7fbf9facd89e37286df5ddc51c24cd78e436c6c018dbb07163c93c54180",
+      "bytes": 1324099
     },
     "lang/index.json": {
       "sha256": "b1164cfc5f8870fd02e6afaf11b96f2b57340e8892920b77326d4a3072ddb5f1",
@@ -208,11 +208,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "55c626d0c5a787872d62e9fee47394707d76e46a41c2fa3666e0d4b85843e531",
+      "sha256": "d2c0da6da39c4d4f2d94e0b01b0e94ac35d492ebcf5a0e35cfa1a482ed79e7cb",
       "bytes": 3796
     },
     "version.json": {
-      "sha256": "e74734d4bf7a2e795d0654940257ff91d481675fd155351ed37656694d18d429",
+      "sha256": "7fdc70a7201e1214551cdb38a81ffb23958db66ffbb862d83ccc5a808ca7d320",
       "bytes": 3513
     },
     "wall/208-orbit-arcs-dark.jpg": {

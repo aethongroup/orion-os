@@ -1,7 +1,7 @@
 // CORTEX service worker — v5.27 cloud sync foundation and offline/cache hardening.
 // Cache keys intentionally ignore query strings so versioned HTML URLs
 // (for example /app.js?v=527) still resolve to the pre-cached /app.js offline.
-const CACHE = 'cortex-20261208112600';
+const CACHE = 'cortex-20261208153624';
 const SHELL = [
   '/', '/index.html', '/app.css', '/app.js', '/aethon-splash.js',
   '/icon-splash.png', '/manifest.webmanifest',
@@ -77,6 +77,10 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // external APIs/media remain network-only
+  // Live state is never cached. An OAuth callback is a navigation to /api/..., and a cached answer there means
+  // the function never runs and the person lands signed out with no error anywhere. This sits after the origin
+  // check so it covers both branches below, and before them so nothing reaches the cache at all.
+  if (url.pathname === '/api' || url.pathname.indexOf('/api/') === 0) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, true));

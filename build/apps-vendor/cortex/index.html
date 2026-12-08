@@ -18,14 +18,14 @@
 <meta property="og:description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CORTEX">
-<meta property="og:image" content="https://omniverse-6av.pages.dev/icon-512.png">
+<meta property="og:image" content="https://cortex-datum.pages.dev/icon-512.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:url" content="https://omniverse-6av.pages.dev/">
+<meta property="og:url" content="https://cortex-datum.pages.dev/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CORTEX">
 <meta name="twitter:description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
-<meta name="twitter:image" content="https://omniverse-6av.pages.dev/icon-512.png">
+<meta name="twitter:image" content="https://cortex-datum.pages.dev/icon-512.png">
 <meta name="apple-mobile-web-app-title" content="CORTEX">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -47,8 +47,36 @@ if(d.body)go();else{var mo=new MutationObserver(function(){if(d.body){mo.disconn
 html,body{margin:0;background:#04100b}
 body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
 </style>
-<link rel="stylesheet" href="/app.css?v=5195-2752b743">
-<meta name="build" content="20261208112600">
+<!-- The shell without its stylesheet. app.css is one file over the network and a fetch can fail:
+     offline, a captive portal, a proxy, a truncated cached body. When it does, the page used to be a
+     column of black text on the near-black background, because the only rule that survived was the
+     two-line background fill below. These rules are deliberately plain and sit BEFORE the link, so
+     app.css overrides every one of them at equal specificity when it does arrive. tests/fallback-css.mjs
+     loads the page with /app.css aborted and asserts what a person would see. -->
+<style>
+html,body{margin:0;background:#04100b;color:#e8f5ee;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
+#root{min-height:100vh}
+#topbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);color:#e8f5ee}
+/* A phone gets no desktop chrome. app.css hides the top bar and the taskbar for body[data-ui="phone"],
+   for tv, and below its 760px phone breakpoint (src/ui.js: desktop is width>760 and height>=460). Without
+   the same rules here, a failed stylesheet hands a phone a desktop window frame - a second design, in the
+   one state where something has already gone wrong. tests/fallback-css.mjs checks both widths. */
+body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{display:none}
+@media (max-width:760px),(max-height:459px){#topbar,#taskbar{display:none}}
+.tb-btn,.hs-b{min-width:36px;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;font:inherit}
+.home-search{display:flex;align-items:center;gap:6px;padding:10px 12px}
+.hs-btns{display:flex;gap:6px}
+#hs-input{flex:1;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;padding:0 12px;font:inherit}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;padding:12px}
+/* The longest label in the set is "Developer Accounts" and the widest single word is "Converter": the
+   tile is sized for those, not for the average, and the label wraps to two lines and shrinks rather than
+   running past the tile edge. tests/fallback-css.mjs measures every tile against its own box. */
+.app-icon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;padding:8px 5px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:inherit;font:600 12.5px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;text-align:center;overflow-wrap:break-word;word-break:normal;hyphens:auto}
+.os-dock{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(255,255,255,.04)}
+#lang-modal{background:#04100b;color:inherit}
+</style>
+<link rel="stylesheet" href="/app.css?v=5207-8b904972">
+<meta name="build" content="20261208153624">
 </head>
 <body>
 
@@ -59,11 +87,9 @@ body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
     <div id="tb-clock"></div>
     <span id="tb-offline" class="badge local" hidden>OFFLINE</span>
     <button id="tb-notif" class="tb-btn" title="Notifications"><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0111 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10z"/><path d="M10 19a2 2 0 004 0"/></svg><i id="notif-dot" hidden></i></button>
-    <span id="tb-account" data-datum-account></span>
     <button id="tb-apps" class="tb-btn" title="All apps">⊞</button>
     <button id="tb-switch" class="tb-btn" title="Open apps">▢</button>
     <button id="tb-full" class="tb-btn" title="Fullscreen">⛶</button>
-    <button id="tb-lang" class="tb-btn" title="Language"><b class="lang-glyph">A<small>文</small></b></button>
   </div>
   <div id="screen"></div>
   <div id="taskbar" hidden></div>
@@ -71,6 +97,6 @@ body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5196-703faf6b" defer></script>
+<script src="/app.js?v=5209-66080395" defer></script>
 </body>
 </html>
