@@ -1,6 +1,6 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v287",
+ "build": "orion-web-v294",
  "notes": [
   {
    "en": "Icons: a new Icons section in Settings with eleven families, each showing real previews. Picking one repaints the launcher, dock, every open window and the taskbar at once, and the choice is remembered. Family 1 stays the default; the default family is precached for offline use.",

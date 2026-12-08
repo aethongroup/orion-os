@@ -90,34 +90,24 @@ def rgb(hex_colour):
 
 
 def shell_css(pal, mode):
-    """The shell's own variable names, so the desktop follows the accent without
-    the shell tree being touched: the host serves this after the shell's styles."""
+    """Only the accent, as the pre-paint value for the shell.
+
+    The shell owns its own palette set now: html[data-pal=...] in its stylesheet
+    carries the background, glass, line and text colours, and it reads this
+    session's accent from sessionStorage and sets --ac from it. So the machine's
+    job is the accent alone - it picks it, seeds it, and the shell paints it and
+    rotates the wallpaper from it.
+
+    An earlier version overrode every surface here with !important. That beat the
+    shell's own inline accent, so the accent could not be changed from inside the
+    desktop, and it painted the chrome while the wallpaper stayed at its shipped
+    hue. One source of truth is the point: the accent is ours, the surfaces are
+    the shell's palette that matches it.
+    """
     c = pal[mode]
     r, g, b = rgb(c["ac"])
-    bg2 = rgb(c["bg2"])
-    tx = rgb(c["tx"])
-    wall = pal["wall"] if mode == "dark" else pal.get("wall_light", pal["wall"])
-    # !important because the shell sets some of these on the root element itself
-    # from its own settings; a plain rule would lose to that inline style and the
-    # accent would stay whatever it was, which is how eight palettes rendered as
-    # one identical screen.
-    imp = "!important"
-    return (
-        ":root{"
-        "--bg:%(bg)s;--bg2:%(bg2)s;"
-        "--glass:rgba(%(g1)d,%(g2)d,%(g3)d,.62);--glass2:rgba(%(g1)d,%(g2)d,%(g3)d,.80);"
-        "--line:rgba(%(t1)d,%(t2)d,%(t3)d,.10);"
-        "--tx:%(tx)s;--tx2:%(tx2)s;"
-        "--ac:%(ac)s %(imp)s;--ac2:%(ac2)s;--ac3:%(ac3)s;--acRGB:%(r)d,%(g)d,%(b)d %(imp)s;"
-        "--wallA:%(wa)s;--wallB:%(wb)s;--wallC:%(wc)s;"
-        "color-scheme:%(scheme)s;"
-        "}" % {"imp": imp,"bg": c["bg"], "bg2": c["bg2"], "g1": bg2[0], "g2": bg2[1], "g3": bg2[2],
-               "t1": tx[0], "t2": tx[1], "t3": tx[2],
-               "tx": c["tx"], "tx2": c["tx2"], "ac": c["ac"], "ac2": c["ac2"],
-               "ac3": c["ac3"], "r": r, "g": g, "b": b,
-               "wa": wall["a"], "wb": wall["b"], "wc": wall["c"],
-               "scheme": mode}
-    )
+    return (":root{--ac:%s;--acRGB:%d,%d,%d;color-scheme:%s}"
+            % (c["ac"], r, g, b, mode))
 
 
 def gtk_css(pal, mode):
@@ -163,32 +153,47 @@ def write(path, text):
 
 
 def bootstrap(pal, mode, st):
-    """The shell keeps its own settings in localStorage, including the accent and
-    which wallpaper it draws, so the palette is seeded there rather than fought
-    with in CSS. It is seeded once per boot: a change the person makes during a
-    session stands until the next boot, and the next boot brings a new accent."""
+    """The first paint of the session, in the shell's own terms.
+
+    Three channels, all of them the shell's, so the ISO and the shell agree on
+    one accent instead of each keeping its own:
+
+      sessionStorage['orion.accent']  the shell's per-session accent. Its picker
+                                      reads this first, so setting it here means
+                                      the accent is ours and the shell does not
+                                      draw one at random. Written only when empty,
+                                      so an accent the person chose during the
+                                      session survives a reload.
+      orion.v1 store                  the shell only accepts a store that says
+                                      v:1; without it the store was ignored and
+                                      the shell rebuilt defaults, which is why the
+                                      seeded accent and wallpaper were lost.
+      settings.wall                   a motion wallpaper (301-310). The static
+                                      ones are fixed artwork and cannot follow an
+                                      accent - three palettes rendered one
+                                      identical wallpaper, which proved it.
+
+    The accent also goes on the document root and data-pal is set here, so the
+    first frame is already the right colour instead of the shell's default.
+    """
     c = pal[mode]
-    wall = 101 + (int(st.get("index") or 0) % 16)
+    idx = int(st.get("index") or 0)
+    wall = 301 + (idx % 10)
+    shell = pal.get("shell") or "violet"
     return (
-        # the shell's own defaults for everything this seed does not set: a state
-        # written with only three keys made the launcher draw labels and no icons,
-        # because the shell reads the rest of its settings without a fallback
-        "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,k='orion.v1',"
+        "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,p=%s,g=%s,k='orion.v1',"
         "d={theme:th,accent:a,wall:w,fs:16,look:'2',speak:false},"
         "st=JSON.parse(localStorage.getItem(k)||'{}');"
-        "if(!st.palBoot||st.palBoot!==b){st.settings=Object.assign({},d,st.settings||{},"
-        "{accent:a,theme:th,wall:w});st.palBoot=b;"
-        "localStorage.setItem(k,JSON.stringify(st));}}catch(e){}})();</script>"
-        # the wallpaper's own colour field is hardcoded in the shell's wallpaper
-        # engine, so the accent is handed to it: without this the desktop was
-        # captioning itself Magenta while drawing an orange wallpaper.
-        "<script>(function(){try{var A=%s,B=%s,C=%s;"
-        "Object.defineProperty(window,'WALLMOTION',{configurable:true,"
-        "get:function(){return window.__orionWall;},set:function(v){"
-        "try{var o=v.palette;v.palette=function(t){var p=o(t);p.a=A;p.b=B;p.c=C;p.d=C;return p;};}catch(e){}"
-        "window.__orionWall=v;}});}catch(e){}})();</script>"
+        "if(!st.v)st.v=1;"
+        "if(!st.palBoot||st.palBoot!==b){"
+        "st.settings=Object.assign({},d,st.settings||{},{accent:a,theme:th,wall:w,pal:p});"
+        "st.pal=p;st.palBoot=b;localStorage.setItem(k,JSON.stringify(st));}"
+        "try{if(!sessionStorage.getItem('orion.accent'))sessionStorage.setItem('orion.accent',a)}catch(e){}"
+        "var r=document.documentElement;r.setAttribute('data-pal',p);"
+        "r.style.setProperty('--ac',a);r.style.setProperty('--acRGB',g);"
+        "}catch(e){}})();</script>"
         % (json.dumps(boot_id()), json.dumps(c["ac"]), json.dumps(mode), wall,
-           json.dumps(c["ac"]), json.dumps(c["ac3"]), json.dumps(c["ac2"]))
+           json.dumps(shell), json.dumps("%d,%d,%d" % rgb(c["ac"])))
     )
 
 

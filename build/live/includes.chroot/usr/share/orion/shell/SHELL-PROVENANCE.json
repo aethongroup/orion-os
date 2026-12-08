@@ -1,6 +1,6 @@
 {
   "source": "https://orion-2t5.pages.dev/",
-  "fetched_at": "2026-12-08T07:24:39+02:00",
+  "fetched_at": "2026-12-08T12:23:30+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "apple-touch-icon.png": {
@@ -144,8 +144,8 @@
       "bytes": 159021
     },
     "index.html": {
-      "sha256": "f37c38a502c48f1fec73f6fbc064d5fffe563afad6079ee1605b49f16386c629",
-      "bytes": 1300248
+      "sha256": "8dc7d11338f6084bcb49a21b8952f6964604ee52e499417f3873cca6953e214f",
+      "bytes": 1297102
     },
     "lang/index.json": {
       "sha256": "6d9c9e6457ef2a857a9bb5a6faa6c77cf00adc33fce7ba105e02c8451366dc38",
@@ -184,8 +184,8 @@
       "bytes": 624627
     },
     "orion-open.js": {
-      "sha256": "06d08a28cc6e7b08cf4448e54da49b57cdba08c4685df60e9d2eb983a5f58338",
-      "bytes": 35750
+      "sha256": "3c1efadb49b307f46d1d9687d2ebd26a385a464f157b78864bc041898f41d8a6",
+      "bytes": 25587
     },
     "orion-taskbar-orbs-16.png": {
       "sha256": "33a3af49b81e2b17b0688e061bc65efebc9d34b7b457c7499635db3c5bb71f86",
@@ -208,20 +208,20 @@
       "bytes": 18934
     },
     "sw.js": {
-      "sha256": "3083b086a521296b4525553628c67570f86f158996d515a105eade16266f0304",
+      "sha256": "2e8d115fb4f77be1a9c6f8d42ee928601effe8171e147bf28f7c5cecef97baf5",
       "bytes": 3226
     },
     "version.json": {
-      "sha256": "abc74024fef720851f98e81065fac15fee5c69d32d936bf0f1f6641fea5a4421",
-      "bytes": 1783
+      "sha256": "5e9da2284454a226d5dfb47f0d1e43076843a43b16b4d89ec1392c7a31a4dc37",
+      "bytes": 1784
     },
     "wall/208-orbit-arcs-dark.jpg": {
       "sha256": "e038648cf599ecb7f1bb54de1a4c0150a13c55d5b1198ede1bbc5e32102925fb",
       "bytes": 378994
     },
     "wallmotion.js": {
-      "sha256": "eb3aefef1dcf91fab60e6bc1b135385a218093ed7fd0c2994f8e5f7f624e1421",
-      "bytes": 24913
+      "sha256": "27b3824611a329357394bcf41bdb2c2798fd51d5b53069e34651a00690a68a44",
+      "bytes": 28205
     }
   }
 }

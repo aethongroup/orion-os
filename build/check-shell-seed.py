@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHROOT = os.path.join(HERE, "live/includes.chroot")
 INDEX = os.path.join(CHROOT, "usr/share/orion/shell/index.html")
 ENGINE = os.path.join(CHROOT, "usr/local/bin/orion-palette")
+WALLMOTION = os.path.join(CHROOT, "usr/share/orion/shell/wallmotion.js")
 PAL_DIR = os.path.join(CHROOT, "usr/share/orion/palette")
 
 
@@ -34,6 +35,22 @@ def shell_defaults():
         if ":" in part:
             keys.add(part.split(":", 1)[0].strip())
     return keys
+
+
+def shell_palettes():
+    """The data-pal names the shell both styles and accepts.
+
+    The shell carries two lists that do not agree: the stylesheet styles
+    azure/emerald/lime/amber/rose/violet, and the JS picker offers
+    azure/teal/emerald/lime/sand/amber/crimson/magenta/violet/graphite. A name in
+    only one of them either paints nothing or is thrown away and replaced with
+    violet, so only the intersection is usable.
+    """
+    html = open(INDEX, encoding="utf-8", errors="replace").read(4_000_000)
+    styled = set(re.findall(r'html\[data-pal="([a-z]+)"\]', html))
+    m = re.search(r"var P=\[([^\]]+)\]", html)
+    offered = set(re.findall(r'"([a-z]+)"', m.group(1))) if m else set()
+    return styled & offered
 
 
 def main():
@@ -65,14 +82,68 @@ def main():
     if missing:
         problems.append("the shell defaults these settings and the seed does not set them: %s"
                         % ", ".join(missing))
-    if "WALLMOTION" not in seed:
-        problems.append("the seed does not hand the accent to the wallpaper engine, so the "
-                        "wallpaper would keep its own hardcoded colour")
+    # one accent, one mechanism: the seed puts --ac on the document root, the
+    # shell's wallpaper engine reads it there. The two numbers are compared to
+    # each other, not just looked for, because a seed that set the settings
+    # accent and a different --ac would draw one palette and label another.
+    # the wallpaper can only follow the accent if it is a motion wall; the
+    # static ones are fixed artwork and rendered identically in three palettes
+    wall = re.search(r",w=(\d+)", seed)
+    if not wall:
+        problems.append("the seed does not choose a wallpaper")
+    elif not (301 <= int(wall.group(1)) <= 310):
+        problems.append("the seed picks wallpaper %s, which is fixed artwork: it cannot follow "
+                        "the accent. Motion walls are 301-310" % wall.group(1))
+    # the base palette has to be one the shell actually styles, or data-pal does
+    # nothing and the surfaces fall back to the shell's root defaults
+    pal = re.search(r",p=\"([a-z]+)\"", seed)
+    if not pal:
+        problems.append("the seed does not choose one of the shell's own palettes")
+    elif pal.group(1) not in shell_palettes():
+        problems.append("the seed picks data-pal=\"%s\" and the shell's stylesheet has no such "
+                        "palette (it has %s)" % (pal.group(1), ", ".join(sorted(shell_palettes()))))
+    # the shell only accepts a store that says v:1; without it the seed was
+    # ignored and the shell rebuilt its defaults over the top of it
+    if "if(!st.v)st.v=1" not in seed:
+        problems.append("the seeded store does not carry v:1, so the shell would ignore it")
+    if "sessionStorage.setItem('orion.accent'" not in seed:
+        problems.append("the seed does not set the shell's session accent, so the shell would "
+                        "pick one at random instead of the one this boot chose")
+    accent = re.search(r",a=\"(#[0-9a-fA-F]{6})\"", seed)
+    css_ac = re.search(r"setProperty\('--ac',a\)", seed)
+    if not accent:
+        problems.append("the seed does not set the shell's own accent setting")
+    if not css_ac:
+        problems.append("the seed does not set --ac on the document root, so the wallpaper "
+                        "engine has no accent to follow")
+    if not re.search(r"setProperty\('--acRGB',g\)", seed):
+        problems.append("the seed does not set --acRGB, which the shell uses to build its "
+                        "translucent accent surfaces")
+    if accent:
+        hexv = accent.group(1).strip('"').lstrip("#")
+        want = "%d,%d,%d" % (int(hexv[0:2], 16), int(hexv[2:4], 16), int(hexv[4:6], 16))
+        got = re.search(r",g=\"([0-9,]+)\"", seed)
+        if not got:
+            problems.append("--acRGB is not a plain r,g,b triple")
+        elif got.group(1) != want:
+            problems.append("--acRGB is %s and the accent %s is %s: the translucent surfaces "
+                            "would not match the accent" % (got.group(1), accent.group(1), want))
+        if not css_ac:
+            pass  # already reported above; the accent it would carry is the same variable
+    try:
+        wm = open(WALLMOTION, encoding="utf-8", errors="replace").read()
+    except OSError:
+        problems.append("the shell tree has no wallmotion.js to check the accent hook against")
+    else:
+        if "getPropertyValue('--ac')" not in wm or "ACCENT_REF" not in wm:
+            problems.append("the shell's wallpaper engine no longer reads --ac and rotates its "
+                            "palette from it: the wallpaper would stop following the accent")
     if problems:
         for p in problems:
             print("FAIL: %s" % p)
         return 1
-    print("seed carries all %d of the shell's settings and the wallpaper palette" % len(keys))
+    print("seed carries all %d of the shell's settings, and --ac/--acRGB agree with the accent "
+          "the wallpaper engine reads" % len(keys))
     return 0
 
 

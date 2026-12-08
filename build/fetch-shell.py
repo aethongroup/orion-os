@@ -7,6 +7,12 @@ the browser asks for as a file the tree is missing: each one is fetched from the
 site, written in, and the tree is loaded again until the browser stops asking for
 anything. Only then are the hashes recorded in SHELL-PROVENANCE.json.
 
+Why every existing file is re-fetched as well: a 404-only crawl refreshes nothing
+that is already here, so a redeploy of one sibling (wallmotion.js, orion-icons.js)
+went unnoticed while index.html moved - the recorded tree then described itself as
+the deployed tree while carrying an old file. Every file already in the tree is
+compared against the site and rewritten when it differs.
+
 Why a browser and not a parse of the page: the shell loads sibling scripts and
 assets at runtime (orion-icons.js carries the app tile images), so a file list
 read out of index.html is always incomplete. The browser asks for exactly what
@@ -81,6 +87,54 @@ def render():
     return missing
 
 
+EXT = (".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".json",
+       ".js", ".css", ".html", ".webmanifest", ".woff2")
+
+
+def tree_files():
+    """Every file this script manages, as a path relative to SHELL."""
+    out = []
+    for root, _dirs, names in os.walk(SHELL):
+        for name in names:
+            if name == "SHELL-PROVENANCE.json":
+                continue
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, SHELL)
+            if rel.split(os.sep)[0] in ("assets", "lang", "wall") or name.endswith(EXT):
+                out.append(rel)
+    return sorted(out)
+
+
+def refresh(args, page):
+    """Re-fetch every file already in the tree and rewrite the ones that moved.
+
+    A sibling that was redeployed looks exactly like one that was not: the crawl
+    only ever hears about 404s. Comparing bodies is the only way to know.
+    """
+    changed, kept, gone = [], [], []
+    total = tree_files()
+    for rel in total:
+        body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
+        if not body:
+            gone.append(rel)
+            print("refresh: %-40s not served, kept the copy in the tree" % rel)
+            continue
+        if body == page:
+            kept.append(rel)
+            print("refresh: %-40s the site's fallback page, kept the copy in the tree" % rel)
+            continue
+        dest = os.path.join(SHELL, rel)
+        old = open(dest, "rb").read()
+        if old != body:
+            open(dest, "wb").write(body)
+            changed.append(rel)
+            print("refresh: %-40s %s %d bytes (was %d)"
+                  % (rel, hashlib.sha256(body).hexdigest()[:16], len(body), len(old)))
+    print("refresh: %d of %d file(s) changed, %d not served"
+          % (len(changed), len(total), len(gone)))
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
@@ -95,6 +149,8 @@ def main():
         sys.exit("index.html is %s, expected %s" % (index_sha, args.expect_index))
     open(os.path.join(SHELL, "index.html"), "wb").write(page)
     print("%-32s %s  %d bytes" % ("index.html", index_sha, len(page)))
+
+    changed = refresh(args, page)
 
     handler = functools.partial(Quiet, directory=SHELL)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
@@ -159,8 +215,8 @@ def main():
             "files": dict(sorted(files.items())),
         }, fh, indent=2)
         fh.write("\n")
-    print("index.html %s (%d files recorded, %d added)"
-          % (index_sha, len(files), len(added)))
+    print("index.html %s (%d files recorded, %d added, %d refreshed)"
+          % (index_sha, len(files), len(added), len(changed)))
 
 
 if __name__ == "__main__":

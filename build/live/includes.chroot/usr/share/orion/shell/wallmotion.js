@@ -25,15 +25,65 @@
      for slow motion, and halving the frames leaves the rest of the shell its budget. */
   var SCALE_MOBILE = 0.6, SCALE_DESKTOP = 0.8, FPS_CAP = 30;
 
+  /* ---------- the hue comes from the shell's accent ----------
+     The shell sets --ac on the document root (a hex). Every colour below keeps its own lightness and
+     saturation and only its hue moves, rotated by the distance between the current accent and the
+     accent this palette was drawn for. At that accent the rotation is zero and the palette is byte for
+     byte the one that shipped, so the design does not change - only the hue follows a new accent. */
+  var ACCENT_REF = 232.67;   /* the hue of #7c8cff, the accent the shipped palette was drawn for */
+  function hexToHsl(hex) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, hue = 0, sat = 0;
+    if (d) {
+      sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) hue = ((g - b) / d + (g < b ? 6 : 0));
+      else if (mx === g) hue = (b - r) / d + 2;
+      else hue = (r - g) / d + 4;
+      hue *= 60;
+    }
+    return [hue, sat * 100, l * 100];
+  }
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360; s = Math.min(100, Math.max(0, s)) / 100; l = Math.min(100, Math.max(0, l)) / 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    function two(v) { var n = Math.round((v + m) * 255); n = n < 0 ? 0 : n > 255 ? 255 : n; return (n < 16 ? '0' : '') + n.toString(16); }
+    return '#' + two(r) + two(g) + two(b);
+  }
+  function accentHue() {
+    try {
+      var v = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim();
+      if (!/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(v)) return null;
+      return hexToHsl(v)[0];
+    } catch (e) { return null; }
+  }
+  function hueShift() {
+    var h = accentHue();
+    if (h == null || isNaN(h)) return 0;
+    var d = h - ACCENT_REF;
+    return ((d % 360) + 360) % 360;
+  }
+  function followAccent(palette, shift) {
+    if (!shift) return palette;
+    palette.a = hslToHex(hexToHsl(palette.a)[0] + shift, hexToHsl(palette.a)[1], hexToHsl(palette.a)[2]);
+    palette.b = hslToHex(hexToHsl(palette.b)[0] + shift, hexToHsl(palette.b)[1], hexToHsl(palette.b)[2]);
+    palette.c = hslToHex(hexToHsl(palette.c)[0] + shift, hexToHsl(palette.c)[1], hexToHsl(palette.c)[2]);
+    palette.d = hslToHex(hexToHsl(palette.d)[0] + shift, hexToHsl(palette.d)[1], hexToHsl(palette.d)[2]);
+    return palette;
+  }
   function pal(theme) {
-    if (theme === 'light') return {
+    var shift = hueShift();
+    if (theme === 'light') return followAccent({
       bg: '#e9edf5', a: '#9fb8ff', b: '#ffc9e2', c: '#8fe0d2', d: '#ffe0a8',
       ink: '#1a2130', mode: 'source-over', scrim: 'rgba(246,248,252,'
-    };
-    return {
+    }, shift);
+    return followAccent({
       bg: '#070a12', a: '#5f7dff', b: '#b071ff', c: '#3ad0c6', d: '#ffb257',
       ink: '#eaf0ff', mode: 'lighter', scrim: 'rgba(4,6,12,'
-    };
+    }, shift);
   }
   function rgba(hex, a) {
     var n = parseInt(hex.slice(1), 16);
@@ -457,19 +507,26 @@
         var th = document.documentElement.classList.contains('light') ? 'light' : 'dark';
         if (th !== theme) { theme = th; p = pal(th); size(); if (still) paint(0.8); }
       });
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      var lastShift = hueShift();
+      mo.accent = setInterval(function () {
+        var sh = hueShift();
+        if (sh !== lastShift) { lastShift = sh; p = pal(theme); if (still) paint(0.8); }
+      }, 500);
     } catch (e) {}
     size();
     evaluate();
 
     return {
       design: design,
-      stop: function () { stop(); if (ro) ro.disconnect(); if (mo) mo.disconnect(); },
+      stop: function () { stop(); if (ro) ro.disconnect(); if (mo) mo.disconnect(); if (mo && mo.accent) clearInterval(mo.accent); },
+      refreshPalette: function () { p = pal(theme); if (still) paint(0.8); },
+      hueShift: hueShift,
       stats: function () { return { fps: fps, q: q, running: running, still: still, visible: visible, theme: theme, w: w, h: h }; },
       setTheme: function (th) { theme = th; p = pal(th); size(); if (still) paint(0.8); },
       setQuality: function (v) { q = v; }
     };
   }
 
-  window.WALLMOTION = { designs: DESIGNS, mount: mount, palette: pal };
+  window.WALLMOTION = { designs: DESIGNS, mount: mount, palette: pal, hueShift: hueShift, accentRef: ACCENT_REF };
 })();
