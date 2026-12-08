@@ -10,3 +10,5 @@ build/pin-moves.md
 
 # generated at build time by build/resolve-apps.py
 build/live/includes.chroot/usr/share/orion/firstboot/apps.json
+__pycache__/
+*.pyc

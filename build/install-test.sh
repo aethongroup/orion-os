@@ -166,18 +166,32 @@ run_step(){
   # The script is typed into the console, so it has to be proved to have arrived
   # byte for byte before it is allowed to run: a base64 payload that lost a
   # character decodes into a script that does something else and still exits 0.
-  local name="$1" tmo="$2" src b64 want try
+  #
+  # One long line does not survive the trip. Run 48028503317 lost a character inside
+  # a single 800-byte command on ten different payloads, so ten stages printed a
+  # failure that was really "never arrived", and that reads as a broken product. The
+  # payload now goes in short pieces, appended one at a time, and the guest's own
+  # hash is still what decides whether it runs.
+  local name="$1" tmo="$2" src b64 want try k piece
   src="$(cat)"
   want="$(printf '%s' "$src" | sha256sum | cut -d' ' -f1)"
   b64="$(printf '%s' "$src" | base64 -w0)"
-  for try in 1 2 3; do
+  for try in 1 2 3 4 5; do
     wait_quiet || echo "WARN: the console never went quiet; typing anyway"
-    if ser --send "echo $b64 | base64 -d > /tmp/$name.sh" \
+    ser --send "rm -f /tmp/$name.b64" --timeout 30 >/dev/null 2>&1 || true
+    k=0
+    while [ "$k" -lt "${#b64}" ]; do
+      piece="${b64:$k:240}"
+      ser --send "printf '%s' $piece >> /tmp/$name.b64" \
+          --pace 16 --pace-delay 0.03 --timeout 30 >/dev/null 2>&1 || true
+      k=$((k + 240))
+    done
+    if ser --send "base64 -d /tmp/$name.b64 > /tmp/$name.sh" \
            --send "sha256sum /tmp/$name.sh" \
            --wait "$want" --timeout 180; then
       break
     fi
-    echo "WARN: /tmp/$name.sh did not arrive intact (attempt $try of 3); sending it again"
+    echo "WARN: /tmp/$name.sh did not arrive intact (attempt $try of 5); sending it again"
   done
   if ! grep -q "$want" "$CURLOG" 2>/dev/null; then
     echo "ERROR: /tmp/$name.sh never arrived intact; not running it"
@@ -251,6 +265,18 @@ claim(){
       state="unproven"
       why=" (no file at $artifact, so the check saw something it cannot show)"
     fi
+    case "$artifact" in
+      *.png)
+        # A frame that exists is not a frame that shows anything: run 48028503317
+        # called the install stage proven with install-28-install.png, which was 3 KB
+        # of one colour, because the installer draws on a text console and the
+        # capture came back black. One colour is not a picture of a stage.
+        if [ -n "$found" ] && ! python3 "$HERE/shot-has-content.py" "$found" >/dev/null 2>&1; then
+          state="unproven"
+          why=" ($artifact exists but shows one colour, so it is not a picture of the stage)"
+        fi
+        ;;
+    esac
   fi
   PROOF+=("$stage|$what|${artifact:--}|$state$why")
   case "$state" in
@@ -552,6 +578,12 @@ if [ -f "$SHOTS/19-last.ppm" ]; then
 else
   WRITE_SHOT="$(ls "$SHOTS" | grep -E '^2[0-9]+-install\.ppm$' | sort | tail -1 | sed 's/\.ppm$/.png/;s/^/install-/')"
   echo "NOTE: no final frame was captured; the write is evidenced by ${WRITE_SHOT:-no screenshot}"
+fi
+# a black frame proves nothing, so the write falls back to the installer's own log,
+# which is where the partitioning and the 4.89 GB it wrote are actually recorded
+if [ -n "$WRITE_SHOT" ] && ! python3 "$HERE/shot-has-content.py" "$OUT/$WRITE_SHOT" >/dev/null 2>&1; then
+  echo "NOTE: $WRITE_SHOT shows one colour; the write is evidenced by the installer log and the disk size"
+  WRITE_SHOT=""
 fi
 claim "install-write" "the installer partitions the disk and writes the system" "${WRITE_SHOT:-install-logs/serial-install.log}" "proven"
 

@@ -92,6 +92,17 @@ jobs:
       - name: Every palette renders its icons, its accent and its wallpaper
         run: node build/check-render.mjs
 
+      # A stylesheet is not a picture. Adwaita paints a button face with a background
+      # image, which covers a background-color, so the first-boot card's buttons came
+      # out near-white on near-white on the installed system (run 48028503317). This
+      # renders the window in every state it can be in and reads the pixels of every
+      # button: the face against the label, 4.5:1 or it fails the build.
+      - name: The first-boot buttons can be read in every state
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            xvfb python3-gi gir1.2-gtk-3.0 fonts-dejavu-core
+          xvfb-run -a -s "-screen 0 1280x900x24" python3 build/check-firstboot-contrast.py
+
       - name: Boot the ISO in QEMU and capture screenshots
         run: bash build/boot-test.sh
 

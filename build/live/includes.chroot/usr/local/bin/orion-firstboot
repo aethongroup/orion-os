@@ -306,9 +306,18 @@ def build_ui(apps, state, installer_ref):
     .fail { color: #ff9b9b; }
     .off  { color: #8a8fa6; }
     progressbar trough { background-color: #151a2e; border-radius: 4px; min-height: 10px; }
-    progressbar progress { background-color: #76a1d0; border-radius: 4px; min-height: 10px; }
-    button { background-color: #1b2138; color: #eef1f8; border-radius: 6px; padding: 8px 16px; border: 1px solid #2b3352; }
-    button:hover { background-color: #243052; }
+    progressbar progress { background-image: none; background-color: #76a1d0; border-radius: 4px; min-height: 10px; }
+    progressbar text { color: #eef1f8; }
+    /* A background-color alone does not dress a button: the theme paints the face
+       with a background-image, which covers it, and leaves our near-white label on a
+       near-white face. Run 48028503317's no-network card had two empty white bars
+       where these labels belong, so the image is cleared as well as coloured. */
+    button { background-image: none; background-color: #1b2138; color: #eef1f8;
+             border-radius: 6px; padding: 8px 16px; border: 1px solid #2b3352;
+             text-shadow: none; }
+    button:hover { background-image: none; background-color: #243052; }
+    button:active, button:checked { background-image: none; background-color: #2b3352; }
+    button:disabled { background-image: none; background-color: #151a2e; color: #9aa2b8; }
     #card { background-color: #10152a; border: 1px solid #232a44; border-radius: 8px; padding: 14px; }
     """
     prov = Gtk.CssProvider()
@@ -343,7 +352,10 @@ def build_ui(apps, state, installer_ref):
 
     scroller = Gtk.ScrolledWindow()
     scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-    scroller.set_size_request(-1, 260)
+    # the list is the part that can give space back: a 260px minimum plus the card
+    # and the header came to 643px inside a 600px window, so the no-network card
+    # packed at the bottom was handed a 1x1 allocation and its button was invisible
+    scroller.set_size_request(-1, 140)
     rows_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
     scroller.add(rows_box)
     outer.pack_start(scroller, True, True, 0)
@@ -462,6 +474,7 @@ def build_ui(apps, state, installer_ref):
                 box.pack_start(b, False, False, 0)
                 outer.pack_start(box, False, False, 0)
                 box.show_all()
+                grow_to_fit()
                 state["_ui"]["retrybox"] = box
             elif why == "apps-done":
                 head.set_text("ORION is ready")
@@ -476,6 +489,23 @@ def build_ui(apps, state, installer_ref):
                 sub.set_text(str(detail))
             return False
         GLib.idle_add(apply)
+
+    def grow_to_fit():
+        """Give a box that was packed after the window was shown somewhere to live.
+
+        The window is shown at 780x600 with the list taking the slack, so a box packed
+        later gets what is left: the no-network card's "Try again" arrived with a 1x1
+        allocation, which is a button nobody can see or tap. Ask the window for the
+        room the content actually needs instead of assuming the default size is enough.
+        """
+        width = max(400, win.get_size()[0] or 780)
+        need = min(1000, outer.get_preferred_height_for_width(width)[1] + 48)
+        if need > (win.get_size()[1] or 0):
+            win.resize(width, need)
+
+    # the states are reachable from outside so a check can render each one and read
+    # the pixels: a window whose states cannot be reached is a window nobody can test
+    state["_ui"]["finished"] = finished
 
     def close_soon():
         # the machine is complete: get out of the way instead of leaving a window
@@ -504,6 +534,7 @@ def build_ui(apps, state, installer_ref):
         b2.connect("clicked", again)
         card.pack_start(b2, False, False, 0)
         b2.show()
+        grow_to_fit()
 
     def wine_yes(_b, by="person"):
         btns.hide()
