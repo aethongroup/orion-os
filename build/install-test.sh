@@ -1047,8 +1047,15 @@ printf 'PROXY=http://10.0.2.2:8899\n' > /etc/orion/firstboot.conf
 printf 'Acquire::http::Proxy "http://10.0.2.2:8899";\nAcquire::https::Proxy "http://10.0.2.2:8899";\n' > /etc/apt/apt.conf.d/99orion-test-proxy
 rm -f /var/lib/orion/firstboot.json
 pkill -f orion-firstboot 2>/dev/null || true
-sleep 1
+# The session's own .xinitrc starts a copy behind the desktop. Waiting for the count to
+# reach zero is the difference between "one first boot is running" and "two are fighting
+# over dpkg", which is what run 48227255618 was: every line of the Windows question twice
+# and "Could not get lock /var/lib/dpkg/lock-frontend".
+for i in $(seq 1 15); do [ "$(pgrep -c -f orion-firstboot 2>/dev/null || true)" = 0 ] && break; sleep 1; done
+echo "FB_ALIVE_BEFORE=$(pgrep -c -f orion-firstboot 2>/dev/null || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &' || true
+sleep 3
+echo "FB_ALIVE_AFTER=$(pgrep -c -f orion-firstboot 2>/dev/null || true)"
 echo ORIONSTEP_fb_slow
 EOS
   sleep 100
@@ -1086,8 +1093,15 @@ if wait_shell; then
 rm -f /etc/orion/firstboot.conf /etc/apt/apt.conf.d/99orion-test-proxy
 rm -f /var/lib/orion/firstboot.json
 pkill -f orion-firstboot 2>/dev/null || true
-sleep 1
+# The session's own .xinitrc starts a copy behind the desktop. Waiting for the count to
+# reach zero is the difference between "one first boot is running" and "two are fighting
+# over dpkg", which is what run 48227255618 was: every line of the Windows question twice
+# and "Could not get lock /var/lib/dpkg/lock-frontend".
+for i in $(seq 1 15); do [ "$(pgrep -c -f orion-firstboot 2>/dev/null || true)" = 0 ] && break; sleep 1; done
+echo "FB_ALIVE_BEFORE=$(pgrep -c -f orion-firstboot 2>/dev/null || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 &' || true
+sleep 3
+echo "FB_ALIVE_AFTER=$(pgrep -c -f orion-firstboot 2>/dev/null || true)"
 echo ORIONSTEP_fb_net
 EOS
   fb_wait=0
@@ -1148,7 +1162,13 @@ EOS
   # "complete" is the phase the first boot writes when it stops working, not a count of
   # what worked. Run 48227255618 was done=2 failed=18, and the phase alone would have
   # called that finished. The claim is the pinned list installed, so the failures count.
-  if [ "$FIRSTBOOT_DONE" -eq 1 ] && [ "${FB_FAILED:-1}" = 0 ] && [ "${FB_DONE_N:-0}" -gt 0 ]; then
+  FB_ALIVE="$(grep -o 'FB_ALIVE_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  echo "first boot copies running after the launch: ${FB_ALIVE:-?}"
+  if [ "${FB_ALIVE:-0}" -gt 1 ]; then
+    # Two copies means the state file is two people's opinion of the same machine, and
+    # what this stage reads may be either one's. That is not a result, so it is not proven.
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (unproven: ${FB_ALIVE} copies were running at once, so the state is two opinions)" "install-35-ready.png" "unproven"
+  elif [ "$FIRSTBOOT_DONE" -eq 1 ] && [ "${FB_FAILED:-1}" = 0 ] && [ "${FB_DONE_N:-0}" -gt 0 ]; then
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
   elif [ "$FIRSTBOOT_DONE" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
