@@ -1,7 +1,43 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v326",
+ "build": "orion-web-v338",
  "notes": [
+  {
+   "en": "Launcher: the grid's spacing gives the desktop a little more room - a 2px tighter row gap, 6px less padding under the last row, 4px less clearance above the dock - so at 1440x840 every tile fits with no scroll and the hint below is gone. Where the tiles still do not fit, the hint still says so. The gate now asserts that in both directions at six viewports: the hint is shown exactly when the content is taller than the box.",
+   "ar": "المشغّل: تباعد الشبكة يمنح سطح المكتب مساحة أوسع قليلًا — فجوة الصفوف أضيق ببكسلين، وحشو أقل بستة بكسلات تحت الصف الأخير، وخلوص أقل بأربعة بكسلات فوق الشريط — ففي 1440×840 يتّسع كل مربّع دون تمرير ويغيب المؤشّر. وحيث لا تتّسع المربّعات يبقى المؤشّر يقول ذلك. والبوابة تتحقّق من ذلك في الاتجاهين عند ستّة مقاسات: المؤشّر يظهر تمامًا حين يكون المحتوى أطول من الصندوق."
+  },
+  {
+   "en": "Launcher: the grid's rows are the tiles' own height now, so a row and the tile inside it cannot disagree, and a tile can no longer be taller than the space it was given. When the tiles do not fit the box the grid scrolls inside it and the hint at its edge says there is more below; when they fit, the hint is gone. Nothing is clipped in silence.",
+   "ar": "المشغّل: صفوف الشبكة صارت بارتفاع المربّعات نفسها، فلا يختلف الصف عن المربّع الذي فيه، ولا يعود المربّع أطول من المساحة المخصّصة له. وحين لا تتّسع المساحة للمربّعات تتمرّر الشبكة داخل صندوقها ويقول المؤشّر على طرفها إن تحتَها المزيد؛ وحين تتّسع يغيب المؤشّر. ولا شيء يُقصّ بصمت."
+  },
+  {
+   "en": "Launcher: the hint that more tiles sit below belongs to the grid on every screen size now, not only on phones, and it sits at the grid's own edge instead of on top of a tile.",
+   "ar": "المشغّل: مؤشّر وجود مزيد من المربّعات تحت صار يخصّ الشبكة على كل مقاس شاشة، لا على الهاتف وحده، ويجلس على طرف الشبكة نفسها بدل أن يجلس فوق مربّع."
+  },
+  {
+   "en": "Launcher labels: the ink behind each label is read from the wallpaper that is actually on screen, at the size it is shown, so a label never keeps the ink chosen for the wallpaper before it or for another screen size. Where the wallpaper is still being read, the label waits a frame rather than show an ink nobody can read.",
+   "ar": "أسماء المشغّل: لون الكتابة خلف كل اسم يُقرأ الآن من الخلفية المعروضة فعلًا وبالمقاس المعروض، فلا يحتفظ الاسم بلون اختير لخلفية سابقة أو لمقاس شاشة آخر. وحين تكون الخلفية قيد القراءة ينتظر الاسم إطارًا واحدًا بدل أن يظهر بلون لا يُقرأ."
+  },
+  {
+   "en": "English counts follow the rule Arabic already had: one file, two files, three files, eleven files. A sentence that counts files, folders, items, words, characters, lines, languages, strings, cores, boots, applications or windows no longer takes the plural after one.",
+   "ar": "الأعداد في الإنجليزية صارت على القاعدة التي أخذتها العربية: ملف واحد، وملفان، وثلاثة ملفات، وأحد عشر ملفًا. فلم تعد الجملة التي تعدّ الملفات أو المجلدات أو العناصر أو الكلمات أو الأحرف أو الأسطر أو اللغات أو النصوص أو الأنوية أو مرات الإقلاع أو التطبيقات أو النوافذ تأخذ صيغة الجمع بعد الواحد."
+  },
+  {
+   "en": "Arabic counts: every sentence that counts files, folders, items, words, characters, lines, languages, strings, cores, boots, applications or windows now takes the form the number calls for - «لا ملفات» at zero, «ملف واحد» at one, «ملفين» at two, «3 ملفات» from three to ten, «11 ملفًا» above that - instead of one plural form for every number. Zero is its own sentence, not a noun, and the two sentences that count three things at once are composed from the same table.",
+   "ar": "الأعداد في العربية: كل جملة تعدّ ملفات أو مجلدات أو عناصر أو كلمات أو أحرفًا أو أسطرًا أو لغات أو نصوصًا أو أنوية أو مرات إقلاع أو تطبيقات أو نوافذ تأخذ الآن الصيغة التي يطلبها العدد — «لا ملفات» عند الصفر، و«ملف واحد» عند الواحد، و«ملفين» عند الاثنين، و«3 ملفات» من ثلاثة إلى عشرة، و«11 ملفًا» فوق ذلك — بدل صيغة جمع واحدة لكل عدد. والصفر جملة مستقلة لا صيغة اسم، والجملتان اللتان تعدّان ثلاثة أشياء معًا تُركّبان من الجدول نفسه."
+  },
+  {
+   "en": "Sign-in: the /auth page no longer shows the provider's error code. A failure is one plain sentence and the way back, and the code goes to the console for us. Having nothing to finish is its own state, not an error: opening /auth by hand says there is no sign-in in progress and offers the way back, in both languages.",
+   "ar": "تسجيل الدخول: صفحة /auth لم تعد تعرض رمز الخطأ القادم من المزوّد. الفشل صار جملة واحدة واضحة وطريقًا للعودة، والرمز يذهب إلى الطرفية لنا. وليس هناك ما يُنهى في حالة مستقلة ليست خطأً: فتح /auth يدويًا يقول إنه لا توجد عملية تسجيل دخول جارية ويقدّم طريق العودة، باللغتين."
+  },
+  {
+   "en": "LUCID can be opened again. Its card, and the command list beside it, live inside the bar the dock mix had switched off outright, so every way into LUCID built a card inside a hidden container and nothing appeared. The bar now only stays hidden while it is closed, and the card floats above the dock. LUCID also has an entry in the launcher search, so typing its name finds it, and the empty middle of the top bar, which looked like a search field and answered nothing, now opens the launcher. LUCID now asks LUCID's own chat endpoint instead of the pollinations hops this site carried, which were dead; the badge still says which engine answered.",
+   "ar": "صار بالإمكان فتح LUCID من جديد. بطاقته، وقائمة الأوامر بجانبها، تسكن داخل الشريط الذي كان قد أُخفي كليًا عند الانتقال إلى الشريط السفلي، فكان كل طريق إلى LUCID يبني بطاقة داخل حاوية مخفيّة ولا يظهر شيء. الآن لا يبقى الشريط مخفيًا إلا وهو مغلق، والبطاقة تطفو فوق الشريط السفلي. ولـ LUCID أيضًا سطر في بحث المشغّل، فكتابة اسمه تجده، ووسط الشريط العلوي الفارغ، الذي كان يبدو حقل بحث ولا يجيب شيئًا، يفتح المشغّل الآن. و LUCID يسأل الآن نقطة محادثته الخاصة بدل مسارات pollinations التي كانت ميتة على هذا الموقع؛ والشعار ما زال يقول أي محرّك أجاب."
+  },
+  {
+   "en": "LUCID: a question the rules cannot answer used to leave a Working bubble on screen for good, because the name sent with the request was read from a helper that is not in scope there. The request now carries the name it means to send, and if the model cannot be reached the answer falls back to the rule reply and the badge says which one spoke.",
+   "ar": "LUCID: السؤال الذي لا تجيبه القواعد كان يترك فقاعة «جارٍ العمل» على الشاشة إلى الأبد، لأن الاسم الذي يُرسل مع الطلب كان يُقرأ من دالة ليست في نطاقه. الآن يُرسل الطلب الاسم المقصود، وإذا تعذّر الوصول إلى النموذج يعود الجواب إلى ردّ القواعد ويقول الشعار أيّهما تكلّم."
+  },
   {
    "en": "Launcher: the product card is a window, not an app, so it no longer takes a tile on the desktop. It still opens with a product attached, from search and from the product lists; the generic tile that landed on a blank card is gone.",
    "ar": "المشغّل: بطاقة المنتج نافذة وليست تطبيقًا، فلم تعد تأخذ مربّعًا على سطح المكتب. وهي تُفتح كما كانت مع منتج محدَّد، من البحث ومن قوائم المنتجات؛ والمربّع العام الذي كان يفتح بطاقة فارغة أُزيل."
@@ -66,5 +102,9 @@
  "exe": {
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
- }
+ },
+ "indexSha256": "1ed30c318925b4fd0fae89ac1a07e86e0225b5bf00c71083b09f41248c2a8eb2",
+ "indexBytes": 1337847,
+ "stamp": "orion-web-v338",
+ "buildDigest": "5a0be6eb7021"
 }

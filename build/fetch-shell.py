@@ -144,6 +144,13 @@ def main():
     # deployment the bytes actually came from, and the build id the tree itself
     # carries, so "which shell is in this ISO" is answerable without guessing.
     ap.add_argument("--deployment", help="Cloudflare Pages deployment id this tree was fetched from")
+    # The shell has a source repository now, and it is the authority: a deployment is
+    # what the bytes came from, the commit is what the deployment was built from. Both
+    # are recorded, so "which shell is in this ISO, and which commit is that" has one
+    # answer in one file.
+    ap.add_argument("--repo", default="aethongroup/orion-web",
+                    help="the shell's source repository")
+    ap.add_argument("--commit", help="the commit this deployment was built from")
     args = ap.parse_args()
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
@@ -227,6 +234,8 @@ def main():
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
+            "repo": args.repo,
+            "commit": args.commit,
             "deployment": args.deployment,
             "build": build,
             "version": version,
