@@ -135,6 +135,40 @@ def refresh(args, page):
     return changed
 
 
+def api_get(path, token):
+    """One read of the GitHub API. None on any failure: a tag that cannot be resolved
+    is recorded as unresolved, never guessed."""
+    if not token:
+        return None
+    req = urllib.request.Request("https://api.github.com/repos/%s" % path, headers={
+        "Authorization": "Bearer %s" % token,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "orion-os-build/fetch-shell",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def tag_commit(repo, tag, token):
+    """The commit a tag resolves to. An annotated tag points at a tag object first."""
+    ref = api_get("%s/git/ref/tags/%s" % (repo, tag), token)
+    obj = (ref or {}).get("object") or {}
+    if obj.get("type") == "tag" and obj.get("url"):
+        try:
+            req = urllib.request.Request(obj["url"], headers={
+                "Authorization": "Bearer %s" % token,
+                "Accept": "application/vnd.github+json",
+                "User-Agent": "orion-os-build/fetch-shell"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return (json.load(r).get("object") or {}).get("sha")
+        except Exception:  # noqa: BLE001
+            return None
+    return obj.get("sha")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
@@ -151,6 +185,12 @@ def main():
     ap.add_argument("--repo", default="aethongroup/orion-web",
                     help="the shell's source repository")
     ap.add_argument("--commit", help="the commit this deployment was built from")
+    # A tag a person can resolve. The build id in version.json is the deployment's own
+    # name for itself; a tag is what the repository says that build was, and the commit
+    # behind it is looked up rather than typed in, so the pin names something that
+    # exists outside this machine. When there is no tag, the pin says so instead.
+    ap.add_argument("--tag", help="release tag this build was cut from (default: from the build id)")
+    ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
     args = ap.parse_args()
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
@@ -231,11 +271,20 @@ def main():
         build, version = v.get("build"), v.get("version")
     except Exception:
         pass
+    tag = args.tag
+    if not tag and build and build.startswith("orion-web-"):
+        tag = build.split("orion-web-", 1)[1]  # "orion-web-v351" -> "v351"
+    commit = args.commit or (tag_commit(args.repo, tag, args.token) if tag else None)
+    if tag:
+        print("pin: tag %s -> commit %s" % (tag, (commit or "unrecorded")[:12]))
+    else:
+        print("pin: no tag names this build; the pin is the build id and the index hash")
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
             "repo": args.repo,
-            "commit": args.commit,
+            "tag": tag,
+            "commit": commit,
             "deployment": args.deployment,
             "build": build,
             "version": version,

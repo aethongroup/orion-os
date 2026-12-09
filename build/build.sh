@@ -174,11 +174,36 @@ cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
 # The shell this ISO froze, written beside it. The image ships a pinned shell, not a
-# mirror of whatever the site serves at build time, so the artifact has to say which one.
-SHELL_BUILD="$(python3 -c "import json;print(json.load(open('$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('build') or 'unknown')")"
-SHELL_INDEX="$(python3 -c "import json;print((json.load(open('$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('files') or {}).get('index.html',{}).get('sha256','unknown'))")"
+# mirror of whatever the site serves at build time, so the artifact has to say which one,
+# in terms someone can check without this machine: the build id the tree carries, the
+# tag and the commit they resolve to in the shell's repository, and the hash of the page
+# that was actually copied. A field nobody recorded says so instead of going blank.
+shell_meta() {
+  python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" "$1" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+f = (p.get("files") or {}).get("index.html", {})
+print({"build": p.get("build") or "unknown",
+       "tag": p.get("tag") or "unrecorded",
+       "commit": p.get("commit") or "unrecorded",
+       "index": f.get("sha256") or "unknown",
+       "source": p.get("source") or "unknown"}.get(sys.argv[2], "unknown"))
+PY
+}
+SHELL_BUILD="$(shell_meta build)"
+SHELL_TAG="$(shell_meta tag)"
+SHELL_COMMIT="$(shell_meta commit)"
+SHELL_INDEX="$(shell_meta index)"
 echo "SHELL_BUILD=$SHELL_BUILD"
-printf '%s %s\n' "$SHELL_BUILD" "$SHELL_INDEX" > "$OUT/SHELL-BUILD.txt"
+echo "SHELL_TAG=$SHELL_TAG"
+echo "SHELL_COMMIT=$SHELL_COMMIT"
+{
+  printf 'build   %s\n' "$SHELL_BUILD"
+  printf 'tag     %s\n' "$SHELL_TAG"
+  printf 'commit  %s\n' "$SHELL_COMMIT"
+  printf 'index   %s\n' "$SHELL_INDEX"
+  printf 'source  %s\n' "$(shell_meta source)"
+} > "$OUT/SHELL-BUILD.txt"
 ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
