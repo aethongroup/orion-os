@@ -46,7 +46,11 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     permissions:
-      contents: read
+      # write, not read: a DRAFT release's assets are not readable with a read-only
+      # contents token - run 48354549545 got "Resource not accessible by integration"
+      # (HTTP 403) on the asset endpoint and never reached Wine. The job only reads the
+      # file; the write scope is what makes a draft visible to it.
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
