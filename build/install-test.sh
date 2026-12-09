@@ -86,9 +86,15 @@ total_guard(){ # call at every phase boundary: exits when the run has outlived i
 KVM=""
 if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
 echo "install test: $ISO (kvm: ${KVM:-no})"
-# 12G was not enough room for a desktop, twenty programs and a second kernel: run
-# 48227255618 filled it during the first boot, and the kernel after it could not write
-# its initramfs. A machine with this much on it needs a real disk, so the test gets one.
+# The disk is sized from what the install actually needs, measured, plus headroom:
+#   4.8 GB  the installer's own write (run 48227255618, 4,790,251,520 bytes)
+#   3.0 GB  the twenty programs the first boot installs
+#   0.5 GB  a second kernel and its initramfs
+#  12.0 GB  headroom, so a program that grows and a kernel that is bigger both fit
+# 12G was not enough: run 48227255618 filled it during the first boot and the kernel
+# update after it could not write its initramfs, leaving the package half-configured.
+# 24G is that arithmetic with room to spare, and the stage before the kernel update now
+# refuses to start on less than 2500 MB free and says how much there is.
 qemu-img create -f qcow2 "$DISK" 24G >/dev/null || exit 1
 
 Q=""
@@ -1361,7 +1367,28 @@ else
 fi
 
 note "stage 6: install the newer kernel with the hold overridden on purpose"
-if run_step newkernel 2400 <<'EOS'
+# A kernel update on a disk that cannot hold it does not fail cleanly: dpkg unpacks the
+# image, update-initramfs runs out of space, and the machine is left with a kernel that
+# has no initramfs - which is what run 48227255618 ended with. Ask for the free space
+# first and refuse to start, with the number, rather than leave that behind.
+DISK_SHORT=""
+if run_step disk_free 60 <<'EOS'
+echo "DF_AVAIL_MB=$(df --output=avail -m / | tail -1 | tr -d ' ')"
+echo ORIONSTEP_disk_free
+EOS
+then
+  DF_AVAIL_MB="$(grep -o 'DF_AVAIL_MB=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  if [ "${DF_AVAIL_MB:-0}" -lt 2500 ]; then
+    DISK_SHORT="${DF_AVAIL_MB:-0}"
+    echo "ERROR: only ${DISK_SHORT} MB free on the installed disk; a kernel update needs about 2500 MB and this one is not being started"
+    claim "newkernel" "the newer kernel installs when the hold is overridden (not attempted: only ${DISK_SHORT} MB free on the installed disk, and the update needs about 2500 MB)" "install-logs/serial-boot2.log" "failed"
+  else
+    echo "OK: ${DF_AVAIL_MB} MB free on the installed disk before the kernel update"
+  fi
+fi
+if [ -n "$DISK_SHORT" ]; then
+  :
+elif run_step newkernel 2400 <<'EOS'
 set -x
 echo "NEWK_AVAIL_BEFORE=$(df --output=avail -m / | tail -1 | tr -d ' ')"
 apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 > /tmp/newkernel.out 2>&1

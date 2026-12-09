@@ -87,7 +87,19 @@ def measure(grid, x0, y0, w, h, inset=7):
     label = [c for c in box if abs(lum(c) - fl) > 0.02]
     if len(label) < 20:
         return 0.0, "no label pixels at all (face %s)" % (str(face),)
-    lc, _ = modal(label)
+    # The label colour is the one that differs MOST from the face, not the one that
+    # appears most often. Antialiased text is mostly blends: in run 48252197156 the
+    # retry button's label is #eef1f8 over #1b2138, which is 14.1:1, but only 17 of its
+    # 326 label pixels are that colour - the most common label pixel was a 3.35:1 blend
+    # on the edge of a glyph. Reading the modal colour failed a button nobody would
+    # struggle to read, and the same rule would pass a dim label whose blends happened
+    # to be common. The extreme is the text; the blends lie between it and the face.
+    counts = {}
+    for c in label:
+        counts[c] = counts.get(c, 0) + 1
+    floor = max(10, len(label) // 500)
+    strong = [c for c, n in counts.items() if n >= floor]
+    lc = max(strong or list(counts), key=lambda c: abs(lum(c) - fl))
     return contrast(face, lc), "face %s label %s over %d label px" % (str(face), str(lc), len(label))
 
 

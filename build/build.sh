@@ -162,4 +162,9 @@ if [ -z "$ISO" ]; then
 fi
 cp "$ISO" "$OUT/orion-os-0.9-amd64.iso"
 cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
+# The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
+# rounded number, and someone on a metered connection needs the real one.
+ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
+echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
+printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 ls -lh "$OUT"
