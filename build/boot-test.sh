@@ -215,6 +215,28 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
 
+# The image has to carry every language the picker offers, not just the tree it was built
+# from: a pack that is in the repo and not on the disc is a language that silently falls back
+# to English, and nobody sees it unless they pick that language. 99 files is the shape at
+# orion-web-v413: the 97 packs that are not English, en.json, and index.json. The picker's own
+# list is read on the guest and every code in it is looked for, so a pack that is missing is
+# named rather than counted.
+note "languages: does the booted image carry every pack the picker offers"
+ser --send 'echo "ORIONLANG_COUNT=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"' \
+    --send 'python3 -c "import json,os;d=\"/usr/share/orion/shell/lang\";i=json.load(open(os.path.join(d,\"index.json\")));print(\"ORIONLANG_PICKER=\"+str(len(i)));print(\"ORIONLANG_ABSENT=\"+\",\".join(c for c in i if not os.path.isfile(os.path.join(d,c+\".json\"))))"' \
+    --wait "ORIONLANG_ABSENT=" --timeout 60 >/dev/null 2>&1
+LANG_COUNT="$(grep -a -o 'ORIONLANG_COUNT=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+LANG_PICKER="$(grep -a -o 'ORIONLANG_PICKER=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+LANG_ABSENT="$(grep -a -o 'ORIONLANG_ABSENT=.*' /tmp/serial.log | tail -1 | cut -d= -f2- | tr -d '\r')"
+echo "lang: ${LANG_COUNT:-?} file(s) for ${LANG_PICKER:-?} language(s) in the picker; absent: ${LANG_ABSENT:-none}"
+if [ -n "${LANG_ABSENT:-}" ]; then
+  claim "languages" "every language the picker offers is on the disc (missing: ${LANG_ABSENT})" "serial.log" "failed"
+elif [ "${LANG_COUNT:-0}" = "99" ] && [ "${LANG_PICKER:-0}" -ge 98 ] 2>/dev/null; then
+  claim "languages" "every language the picker offers is on the disc: 99 pack files for 98 languages" "serial.log" "proven"
+else
+  claim "languages" "every language the picker offers is on the disc (${LANG_COUNT:-?} files, picker ${LANG_PICKER:-?})" "serial.log" "unproven"
+fi
+
 # No window under 640 px high. Openbox has no such rule; orion-minheight is the watcher.
 # Proved here under the real Openbox of the booted image, not in a bare X server: open a
 # 300 px window and read its height back, then a maximized and a fullscreen window, which
