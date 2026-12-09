@@ -267,7 +267,12 @@ run_step(){
 
 FAILED=()
 UNPROVEN=()
+NAPPL=()
 PROOF=()
+# Set when the image has no newer kernel to install, which takes the whole kernel
+# family of checks off the table. It is a verdict, not a pass.
+KERNEL_NA=""
+KERNEL_NA_WHY=""
 
 # The table is printed by a trap, not only at the end of the file. A run that is
 # stopped by its outside timeout still has to say what it proved: on run
@@ -284,9 +289,9 @@ print_summary(){
   # said proven, because this installer ends by announcing the reboot instead.
   echo "installer ran to the end: $(grep -qi 'installation complete\|Reboot: Power down\|reboot: Restarting' "${LOG1:-/nonexistent}" 2>/dev/null && echo yes || echo unclear)"
   echo "bytes written to the disk: ${ALLOC:-0}"
-  echo "kernel after update: ${NEWK:-unknown}"
-  echo "kernel on default boot: ${RUN_NEW:-unknown}"
-  echo "kernel after picking the previous entry: ${RUN_OLD:-unknown}"
+  echo "kernel after update: ${NEWK:-${KERNEL_NA:+not applicable}}"
+  echo "kernel on default boot: ${RUN_NEW:-${KERNEL_NA:+not applicable}}"
+  echo "kernel after picking the previous entry: ${RUN_OLD:-${KERNEL_NA:+not applicable}}"
   echo
   printf '%-18s %-58s %-32s %s\n' "STAGE" "CLAIM" "ARTIFACT" "STATE"
   printf '%-18s %-58s %-32s %s\n' "-----" "-----" "--------" "-----"
@@ -299,8 +304,10 @@ print_summary(){
   echo
   if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
     echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
+    [ "${#NAPPL[@]}" -gt 0 ] && echo "not applicable on this image: ${NAPPL[*]}" >&2
   else
     echo "OK: every stage produced its own proof"
+    [ "${#NAPPL[@]}" -gt 0 ] && echo "not applicable on this image (no subject for the check, not a pass): ${NAPPL[*]}"
   fi
 }
 trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
@@ -350,11 +357,19 @@ claim(){
         ;;
     esac
   fi
-  PROOF+=("$stage|$what|${artifact:--}|$state$why")
+  case "$state" in
+    # The table says not-applicable in full; the short form is only for the case below.
+    na) PROOF+=("$stage|$what|${artifact:--}|not-applicable") ;;
+    *)  PROOF+=("$stage|$what|${artifact:--}|$state$why") ;;
+  esac
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
+    # Not applicable is its own verdict, not a failure and not a pass: the check had no
+    # subject on this image. It is listed by name in the summary so it can never read as
+    # green, and it never counts as a proven stage.
+    na)     echo "CLAIM n/a       $stage: $what${artifact:+ [$artifact]}"; NAPPL+=("$stage") ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
   esac
 }
@@ -1343,6 +1358,8 @@ set -x
 echo "KERNEL_BEFORE=$(uname -r)"
 grep -q bookworm-backports /etc/apt/sources.list || echo "deb http://deb.debian.org/debian bookworm-backports main" >> /etc/apt/sources.list
 apt-get update -qq 2>&1 | tail -3
+echo "NEWK_CANDIDATE=$(apt-cache -t bookworm-backports policy linux-image-amd64 2>/dev/null | awk '/Candidate:/{print $2}')"
+echo "NEWK_INSTALLED=$(apt-cache -t bookworm-backports policy linux-image-amd64 2>/dev/null | awk '/Installed:/{print $2}')"
 apt-get install -y -t bookworm-backports linux-image-amd64 2>&1 | tail -20
 echo "KERNEL_AFTER=$(uname -r)"
 ls -1 /boot/vmlinuz-* 2>/dev/null
@@ -1354,7 +1371,22 @@ then
   # installed despite the hold still counted as "the hold blocks it".
   HELD="$(grep -Eio 'held back|kept back|is held|held package|held broken packages' "$CURLOG" 2>/dev/null | tail -1)"
   KERNEL_BEFORE="$(grep -o 'KERNEL_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-  if [ -n "$HELD" ]; then
+  # The kernel family only has a subject if the archive offers a kernel newer than the
+  # one on the disc. When the backports candidate is the version already installed there
+  # is nothing for the hold to block and nothing new to boot, so these stages report not
+  # applicable with both versions as the reason instead of failing a check that had no
+  # subject. Both numbers have to be present: an apt that printed neither leaves the
+  # question unmeasured, and unmeasured stays a failure.
+  KERNEL_CAND="$(grep -o 'NEWK_CANDIDATE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  KERNEL_INST="$(grep -o 'NEWK_INSTALLED=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  if [ -n "$KERNEL_CAND" ] && [ -n "$KERNEL_INST" ] && [ "$KERNEL_CAND" = "$KERNEL_INST" ]; then
+    KERNEL_NA=1
+    KERNEL_NA_WHY="bookworm-backports offers no kernel newer than the installed ${KERNEL_INST}"
+  fi
+  if [ -n "$KERNEL_NA" ]; then
+    echo "NOT APPLICABLE: $KERNEL_NA_WHY"
+    claim "holdblocks" "apt refuses a kernel upgrade because of the hold (not applicable: $KERNEL_NA_WHY)" "install-logs/serial-boot2.log" "na"
+  elif [ -n "$HELD" ]; then
     echo "OK: apt refused the upgrade because of the hold (it said: $HELD)"
     claim "holdblocks" "apt refuses a kernel upgrade because of the hold (apt said: $HELD)" "install-logs/serial-boot2.log" "proven"
   else
@@ -1366,6 +1398,13 @@ else
   claim "holdblocks" "apt refuses a kernel upgrade because of the hold (the step did not finish)" "install-logs/serial-boot2.log" "failed"
 fi
 
+if [ -n "$KERNEL_NA" ]; then
+  # Two reboots and a menu pick would prove nothing here, so they are not spent.
+  note "stages 6 to 8: not applicable - $KERNEL_NA_WHY"
+  claim "newkernel" "the newer kernel installs when the hold is overridden (not applicable: $KERNEL_NA_WHY)" "install-logs/serial-boot2.log" "na"
+  claim "whichnew" "the default boot runs the newer kernel (not applicable: $KERNEL_NA_WHY)" "-" "na"
+  claim "whichold" "picking the previous entry runs the older kernel (not applicable: $KERNEL_NA_WHY)" "-" "na"
+else
 note "stage 6: install the newer kernel with the hold overridden on purpose"
 # A kernel update on a disk that cannot hold it does not fail cleanly: dpkg unpacks the
 # image, update-initramfs runs out of space, and the machine is left with a kernel that
@@ -1520,13 +1559,17 @@ fi
 echo "running kernel after picking the previous entry: ${RUN_OLD:-unknown}"
 
 stopq
+fi  # end of the kernel-update branch
 
 fi  # end of the guard around stages 3 to 8
 
 # ------------------------------------------------------------- screenshots ---
 convert_shots
 
-if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ]; then
+if [ -n "$KERNEL_NA" ]; then
+  echo "NOT APPLICABLE: $KERNEL_NA_WHY, so there is no second entry to fall back to"
+  claim "previous-kernel" "the previous kernel stays in the menu and still boots (not applicable: $KERNEL_NA_WHY)" "-" "na"
+elif [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ]; then
   echo "OK: the previous kernel is still in the menu and still boots ($RUN_NEW, then $RUN_OLD)"
   claim "previous-kernel" "the previous kernel stays in the menu and still boots" "install-51-oldkernel-selected.png" "proven"
 else
