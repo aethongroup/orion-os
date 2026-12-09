@@ -85,6 +85,15 @@ jobs:
       # English today, with the file each string lives in; the step is red for anything
       # that is not on it, and the list only ever shrinks - fix a string, delete its row.
       # A row that is no longer seen is printed so it can be deleted, never re-added.
+      # The cheap half of the language gate, and it runs first: every key the shell
+      # declares in its English table has to exist in every pack. Static, a second, no
+      # browser - it names a gap in one line instead of costing a session to discover it.
+      # build/lang-keys-baseline.json holds the gaps measured today (9409 across the 98
+      # packs: French was missing 86 keys including all four launcher group names), and it
+      # only shrinks - refresh a pack, delete the rows it covered.
+      - name: Every key the shell can show exists in every language pack
+        run: python3 build/check-lang-keys.py
+
       - name: Every language the picker offers renders, not just English
         run: |
           set +e
