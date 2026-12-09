@@ -937,8 +937,59 @@ def build_ui(apps, state, installer_ref):
     return win, start_worker
 
 
+LOCK = STATE + ".lock"
+_lock_fh = None
+
+
+def take_lock():
+    """One first boot installs at a time.
+
+    Run 48227255618 had two copies running at once: every line of the Windows question
+    is in the log twice, they fought over the apt lock so eighteen programs came back
+    failed, and the state file read done=2 failed=18 at one moment and seven installed at
+    the next because the two copies were overwriting each other. The idempotence check
+    below cannot stop that - both copies read the state before either wrote it - so the
+    second copy exits here instead. The window mode (--ui) does not take the lock: it
+    changes settings and never installs.
+    """
+    global _lock_fh
+    try:
+        import fcntl
+    except ImportError:
+        return True
+    try:
+        os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+        # "a+" and not "w": a copy that loses the race must not truncate the file the
+        # winner wrote its pid into, or the log cannot say which process is running.
+        fh = open(LOCK, "a+")
+    except OSError:
+        return True
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        return False
+    _lock_fh = fh
+    fh.seek(0)
+    fh.truncate()
+    fh.write("%d\n" % os.getpid())
+    fh.flush()
+    return True
+
+
+def lock_holder():
+    try:
+        return open(LOCK).read().strip() or "?"
+    except OSError:
+        return "?"
+
+
 def main():
     want_ui = "--ui" in sys.argv
+    if not want_ui and not take_lock():
+        log("first boot is already running as pid %s; this copy exits without doing anything"
+            % lock_holder())
+        return 0
     if "--accept-wine" in sys.argv or "--decline-wine" in sys.argv:
         # the same two answers the buttons give, for a machine nobody is sitting at
         apply_conf()

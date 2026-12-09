@@ -10,10 +10,15 @@ die(){ say "fail $*"; exit 1; }
 [ "$(id -u)" = 0 ] || die "not root"
 export DEBIAN_FRONTEND=noninteractive
 export APT_LISTCHANGES_FRONTEND=none
+# dpkg is also held by the boot-time unattended-upgrades run, and on run 48227255618 it
+# was held by a second copy of the first boot. Without a wait every program in the list
+# dies with "Could not get lock /var/lib/dpkg/lock-frontend", which reads as nineteen
+# broken packages instead of one busy lock.
+APT_LOCK="-o DPkg::Lock::Timeout=600"
 
 case "${1:-}" in
   apt-update)
-    apt-get update -qq >> "$LOG" 2>&1 || die "apt-update"
+    apt-get $APT_LOCK update -qq >> "$LOG" 2>&1 || die "apt-update"
     say ok apt-update
     ;;
   install-apt)
@@ -25,7 +30,7 @@ case "${1:-}" in
       esac
     done
     # shellcheck disable=SC2086
-    apt-get install -y -qq --no-install-recommends "$@" >> "$LOG" 2>&1 || die "install-apt $*"
+    apt-get $APT_LOCK install -y -qq --no-install-recommends "$@" >> "$LOG" 2>&1 || die "install-apt $*"
     say ok "install-apt $*"
     ;;
   install-deb)
@@ -42,7 +47,7 @@ case "${1:-}" in
     if [ -n "$WANT" ]; then
       [ "$GOT" = "$WANT" ] || die "sha256 mismatch for $ID ($GOT != $WANT)"
     fi
-    apt-get install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1 || die "install-deb $ID"
+    apt-get $APT_LOCK install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1 || die "install-deb $ID"
     rm -f "$P"
     say ok "install-deb $ID"
     ;;
@@ -67,7 +72,7 @@ case "${1:-}" in
     done
     ;;
   install-wine)
-    apt-get install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
+    apt-get $APT_LOCK install -y -qq --no-install-recommends wine wine64 >> "$LOG" 2>&1 || die "install-wine"
     # a .exe opens in Wine from now on: the association is already in the image,
     # it only needed the program behind it
     say ok install-wine
