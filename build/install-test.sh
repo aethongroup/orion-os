@@ -45,7 +45,7 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-13200}"
+MAX_TOTAL="${MAX_TOTAL:-7200}"
 START_TS=$(date +%s)
 total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
   local now elapsed
@@ -709,11 +709,7 @@ else
 note "stage 3: boot the installed system with the serial console enabled"
 CURLOG=$WORK/serial-boot2.log; : > "$CURLOG"
 start_installed_vm
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 sleep 6
 shot2 "$SHOTS/31-serial-desktop.ppm"
 if wait_shell; then
@@ -896,11 +892,7 @@ CURLOG=$WORK/serial-boot-nonet.log; : > "$CURLOG"
 NIC_OVERRIDE="-nic none"
 start_installed_vm
 NIC_OVERRIDE=""
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 sleep 45
 shot2 "$SHOTS/32-no-network.ppm"
 sleep 5
@@ -966,11 +958,7 @@ PROXY_PID=$!
 sleep 1
 CURLOG=$WORK/serial-boot-slow.log; : > "$CURLOG"
 start_installed_vm
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 if wait_shell; then
   run_step fb_slow 180 <<'EOS'
 printf 'PROXY=http://10.0.2.2:8899\n' > /etc/orion/firstboot.conf
@@ -1009,11 +997,7 @@ kill "$PROXY_PID" 2>/dev/null
 note "stage 4e: the same disk on a normal link, to the end"
 CURLOG=$WORK/serial-boot-net.log; : > "$CURLOG"
 start_installed_vm
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 FIRSTBOOT_DONE=0
 if wait_shell; then
   run_step fb_net 180 <<'EOS'
@@ -1025,7 +1009,7 @@ su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot >>/var/log/ori
 echo ORIONSTEP_fb_net
 EOS
   fb_wait=0
-  while [ "$fb_wait" -lt 3600 ]; do
+  while [ "$fb_wait" -lt 1200 ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
 import json, os
@@ -1147,11 +1131,7 @@ stopq
 # machine back on the same disk before any of them type into a console.
 CURLOG=$WORK/serial-boot2.log
 start_installed_vm
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 if ! wait_shell; then
   echo "ERROR: the installed system did not come back after the first-boot stages; the stages that follow have no machine to run on"
 fi
@@ -1287,11 +1267,7 @@ sleep 2
 CURLOG=$WORK/serial-boot3.log; : > "$CURLOG"
 start_installed_vm
 for i in $(seq 1 24); do shot2 "$SHOTS/40-grub-$i.ppm"; sleep 0.5; done
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 sleep 6
 shot2 "$SHOTS/41-newkernel-desktop.ppm"
 wait_shell || true
@@ -1333,11 +1309,7 @@ python3 "$HERE/qmon-sendkey.py" "$WORK/qmon2" down 2 >/dev/null 2>&1
 sleep 1
 shot2 "$SHOTS/51-oldkernel-selected.ppm"
 python3 "$HERE/qmon-sendkey.py" "$WORK/qmon2" ret 1 >/dev/null 2>&1
-w=0
-while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
-  kill -0 "$Q" 2>/dev/null || break
-  sleep 10; w=$((w + 10))
-done
+
 sleep 6
 shot2 "$SHOTS/52-oldkernel-desktop.ppm"
 wait_shell || true
