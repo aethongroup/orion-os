@@ -111,6 +111,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sudo -E bash build/build.sh
 
+      # A 96-minute build whose ISO is thrown away because a claim went red is the most
+      # expensive mistake this pipeline can make, and it is not a product defect. So the
+      # ISO goes into a draft release the moment it exists, before any claim is read. A
+      # draft is not a ship: it has no public link, it is not listed, and nobody can fetch
+      # it. Making a release public stays behind the publish input and the claims.
+      - name: Keep the ISO in a draft release, whatever the claims say
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          gh release create "$TAG" \
+            output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "ORION OS build ${GITHUB_RUN_NUMBER} (draft: the claims for this build are in the run log)" \
+            --notes "Draft, kept so that a red claim cannot throw the build away. Not a ship: no public link, not listed. The claims for this build are in run ${GITHUB_RUN_NUMBER}."
+          echo "draft release $TAG carries the ISO for this run"
+
       - name: Inspect ISO
         run: |
           # build.sh runs as root, so hand the output back to the runner user
@@ -307,6 +325,14 @@ jobs:
             echo "App payloads are vendored in the repo and pinned (build/apps-pin.json); the build bakes exactly those bytes. Last bump:"; tail -n 14 build/apps-vendor-log.md; echo
             cat build/RELEASE-NOTES.md
           } > /tmp/notes.md
+          # The draft this run already made carries the same ISO. Publish that one rather
+          # than leaving two releases for one build: delete the draft, then create the
+          # public release from the same bytes on disk.
+          DRAFT="build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          if gh release view "$DRAFT" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$DRAFT" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+            echo "removed the draft $DRAFT, its ISO is the one published below"
+          fi
           gh release create "$TAG" \
             output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
