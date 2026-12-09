@@ -115,24 +115,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sudo -E bash build/build.sh
 
-      # A 96-minute build whose ISO is thrown away because a claim went red is the most
-      # expensive mistake this pipeline can make, and it is not a product defect. So the
-      # ISO goes into a draft release the moment it exists, before any claim is read. A
-      # draft is not a ship: it has no public link, it is not listed, and nobody can fetch
-      # it. Making a release public stays behind the publish input and the claims.
-      - name: Keep the ISO in a draft release, whatever the claims say
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          TAG="build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
-          gh release create "$TAG" \
-            output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-            --title "ORION OS build ${GITHUB_RUN_NUMBER} (draft: the claims for this build are in the run log)" \
-            --notes "Draft, kept so that a red claim cannot throw the build away. Not a ship: no public link, not listed. The claims for this build are in run ${GITHUB_RUN_NUMBER}."
-          echo "draft release $TAG carries the ISO for this run"
-
       - name: Inspect ISO
         run: |
           # build.sh runs as root, so hand the output back to the runner user
@@ -160,6 +142,34 @@ jobs:
       # wallpaper that ignored the accent. This renders every palette the way the shell
       # host does - seed, stylesheet, served over http - and reads back what the page
       # computed: the accent, the wallpaper's rotation, the canvas, the icons.
+      # A 96-minute build whose ISO is thrown away because a claim went red is the most
+      # expensive mistake this pipeline can make, and it is not a product defect. So the ISO
+      # leaves the runner the moment it exists, before any claim is read, as a run artifact.
+      #
+      # Not as a draft release, which is what this step first tried: run 118 built the ISO at
+      # 2,592,849,920 bytes and GitHub refuses a release asset over 2 GiB, and the same step
+      # was refused outright with "HTTP 403: Resource not accessible by integration" on
+      # /releases even though this workflow declares contents: write. Two walls, one step.
+      # Artifacts take a file up to 10 GB, which covers 2.47 GiB, and need no release
+      # permission at all. Publishing the ISO as a release asset needs the ISO under 2 GiB
+      # first - that is a size decision, not a workflow one.
+      #
+      # compression-level 0: an ISO is already compressed, and zipping 2.5 GB to save nothing
+      # costs minutes on every run.
+      - name: Keep the ISO in the run's artifacts, whatever the claims say
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-iso-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            output/orion-os-0.9-amd64.iso
+            output/SHA256SUMS.txt
+            output/ISO-SIZE-BYTES.txt
+            output/SHELL-BUILD.txt
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
       - name: Every palette renders its icons, its accent and its wallpaper
         id: palettes
         run: node build/check-render.mjs
@@ -209,6 +219,9 @@ jobs:
       # what exhausted the quota and made every red run's evidence upload fail. The
       # ISO is kept only when this run publishes a release; the screenshots and the
       # build log, which are what a red run needs, are kept on every run and longer.
+      # Known wall, not fixed tonight: a release asset cannot exceed 2 GiB and the ISO is
+      # 2,592,849,920 bytes, so this step cannot succeed as written. The ISO travels in
+      # the run's artifacts instead. Publishing it needs the ISO under 2 GiB first.
       - name: Upload the ISO when this run publishes a release
         if: always() && (github.event_name == 'workflow_dispatch' && inputs.publish)
         uses: actions/upload-artifact@v4
