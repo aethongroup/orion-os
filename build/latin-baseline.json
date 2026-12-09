@@ -1,0 +1,257 @@
+{
+ "_note": "Strings that reach a non-English ORION screen in English, as measured by build/check-latin-chrome.mjs on 2026-12-09. This list only shrinks: fix a string, delete its row. Adding a row hides a new defect.",
+ "rows": [
+  {
+   "locale": "ar",
+   "text": "max {n} ms",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "ar",
+   "text": "{n} ms",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "ar",
+   "text": "Notes",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2628
+  },
+  {
+   "locale": "ar",
+   "text": "Documents",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "ar",
+   "text": "Downloads",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "ar",
+   "text": "Pictures",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "ar",
+   "text": "Desktop",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3379
+  },
+  {
+   "locale": "ar",
+   "text": "Music",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3379
+  },
+  {
+   "locale": "ar",
+   "text": "Overview",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 4826
+  },
+  {
+   "locale": "ar",
+   "text": "Workspace {n}",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 4826
+  },
+  {
+   "locale": "ar",
+   "text": "Do not disturb",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5149
+  },
+  {
+   "locale": "ar",
+   "text": "Videos",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5402
+  },
+  {
+   "locale": "ar",
+   "text": "Space used by files",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5504
+  },
+  {
+   "locale": "ar",
+   "text": "Projects",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5947
+  },
+  {
+   "locale": "ar",
+   "text": "Week",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5967
+  },
+  {
+   "locale": "ar",
+   "text": "Search apps and files",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 7165
+  },
+  {
+   "locale": "fr",
+   "text": "Welcome, Abdelrhman Kotb",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "fr",
+   "text": "max {n} ms",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "fr",
+   "text": "{day} {n} {month}",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "fr",
+   "text": "{n} ms",
+   "file": "(built at runtime)",
+   "line": 0
+  },
+  {
+   "locale": "fr",
+   "text": "Version",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 1728
+  },
+  {
+   "locale": "fr",
+   "text": "Apps",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2606
+  },
+  {
+   "locale": "fr",
+   "text": "Notes",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2628
+  },
+  {
+   "locale": "fr",
+   "text": "Documents",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "fr",
+   "text": "Downloads",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "fr",
+   "text": "Pictures",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2630
+  },
+  {
+   "locale": "fr",
+   "text": "System",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2955
+  },
+  {
+   "locale": "fr",
+   "text": "Media",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 2982
+  },
+  {
+   "locale": "fr",
+   "text": "Desktop",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3379
+  },
+  {
+   "locale": "fr",
+   "text": "Music",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3379
+  },
+  {
+   "locale": "fr",
+   "text": "Tools",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3956
+  },
+  {
+   "locale": "fr",
+   "text": "Work",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 3956
+  },
+  {
+   "locale": "fr",
+   "text": "Capture",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 4039
+  },
+  {
+   "locale": "fr",
+   "text": "{n} core",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 4873
+  },
+  {
+   "locale": "fr",
+   "text": "Notifications",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5149
+  },
+  {
+   "locale": "fr",
+   "text": "Volume",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5154
+  },
+  {
+   "locale": "fr",
+   "text": "Performance",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5155
+  },
+  {
+   "locale": "fr",
+   "text": "Videos",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5402
+  },
+  {
+   "locale": "fr",
+   "text": "Projects",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 5947
+  },
+  {
+   "locale": "fr",
+   "text": "Search apps and files",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 7165
+  },
+  {
+   "locale": "fr",
+   "text": "All apps",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 8097
+  },
+  {
+   "locale": "fr",
+   "text": "Pinned",
+   "file": "usr/share/orion/shell/index.html",
+   "line": 8217
+  }
+ ]
+}

@@ -152,6 +152,51 @@ def api_get(path, token):
         return None
 
 
+def site_file(path):
+    """One file from the deployed tree, or None. Same rule as the crawl: a body that is
+    the site's own fallback page is not a file."""
+    return site_get("%s%s?v=%d" % (SOURCE, path, int(time.time())))
+
+
+def fetch_packs(args, page):
+    """The language packs the crawl never asks for.
+
+    The shell embeds English and Arabic and fetches every other language at runtime from
+    lang/<code>.json. A crawl only sees the files the page it rendered asked for, so the
+    98 packs the Settings picker offers were never downloaded, and an ISO in French drew
+    an English desktop. They are named in lang/index.json, so they are fetched by name
+    here instead of waiting for a page to ask.
+    """
+    index_path = os.path.join(SHELL, "lang", "index.json")
+    if not os.path.isfile(index_path):
+        print("packs: no lang/index.json in the tree, so nothing names a pack")
+        return 0, 0
+    try:
+        codes = sorted(json.load(open(index_path, encoding="utf-8")))
+    except Exception as exc:  # noqa: BLE001
+        print("packs: lang/index.json is not readable (%s)" % exc)
+        return 0, 0
+    have, missing = 0, []
+    for code in codes:
+        body = site_get("%s/lang/%s.json?v=%d" % (args.source, code, int(time.time())))
+        if not body or body == page:
+            missing.append(code)
+            continue
+        try:
+            json.loads(body.decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            missing.append(code)
+            continue
+        dest = os.path.join(SHELL, "lang", "%s.json" % code)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(body)
+        have += 1
+    print("packs: %d of %d language packs in the tree%s"
+          % (have, len(codes), "" if not missing else "; not served: " + ", ".join(missing[:12]) +
+             ("" if len(missing) <= 12 else " and %d more" % (len(missing) - 12))))
+    return have, missing
+
+
 def tag_commit(repo, tag, token):
     """The commit a tag resolves to. An annotated tag points at a tag object first."""
     ref = api_get("%s/git/ref/tags/%s" % (repo, tag), token)
@@ -191,6 +236,11 @@ def main():
     # exists outside this machine. When there is no tag, the pin says so instead.
     ap.add_argument("--tag", help="release tag this build was cut from (default: from the build id)")
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    # The Settings picker offers every language in lang/index.json. A pack the site does
+    # not serve is a language the image cannot render, which is the defect this fetches
+    # to fix, so it fails the build instead of being counted quietly.
+    ap.add_argument("--allow-missing-packs", action="store_true",
+                    help="build even though the picker offers languages this image cannot render")
     args = ap.parse_args()
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
@@ -240,6 +290,8 @@ def main():
                 break
     finally:
         srv.shutdown()
+
+    pack_have, pack_missing = fetch_packs(args, page)
 
     files = {}
     for name in sorted(os.listdir(SHELL)):
@@ -303,6 +355,10 @@ def main():
     print((r.stdout or r.stderr).strip())
     print("index.html %s (%d files recorded, %d added, %d refreshed)"
           % (index_sha, len(files), len(added), len(changed)))
+    if pack_missing and not args.allow_missing_packs:
+        sys.exit("packs: %d language(s) the picker offers are not in the image (%s); "
+                 "rerun with --allow-missing-packs to build anyway"
+                 % (len(pack_missing), ", ".join(pack_missing[:12])))
 
 
 if __name__ == "__main__":

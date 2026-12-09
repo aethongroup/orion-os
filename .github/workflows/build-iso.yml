@@ -78,6 +78,21 @@ jobs:
       - name: the credit line, one form in every product
         run: python3 build/check-credit.py
 
+      # The shell offers 98 languages in Settings and fetches each one's words at runtime.
+      # This runs the vendored shell in Arabic and in French and compares every visible
+      # string, and every placeholder, title and aria-label, with the same surface in the
+      # English session. build/latin-baseline.json is the frozen list of what is still
+      # English today, with the file each string lives in; the step is red for anything
+      # that is not on it, and the list only ever shrinks - fix a string, delete its row.
+      # A row that is no longer seen is printed so it can be deleted, never re-added.
+      - name: Every language the picker offers renders, not just English
+        run: |
+          set +e
+          node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
+          rc=$?
+          python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
+          exit $rc
+
       - name: Build ISO
         id: iso
         env:

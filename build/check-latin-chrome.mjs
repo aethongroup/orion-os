@@ -19,7 +19,13 @@ import { dirname, extname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const here = dirname(new URL(import.meta.url).pathname);
-const shell = join(here, "live/includes.chroot/usr/share/orion/shell");
+// ORION_SHELL_DIR points the check at another copy of the tree, which is how the gate is
+// proved to fail: plant a string in a copy, run against the copy, watch it go red.
+const shell = process.env.ORION_SHELL_DIR || join(here, "live/includes.chroot/usr/share/orion/shell");
+// The frozen list: every string that is English today, with the file it lives in. The
+// gate is red for anything not on it, and the list only ever shrinks.
+const baselinePath = process.env.ORION_LATIN_BASELINE || join(here, "latin-baseline.json");
+const jsonOut = (process.argv.find((a) => a.startsWith("--json=")) || "").split("=")[1] || "";
 const chromeBin = process.env.ORION_CHROME || "google-chrome";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const langs = args.length ? args : ["ar"];
@@ -54,6 +60,16 @@ function allowed(text) {
     /^\d+[a-z]{1,3}$/.test(w) ||                       // a unit or a version suffix
     /^orion[-.][a-z0-9.-]+$/i.test(w) ||                // an id, not a sentence
     /^[A-Z]{2,3}$/.test(w));                            // initials and acronyms
+}
+
+// Numbers, dates and clock values change between runs, and a gate that goes red because
+// the clock moved is a gate people switch off. They are folded to a placeholder, so what
+// is compared is the words.
+function normalize(text) {
+  return text.replace(/\s+/g, " ").trim()
+    .replace(/\d+/g, "{n}")
+    .replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/gi, "{day}")
+    .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/gi, "{month}");
 }
 
 function page() {
@@ -245,11 +261,21 @@ async function surfacesIn(lang) {
   }
 }
 
+let baselineRows = [];
+try {
+  baselineRows = JSON.parse(readFileSync(baselinePath, "utf8")).rows || [];
+} catch {
+  console.log(`no frozen list at ${baselinePath}: every finding counts as new`);
+}
+const frozen = new Set(baselineRows.map((r) => r.locale + "\u0000" + r.text));
+const seenRows = new Set();
+const findings = [];
+
 let bad = 0;
 const baseline = await surfacesIn("en");
 const englishOf = new Map();
 for (const surface of [{ name: "desktop", texts: baseline.texts }, ...(baseline.panels || [])]) {
-  englishOf.set(surface.name, new Set(surface.texts.map((t) => t.replace(/\s+/g, " ").trim())));
+  englishOf.set(surface.name, new Set(surface.texts.map((t) => normalize(t))));
 }
 for (const lang of langs) {
   let got;
@@ -260,14 +286,20 @@ for (const lang of langs) {
     bad++;
     continue;
   }
-  const all = [{ name: "desktop", how: "always", texts: got.texts }, ...(got.panels || [])];
+  // A panel that did not open proves nothing about the words inside it, so its reading is
+  // dropped rather than counted: that is what made the gate flicker between runs.
+  const all = [{ name: "desktop", how: "always", texts: got.texts },
+    ...(got.panels || []).filter((p) => p.how === "opened")];
+  for (const p of (got.panels || []).filter((x) => x.how !== "opened")) {
+    console.log(`   ${p.name}: not read (${p.how})`);
+  }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
   let untranslated = 0;
   for (const surface of all) {
     const english = englishOf.get(surface.name) || new Set();
     const same = new Map();
     for (const t of surface.texts) {
-      const key = t.replace(/\s+/g, " ").trim();
+      const key = normalize(t);
       if (!/[A-Za-z]/.test(key) || allowed(key)) continue;
       if (lang !== "en" && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
     }
@@ -278,10 +310,35 @@ for (const lang of langs) {
       console.log(`   - "${text.slice(0, 96)}"${n > 1 ? " x" + n : ""}`);
     }
   }
+  for (const surface of all) {
+    if (lang === "en") continue;
+    const english = englishOf.get(surface.name) || new Set();
+    for (const t of surface.texts) {
+      const key = normalize(t);
+      if (!/[A-Za-z]/.test(key) || allowed(key) || !english.has(key)) continue;
+      const id = lang + "\u0000" + key;
+      seenRows.add(id);
+      const row = { locale: lang, surface: surface.name, text: key, how: surface.how };
+      if (!frozen.has(id)) row.isNew = true;
+      findings.push(row);
+    }
+  }
   if (lang !== "en" && untranslated) {
-    console.log(`   ${untranslated} string(s) reach this screen in English`);
-    bad++;
+    const fresh = findings.filter((f) => f.locale === lang && f.isNew);
+    console.log(`   ${untranslated} string(s) reach this screen in English, ${fresh.length} of them new`);
+    if (fresh.length) bad++;
   }
 }
-console.log(bad ? `\nFAIL: ${bad} locale(s) render text the map does not cover` : "\nPASS: every visible string in every locale tested comes from the translation map");
+// the list only shrinks: a row that no longer appears is named so it can be deleted
+const stale = baselineRows.filter((r) => !seenRows.has(r.locale + "\u0000" + r.text));
+if (stale.length) {
+  console.log(`\n${stale.length} row(s) in the frozen list no longer appear; delete them from build/latin-baseline.json:`);
+  for (const r of stale.slice(0, 20)) console.log(`   ${r.locale}  ${JSON.stringify(r.text.slice(0, 70))}`);
+}
+if (jsonOut) {
+  writeFileSync(jsonOut, JSON.stringify({ rows: findings }, null, 1) + "\n");
+  console.log(`\n${findings.length} finding(s) written to ${jsonOut}`);
+}
+console.log(bad ? `\nFAIL: ${bad} locale(s) render text the map does not cover, and the frozen list does not explain it`
+                : "\nPASS: every string that reaches a non-English screen in English is on the frozen list");
 process.exit(bad ? 1 : 0);
