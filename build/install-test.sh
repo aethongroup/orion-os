@@ -1301,9 +1301,60 @@ EOS
 su orion -s /bin/sh -c 'pkill -f orion-webapp; pkill -f "class=WhatsApp"' 2>/dev/null || true
 echo ORIONSTEP_webapps_kill
 EOS
+
+    # ---- Windows support, turned on the way a person would turn it on ----
+    # The first boot now leaves this at not now, so the Windows programs are proved by
+    # turning Windows support on from the desktop entry afterwards. The state file
+    # decides, not the click: a button that was never pressed and a button that did
+    # nothing look identical from the outside, so nothing is asserted until the state
+    # says wine=yes with by=person.
+    note "stage 4g: Windows support turned on from the desktop entry"
+    run_step wineon 1800 <<'EOS'
+FB=/var/lib/orion/firstboot.json
+state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
+echo "WINEON_BEFORE=$(state)"
+su orion -s /bin/sh -c 'DISPLAY=:0 gtk-launch orion-setup.desktop' >/dev/null 2>&1 &
+sleep 15
+echo "WINEON_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci "ORION setup\|Windows programs" || true)"
+# The window is focused and the first button, Add Windows support, is taken. The keyboard
+# is used instead of coordinates: a coordinate is a guess about a layout, and this card
+# has been laid out again twice already.
+su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -a "ORION setup" 2>/dev/null || DISPLAY=:0 wmctrl -a "Windows programs" 2>/dev/null || true'
+sleep 2
+su orion -s /bin/sh -c 'DISPLAY=:0 xdotool key --clearmodifiers Tab Return' >/dev/null 2>&1 || true
+sleep 20
+echo "WINEON_AFTER=$(state)"
+# The install is a 1 GB download, so the state is polled until it settles.
+n=0
+while [ $n -lt 50 ]; do
+  w="$(state | cut -d' ' -f1)"
+  case "$w" in yes|failed|no) break ;; esac
+  sleep 30
+  n=$((n+1))
+done
+echo "WINEON_FINAL=$(state)"
+su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
+echo ORIONSTEP_wineon
+EOS
+    grep -o 'WINEON_[A-Z]*=[a-z0-9 ]*' "$CURLOG" | sed 's/^/  /' | tail -6
+    shot2 "$SHOTS/36b-wine-on.ppm"
+    WINEON_WIN="$(grep -o 'WINEON_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINEON_FINAL="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
+    WINEON_BY="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f2)"
+    echo "Windows support from the desktop: setup window=${WINEON_WIN:-?}, state=${WINEON_FINAL:-?}, by=${WINEON_BY:-?}"
+    if [ "${WINEON_WIN:-0}" -ge 1 ] && [ "${WINEON_FINAL:-}" = "yes" ] && [ "${WINEON_BY:-}" = "person" ]; then
+      claim "wine-on-desktop" "Windows support is turned on from the desktop entry: ORION setup opens, its Add Windows support button is taken, and the install finishes (wine=yes, by=person)" "install-36b-wine-on.png" "proven"
+    elif [ "${WINEON_FINAL:-}" = "yes" ]; then
+      claim "wine-on-desktop" "Windows support ends up installed, but not as the person's answer from the desktop (wine=yes, by=${WINEON_BY:-?})" "install-36b-wine-on.png" "unproven"
+    elif [ "${WINEON_WIN:-0}" -ge 1 ]; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop, but taking its Add Windows support button did not install Windows support (state ${WINEON_FINAL:-unread})" "install-36b-wine-on.png" "failed"
+    else
+      claim "wine-on-desktop" "Windows support can be turned on from the desktop (ORION setup never opened from its desktop entry)" "install-36b-wine-on.png" "failed"
+    fi
   else
     claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
     claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards" "" "unproven"
+    claim "wine-on-desktop" "Windows support can be turned on from the desktop" "" "unproven"
     claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own" "" "unproven"
   fi
 else
