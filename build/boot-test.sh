@@ -217,24 +217,48 @@ esac
 
 # The image has to carry every language the picker offers, not just the tree it was built
 # from: a pack that is in the repo and not on the disc is a language that silently falls back
-# to English, and nobody sees it unless they pick that language. 99 files is the shape at
-# orion-web-v413: the 97 packs that are not English, en.json, and index.json. The picker's own
-# list is read on the guest and every code in it is looked for, so a pack that is missing is
-# named rather than counted.
+# to English, and nobody sees it unless they pick that language.
+#
+# The absent list is computed HERE, on the host, against the tree the build bakes - not on the
+# guest. It used to be a python program sent down the serial console, so the program was quoted
+# by this shell and then by the guest's shell, and the nested quotes broke: run 48311904375
+# printed raw Python source inside its own claim line, which is a claim nobody can read, and a
+# claim that cannot be read cannot be acted on. The guest is asked for one number now and every
+# string in the claim is built here.
 note "languages: does the booted image carry every pack the picker offers"
+LANG_TREE="$(cd "$(dirname "$0")/live/includes.chroot/usr/share/orion/shell/lang" 2>/dev/null && pwd)"
 ser --send 'echo "ORIONLANG_COUNT=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"' \
-    --send 'python3 -c "import json,os;d=\"/usr/share/orion/shell/lang\";i=json.load(open(os.path.join(d,\"index.json\")));print(\"ORIONLANG_PICKER=\"+str(len(i)));print(\"ORIONLANG_ABSENT=\"+\",\".join(c for c in i if not os.path.isfile(os.path.join(d,c+\".json\"))))"' \
-    --wait "ORIONLANG_ABSENT=" --timeout 60 >/dev/null 2>&1
+    --wait "ORIONLANG_COUNT=" --timeout 60 >/dev/null 2>&1
 LANG_COUNT="$(grep -a -o 'ORIONLANG_COUNT=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-LANG_PICKER="$(grep -a -o 'ORIONLANG_PICKER=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-LANG_ABSENT="$(grep -a -o 'ORIONLANG_ABSENT=.*' /tmp/serial.log | tail -1 | cut -d= -f2- | tr -d '\r')"
-echo "lang: ${LANG_COUNT:-?} file(s) for ${LANG_PICKER:-?} language(s) in the picker; absent: ${LANG_ABSENT:-none}"
-if [ -n "${LANG_ABSENT:-}" ]; then
-  claim "languages" "every language the picker offers is on the disc (missing: ${LANG_ABSENT})" "serial.log" "failed"
-elif [ "${LANG_COUNT:-0}" = "99" ] && [ "${LANG_PICKER:-0}" -ge 98 ] 2>/dev/null; then
-  claim "languages" "every language the picker offers is on the disc: 99 pack files for 98 languages" "serial.log" "proven"
+LANG_HOST_PICKER=""
+LANG_HOST_FILES=""
+LANG_HOST_ABSENT="unknown"
+if [ -n "${LANG_TREE:-}" ]; then
+  read -r LANG_HOST_PICKER LANG_HOST_FILES LANG_HOST_ABSENT <<EOF_LANG
+$(python3 - "$LANG_TREE" <<'PYLANG'
+import json, os, sys
+d = sys.argv[1]
+try:
+    picker = json.load(open(os.path.join(d, "index.json"), encoding="utf-8"))
+except Exception:
+    print("0 0 index.json-unreadable")
+    raise SystemExit(0)
+absent = [c for c in picker if not os.path.isfile(os.path.join(d, str(c) + ".json"))]
+print("%d %d %s" % (len(picker), len([f for f in os.listdir(d) if f.endswith(".json")]),
+                    ",".join(absent) if absent else "-"))
+PYLANG
+)
+EOF_LANG
+fi
+echo "lang: guest ${LANG_COUNT:-?} file(s); tree ${LANG_HOST_FILES:-?} file(s), picker ${LANG_HOST_PICKER:-?}, absent ${LANG_HOST_ABSENT}"
+if [ "${LANG_HOST_ABSENT}" = "unknown" ] || [ "${LANG_HOST_ABSENT}" = "index.json-unreadable" ]; then
+  claim "languages" "every language the picker offers is on the disc (the build tree's own index.json could not be read here, so nothing is known about the picker)" "serial.log" "unproven"
+elif [ "${LANG_HOST_ABSENT}" != "-" ]; then
+  claim "languages" "every language the picker offers is on the disc (the build tree is missing: ${LANG_HOST_ABSENT})" "serial.log" "failed"
+elif [ "${LANG_COUNT:-0}" = "${LANG_HOST_FILES:-x}" ] && [ "${LANG_HOST_PICKER:-0}" -ge 98 ] 2>/dev/null; then
+  claim "languages" "every language the picker offers is on the disc: ${LANG_COUNT} pack files on the disc for ${LANG_HOST_PICKER} languages in the picker" "serial.log" "proven"
 else
-  claim "languages" "every language the picker offers is on the disc (${LANG_COUNT:-?} files, picker ${LANG_PICKER:-?})" "serial.log" "unproven"
+  claim "languages" "every language the picker offers is on the disc (the disc carries ${LANG_COUNT:-?} pack files and the tree has ${LANG_HOST_FILES:-?} for ${LANG_HOST_PICKER:-?} languages)" "serial.log" "unproven"
 fi
 
 # No window under 640 px high. Openbox has no such rule; orion-minheight is the watcher.
