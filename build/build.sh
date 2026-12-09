@@ -163,7 +163,10 @@ cat /tmp/shell-tip.out
 # file that carries inline blocks, so the finding travels with evidence instead of a
 # claim about whose tree it is in. It never edits the tree and never fails the build.
 echo "== Arabic census (how many inline blocks the shipped shell carries) =="
-python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr/share/orion/shell" || true
+# No "|| true": the census never fails on a count, and its only non-zero exit is "the
+# directory you named is not there". Swallowing that would make a missing shell look like
+# a clean census, which is the same shape as a gate that cannot go red.
+python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr/share/orion/shell"
 
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
