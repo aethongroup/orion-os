@@ -1,7 +1,39 @@
 {
- "version": "0.3.3",
- "build": "orion-web-v413",
+ "version": "0.3.8",
+ "build": "orion-web-v432",
  "notes": [
+  {
+   "en": "Arabic now has its four zero forms, so a count of zero reads in Arabic instead of English: ٠ أنوية, ٠ عناصر, ٠ أحرف, ٠ نوافذ. Arabic reads 1,052 of 1,052 with nothing pending - every string the interface can show is written in the language, and the only other marks on the row say where the strings came from, not whether they exist.",
+   "ar": "العربية صار لها صيغ الصفر الأربع، فالصفر يُقرأ بالعربية لا بالإنجليزية: ٠ أنوية، ٠ عناصر، ٠ أحرف، ٠ نوافذ. والعربية 1052 من 1052 وليس فيها شيء معلّق — كل نص يستطيع الواجهة عرضه مكتوب بالعربية، وما تبقّى من وسوم على السطر يقول من أين جاءت النصوص، لا هل هي موجودة."
+  },
+  {
+   "en": "The count beside a language no longer charges it for a string that only carries a number. One key in the shell is a bare placeholder by design - the word for what is counted comes from the language's own plural family - so a pack carrying that placeholder was being told it had one string left to write that no pack can write. Arabic's line now reads 1,048 of 1,052, and the four that remain are the four zero forms it has no words for yet.",
+   "ar": "العدد الذي بجانب كل لغة لم يعد يحاسبها على نصٍّ لا يحمل إلا رقمًا. مفتاح واحد في النظام عنصر نائب وحده بالتصميم — وكلمة المعدود تأتي من عائلة الجمع الخاصة باللغة — فكانت الحزمة التي تحمله تُحسب عليها سلسلة لا تستطيع أي حزمة كتابتها. سطر العربية صار 1048 من 1052، والأربع الباقية هي صيغ الصفر الأربع التي لا كلمات لها بعد."
+  },
+  {
+   "en": "A language's label now says two separate things instead of one: whether its strings were written for the app or produced by a translation engine, and whether a person has checked them. Arabic was written for this app, so it no longer carries a machine-translation label - it carries no origin label at all, because no engine produced it and no person has checked it either. The other ninety-six packs are engine output and say so. The count beside a language is unchanged: it states how many strings are written, not who wrote them.",
+   "ar": "وسم اللغة صار يقول شيئين منفصلين بدل شيء واحد: هل كُتبت نصوصها لهذا التطبيق أم أنتجها محرك ترجمة، وهل راجعها إنسان. العربية كُتبت لهذا التطبيق، فلم تعد تحمل وسم ترجمة آلية، ولا تحمل وسم أصل آخر: لا محرك أنتجها ولا إنسان راجعها. والحزم الست والتسعون الأخرى من إنتاج محرك وتقول ذلك. والعدد الذي بجانب كل لغة لم يتغيّر: يقول كم نصًّا مكتوب، لا من كتبه."
+  },
+  {
+   "en": "A language no longer carries a label claiming a person wrote it. The record now says what is true of every pack in the fleet: the strings were written by an engine or by an agent, and no person has checked them, so every language - Arabic included - shows the same label instead of one pack being trusted on a rule rather than on a record.",
+   "ar": "لم تعد لغة تحمل وسمًا يدّعي أن إنسانًا كتبها. السجل يقول الآن ما هو صحيح في كل الحزم: النصوص كتبها محرك أو وكيل، ولم يراجعها إنسان، فكل لغة — العربية بينها — تحمل الوسم نفسه بدل أن تُستثنى حزمة بقاعدة لا بسجل."
+  },
+  {
+   "en": "The language list now counts a string as translated only when the language actually wrote one: a value that is nothing but a placeholder such as {n} no longer counts, so the number beside a language is a number that can be defended. Each language also carries a label saying who wrote it - machine translation, seeded from another product, or an English word that is the same word in that language - recorded string by string at build time, so a pack an engine produced says so instead of passing for written work.",
+   "ar": "قائمة اللغات صارت تحسب النص مترجمًا فقط إذا كتبت اللغة نصًّا فعلًا: القيمة التي ليست إلا عنصرًا مثل {n} لم تعد تُحسب، فالرقم الذي بجانب كل لغة صار رقمًا يمكن الدفاع عنه. وكل لغة صارت تحمل وسمًا يقول من كتبها — ترجمة آلية، أو منسوخ من منتج آخر، أو كلمة إنجليزية هي نفسها في تلك اللغة — مسجَّلًا نصًّا نصًّا عند البناء، فالحزمة التي أنتجها محرك تقول ذلك بدل أن تمرّ عملًا مكتوبًا."
+  },
+  {
+   "en": "The launcher now shows the programs the installed system ships, not only its own built-ins: a build that is not the image reads the image's own program list from a copy shipped beside the page, and each of those tiles says it runs on the installed system instead of offering a Run button that cannot work. A scan that finds no list now says so where a person can see it instead of only in a console. The more-below hint is a fade on the grid's own bottom edge with the chevron inside it, so it belongs to the grid at any window width.",
+   "ar": "المشغّل صار يعرض برامج النظام المثبَّت لا تطبيقاته المدمجة وحدها: النسخة التي ليست الصورة تقرأ قائمة برامج الصورة نفسها من نسخة مرافقة للصفحة، وكل بطاقة منها تقول إنها تعمل على النظام المثبَّت بدل زر تشغيل لا يستطيع العمل. والفحص الذي لا يجد قائمة صار يقول ذلك حيث يراه إنسان لا في الطرفية وحدها. وتلميح «المزيد في الأسفل» صار تلاشيًا على حدّ الشبكة السفلي والسهم داخله، فينتمي إلى الشبكة عند أي عرض نافذة."
+  },
+  {
+   "en": "The launcher grid now stops 26px above the dock instead of 14px. At 1280x800 the scroll box ended four pixels above the dock's top edge, so the row it cut landed four pixels above the bar and read as tiles hidden behind it. Measured: the gap is 16px now, and a cut row sits clear of the bar.",
+   "ar": "شبكة المشغّل صارت تتوقف 26 بكسل فوق الشريط بدل 14. عند 1280×800 كان صندوق التمرير ينتهي أربعة بكسلات فوق حافة الشريط، فالصف المقطوع كان يقع فوق الشريط بأربعة بكسلات ويُقرأ كأيقونات مخفيّة خلفه. القياس: الفجوة الآن 16 بكسل، والصف المقطوع يقع واضحًا فوق الشريط."
+  },
+  {
+   "en": "The launcher now tells the truth about what it hides. If the grid can scroll, the more chevron is visible; it can no longer sit laid out at opacity 0, taking its place on the grid edge and saying nothing. The chevron asks the browser's own question first - scrollHeight against clientHeight - instead of rebuilding the geometry, and the hide is immediate rather than deferred, so a probe that scrolls the grid to its end and back cannot read a chevron that describes the position it has already left. A gate measures both halves at five sizes, including the 1280x691 window that found it: scrolls means visible, does not scroll means hidden.",
+   "ar": "المشغّل صار يقول الحقيقة عمّا يخفيه. إذا أمكن تمرير الشبكة فسهم «المزيد» ظاهر، ولم يبقَ ممكنًا أن يبقى مرسومًا بشفافية صفر، آخذًا مكانه على حدّ الشبكة ولا يقول شيئًا. السهم يسأل سؤال المتصفح نفسه أولًا — scrollHeight مقابل clientHeight — بدل أن يعيد بناء الهندسة، والإخفاء صار فوريًا لا مؤجَّلًا، فلا يقرأ فاحصٌ مرّر الشبكة إلى آخرها ثم أعادها سهمًا يصف موضعًا غادرته. وبوابة تقيس الوجهين عند خمسة أحجام، منها نافذة 1280×691 التي وجدت العيب: إن مرّرت فالسهم ظاهر، وإن لم تمرّر فالسهم مخفي."
+  },
   {
    "en": "The language gap list and its ceiling are now the same number in both directions. A batch that lands has to bring the number down in the same commit, and a build that adds a gap has to raise it with the reason written in the file, so the count can never sit still while the packs move underneath it.",
    "ar": "قائمة فجوات اللغة وسقفها صارا الرقم نفسه في الاتجاهين. فالدفعة التي تصل تُنزل الرقم في الإيداع نفسه، والبناء الذي يضيف فجوة يرفع السقف والسبب مكتوب في الملف، فلا يقف العدد ساكنًا والحزم تتحرك تحته."
@@ -177,15 +209,35 @@
   {
    "en": "Animated wallpapers: ten of them at /motion, numbered, each a different motion, every label from the dictionary in both languages. 30fps cap with automatic back-off, reduced render scale, and each one pauses when hidden, off screen, idle, in battery saver or under reduced motion. Nothing is the default.",
    "ar": "خلفيات متحركة: عشر على /motion، مرقّمة، ولكل واحدة حركة مختلفة، وكل اسم من القاموس باللغتين. سقف 30 إطاراً مع تخفيض تلقائي، ومقياس رسم مخفّض، وكل واحدة تتوقف عند إخفاء الصفحة أو خروجها من الشاشة أو الخمول أو موفّر البطارية أو طلب تقليل الحركة. لا شيء منها افتراضي."
+  },
+  {
+   "en": "Two icon families were reaching the picker with no name of their own: their labels came straight from the art bundle, so an Arabic desktop showed \"Glyph only (window sheet 6)\" and \"Dot texture (window sheet 18)\" in English, with the sheet numbers the art was drawn on. Both now have names and detail lines in the dictionary in both languages, and the sheet numbers are gone. Thirteen families in the picker, every one of them named in the language the shell is set to.",
+   "ar": "عائلتان من الأيقونات كانتا تصلان إلى قائمة الاختيار بلا اسم لهما: جاءت تسميتاهما من حزمة الرسوم مباشرة، فظهرت على سطح مكتب عربي «Glyph only (window sheet 6)» و«Dot texture (window sheet 18)» بالإنجليزية، مع أرقام اللوحات التي رُسمت عليها. صار لكل منهما اسم وسطر تفصيل في القاموس باللغتين، واختفت أرقام اللوحات. ثلاث عشرة عائلة في القائمة، كلها مسماة باللغة التي عليها الواجهة."
+  },
+  {
+   "en": "Hebrew is unpointed across ORION: 77 values in the Hebrew pack carried niqqud and now carry none. The marks are stripped by language, never by code point, because the points that are optional in Hebrew are letters in Yiddish - the 712 Yiddish values in the same tree are untouched and byte-identical. A pointed label beside unpointed ones reads as a typo, or as text pasted in from somewhere else.",
+   "ar": "العبرية في ORION بلا تشكيل: 77 قيمة في حزمة العبرية كانت تحمل نقاط التشكيل ولم تعد تحملها. تُزال العلامات بحسب اللغة لا بحسب المحرف، لأن ما هو اختياري في العبرية حرفٌ في اليديشية - وقيم اليديشية الـ712 في الشجرة نفسها لم تُمسّ وبقيت كما هي حرفًا بحرف. فالتسمية المشكَّلة بين تسميات غير مشكَّلة تُقرأ خطأً مطبعيًا، أو نصًّا ملصقًا من مكان آخر."
+  },
+  {
+   "en": "Four records in the build stopped being claims nothing checked. The English for the language count now carries its word, so the installer reads \"97 languages\" instead of a bare number in the language the source is written in. A hardcoded table of 97 languages words is gone: the packs already carry the right values and the table disagreed with 39 of them, kept out of sight only by load order. Three checks joined check-tree: the folder-name records must reach every language and key they name and cover every shipped pack, a counted noun reached through the plain dictionary call must carry its own English word, and the language names inline in the page must equal tools/lang-endonyms.json.",
+   "ar": "أربعة سجلات في البناء لم تعد ادعاءات لا يفحصها شيء. صار للعدد في اللغة الإنجليزية كلمته، فيقرأ المثبِّت «97 languages» بدل رقم وحده في اللغة التي كُتب بها المصدر. وحُذفت جدولًا صلبًا فيه كلمات 97 لغة: الحزم تحمل القيم الصحيحة أصلًا، والجدول كان يخالف 39 منها، ولم يبقَ خفيًا إلا بترتيب التحميل. وانضمت ثلاثة فحوص إلى check-tree: سجلات أسماء المجلدات يجب أن تبلغ كل لغة ومفتاح تذكرهما وتغطي كل حزمة مشحونة، والاسم المعدود الذي يُقرأ بالدالة العادية يجب أن يحمل كلمته الإنجليزية، وأسماء اللغات داخل الصفحة يجب أن تساوي tools/lang-endonyms.json."
+  },
+  {
+   "en": "The English for the Performance note in Settings was the stale copy: the page and the Arabic pack already described the app reading the processors, the governor, the clock ceiling and turbo off the device, while the reference sentence still described a page that shows only what a browser can measure. The reference now carries the page's sentence, and the sentence now opens on \"On the computer\", so the paragraph cannot be read as a claim about the machine the browser is running on.",
+   "ar": "كانت الصيغة الإنجليزية لملاحظة الأداء في الإعدادات هي النسخة المتأخرة: الصفحة وحزمة العربية كانتا تصفان التطبيق وهو يقرأ المعالجات والحاكم وسقف التردد والتيربو من الجهاز، بينما ظلّت جملة المرجع تصف صفحة لا تُظهر إلا ما يستطيع المتصفح قياسه. صار المرجع يحمل جملة الصفحة، وصارت الجملة تبدأ بـ«على الحاسوب»، فلا يمكن قراءة الفقرة كادعاء عن الجهاز الذي يعمل عليه المتصفح."
+  },
+  {
+   "en": "The Files menu said \"Open {v1}\" to the person using it: the context menu was calling a key whose English carries a slot, and the menu prints its label as it stands. The key is split, open_menu is the menu word, and the sentence that needs the file name keeps the slot. Every pack already had that word under the store's Open action, so the new key was seeded from it in all 98 locales rather than left as 96 unknowns.",
+   "ar": "كانت قائمة الملفات تقول للمستخدم «Open {v1}»: القائمة كانت تنادي مفتاحًا يحمل خانة في الإنجليزية، والقائمة تطبع عنوانها كما هو. فُصل المفتاح: open_menu كلمة القائمة، والجملة التي تحتاج اسم الملف تحتفظ بالخانة. وكل حزمة كانت تحمل هذه الكلمة أصلًا تحت إجراء الفتح في المتجر، فأُخذت منها للـ98 لغة بدل أن تُترك 96 مجهولة."
   }
  ],
  "exe": {
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "36a57546ac49ac800986e62a1e04287794fe99ab7e711ee8b5acc03fa122c2a0",
- "indexBytes": 1373607,
- "stamp": "orion-web-v413",
- "buildDigest": "5d0b6bd8269f",
+ "indexSha256": "b849efcd0c1b9f480880b83fe06fea2ba1ded2a3af2668e95707ce0020bd4f55",
+ "indexBytes": 1385993,
+ "stamp": "orion-web-v432",
+ "buildDigest": "96de98c4fafe",
  "updated": "2026-12-09T12:21:00.732Z"
 }

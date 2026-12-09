@@ -1,0 +1,91 @@
+{
+ "_note": "The image's own program registry, copied from aethongroup/orion-os build/preinstall.json (build/make-app-registry.py writes one file per program from that list). A build that is not the installed system - the site, the Windows package, the Android package - has no /usr/share/orion/apps.d, so the shell reads this copy instead of showing four built-in apps and looking emptier than the machine it came from. Nothing here is written by hand.",
+ "_source": "https://github.com/aethongroup/orion-os/blob/main/build/preinstall.json",
+ "kindNote": "app, media and system become grid categories; cmd rows are excluded because a tile that runs a bare command does nothing a person can watch happen.",
+ "programs": [
+  {
+   "id": "chromium",
+   "name_en": "Chromium",
+   "name_ar": "كروميوم",
+   "exec": "chromium",
+   "kind": "app"
+  },
+  {
+   "id": "gimp",
+   "name_en": "GIMP",
+   "name_ar": "جيمب",
+   "exec": "gimp",
+   "kind": "app"
+  },
+  {
+   "id": "krita",
+   "name_en": "Krita",
+   "name_ar": "كريتا",
+   "exec": "krita",
+   "kind": "app"
+  },
+  {
+   "id": "inkscape",
+   "name_en": "Inkscape",
+   "name_ar": "إنكسكيب",
+   "exec": "inkscape",
+   "kind": "app"
+  },
+  {
+   "id": "libreoffice",
+   "name_en": "LibreOffice",
+   "name_ar": "ليبر أوفيس",
+   "exec": "libreoffice",
+   "kind": "app"
+  },
+  {
+   "id": "blender",
+   "name_en": "Blender",
+   "name_ar": "بليندر",
+   "exec": "blender",
+   "kind": "media"
+  },
+  {
+   "id": "audacity",
+   "name_en": "Audacity",
+   "name_ar": "أوداسيتي",
+   "exec": "audacity",
+   "kind": "media"
+  },
+  {
+   "id": "vscodium",
+   "name_en": "VSCodium",
+   "name_ar": "VSCodium",
+   "exec": "/usr/bin/codium",
+   "kind": "app"
+  },
+  {
+   "id": "prism",
+   "name_en": "PRISM",
+   "name_ar": "بريزم",
+   "exec": "/opt/PRISM/prism-desktop",
+   "kind": "app"
+  },
+  {
+   "id": "forge",
+   "name_en": "FORGE",
+   "name_ar": "فورج",
+   "exec": "/opt/FORGE/forge-desktop",
+   "kind": "app"
+  },
+  {
+   "id": "eon",
+   "name_en": "EON",
+   "name_ar": "إيون",
+   "exec": "/opt/EON/eon",
+   "kind": "app"
+  },
+  {
+   "id": "redline",
+   "name_en": "REDLINE",
+   "name_ar": "ريدلاين",
+   "exec": "/opt/REDLINE/redline",
+   "kind": "app"
+  }
+ ]
+}

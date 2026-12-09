@@ -220,7 +220,7 @@ def bootstrap(pal, mode, st):
     shell = pal.get("shell") or "violet"
     return (
         "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,p=%s,g=%s,k='orion.v1',"
-        "d={theme:th,accent:a,wall:w,fs:16,look:'2',speak:false},"
+        "d={theme:th,accent:a,wall:w,fs:16,look:'2',speak:false,sbnav:'on'},"
         "st=JSON.parse(localStorage.getItem(k)||'{}');"
         "if(!st.v)st.v=1;"
         "if(!st.palBoot||st.palBoot!==b){"

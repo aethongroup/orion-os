@@ -88,9 +88,9 @@ jobs:
       # The cheap half of the language gate, and it runs first: every key the shell
       # declares in its English table has to exist in every pack. Static, a second, no
       # browser - it names a gap in one line instead of costing a session to discover it.
-      # build/lang-keys-baseline.json holds the gaps measured today (4,371 entries across
-      # 96 of the 97 packs, against the 1,008 keys lang/en.json carries), and it only
-      # shrinks - refresh a pack, delete the rows it covered.
+      # build/lang-keys-baseline.json is the frozen list of the gaps and it only shrinks -
+      # refresh a pack, delete the rows it covered. The count it holds is the gate's own
+      # output: run the gate for it, do not read a number out of this comment.
       - name: Every key the shell can show exists in every language pack
         run: python3 build/check-lang-keys.py
 
