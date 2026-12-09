@@ -91,8 +91,21 @@ function serve(dir) {
   return new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv)));
 }
 
+async function freePort() {
+  // Ask the OS for a port nobody is on, instead of picking one out of a hat. The
+  // random 9400-9799 range was a guess: if another browser (an earlier step's, a
+  // leftover) already owns the number, chrome fails to bind and the check talks to
+  // that browser instead of its own - and reads whatever page it happens to show.
+  // That is the shape of the CI failure where all eight palettes read one accent.
+  const srv = createServer();
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  const p = srv.address().port;
+  await new Promise((ok) => srv.close(ok));
+  return p;
+}
+
 async function readPage(url) {
-  const port = 9400 + Math.floor(Math.random() * 400);
+  const port = await freePort();
   const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
   const chrome = spawn(chromeBin, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
@@ -138,6 +151,7 @@ async function readPage(url) {
         let st = {}; try { st = JSON.parse(localStorage.getItem('orion.v1') || '{}').settings || {}; } catch (e) {}
         return JSON.stringify({
           accent: root.getPropertyValue('--ac').trim(),
+          href: location.href,
           sessionAccent: (() => { try { return sessionStorage.getItem('orion.accent'); } catch (e) { return null; } })(),
           hueShift: typeof w.hueShift === 'function' ? w.hueShift() : null,
           canvas: document.querySelectorAll('canvas').length,
@@ -151,6 +165,11 @@ async function readPage(url) {
       return JSON.parse(probe.result.value);
     };
     let got = await read();
+    // A browser that answers on our port but is showing something else is not our
+    // page, and its accent means nothing about our palette. Say that plainly.
+    if (got.href && !got.href.startsWith(url.split('?')[0])) {
+      throw new Error(`the browser on port ${port} was showing ${got.href}, not ${url}`);
+    }
     for (let i = 0; i < 100; i++) {
       const ready = got.images > 0 && got.loaded === got.images && got.canvas >= 1
         && typeof got.hueShift === "number";
