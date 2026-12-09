@@ -273,24 +273,38 @@ mhprobe(){ # name, extra gtk call
   ser --send "echo \"MH_$1=\$(DISPLAY=:0 xdotool search --name mh-$1 | head -1 | xargs -r -I{} sh -c 'DISPLAY=:0 xdotool getwindowgeometry --shell {} | grep HEIGHT | cut -d= -f2')\"" --wait "MH_$1=" --timeout 30 >/dev/null 2>&1
   grep -a -o "MH_$1=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
 }
-ser --send "pgrep -f orion-minheight >/dev/null && echo MHWATCH=running || echo MHWATCH=absent" --wait "MHWATCH=" --timeout 20 >/dev/null 2>&1
-MHW="$(grep -a -o 'MHWATCH=[a-z]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+# The watcher's own state has to be a measurement, not a guess. As written, any line the
+# probe could not read came out as "the watcher is not running" - a failed claim about a
+# thing nobody had measured. Ask for its binary and its pid instead, so three different
+# facts can be told apart: not in the image, in the image and not running, running.
+ser --send 'echo "MHWATCH_BIN=$(command -v orion-minheight || echo none)"; echo "MHWATCH_PID=$(pgrep -f orion-minheight | head -1)"' --wait "MHWATCH_PID=" --timeout 20 >/dev/null 2>&1
+MHW_BIN="$(grep -a -o 'MHWATCH_BIN=[^ ]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+MHW_PID="$(grep -a -o 'MHWATCH_PID=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+MHW=""
+[ -n "$MHW_BIN" ] && [ "$MHW_BIN" != "none" ] && [ -n "$MHW_PID" ] && MHW="running"
+echo "window floor: watcher binary=${MHW_BIN:-unread} pid=${MHW_PID:-none}"
 MH_SMALL="$(mhprobe small 'pass')"
 shot /tmp/shots/p4-window-floor.ppm
 MH_MAX="$(mhprobe max 'w.maximize()')"
 MH_FULL="$(mhprobe full 'w.fullscreen()')"
 ser --send "pkill -f 'title=.mh-' ; true" --timeout 10 >/dev/null 2>&1
 echo "window floor: watcher=${MHW:-?} small=${MH_SMALL:-?} maximized=${MH_MAX:-?} fullscreen=${MH_FULL:-?} (opened at 300)"
-if [ "${MHW:-}" != "running" ]; then
-  claim "window-floor" "no window is shorter than 640 px (the watcher is not running in the booted session)" "serial.log" "failed"
+if [ -z "${MHW_BIN:-}" ]; then
+  claim "window-floor" "no window is shorter than 640 px (the watcher's own state could not be read, so nothing is known about it)" "serial.log" "unproven"
+elif [ "$MHW_BIN" = "none" ]; then
+  claim "window-floor" "no window is shorter than 640 px (the image carries no orion-minheight watcher at all)" "serial.log" "failed"
+elif [ -z "${MHW_PID:-}" ]; then
+  claim "window-floor" "no window is shorter than 640 px (orion-minheight is installed at $MHW_BIN and is not running in the booted session)" "serial.log" "failed"
+elif [ -z "${MH_SMALL:-}" ]; then
+  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID, but the probe window's height could not be read)" "p4-window-floor.png" "unproven"
 elif [ "${MH_SMALL:-0}" -ge 640 ] 2>/dev/null; then
   if [ "${MH_MAX:-0}" -gt 0 ] && [ "${MH_FULL:-0}" -gt 0 ] 2>/dev/null; then
-    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px under the real window manager; maximized (${MH_MAX}) and fullscreen (${MH_FULL}) windows are left alone" "p4-window-floor.png" "proven"
+    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px under the real window manager by pid $MHW_PID; maximized (${MH_MAX}) and fullscreen (${MH_FULL}) windows are left alone" "p4-window-floor.png" "proven"
   else
-    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px, but the maximized and fullscreen windows could not be measured" "p4-window-floor.png" "unproven"
+    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px, but the maximized (${MH_MAX:-?}) and fullscreen (${MH_FULL:-?}) windows could not be measured" "p4-window-floor.png" "unproven"
   fi
 else
-  claim "window-floor" "a 300 px window is grown to at least 640 px (it measured ${MH_SMALL:-nothing})" "p4-window-floor.png" "failed"
+  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID and it measured ${MH_SMALL} px)" "p4-window-floor.png" "failed"
 fi
 
 # The dock and the launcher, at two sizes: the surface the shell's dock/glass change touches.
