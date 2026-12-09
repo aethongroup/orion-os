@@ -128,6 +128,13 @@ python3 "$ROOT/build/make-brand.py" --check
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
 python3 "$ROOT/build/verify-shell.py"
 
+# Where the Arabic lives, counted rather than asserted. The shell's Arabic is the shell
+# owner's to consolidate into one source; this prints the number and the hash of every
+# file that carries inline blocks, so the finding travels with evidence instead of a
+# claim about whose tree it is in. It never edits the tree and never fails the build.
+echo "== Arabic census (how many inline blocks the shipped shell carries) =="
+python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr/share/orion/shell" || true
+
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
 echo "== boot entries hook log =="; cat /tmp/orion-bootentries.log 2>/dev/null | head -120 || true

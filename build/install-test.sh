@@ -916,12 +916,21 @@ echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null |
 # frame showed the card hanging over the right edge with its text cut while the stage
 # read the state file and called it proven. The geometry is what a person sees.
 echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | grep 'ORION setup' | tr '\n' '|')]"
+# Which window is on top. Run 48195699850's no-network frame had the card at correct
+# geometry with a blank LUCID window over it: geometry said on screen, the pixels said
+# unreadable. A card a person cannot see is not a card, so the stack is read too.
+echo "WINDOWS=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | tr '\n' '|')]"
+echo "ACTIVE=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xdotool getactivewindow getwindowname' 2>/dev/null)]"
+echo "TOPLINE=[$(grep -o 'card held the top:.*' /var/log/orion-firstboot.log 2>/dev/null | tail -1 | tr '\n' ' ' | tail -c 300)]"
 echo ORIONSTEP_fb_nonet
 EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
   PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
   DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   SETUPGEO="$(grep -o 'SETUPGEO=\[.*\]' "$CURLOG" | tail -1 | sed 's/^SETUPGEO=\[//; s/\]$//')"
+  WINLIST="$(grep -o 'WINDOWS=\[.*\]' "$CURLOG" | tail -1 | sed 's/^WINDOWS=\[//; s/\]$//')"
+  ACTIVE_WIN="$(grep -o 'ACTIVE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^ACTIVE=\[//; s/\]$//')"
+  TOPLINE="$(grep -o 'TOPLINE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^TOPLINE=\[//; s/\]$//')"
   # the screen the frame was taken at, straight out of the frame itself
   read -r SCR_W SCR_H < <(head -c 32 "$SHOTS/32-no-network.ppm" 2>/dev/null | tr '\n' ' ' | awk '{print $2, $3}')
   # wmctrl -lG: id desktop x y w h host title. The card is on the screen only if all of
@@ -929,11 +938,19 @@ EOS
   # card a person cannot read.
   ONSCREEN="$(printf '%s' "$SETUPGEO" | tr '|' '\n' | awk -v sw="${SCR_W:-0}" -v sh="${SCR_H:-0}" '
     /ORION setup/ { if ($3 >= 0 && $4 >= 0 && $3 + $5 <= sw && $4 + $6 <= sh) print "on"; else print "off"; exit }')"
-  echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?}"
+  echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?} top=[${ACTIVE_WIN:-?}]"
+  # On top is decided by either reading: the window with focus now, or the stack the
+  # card itself recorded before it let go of the top. Either one naming the card means
+  # the card was the window a person saw; a blank app window named there is the defect.
+  ONTOP=no
+  case "${ACTIVE_WIN:-}" in *"ORION setup"*) ONTOP=yes ;; esac
+  case "${TOPLINE:-}" in *"active window is 'ORION setup'"*) ONTOP=yes ;; esac
   case "$NET_STATE" in
     "down no-network False"*)
-      if [ "${ONSCREEN:-}" = "on" ]; then
-        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, and the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen (${SETUPGEO:-no geometry})" "install-32-no-network.png" "proven"
+      if [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ]; then
+        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen and it is the window on top (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
+      elif [ "${ONSCREEN:-}" = "on" ]; then
+        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is on screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
       else
         claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame)" "install-32-no-network.png" "failed"
       fi ;;
@@ -1025,6 +1042,12 @@ EOS
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet}"
     case "$FB_LINE" in
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
+      "FB=wine-install"*)
+        # The question was answered and the machine is carrying it out. This is work,
+        # not a stuck question, so the 180s guard below does not apply; the loop's own
+        # 1200s cap still does. Run 48195699850 read this state as FB=wine-choice and
+        # reported a working install as a question nobody answered.
+        FB_INSTALLING=1 ;;
       "FB=wine-choice"*)
         # Nobody is sitting at this screen. First boot has to answer its own
         # Windows support question within its countdown and finish; the countdown is

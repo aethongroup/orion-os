@@ -46,6 +46,16 @@ COMPANY = [
     ("sentrix", "SENTRIX", "sentrix-v", "sentrix"),
 ]
 
+# Where a product's releases actually live. REDLINE publishes from its own downloads
+# repository, under plain v0.8.41 tags, and this resolver only looked in
+# aethon-desktop for tags starting "redline-". So REDLINE-0.8.41-linux.deb was
+# published and on the download page while the first-boot list told the person
+# "REDLINE has no desktop build". A missing build and a build in another repository
+# look identical to a resolver that only asks one repository.
+WHERE = {
+    "redline": {"repo": "aethongroup/redline-downloads", "prefix": ""},
+}
+
 # What counts as this machine's package is decided by the platform it is built for,
 # not by a word in the file name. EON publishes EON-1.12.7-amd64.deb, which carries no
 # "linux" in its name, so a rule that asked for one reported a published product as
@@ -229,16 +239,19 @@ def main():
 
     apps = []
     for aid, name, prefix, binname in COMPANY:
+        where = WHERE.get(aid) or {}
+        repo = where.get("repo") or COMPANY_REPO
+        pref = where["prefix"] if "prefix" in where else prefix
         try:
-            rels = api("%s/repos/%s/releases?per_page=100" % (API, COMPANY_REPO), a.token)
+            rels = api("%s/repos/%s/releases?per_page=100" % (API, repo), a.token)
         except Exception as exc:
-            log("company: cannot read releases: %s" % exc)
+            log("company: cannot read releases from %s: %s" % (repo, exc))
             rels = []
         pick = None
         draft_has_one = False
         for rel in rels:
             tag = (rel.get("tag_name") or "")
-            if not tag.lower().startswith(prefix):
+            if not tag.lower().startswith(pref):
                 continue
             asset = linux_deb(rel.get("assets") or [])
             if asset is None:

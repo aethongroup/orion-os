@@ -244,7 +244,15 @@ class Installer(threading.Thread):
         if any(a.get("kind") == "wine" for a in self.apps) and st.get("wine") == "yes":
             log("installing the Windows programs under Wine")
             self.wine_apps()
-        st["phase"] = "wine-choice" if st.get("wine") == "unset" else "complete"
+        # The phase has to say what the machine is doing, not just that it is not
+        # finished. "wine-choice" covered both "waiting for a person to answer" and
+        # "installing what they answered", so a check could not tell a machine waiting
+        # for a human from one working, and run 48195699850 read a working install as a
+        # stuck question. Installing is its own phase now.
+        if st.get("wine") == "installing":
+            st["phase"] = "wine-install"
+        else:
+            st["phase"] = "wine-choice" if st.get("wine") == "unset" else "complete"
         if st["phase"] == "complete":
             st["done"] = True
         save_state(st)
@@ -575,6 +583,11 @@ def build_ui(apps, state, installer_ref):
     def wine_yes(_b, by="person"):
         btns.hide()
         state["wine_by"] = by
+        # Say that the answer is being carried out. Without this the state stayed
+        # "unset" for the whole download, which reads exactly like nobody having
+        # answered at all.
+        state["wine"] = "installing"
+        state["phase"] = "wine-install"
         save_state(state)
         log("wine: %s chose to add Windows support" % ("nobody" if by == "default" else "the person"))
         inst = installer_ref.get("i")
@@ -698,6 +711,38 @@ def build_ui(apps, state, installer_ref):
 
     win.connect("delete-event", lambda w, e: (w.hide(), True)[1])
     win.show_all()
+    # The shell's own self-test opens an app window a few seconds into the session, and
+    # a window created later sits on top. Run 48195699850's no-network frame caught a
+    # blank LUCID window covering this card while the stage read the geometry and called
+    # it on screen. The card is the one thing a person must be able to read at first
+    # boot, so it holds the top for the first half minute and then lets go, because a
+    # machine waiting for a network still has to be usable underneath.
+    try:
+        win.set_keep_above(True)
+        win.present()
+
+        def _let_go():
+            # Say what was on top while the card held the top, so a picture and a log
+            # line can be compared later instead of one being trusted alone.
+            try:
+                stack = subprocess.run(["wmctrl", "-lG"], capture_output=True, text=True,
+                                       timeout=10, env=dict(os.environ, DISPLAY=":0")).stdout
+                act = subprocess.run(["xdotool", "getactivewindow", "getwindowname"],
+                                     capture_output=True, text=True, timeout=10,
+                                     env=dict(os.environ, DISPLAY=":0")).stdout.strip()
+                log("card held the top: active window is %r; windows now: %s"
+                    % (act, " | ".join(l.split(None, 7)[-1] for l in stack.strip().splitlines())))
+            except Exception as exc:
+                log("card top check failed to look: %s" % exc)
+            try:
+                win.set_keep_above(False)
+            except Exception:
+                pass
+            return False
+
+        GLib.timeout_add_seconds(30, _let_go)
+    except Exception:
+        pass
     return win, start_worker
 
 
