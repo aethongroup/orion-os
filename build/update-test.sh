@@ -171,6 +171,9 @@ SH
 
 # 3. it installs it
 R="$(step apply 300 <<'SH'
+# A proof file that a previous apply wrote is not this apply's proof. Remove it first, so
+# the only way the check below can pass is if this run wrote it.
+rm -f /usr/share/orion/shell/UPDATE-PROOF.txt
 orion-update apply > /tmp/apply.out 2>&1
 cat /tmp/apply.out
 v=$(python3 -c "import json;print(json.load(open('/usr/share/orion/shell/version.json'))['version'])" 2>/dev/null)

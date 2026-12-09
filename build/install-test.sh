@@ -714,9 +714,12 @@ fi
 sed -i 's|^GRUB_CMDLINE_LINUX="|GRUB_CMDLINE_LINUX="orion.serial=1 |' /mnt/inst/etc/default/grub
 sed -i -E 's|^([[:space:]]*linux[[:space:]].*)$|\1 orion.serial=1|' /mnt/inst/boot/grub/grub.cfg
 echo "cmdline now: $(grep '^GRUB_CMDLINE_LINUX=' /mnt/inst/etc/default/grub)"
-grep -c 'orion.serial=1' /mnt/inst/boot/grub/grub.cfg
+EDIT_N=$(grep -c 'orion.serial=1' /mnt/inst/boot/grub/grub.cfg 2>/dev/null || true)
+echo "EDIT_N=$EDIT_N"
 umount /mnt/inst
-echo EDIT_DONE
+# The marker used to print whether or not the edit took, so a sed that matched nothing
+# still reported the boot configuration "given the serial console".
+[ "${EDIT_N:-0}" -gt 0 ] && echo EDIT_DONE || echo EDIT_FAILED
 EOS
 )
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
@@ -771,11 +774,24 @@ note "stage 3b: the installed user's password is the one the installer declares"
 if run_step pwcheck 120 <<'EOS'
 id
 echo "WHOAMI=$(id -un) UID=$(id -u)"
+# sudo succeeding proves sudo works, which a passwordless rule would also do. The claim
+# is that the password is the one the preseed declares, so a wrong one has to be refused.
+if echo definitely-not-the-declared-password | sudo -S -k true >/dev/null 2>&1; then
+  echo "PW_WRONG_ACCEPTED=yes"
+else
+  echo "PW_WRONG_ACCEPTED=no"
+fi
 echo ORIONSTEP_pwcheck
 EOS
 then
+  PW_WRONG="$(grep -o 'PW_WRONG_ACCEPTED=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  if [ "$PW_WRONG" != "no" ]; then
+    echo "ERROR: the installed system accepted a wrong password, so the declared one is not what was proved"
+    claim "installed-password" "the installed user's password is the one the preseed declares (a wrong password was accepted, so nothing is proved)" "install-logs/serial-boot2.log" "failed"
+  else
   echo "OK: the installed user's password is the one the preseed declares"
   claim "installed-password" "the installed user's password is the one the preseed declares" "install-logs/serial-boot2.log" "proven"
+  fi
 else
   echo "ERROR: sudo on the installed system rejected the password the preseed declares"
   claim "installed-password" "the installed user's password is the one the preseed declares (sudo rejected it)" "install-logs/serial-boot2.log" "failed"
@@ -1127,8 +1143,15 @@ EOS
   grep -o 'FBAPP=[a-z0-9-]*|[a-z]*|.*' "$CURLOG" | sed 's/^/  /' | tail -30
   FB_WHY="$(grep -o 'FBAPP=[a-z0-9-]*|failed|.*' "$CURLOG" | sed 's/^FBAPP=[a-z0-9-]*|failed|//' | sort | uniq -c | sort -rn | head -3 | tr '\n' ';')"
   echo "first-boot failure reasons, most common first: ${FB_WHY:-none}"
-  if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+  FB_DONE_N="$(printf '%s' "${FB_LINE:-}" | grep -o 'done=[0-9]*' | cut -d= -f2)"
+  FB_FAILED="$(printf '%s' "${FB_LINE:-}" | grep -o 'failed=[0-9]*' | cut -d= -f2)"
+  # "complete" is the phase the first boot writes when it stops working, not a count of
+  # what worked. Run 48227255618 was done=2 failed=18, and the phase alone would have
+  # called that finished. The claim is the pinned list installed, so the failures count.
+  if [ "$FIRSTBOOT_DONE" -eq 1 ] && [ "${FB_FAILED:-1}" = 0 ] && [ "${FB_DONE_N:-0}" -gt 0 ]; then
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
+  elif [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+    claim "firstboot-network" "with a network the first boot finishes, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question (${FB_LINE})" "install-34-installing.png" "failed"
   else
