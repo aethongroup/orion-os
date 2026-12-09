@@ -115,30 +115,67 @@ jobs:
           find "$WINEPREFIX/drive_c" -iname '*orion*' 2>/dev/null | wc -l | xargs -I{} echo "{} path(s) carrying the name"
           exit $RC
 
-      - name: Start what it installed and photograph the window
+      # This step has to fail when nothing was drawn. Run 48354890664 came out green with a
+      # 294-byte screenshot of an empty Xvfb: the launch picked resources/elevate.exe, an
+      # Electron helper that prints its usage and exits, and nothing in the job asked
+      # whether a window was on the screen. A green that proves nothing is worse than red.
+      - name: Start what it installed and prove a window is on the screen
         run: |
           export WINEPREFIX=/tmp/win/prefix WINEDEBUG=-all DISPLAY=:99
           Xvfb :99 -screen 0 1280x900x24 >/tmp/win/xvfb2.log 2>&1 &
           sleep 2
-          EXE=$(find "$WINEPREFIX/drive_c" -iname '*.exe' -path '*ORION*' 2>/dev/null | head -1)
+          # The application's own exe, not a helper. electron-builder puts the app at
+          # Programs/ORION/ORION.exe and its helpers under resources/ (elevate.exe).
+          EXE=$(find "$WINEPREFIX/drive_c" -iname 'ORION*.exe' \
+                  -not -path '*resources*' -not -iname 'unins*' 2>/dev/null | head -1)
           if [ -z "$EXE" ]; then
-            EXE=$(find "$WINEPREFIX/drive_c" -iname '*.exe' 2>/dev/null | grep -vi 'unins' | head -1)
+            EXE=$(find "$WINEPREFIX/drive_c" -iname '*.exe' -not -path '*resources*' \
+                    -not -iname 'unins*' -not -iname 'elevate*' 2>/dev/null | head -1)
           fi
-          echo "launching: ${EXE:-nothing found}"
-          if [ -n "$EXE" ]; then
-            ( timeout 90 wine "$EXE" >/tmp/win/run.log 2>&1 & ) || true
-            sleep 45
-            import -window root /tmp/win/after-launch.png || xwd -root -silent | convert xwd:- /tmp/win/after-launch.png || true
-            ls -l /tmp/win/after-launch.png 2>/dev/null || echo "no screenshot could be taken"
-            tail -20 /tmp/win/run.log || true
+          if [ -z "$EXE" ]; then
+            echo "::error::the installer wrote no application exe, only helpers - nothing to launch"
+            echo "no application exe was installed" > /tmp/win/result.txt
+            exit 1
           fi
+          echo "launching: $EXE"
+          ( timeout 150 wine "$EXE" >/tmp/win/run.log 2>&1 & )
+          sleep 45
+          import -window root /tmp/win/after-launch.png 2>/dev/null \
+            || xwd -root -silent 2>/dev/null | convert xwd:- /tmp/win/after-launch.png 2>/dev/null \
+            || true
+          tail -20 /tmp/win/run.log || true
+          FAIL=0
+          SIZE=$(stat -c%s /tmp/win/after-launch.png 2>/dev/null || echo 0)
+          COLOURS=$(identify -format '%k' /tmp/win/after-launch.png 2>/dev/null || echo 0)
+          echo "screenshot: $SIZE bytes, ${COLOURS:-0} distinct colour(s)"
+          if [ "$SIZE" -lt 5000 ] || [ "${COLOURS:-0}" -lt 50 ]; then
+            echo "::error::the screen shows $SIZE bytes and ${COLOURS:-0} colours: no window was drawn"
+            FAIL=1
+          fi
+          if pgrep -f "$(basename "$EXE")" >/dev/null 2>&1; then
+            echo "the program is still running after 45s"
+            ALIVE=yes
+          else
+            echo "::error::$(basename "$EXE") exited within 45s, so no window stayed on the screen"
+            ALIVE=no; FAIL=1
+          fi
+          if [ "$FAIL" = 0 ]; then
+            echo "CLAIM proven  window: $(basename "$EXE") is running and drew a window ($COLOURS colours on screen)"
+            echo "a window was drawn: $(basename "$EXE") running, $COLOURS colours on screen" > /tmp/win/result.txt
+          else
+            echo "CLAIM failed  window: the program did not draw a window"
+            echo "no window: see the screenshot in the artifact" > /tmp/win/result.txt
+          fi
+          exit $FAIL
 
       - name: Say what this does and does not prove
         if: always()
         run: |
           cat > /tmp/win/limits.txt <<'TXT'
-          What this run proves: the PE starts under Wine, the Electron payload unpacks, the
-          installer writes its files, and the installed program starts and draws a window.
+          What this run can prove: the PE starts under Wine, the Electron payload unpacks, the
+          installer writes its files, and the installed program can start and draw a window.
+          Whether it actually did is in "What this run showed" below, and the job fails when
+          it did not.
 
           What it does NOT prove: SmartScreen (Wine has none), behaviour on real Windows, and
           anything about what the program does once it is running.
@@ -146,6 +183,7 @@ jobs:
           cat /tmp/win/limits.txt
           {
             echo "== limits"; cat /tmp/win/limits.txt
+          echo; echo "== what this run showed"; cat /tmp/win/result.txt 2>/dev/null || echo "the launch step did not run"
             echo; echo "== installer log"; tail -40 /tmp/win/install.log 2>/dev/null
             echo; echo "== written"; find /tmp/win/prefix/drive_c -iname '*orion*' 2>/dev/null | head -40
           } > /tmp/win/report.txt
