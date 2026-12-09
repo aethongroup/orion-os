@@ -1027,9 +1027,11 @@ EOS
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
       "FB=wine-choice"*)
         # Nobody is sitting at this screen. First boot has to answer its own
-        # Windows support question within its countdown and finish; if it is still
-        # asking ten minutes later, that is the defect, not a slow install.
-        if [ "$fb_wait" -ge 600 ]; then FB_STUCK=1; break; fi ;;
+        # Windows support question within its countdown and finish; the countdown is
+        # 30 seconds, so three minutes of asking is the defect, not a slow install.
+        # This was 600s and cost run 48130552235 eight minutes of waiting for a
+        # question that had already been answered by default.
+        if [ "$fb_wait" -ge 180 ]; then FB_STUCK=1; break; fi ;;
     esac
     [ $((fb_wait % 300)) -eq 0 ] && shot2 "$SHOTS/34-installing.ppm"
     sleep 30
@@ -1178,6 +1180,14 @@ fi
   # ---- a photograph of each Windows program under Wine, not an exit code ----
   note "stage 4h: the Windows programs under Wine, photographed"
   for wid in whatsapp teams steam winrar; do
+    # Each of these costs about three minutes of typing into the console. With no
+    # Windows support installed they all fail the same way, so the honest answer is
+    # one line per program and no typing: the precondition is what is missing.
+    if [ "${WINE_STATE:-}" != "yes" ]; then
+      echo "$wid under Wine: not attempted, Windows support was ${WINE_STATE:-unknown}"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not attempted: Windows support was ${WINE_STATE:-unknown})" "-" "unproven"
+      continue
+    fi
     run_step "wine_$wid" 420 <<EOS
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &'
 sleep 60
