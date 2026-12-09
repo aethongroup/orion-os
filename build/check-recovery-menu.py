@@ -35,10 +35,10 @@ MENU = [
 ]
 
 
-def run(home, answers):
+def run(home, answers, mode=""):
     env = dict(os.environ, HOME=home)
-    p = subprocess.run([sys.executable, SCRIPT], input=answers, capture_output=True,
-                       text=True, timeout=60, env=env)
+    p = subprocess.run([sys.executable, SCRIPT] + ([mode] if mode else []), input=answers,
+                       capture_output=True, text=True, timeout=60, env=env)
     return ANSI.sub("", p.stdout + p.stderr)
 
 
@@ -82,6 +82,14 @@ def main():
 
     out = run(home, "9\nq\n")
     want("not one of the choices" in out, "an unknown answer is answered, not ignored")
+
+    # The screen has to agree with its own menu, and recovery has to say what it is for.
+    safe = run(home, "q\n", mode="safe")
+    want("Choose 5 to go back to" in safe, "safe mode names 5, the entry that goes back to the desktop")
+    want("Choose 4 to reboot normally" not in safe, "and no longer names 4 as the way back")
+    rec = run(home, "q\n")
+    want("your files, your settings and your" in rec, "recovery says nothing has been changed")
+    want("did not start normally" in rec, "recovery says why it is on screen")
 
     shutil.rmtree(home, ignore_errors=True)
     if bad:

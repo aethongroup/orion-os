@@ -180,7 +180,15 @@ def main():
         print("  " + "=" * 52)
         if MODE == "safe":
             print("  The desktop and apps are NOT started. This is a plain terminal.")
-            print("  Choose 4 to reboot normally and go back to %s." % NAME)
+            # The menu below offers 4 Reboot and 5 Back to ORION as separate things, so this
+            # line names 5. Naming 4 here sent a person who read the top line to a reboot
+            # when they wanted the desktop back.
+            print("  Choose 5 to go back to %s, or 4 to reboot the machine." % NAME)
+        else:
+            print("  %s did not start normally, so this screen started instead of the desktop." % NAME)
+            print("  Nothing here has been changed yet: your files, your settings and your")
+            print("  programs are as you left them. Check the state below, repair %s's own" % NAME)
+            print("  settings if that is what is wrong, then choose 5 to go back.")
         print()
         rows = show_checks()
         print("  What I can do")
