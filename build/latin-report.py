@@ -69,7 +69,14 @@ def main(argv):
                     help="rewrite build/latin-baseline.json from these findings")
     args = ap.parse_args(argv[1:])
 
-    rows = json.load(open(args.findings, encoding="utf-8")).get("rows") or []
+    try:
+        rows = json.load(open(args.findings, encoding="utf-8")).get("rows") or []
+    except Exception as exc:  # noqa: BLE001
+        # The gate writes its findings only when it got as far as reading the shell. No file
+        # means it could not look, and the gate's own exit code already says so; a stack trace
+        # from the report would bury that under a second failure.
+        print("report: no findings at %s (%s) - the gate did not get far enough to write them" % (args.findings, exc))
+        return 0
     files = tree_files()
     cache = {}
     merged = {}

@@ -12,7 +12,7 @@
 //   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
 import { spawn } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
@@ -125,25 +125,46 @@ function seedFor(lang) {
   };
 }
 
-async function readShell(url, lang) {
+// "Cannot look" is not "found nothing". A browser that never comes up must not read as a
+// clean session, so it gets its own error and its own exit code, and the message carries
+// what the browser itself said on its way out.
+class Unmeasured extends Error {}
+
+async function readShell(url, lang, attempt = 1) {
   const port = await freePort();
   const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
+  const errPath = join(profile, "chrome-stderr.log");
+  const errFd = openSync(errPath, "a");
   const chrome = spawn(chromeBin, [
     "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
+    "--disable-dev-shm-usage", "--no-first-run", "--no-default-browser-check",
     `--lang=${lang}`, `--accept-lang=${lang}`,
     `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     "--window-size=1440,900", "about:blank",
-  ], { stdio: "ignore" });
+  ], { stdio: ["ignore", "ignore", errFd] });
   try {
     let target = null;
-    for (let i = 0; i < 80 && !target; i++) {
+    for (let i = 0; i < 100 && !target; i++) {
       await sleep(200);
+      if (chrome.exitCode !== null) break;
       try {
         const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
         target = list.find((t) => t.type === "page");
       } catch {}
     }
-    if (!target) throw new Error("no devtools target");
+    if (!target) {
+      const exited = chrome.exitCode !== null ? `exited ${chrome.exitCode}` : "stayed running";
+      let said = "";
+      try {
+        said = readFileSync(errPath, "utf8").split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" | ");
+      } catch {}
+      if (attempt < 3) {
+        console.log(`   ${lang}: the browser did not come up on attempt ${attempt} (${exited}); trying again`);
+        return await readShell(url, lang, attempt + 1);
+      }
+      throw new Unmeasured(`${chromeBin} ${exited} and never opened a devtools port on 127.0.0.1:${port}`
+        + `${said ? " - it said: " + said.slice(0, 300) : ""}`);
+    }
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     let id = 0;
@@ -269,6 +290,7 @@ async function readShell(url, lang) {
     return { ...got, panels };
   } finally {
     chrome.kill("SIGKILL");
+    try { closeSync(errFd); } catch {}
   }
 }
 
@@ -298,7 +320,15 @@ const seenRows = new Set();
 const findings = [];
 
 let bad = 0;
-const baseline = await surfacesIn("en");
+let baseline;
+try {
+  baseline = await surfacesIn("en");
+} catch (exc) {
+  if (!(exc instanceof Unmeasured)) throw exc;
+  console.log(`\nUNMEASURED: no locale was read, because the browser did not start: ${exc.message}`);
+  console.log("This is not a pass and not a finding: nothing about the shell's text is known from this run.");
+  process.exit(3);
+}
 const englishOf = new Map();
 for (const surface of [{ name: "desktop", texts: baseline.texts }, ...(baseline.panels || [])]) {
   englishOf.set(surface.name, new Set(surface.texts.map((t) => normalize(t))));
@@ -308,6 +338,11 @@ for (const lang of langs) {
   try {
     got = lang === "en" ? baseline : await surfacesIn(lang);
   } catch (exc) {
+    if (exc instanceof Unmeasured) {
+      console.log(`\nUNMEASURED: ${lang} was not read, because the browser did not start: ${exc.message}`);
+      console.log("This is not a pass and not a finding.");
+      process.exit(3);
+    }
     console.log(`${lang}: the shell did not render: ${exc.message}`);
     bad++;
     continue;
