@@ -86,6 +86,23 @@ while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
 done
 echo "ready marker: $READY after ~${elapsed}s"
 
+# The shell's self-test is off by default. It opens real windows: LUCID to read the
+# packaged bytes, and a second one for the rollback check. On an installed machine with
+# no network that window is blank and sits on top of the first-boot card, and with a
+# network it is a window nobody asked for that appears and closes itself. This script is
+# the gate that needs the harness, so it asks for it here, in the account it is logged
+# in as, and the shell picks the file up without a restart.
+if live selftest 'mkdir -p ~/.config/orion && touch ~/.config/orion/selftest && echo ORION_SELFTEST_REQUESTED=1'; then
+  sleep 8
+  if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
+    echo "self-test harness requested for this boot, and the shell turned it on"
+  else
+    echo "WARNING: the switch was dropped but the shell did not turn its self-test on; the checks below will report unproven"
+  fi
+else
+  echo "WARNING: could not ask the shell for its self-test; the checks below will report unproven"
+fi
+
 # The desktop only exists once the shell's own sign-in is done. Shoot it when the
 # shell says it is there, not at a fixed moment: under emulation that took 90s.
 d=0

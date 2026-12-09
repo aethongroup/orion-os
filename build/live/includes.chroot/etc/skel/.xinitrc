@@ -50,6 +50,12 @@ if [ ! -d /run/live/medium ] && [ ! -d /lib/live/mount/medium ]; then
     done
     exec /usr/local/bin/orion-firstboot >>/var/log/orion-firstboot.log 2>&1 ) &
 fi
+# The shell's self-test opens real windows (it launches LUCID to read the packaged
+# bytes and opens a second one for the rollback check). A person's machine never runs
+# it: with no network that window is blank and sits on top of the first-boot card, and
+# with a network it is a window nobody asked for that appears and closes itself. It is
+# off unless a gate asks: build/boot-test.sh drops /etc/orion/selftest once it has a
+# console, and the shell picks it up without a restart.
 python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11

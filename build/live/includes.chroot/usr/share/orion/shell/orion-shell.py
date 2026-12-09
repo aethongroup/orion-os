@@ -22,6 +22,26 @@ gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, GLib, Gtk, WebKit2  # noqa: E402
 
 SHELL_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# The self-test harness opens real windows: it launches LUCID, measures the window and
+# the packaged bytes, and opens a second one for the rollback check. On a machine with
+# no network that LUCID window is blank black and lands on top of the first-boot card,
+# and on a machine with a network it is a window nobody asked for that appears three
+# seconds after the desktop and closes itself. A person's machine must not run it, so
+# it is off unless a gate asks for it: the argument, the environment, or a file the
+# gate drops before the session starts. The live ISO's own boot test is the gate that
+# needs it, and it is the only thing that has ever read these lines.
+# Either path, because the gate may be root on the machine or the person whose
+# session it is: the live ISO's boot test has no root, only the account it logged in as.
+SELFTEST_FILES = ("/etc/orion/selftest",
+                  os.path.expanduser("~/.config/orion/selftest"))
+
+
+def selftest_wanted():
+    """Whether a gate has asked for the self-test harness on this boot."""
+    return ("--selftest" in sys.argv
+            or os.environ.get("ORION_SHELL_SELFTEST") == "1"
+            or any(os.path.exists(p) for p in SELFTEST_FILES))
 INDEX = os.path.join(SHELL_DIR, "index.html")
 FIFO = "/tmp/orion-shell.fifo"
 VERSION = "Preview"
@@ -552,7 +572,25 @@ class Shell:
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
             self.mark_ready()
-            GLib.timeout_add(3000, self.start_selftest)
+            # Say which it is, so a log shows whether a boot carried the harness instead
+            # of leaving "no self-test lines" to be read as a shell that never drew.
+            if selftest_wanted():
+                self.emit("ORION_SHELL selftest=on")
+                GLib.timeout_add(3000, self.start_selftest)
+            else:
+                self.emit("ORION_SHELL selftest=off")
+                # A gate that reaches the desktop over the console can ask for the
+                # harness by dropping the file; the live ISO's boot test does exactly
+                # that, because a live image has no writable place to put it before the
+                # session starts.
+                GLib.timeout_add_seconds(2, self._poll_selftest)
+
+    def _poll_selftest(self):
+        if selftest_wanted():
+            self.emit("ORION_SHELL selftest=on (asked for at %s)" % time.strftime("%H:%M:%S"))
+            self.start_selftest()
+            return False
+        return True
 
     def mark_ready(self):
         try:
