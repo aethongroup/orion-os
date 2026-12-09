@@ -88,9 +88,9 @@ jobs:
       # The cheap half of the language gate, and it runs first: every key the shell
       # declares in its English table has to exist in every pack. Static, a second, no
       # browser - it names a gap in one line instead of costing a session to discover it.
-      # build/lang-keys-baseline.json holds the gaps measured today (9409 across the 98
-      # packs: French was missing 86 keys including all four launcher group names), and it
-      # only shrinks - refresh a pack, delete the rows it covered.
+      # build/lang-keys-baseline.json holds the gaps measured today (4,371 entries across
+      # 96 of the 97 packs, against the 1,008 keys lang/en.json carries), and it only
+      # shrinks - refresh a pack, delete the rows it covered.
       - name: Every key the shell can show exists in every language pack
         run: python3 build/check-lang-keys.py
 
@@ -101,6 +101,14 @@ jobs:
           rc=$?
           python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
+
+      # The recovery screen is the one screen a person sees when everything else is broken,
+      # so it is driven with answers here rather than trusted: the five state checks in their
+      # original words, three repairs each behind a confirmation, "nothing was changed" when
+      # refused, a repair that touches only ORION's own directory, and no line that prints a
+      # command at a person.
+      - name: The recovery screen offers every repair behind a confirmation
+        run: python3 build/check-recovery-menu.py
 
       - name: Build ISO
         id: iso

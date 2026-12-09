@@ -2,8 +2,15 @@
 """ORION safe mode / recovery: a plain terminal screen that works when the shell does not.
 
 Says what it checked, what it can repair and what it cannot. Repairs only touch
-ORION's own settings and caches, never disks or firmware."""
-import json, os, shutil, subprocess, sys
+ORION's own settings and caches, never disks or firmware. Every repair is a numbered
+choice, and every choice asks before it acts: a person reading this screen is already
+having a bad day, and a menu that acts on a keystroke is how they lose more."""
+import glob
+import json
+import os
+import shutil
+import subprocess
+import sys
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "recovery"
 
@@ -24,6 +31,7 @@ NAME = _brand_name()
 APPS = "/usr/share/orion/apps"
 SHELL = "/usr/share/orion/shell"
 
+
 def serial(line):
     for path in ("/dev/ttyS0",):
         try:
@@ -31,6 +39,7 @@ def serial(line):
                 fh.write(line + "\n")
         except Exception:
             pass
+
 
 def check():
     rows = []
@@ -49,37 +58,201 @@ def check():
     except Exception:
         pass
     rows.append(("Memory available: %d MB" % mem, mem > 200))
-    rows.append(("Firmware flashing disabled (fwupd removed)", subprocess.run(["dpkg", "-s", "fwupd"], capture_output=True).returncode != 0))
+    try:
+        fwupd = subprocess.run(["dpkg", "-s", "fwupd"], capture_output=True).returncode != 0
+    except FileNotFoundError:
+        # No dpkg on this system to ask. Saying "ok" would be a green that proves nothing,
+        # so the row reads false and the screen shows it as a check that could not run.
+        fwupd = False
+    rows.append(("Firmware flashing disabled (fwupd removed)", fwupd))
     return rows
 
-def main():
-    title = "%s SAFE MODE" % NAME if MODE == "safe" else "%s RECOVERY" % NAME
-    print("\033[2J\033[H")
-    print("  %s  -  by DATUM" % title)
-    print("  " + "=" * 52)
-    if MODE == "safe":
-        print("  The desktop and apps are NOT started. This is a plain terminal.")
-        print("  Close it and reboot normally to go back to %s." % NAME)
-    print()
+
+def home():
+    return os.path.expanduser("~")
+
+
+def _rmtree(path):
+    """Remove one of ORION's own directories, and say what happened."""
+    if not os.path.exists(path):
+        return "%s was not there, so there was nothing to clear" % path
+    try:
+        shutil.rmtree(path)
+        return "cleared %s" % path
+    except Exception as exc:  # noqa: BLE001
+        return "could not clear %s (%s)" % (path, exc)
+
+
+def repair_shell_settings():
+    """Repair 1: the shell's own settings file and directory. Never the person's files."""
+    done = [_rmtree(os.path.join(home(), ".config/orion-shell"))]
+    # The desktop stores its state in the shell's own store; the person's Documents,
+    # Pictures, Projects and the rest live in their home and are not touched here.
+    return done
+
+
+def repair_caches():
+    """Repair 2: caches only. No settings, no files, no language choice."""
+    done = [_rmtree(os.path.join(home(), ".config/orion-chromium"))]
+    for tmp in glob.glob("/tmp/orion-t-*"):
+        done.append(_rmtree(tmp))
+    return done
+
+
+def repair_appserver():
+    """Repair 3: stop the offline app server and start it again."""
+    out = []
+    try:
+        stop = subprocess.run(["pkill", "-f", "orion-appserver.py"], capture_output=True, text=True)
+        out.append("stopped the old server" if stop.returncode == 0 else "no server was running")
+    except FileNotFoundError:
+        out.append("could not stop the old server: pkill is not on this system")
+    try:
+        subprocess.Popen([sys.executable, os.path.join(SHELL, "orion-appserver.py")],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        out.append("started the offline app server again")
+    except Exception as exc:  # noqa: BLE001
+        out.append("could not start the app server (%s)" % exc)
+    return out
+
+
+REPAIRS = [
+    ("Reset %s's own settings" % NAME,
+     "Forgets the shell's saved state: window layout, theme, wallpaper, which apps were "
+     "pinned. Your files, your language and your installed programs stay.",
+     repair_shell_settings),
+    ("Clear app caches",
+     "Empties the browser and app caches and the temporary folders %s makes while it runs. "
+     "Nothing you wrote or saved is in there." % NAME,
+     repair_caches),
+    ("Restart the offline app server",
+     "Stops the small local server the apps load from and starts it again. Use this when "
+     "apps open blank but the desktop is otherwise fine.",
+     repair_appserver),
+]
+
+
+def ask(question):
+    try:
+        return input(question).strip().lower()
+    except EOFError:
+        return "q"
+
+
+def show_checks():
     print("  State check")
     rows = check()
     for label, ok in rows:
         print("   [%s] %s" % ("ok" if ok else "!!", label))
     print()
-    print("  Can repair (%s's own settings only):" % NAME)
-    print("    - reset the %s shell settings:   rm -rf ~/.config/orion-shell" % NAME)
-    print("    - clear app caches:                 rm -rf ~/.config/orion-chromium /tmp/orion-t-*")
-    print("    - restart the offline app server:   python3 /usr/share/orion/shell/orion-appserver.py &")
-    print("  Cannot repair:")
-    print("    - disk errors, firmware, hardware faults, bad memory.")
-    print("    - firmware is never flashed by %s." % NAME)
+    return rows
+
+
+def back_to_orion():
+    """Leave this screen and start the desktop again."""
     print()
-    serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
-           ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
-    try:
-        input("  Press Enter for a shell ")
-    except EOFError:
-        pass
-    os.execvp("bash", ["bash", "-l"])
+    print("  Starting %s ..." % NAME)
+    for cmd in (["systemctl", "start", "display-manager"],
+                ["systemctl", "isolate", "graphical.target"]):
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        print("   %s: %s" % (" ".join(cmd), "asked" if r.returncode == 0 else "refused"))
+        if r.returncode == 0:
+            return True
+    print("  The desktop did not start. Rebooting from this menu is the reliable way back.")
+    return False
+
+
+def reboot():
+    print()
+    print("  Rebooting ...")
+    r = subprocess.run(["systemctl", "reboot"], capture_output=True, text=True)
+    if r.returncode != 0:
+        print("  The reboot was refused (%s). Try holding the power button instead." % r.returncode)
+        return False
+    return True
+
+
+def main():
+    title = "%s SAFE MODE" % NAME if MODE == "safe" else "%s RECOVERY" % NAME
+    while True:
+        print("\033[2J\033[H")
+        print("  %s  -  by DATUM" % title)
+        print("  " + "=" * 52)
+        if MODE == "safe":
+            print("  The desktop and apps are NOT started. This is a plain terminal.")
+            print("  Choose 4 to reboot normally and go back to %s." % NAME)
+        print()
+        rows = show_checks()
+        print("  What I can do")
+        for i, (name, _, _) in enumerate(REPAIRS, 1):
+            print("   %d  %s" % (i, name))
+        print("   4  Reboot")
+        print("   5  Back to %s" % NAME)
+        print("   q  Stay in this terminal")
+        print()
+        choice = ask("  Choose 1-5 or q: ")
+
+        if choice in ("q", "", "quit"):
+            print()
+            print("  Cannot repair:")
+            print("    - disk errors, firmware, hardware faults, bad memory.")
+            print("    - firmware is never flashed by %s." % NAME)
+            print()
+            serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
+                   ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
+            if not sys.stdin.isatty():
+                # Nobody is at this screen (a test, a pipe). Opening a shell nobody can type
+                # into would hang, so stop here instead.
+                return
+            print("  Opening a shell. Type exit to come back here.")
+            try:
+                subprocess.run(["bash", "-l"])
+            except Exception:  # noqa: BLE001
+                pass
+            continue
+
+        if choice in ("4", "5"):
+            if choice == "4":
+                what = "Reboot the machine now?"
+            else:
+                what = "Leave this screen and start the desktop again?"
+            if ask("  %s Type y to do it: " % what) == "y":
+                serial("ORION_%s chose=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
+                                              "reboot" if choice == "4" else "back"))
+                if choice == "4":
+                    if reboot():
+                        return
+                else:
+                    if back_to_orion():
+                        return
+                ask("  Press Enter to come back to this screen ")
+            continue
+
+        if choice in ("1", "2", "3"):
+            name, what, fn = REPAIRS[int(choice) - 1]
+            print()
+            print("  %s" % name)
+            print("  %s" % what)
+            print()
+            if ask("  Type y to do it, anything else to go back: ") != "y":
+                print("  Nothing was changed.")
+                ask("  Press Enter to go back ")
+                continue
+            serial("ORION_%s chose=repair%d" % ("SAFEMODE" if MODE == "safe" else "RECOVERY", int(choice)))
+            print()
+            for line in fn():
+                print("   %s" % line)
+            print()
+            print("  Checking again")
+            rows = check()
+            for label, ok in rows:
+                print("   [%s] %s" % ("ok" if ok else "!!", label))
+            serial("ORION_%s after=repair%d checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
+                   int(choice), ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
+            ask("  Press Enter to go back to the menu ")
+            continue
+
+        print("  That was not one of the choices. Type a number, or q.")
+
 
 main()

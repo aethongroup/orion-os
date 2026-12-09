@@ -1,5 +1,5 @@
 {
- "_note": "Keys the English pack (lang/en.json) carries that a language pack does not, measured by build/check-lang-keys.py on 2026-12-09. This list only shrinks: when a pack is regenerated, delete the rows it covered. Green means no NEW gap, never that the packs are done.",
+ "_note": "This list only shrinks: green means no new defect, never that the work is finished. Keys the English pack (lang/en.json) carries that a language pack does not, measured by build/check-lang-keys.py. When a pack is regenerated, delete the rows it covered.",
  "rows": [
   {
    "locale": "af",

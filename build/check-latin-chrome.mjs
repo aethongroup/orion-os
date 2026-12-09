@@ -23,7 +23,7 @@ const here = dirname(new URL(import.meta.url).pathname);
 // proved to fail: plant a string in a copy, run against the copy, watch it go red.
 const shell = process.env.ORION_SHELL_DIR || join(here, "live/includes.chroot/usr/share/orion/shell");
 // The frozen list: every string that is English today, with the file it lives in. The
-// gate is red for anything not on it, and the list only ever shrinks.
+// gate is red for anything not on it. This list only shrinks: green means no new defect, never that the work is finished.
 const baselinePath = process.env.ORION_LATIN_BASELINE || join(here, "latin-baseline.json");
 const jsonOut = (process.argv.find((a) => a.startsWith("--json=")) || "").split("=")[1] || "";
 // --write-baseline records what this run saw. It is how the frozen list shrinks: run it once
@@ -186,6 +186,11 @@ async function readShell(url, lang) {
         if (!t) continue;
         const el = walk.currentNode.parentElement;
         if (!el || !vis(el)) continue;
+        // A desktop icon is the person's own file or folder, drawn with the name it has on
+        // disk. "Reading list" there is their document, not untranslated chrome, and a
+        // folder called Documents is a path - the shell has to read the xdg path, not
+        // translate a label. Both are reported separately, so they are not counted here.
+        if (el.closest('#desktop .dicon')) continue;
         texts.push(t);
       }
       for (const el of document.querySelectorAll('[placeholder],[title],[aria-label]')) {
@@ -371,14 +376,18 @@ for (const lang of langs) {
   }
 }
 if (writeBaseline) {
-  const rows = findings.map((f) => ({ locale: f.locale, surface: f.surface, text: f.text, how: f.how }))
+  // Union, not replacement: a string that only appears on a machine with a different core
+  // count or a different set of apps is still a real row, and a local run that does not
+  // render it must not delete it from the ledger. Shrinking the list is --prune, on purpose.
+  const kept = process.argv.includes("--prune")
+    ? []
+    : baselineRows.filter((r) => !findings.some((f) => f.locale === r.locale && f.text === r.text));
+  const rows = [...kept, ...findings.map((f) => ({ locale: f.locale, surface: f.surface, text: f.text, how: f.how }))]
     .sort((a, b) => a.locale.localeCompare(b.locale) || a.text.localeCompare(b.text));
   writeFileSync(baselinePath, JSON.stringify({
-    _note: ("Strings that reach a non-English screen in English, measured by "
-            + "build/check-latin-chrome.mjs on the locales named on its command line. This list "
-            + "only shrinks: it is a ledger of what is still English, not a list of what is "
-            + "correct. Green means no NEW string, never that the shell is translated. "
-            + "Regenerate with --write-baseline after a pack or shell fix lands."),
+    _note: ("This list only shrinks: green means no new defect, never that the work is finished. Strings that reach a non-English screen in English, "
+            + "measured by build/check-latin-chrome.mjs on the locales named on its command "
+            + "line. Regenerate with --write-baseline after a pack or shell fix lands."),
     rows,
   }, null, 1) + "\n");
   console.log(`\nbaseline: ${baselinePath} (${rows.length} rows)`);

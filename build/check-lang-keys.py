@@ -14,8 +14,8 @@ That drift is reported by build/check-latin-chrome.mjs, which reads the runtime
 dictionary itself, and it is one key today (ap_wallpaper).
 
 The frozen list, build/lang-keys-baseline.json, holds the gaps measured today, so the
-gate is green while the packs are being regenerated and red for anything new. It only
-shrinks, and green means "no new gap", never "finished".
+gate is green while the packs are being regenerated and red for anything new.
+This list only shrinks: green means no new defect, never that the work is finished.
 
     python3 build/check-lang-keys.py                  # check
     python3 build/check-lang-keys.py --write-baseline # record what is missing now
@@ -75,10 +75,9 @@ def main(argv):
     if args.write_baseline:
         with open(BASELINE, "w", encoding="utf-8") as fh:
             json.dump({
-                "_note": ("Keys the English pack (lang/en.json) carries that a language pack does "
-                          "not, measured by build/check-lang-keys.py on 2026-12-09. This list only "
-                          "shrinks: when a pack is regenerated, delete the rows it covered. Green "
-                          "means no NEW gap, never that the packs are done."),
+                "_note": ("This list only shrinks: green means no new defect, never that the work is finished. Keys the English pack (lang/en.json) carries "
+                          "that a language pack does not, measured by build/check-lang-keys.py. "
+                          "When a pack is regenerated, delete the rows it covered."),
                 "rows": sorted(rows, key=lambda r: (r["locale"], r["key"])),
             }, fh, ensure_ascii=False, indent=1)
             fh.write("\n")
