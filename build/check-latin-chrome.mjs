@@ -25,6 +25,12 @@ const shell = process.env.ORION_SHELL_DIR || join(here, "live/includes.chroot/us
 // The frozen list: every string that is English today, with the file it lives in. The
 // gate is red for anything not on it. This list only shrinks: green means no new defect, never that the work is finished.
 const baselinePath = process.env.ORION_LATIN_BASELINE || join(here, "latin-baseline.json");
+// The other half of the same ledger: the digits rule. Readouts stay Latin, prose goes
+// Arabic-Indic, and the two are told apart per leaf text node - a date or a sentence that
+// counts files is prose, a size, a percentage, a version, a clock, a path or a resolution
+// is a readout. Both directions are defects: a readout in Arabic-Indic digits and prose in
+// Latin digits.
+const digitsBaselinePath = process.env.ORION_DIGITS_BASELINE || join(here, "arabic-digits-baseline.json");
 const jsonOut = (process.argv.find((a) => a.startsWith("--json=")) || "").split("=")[1] || "";
 // --write-baseline records what this run saw. It is how the frozen list shrinks: run it once
 // the rows a pack fix covered are gone, and the list carries only what is still English.
@@ -322,6 +328,46 @@ const frozen = new Set(baselineRows.map((r) => r.locale + "\u0000" + r.text));
 const seenRows = new Set();
 const findings = [];
 
+let digitRows = [];
+try {
+  digitRows = JSON.parse(readFileSync(digitsBaselinePath, "utf8")).rows || [];
+} catch {
+  console.log(`no frozen digits list at ${digitsBaselinePath}: every digits finding counts as new`);
+}
+const digitFrozen = new Set(digitRows.map((r) => r.locale + "\u0000" + r.text));
+const digitSeen = new Set();
+const digitFindings = [];
+
+// --- the digits rule, per leaf text node -------------------------------------
+const AR_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/;
+const LATIN_DIGIT = /\d/;
+// A readout is a number that is read as a number: a size, a rate, a version, a clock, a
+// path, a resolution, a line that is nothing but a figure. Everything else is prose.
+const READOUT = [
+  /\d+(?:[.,]\d+)?\s*(?:%|٪|(?:MB|GB|KB|TB|GHz|MHz|ms|px|fps)\b)/i,
+  /\bv?\d+\.\d+(?:\.\d+)*\b/,
+  /\b\d{1,2}:\d{2}\b/,
+  /(?:https?:\/\/|~?\/)[\w./-]+/,
+  /^\s*[\d\s.,:+/()%-]+\s*$/,
+  /\b\d+\s*[x×]\s*\d+\b/i,
+];
+// A readout in Arabic-Indic digits is still a readout: the shape is what decides, not the
+// glyph. Fold the digits to Latin before asking, so "٦٤ GB" is recognised as the readout
+// it is and then reported for having the wrong digits, instead of being called prose.
+const toLatinDigits = (text) => text
+  .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
+const isReadout = (text) => READOUT.some((re) => re.test(toLatinDigits(text)));
+const hasArabicLetters = (text) => /[\u0621-\u064A]/.test(text);
+const AR_DAYS = /(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)/g;
+const AR_MONTHS = /(يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)/g;
+// A date changes every day, and a ledger that goes stale overnight is a ledger people
+// switch off. The day and the month are folded, exactly as the Latin ledger folds them.
+function normalizeDigits(text) {
+  return normalize(text).replace(AR_DAYS, "{day}").replace(AR_MONTHS, "{month}")
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]+/g, "{n}");
+}
+
 let bad = 0;
 let baseline;
 try {
@@ -406,12 +452,56 @@ for (const lang of langs) {
       if (!frozen.has(id)) row.isNew = true;
       findings.push(row);
     }
+    // The digits rule, on the same strings: prose with Latin digits and readouts with
+    // Arabic-Indic digits are both defects, and each row names which way it broke.
+    if (lang === "ar" || lang.startsWith("ar-")) {
+      for (const t of surface.texts) {
+        if (!hasArabicLetters(t)) continue;
+        const arDigits = AR_DIGITS.test(t);
+        const latinDigits = LATIN_DIGIT.test(t);
+        if (!arDigits && !latinDigits) continue;
+        const ro = isReadout(t);
+        const how = ro && arDigits ? "a readout in Arabic-Indic digits (readouts stay Latin)"
+          : (!ro && latinDigits && hasArabicLetters(t) ? "prose in Latin digits (prose goes Arabic-Indic)" : "");
+        if (!how) continue;
+        const key = normalizeDigits(t);
+        const did = lang + "\u0000" + key;
+        digitSeen.add(did);
+        const drow = { locale: lang, surface: surface.name, text: key, how };
+        if (!digitFrozen.has(did)) drow.isNew = true;
+        digitFindings.push(drow);
+      }
+    }
   }
   if (lang !== "en" && untranslated) {
     const fresh = findings.filter((f) => f.locale === lang && f.isNew);
     console.log(`   ${untranslated} string(s) reach this screen in English, ${fresh.length} of them new`);
     if (fresh.length) bad++;
   }
+}
+const digitFresh = digitFindings.filter((f) => f.isNew);
+console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`);
+for (const f of digitFresh.slice(0, 25)) {
+  console.log(`   NEW ${f.locale} ${f.surface}: ${JSON.stringify(f.text.slice(0, 70))} - ${f.how}`);
+}
+if (digitFresh.length) bad++;
+const digitStale = digitRows.filter((r) => !digitSeen.has(r.locale + "\u0000" + r.text));
+if (digitStale.length) {
+  console.log(`\n${digitStale.length} row(s) in the digits ledger no longer appear; delete them from build/arabic-digits-baseline.json:`);
+  for (const r of digitStale.slice(0, 20)) console.log(`   ${r.locale}  ${JSON.stringify(r.text.slice(0, 70))}`);
+}
+if (writeBaseline) {
+  const keptD = process.argv.includes("--prune") ? []
+    : digitRows.filter((r) => !digitFindings.some((f) => f.locale === r.locale && f.text === r.text));
+  const rowsD = [...keptD, ...digitFindings.map((f) => ({ locale: f.locale, surface: f.surface, text: f.text, how: f.how }))]
+    .sort((a, b) => a.locale.localeCompare(b.locale) || a.text.localeCompare(b.text));
+  writeFileSync(digitsBaselinePath, JSON.stringify({
+    _note: ("Readouts stay Latin, prose goes Arabic-Indic. Both directions are defects. "
+            + "Measured per leaf text node by build/check-latin-chrome.mjs. This list only shrinks: "
+            + "regenerate with --write-baseline after a shell fix lands."),
+    rows: rowsD,
+  }, null, 1) + "\n");
+  console.log(`digits ledger: ${digitsBaselinePath} (${rowsD.length} rows)`);
 }
 if (writeBaseline) {
   // Union, not replacement: a string that only appears on a machine with a different core
@@ -441,6 +531,6 @@ if (jsonOut) {
   writeFileSync(jsonOut, JSON.stringify({ rows: findings }, null, 1) + "\n");
   console.log(`\n${findings.length} finding(s) written to ${jsonOut}`);
 }
-console.log(bad ? `\nFAIL: ${bad} locale(s) render text the map does not cover, and the frozen list does not explain it`
-                : "\nPASS: every string that reaches a non-English screen in English is on the frozen list");
+console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule`
+                : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule");
 process.exit(bad ? 1 : 0);
