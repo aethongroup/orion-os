@@ -10,15 +10,24 @@
 # Windows, nothing about what the program does after it starts.
 #
 # Run it by hand, with the installer's URL:
+#   gh workflow run windows-installer.yml -f asset_id=855945382 -f md5=279c...
 #   gh workflow run windows-installer.yml -f url=https://... -f md5=279c...
+#
+# asset_id fetches the file from this repository's own releases with the workflow token, which
+# is how a draft asset (no public link) is read. url is for a file that is already public.
 name: Windows installer under Wine
 
 on:
   workflow_dispatch:
     inputs:
+      asset_id:
+        description: Release asset id in this repository (preferred; works for drafts)
+        required: false
+        default: ""
       url:
-        description: Direct URL of the installer .exe
-        required: true
+        description: Or a direct public URL of the installer .exe
+        required: false
+        default: ""
       md5:
         description: Expected md5 of the file (leave empty to skip the check)
         required: false
@@ -36,6 +45,8 @@ jobs:
   wine:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -50,10 +61,20 @@ jobs:
       - name: Fetch the installer and check it is the file we think it is
         env:
           URL: ${{ inputs.url }}
+          ASSET: ${{ inputs.asset_id }}
           WANT: ${{ inputs.md5 }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/win
-          curl -fsSL --retry 3 -o /tmp/win/orion-setup.exe "$URL"
+          if [ -n "$ASSET" ]; then
+            echo "fetching asset $ASSET from ${{ github.repository }} with the workflow token"
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+                 -H "Accept: application/octet-stream" \
+                 -o /tmp/win/orion-setup.exe \
+                 "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET"
+          else
+            curl -fsSL --retry 3 -o /tmp/win/orion-setup.exe "$URL"
+          fi
           ls -l /tmp/win/orion-setup.exe
           GOT=$(md5sum /tmp/win/orion-setup.exe | cut -d' ' -f1)
           echo "md5 $GOT"
