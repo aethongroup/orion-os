@@ -151,7 +151,12 @@ if [ "${ORION_ALLOW_UNMEASURED_SHELL:-}" = "1" ]; then
   SHELL_TIP_ARGS="--allow-unknown"
   echo "NOTE: ORION_ALLOW_UNMEASURED_SHELL=1, so a shell nobody could check will build"
 fi
-python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS
+# The output is kept: the live tip it saw goes into SHELL-BUILD.txt, so a person holding
+# the ISO can see how far behind the shell is without going to look.
+python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS > /tmp/shell-tip.out 2>&1
+TIP_RC=$?
+cat /tmp/shell-tip.out
+[ "$TIP_RC" -eq 0 ] || exit "$TIP_RC"
 
 # Where the Arabic lives, counted rather than asserted. The shell's Arabic is the shell
 # owner's to consolidate into one source; this prints the number and the hash of every
@@ -187,7 +192,8 @@ print({"build": p.get("build") or "unknown",
        "tag": p.get("tag") or "unrecorded",
        "commit": p.get("commit") or "unrecorded",
        "index": f.get("sha256") or "unknown",
-       "source": p.get("source") or "unknown"}.get(sys.argv[2], "unknown"))
+       "source": p.get("source") or "unknown",
+       "fetched_at": p.get("fetched_at") or "unrecorded"}.get(sys.argv[2], "unknown"))
 PY
 }
 SHELL_BUILD="$(shell_meta build)"
@@ -203,6 +209,13 @@ echo "SHELL_COMMIT=$SHELL_COMMIT"
   printf 'commit  %s\n' "$SHELL_COMMIT"
   printf 'index   %s\n' "$SHELL_INDEX"
   printf 'source  %s\n' "$(shell_meta source)"
+  printf 'pinned_at   %s\n' "$(shell_meta fetched_at)"
+  printf 'built_at    %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out | grep -o 'orion-web-v[0-9]*' | tail -1)"
+  printf 'live_tip_at_build   %s\n' "${SHELL_LIVE:-not measured (the deployment was not read)}"
+  if [ -n "$SHELL_LIVE" ]; then
+    printf 'builds_behind_live  %s\n' "$(( ${SHELL_LIVE##*-v} - ${SHELL_BUILD##*-v} ))"
+  fi
 } > "$OUT/SHELL-BUILD.txt"
 ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
