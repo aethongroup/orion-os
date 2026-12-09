@@ -811,30 +811,46 @@ else
 fi
 
 note "stage 3b: the installed user's password is the one the installer declares"
-if run_step pwcheck 120 <<'EOS'
-id
-echo "WHOAMI=$(id -un) UID=$(id -u)"
+if run_step pwcheck 180 <<'EOS'
+echo "PW_WHOAMI=$(id -un) UID=$(id -u)"
 # sudo succeeding proves sudo works, which a passwordless rule would also do. The claim
-# is that the password is the one the preseed declares, so a wrong one has to be refused.
-if echo definitely-not-the-declared-password | sudo -S -k true >/dev/null 2>&1; then
-  echo "PW_WRONG_ACCEPTED=yes"
-else
-  echo "PW_WRONG_ACCEPTED=no"
-fi
+# is that the password is the one the preseed declares, so two things get measured: a
+# wrong password is refused AND the declared one is accepted. Both are measured as the
+# unprivileged user, because a root shell authenticates without asking anybody and then
+# the answer says nothing about the user's password.
+echo "PW_WRONG=$(su orion -s /bin/sh -c 'echo definitely-not-the-declared-password | sudo -S -k true >/dev/null 2>&1 && echo accepted || echo refused')"
+echo "PW_RIGHT=$(su orion -s /bin/sh -c 'echo orion | sudo -S -k true >/dev/null 2>&1 && echo accepted || echo refused')"
+echo "PW_SHADOW=$(passwd -S orion 2>/dev/null | awk '{print $2}')"
 echo ORIONSTEP_pwcheck
 EOS
 then
-  PW_WRONG="$(grep -o 'PW_WRONG_ACCEPTED=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-  if [ "$PW_WRONG" != "no" ]; then
-    echo "ERROR: the installed system accepted a wrong password, so the declared one is not what was proved"
-    claim "installed-password" "the installed user's password is the one the preseed declares (a wrong password was accepted, so nothing is proved)" "install-logs/serial-boot2.log" "failed"
+  PW_WHOAMI="$(grep -o 'PW_WHOAMI=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  PW_WRONG="$(grep -o 'PW_WRONG=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  PW_RIGHT="$(grep -o 'PW_RIGHT=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  PW_SHADOW="$(grep -o 'PW_SHADOW=[A-Za-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  echo "password check: ran as ${PW_WHOAMI:-unread}, wrong=${PW_WRONG:-unread}, declared=${PW_RIGHT:-unread}, passwd -S=${PW_SHADOW:-unread}"
+  # Run 48311904375 claimed "a wrong password was accepted" while no PW_WRONG_ACCEPTED
+  # line existed in any log the run uploaded: the parse turned "nothing was measured"
+  # into a positive accusation about the password. Nothing is asserted now unless both
+  # answers are in the log, and the two failures are told apart - a wrong password that
+  # is accepted is sudo not asking at all, a declared password that is refused is the
+  # preseed's password not being the installed one.
+  if [ -z "$PW_WRONG" ] || [ -z "$PW_RIGHT" ]; then
+    echo "ERROR: the password check produced no answer"
+    claim "installed-password" "the installed user's password is the one the preseed declares (the check produced no answer: wrong=${PW_WRONG:-unread}, declared=${PW_RIGHT:-unread}) - nothing is known about the password" "install-logs/serial-boot2.log" "unproven"
+  elif [ "$PW_WRONG" = "accepted" ]; then
+    echo "ERROR: sudo accepted a wrong password, so it is not asking for one at all"
+    claim "installed-password" "the installed user's password is the one the preseed declares (sudo accepted a wrong password as ${PW_WHOAMI:-?}, so it is not checking one)" "install-logs/serial-boot2.log" "failed"
+  elif [ "$PW_RIGHT" != "accepted" ]; then
+    echo "ERROR: the password the preseed declares is refused on the installed system"
+    claim "installed-password" "the installed user's password is the one the preseed declares (the declared password was refused, so the installed one is something else)" "install-logs/serial-boot2.log" "failed"
   else
-  echo "OK: the installed user's password is the one the preseed declares"
-  claim "installed-password" "the installed user's password is the one the preseed declares" "install-logs/serial-boot2.log" "proven"
+    echo "OK: as ${PW_WHOAMI:-?}, a wrong password is refused and the declared one is accepted (passwd -S says ${PW_SHADOW:-?})"
+    claim "installed-password" "the installed user's password is the one the preseed declares (a wrong password refused, the declared one accepted, passwd -S ${PW_SHADOW:-?})" "install-logs/serial-boot2.log" "proven"
   fi
 else
-  echo "ERROR: sudo on the installed system rejected the password the preseed declares"
-  claim "installed-password" "the installed user's password is the one the preseed declares (sudo rejected it)" "install-logs/serial-boot2.log" "failed"
+  echo "ERROR: the password check step did not finish"
+  claim "installed-password" "the installed user's password is the one the preseed declares (the step did not finish, so nothing is known about it)" "install-logs/serial-boot2.log" "unproven"
 fi
 
 note "stage 4: what the installed system says about its own kernel"
