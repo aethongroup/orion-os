@@ -152,14 +152,27 @@ jobs:
       # Publish the ISO evidence the moment it exists. A slow install test later in
       # this job must never be able to take the ISO and its screenshots down with it:
       # a job killed by its timeout does not run the steps after it.
-      - name: Upload ISO and screenshots
-        if: always()
+      # The ISO is about 2.5 GB and this job runs on every push to main. Keeping it
+      # for every run put 62 GB into the organisation's artifact storage, which is
+      # what exhausted the quota and made every red run's evidence upload fail. The
+      # ISO is kept only when this run publishes a release; the screenshots and the
+      # build log, which are what a red run needs, are kept on every run and longer.
+      - name: Upload the ISO when this run publishes a release
+        if: always() && (github.event_name == 'workflow_dispatch' && inputs.publish)
         uses: actions/upload-artifact@v4
         with:
           name: orion-os-build
           path: |
             output/orion-os-0.9-amd64.iso
             output/SHA256SUMS.txt
+          retention-days: 3
+
+      - name: Upload the screenshots and the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-os-evidence
+          path: |
             screenshots/*.png
             build.log
           retention-days: 14
