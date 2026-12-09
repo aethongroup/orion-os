@@ -253,21 +253,87 @@ fi
 note "dock and launcher at 1440x900 and at 640 high"
 ser --send 'echo "XR_OUT=$(DISPLAY=:0 xrandr 2>/dev/null | grep " connected" | head -1 | cut -d" " -f1)"' --wait "XR_OUT=" --timeout 20 >/dev/null 2>&1
 XR_OUT="$(grep -a -o 'XR_OUT=[A-Za-z0-9-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-dockshot(){ # name, WxH
+# Where the shell's window actually is, and how big the screen is. The dock is drawn along
+# the bottom edge of that window, so "is the dock on screen" is "is the window inside the
+# screen". Measured in the guest and read back here; a probe that cannot see the window
+# says so instead of passing.
+dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
+  ser --send 'DISPLAY=:0 python3 -c "import subprocess as s;d=s.run([\"xdotool\",\"getdisplaygeometry\"],capture_output=True,text=True).stdout.split();i=[w for w in s.run([\"xdotool\",\"search\",\"--class\",\"orion-shell\"],capture_output=True,text=True).stdout.split() if w.isdigit()];o=s.run([\"xdotool\",\"getwindowgeometry\",\"--shell\",i[0]],capture_output=True,text=True).stdout if i else \"\";g=dict(l.split(\"=\",1) for l in o.split() if \"=\" in l);print(\"DOCKGEOM=%sx%s|%s,%s,%s,%s\" % (d[0] if len(d)>1 else \"0\",d[1] if len(d)>1 else \"0\",g.get(\"X\",\"-\"),g.get(\"Y\",\"-\"),g.get(\"WIDTH\",\"-\"),g.get(\"HEIGHT\",\"-\")))"' --wait "DOCKGEOM=" --timeout 30 >/dev/null 2>&1
+  grep -a -o 'DOCKGEOM=[0-9x]*|[-0-9,]*' /tmp/serial.log | tail -1 | cut -d= -f2-
+}
+same_shot(){ # a, b -> "same <fraction>" or "different <fraction>"
+  python3 - "$1" "$2" <<'SHOTPY'
+import sys
+from PIL import Image, ImageChops
+a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
+if a.size != b.size:
+    print("different 1.000 (size %s vs %s)" % (a.size, b.size)); raise SystemExit
+px = list(ImageChops.difference(a, b).getdata())
+n = sum(1 for p in px if sum(p) > 24) / float(len(px))
+print("%s %.3f" % ("different" if n > 0.004 else "same", n))
+SHOTPY
+}
+# Opening the launcher is the probe that failed before: it pressed Super, the shot did not
+# change, and the run called that "the launcher is captured". So the probe measures the
+# outcome now - does the screen change at all - and tries both routes the shell documents,
+# because Openbox grabs Super before the page can see it.
+lprobe(){ # name, the dock shot -> "opened by <route> <fraction>" or "nothing opened"
+  local name="$1" dock="$2" f="/tmp/shots/p5-launcher-$1.ppm" r=""
+  ser --send "DISPLAY=:0 xdotool search --class orion-shell windowactivate --sync" --timeout 20 >/dev/null 2>&1
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
+  case "$r" in different*) echo "opened by ctrl+space (${r#different })"; return 0;; esac
+  ser --send "DISPLAY=:0 xdotool keydown Super_L" --timeout 10 >/dev/null 2>&1
+  sleep 1
+  ser --send "DISPLAY=:0 xdotool keyup Super_L" --timeout 10 >/dev/null 2>&1
+  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
+  case "$r" in different*) echo "opened by Super (${r#different })"; return 0;; esac
+  echo "nothing opened (ctrl+space and Super both left the desktop unchanged)"
+  return 1
+}
+dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
   ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $2 >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$2 \$(cvt ${2%x*} ${2#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$2 >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$2 >/dev/null 2>&1); echo \"XRMODE_$1=\$(DISPLAY=:0 xdotool getdisplaygeometry | tr ' ' x)\"" --wait "XRMODE_$1=" --timeout 30 >/dev/null 2>&1
   sleep 6
   shot "/tmp/shots/p5-dock-$1.ppm"
-  ser --send "DISPLAY=:0 xdotool key super" --timeout 10 >/dev/null 2>&1
-  sleep 4
-  shot "/tmp/shots/p5-launcher-$1.ppm"
+  local mode geom probe
+  mode="$(grep -a -o "XRMODE_$1=[0-9x]*" /tmp/serial.log | tail -1 | cut -d= -f2)"
+  geom="$(dockgeom)"
+  probe="$(lprobe "$1" "/tmp/shots/p5-dock-$1.ppm")"
   ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
-  grep -a -o "XRMODE_$1=[0-9x]*" /tmp/serial.log | tail -1 | cut -d= -f2
+  echo "${mode:-}|${geom:-}|${probe:-}"
+}
+dockclaim(){ # name, asked, "mode|geometry|probe"
+  local name="$1" asked="$2" got="$3" mode geom probe scrw scrh x y w h over
+  mode="${got%%|*}"; got="${got#*|}"
+  geom="${got%%|*}"; probe="${got#*|}"
+  if [ "$mode" = "$asked" ]; then
+    claim "dock-$asked" "the dock is captured at $asked in the booted session" "p5-dock-$name.png" "proven"
+  else
+    claim "dock-$asked" "the dock captured at $asked (the display gave ${mode:-nothing})" "p5-dock-$name.png" "limit"
+  fi
+  scrw="${mode%x*}"; scrh="${mode#*x}"
+  IFS=, read -r x y w h <<< "${geom#*|}"
+  case "${x}${y}${w}${h}" in
+    *-*)
+      claim "dock-inside-$name" "the shell window that carries the dock is inside the ${mode:-?} screen (it could not be measured)" "p5-dock-$name.png" "unproven" ;;
+    *)
+      if [ "${scrw:-0}" -gt 0 ] 2>/dev/null && [ "$x" -ge 0 ] && [ "$y" -ge 0 ] && [ $((x + w)) -le "$scrw" ] && [ $((y + h)) -le "$scrh" ]; then
+        claim "dock-inside-$name" "at ${mode} the shell window (which carries the dock on its bottom edge) measures ${w}x${h} at ${x},${y} and is inside the screen" "p5-dock-$name.png" "proven"
+      else
+        over=$((y + h - scrh)); [ "$over" -lt 0 ] && over=0
+        claim "dock-inside-$name" "at ${mode} the shell window measures ${w}x${h} at ${x},${y}: its bottom edge is ${over} px below the screen, so the dock is off it" "p5-dock-$name.png" "failed"
+      fi ;;
+  esac
+  case "$probe" in
+    opened*) claim "launcher-$name" "a surface opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "proven" ;;
+    *)       claim "launcher-$name" "the launcher opens from the keyboard at $asked (${probe:-the probe did not run})" "p5-launcher-$name.png" "failed" ;;
+  esac
 }
 GOT_BIG="$(dockshot big 1440x900)"
 GOT_SMALL="$(dockshot small 1440x640)"
-echo "dock shots: asked 1440x900 got ${GOT_BIG:-?}; asked 1440x640 got ${GOT_SMALL:-?}"
-[ "$GOT_BIG" = "1440x900" ] && claim "dock-1440x900" "the dock and the launcher are captured at 1440x900 in the booted session" "p5-dock-big.png,p5-launcher-big.png" "proven" || claim "dock-1440x900" "the dock and the launcher captured at 1440x900 (the display gave ${GOT_BIG:-nothing})" "p5-dock-big.png" "limit"
-[ "$GOT_SMALL" = "1440x640" ] && claim "dock-640-high" "the dock and the launcher are captured at 640 high in the booted session" "p5-dock-small.png,p5-launcher-small.png" "proven" || claim "dock-640-high" "the dock and the launcher captured at 640 high (the display gave ${GOT_SMALL:-nothing})" "p5-dock-small.png" "limit"
+echo "dock shots: 1440x900 -> ${GOT_BIG:-nothing}; 1440x640 -> ${GOT_SMALL:-nothing}"
+dockclaim big 1440x900 "$GOT_BIG"
+dockclaim small 1440x640 "$GOT_SMALL"
 
 kill $QPID 2>/dev/null
 sleep 1

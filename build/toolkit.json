@@ -90,23 +90,20 @@
     "ar": "JDK 25"
    },
    "from": "jdk-25_windows-x64_bin",
-   "verdict": "install",
-   "route": {
-    "kind": "tar",
-    "url": "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz",
-    "sha_url": "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz.sha256",
-    "bin": "bin/java",
-    "cli": true,
-    "size": 215425827
-   },
+   "verdict": "unavailable",
    "license": "Oracle NFTC (free to use, may not be redistributed)",
    "bundle": false,
-   "needs": "215 MB download from Oracle at first boot",
+   "needs": "nothing: the image already carries OpenJDK 17 from Debian, and that is the Java the desktop and NetBeans use",
    "evidence": [
     "https://www.oracle.com/java/technologies/downloads/",
     "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz.sha256"
    ],
-   "role": "tool"
+   "role": "tool",
+   "site": "https://www.oracle.com/java/technologies/downloads/",
+   "why": {
+    "en": "Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing on the machine for 215 MB.",
+    "ar": "جافا موجودة على الجهاز أصلاً: الصورة تحمل OpenJDK 17 من دبيان، وهي الجافا التي يعمل بها سطح المكتب و NetBeans. تحميل JDK 25 عند أول تشغيل كان سيضع نسختين من الشيء نفسه على الجهاز مقابل 215 ميغابايت."
+   }
   },
   {
    "id": "node",
@@ -174,7 +171,7 @@
    },
    "license": "Apache-2.0",
    "bundle": false,
-   "needs": "521 MB download and a JDK 17 or newer, which the same first boot installs",
+   "needs": "521 MB download and a JDK 17 or newer, which the image already carries (OpenJDK 17 from Debian)",
    "evidence": [
     "https://netbeans.apache.org/front/main/download/nb32/"
    ],

@@ -1,0 +1,205 @@
+#!/bin/sh
+# One installer kernel generation on the disc, not two.
+#
+# When this image was built, Debian's d-i index carried both 6.1.0-47 and 6.1.0-50, so
+# live-build downloaded both sets of installer modules: 33 files, 21.5 MB of modules for
+# a kernel the installer never runs. The installer's own initrd carries one generation,
+# and that is the one this keeps. The rest is weight with no decision in it.
+#
+# The prune is only safe if the disc stays consistent, so the check is part of the hook,
+# not a note: every udeb the index names must still be on the disc, and the running
+# generation's kernel-image must survive. A disc that fails either one fails the build -
+# an installer that cannot fetch a module it asks for is worse than a large ISO. The
+# check runs whether or not anything was pruned, so a disc that arrives broken is caught
+# here rather than in a boot that hangs.
+set -e
+exec python3 - <<'PY'
+import gzip, hashlib, os, re, sys
+
+# where is the binary tree? live-build versions differ on the working directory
+here = os.getcwd()
+B = None
+for c in (os.path.join(here, "binary"), here, os.path.join(here, "..", "binary")):
+    if os.path.isdir(os.path.join(c, "isolinux")) or os.path.isdir(os.path.join(c, "boot", "grub")):
+        B = os.path.abspath(c)
+        break
+if not B:
+    print("prune-udebs: no binary tree found under %s; cannot check the disc, failing the build" % here)
+    sys.exit(1)
+
+pool = os.path.join(B, "pool-udeb")
+if not os.path.isdir(pool):
+    print("prune-udebs: %s has no pool-udeb; nothing to prune" % B)
+    sys.exit(0)
+
+
+def stanzas(text):
+    return [s for s in text.split("\n\n") if s.strip()]
+
+
+def pkg_of(stanza):
+    m = re.search(r"^Package: (.+)$", stanza, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def filename_of(stanza):
+    m = re.search(r"^Filename: (.+)$", stanza, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def read_index(path):
+    if path.endswith(".gz"):
+        with gzip.open(path, "rb") as fh:
+            return fh.read().decode("utf-8", "replace")
+    return open(path, encoding="utf-8", errors="replace").read()
+
+
+indexes = []
+for root, _dirs, files in os.walk(os.path.join(B, "dists")):
+    for name in files:
+        if name in ("Packages", "Packages.gz"):
+            indexes.append(os.path.join(root, name))
+
+
+def udebs():
+    out = []
+    for root, _dirs, files in os.walk(pool):
+        for name in files:
+            if name.endswith(".udeb"):
+                out.append(os.path.join(root, name))
+    return out
+
+
+def generation(name):
+    m = re.search(r"-([0-9][0-9.]*-[0-9]+)-amd64-di_", name)
+    return m.group(1) if m else None
+
+
+def verify(keep):
+    """The disc still makes sense: the index and the pool agree, and the kernel survives."""
+    problems = []
+    for path in indexes:
+        for stanza in stanzas(read_index(path)):
+            fn = filename_of(stanza)
+            if fn and not os.path.isfile(os.path.join(B, fn)):
+                problems.append("%s names %s, which is not on the disc" % (pkg_of(stanza) or "(no name)", fn))
+    kernel = [p for p in udebs() if os.path.basename(p).startswith("kernel-image-%s-amd64-di_" % keep)]
+    if not kernel:
+        problems.append("no kernel-image-%s-amd64-di udeb survives; the installer would have no modules" % keep)
+    return problems
+
+
+# Which kernel does the installer actually run? Ask its own initrd, which is the only
+# thing that knows; a guess from a filename would be a second opinion, not the fact.
+keep = os.environ.get("ORION_KEEP_KERNEL") or None
+if keep:
+    print("prune-udebs: generation %s named by ORION_KEEP_KERNEL; the initrd is not consulted" % keep)
+initrd = os.path.join(B, "install", "initrd.gz")
+if not keep and os.path.isfile(initrd):
+    with gzip.open(initrd, "rb") as fh:
+        blob = fh.read()
+    gens = re.findall(rb"kernel-image-([0-9][0-9.]*-[0-9]+)-amd64-di", blob)
+    if gens:
+        counts = {}
+        for g in gens:
+            counts[g.decode()] = counts.get(g.decode(), 0) + 1
+        keep = max(counts, key=counts.get)
+if not keep:
+    live = os.path.join(B, "live")
+    for name in sorted(os.listdir(live) if os.path.isdir(live) else []):
+        m = re.match(r"vmlinuz-(.+)-amd64$", name)
+        if m:
+            keep = m.group(1)
+if not keep:
+    print("prune-udebs: cannot tell which kernel the installer runs (no initrd, no live/vmlinuz-*-amd64); failing the build")
+    sys.exit(1)
+
+removed, freed = [], 0
+for path in udebs():
+    gen = generation(os.path.basename(path))
+    if not gen or gen == keep:
+        continue
+    freed += os.path.getsize(path)
+    removed.append((os.path.basename(path).split("_", 1)[0], os.path.relpath(path, B)))
+    os.unlink(path)
+
+if not removed:
+    problems = verify(keep)
+    for p in problems[:10]:
+        print("prune-udebs: INCONSISTENT: %s" % p)
+    if problems:
+        print("prune-udebs: failing the build rather than shipping a disc the installer cannot use")
+        sys.exit(1)
+    print("prune-udebs: every udeb on the disc is for %s and the index agrees; nothing to prune" % keep)
+    sys.exit(0)
+
+gone = {pkg for pkg, _rel in removed}
+gone_paths = {rel for _pkg, rel in removed}
+touched = []
+for path in indexes:
+    rows = stanzas(read_index(path))
+    kept = [s for s in rows if pkg_of(s) not in gone and filename_of(s) not in gone_paths]
+    if len(kept) == len(rows):
+        continue
+    body = "\n\n".join(kept) + "\n"
+    if path.endswith(".gz"):
+        with gzip.open(path, "wb") as fh:
+            fh.write(body.encode())
+    else:
+        open(path, "w", encoding="utf-8").write(body)
+    touched.append(os.path.relpath(path, B))
+    print("prune-udebs: %s lost %d stanza(s)" % (os.path.relpath(path, B), len(rows) - len(kept)))
+
+
+# the Release file carries the checksums of the indexes it names; a stale one is a disc
+# apt refuses, so it is rewritten here rather than left to chance
+def digest(path, algo):
+    h = hashlib.new(algo)
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+for root, _dirs, files in os.walk(os.path.join(B, "dists")):
+    if "Release" not in files:
+        continue
+    rel = os.path.join(root, "Release")
+    section, out = None, []
+    for line in open(rel, encoding="utf-8", errors="replace").read().splitlines():
+        head = line.split(":")[0]
+        if not line.startswith(" ") and line.rstrip().endswith(":") and head in ("MD5Sum", "SHA1", "SHA256"):
+            section = head
+            out.append(line)
+            continue
+        if section and line.startswith(" "):
+            parts = line.split()
+            if len(parts) == 3:
+                target = os.path.join(root, parts[2])
+                if os.path.isfile(target):
+                    algo = {"MD5Sum": "md5", "SHA1": "sha1", "SHA256": "sha256"}[section]
+                    out.append(" %s %16d %s" % (digest(target, algo), os.path.getsize(target), parts[2]))
+                    continue
+            out.append(line)
+            continue
+        if not line.startswith(" "):
+            section = None
+        out.append(line)
+    open(rel, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print("prune-udebs: %s checksums rewritten" % os.path.relpath(rel, B))
+
+print("prune-udebs: kept generation %s; removed %d udeb(s), %.1f MB" % (keep, len(removed), freed / 1048576.0))
+for _pkg, rel in removed[:6]:
+    print("  removed %s" % rel)
+if len(removed) > 6:
+    print("  ... and %d more" % (len(removed) - 6))
+print("prune-udebs: index files rewritten: %s" % (", ".join(touched) or "none"))
+
+problems = verify(keep)
+for p in problems[:10]:
+    print("prune-udebs: INCONSISTENT: %s" % p)
+if problems:
+    print("prune-udebs: failing the build rather than shipping a disc the installer cannot use")
+    sys.exit(1)
+print("prune-udebs: every udeb the index names is on the disc, and %s is the generation it runs" % keep)
+PY

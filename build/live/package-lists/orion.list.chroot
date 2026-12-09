@@ -79,3 +79,12 @@ inkscape
 libreoffice
 blender
 audacity
+
+# ---------- the compiler, kept on purpose ----------
+# 197 MB installed: gcc-12, g++-12, cpp-12 and binutils, the biggest group on the disc
+# that nobody asked for by name. It arrives on its own chain - lintian pulls dpkg-dev,
+# dpkg-dev pulls build-essential - so it was never a line anyone chose. It is a line now,
+# with the reason next to it: VSCodium is on this desktop, and someone will clone
+# something and build it. Keeping it written here also means it stays a decision instead
+# of a mystery for the next person who goes looking for 200 MB to delete.
+build-essential

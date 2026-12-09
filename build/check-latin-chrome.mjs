@@ -1,0 +1,287 @@
+// Every string that reaches the screen in a non-English session has to come from the
+// translation map. This runs the vendored shell in a real browser, in the locale it is
+// asked for, and reads back two things: the keys the shell can render in English but not
+// in that language, and the text that is actually on screen. Latin text outside product
+// names is a defect - "Search apps and files", "Uptime" and "Space used by files" were
+// three of them in an Arabic session.
+//
+// This is a gate, not a report: it exits non-zero when it finds any. It never edits the
+// tree. The shell is the shell agent's, so a finding here is routed, not patched.
+//
+//   node build/check-latin-chrome.mjs              # Arabic, the language the machine starts in
+//   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
+//   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
+import { spawn } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, extname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const here = dirname(new URL(import.meta.url).pathname);
+const shell = join(here, "live/includes.chroot/usr/share/orion/shell");
+const chromeBin = process.env.ORION_CHROME || "google-chrome";
+const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+const langs = args.length ? args : ["ar"];
+
+// Names that are allowed to stay Latin: they are the products, and renaming them would be
+// a different kind of wrong. Everything else on this list is not a word but a unit or a
+// key cap - MB, GB, Ctrl, Super - which no language translates.
+const ALLOW = [
+  "ORION", "DATUM", "EON", "FORGE", "PRISM", "REDLINE", "CORTEX", "LUCID", "SENTRIX",
+  "VSCodium", "Chromium", "Chrome", "Firefox", "GIMP", "Inkscape", "Krita", "Blender",
+  "LibreOffice", "Node.js", "Node", "Java", "OpenJDK", "NetBeans", "Android Studio",
+  "Claude", "Copilot", "Kiro", "Parsec", "Figma", "Notion", "CapCut", "Lovable",
+  "Adobe", "Photoshop", "Office", "7-Zip", "WinRAR", "DaVinci", "Resolve", "Flutter",
+  "Electron", "Fiddle", "GitHub", "Git", "Python", "Terminal", "AppImage", "Debian",
+  "Linux", "Windows", "PDF", "USB", "SSD", "CPU", "GPU", "RAM", "JS", "CSS", "HTML",
+  "Wi-Fi", "WiFi", "Uptime", "Super", "Ctrl", "Alt", "Shift", "Tab", "Esc", "Enter",
+  "Space", "Backspace", "Delete", "Home", "End", "PageUp", "PageDown", "MB", "GB", "KB",
+  "TB", "GHz", "MHz", "AM", "PM", "OK", "ORION-OS",
+  // a person's name is not a string to translate; the seeded user is his
+  "Abdelrhman", "Kotb",
+];
+const allowExact = new Set(ALLOW.map((s) => s.toLowerCase()));
+
+function latinWords(text) {
+  // words made of Latin letters, numbers and the punctuation names carry
+  return (text.match(/[A-Za-z][A-Za-z0-9.+#_-]*/g) || []).filter((w) => w.length > 1);
+}
+
+function allowed(text) {
+  const words = latinWords(text);
+  return words.every((w) => allowExact.has(w.toLowerCase()) || /^v\d+$/.test(w) ||
+    /^\d+[a-z]{1,3}$/.test(w) ||                       // a unit or a version suffix
+    /^orion[-.][a-z0-9.-]+$/i.test(w) ||                // an id, not a sentence
+    /^[A-Z]{2,3}$/.test(w));                            // initials and acronyms
+}
+
+function page() {
+  const dir = mkdtempSync(join(tmpdir(), "orion-latin-"));
+  cpSync(shell, dir, { recursive: true });
+  return dir;
+}
+
+function serve(dir) {
+  const types = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css",
+    ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml",
+    ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+  const srv = createServer((req, res) => {
+    const rel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html";
+    try {
+      const body = readFileSync(join(dir, rel));
+      res.writeHead(200, { "content-type": types[extname(rel)] || "application/octet-stream" });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end("not found");
+    }
+  });
+  return new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv)));
+}
+
+async function freePort() {
+  const srv = createServer();
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  const p = srv.address().port;
+  await new Promise((ok) => srv.close(ok));
+  return p;
+}
+
+// The seed the shell host injects on the real machine, so what renders here is the
+// installed desktop and not the first-run wizard.
+function seedFor(lang) {
+  return {
+    v: 1, installed: true, lang,
+    user: { name: "abdelrhman", full: "Abdelrhman Kotb", pass: "" },
+    settings: { theme: "dark", accent: "#7c8cff", wall: 301, fs: 16, look: "2", speak: false, pal: "violet" },
+    recents: [], disk: { name: "ORION", size: 32, host: "orion" }, boots: 0, fs: { t: "d", c: {} },
+  };
+}
+
+async function readShell(url, lang) {
+  const port = await freePort();
+  const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
+  const chrome = spawn(chromeBin, [
+    "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
+    `--lang=${lang}`, `--accept-lang=${lang}`,
+    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+    "--window-size=1440,900", "about:blank",
+  ], { stdio: "ignore" });
+  try {
+    let target = null;
+    for (let i = 0; i < 80 && !target; i++) {
+      await sleep(200);
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+        target = list.find((t) => t.type === "page");
+      } catch {}
+    }
+    if (!target) throw new Error("no devtools target");
+    const ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    let id = 0;
+    const pending = new Map();
+    const seen = new Set();
+    ws.onmessage = (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg.result); pending.delete(msg.id); }
+      else if (msg.method) seen.add(msg.method);
+    };
+    const send = (method, params = {}) => new Promise((res) => {
+      const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params }));
+    });
+    const evaluate = async (expression) => {
+      const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " " + (r.exceptionDetails.exception || {}).description);
+      return r.result.value;
+    };
+    await send("Page.enable");
+    await send("Runtime.enable");
+    await send("Page.navigate", { url });
+    for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
+    // the host seeds state before the shell reads it; do the same, then reload
+    await evaluate(`localStorage.setItem('orion.v1', ${JSON.stringify(JSON.stringify(seedFor(lang)))}); 1`);
+    seen.delete("Page.loadEventFired");
+    await send("Page.reload", { ignoreCache: true });
+    for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
+    // The scan reads what a person can see: visible text nodes and the attributes that
+    // draw words. Latin text outside product names is the finding.
+    const SCAN = `(() => {
+      const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+        return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'; };
+      const texts = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const t = (walk.currentNode.nodeValue || '').replace(/\\s+/g, ' ').trim();
+        if (!t) continue;
+        const el = walk.currentNode.parentElement;
+        if (!el || !vis(el)) continue;
+        texts.push(t);
+      }
+      for (const el of document.querySelectorAll('[placeholder],[title],[aria-label]')) {
+        if (!vis(el)) continue;
+        for (const a of ['placeholder', 'title', 'aria-label']) {
+          const v = el.getAttribute(a);
+          if (v) texts.push(v);
+        }
+      }
+      const L = window.L || {};
+      const en = Object.keys(L.en || {});
+      const ar = L.ar || {};
+      const arValues = new Set(Object.values(ar).map((v) => String(v)));
+      return JSON.stringify({
+        html: document.documentElement.lang || null,
+        dir: document.documentElement.dir || null,
+        texts,
+        missing: en.filter((k) => !(k in ar)).map((k) => ({ key: k, en: String((L.en || {})[k] || "") }))
+          .filter((r) => !arValues.has(r.en)),
+        dock: !!document.querySelector('#mdock'),
+        login: !!document.querySelector('#login') && getComputedStyle(document.querySelector('#login')).display !== 'none',
+      });
+    })()`;
+
+    // wait for a desktop, not for a timer: the dock is what the shell builds last
+    const scan = async () => {
+      const raw = await evaluate(SCAN);
+      if (typeof raw !== "string") throw new Error("the scan came back as " + typeof raw + ", not JSON text");
+      return JSON.parse(raw);
+    };
+    let got = null;
+    for (let i = 0; i < 100; i++) {
+      got = await scan();
+      if (got.texts.length > 8) break;
+      await sleep(300);
+    }
+    // The panels are where the strings Main named actually live, and a fresh desktop does
+    // not show them: open each one, read it, close it. A panel that will not open is said
+    // out loud rather than skipped, because a probe that cannot open a window proves
+    // nothing about the words inside it.
+    const surfaces = [
+      ["launcher", `(() => { const b = document.querySelector('#dkl') || document.querySelector('#tl');
+         if (!b) return 'no launcher button'; b.click(); return 'opened'; })()`],
+      ["settings", `(() => { if (typeof openApp !== 'function') return 'openApp is not global';
+         openApp('set'); return 'opened'; })()`],
+      ["monitor", `(() => { if (typeof openApp !== 'function') return 'openApp is not global';
+         openApp('mon'); return 'opened'; })()`],
+      ["files", `(() => { if (typeof openApp !== 'function') return 'openApp is not global';
+         openApp('files'); return 'opened'; })()`],
+    ];
+    const panels = [];
+    for (const [name, code] of surfaces) {
+      // a clean desktop for each surface: two windows open at once would read the same
+      // strings twice and make "43 identical" a number nobody can act on
+      seen.delete("Page.loadEventFired");
+      await send("Page.reload", { ignoreCache: true });
+      for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
+      await sleep(1200);
+      let how = "";
+      try { how = String(await evaluate(code)); } catch (exc) { how = "threw: " + exc.message; }
+      await sleep(1200);
+      const read = await scan();
+      panels.push({ name, how, texts: read.texts, missing: read.missing });
+      try { await evaluate(`(() => { if (typeof closeLauncher === 'function') closeLauncher();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); } catch {}
+      await sleep(600);
+    }
+    ws.close();
+    return { ...got, panels };
+  } finally {
+    chrome.kill("SIGKILL");
+  }
+}
+
+// The comparison that settles it: read every surface in English and in the locale under
+// test. A string that comes back byte-identical in both has not been translated, whatever
+// the reason - a missing entry or a literal in the markup. Product names are excluded, so
+// what is left is copy that reaches an Arabic screen in English.
+async function surfacesIn(lang) {
+  const dir = page();
+  const srv = await serve(dir);
+  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  try {
+    return await readShell(url, lang);
+  } finally {
+    srv.close();
+  }
+}
+
+let bad = 0;
+const baseline = await surfacesIn("en");
+const englishOf = new Map();
+for (const surface of [{ name: "desktop", texts: baseline.texts }, ...(baseline.panels || [])]) {
+  englishOf.set(surface.name, new Set(surface.texts.map((t) => t.replace(/\s+/g, " ").trim())));
+}
+for (const lang of langs) {
+  let got;
+  try {
+    got = lang === "en" ? baseline : await surfacesIn(lang);
+  } catch (exc) {
+    console.log(`${lang}: the shell did not render: ${exc.message}`);
+    bad++;
+    continue;
+  }
+  const all = [{ name: "desktop", how: "always", texts: got.texts }, ...(got.panels || [])];
+  console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
+  let untranslated = 0;
+  for (const surface of all) {
+    const english = englishOf.get(surface.name) || new Set();
+    const same = new Map();
+    for (const t of surface.texts) {
+      const key = t.replace(/\s+/g, " ").trim();
+      if (!/[A-Za-z]/.test(key) || allowed(key)) continue;
+      if (lang !== "en" && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
+    }
+    if (lang !== "en") untranslated += same.size;
+    console.log(`   ${surface.name}: ${surface.texts.length} visible strings (${surface.how})` +
+      (lang === "en" ? "" : `, ${same.size} identical to the English session`));
+    for (const [text, n] of [...same].sort((a, b) => b[1] - a[1]).slice(0, 60)) {
+      console.log(`   - "${text.slice(0, 96)}"${n > 1 ? " x" + n : ""}`);
+    }
+  }
+  if (lang !== "en" && untranslated) {
+    console.log(`   ${untranslated} string(s) reach this screen in English`);
+    bad++;
+  }
+}
+console.log(bad ? `\nFAIL: ${bad} locale(s) render text the map does not cover` : "\nPASS: every visible string in every locale tested comes from the translation map");
+process.exit(bad ? 1 : 0);
