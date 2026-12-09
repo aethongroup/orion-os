@@ -46,7 +46,7 @@ LOG = "/tmp/fetch-shell-http.log"
 SOURCE = "https://orion-2t5.pages.dev/"
 NOTE = ("byte for byte copy of the deployed public tree. Do not hand-edit: a change "
         "here must come from the site source, then re-fetch and update this file.")
-PORT = 8096
+PORT = 0  # set at bind time, never a fixed number
 ROUNDS = 5
 
 
@@ -158,7 +158,12 @@ def main():
     changed = refresh(args, page)
 
     handler = functools.partial(Quiet, directory=SHELL)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
+    global PORT
+    # Bind whatever the OS gives us instead of a fixed 8096. A runner that already has
+    # something on that port either fails the bind, which is at least loud, or answers
+    # the browser with a page that is not this tree, which is silent and wrong.
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    PORT = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     added = []
     try:
