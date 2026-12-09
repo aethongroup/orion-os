@@ -18,6 +18,8 @@ export GDK_GL=disable
 # window manager: window management only, the shell draws the desktop
 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable &
 sleep 1
+# no window shorter than 640 px (openbox has no minimum-size rule); best effort
+/usr/local/bin/orion-minheight >/dev/null 2>&1 &
 # boot menu entries "safe mode" / "recovery": no desktop, no apps, just the state check
 MODE=""
 grep -q "orion.safe=1" /proc/cmdline && MODE=safe

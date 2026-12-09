@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""orion-minheight: no window is shorter than 640 px.
+
+Openbox has no minimum-size rule (its <size> only sets the opening size),
+so this watches top-level windows and grows any that are shorter. It skips
+the shell window, fullscreen and maximized windows, and anything that is not
+a normal window or dialog (docks, menus, tooltips, splash screens). It never
+shrinks a window, and when the screen itself is shorter than 640 it does
+nothing. Best effort: any error on one window is ignored.
+"""
+import os, subprocess, sys, time
+
+MIN_H = int(os.environ.get("ORION_MIN_H", "640"))
+SKIP_CLASSES = {"orion-shell"}
+OK_TYPES = {"_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_WINDOW_TYPE_DIALOG"}
+
+
+def run(*a):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return ""
+
+
+def screen_h():
+    p = run("xdotool", "getdisplaygeometry").split()
+    return int(p[1]) if len(p) == 2 else 0
+
+
+def prop(w, name):
+    return run("xprop", "-id", w, name)
+
+
+def check(w, sh):
+    cls = prop(w, "WM_CLASS")
+    if "=" not in cls:  # no class: an inner child window, not a program window
+        return
+    if any('"%s"' % c in cls for c in SKIP_CLASSES):
+        return
+    st = prop(w, "_NET_WM_STATE")
+    if "FULLSCREEN" in st or "MAXIMIZED_VERT" in st:
+        return
+    ty = prop(w, "_NET_WM_WINDOW_TYPE")
+    if "=" in ty and not any(t in ty for t in OK_TYPES):
+        return
+    out = run("xdotool", "getwindowgeometry", "--shell", w)
+    g = dict(l.split("=", 1) for l in out.split() if "=" in l)
+    try:
+        x, y, wd, h = (int(g[k]) for k in ("X", "Y", "WIDTH", "HEIGHT"))
+    except (KeyError, ValueError):
+        return
+    if h >= MIN_H or wd < 50:
+        return
+    run("xdotool", "windowsize", w, str(wd), str(MIN_H))
+    if y + MIN_H > sh:
+        run("xdotool", "windowmove", w, str(x), str(max(0, sh - MIN_H)))
+
+
+def main():
+    once = "--once" in sys.argv
+    while True:
+        sh = screen_h()
+        if sh >= MIN_H:
+            for w in run("xdotool", "search", "--onlyvisible", "--class", "").split():
+                try:
+                    check(w, sh)
+                except Exception:
+                    pass
+        if once:
+            return
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    main()
