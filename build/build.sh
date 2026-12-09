@@ -173,6 +173,12 @@ cp "$ISO" "$OUT/orion-os-0.9-amd64.iso"
 cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
+# The shell this ISO froze, written beside it. The image ships a pinned shell, not a
+# mirror of whatever the site serves at build time, so the artifact has to say which one.
+SHELL_BUILD="$(python3 -c "import json;print(json.load(open('$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('build') or 'unknown')")"
+SHELL_INDEX="$(python3 -c "import json;print((json.load(open('$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('files') or {}).get('index.html',{}).get('sha256','unknown'))")"
+echo "SHELL_BUILD=$SHELL_BUILD"
+printf '%s %s\n' "$SHELL_BUILD" "$SHELL_INDEX" > "$OUT/SHELL-BUILD.txt"
 ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"

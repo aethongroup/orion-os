@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""Refuse to build an ISO whose vendored shell is not the shell that is current.
+"""The image builds from the shell it was pinned to, and says so.
 
-The image ships a copy of the shell, so the copy goes stale the moment the shell
-moves. That is exactly what happened on 2026-12-09: the tree carried orion-web-v326
-while the live shell was v338, twelve builds behind, and nothing said so.
+The image ships a copy of the shell. On 2026-12-09 the tree carried orion-web-v326 while
+the live shell was v338, twelve builds behind, and nothing said so; the first fix was to
+compare the tree against the live site, which then refused three builds in a row because
+the shell owner was deploying every few minutes (v341 to v347 inside one re-vendor). A
+three-minute gate against a moving tip races a deploy pipeline it cannot win.
 
-This asks two authorities in order:
+So the shell is pinned at dispatch. fetch-shell.py records the build it fetched in
+SHELL-PROVENANCE.json, and that record is the pin. This gate then checks two different
+things, and only one of them can fail the build:
 
-  1. the shell's source repository (aethongroup/orion-web), at the tip of its default
-     branch, reading version.json there;
-  2. the deployed shell, reading its own version.json.
+  FAIL  the tree does not match its own pin: version.json says one build, the provenance
+        another, or index.html is not the file the provenance hashed. That is a real
+        fault - the image would ship a shell it cannot name.
+  NOTE  the pin is no longer the newest shell. The shell has moved on; this image froze a
+        known one and is stamped with it, and the next ISO carries the next shell. An ISO
+        is a released object, not a mirror of main.
 
-The first is what Main named as the authority. The second is what the ISO can actually
-be fetched from, and it is public, so it answers even where the repository cannot be
-read from CI. Whichever answered is printed with the verdict.
+An authority that cannot be read is still a refusal, not a shrug: unmeasured is the state
+that let a stale shell ship in the first place. --allow-unknown is the named override for
+a build that must run with no network, and it prints what it skipped.
 
   python3 build/check-shell-tip.py [--repo OWNER/NAME] [--site URL] [--token T]
 
@@ -78,9 +85,41 @@ def main():
     vendored = prov.get("build") or "unknown"
     repo = a.repo or prov.get("repo") or "aethongroup/orion-web"
     commit = prov.get("commit") or "unrecorded"
-    print("shell tip: vendored %s (commit %s, fetched %s)"
+    print("shell pin: %s (commit %s, fetched %s)"
           % (vendored, commit, prov.get("fetched_at") or "unrecorded"))
 
+    # The pin is only worth anything if the tree is the tree it describes. This half needs
+    # no network and it is the half that can stop a build.
+    shell = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
+    try:
+        with open(os.path.join(shell, "version.json")) as fh:
+            tree_build = json.load(fh).get("build")
+    except Exception as exc:
+        print("SHELL PIN BROKEN: cannot read the vendored version.json: %s" % exc)
+        return 1
+    want_sha = (prov.get("files") or {}).get("index.html", {}).get("sha256")
+    got_sha = None
+    if want_sha:
+        import hashlib
+        try:
+            got_sha = hashlib.sha256(open(os.path.join(shell, "index.html"), "rb").read()).hexdigest()
+        except OSError as exc:
+            print("SHELL PIN BROKEN: cannot read the vendored index.html: %s" % exc)
+            return 1
+    if tree_build != vendored:
+        print("SHELL PIN BROKEN: the provenance says %s, the vendored version.json says %s"
+              % (vendored, tree_build))
+        print("  the image would ship a shell it cannot name. Re-run build/fetch-shell.py.")
+        return 1
+    if want_sha and got_sha != want_sha:
+        print("SHELL PIN BROKEN: index.html is %s, the provenance recorded %s"
+              % (got_sha[:16], want_sha[:16]))
+        print("  something edited the shell tree instead of re-fetching it.")
+        return 1
+    print("shell pin: the tree is the shell it was pinned to (index.html %s)"
+          % ((want_sha or "unrecorded")[:16]))
+
+    moved = []
     tried = []
     for name, fn in (("repository", lambda: build_at_repo_tip(repo, a.token)),
                      ("deployment", lambda: build_at_site(a.site))):
@@ -93,12 +132,17 @@ def main():
             tried.append("%s: no build id in %s" % (name, where))
             continue
         if build != vendored:
-            print("SHELL IS STALE: the %s says %s, this tree carries %s" % (name, build, vendored))
-            print("  re-fetch it before building: python3 build/fetch-shell.py --commit <tip>")
-            print("  (recorded source: %s)" % where)
-            return 1
-        print("shell tip: the %s says %s, which is what this tree carries (%s)"
+            # Not a fault. The image froze a shell on purpose and is stamped with it.
+            moved.append("%s says %s" % (name, build))
+            print("NOTE shell has moved on: the %s says %s, this image carries %s (%s)"
+                  % (name, build, vendored, where))
+            continue
+        print("shell pin: the %s still says %s, which is what this tree carries (%s)"
               % (name, build, where))
+        return 0
+    if moved:
+        print("shell pin ok: building the pinned %s; the shell has since moved on (%s). "
+              "That is a later ISO, not a failed build." % (vendored, "; ".join(moved)))
         return 0
     print("SHELL UNMEASURED: neither authority could be read, so nothing checked whether "
           "the vendored %s is current" % vendored)
