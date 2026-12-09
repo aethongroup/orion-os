@@ -207,11 +207,14 @@ async function readShell(url, lang, attempt = 1) {
         if (!t) continue;
         const el = walk.currentNode.parentElement;
         if (!el || !vis(el)) continue;
-        // A desktop icon is the person's own file or folder, drawn with the name it has on
-        // disk. "Reading list" there is their document, not untranslated chrome, and a
-        // folder called Documents is a path - the shell has to read the xdg path, not
-        // translate a label. Both are reported separately, so they are not counted here.
-        if (el.closest('#desktop .dicon')) continue;
+        // Everything drawn on the desktop is the person's own files and folders, with the
+        // names they have: "Reading list", "Ideas", a folder they made. None of it is chrome,
+        // and translating it would be the defect. The first version of this skipped only
+        // #desktop .dicon, a class the shell's CSS mentions and its JavaScript never sets, so
+        // it matched nothing and file names kept arriving as untranslated strings. The whole
+        // desktop is skipped; the shell's own words are read from the panels, which are
+        // scanned separately and are not inside #desktop.
+        if (el.closest('#desktop')) continue;
         texts.push(t);
       }
       for (const el of document.querySelectorAll('[placeholder],[title],[aria-label]')) {

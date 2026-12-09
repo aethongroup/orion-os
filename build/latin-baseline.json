@@ -3,32 +3,14 @@
  "rows": [
   {
    "locale": "ar",
-   "surface": "monitor",
-   "text": "{n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "ar",
    "surface": "desktop",
    "text": "Do not disturb",
    "how": "always"
   },
   {
    "locale": "ar",
-   "surface": "monitor",
-   "text": "max {n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "ar",
    "surface": "desktop",
    "text": "Overview",
-   "how": "always"
-  },
-  {
-   "locale": "ar",
-   "surface": "desktop",
-   "text": "Search apps and files",
    "how": "always"
   },
   {
@@ -50,13 +32,13 @@
    "how": "always"
   },
   {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "{n} core",
+   "locale": "ar",
+   "surface": "monitor",
+   "text": "max {n} ms",
    "how": "opened"
   },
   {
-   "locale": "fr",
+   "locale": "ar",
    "surface": "monitor",
    "text": "{n} ms",
    "how": "opened"
@@ -69,56 +51,8 @@
   },
   {
    "locale": "fr",
-   "surface": "launcher",
-   "text": "Apps",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Apps",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Apps",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
    "surface": "files",
    "text": "Apps",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Capture",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Capture",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Capture",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Capture",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Capture",
    "how": "opened"
   },
   {
@@ -131,60 +65,6 @@
    "locale": "fr",
    "surface": "files",
    "text": "Documents",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "max {n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Notifications",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Notifications",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "files",
-   "text": "Notifications",
    "how": "opened"
   },
   {
@@ -207,54 +87,6 @@
   },
   {
    "locale": "fr",
-   "surface": "desktop",
-   "text": "Search apps and files",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Search apps and files",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
    "surface": "files",
    "text": "Search apps and files",
    "how": "opened"
@@ -262,61 +94,7 @@
   {
    "locale": "fr",
    "surface": "files",
-   "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
    "text": "System",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "System",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "System",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "System",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "files",
-   "text": "System",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Tools",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Tools",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Tools",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Tools",
    "how": "opened"
   },
   {
@@ -333,54 +111,6 @@
   },
   {
    "locale": "fr",
-   "surface": "desktop",
-   "text": "Volume",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Volume",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
    "surface": "files",
    "text": "Volume",
    "how": "opened"
@@ -388,37 +118,31 @@
   {
    "locale": "fr",
    "surface": "files",
-   "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "desktop",
-   "text": "Work",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Work",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
    "text": "Work",
    "how": "opened"
   },
   {
    "locale": "fr",
    "surface": "monitor",
-   "text": "Work",
+   "text": "max {n} ms",
    "how": "opened"
   },
   {
    "locale": "fr",
-   "surface": "files",
-   "text": "Work",
+   "surface": "settings",
+   "text": "{n} core",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "{n} cores",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "{n} ms",
    "how": "opened"
   }
  ]

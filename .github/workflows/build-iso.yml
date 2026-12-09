@@ -94,18 +94,6 @@ jobs:
       - name: Every key the shell can show exists in every language pack
         run: python3 build/check-lang-keys.py
 
-      - name: Every language the picker offers renders, not just English
-        run: |
-          set +e
-          node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
-          rc=$?
-          python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
-          exit $rc
-
-      # The udeb prune can fail a build, and it did on its first real run: it demanded a
-      # kernel-image udeb for the generation the installer's initrd runs, and a real disc
-      # does not always carry one - live-build downloads the index's generation while the
-      # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: The udeb prune keeps the disc consistent
         run: python3 build/check-prune-udebs.py
 
@@ -281,6 +269,23 @@ jobs:
             screenshots/install-*.png
           retention-days: 14
 
+      # This one runs last on purpose. It is the only step that needs a browser to behave, and
+      # it has cost whole runs before the build three times: a browser that did not start, a
+      # string that only renders on a machine with a different core count. A string gate that
+      # fails should fail the run with an ISO already built, booted and installed - not stop
+      # the product from existing. It still fails the run.
+      - name: Every language the picker offers renders, not just English
+        run: |
+          set +e
+          node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
+          rc=$?
+          python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
+          exit $rc
+
+      # The udeb prune can fail a build, and it did on its first real run: it demanded a
+      # kernel-image udeb for the generation the installer's initrd runs, and a real disc
+      # does not always carry one - live-build downloads the index's generation while the
+      # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: Publish release
         if: github.event_name == 'workflow_dispatch' && (inputs.publish == true || inputs.publish == 'true')
         env:
