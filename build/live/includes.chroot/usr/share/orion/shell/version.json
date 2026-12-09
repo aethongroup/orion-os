@@ -1,7 +1,35 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v363",
+ "build": "orion-web-v413",
  "notes": [
+  {
+   "en": "The language gap list and its ceiling are now the same number in both directions. A batch that lands has to bring the number down in the same commit, and a build that adds a gap has to raise it with the reason written in the file, so the count can never sit still while the packs move underneath it.",
+   "ar": "قائمة فجوات اللغة وسقفها صارا الرقم نفسه في الاتجاهين. فالدفعة التي تصل تُنزل الرقم في الإيداع نفسه، والبناء الذي يضيف فجوة يرفع السقف والسبب مكتوب في الملف، فلا يقف العدد ساكنًا والحزم تتحرك تحته."
+  },
+  {
+   "en": "636 strings a person had already written in another product now speak in ORION: every fill is copied from an existing human translation of the same English string, none generated. 96 languages gained between one and fifteen of them, and the recorded gap fell from 8,285 rows to 7,649. Four Kurdish fills were held back rather than landed: Kurdish here is Sorani, written in Arabic script, and the corpus supplied Kurmanji in Latin letters (Medya, Peldank, Cîh, Mîkrofon), which would have put the wrong script in the middle of a Sorani sentence. Nothing was filled from a machine.",
+   "ar": "٦٣٦ نصًّا كتبها إنسانٌ في منتج آخر صارت تتكلم في ORION: كل تعبئة منسوخة من ترجمة بشرية موجودة للنص الإنجليزي نفسه، ولا شيء منها مولَّد. و٩٦ لغة كسبت من واحد إلى خمسة عشر نصًّا، ونزلت الفجوة المسجّلة من ٨٢٨٥ سطرًا إلى ٧٦٤٩. وأُبقيت أربع تعبئات كردية خارج الحزمة بدل أن تُشحن: الكردية هنا سورانية بحرف عربي، والمصدر جاء بالكرمانجية بحروف لاتينية، فكان ذلك يضع حرفًا آخر في وسط جملة سورانية. ولم تُملأ أيّة سلسلة من آلة."
+  },
+  {
+   "en": "Three traps are written down in BUILD-NOTES.md so the next change cannot quietly repeat them: a string built once at boot is built before its language pack exists (the greeting's hole, and a class that covers any one-shot notice); a clock's convention belongs to the shell's 24-hour setting, not to the locale's default; and a key declared inline but absent from lang/en.json is invisible to every gate, which is how the Appearance panel's Wallpaper row shipped in English to 97 languages on a green build.",
+   "ar": "ثلاث مصائد كُتبت في BUILD-NOTES.md فلا يعيدها تغييرٌ لاحق بصمت: النصّ الذي يُبنى مرة واحدة عند الإقلاع يُبنى قبل أن توجد حزمة لغته (ثغرة التحية، وهي فئة تشمل كل إشعار يُبنى مرة واحدة)؛ وعُرف الساعة يخصّ إعداد الأربع والعشرين ساعة في النظام لا عُرف اللغة الافتراضي؛ ومفتاح مُعلَن في الصفحة وغائب عن lang/en.json لا تراه أي بوابة، وهكذا شُحن سطر «الخلفية» في لوحة المظهر بالإنجليزية إلى ٩٧ لغة وبناءٌ أخضر."
+  },
+  {
+   "en": "A clock reads the same in every language now. The shell has a 24-hour setting and it is on by default, but three of the four clocks ignored it and took the language's own convention instead, so the same minute read 14:05 on a French desktop and 02:05 on an Arabic one. Every clock follows the setting now, and when the setting is off the morning and evening marker is drawn as its own element at its own size: it sat at the digits' size in a face that draws Arabic small, so at 56px the marker was barely there. The Arabic Appearance panel's Wallpaper row reads الخلفية.",
+   "ar": "الساعة تُقرأ قراءة واحدة في كل لغة الآن. في النظام إعداد للساعة على أربع وعشرين ساعة، وهو مفعّل افتراضيًا، لكن ثلاثًا من الساعات الأربع كانت تتجاهله وتأخذ عُرف اللغة، فكانت الدقيقة نفسها تُقرأ 14:05 على سطح مكتب فرنسي و02:05 على عربي. وكل الساعات تتبع الإعداد الآن، وحين يكون مغلقًا يُرسم مؤشّر الصباح والمساء عنصرًا مستقلًا بحجمه: كان يجلس بحجم الأرقام في خط يرسم العربية صغيرة، فكان في 56 بكسل لا يكاد يُرى. وسطر «الخلفية» في لوحة المظهر العربية يقول الخلفية."
+  },
+  {
+   "en": "The greeting and the clock follow the language now. Dates and times are formatted in the language's own locale instead of English or Arabic only, so a French desktop says «mercredi 9 décembre» where it used to say «Wednesday 9 December». And the greeting waits for the language pack before it speaks: it was built at the first paint, while a non-English pack was still being fetched, so a French system greeted in English. The Appearance panel's Wallpaper label was declared by the shell and missing from the list the languages translate from; it is in that list now, and every build prints how far each pack lags behind it.",
+   "ar": "التحية والساعة تتبعان اللغة الآن. صارت التواريخ والأوقات تُنسَّق بمنطقة اللغة نفسها بدل الإنجليزية أو العربية وحدهما، فسطح المكتب الفرنسي يقول «mercredi 9 décembre» حيث كان يقول «Wednesday 9 December». والتحية تنتظر حزمة اللغة قبل أن تتكلم: كانت تُبنى عند أول رسم والحزمة غير الإنجليزية ما زالت تُجلب، فكان النظام الفرنسي يحيّي بالإنجليزية. وعنوان «الخلفية» في لوحة المظهر كان يعلنه النظام ويغيب عن القائمة التي تُترجم منها اللغات؛ وهو في القائمة الآن، وكل بناء يطبع مقدار تأخّر كل حزمة عنها."
+  },
+  {
+   "en": "The list of strings a language still shows in English now has a ceiling. Every build prints how many gaps are left, a build that adds one fails, and the number only moves down: it was 8,189 entries across 97 languages when the ceiling was set, and the run says how far it can come down as translations land.",
+   "ar": "قائمة النصوص التي لا تزال لغةٌ ما تعرضها بالإنجليزية صار لها سقف. كل بناء يطبع عدد الفجوات الباقية، والبناء الذي يضيف فجوة يفشل، والعدد لا يزيد: كان ٨١٨٩ مدخلًا في ٩٧ لغة حين ضُبط السقف، ويقول البناء كم ينزل مع كل دفعة تُترجم."
+  },
+  {
+   "en": "The performance panel now reads the processor of the device it runs on instead of saying it cannot: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. Every value it cannot read arrives with its reason rather than a placeholder, and a browser tab still says plainly that it cannot read the machine it runs on.",
+   "ar": "لوحة الأداء تقرأ الآن معالج الجهاز الذي يعمل عليه التطبيق بدل أن تقول إنها لا تستطيع: المعالجات المتصلة، والحاكم المضبوط، والحكام التي تعرضها النواة، وسقف التردد مقابل سقف العتاد، والتيربو. وكل قيمة لا تستطيع قراءتها تصل ومعها سببها بدل رقم بديل، وعلامة تبويب المتصفح ما زالت تقول صراحةً إنها لا تستطيع قراءة الجهاز الذي تعمل عليه."
+  },
   {
    "en": "Two defaults, shipped rather than asked. The icon family for the 28 system icons is now flat solid tiles: at 20px in both themes a flat saturated tile keeps a crisp silhouette and a white glyph, where the gradient, clay and textured families smear at that size. And the shell opens on an animated wallpaper, Drifting gradient, because it is the calmest of the ten and follows the accent hue; all ten are now selectable in Settings under Animated, numbered 1 to 10, so none of them lives only at /motion.",
    "ar": "افتراضان، شُحنا بدل أن يُسألا. عائلة أيقونات الأيقونات النظامية الثماني والعشرين صارت المربّعات المسطّحة الصلبة: في عشرين بكسل وفي السمتين تحفظ المربّعة المسطّحة المشبعة حدّها الواضح ورمزها الأبيض، بينما تتلطّخ عائلات التدرّج والطين والنقش عند ذلك الحجم. والنظام يفتح على خلفية متحركة، «تدرّج منجرف»، لأنها أهدأ العشر وتتبع لون التمييز؛ والعشر كلها صارت قابلة للاختيار في الإعدادات تحت «متحركة»، مرقّمة من ١ إلى ١٠، فلا تعيش واحدة منها على صفحة /motion وحدها."
@@ -155,8 +183,9 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "13f02e88e100153ec30f21c81ea48163f24fb0b513cbbe3106f33b51d31c47f3",
- "indexBytes": 1348836,
- "stamp": "orion-web-v363",
- "buildDigest": "350d0763fe75"
+ "indexSha256": "36a57546ac49ac800986e62a1e04287794fe99ab7e711ee8b5acc03fa122c2a0",
+ "indexBytes": 1373607,
+ "stamp": "orion-web-v413",
+ "buildDigest": "5d0b6bd8269f",
+ "updated": "2026-12-09T12:21:00.732Z"
 }
