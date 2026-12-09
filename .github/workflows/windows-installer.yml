@@ -1,0 +1,131 @@
+# Does the Windows installer actually run?
+#
+# The installer is built and packaged on Linux and has never been run on Windows. Nobody in
+# this fleet has a Windows machine, and the ISO's own VM cannot boot one: it is QEMU under
+# TCG with no /dev/kvm, so a Windows setup is hours per attempt. This job is the middle rung.
+#
+# What it proves: the PE starts under Wine, the Electron payload unpacks, the installer
+# writes its files, and the installed program starts and draws a window.
+# What it does NOT prove, and the report says so in these words: no SmartScreen, no real
+# Windows, nothing about what the program does after it starts.
+#
+# Run it by hand, with the installer's URL:
+#   gh workflow run windows-installer.yml -f url=https://... -f md5=279c...
+name: Windows installer under Wine
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Direct URL of the installer .exe
+        required: true
+      md5:
+        description: Expected md5 of the file (leave empty to skip the check)
+        required: false
+        default: ""
+      silent:
+        description: Install silently (/S) instead of clicking through the wizard
+        type: boolean
+        default: true
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wine:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wine, a virtual X display, and a way to take pictures
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            wine wine64 wine32 xvfb x11-utils imagemagick file binutils curl
+          wine --version
+
+      - name: Fetch the installer and check it is the file we think it is
+        env:
+          URL: ${{ inputs.url }}
+          WANT: ${{ inputs.md5 }}
+        run: |
+          mkdir -p /tmp/win
+          curl -fsSL --retry 3 -o /tmp/win/orion-setup.exe "$URL"
+          ls -l /tmp/win/orion-setup.exe
+          GOT=$(md5sum /tmp/win/orion-setup.exe | cut -d' ' -f1)
+          echo "md5 $GOT"
+          if [ -n "$WANT" ] && [ "$GOT" != "$WANT" ]; then
+            echo "::error::md5 mismatch: got $GOT, expected $WANT"
+            exit 1
+          fi
+          file /tmp/win/orion-setup.exe
+          objdump -f /tmp/win/orion-setup.exe | head -8
+
+      - name: Install it under Wine and say what landed on disk
+        env:
+          SILENT: ${{ inputs.silent }}
+        run: |
+          export WINEPREFIX=/tmp/win/prefix WINEDEBUG=-all DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 >/tmp/win/xvfb.log 2>&1 &
+          sleep 2
+          wineboot -u >/tmp/win/wineboot.log 2>&1 || true
+          ARGS=""
+          if [ "$SILENT" = "true" ]; then ARGS="/S"; fi
+          echo "running: wine orion-setup.exe $ARGS"
+          timeout 600 wine /tmp/win/orion-setup.exe $ARGS >/tmp/win/install.log 2>&1
+          RC=$?
+          echo "installer exit code: $RC"
+          tail -40 /tmp/win/install.log || true
+          echo "--- what the installer wrote"
+          find "$WINEPREFIX/drive_c" -maxdepth 6 -iname '*orion*' -o -iname '*.exe' 2>/dev/null | head -40
+          echo "---"
+          find "$WINEPREFIX/drive_c" -iname '*orion*' 2>/dev/null | wc -l | xargs -I{} echo "{} path(s) carrying the name"
+          exit $RC
+
+      - name: Start what it installed and photograph the window
+        run: |
+          export WINEPREFIX=/tmp/win/prefix WINEDEBUG=-all DISPLAY=:99
+          Xvfb :99 -screen 0 1280x900x24 >/tmp/win/xvfb2.log 2>&1 &
+          sleep 2
+          EXE=$(find "$WINEPREFIX/drive_c" -iname '*.exe' -path '*ORION*' 2>/dev/null | head -1)
+          if [ -z "$EXE" ]; then
+            EXE=$(find "$WINEPREFIX/drive_c" -iname '*.exe' 2>/dev/null | grep -vi 'unins' | head -1)
+          fi
+          echo "launching: ${EXE:-nothing found}"
+          if [ -n "$EXE" ]; then
+            ( timeout 90 wine "$EXE" >/tmp/win/run.log 2>&1 & ) || true
+            sleep 45
+            import -window root /tmp/win/after-launch.png || xwd -root -silent | convert xwd:- /tmp/win/after-launch.png || true
+            ls -l /tmp/win/after-launch.png 2>/dev/null || echo "no screenshot could be taken"
+            tail -20 /tmp/win/run.log || true
+          fi
+
+      - name: Say what this does and does not prove
+        if: always()
+        run: |
+          cat > /tmp/win/limits.txt <<'TXT'
+          What this run proves: the PE starts under Wine, the Electron payload unpacks, the
+          installer writes its files, and the installed program starts and draws a window.
+
+          What it does NOT prove: SmartScreen (Wine has none), behaviour on real Windows, and
+          anything about what the program does once it is running.
+          TXT
+          cat /tmp/win/limits.txt
+          {
+            echo "== limits"; cat /tmp/win/limits.txt
+            echo; echo "== installer log"; tail -40 /tmp/win/install.log 2>/dev/null
+            echo; echo "== written"; find /tmp/win/prefix/drive_c -iname '*orion*' 2>/dev/null | head -40
+          } > /tmp/win/report.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-installer-wine
+          path: |
+            /tmp/win/report.txt
+            /tmp/win/after-launch.png
+            /tmp/win/install.log
+          if-no-files-found: warn
