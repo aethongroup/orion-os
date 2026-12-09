@@ -47,11 +47,37 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # sure the run ends in a state where its own evidence can still be read.
 MAX_TOTAL="${MAX_TOTAL:-7200}"
 START_TS=$(date +%s)
+# What the machine was doing when the cap ended the run. A cap that exits with only
+# "reached the cap" is the most expensive kind of failure there is: it cannot be told
+# apart from a hang, and the next run repeats it. So the cap leaves evidence: a frame,
+# the host's busiest processes, the guest's own process list if it still answers, the
+# disk, and the last stage that was announced.
+evidence(){
+  local tag="$1"
+  echo "CAP_EVIDENCE $tag: frame, host processes, guest processes, disk"
+  shot2 "$SHOTS/99-cap-${tag}.ppm" 2>/dev/null || true
+  echo "CAP_FRAME=[$SHOTS/99-cap-${tag}.png]"
+  echo "CAP_LAST_PHASE=[${LAST_PHASE:-none}]"
+  echo "CAP_HOST_PS=[$(ps -eo pid,etime,pcpu,pmem,comm --sort=-pcpu 2>/dev/null | head -10 | tr '\n' '|')]"
+  echo "CAP_QEMU=[$(pgrep -af qemu-system 2>/dev/null | head -2 | tr '\n' '|' | tail -c 400)]"
+  if [ -n "$Q" ] && kill -0 "$Q" 2>/dev/null; then
+    echo "CAP_GUEST=[$(ser --send "echo CAPPS_BEGIN; ps aux --sort=-pcpu | head -12; echo CAPPS_END" \
+        --wait CAPPS_END --timeout 40 2>/dev/null | tr '\n' '|' | tail -c 1400)]"
+  else
+    echo "CAP_GUEST=[no qemu running]"
+  fi
+  echo "CAP_DISK=[$(ls -l "$DISK" 2>/dev/null | tr -s ' ')]"
+  echo "CAP_SHOTS=[$(ls -1 "$SHOTS" 2>/dev/null | tail -6 | tr '\n' ' ')]"
+}
+
+cap_evidence(){ evidence "cap-$(date -u +%H%M%S)"; }
+
 total_guard(){ # call at every phase boundary: exits when the run has outlived its cap
   local now elapsed
   now=$(date +%s); elapsed=$((now - START_TS))
   if [ "$elapsed" -ge "$MAX_TOTAL" ]; then
     echo "PHASE_TOTAL_CAP reached ${elapsed}s of ${MAX_TOTAL}s - ending here so the log stays readable"
+    cap_evidence
     convert_shots 2>/dev/null || true
     exit 1
   fi
@@ -212,6 +238,15 @@ run_step(){
     return 1
   fi
   ser --send "echo orion | sudo -S sh /tmp/$name.sh" --wait "ORIONSTEP_$name" --timeout "$tmo"
+  local rc=$?
+  # A step that never answered is the shape a hang takes here, and "no ORIONSTEP_x after
+  # N seconds" on its own says nothing about what the machine was doing. Leave the same
+  # evidence the cap leaves, named for the step.
+  if [ "$rc" -ne 0 ]; then
+    echo "STEP_TIMEOUT $name: no ORIONSTEP_$name within ${tmo}s (rc=$rc)"
+    evidence "step-$name"
+  fi
+  return "$rc"
 }
 
 FAILED=()
@@ -255,6 +290,7 @@ trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; convert_shots 2>
 # which phase it was in and for how long, instead of a progress bar and no answer.
 note(){
   local elapsed; elapsed=$(( $(date +%s) - START_TS ))
+  LAST_PHASE="$*"
   echo "PHASE $(date -u +%H:%M:%S) +${elapsed}s :: $*"
   total_guard
 }
