@@ -74,8 +74,11 @@ def why_of(app):
         return "\u063a\u064a\u0631 \u0645\u062a\u0627\u062d: " + WHY_AR[app["id"]]
     return ("\u063a\u064a\u0631 \u0645\u062a\u0627\u062d: " + why) if AR else ("not available: " + why)
 # Nobody may be sitting at the machine. Setup must finish anyway: after this many
-# seconds with no answer, Windows support is added by itself and the state records
-# that nobody chose. The choice stays changeable from ORION setup in the menu.
+# seconds with no answer, the Windows support question answers itself with "not now".
+# That is the answer that costs the machine nothing - no 1 GB download nobody asked
+# for, no state to undo - and the state records that nobody chose rather than that
+# the person declined. The choice stays on the desktop: ORION setup in the menu adds
+# it at any time, and the desktop entry can turn it off again.
 DEFAULT_WINE_SECONDS = int(os.environ.get("ORION_WINE_DEFAULT_SECONDS", "30"))
 
 os.environ.setdefault("DISPLAY", ":0")
@@ -670,9 +673,11 @@ def build_ui(apps, state, installer_ref):
 
         First boot used to sit on this card forever: the machine was fully usable
         but the state said "wine-choice" and never "complete", so a machine nobody
-        was watching stopped half-decided. The default is to add Windows support,
-        it is recorded as the default rather than as the person's choice, and it
-        can be changed from ORION setup in the menu afterwards.
+        was watching stopped half-decided. The default is NOT to add Windows
+        support: an unanswered question must not spend a gigabyte of somebody's
+        connection on a program they never asked for, and the one answer that can be
+        undone for free is "not now" - ORION setup in the menu adds it later. It is
+        recorded as the default rather than as the person's choice.
         """
         left = {"n": DEFAULT_WINE_SECONDS}
 
@@ -682,18 +687,19 @@ def build_ui(apps, state, installer_ref):
             left["n"] -= 1
             if left["n"] <= 0:
                 card_text.set_text(t(
-                    "Nobody chose, so Windows support is being added now. You can change it "
+                    "Nobody chose, so Windows support is not being added. You can add it "
                     "later from ORION setup in the menu.",
-                    "لم يختر أحد، لذلك يُضاف دعم ويندوز الآن. يمكنك تغييره لاحقاً من إعداد "
+                    "لم يختر أحد، لذلك لا يُضاف دعم ويندوز. يمكنك إضافته لاحقاً من إعداد "
                     "ORION في القائمة."))
-                wine_yes(None, by="default")
+                wine_no(None, by="default")
                 return False
             card_text.set_text(t(
-                "Windows programs (.exe): adding Windows support in %d seconds unless you "
-                "choose Not now. About 1 GB, and you can change it later from ORION setup "
-                "in the menu." % left["n"],
-                "برامج ويندوز (ملفات exe): سيُضاف دعم ويندوز خلال %d ثانية ما لم تختر «ليس الآن». "
-                "حجمه نحو 1 غيغابايت، ويمكنك تغييره لاحقاً من إعداد ORION في القائمة."
+                "Windows programs (.exe): Windows support will not be added in %d seconds "
+                "unless you choose Add Windows support. About 1 GB, and you can add it "
+                "later from ORION setup in the menu." % left["n"],
+                "برامج ويندوز (ملفات exe): لن يُضاف دعم ويندوز خلال %d ثانية ما لم تختر «أضف "
+                "دعم ويندوز». حجمه نحو 1 غيغابايت، ويمكنك إضافته لاحقاً من إعداد ORION "
+                "في القائمة."
                 % left["n"]))
             return True
 
@@ -889,18 +895,25 @@ def build_ui(apps, state, installer_ref):
             GLib.idle_add(lambda: (close_soon(), False)[1])
         threading.Thread(target=go, daemon=True).start()
 
-    def wine_no(_b):
+    def wine_no(_b=None, by="person"):
         btns.hide()
         state["wine"] = "no"
-        state["wine_by"] = "person"
+        state["wine_by"] = by
         state["done"] = True
         state["phase"] = "complete"
         save_state(state)
+        log("wine: %s chose not to add Windows support" % ("nobody" if by == "default" else "the person"))
         close_soon()
-        card_text.set_text(t("Windows programs are not set up. You can add them later from "
-                             "ORION setup in the menu.",
-                             "برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً من إعداد ORION "
-                             "في القائمة."))
+        if by == "default":
+            card_text.set_text(t("Nobody chose, so Windows support is not set up. You can add "
+                                 "it later from ORION setup in the menu.",
+                                 "لم يختر أحد، لذلك برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً "
+                                 "من إعداد ORION في القائمة."))
+        else:
+            card_text.set_text(t("Windows programs are not set up. You can add them later from "
+                                 "ORION setup in the menu.",
+                                 "برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً من إعداد ORION "
+                                 "في القائمة."))
 
     b_yes.connect("clicked", wine_yes)
     b_no.connect("clicked", wine_no)

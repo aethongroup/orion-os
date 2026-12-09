@@ -1217,6 +1217,22 @@ EOS
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after an hour)" "install-34-installing.png" "failed"
   fi
+  note "stage 4e: the Windows support question answers itself with not now"
+  # The decision this checks is the default itself, not just that the first boot
+  # finished: a boot that spent a gigabyte nobody asked for finishes too. Nobody
+  # answers the question in this test, so by=default is the answer under test.
+  FB_WINE="$(printf '%s' "${FB_LINE:-}" | grep -o 'wine=[a-z-]*' | cut -d= -f2)"
+  FB_BY="$(printf '%s' "${FB_LINE:-}" | grep -o 'by=[a-z-]*' | cut -d= -f2)"
+  echo "Windows support answer at first boot: wine=${FB_WINE:-unread} by=${FB_BY:-unread}"
+  if [ "${FB_WINE:-}" = "no" ] && [ "${FB_BY:-}" = "default" ]; then
+    claim "firstboot-wine-default" "nobody answered the Windows support question, and the first boot left it at not now instead of downloading 1 GB by itself (wine=no, by=default)" "install-35-ready.png" "proven"
+  elif [ "${FB_WINE:-}" = "yes" ] && [ "${FB_BY:-}" = "default" ]; then
+    claim "firstboot-wine-default" "an unanswered Windows support question added Windows support by itself (wine=yes, by=default)" "install-35-ready.png" "failed"
+  elif [ "${FB_BY:-}" = "person" ]; then
+    claim "firstboot-wine-default" "the Windows support question was answered at the screen, so the default was not exercised (wine=${FB_WINE:-?}, by=person)" "install-35-ready.png" "unproven"
+  else
+    claim "firstboot-wine-default" "the Windows support question's default could not be read from the first boot state (${FB_LINE:-no state})" "install-35-ready.png" "unproven"
+  fi
   note "stage 4f: every installed program has to open a window"
   if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
     run_step launch 2400 <<'EOS'
