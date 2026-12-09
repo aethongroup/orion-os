@@ -135,7 +135,14 @@ python3 "$ROOT/build/verify-shell.py"
 # from here. A positive mismatch refuses the build. An authority that cannot be
 # reached is printed as unmeasured and is not a verdict on the tree.
 echo "== the vendored shell is the current one =="
-python3 "$ROOT/build/check-shell-tip.py"
+# Unmeasured stops the build. A run that must go ahead without the check says so by
+# setting ORION_ALLOW_UNMEASURED_SHELL=1, and the check prints what it skipped.
+SHELL_TIP_ARGS=""
+if [ "${ORION_ALLOW_UNMEASURED_SHELL:-}" = "1" ]; then
+  SHELL_TIP_ARGS="--allow-unknown"
+  echo "NOTE: ORION_ALLOW_UNMEASURED_SHELL=1, so a shell nobody could check will build"
+fi
+python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS
 
 # Where the Arabic lives, counted rather than asserted. The shell's Arabic is the shell
 # owner's to consolidate into one source; this prints the number and the hash of every

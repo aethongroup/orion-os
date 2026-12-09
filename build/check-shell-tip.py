@@ -17,9 +17,10 @@ read from CI. Whichever answered is printed with the verdict.
 
   python3 build/check-shell-tip.py [--repo OWNER/NAME] [--site URL] [--token T]
 
-Exit 1 only on a positive mismatch: the authority answered and its build id is not the
-one recorded in SHELL-PROVENANCE.json. A check that cannot reach either authority has
-failed to look, which is not a defect in the tree: it prints "unmeasured" and exits 0.
+Exit 1 on a positive mismatch, and exit 1 when neither authority can be read: unmeasured
+is the state that let a stale shell ship, so it stops the build instead of passing it. A
+build that must run while the network is down says so out loud, with --allow-unknown, and
+that prints exactly what it skipped.
 """
 import argparse
 import json
@@ -64,6 +65,9 @@ def main():
     ap.add_argument("--site", default="https://orion-2t5.pages.dev")
     ap.add_argument("--token", default=os.environ.get("SHELL_TOKEN")
                     or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    # Named, deliberate, and it says what it skipped. There is no quiet version of this.
+    ap.add_argument("--allow-unknown", action="store_true",
+                    help="build even though neither authority could be read, printing what was skipped")
     a = ap.parse_args()
 
     try:
@@ -96,10 +100,17 @@ def main():
         print("shell tip: the %s says %s, which is what this tree carries (%s)"
               % (name, build, where))
         return 0
-    print("shell tip: unmeasured, neither authority could be read, so this is not a verdict")
+    print("SHELL UNMEASURED: neither authority could be read, so nothing checked whether "
+          "the vendored %s is current" % vendored)
     for line in tried:
         print("  " + line)
-    return 0
+    if a.allow_unknown:
+        print("  building anyway: --allow-unknown was given on purpose, and this line records "
+              "that the shell was not checked")
+        return 0
+    print("  refusing to build. Re-run with --allow-unknown only if the network is the reason,")
+    print("  and say so when you report the build.")
+    return 1
 
 
 if __name__ == "__main__":
