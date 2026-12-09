@@ -179,6 +179,16 @@ jobs:
 
           What it does NOT prove: SmartScreen (Wine has none), behaviour on real Windows, and
           anything about what the program does once it is running.
+
+          What this job has found, 2026-12-09, Wine 6.0.3 on a Windows 7 prefix (run 48357507841):
+          the NSIS installer runs to completion under Wine and exits 0, and it lays down
+          Programs\ORION\ORION.exe, the uninstaller, a Start Menu entry and Desktop shortcuts.
+          ORION.exe itself then crashes at startup: Wine's own dialog, "The program ORION.exe has
+          encountered a serious problem and needs to close". That is a fact about Wine 6, not
+          about Windows - a modern Electron build asks for Windows 10 APIs a Windows 7 prefix
+          does not have. The question this job stood in for was answered on real Windows instead
+          (run 48355035785, five folder shapes, every one launched with the window title
+          "ORION | DATUM Technology Group"), so the win10-prefix follow-up is not worth a push.
           TXT
           cat /tmp/win/limits.txt
           {

@@ -13,13 +13,17 @@ on:
 permissions:
   contents: write
 
-# A new commit supersedes the build before it. Without this, a push waits behind
-# the previous run for up to three hours: the install test alone is long, and the
-# queue made every fix cost two runs. Pushes never publish (only workflow_dispatch
-# does), so cancelling the older run of the same branch costs nothing.
+# One build per branch, and a push QUEUES rather than kills. This used to cancel the
+# run in flight, on the reasoning that a new commit supersedes the old build - true
+# when one lane is pushing. With two lanes on main it means a 96-minute build only
+# finishes if nobody pushes for 96 minutes, and tonight the lanes cancelled each
+# other twice: run 48354880207 died under a push to 9587df6, and the run before it
+# under mine. A build that a commit from an unrelated lane can kill is not a build.
+# Queuing costs a wait; cancelling costs the whole run, the ISO in it, and the boot
+# and install evidence gathered over an hour and a half.
 concurrency:
   group: iso-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
