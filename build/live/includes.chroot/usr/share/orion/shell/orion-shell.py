@@ -9,6 +9,7 @@ import functools
 import http.server
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -235,6 +236,30 @@ def local_url(url):
     return url
 
 
+APPS_D = "/usr/share/orion/apps.d"
+
+
+def registry_argv(app):
+    """The command a program the image ships runs from its own registry entry.
+
+    The shell's own ids are a fixed set that predates the image carrying real programs.
+    A tile for a program that is installed asks the host to open it by id, and the
+    command comes from the entry the build wrote, not from a table in here that would
+    have to be edited every time the image gains a program.
+    """
+    if not app or "/" in app or app.startswith("."):
+        return None
+    try:
+        with open(os.path.join(APPS_D, "%s.json" % app), encoding="utf-8") as fh:
+            row = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    exe = (row.get("exec") or "").strip()
+    if not exe:
+        return None
+    return [exe]
+
+
 def app_argv(app):
     """Map a shell app id to a command line."""
     if app == "terminal":
@@ -249,7 +274,7 @@ def app_argv(app):
         return ["sudo", "-n", "/usr/bin/calamares"]
     if app and app.startswith("web:"):
         return CHROMIUM + ["--app=" + local_url(app[4:])]
-    return None
+    return registry_argv(app)
 
 
 def run(argv):
@@ -348,6 +373,16 @@ class Shell:
         screen = self.win.get_screen()
         width, height = screen.get_width(), screen.get_height()
         self.win.set_default_size(width, height)
+        # The shell's own floor: 360 wide, and 640 tall because the launcher box needs
+        # that much to lay out. The window manager honours these as a refusal, so the
+        # desktop cannot be shrunk into a broken box on a short screen.
+        try:
+            geo = Gdk.Geometry()
+            geo.min_width = 360
+            geo.min_height = 640
+            self.win.set_geometry_hints(None, geo, Gdk.WindowHints.MIN_SIZE)
+        except Exception as exc:
+            self.emit("ORION_SHELL geometry-hints-error=%s" % exc)
         self.win.move(0, 0)
         self.win.show_all()
         self.win.realize()
@@ -434,10 +469,36 @@ class Shell:
     START_PAL = "crimson"
 
     START_JS = """(function(){
-      var seed=%(seed)s;
+      var seed=%(seed)s, progs=%(progs)s, names=%(names)s, KEY='orion.v1', PKEY='orion.progs';
       try{
-        if(!localStorage.getItem('orion.v1'))localStorage.setItem('orion.v1',JSON.stringify(seed));
+        var st=null;
+        try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){st=null}
+        if(!st)st=seed;
+        if(!st.fs||st.fs.t!=='d')st.fs={t:'d',c:{}};
+        var olds=[];
+        try{olds=JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){olds=[]}
+        var dirAt=function(root,p){var a=p.split('/');for(var i=0;i<a.length;i++){var nm=a[i];if(!nm)continue;if(!root.c[nm]||root.c[nm].t!=='d')root.c[nm]={t:'d',c:{}};root=root.c[nm]}return root};
+        var dropAt=function(p){var a=p.split('/'),nm=a.pop(),d=st.fs;for(var i=0;i<a.length;i++){if(!a[i])continue;if(!d.c[a[i]])return;d=d.c[a[i]]}if(d&&d.c)delete d.c[nm]};
+        for(var i=0;i<olds.length;i++)dropAt(olds[i]);
+        var now=[];
+        for(var path in progs){
+          var parts=path.split('/'),leaf=parts.pop();
+          dirAt(st.fs,'/'+parts.join('/')).c[leaf]={t:'f',d:progs[path],m:Date.now()};
+          now.push(path);
+        }
+        localStorage.setItem(PKEY,JSON.stringify(now));
+        localStorage.setItem(KEY,JSON.stringify(st));
       }catch(e){}
+      /* the launcher labels a row from its string table by app id; without these the
+         grid reads "krita" instead of "Krita" and the Arabic name never appears */
+      var nameTries=0;
+      var nt=setInterval(function(){
+        nameTries++;
+        try{
+          if(typeof registerStrings==='function'){registerStrings(names);clearInterval(nt)}
+        }catch(e){}
+        if(nameTries>120)clearInterval(nt);
+      },250);
       var tries=0;
       var t=setInterval(function(){
         tries++;
@@ -483,14 +544,66 @@ class Shell:
             pass
         return host, disk, user
 
+    def program_files(self):
+        """The programs this image ships, written into the page's own filesystem.
+
+        The shell keeps a filesystem inside the page, and it reads its list of installed
+        programs from /usr/share/orion/apps.d in that filesystem, not from the disk. An
+        entry whose exec is not a file there is skipped as "not on disk", so on a real
+        machine the launcher found an empty directory and showed nothing at all. The host
+        can see the machine, so it writes the registry and the exec paths into the page
+        before the shell starts. This is the same idea as the palette seed: the tree is
+        not edited, the machine supplies the facts.
+        """
+        out = {}
+        rows = []
+        try:
+            if orion_host is not None:
+                rows = orion_host.registry()
+        except Exception as exc:
+            self.emit("ORION_SHELL registry-error=%s" % exc)
+        for row in rows:
+            exe = (row.get("exec") or "").strip()
+            path = exe if exe.startswith("/") else (shutil.which(exe) or "")
+            if not path or not os.path.exists(path):
+                self.emit("ORION_SHELL registry-skip=%s exec=%s" % (row.get("id"), exe))
+                continue
+            entry = dict(row, exec=path)
+            folder = "tools.d" if row.get("where") == "tools.d" else "apps.d"
+            # the file the shell checks for before it shows the program; the real bytes
+            # are the machine's, and the shell only ever needs to know the program is here
+            out[path] = "# ORION: this program is installed on the machine. This shell shows it in the launcher.\n"
+            out["/usr/share/orion/%s/%s.json" % (folder, entry["id"])] = json.dumps(entry, ensure_ascii=False)
+        return out
+
     def start_script(self):
         host, disk, user = self.machine_facts()
         seed = {"v": 1, "installed": True, "lang": self.START_LANG, "user": user,
                 "settings": {"theme": self.START_THEME, "pal": self.START_PAL},
                 "recents": [], "disk": disk, "boots": 0, "fs": {"t": "d", "c": {}}}
-        self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s"
-                  % (host, disk["name"], disk["size"], user["name"], self.START_LANG))
-        return self.START_JS % {"seed": json.dumps(seed)}
+        progs = self.program_files()
+        # The launcher's list draws a label from the shell's own string table, keyed by
+        # the app id, so a program registered under its id shows "krita" until that key
+        # exists. The registry knows both names; the host puts them in the table through
+        # the shell's own registerStrings, the same call the shell uses for its own.
+        # registerStrings takes the languages at the top: {"en": {...}, "ar": {...}}
+        names = {"en": {}, "ar": {}}
+        for path, body in progs.items():
+            if not path.endswith(".json"):
+                continue
+            try:
+                row = json.loads(body)
+            except ValueError:
+                continue
+            aid = row.get("id")
+            if not aid:
+                continue
+            names["en"][aid] = row.get("name_en") or aid
+            names["ar"][aid] = row.get("name_ar") or row.get("name_en") or aid
+        self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
+                  % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
+        return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
+                                "names": json.dumps(names, ensure_ascii=False)}
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -562,10 +675,9 @@ class Shell:
         except Exception:
             return
         cmd = data.get("cmd")
-        if cmd == "launch":
-            self.prelaunch(data.get("app"))
-            run(app_argv(data.get("app")))
-        elif cmd == "sysinfo":
+        # v356 asks for a program over POST /api/apps, by registry id; the host
+        # bridge answers it there, where the id is the only thing that travels
+        if cmd == "sysinfo":
             self.send("window.orionSysinfo && window.orionSysinfo(%s);" % json.dumps(sysinfo()))
         elif cmd == "power":
             action = data.get("action", "poweroff")

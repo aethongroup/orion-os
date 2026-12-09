@@ -1,0 +1,570 @@
+{
+ "_note": "The apps Abdelrhman keeps in his Windows Downloads folder, and what ORION does with each one. One row per file or folder in the photo he sent on 2026-12-09. This file is the catalogue the build reads; resolve-apps.py turns every row with a route into a pin, and check-toolkit.py refuses a row that breaks the rules below. Keep the reasons short: each one is a line on the first-boot window.",
+ "base": "debian-bookworm",
+ "rules": [
+  "Free and open-source programs may ship inside the image. Licensed ones never do: they are installed from the owner's own download, at first boot, by the machine that will run them.",
+  "A program with no Linux build is not pretended onto the machine. It either runs under Wine from the person's own installer, or it opens its website in a window.",
+  "A row is never quietly dropped. A program that cannot be installed stays in this file with the reason, and the first-boot window shows it.",
+  "Every row says whether it is an app a person opens, a tool they run, or infrastructure that only makes other things work. The launcher reads that: a tool does not get a tile."
+ ],
+ "apps": [
+  {
+   "id": "sevenzip",
+   "name": {
+    "en": "7-Zip",
+    "ar": "7-Zip"
+   },
+   "from": "7z2500-x64",
+   "verdict": "install",
+   "route": {
+    "kind": "apt",
+    "pkg": [
+     "p7zip-full"
+    ],
+    "bin": "7z",
+    "cli": true
+   },
+   "license": "LGPL-2.1",
+   "bundle": true,
+   "needs": "nothing; Debian bookworm main carries 7-Zip 26.01 as p7zip-full, which provides /usr/bin/7z",
+   "note": "His file is 7-Zip 25.00 for Windows. The package the image would install before this change was '7zip', which exists only in bookworm-backports and is not in the ISO's sources, and the binary it pointed at (7zz) is not what bookworm's p7zip-full ships. Both were wrong for this base.",
+   "evidence": [
+    "https://packages.debian.org/bookworm/p7zip-full",
+    "https://packages.debian.org/bookworm-backports/7zip"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "git",
+   "name": {
+    "en": "Git",
+    "ar": "Git"
+   },
+   "from": "Git-2.56.0.4-64-bit",
+   "verdict": "install",
+   "route": {
+    "kind": "apt",
+    "pkg": [
+     "git"
+    ],
+    "bin": "git",
+    "cli": true
+   },
+   "license": "GPL-2.0",
+   "bundle": true,
+   "needs": "nothing; bookworm ships git 2.39, not 2.56",
+   "evidence": [
+    "https://packages.debian.org/bookworm/git"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "python",
+   "name": {
+    "en": "Python 3",
+    "ar": "بايثون 3"
+   },
+   "from": "python-3.15.0-amd64",
+   "verdict": "install",
+   "route": {
+    "kind": "apt",
+    "pkg": [
+     "python3"
+    ],
+    "bin": "python3",
+    "cli": true
+   },
+   "license": "PSF-2.0",
+   "bundle": true,
+   "needs": "nothing; the system has Python 3.11 from Debian",
+   "note": "python.org publishes source tarballs for Linux, not binaries, so a 3.15 to match his Windows installer would have to be compiled on the machine (minutes, and a toolchain). 3.11 is what the distribution ships.",
+   "evidence": [
+    "https://www.python.org/downloads/source/"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "jdk",
+   "name": {
+    "en": "Oracle JDK 25",
+    "ar": "JDK 25"
+   },
+   "from": "jdk-25_windows-x64_bin",
+   "verdict": "install",
+   "route": {
+    "kind": "tar",
+    "url": "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz",
+    "sha_url": "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz.sha256",
+    "bin": "bin/java",
+    "cli": true,
+    "size": 215425827
+   },
+   "license": "Oracle NFTC (free to use, may not be redistributed)",
+   "bundle": false,
+   "needs": "215 MB download from Oracle at first boot",
+   "evidence": [
+    "https://www.oracle.com/java/technologies/downloads/",
+    "https://download.oracle.com/java/25/archive/jdk-25_linux-x64_bin.tar.gz.sha256"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "node",
+   "name": {
+    "en": "Node.js 26",
+    "ar": "Node.js 26"
+   },
+   "from": "node-v26.13.0-win-x64",
+   "verdict": "install",
+   "route": {
+    "kind": "tar",
+    "url": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-linux-x64.tar.xz",
+    "sha_url": "https://nodejs.org/dist/v26.13.0/SHASUMS256.txt",
+    "sha_name": "node-v26.13.0-linux-x64.tar.xz",
+    "bin": "bin/node",
+    "cli": true,
+    "size": 34083252
+   },
+   "license": "MIT",
+   "bundle": true,
+   "needs": "34 MB download; the tarball is the vendor's own Linux build of the same version he has",
+   "evidence": [
+    "https://nodejs.org/dist/v26.13.0/SHASUMS256.txt"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "flutter",
+   "name": {
+    "en": "Flutter SDK",
+    "ar": "Flutter"
+   },
+   "from": "flutter",
+   "verdict": "install",
+   "route": {
+    "kind": "tar",
+    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz",
+    "sha_url": "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json",
+    "bin": "bin/flutter",
+    "cli": true,
+    "size": 1520225096
+   },
+   "license": "BSD-3-Clause",
+   "bundle": false,
+   "needs": "1.5 GB download, plus git, curl, unzip, xz-utils and libglu1-mesa on the machine",
+   "evidence": [
+    "https://docs.flutter.dev/get-started/install/linux"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "netbeans",
+   "name": {
+    "en": "Apache NetBeans",
+    "ar": "NetBeans"
+   },
+   "from": "netbeans",
+   "verdict": "install",
+   "route": {
+    "kind": "tar",
+    "url": "https://dlcdn.apache.org/netbeans/netbeans/32/netbeans-32-bin.zip",
+    "sha_url": "https://dlcdn.apache.org/netbeans/netbeans/32/netbeans-32-bin.zip.sha512",
+    "bin": "bin/netbeans",
+    "size": 521212163
+   },
+   "license": "Apache-2.0",
+   "bundle": false,
+   "needs": "521 MB download and a JDK 17 or newer, which the same first boot installs",
+   "evidence": [
+    "https://netbeans.apache.org/front/main/download/nb32/"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "android-studio",
+   "name": {
+    "en": "Android Studio",
+    "ar": "أندرويد ستوديو"
+   },
+   "from": "android-studio-quail3-windows",
+   "verdict": "install",
+   "route": {
+    "kind": "tar",
+    "url": "https://edgedl.me.gvt1.com/android/studio/ide-zips/2026.2.3.6/android-studio-rabbit3-linux.tar.gz",
+    "bin": "bin/studio.sh",
+    "size": 1575864130
+   },
+   "license": "Apache-2.0",
+   "bundle": false,
+   "needs": "1.6 GB download; the IDE runs, the phone emulator needs KVM, which this ISO cannot promise on every machine",
+   "note": "His file is the Quail 3 Windows build; the Linux twin on Google's server is Rabbit 3, the current stable. Same program, newer.",
+   "evidence": [
+    "https://developer.android.com/studio"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "claude",
+   "name": {
+    "en": "Claude",
+    "ar": "Claude"
+   },
+   "from": "Claude Setup",
+   "verdict": "install",
+   "route": {
+    "kind": "deb",
+    "url": "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_1.17377.0_amd64.deb",
+    "bin": "claude-desktop",
+    "size": 144245744
+   },
+   "license": "proprietary (Anthropic)",
+   "bundle": false,
+   "needs": "144 MB from Anthropic; their own apt repository is how updates arrive after that",
+   "note": "Claude Desktop has had an official Linux build since 2026-06, a beta for Debian 12 and Ubuntu 22.04 or newer. Debian 12 is inside that window, so this one is not a Wine job.",
+   "evidence": [
+    "https://code.claude.com/docs/en/desktop-linux",
+    "https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "copilot",
+   "name": {
+    "en": "GitHub Copilot",
+    "ar": "GitHub Copilot"
+   },
+   "from": "GitHub-Copilot-windows-x64-setup",
+   "verdict": "install",
+   "route": {
+    "kind": "github",
+    "repo": "github/app",
+    "pattern": "linux-x64\\.deb$",
+    "bin": "github-copilot",
+    "size": 443897688
+   },
+   "license": "proprietary (GitHub)",
+   "bundle": false,
+   "needs": "444 MB from GitHub; the same release publishes a Linux .deb beside the Windows installer he has",
+   "evidence": [
+    "https://github.com/github/app/releases/latest"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "kirocrew",
+   "name": {
+    "en": "Kiro Crew",
+    "ar": "Kiro Crew"
+   },
+   "from": "KiroCrew-Setup",
+   "verdict": "install",
+   "route": {
+    "kind": "github",
+    "repo": "kirodotdev/KiroCrew",
+    "pattern": "amd64\\.deb$",
+    "bin": "kirocrew",
+    "size": 424775560
+   },
+   "license": "Apache-2.0",
+   "bundle": true,
+   "needs": "425 MB from GitHub; Apache-2.0, so this one is allowed inside the image if you ever want it there",
+   "evidence": [
+    "https://github.com/kirodotdev/KiroCrew/releases/latest",
+    "https://github.com/kirodotdev/KiroCrew"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "fiddle",
+   "name": {
+    "en": "Electron Fiddle",
+    "ar": "Electron Fiddle"
+   },
+   "from": "electron-fiddle-0.39.0-win32-x64-setup",
+   "verdict": "install",
+   "route": {
+    "kind": "github",
+    "repo": "electron/fiddle",
+    "pattern": "_0\\.39\\.0_amd64\\.deb$",
+    "bin": "electron-fiddle",
+    "size": 91155648
+   },
+   "license": "MIT",
+   "bundle": true,
+   "needs": "92 MB from GitHub; the release carries the same version for Linux",
+   "evidence": [
+    "https://github.com/electron/fiddle/releases/tag/v0.39.0"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "parsec",
+   "name": {
+    "en": "Parsec",
+    "ar": "Parsec"
+   },
+   "from": "parsec-windows",
+   "verdict": "install",
+   "route": {
+    "kind": "deb",
+    "url": "https://builds.parsec.app/package/parsec-linux.deb",
+    "bin": "parsecd",
+    "size": 1517706
+   },
+   "license": "proprietary (free to use)",
+   "bundle": false,
+   "needs": "1.5 MB from Parsec; on Linux it can connect to another machine but cannot be the machine being connected to",
+   "evidence": [
+    "https://support.parsec.app/hc/en-us/articles/32381552552340-Install-Parsec-App-on-Linux"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "chrome",
+   "name": {
+    "en": "Google Chrome",
+    "ar": "Google Chrome"
+   },
+   "from": "google-chrome-141.0-7376-0",
+   "verdict": "install",
+   "route": {
+    "kind": "deb",
+    "url": "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb",
+    "bin": "google-chrome",
+    "size": 151925020
+   },
+   "license": "proprietary (free to use)",
+   "bundle": false,
+   "needs": "nothing new: this row is already in the first-boot list, and it resolves today",
+   "evidence": [
+    "https://www.google.com/chrome/"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "kiro-ide",
+   "name": {
+    "en": "Kiro IDE",
+    "ar": "Kiro IDE"
+   },
+   "from": "kiro-ide-1.0.437-stable-win32-x64",
+   "verdict": "unavailable",
+   "license": "proprietary (AWS)",
+   "bundle": false,
+   "why": {
+    "en": "Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.",
+    "ar": "نسخة Kiro لنظام لينكس تطلب دبيان 13 أو أحدث، وأوريون مبني على دبيان 12."
+   },
+   "needs": "a newer Debian base, or the vendor widening its support",
+   "evidence": [
+    "https://kiro.dev/docs/getting-started/installation/"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "kiro-cli",
+   "name": {
+    "en": "Kiro CLI",
+    "ar": "Kiro CLI"
+   },
+   "from": "kiro-cli-x86_64-pc-windows-msvc",
+   "verdict": "vendor-script",
+   "license": "proprietary (AWS)",
+   "bundle": false,
+   "why": {
+    "en": "Kiro installs itself with a script fetched from its site, and its download server refuses a direct fetch.",
+    "ar": "Kiro يثبّت نفسه بسكربت من موقعه، وخادم التحميل يرفض التحميل المباشر."
+   },
+   "needs": "nothing we can pin: its install is curl | bash, and the file server answers 403 to anything else",
+   "site": "https://kiro.dev/downloads/",
+   "evidence": [
+    "https://cli.kiro.dev/install",
+    "https://kiro.dev/downloads/"
+   ],
+   "role": "tool"
+  },
+  {
+   "id": "office2010",
+   "name": {
+    "en": "Microsoft Office 2010",
+    "ar": "أوفيس 2010"
+   },
+   "from": "office2010",
+   "verdict": "wine-local",
+   "license": "licensed (his own copy; Microsoft ended support in 2020)",
+   "bundle": false,
+   "why": {
+    "en": "Windows only. It can run under Wine, but only from your own installer file: we cannot download it and must not ship it.",
+    "ar": "ويندوز فقط. يشتغل بـ Wine لكن من ملف التثبيت اللي عندك: مش بنقدر ننزّله ومش بنوزّعه."
+   },
+   "needs": "his Office 2010 installer, copied in by him; Wine is installed as part of Windows support",
+   "evidence": [
+    "https://appdb.winehq.org/objectManager.php?sClass=application&iId=31"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "adobe",
+   "name": {
+    "en": "Adobe (Photoshop and the rest)",
+    "ar": "أدوبي (فوتوشوب وغيره)"
+   },
+   "from": "Adobe",
+   "verdict": "web",
+   "license": "proprietary subscription",
+   "bundle": false,
+   "why": {
+    "en": "Adobe builds for Windows and macOS only. No Linux version exists, and a subscription app cannot be shipped inside a system.",
+    "ar": "أدوبي تعمل لويندوز وماك فقط. مفيش نسخة لينكس، وبرنامج باشتراك مش ينفع يتحط جوه النظام."
+   },
+   "needs": "nothing ORION can install; its web apps open in a window",
+   "site": "https://www.adobe.com/creativecloud.html",
+   "evidence": [
+    "https://helpx.adobe.com/download-install/apps/system-requirements/creative-cloud-requirements.html"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "capcut",
+   "name": {
+    "en": "CapCut",
+    "ar": "CapCut"
+   },
+   "from": "capcut-1-5-0",
+   "verdict": "web",
+   "license": "proprietary",
+   "bundle": false,
+   "why": {
+    "en": "CapCut has no Linux app. Its web editor opens in a window, and ORION already has PRISM for the same work.",
+    "ar": "CapCut ملهاش تطبيق لينكس. نسخة الويب تفتح في نافذة، وأوريون فيه PRISM لنفس الشغل."
+   },
+   "needs": "nothing; web only",
+   "site": "https://www.capcut.com/editor",
+   "evidence": [
+    "https://www.capcut.com/help/download-and-install"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "figma",
+   "name": {
+    "en": "Figma",
+    "ar": "Figma"
+   },
+   "from": "FigmaSetup",
+   "verdict": "web",
+   "license": "proprietary",
+   "bundle": false,
+   "why": {
+    "en": "Figma's desktop app is Windows and macOS only; the site is the app, and it opens in a window.",
+    "ar": "تطبيق Figma لويندوز وماك فقط؛ الموقع نفسه هو البرنامج ويفتح في نافذة."
+   },
+   "needs": "nothing; web only",
+   "site": "https://www.figma.com/files",
+   "evidence": [
+    "https://www.figma.com/downloads/",
+    "https://help.figma.com/hc/en-us/articles/5601429983767-Guide-to-the-Figma-desktop-app"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "notion-calendar",
+   "name": {
+    "en": "Notion Calendar",
+    "ar": "Notion Calendar"
+   },
+   "from": "Notion Calendar Setup 1.138.0",
+   "verdict": "web",
+   "license": "proprietary",
+   "bundle": false,
+   "why": {
+    "en": "Notion Calendar ships for Mac, Windows and phones; on Linux it is the website, in a window.",
+    "ar": "Notion Calendar لمك وويندوز والموبايل؛ على لينكس هو الموقع في نافذة."
+   },
+   "needs": "nothing; web only",
+   "site": "https://calendar.notion.com",
+   "evidence": [
+    "https://www.notion.com/help/notion-calendar-apps"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "lovable",
+   "name": {
+    "en": "Lovable",
+    "ar": "Lovable"
+   },
+   "from": "Lovable Installer",
+   "verdict": "web",
+   "license": "proprietary",
+   "bundle": false,
+   "why": {
+    "en": "Lovable's desktop app is Windows and macOS only; the site opens in a window and does the same work.",
+    "ar": "تطبيق Lovable لويندوز وماك فقط؛ الموقع يفتح في نافذة ويعمل نفس الشغل."
+   },
+   "needs": "nothing; web only",
+   "site": "https://lovable.dev",
+   "evidence": [
+    "https://lovable.dev/download"
+   ],
+   "role": "app"
+  },
+  {
+   "id": "driver-booster",
+   "name": {
+    "en": "Driver Booster",
+    "ar": "Driver Booster"
+   },
+   "from": "driver_booster_setup",
+   "verdict": "not-an-app",
+   "license": "proprietary",
+   "bundle": false,
+   "why": {
+    "en": "This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.",
+    "ar": "ده بيصلّح تعريفات ويندوز. لينكس تعريفاته جوه النواة وبتتحدث مع النظام."
+   },
+   "needs": "nothing; it has no job on Linux",
+   "evidence": [],
+   "role": "app"
+  },
+  {
+   "id": "aio-runtimes",
+   "name": {
+    "en": "Windows runtimes (VC++, .NET, DirectX)",
+    "ar": "مكتبات تشغيل ويندوز"
+   },
+   "from": "aio-runtimes_v2.5.0",
+   "verdict": "not-an-app",
+   "license": "vendor redistributables",
+   "bundle": false,
+   "why": {
+    "en": "Not a program: it is the set of Windows libraries other Windows programs need. It belongs inside Wine, not in the system.",
+    "ar": "مش برنامج: دي مكتبات ويندوز اللي برامج ويندوز محتاجاها. مكانها جوه Wine مش في النظام."
+   },
+   "needs": "nothing on its own",
+   "evidence": [],
+   "role": "infrastructure"
+  },
+  {
+   "id": "electron-45",
+   "name": {
+    "en": "Electron 45 (Windows runtime)",
+    "ar": "Electron 45 (ويندوز)"
+   },
+   "from": "electron-w45.1.0-win32-x64",
+   "verdict": "not-an-app",
+   "license": "MIT",
+   "bundle": false,
+   "why": {
+    "en": "This is a development runtime, not a program a person opens. Electron apps come with their own copy.",
+    "ar": "دي بيئة تطوير مش برنامج يتفتح. تطبيقات Electron بتيجي ومعاها نسختها."
+   },
+   "needs": "nothing; on Linux it arrives with whatever app needs it",
+   "evidence": [],
+   "role": "infrastructure"
+  }
+ ],
+ "reading": {
+  "opens": "Three values, so nobody has to work this out again. app: a program a person opens and uses in a window (Chrome, NetBeans, Claude, Figma in a browser window). tool: a program a person runs, from a terminal or as a step in their work, that opens no window of its own (git, python, the JDK, Node, Flutter, 7-Zip, Kiro CLI). infrastructure: nothing a person ever opens; it exists so other programs work (the Windows runtime libraries, the Electron runtime). A tool still belongs on the machine and still gets a registry file; it just does not belong in a grid of tiles."
+ }
+}

@@ -59,6 +59,18 @@ jobs:
       - name: the stick page offers only the languages it speaks
         run: python3 build/stick-lang.py --check
 
+      # The programs he asked to have in the system, checked as a catalogue before
+      # anything is built from it: a licensed program marked as allowed to ship, or a
+      # row that says "install" with no route behind it, is a first boot that either
+      # breaks the law or tells the person a program installed when nothing did.
+      - name: the toolkit catalogue obeys its own rules
+        run: python3 build/check-toolkit.py
+      # The one step that unpacks a vendor archive as root, checked against archives
+      # built in the test: a wrong pin, an archive that climbs out of its directory, a
+      # program that is not inside the archive it claims to be in.
+      - name: the tar installer refuses what it should
+        run: python3 build/check-install-tar.py
+
       # One credit line for every product, checked against the sites the build
       # fetches from. This reports and does not fail: the titles belong to each
       # product's own deployment, so a red build here would block the work that

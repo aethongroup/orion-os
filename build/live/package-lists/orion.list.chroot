@@ -63,3 +63,19 @@ shared-mime-info
 desktop-file-utils
 gdebi
 gdebi-core
+
+# ---------- the everyday set, inside the image ----------
+# A program a person has to install before they can open it is not a program this
+# system ships. These are the free ones Debian carries, so they come from the same
+# archive as the base and every byte is the distribution's. chromium and python3 are
+# already above; they are not repeated here.
+git
+nodejs
+openjdk-17-jdk
+p7zip-full
+gimp
+krita
+inkscape
+libreoffice
+blender
+audacity

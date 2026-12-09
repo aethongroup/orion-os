@@ -282,9 +282,15 @@ class Installer(threading.Thread):
         st["phase"] = "installing"
         save_state(st)
 
+        # Programs with nothing to download: a web app gets a window of its own, and a
+        # program that waits for the person's own installer gets its reason and nothing
+        # else. Neither is a download, and neither belongs in the count of programs to
+        # install, so they are settled here before that count is taken.
+        self.menu_links()
+
         # apt packages and .deb files here; the Windows programs are installed
         # later, by wine_apps(), once Wine is actually there
-        todo = [a for a in self.apps if a.get("kind") in ("apt", "deb")
+        todo = [a for a in self.apps if a.get("kind") in ("apt", "deb", "tar")
                 and st["apps"].get(a["id"], {}).get("state") != "done"]
         log("%d programs to install; %s MB free on the disk they go to" % (len(todo), free_mb(CACHE)))
         apt_ready = False
@@ -312,6 +318,29 @@ class Installer(threading.Thread):
                     ok, out = ctl("install-apt", *app["pkg"])
                     if not ok:
                         raise RuntimeError("apt could not install %s" % ",".join(app["pkg"]))
+                elif app["kind"] == "tar":
+                    # The vendor's own archive: a JDK, a language runtime, an IDE. It is
+                    # pinned exactly like a .deb and unpacked by one root helper.
+                    dest = os.path.join(CACHE, "%s-%s" % (aid, app.get("asset") or "archive"))
+                    cached = dest
+                    if not (os.path.exists(dest) and os.path.getsize(dest) == app.get("size")):
+                        self.on_status(aid, "downloading")
+                        room_for(dest, app.get("size") or 0, name)
+                        # A tar pin is "sha256:..." or "sha512:...". download() only
+                        # knows sha256, so a sha512 archive is fetched here and checked
+                        # once, by the installer that unpacks it, with the algorithm the
+                        # vendor published. Checking the same bytes two ways would leave
+                        # two answers and neither of them the vendor's.
+                        pin = app.get("sha256") or ""
+                        want = pin.split(":", 1)[1] if pin.startswith("sha256:") else ""
+                        download(app["url"], dest, want,
+                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                    self.on_status(aid, "installing")
+                    ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
+                                  app.get("bin", ""), name, "cli" if app.get("cli") else "")
+                    if not ok:
+                        raise RuntimeError("the archive did not install (%s)"
+                                           % (out or "").strip()[-160:])
                 else:
                     dest = os.path.join(CACHE, "%s-%s" % (aid, os.path.basename(app.get("asset") or "package.deb")))
                     cached = dest
@@ -329,6 +358,16 @@ class Installer(threading.Thread):
                                            % (out or "").strip()[-160:])
                 st["apps"][aid] = {"state": "done", "at": int(time.time())}
                 self.on_status(aid, "installed")
+                # The launcher reads this, not the disk: one file per installed program
+                # is the whole contract between the installer and the desktop.
+                if app.get("bin"):
+                    # kind is the launcher's own word for where a program belongs,
+                    # and it is the only classification the entry carries: opens, in
+                    # that shell, is the document a program opens, not a category
+                    ok, out = ctl("app-register", aid, name, app["bin"],
+                                  "cli" if app.get("cli") else app["kind"])
+                    if not ok:
+                        log("registered %s without a menu entry: %s" % (aid, out))
                 log("installed %s" % name)
             except Exception as exc:
                 st["apps"][aid] = {"state": "failed", "why": str(exc)[:200]}
@@ -356,6 +395,23 @@ class Installer(threading.Thread):
         save_state(st)
         log("programs finished; wine is %s; %s MB free" % (st.get("wine"), free_mb(CACHE)))
         self.on_done("apps-done", "")
+
+    def menu_links(self):
+        """Web apps become a window; a program that needs the person's own file stays a
+        sentence. Neither is installed, and the state says which it was."""
+        st = self.state
+        for app in [a for a in self.apps if a.get("kind") in ("web", "local")]:
+            if st["apps"].get(app["id"], {}).get("state") == "done":
+                continue
+            if app.get("kind") == "local" or not app.get("site"):
+                st["apps"][app["id"]] = {"state": "done", "note": app.get("why", "")}
+                log("no install for %s: %s" % (app["id"], app.get("why", "")))
+                continue
+            ok, out = ctl("web-link", app["id"], app["site"], app["name"])
+            st["apps"][app["id"]] = ({"state": "done", "note": app.get("why", ""), "url": app["site"]}
+                                     if ok else {"state": "failed", "why": (out or "")[-160:]})
+            log("%s %s" % ("linked" if ok else "could not link", app["id"]))
+        save_state(st)
 
     def wine_apps(self):
         """The programs that have no Linux build, installed from their Windows
@@ -1022,6 +1078,15 @@ def main():
         return 0 if ok else 1
     doc = load_apps()
     apps = doc.get("apps", [])
+    # The programs this image already ships are not first-boot work: they are on the
+    # disk, and the desktop lists them from /usr/share/orion/apps.d. Offering to
+    # install them again would be a download nobody needs and a row that reads
+    # "waiting" for something that is already there.
+    shipped = [a for a in apps if a.get("preinstall")]
+    apps = [a for a in apps if not a.get("preinstall")]
+    if shipped:
+        log("%d programs came in the image and are not first-boot work: %s"
+            % (len(shipped), ", ".join(a["id"] for a in shipped)))
     state = load_state()
     if not want_ui and state.get("done") and state.get("wine") != "unset":
         log("first boot is already complete; nothing to do")

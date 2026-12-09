@@ -1,7 +1,31 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v347",
+ "build": "orion-web-v357",
  "notes": [
+  {
+   "en": "One lane, one toast. The greeting and the first-run notice both fire at boot, so the notice now waits for the lane to empty instead of stacking under the greeting and landing on the first tile row. Measured across the whole boot: never more than one pill in the lane, the greeting first, the notice after it, and the lane empty at the end.",
+   "ar": "مسار واحد وتنبيه واحد. التحية وتنبيه التشغيل الأول يظهران معًا عند الإقلاع، فصار التنبيه ينتظر خلوّ المسار بدل أن يصطفّ تحت التحية ويهبط على أوّل صفّ من المربّعات. ومقيسًا على الإقلاع كله: لا يزيد ما في المسار على تنبيه واحد أبدًا، التحية أولًا ثم التنبيه بعدها، والمسار فارغ في النهاية."
+  },
+  {
+   "en": "The shell states its width floor and nothing more: 360px wide, because nothing narrower should ever be laid out. It does not force a height floor, because a 721x412 landscape window is a real size this shell supports and 640px of forced height pushes the desktop out of its own window - the launcher gate caught that within a minute. The height floor belongs to whoever owns the window.",
+   "ar": "يعلن النظام حدّه الأدنى للعرض لا أكثر: 360 بكسل عرضًا، فلا ينبغي أن يُرسم شيء أضيق من ذلك. ولا يفرض حدًّا للارتفاع، لأن نافذة أفقية بمقاس 721×412 مقاس حقيقي يدعمه النظام، وفرض 640 بكسل ارتفاعًا يدفع سطح المكتب خارج نافذته — وقد التقطت البوابة ذلك في دقيقة. وحدّ الارتفاع يخصّ من يملك النافذة."
+  },
+  {
+   "en": "The notification lane moved into the strip under the bar on a desktop, where it has 8px under the bar and 11px above the first tile row; phones keep the bottom band, which measures clear at 360 and 480. The lane's top is measured from the bar that is actually drawn, not from the look's nominal height. The installed system owns launching: the shell posts the registry id to /api/apps as {cmd:launch, app:id} and never a path, so a tile cannot name a file. The dock height the shell measures is the dock's real height again - it had been reported 88px too tall, which quietly moved everything that measures against the dock. The shell also declares its floor: 360x640.",
+   "ar": "انتقل مسار التنبيهات إلى الشريط تحت الشريط العلوي على سطح المكتب، حيث له ثمانية بكسلات تحت الشريط وأحد عشر بكسلًا فوق أوّل صفّ من المربّعات؛ ويحتفظ الهاتف بالشريط السفلي، وهو مقيس خاليًا عند 360 و480. وصار أعلى المسار يُقاس من الشريط المرسوم فعلًا لا من الارتفاع الاسمي للشكل. والنظام المثبَّت هو من يشغّل البرامج: يرسل النظام معرّف البرنامج إلى واجهة التشغيل ولا يرسل مسارًا أبدًا، فلا يستطيع مربّع أن يسمّي ملفًا. وعاد ارتفاع شريط المهام الذي يقيسه النظام إلى ارتفاعه الحقيقي — كان يُبلَّغ أطول بثمانية وثمانين بكسل، فكان يحرّك بصمت كل ما يقيس نفسه عليه. ويعلن النظام حدّه الأدنى: 360×640."
+  },
+  {
+   "en": "Installed programs: the shell reads /usr/share/orion/apps.d and shows every entry beside the built-in apps, never instead of them. A registry entry can carry its own icon, drawn from its file as an image so a registry SVG cannot run anything, and an entry without one gets a tile made from its own name - stable across loads and different for each program, so no installed program shows a blank or the same monitor glyph as the next. An entry whose program is not on disk, whose JSON is broken, whose id collides with a built-in app, or which has no name is skipped, with the reason kept where a build can read it. The window says what the program opens, and that target goes with the program when it is launched.",
+   "ar": "البرامج المثبَّتة: يقرأ النظام سجلّ البرامج apps.d ويعرض كل مدخل فيه إلى جانب التطبيقات المدمجة، لا بدلًا منها. ولكل مدخل أن يحمل أيقونته، وتُعرض من ملفه كصورة فلا يستطيع ملف SVG في السجل أن ينفّذ شيئًا، ومن لا أيقونة له يحصل على مربّع مصنوع من اسمه — ثابت بين مرات التحميل ومختلف من برنامج لآخر، فلا يظهر برنامج مثبَّت فارغًا ولا بالرمز نفسه الذي يظهر به غيره. والمدخل الذي لا يوجد برنامجه على القرص، أو ملفه ليس JSON صحيحًا، أو معرّفه يصطدم بتطبيق مدمج، أو لا اسم له — يُتخطّى ويُحفظ السبب حيث يستطيع البناء قراءته. والنافذة تقول ما يفتحه البرنامج، ويذهب ذلك الهدف مع البرنامج عند تشغيله."
+  },
+  {
+   "en": "Two things left the shell. The greeting no longer appears on a phone: at that width it has no strip of its own, so it queued in the notification lane behind the demo toast and read as a notice; on a desktop it still lands under the bar, 8px under it and 11px above the first tile. And index.html carried a second buildChrome that never ran - a copy of the bar with its own dock call, shadowed by the one the file really uses. The dead copy is gone, so the bar has one definition again.",
+   "ar": "خرج شيئان من النظام. لم تعد التحية تظهر على الهاتف: ففي ذلك العرض لا شريط لها، فكانت تصطفّ في مسار التنبيهات خلف تنبيه العرض التجريبي وتُقرأ كإشعار؛ وعلى سطح المكتب ما زالت تهبط تحت الشريط، ثمانية بكسلات تحته وأحد عشر بكسلًا فوق أوّل مربّع. وكان في index.html تعريف ثانٍ لدالّة بناء الشريط لا يعمل أبدًا، نسخة من الشريط بنداء شريط المهام الخاص بها، يحجبها التعريف الذي يستعمله الملف فعلًا؛ وقد أُزيلت النسخة الميتة، فصار للشريط تعريف واحد."
+  },
+  {
+   "en": "Top bar: the empty pill says what it is now - a magnifier and \"Search apps and files\" - and a click on it opens the launcher with the caret already in its field. The greeting measures its lane at every window size before it draws: 8px under the bar and 11px above the first tile at 1440x900, and where no strip that tall exists it joins the toast lane above the dock instead of covering the bar or another toast.",
+   "ar": "الشريط العلوي: الحقل الفارغ صار يقول ما هو — عدسة وكلمة «ابحث في التطبيقات والملفات» — والنقر عليه يفتح المشغّل والمؤشّر في حقله. والتحية تقيس مسارها عند كل مقاس نافذة قبل أن ترسم: ثمانية بكسلات تحت الشريط وأحد عشر بكسلًا فوق أوّل مربّع في 1440×900، وحيث لا يوجد شريط بهذا الاتساع تنضم إلى مسار التنبيهات فوق شريط المهام بدل أن تغطّي الشريط أو تنبيهًا آخر."
+  },
   {
    "en": "Launcher: the grid's spacing gives the desktop a little more room - a 2px tighter row gap, 6px less padding under the last row, 4px less clearance above the dock - so at 1440x840 every tile fits with no scroll and the hint below is gone. Where the tiles still do not fit, the hint still says so. The gate now asserts that in both directions at six viewports: the hint is shown exactly when the content is taller than the box.",
    "ar": "المشغّل: تباعد الشبكة يمنح سطح المكتب مساحة أوسع قليلًا — فجوة الصفوف أضيق ببكسلين، وحشو أقل بستة بكسلات تحت الصف الأخير، وخلوص أقل بأربعة بكسلات فوق الشريط — ففي 1440×840 يتّسع كل مربّع دون تمرير ويغيب المؤشّر. وحيث لا تتّسع المربّعات يبقى المؤشّر يقول ذلك. والبوابة تتحقّق من ذلك في الاتجاهين عند ستّة مقاسات: المؤشّر يظهر تمامًا حين يكون المحتوى أطول من الصندوق."
@@ -103,8 +127,8 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "7f442fa1fbb63a82aa014b4f009a878fdb4cdfdbd1821d5285e58a88a24e3983",
- "indexBytes": 1330889,
- "stamp": "orion-web-v347",
- "buildDigest": "45a7422cded8"
+ "indexSha256": "2a0fdf826ccf3b62139bc631f6b26c56d834c4eb8e7648603109171489517515",
+ "indexBytes": 1343536,
+ "stamp": "orion-web-v357",
+ "buildDigest": "e4b4aaf2e307"
 }

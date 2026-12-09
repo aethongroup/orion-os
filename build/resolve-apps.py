@@ -84,7 +84,11 @@ def linux_deb(assets):
 # LUCID and FORGE have Linux pipelines with nothing published, CORTEX has no Linux
 # target, REDLINE has no desktop build at all.
 NO_BUILD = {
-    "lucid": "the Linux build is a draft release, not published yet",
+    # LUCID's release channel does publish something called lucid-desktop, and it is the
+    # Electron wrapper's source (package.json, main.js, www), three megabytes that need
+    # npm and an Electron download before they run. That is not a program a person can
+    # open, so it is not this row's program. The web build is already in the menu.
+    "lucid": "the desktop release is Electron source, not a Linux program; LUCID opens from the menu as its web build",
     "forge": "no Linux release has been published yet",
     "cortex": "CORTEX has no Linux build",
     "redline": "REDLINE has no desktop build",
@@ -93,9 +97,11 @@ NO_BUILD = {
 # everyday programs. kind "apt" installs from Debian's archive; kind "url" downloads
 # a vendor file and pins its sha256; "unavailable" is a decision, with the reason.
 EVERYDAY = [
-    {"id": "chrome", "name": "Google Chrome", "kind": "url",
-     "url": "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb",
-     "bin": "google-chrome"},
+    # Chrome, git, Python and 7-Zip are not here any more: they are in the person's own
+    # toolkit catalogue (build/toolkit.json), which carries the same programs with the
+    # package this base actually has. Two rows under one id install twice and report
+    # one state, and the row that was here for 7-Zip named a package bookworm does not
+    # have. The rest of this list is what he did not send.
     {"id": "firefox", "name": "Firefox", "kind": "apt", "pkg": ["firefox-esr"], "bin": "firefox-esr"},
     {"id": "libreoffice", "name": "LibreOffice", "kind": "apt",
      "pkg": ["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "libreoffice-gtk3"],
@@ -121,11 +127,12 @@ EVERYDAY = [
      "why": "Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it "
             "cannot be installed unattended."},
     {"id": "vlc", "name": "VLC", "kind": "apt", "pkg": ["vlc"], "bin": "vlc"},
-    {"id": "vscode", "name": "Visual Studio Code", "kind": "url",
-     "url": "https://update.code.visualstudio.com/latest/linux-deb-x64/stable", "bin": "code"},
-    {"id": "git", "name": "git", "kind": "apt", "pkg": ["git"], "bin": "git", "cli": True},
-    {"id": "python", "name": "Python 3", "kind": "apt", "pkg": ["python3"], "bin": "python3", "cli": True},
-    {"id": "sevenzip", "name": "7-Zip", "kind": "apt", "pkg": ["7zip"], "bin": "7zz", "cli": True},
+    # Not the Microsoft build: its licence allows running it, not passing it on inside
+    # an image. VSCodium is the same editor built from the same source without that
+    # build's branding and telemetry, and it can be redistributed, so it is the one that
+    # can arrive already installed.
+    {"id": "vscodium", "name": "VSCodium", "kind": "github", "repo": "VSCodium/vscodium",
+     "pattern": r"codium_.*_amd64\.deb$", "bin": "codium"},
     {"id": "steam", "name": "Steam", "kind": "wine",
      "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
      "exe_hint": "Steam.exe", "bin": "orion-steam",
@@ -139,6 +146,82 @@ EVERYDAY = [
     {"id": "github-desktop", "name": "GitHub Desktop", "kind": "github", "repo": "shiftkey/desktop",
      "pattern": r"\.deb$", "bin": "github-desktop"},
 ]
+
+
+# His own toolkit: the apps Abdelrhman keeps in his Windows Downloads folder, read from
+# build/toolkit.json so that the catalogue a person reads and the packages the machine
+# installs cannot drift apart. Only a row whose route this machine can actually carry
+# out is resolved here; every other row keeps its reason and its site, and the
+# first-boot window shows it rather than dropping it.
+TOOLKIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "toolkit.json")
+
+
+def toolkit_specs():
+    """The toolkit catalogue, as resolver specs in the same shape as EVERYDAY."""
+    try:
+        with open(TOOLKIT) as fh:
+            cat = json.load(fh)
+    except Exception as exc:
+        log("toolkit: cannot read %s: %s" % (TOOLKIT, exc))
+        return []
+    specs = []
+    for row in cat.get("apps") or []:
+        spec = {
+            "id": row["id"],
+            "name": (row.get("name") or {}).get("en") or row["id"],
+            "name_ar": (row.get("name") or {}).get("ar") or "",
+            "toolkit": True,
+            "role": row.get("role") or "",
+        }
+        route = dict(row.get("route") or {})
+        verdict = row.get("verdict")
+        if verdict == "install" and route:
+            spec.update(route)
+        elif verdict in ("web", "vendor-script"):
+            # Nothing to install, but the row is not nothing: it opens the owner's own
+            # page in a window, and the window says why there is no package.
+            spec.update({"kind": "web", "site": row.get("site") or (row.get("evidence") or [""])[0],
+                         "why": ((row.get("why") or {}).get("en") or "opens in a window")})
+        elif verdict == "wine-local":
+            spec.update({"kind": "local", "why": ((row.get("why") or {}).get("en") or
+                                                    "needs your own installer")})
+        else:
+            spec.update({"kind": "unavailable",
+                         "why": ((row.get("why") or {}).get("en") or "no route for this machine")})
+        specs.append(spec)
+    return specs
+
+
+def sha_from_index(url, want_name):
+    """The vendor's own checksum for one file, from the checksum file they publish.
+
+    A vendor that publishes hashes is a better pin than bytes we measured ourselves:
+    the same value can be checked by anyone, and a build that measures 1.5 GB of
+    Flutter every time it runs is a build that will time out one day. The format is
+    either `sha  name` per line (Node, Oracle) or a JSON document (Flutter's release
+    index); both are read here, and the length of the hex says which algorithm it is.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    body = urllib.request.urlopen(req, timeout=120).read().decode("utf-8", "replace")
+    hexes = []
+    if url.endswith(".json"):
+        doc = json.loads(body)
+        for rel in doc.get("releases") or []:
+            if (rel.get("archive") or "").rsplit("/", 1)[-1] == want_name:
+                hexes.append(rel.get("sha256") or "")
+    else:
+        for line in body.splitlines():
+            parts = line.replace("*", " ").split()
+            if len(parts) >= 2 and parts[-1].rsplit("/", 1)[-1] == want_name:
+                hexes.append(parts[0])
+            elif len(parts) == 1 and re.fullmatch(r"[0-9a-f]{64,128}", parts[0]):
+                hexes.append(parts[0])
+    for h in hexes:
+        if re.fullmatch(r"[0-9a-f]{64}", h):
+            return "sha256:" + h
+        if re.fullmatch(r"[0-9a-f]{128}", h):
+            return "sha512:" + h
+    raise RuntimeError("%s does not list a checksum for %s" % (url.rsplit("/", 1)[-1], want_name))
 
 
 def log(*a):
@@ -228,11 +311,35 @@ def newest_github_asset(repo, pattern, token):
     }
 
 
+PREINSTALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preinstall.json")
+
+
+def preinstall_ids():
+    """The programs the image already ships, from the manifest the build also reads.
+
+    One file decides what is baked in, what the launcher lists and what the first boot
+    still has to fetch. Two lists would drift, and the way they drift is that a person
+    is offered a download for a program that is already on their disk.
+    """
+    try:
+        with open(PREINSTALL, encoding="utf-8") as fh:
+            man = json.load(fh)
+    except Exception as exc:
+        log("preinstall: cannot read %s: %s" % (PREINSTALL, exc))
+        return set()
+    return {r["id"] for r in (man.get("apt") or []) + (man.get("deb") or [])}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="build/live/includes.chroot/usr/share/orion/firstboot/apps.json")
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    # --only resolves a subset by id. The toolkit carries a 1.5 GB SDK and a 1.6 GB
+    # IDE, and a build that measures every one of them on every push spends more time
+    # downloading than building; a scheduled run resolves the whole catalogue.
+    ap.add_argument("--only", default="", help="comma-separated ids to resolve")
     a = ap.parse_args()
+    only = set(x.strip() for x in a.only.split(",") if x.strip())
 
     apps = []
     for aid, name, prefix, binname in COMPANY:
@@ -274,8 +381,16 @@ def main():
                      "sha256": digest, "version": tag, "asset": asset["name"]})
         log("%-14s %-28s %10d %s" % (aid, asset["name"], asset["size"], digest[:16]))
 
-    for spec in EVERYDAY:
+    seen_ids = set()
+    for spec in EVERYDAY + toolkit_specs():
         app = dict(spec)
+        if app["id"] in seen_ids:
+            # The first-boot state is keyed by id: a second row under the same id
+            # would install twice and report one of them. Refuse the build instead.
+            raise SystemExit("two rows share the id %r; one program, one row" % app["id"])
+        seen_ids.add(app["id"])
+        if only and app["id"] not in only:
+            continue
         kind = app.get("kind")
         if kind == "unavailable":
             apps.append(app)
@@ -297,6 +412,37 @@ def main():
                             "asset": final.rsplit("/", 1)[-1].split("?")[0]})
                 apps.append(app)
                 log("%-14s wine %-30s %10d %s" % (app["id"], app["asset"][:30], size, sha[:16]))
+                continue
+            if kind == "tar":
+                # A vendor that ships only a tarball (a JDK, a language runtime, an IDE)
+                # is still installable: the archive is pinned, unpacked under /opt and
+                # given a menu entry. Pinning comes from the vendor's own checksum when
+                # they publish one, and from the bytes we measured when they do not.
+                asset = app["url"].rsplit("/", 1)[-1]
+                if app.get("sha_url"):
+                    pin = sha_from_index(app["sha_url"], app.get("sha_name") or asset)
+                    # The size the catalogue carries was written by hand. Ask the server
+                    # what it is now: first boot uses that number to decide whether the
+                    # download fits, and a stale one fills the disk.
+                    try:
+                        req = urllib.request.Request(app["url"], headers={"User-Agent": UA}, method="HEAD")
+                        with urllib.request.urlopen(req, timeout=60) as r:
+                            app["size"] = int(r.headers.get("Content-Length") or app.get("size") or 0)
+                    except Exception:
+                        pass
+                else:
+                    _, size, sha = head_size(app["url"])
+                    pin = "sha256:" + sha
+                app.update({"kind": "tar", "size": app.get("size") or 0,
+                            "sha256": pin, "asset": asset, "version": ""})
+                apps.append(app)
+                log("%-14s tar %-34s %10d %s" % (app["id"], asset[:34], app["size"], pin[:20]))
+                continue
+            if kind == "web" or kind == "local":
+                # Nothing to download. The row keeps its reason and, for a web app, the
+                # address that opens in a window; firstboot writes the menu entry.
+                apps.append(app)
+                log("%-14s %s (%s)" % (app["id"], kind, (app.get("site") or app.get("why") or "")[:60]))
                 continue
             if kind == "github":
                 got = newest_github_asset(app["repo"], app["pattern"], a.token)
@@ -323,6 +469,13 @@ def main():
             apps.append(app)
             log("%-14s UNAVAILABLE (%s)" % (app["id"], str(exc)[:80]))
 
+    shipped = preinstall_ids()
+    for app in apps:
+        if app["id"] in shipped:
+            app["preinstall"] = True
+    log("%d of these are already installed in the image, not fetched on a first boot"
+        % len([a for a in apps if a.get("preinstall")]))
+
     doc = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "base": "Debian 12 (bookworm), amd64",
@@ -333,8 +486,14 @@ def main():
     with open(out, "w") as fh:
         json.dump(doc, fh, indent=1)
         fh.write("\n")
-    ok = [x for x in apps if x.get("kind") != "unavailable"]
-    log("\n%d programs pinned, %d unavailable; written to %s" % (len(ok), len(apps) - len(ok), out))
+    # What counts as done is a program the machine will install. A web row and a
+    # row that waits for the person's own installer are not failures and must not
+    # inflate the count, or a run where half the list is links reads as a success.
+    ok = [x for x in apps if x.get("kind") in ("apt", "deb", "tar", "wine")]
+    links = [x for x in apps if x.get("kind") in ("web", "local")]
+    gone = [x for x in apps if x.get("kind") == "unavailable"]
+    log("\n%d programs pinned, %d open in a window or wait for a file, %d unavailable; written to %s"
+        % (len(ok), len(links), len(gone), out))
     for x in apps:
         if x.get("kind") == "unavailable":
             log("  not shipped: %-14s %s" % (x["id"], x.get("why")))

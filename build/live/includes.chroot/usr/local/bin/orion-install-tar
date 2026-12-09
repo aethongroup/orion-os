@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Unpack a vendor's own archive into the system, and nothing else.
+
+Some of the programs people actually use ship on Linux as a tarball and no other
+way: the JDK, Node.js, the Flutter SDK, Android Studio, NetBeans. A first boot that
+can only install .deb files reports five working programs as missing, so this is the
+one root step that handles them: verify the bytes the build pinned, unpack under
+/opt/orion-apps/<id>, put one executable on PATH, and write the menu entry.
+
+Called by /usr/local/bin/orion-firstboot-ctl as root. Every argument is checked here
+rather than passed to a shell, because this runs as root on someone's machine and the
+archive is a file from the internet.
+
+  orion-install-tar <archive> <pin> <id> <bin> [--name NAME] [--cli]
+
+`pin` is what the build measured or what the vendor published: sha256:<hex> or
+sha512:<hex>. `bin` is the path inside the archive, for example bin/node.
+ORION_PREFIX exists for the build's own tests, which unpack into a temporary tree
+instead of the running system; nothing on a real machine sets it.
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import zipfile
+
+PREFIX = os.environ.get("ORION_PREFIX", "")
+CACHE = os.path.join(PREFIX, "var/cache/orion/firstboot")
+APPS = os.path.join(PREFIX, "opt/orion-apps")
+BINDIR = os.path.join(PREFIX, "usr/local/bin")
+MENU = os.path.join(PREFIX, "usr/share/applications")
+REGISTRY = os.path.join(PREFIX, "usr/share/orion/apps.d")
+
+
+def die(msg):
+    print("ORIONCTL fail install-tar %s" % msg, flush=True)
+    sys.exit(1)
+
+
+def sha_of(path, algo):
+    h = hashlib.new(algo)
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def unpack(archive, dest):
+    """Unpack, and refuse an archive whose members would escape the destination."""
+    if zipfile.is_zipfile(archive):
+        with zipfile.ZipFile(archive) as z:
+            for name in z.namelist():
+                target = os.path.realpath(os.path.join(dest, name))
+                if not target.startswith(os.path.realpath(dest) + os.sep):
+                    raise RuntimeError("archive member escapes the destination: %s" % name)
+            z.extractall(dest)
+        return
+    with tarfile.open(archive) as t:
+        for m in t.getmembers():
+            target = os.path.realpath(os.path.join(dest, m.name))
+            if not target.startswith(os.path.realpath(dest) + os.sep):
+                raise RuntimeError("archive member escapes the destination: %s" % m.name)
+            if m.issym() or m.islnk():
+                link = os.path.realpath(os.path.join(os.path.dirname(target), m.linkname))
+                if not link.startswith(os.path.realpath(dest) + os.sep):
+                    raise RuntimeError("archive link escapes the destination: %s" % m.name)
+        t.extractall(dest)
+
+
+def main():
+    args = sys.argv[1:]
+    if len(args) < 4:
+        die("usage: orion-install-tar <archive> <pin> <id> <bin> [--name NAME] [--cli]")
+    archive, pin, app, binrel = args[0], args[1], args[2], args[3]
+    name = app
+    cli = False
+    rest = args[4:]
+    while rest:
+        if rest[0] == "--name" and len(rest) > 1:
+            name = rest[1]
+            rest = rest[2:]
+        elif rest[0] == "--cli":
+            cli = True
+            rest = rest[1:]
+        else:
+            die("unknown argument: %s" % rest[0])
+
+    if not app or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in app):
+        die("bad program id: %r" % app)
+    if not os.path.isabs(archive) or not os.path.realpath(archive).startswith(os.path.realpath(CACHE) + os.sep):
+        die("refusing an archive outside the first-boot cache: %s" % archive)
+    if not os.path.isfile(archive):
+        die("no such archive: %s" % archive)
+
+    algo, _, want = pin.partition(":")
+    if algo not in ("sha256", "sha512") or not want:
+        # An unpinned archive is not installed. Every other first-boot step verifies
+        # the bytes it was given, and this one runs the vendor's own code as root.
+        die("refusing an unpinned archive (%s)" % (pin or "no pin"))
+    got = sha_of(archive, algo)
+    if got != want:
+        die("%s mismatch for %s (%s != %s)" % (algo, app, got, want))
+
+    root = os.path.join(APPS, app)
+    tmp = os.path.join(APPS, ".tmp-%s" % app)
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp, exist_ok=True)
+    try:
+        unpack(archive, tmp)
+        entries = [e for e in os.listdir(tmp) if not e.startswith(".")]
+        # Most vendors put everything under one directory; the ones that do not are
+        # used as they are. Guessing wrong here produces /opt/orion-apps/node/bin/bin.
+        src = os.path.join(tmp, entries[0]) if len(entries) == 1 and os.path.isdir(os.path.join(tmp, entries[0])) else tmp
+        if os.path.exists(root):
+            shutil.rmtree(root)
+        os.makedirs(APPS, exist_ok=True)
+        shutil.move(src, root)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    exe = os.path.join(root, binrel)
+    if not os.path.isfile(exe):
+        shutil.rmtree(root, ignore_errors=True)
+        die("the archive did not contain %s" % binrel)
+    os.chmod(exe, 0o755)
+
+    os.makedirs(BINDIR, exist_ok=True)
+    link = os.path.join(BINDIR, app)
+    try:
+        os.unlink(link)
+    except OSError:
+        pass
+    os.symlink(exe, link)
+
+    if not cli:
+        os.makedirs(MENU, exist_ok=True)
+        with open(os.path.join(MENU, "orion-%s.desktop" % app), "w") as fh:
+            fh.write("[Desktop Entry]\nType=Application\nName=%s\nComment=%s (installed by ORION)\n"
+                     "Exec=%s\nTerminal=false\nCategories=Development;Utility;\n" % (name, name, exe))
+
+    # The registry is the contract the desktop reads: one small file per program, so
+    # a launcher can list what is on the machine without scanning the disk or knowing
+    # how each one was installed.
+    os.makedirs(REGISTRY, exist_ok=True)
+    with open(os.path.join(REGISTRY, "%s.json" % app), "w") as fh:
+        json.dump({"id": app, "name_en": name, "name_ar": "", "exec": exe, "kind": "tar",
+                   "cli": cli, "opens": "tool" if cli else "app",
+                   "installed_at": int(time.time())}, fh, indent=1)
+    print("ORIONCTL ok install-tar %s" % app, flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        die(str(exc)[:300])

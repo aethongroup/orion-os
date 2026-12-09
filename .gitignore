@@ -12,3 +12,9 @@ build/pin-moves.md
 build/live/includes.chroot/usr/share/orion/firstboot/apps.json
 __pycache__/
 *.pyc
+
+# written by build/make-app-registry.py at build time, from build/preinstall.json:
+# a stale committed copy would list a program the image stopped installing
+build/live/includes.chroot/usr/share/orion/apps.d/
+build/live/includes.chroot/etc/skel/.config/
+build/live/includes.chroot/usr/share/orion/tools.d/

@@ -289,6 +289,41 @@ EOA
 mkdir -p /etc/apt/sources.list.d
 rm -f /etc/apt/sources.list.d/live-build.list 2>/dev/null || true
 
+# ---------- the programs the image ships, inside the image ----------
+# The everyday set comes from Debian and is in package-lists/orion.list.chroot. The
+# five that do not come from Debian - VSCodium and our own four - are .deb files
+# fetched here, at build time, each checked against the sha256 the build measured
+# before it is installed, and installed with apt so their dependencies resolve.
+# They are on the disk before the first boot, because a program a person has to
+# install before they can open it is not a program this system ships.
+python3 - <<'EOPRE'
+import hashlib, json, os, subprocess
+
+apps = json.load(open("/usr/share/orion/firstboot/apps.json")).get("apps") or []
+want = [a for a in apps if a.get("preinstall") and a.get("kind") == "deb"]
+if not want:
+    print("preinstall: no vendor .deb in this build")
+    raise SystemExit(0)
+os.makedirs("/var/cache/orion/preinstall", exist_ok=True)
+# the sources were just written above; the lists that came with the base image are
+# older than them, and a dependency that is only in the newer index would look absent
+subprocess.run(["apt-get", "update"], check=True)
+for a in want:
+    dest = os.path.join("/var/cache/orion/preinstall", a.get("asset") or (a["id"] + ".deb"))
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", dest, a["url"]], check=True)
+    h = hashlib.sha256()
+    with open(dest, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    got = h.hexdigest()
+    if got != a.get("sha256"):
+        print("preinstall: %s is not the file this build pinned (%s)" % (a["id"], got[:16]))
+        raise SystemExit(1)
+    subprocess.run(["apt-get", "install", "-y", "--no-install-recommends", dest], check=True)
+    os.unlink(dest)
+    print("preinstall: %s %s installed" % (a["id"], a.get("version") or ""))
+EOPRE
+
 # ---------- first boot: the machine completes itself ----------
 # The ISO ships small on purpose. The programs arrive on the first boot of an
 # installed system, from the releases the build pinned, each verified against the

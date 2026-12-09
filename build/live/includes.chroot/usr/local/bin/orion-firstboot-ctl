@@ -51,6 +51,60 @@ case "${1:-}" in
     rm -f "$P"
     say ok "install-deb $ID"
     ;;
+  app-register)
+    # What the desktop reads to know a program exists: one small file per installed
+    # program. Written here because /usr/share is root's, and kept to a shape a
+    # launcher can parse without guessing how the program was installed.
+    ID="${2:-}"; NAME="${3:-}"; EXEC="${4:-}"; KIND="${5:-app}"
+    case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
+    case "$EXEC" in ""|*[!A-Za-z0-9._/-]*) die "bad executable: $EXEC" ;; esac
+    case "$KIND" in *[!a-z]*) die "bad kind: $KIND" ;; esac
+    # A name with a quote in it would be written as broken JSON and the launcher
+    # would skip the program silently. Refused here, where the log says why.
+    case "$NAME" in ""|*[\"\\]*) die "refusing a name that cannot be quoted: $NAME" ;; esac
+    mkdir -p /usr/share/orion/apps.d
+    # The shape the launcher reads: id, both names, the command, and kind. No opens:
+    # in the shell that field is the document a program opens on launch, so an entry
+    # that names one is a program with a file attached, not a program with a category.
+    printf '{"id":"%s","name_en":"%s","name_ar":"","exec":"%s","kind":"%s"}\n' \
+      "$ID" "$NAME" "$EXEC" "$KIND" > "/usr/share/orion/apps.d/$ID.json"
+    say ok "app-register $ID"
+    ;;
+  install-tar)
+    # A vendor archive (JDK, Node, Flutter, Android Studio, NetBeans). The unpacking
+    # lives in its own program so this stays a list of shapes and not a second
+    # installer; the pin is checked again there, before anything is written.
+    P="${2:-}"; PIN="${3:-}"; ID="${4:-}"; BIN="${5:-}"; NAME="${6:-}"; CLI="${7:-}"
+    case "$P" in
+      /var/cache/orion/firstboot/*) ;;
+      *) die "refusing a path outside the first-boot cache: $P" ;;
+    esac
+    case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
+    case "$PIN" in sha256:*|sha512:*) ;; *) die "refusing an unpinned archive: $PIN" ;; esac
+    case "$BIN" in ""|/*|*..*) die "bad path inside the archive: $BIN" ;; esac
+    set -- python3 /usr/local/bin/orion-install-tar "$P" "$PIN" "$ID" "$BIN"
+    [ -n "$NAME" ] && set -- "$@" --name "$NAME"
+    [ "$CLI" = "cli" ] && set -- "$@" --cli
+    "$@" >> "$LOG" 2>&1 || die "install-tar $ID"
+    rm -f "$P"
+    say ok "install-tar $ID"
+    ;;
+  web-link)
+    # A program that has no Linux build and no Wine future: it opens its own site in a
+    # window. It is not installed, so nothing pretends it was; the entry is a link, and
+    # the registry says so, which is what a launcher needs to show it beside real apps.
+    ID="${2:-}"; URL="${3:-}"; NAME="${4:-}"
+    case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
+    case "$URL" in https://*) ;; *) die "refusing a non-https address: $URL" ;; esac
+    printf '#!/bin/sh\n# %s: the web app, in its own window\nexec chromium --app="%s" "$@"\n' "$NAME" "$URL" > "/usr/local/bin/orion-web-$ID"
+    chmod 755 "/usr/local/bin/orion-web-$ID"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s (opens its website)\nExec=/usr/local/bin/orion-web-%s\nTerminal=false\nCategories=Network;Utility;\n' \
+      "$NAME" "$NAME" "$ID" > "/usr/share/applications/orion-web-$ID.desktop"
+    mkdir -p /usr/share/orion/apps.d
+    printf '{"id":"%s","name_en":"%s","name_ar":"","exec":"/usr/local/bin/orion-web-%s","kind":"web","url":"%s"}\n' \
+      "$ID" "$NAME" "$ID" "$URL" > "/usr/share/orion/apps.d/$ID.json"
+    say ok "web-link $ID"
+    ;;
   wine-launcher)
     ID="${2:-}"; EXE="${3:-}"; NAME="${4:-}"; HINT="${5:-}"
     case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
@@ -60,6 +114,9 @@ case "${1:-}" in
     chmod 755 "/usr/local/bin/orion-$ID"
     printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s (Windows program, runs under Wine)\nExec=/usr/local/bin/orion-%s\nIcon=wine\nTerminal=false\nCategories=Network;Utility;\n' \
       "$NAME" "$NAME" "$ID" > "/usr/share/applications/orion-$ID.desktop"
+    mkdir -p /usr/share/orion/apps.d
+    printf '{"id":"%s","name_en":"%s","name_ar":"","exec":"/usr/local/bin/orion-%s","kind":"wine"}\n' \
+      "$ID" "$NAME" "$ID" > "/usr/share/orion/apps.d/$ID.json"
     say ok "wine-launcher $ID"
     ;;
   wine-off)
@@ -67,7 +124,7 @@ case "${1:-}" in
     [ "$#" -ge 1 ] || die "wine-off without a program id"
     for ID in "$@"; do
       case "$ID" in ""|*[!a-z0-9-]*) die "bad program id: $ID" ;; esac
-      rm -f "/usr/local/bin/orion-$ID" "/usr/share/applications/orion-$ID.desktop"
+      rm -f "/usr/local/bin/orion-$ID" "/usr/share/applications/orion-$ID.desktop" "/usr/share/orion/apps.d/$ID.json"
       say ok "wine-off $ID"
     done
     ;;

@@ -19,6 +19,15 @@ python3 "$HERE/bundle-apps.py"
 echo "== pin the programs the first boot installs =="
 python3 "$HERE/resolve-apps.py" --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json" || echo "WARNING: the first-boot list could not be fully resolved; see above"
 
+# The desktop can only show what the image can see. The registry it reads is written
+# here, from the same manifest the package list and the chroot hook are held to, so a
+# program cannot be installed and unlisted, or listed and not installed. The check runs
+# first and refuses the build on a registry entry this image does not install: a tile
+# that opens nothing is worse than a program that is missing.
+echo "== the programs the image ships: registry and first-run state =="
+python3 "$HERE/make-app-registry.py" --check
+python3 "$HERE/make-app-registry.py"
+
 # The accent is picked on the machine, so nobody chooses it and nobody can look
 # away from a bad one: every palette is checked for legibility before it ships,
 # and the seed the machine injects into the shell is checked against the shell's
