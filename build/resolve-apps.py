@@ -102,27 +102,24 @@ EVERYDAY = [
      "bin": "libreoffice"},
     {"id": "pdf", "name": "PDF reader", "kind": "apt", "pkg": ["evince"], "bin": "evince"},
     {"id": "whatsapp", "name": "WhatsApp", "kind": "unavailable",
-     "why": "WhatsApp ships its Windows app only as an MSIX through the Microsoft Store now. "
-            "The URL that used to serve the installer answers with a web page instead of a file "
-            "(a redirect for a plain client, HTTP 400 for a browser), and WhatsApp's own download "
-            "page tells people to use the Store. Wine cannot install an MSIX. WhatsApp Web is in "
-            "the menu and opens in a window of its own"},
+     # One sentence, because the row it lands in shows two lines. The long version
+     # ended mid sentence at the viewport edge ("...the installer answers"), which reads
+     # as a broken window; the detail stays in this file's history for whoever needs it.
+     "why": "WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot "
+            "install. WhatsApp Web is in the menu."},
     {"id": "telegram", "name": "Telegram", "kind": "apt", "pkg": ["telegram-desktop"], "bin": "telegram-desktop"},
     {"id": "zoom", "name": "Zoom", "kind": "url", "url": "https://zoom.us/client/latest/zoom_amd64.deb",
      "bin": "zoom"},
     {"id": "teams", "name": "Microsoft Teams", "kind": "unavailable",
-     "why": "Microsoft ended the classic Teams client on 2025-07-01 and the URL that served its "
-            "installer now answers 404. The current client is an MSIX package provisioned by "
-            "teamsbootstrapper.exe, which needs Windows app packaging that Wine cannot provide, "
-            "so there is nothing here that would install and then open. Microsoft Teams Web is "
-            "in the menu and opens in a window of its own"},
+     "why": "Microsoft ended the classic Teams client on 2025-07-01; the current one is a "
+            "Store package Wine cannot install. Teams Web is in the menu."},
     {"id": "discord", "name": "Discord", "kind": "url",
      "url": "https://discord.com/api/download?platform=linux&format=deb", "bin": "discord"},
     {"id": "gimp", "name": "GIMP", "kind": "apt", "pkg": ["gimp"], "bin": "gimp"},
     {"id": "inkscape", "name": "Inkscape", "kind": "apt", "pkg": ["inkscape"], "bin": "inkscape"},
     {"id": "davinci", "name": "DaVinci Resolve", "kind": "unavailable",
-     "why": "Blackmagic ships it only behind a licence form (no stable download URL) and it "
-            "needs a working OpenCL GPU; it cannot be installed unattended and would not run here"},
+     "why": "Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it "
+            "cannot be installed unattended."},
     {"id": "vlc", "name": "VLC", "kind": "apt", "pkg": ["vlc"], "bin": "vlc"},
     {"id": "vscode", "name": "Visual Studio Code", "kind": "url",
      "url": "https://update.code.visualstudio.com/latest/linux-deb-x64/stable", "bin": "code"},

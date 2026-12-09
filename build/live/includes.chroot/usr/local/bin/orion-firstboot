@@ -486,17 +486,19 @@ def build_ui(apps, state, installer_ref):
     count = Gtk.Label(label="")
     count.set_xalign(0)
     count.set_name("sub")
+    # "0 of 23" sits right above this line, so the second number says what it is about
+    # instead of inviting a subtraction: 23 can be installed, and this many more cannot.
     if _off:
-        count.set_text(t("%d programs, %d of them not available on this machine" % (_all, _off),
-                         "%d برنامجاً، منها %d غير متاح على هذا الجهاز" % (_all, _off)))
+        count.set_text(t("%d more are not available on this machine" % _off,
+                         "%d برامج أخرى غير متاحة على هذا الجهاز" % _off))
     else:
-        count.set_text(t("%d programs" % _all, "%d برنامجاً" % _all))
+        count.hide()
     outer.pack_start(count, False, False, 0)
 
     card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
     card.set_name("card")
     outer.pack_start(card, False, False, 0)
-    card_title = Gtk.Label(label=t("Windows programs (.exe)", "برامج ويندوز (\u2066.exe\u2069)"))
+    card_title = Gtk.Label(label=t("Windows programs (.exe)", "برامج ويندوز (ملفات exe)"))
     card_title.set_xalign(0)
     card_title.get_style_context().add_class("row")
     card_text = Gtk.Label(label=t(
@@ -575,7 +577,7 @@ def build_ui(apps, state, installer_ref):
                 "Windows programs (.exe): adding Windows support in %d seconds unless you "
                 "choose Not now. About 1 GB, and you can change it later from ORION setup "
                 "in the menu." % left["n"],
-                "برامج ويندوز (\u2066.exe\u2069): سيُضاف دعم ويندوز خلال %d ثانية ما لم تختر «ليس الآن». "
+                "برامج ويندوز (ملفات exe): سيُضاف دعم ويندوز خلال %d ثانية ما لم تختر «ليس الآن». "
                 "حجمه نحو 1 غيغابايت، ويمكنك تغييره لاحقاً من إعداد ORION في القائمة."
                 % left["n"]))
             return True
@@ -620,7 +622,7 @@ def build_ui(apps, state, installer_ref):
                 card_text.set_text(t(
                     "Windows programs (.exe): Wine lets one open when you tap it. About 1 GB, "
                     "and you can add it later from ORION setup in the menu.",
-                    "برامج ويندوز (\u2066.exe\u2069): يتيح Wine تشغيلها عند الضغط عليها. حجمه نحو "
+                    "برامج ويندوز (ملفات exe): يتيح Wine تشغيلها عند الضغط عليها. حجمه نحو "
                     "1 غيغابايت، ويمكنك إضافتها لاحقاً من إعداد ORION في القائمة."))
                 arm_default()
             elif why == "error":
@@ -795,7 +797,7 @@ def build_ui(apps, state, installer_ref):
         "Wine runs the Windows versions of WhatsApp, Teams and Steam, and any .exe you "
         "tap afterwards. About 1 GB. It is suggested because those three have no Linux "
         "build; you can skip it and add it later from ORION setup in the menu.",
-        "يشغّل Wine نسخ ويندوز من واتساب وTeams وSteam، وأي ملف \u2066.exe\u2069 تضغط عليه بعد ذلك. "
+        "يشغّل Wine نسخ ويندوز من واتساب وTeams وSteam، وأي ملف exe تضغط عليه بعد ذلك. "
         "حجمه نحو 1 غيغابايت. وهو مقترح لأن هذه الثلاثة لا تملك نسخة لينكس؛ يمكنك تخطّيه "
         "وإضافته لاحقاً من إعداد ORION في القائمة."))
 
