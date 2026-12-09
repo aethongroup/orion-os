@@ -10,8 +10,9 @@ stop being opinions and become a count against a recorded hash.
 
     python3 build/check-lang-census.py [SHELL_DIR]
 
-Exit 0 with a census on stdout. Exit 2 only when a directory named on the
-command line does not exist (a check that cannot look is not a finding).
+Exit 0 with a census on stdout. Exit 3 when a directory named on the command
+line does not exist: that is "could not measure", not a finding and not a pass -
+see build/GATES.md.
 """
 import hashlib
 import json
@@ -33,8 +34,9 @@ def sha256(path):
 def main(argv):
     root = argv[1] if len(argv) > 1 else "/usr/share/orion/shell"
     if not os.path.isdir(root):
-        print("cannot look: %s is not a directory" % root)
-        return 2
+        print("UNMEASURED: cannot look - %s is not a directory" % root, file=sys.stderr)
+        print("not a pass: nothing is known about the Arabic from this run", file=sys.stderr)
+        return 3
     rows = []
     total = 0
     scanned = 0

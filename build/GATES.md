@@ -1,0 +1,28 @@
+# Gates: what an exit code means
+
+Every check in `build/` reports in the same three ways, so a run list can be read without
+opening a log. This is written down because three gates grew three spellings of "could not
+run" in one day, and a stack trace from a browser that never started reads, in a run list,
+exactly like a failure in the thing under test. It sent someone looking at an ISO for a
+fault that was in the harness.
+
+- **0** - measured, and it passed.
+- **1** - measured, and it failed. The output names what failed, in the words of the claim.
+- **3** - could not measure. The output says so, says "not a pass", and gives the reason:
+  the browser did not start, the directory named does not exist, the file it reads is not
+  there. Nothing is known about the thing under test from this run.
+
+Nothing else uses 3, and 2 is not a second failure code, so 3 is unambiguous.
+
+**There is no override.** No flag turns an unmeasured run into a green one. The point of
+exit 3 is that a person has to look. A check that can legitimately be skipped is removed
+from the workflow or moved out of the gate list; it is not given a bypass. A check that
+cannot look is not a finding, and it is not a pass either.
+
+Where a gate writes findings to a file as well as printing them, a consumer of that file
+must treat its absence as "the gate did not get far enough", not as "no findings": the
+gate's own exit code already carries the failure.
+
+Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
+`check-recovery-menu.py`, `check-prune-udebs.py`, `check-lang-census.py`. The older checks
+in `build/` are being brought in line as they are touched.

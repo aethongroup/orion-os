@@ -9,6 +9,7 @@ gives you a machine that boots on its own.
 
 - `shell/` - ORION desktop shell (HTML/CSS/JS) and the GTK/WebKit desktop host
 - `build/` - live-build configuration, chroot hook, boot test
+- `build/GATES.md` - what a check's exit code means (0 passed, 1 failed, 3 could not measure)
 - `.github/workflows/build-iso.yml` - builds the ISO, boots it in QEMU, captures screenshots, publishes a release
 
 By DATUM. https://aethongroup.pages.dev

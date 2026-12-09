@@ -55,9 +55,10 @@ def main(argv):
     table = packs(args.dir)
     reference = table.get(REFERENCE)
     if not reference:
-        print("cannot look: no lang/%s.json in %s - a check that cannot look is not a pass"
-              % (REFERENCE, args.dir))
-        return 2
+        print("UNMEASURED: cannot look - there is no lang/%s.json in %s" % (REFERENCE, args.dir),
+              file=sys.stderr)
+        print("not a pass: nothing is known about the packs from this run", file=sys.stderr)
+        return 3
     missing = {}
     for code, have in table.items():
         if code == REFERENCE:
