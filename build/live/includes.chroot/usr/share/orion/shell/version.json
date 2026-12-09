@@ -1,7 +1,27 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v357",
+ "build": "orion-web-v360",
  "notes": [
+  {
+   "en": "The dock is the launcher's glass now. Under a dark desktop the bar was painting the cream slab of bar style 9 - an opaque paper surface with dark ink - so the dock read as a second system under the glass launcher and broke the shell's own rule that glass stays glass. With the glass setting on, the dock and the in-app bar wear the same pane as the launcher, with light ink: the clock, the tray and the tasks read against the pane instead of against paper. The bar style keeps its serif face, its height and its accent line.",
+   "ar": "شريط المهام صار زجاج المشغّل. كان الشريط تحت سطح مكتب داكن يرسم لوح نمط الشريط التاسع الكريمي — سطح ورقي معتم بحبر داكن — فبدا شريط المهام نظامًا آخر تحت مشغّل زجاجي، وخالف قاعدة النظام أن الزجاج يبقى زجاجًا. والآن، والزجاج مفعّل، يلبس شريط المهام وشريط النوافذ الزجاجة نفسها التي يلبسها المشغّل، بحبر فاتح: الساعة والعلبة والمهام تُقرأ على الزجاجة لا على الورق. ويحتفظ نمط الشريط بحرفه المنسّق وارتفاعه وخطّه اللوني."
+  },
+  {
+   "en": "A toast no longer lands on the palette's search field. With the launcher open, the greeting and every other notice were drawn in the desktop's lane, which put them across the search field's edge and the PINNED header. The lane now rides 12px above the palette's footer, measured from the footer itself when the palette opens and again on resize - clear of the search field, of the header and of the footer buttons, on a desktop and on a phone.",
+   "ar": "لم يعد التنبيه يهبط على حقل بحث المشغّل. كان التنبيه والتحية وكل إشعار يُرسم في مسار سطح المكتب والمشغّل مفتوح، فيقع على حدّ حقل البحث وعلى عنوان «مثبّتة». والآن يجلس المسار اثني عشر بكسلًا فوق تذييل المشغّل، مقيسًا من التذييل نفسه عند فتح المشغّل وعند تغيير حجم النافذة — خاليًا من حقل البحث والعنوان وأزرار التذييل، على سطح المكتب والهاتف."
+  },
+  {
+   "en": "The fade at the bottom of the launcher list now means what it says. It was painted whether or not there was anything below, so a list that already fitted dimmed the row it ended on, and a list scrolled to its end kept dimming its last row. The fade is drawn only while a real row is cut off by the edge, and it goes the moment the last row is fully in view.",
+   "ar": "التلاشي أسفل قائمة المشغّل صار يعني ما يقول. كان يُرسم سواء كان تحته شيء أو لا، فكانت القائمة التي تتّسع كاملةً تُعتّم الصفّ الذي تنتهي به، والقائمة الممرَّرة إلى آخرها تبقى تعتّم صفّها الأخير. والآن لا يُرسم التلاشي إلا وصفٌّ حقيقي مقصوص بالحدّ، ويغيب في اللحظة التي يظهر فيها الصفّ الأخير كاملًا."
+  },
+  {
+   "en": "Launcher: an installed program now reads as itself in the launcher, not as its id. Its row and its pinned tile draw the program's own icon - the registry's if the entry names one, otherwise the tile generated from its name - and its name is written into the language dictionaries under its id, so the launcher, the palette, the notification centre and the dock tooltip all say the program's name in the reader's language instead of the raw id from the file.",
+   "ar": "المشغّل: البرنامج المثبَّت يظهر في المشغّل بنفسه لا بمعرّفه. صفّه ومربّعه المثبَّت يرسمان أيقونته — أيقونة السجل إن سمّاها المدخل، وإلّا المربّع المصنوع من اسمه — واسمه يُكتب في قاموسَي اللغة تحت معرّفه، فيقول المشغّل ولوحة البحث ومركز التنبيهات وتلميح شريط المهام اسم البرنامج بلغة القارئ بدل المعرّف الخام من الملف."
+  },
+  {
+   "en": "Launcher: an installed program wears its own icon in the launcher too. The launcher's app rows and its pinned tiles were drawing from the built-in icon set only, so a program from apps.d showed the generic default there while its desktop tile was right; both now ask the registry entry first, exactly as the desktop tile does.",
+   "ar": "المشغّل: البرنامج المثبَّت يحمل أيقونته في المشغّل أيضًا. صفوف التطبيقات والمربّعات المثبّتة في المشغّل كانت ترسم من مجموعة الأيقونات المدمجة وحدها، فكان برنامج من apps.d يظهر بالرمز العام بينما مربّعه على سطح المكتب صحيح؛ وكلاهما يسأل مدخل السجل أوّلًا الآن، كما يفعل مربّع سطح المكتب."
+  },
   {
    "en": "One lane, one toast. The greeting and the first-run notice both fire at boot, so the notice now waits for the lane to empty instead of stacking under the greeting and landing on the first tile row. Measured across the whole boot: never more than one pill in the lane, the greeting first, the notice after it, and the lane empty at the end.",
    "ar": "مسار واحد وتنبيه واحد. التحية وتنبيه التشغيل الأول يظهران معًا عند الإقلاع، فصار التنبيه ينتظر خلوّ المسار بدل أن يصطفّ تحت التحية ويهبط على أوّل صفّ من المربّعات. ومقيسًا على الإقلاع كله: لا يزيد ما في المسار على تنبيه واحد أبدًا، التحية أولًا ثم التنبيه بعدها، والمسار فارغ في النهاية."
@@ -127,8 +147,8 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "2a0fdf826ccf3b62139bc631f6b26c56d834c4eb8e7648603109171489517515",
- "indexBytes": 1343536,
- "stamp": "orion-web-v357",
- "buildDigest": "e4b4aaf2e307"
+ "indexSha256": "072842f3554f4327b47988ea2e8d2bad06eb8a853598d8960c09dd99f1975cda",
+ "indexBytes": 1346878,
+ "stamp": "orion-web-v360",
+ "buildDigest": "70dfa2ae512d"
 }
