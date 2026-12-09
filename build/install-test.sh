@@ -86,7 +86,10 @@ total_guard(){ # call at every phase boundary: exits when the run has outlived i
 KVM=""
 if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
 echo "install test: $ISO (kvm: ${KVM:-no})"
-qemu-img create -f qcow2 "$DISK" 12G >/dev/null || exit 1
+# 12G was not enough room for a desktop, twenty programs and a second kernel: run
+# 48227255618 filled it during the first boot, and the kernel after it could not write
+# its initramfs. A machine with this much on it needs a real disk, so the test gets one.
+qemu-img create -f qcow2 "$DISK" 24G >/dev/null || exit 1
 
 Q=""
 # A frame is written as a PNG the moment it is taken, by whichever monitor took it.
@@ -237,8 +240,15 @@ run_step(){
     echo "ERROR: /tmp/$name.sh never arrived intact; not running it"
     return 1
   fi
+  local before_sz
+  before_sz=$(stat -c%s "$CURLOG" 2>/dev/null || echo 0)
   ser --send "echo orion | sudo -S sh /tmp/$name.sh" --wait "ORIONSTEP_$name" --timeout "$tmo"
   local rc=$?
+  # A full disk fails everything downstream in a different way each time, and the
+  # only trace is one line inside a package manager's output. Name it here.
+  if tail -c +$((before_sz + 1)) "$CURLOG" 2>/dev/null | grep -q 'No space left on device'; then
+    echo "STEP_DISK_FULL $name: the installed system ran out of disk space during this step"
+  fi
   # A step that never answered is the shape a hang takes here, and "no ORIONSTEP_x after
   # N seconds" on its own says nothing about what the machine was doing. Leave the same
   # evidence the cap leaves, named for the step.
@@ -1267,7 +1277,12 @@ EOS
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: see the photograph)" "install-38-$wid.png" "failed"
     fi
     run_step "wine_kill_$wid" 120 <<EOS
-pkill -f -i "$wid" 2>/dev/null || true
+# The pattern used to be the bare program name, and this script's own command line is
+# "sh /tmp/wine_kill_$wid.sh" - so pkill matched the step itself and killed it before it
+# could print its marker. Four times a run, 120 seconds each, waiting for a marker that
+# was never going to be written. Match the launcher this step started instead.
+echo "KILL_$wid_RUNNING=\$(pgrep -c -f "orion-$wid" 2>/dev/null || true)"
+pkill -f "orion-$wid" 2>/dev/null || true
 wineserver -k 2>/dev/null || true
 echo ORIONSTEP_wine_kill_$wid
 EOS
@@ -1305,18 +1320,43 @@ fi
 note "stage 6: install the newer kernel with the hold overridden on purpose"
 if run_step newkernel 2400 <<'EOS'
 set -x
-apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 2>&1 | tail -25
+echo "NEWK_AVAIL_BEFORE=$(df --output=avail -m / | tail -1 | tr -d ' ')"
+apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 > /tmp/newkernel.out 2>&1
+echo "NEWK_RC=$?"
+tail -25 /tmp/newkernel.out
+echo "NEWK_AVAIL_AFTER=$(df --output=avail -m / | tail -1 | tr -d ' ')"
 echo "--- kernels on disk ---"
 ls -1 /boot/vmlinuz-* 2>/dev/null
+echo "--- initrds on disk ---"
+ls -1 /boot/initrd.img-* 2>/dev/null
+echo "--- packages dpkg left unconfigured ---"
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 != "installed" {print "NEWK_BAD=" $1}'
 echo "--- boot menu entries ---"
 grep '^menuentry' /boot/grub/grub.cfg | head -12
 echo ORIONSTEP_newkernel
 EOS
 then
   NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" 2>/dev/null | tail -1 | sed 's/vmlinuz-//')"
-  if [ -n "$NEWK" ] && [ -n "${KERNEL_BEFORE:-}" ] && [ "$NEWK" != "$KERNEL_BEFORE" ]; then
-    echo "OK: installed the newer kernel ($NEWK, was $KERNEL_BEFORE)"
+  # A kernel that unpacked is not a kernel that installed. Run 48227255618 called this
+  # proven because /boot/vmlinuz-6.12.95 existed, while dpkg had left the package
+  # unconfigured and update-initramfs had failed on a full disk: the next boot would
+  # have had an image and no initramfs. Three things have to hold, not one.
+  NEWK_RC="$(grep -o 'NEWK_RC=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  NEWK_INITRD=""
+  [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tail -1)"
+  NEWK_WHY=""
+  [ "${NEWK_RC:-1}" = 0 ] || NEWK_WHY="the package install exited ${NEWK_RC:-nonzero}"
+  [ -n "$NEWK_BAD" ] && NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }dpkg left $NEWK_BAD unconfigured"
+  [ -n "$NEWK_INITRD" ] || NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }no initramfs was written for it"
+  [ -n "${NEWK_AVAIL:-}" ] && [ "$NEWK_AVAIL" -lt 250 ] 2>/dev/null && NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }${NEWK_AVAIL} MB left on the disk"
+  if [ -n "$NEWK" ] && [ -n "${KERNEL_BEFORE:-}" ] && [ "$NEWK" != "$KERNEL_BEFORE" ] && [ -z "$NEWK_WHY" ]; then
+    echo "OK: installed the newer kernel ($NEWK, was $KERNEL_BEFORE, ${NEWK_AVAIL:-?} MB free)"
     claim "newkernel" "the newer kernel installs when the hold is overridden ($NEWK, was $KERNEL_BEFORE)" "install-logs/serial-boot2.log" "proven"
+  elif [ -n "$NEWK" ] && [ -n "${KERNEL_BEFORE:-}" ] && [ "$NEWK" != "$KERNEL_BEFORE" ] && [ -n "$NEWK_WHY" ]; then
+    echo "ERROR: $NEWK is on disk but not installed: $NEWK_WHY"
+    claim "newkernel" "the newer kernel installs when the hold is overridden (it did not: $NEWK_WHY)" "install-logs/serial-boot2.log" "failed"
   elif [ -n "$NEWK" ]; then
     echo "ERROR: the only kernel on disk is still $NEWK; nothing new was installed"
     claim "newkernel" "the newer kernel installs when the hold is overridden (only $NEWK on disk, nothing new)" "install-logs/serial-boot2.log" "failed"
