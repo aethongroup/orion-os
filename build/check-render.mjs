@@ -54,7 +54,12 @@ function page(index, home) {
   const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
   writeFileSync(join(state, "palette.json"),
     JSON.stringify({ index, boot, mode: "dark" }));
-  const env = { ...process.env, HOME: home, ORION_PALETTE_DIR: palDir };
+  // XDG_CONFIG_HOME wins over HOME in the palette engine, so a runner that sets it
+  // makes all eight palettes read one shared state file: every palette then reports
+  // the same accent, and the one palette that happens to own that state passes. That
+  // is exactly the CI failure - reproduced here by setting XDG_CONFIG_HOME and
+  // watching all eight read one palette. Both are pinned per palette now.
+  const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config"), ORION_PALETTE_DIR: palDir };
   const seed = spawnSync(engine, ["bootstrap"], { env, encoding: "utf8" });
   const css = spawnSync(engine, ["css"], { env, encoding: "utf8" });
   if (seed.status !== 0 || css.status !== 0) {
