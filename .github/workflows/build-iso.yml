@@ -228,6 +228,11 @@ jobs:
         # 220 inside the script. The script's own cap ends the run at a phase boundary
         # and prints the table; this outer limit is only the last resort.
         timeout-minutes: 240
+        # Read this before calling a long run a hang. The install PHASE has its own 55
+        # minute budget; the STEP is allowed 240 because after the install lands it boots
+        # the installed system and proves the kernel rules. So 80 minutes in this step is
+        # the step working, not the step stuck - a hang is when the script's own cap or the
+        # `timeout` below has passed, and neither has.
         # A hard stop the script cannot talk its way out of. The script's own total cap
         # only fires at a phase boundary, so a single long phase could run past it - which
         # is exactly what happened on 447c5a9, where the install step ran 120 minutes.
