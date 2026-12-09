@@ -102,6 +102,13 @@ jobs:
           python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 
+      # The udeb prune can fail a build, and it did on its first real run: it demanded a
+      # kernel-image udeb for the generation the installer's initrd runs, and a real disc
+      # does not always carry one - live-build downloads the index's generation while the
+      # initrd comes from the live kernel. Fixtures prove the four cases in a second.
+      - name: The udeb prune keeps the disc consistent
+        run: python3 build/check-prune-udebs.py
+
       # The recovery screen is the one screen a person sees when everything else is broken,
       # so it is driven with answers here rather than trusted: the five state checks in their
       # original words, three repairs each behind a confirmation, "nothing was changed" when
