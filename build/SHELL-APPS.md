@@ -19,7 +19,14 @@ Both files are written by `build/make-app-registry.py` from `build/preinstall.js
 build time, and the gate refuses the build if an entry names a program the image does not
 install or if the chroot hook stopped installing the vendor `.deb` files.
 
-## What the shell does (orion-web v357, vendored here byte for byte)
+## What the shell does (the vendored shell, byte for byte)
+
+Which build is vendored is recorded in `usr/share/orion/shell/SHELL-PROVENANCE.json`
+(tag, build id, fetch time) and in `SHELL-BUILD.txt` (`pinned_at`, `live_tip_at_build`,
+`builds_behind_live`). This page does not name a version: a version written into prose
+goes stale at the next refresh, and it did - this line said v357 for four refreshes
+after the tree had moved on, and someone reading it concluded the image was four
+hundred builds behind when it was 14.
 
 - It reads `/usr/share/orion/apps.d` **in its own page filesystem**, not from the disk, and
   merges what it finds beside its built-in apps.
