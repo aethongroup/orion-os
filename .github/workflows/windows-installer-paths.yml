@@ -50,7 +50,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
-      contents: read
+      # write, not read: a draft release's asset is not readable with a read-scoped installation
+      # token - it answers 403 "Resource not accessible by integration", which reads like a
+      # broken workflow rather than a scope too small for the file.
+      contents: write
     steps:
       - name: Fetch the installer
         shell: bash
