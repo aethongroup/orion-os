@@ -350,6 +350,11 @@ const READOUT = [
   /(?:https?:\/\/|~?\/)[\w./-]+/,
   /^\s*[\d\s.,:+/()%-]+\s*$/,
   /\b\d+\s*[x×]\s*\d+\b/i,
+  // A label followed by a bare figure is a readout whose unit sits in the label: the
+  // shell prints "مساحة العمل 32" for a 32 GB disk, and a size is a readout. The shape
+  // is narrow on purpose - exactly three tokens, the last one a figure - so a sentence
+  // that counts things ("3 ملفات من 98") stays prose.
+  /^\S+\s+\S+\s+\d+$/,
 ];
 // A readout in Arabic-Indic digits is still a readout: the shape is what decides, not the
 // glyph. Fold the digits to Latin before asking, so "٦٤ GB" is recognised as the readout
