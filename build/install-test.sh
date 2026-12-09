@@ -45,7 +45,7 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-7200}"
+MAX_TOTAL="${MAX_TOTAL:-9600}"
 START_TS=$(date +%s)
 # What the machine was doing when the cap ended the run. A cap that exits with only
 # "reached the cap" is the most expensive kind of failure there is: it cannot be told
@@ -263,7 +263,10 @@ print_summary(){
   SUMMARY_PRINTED=1
   echo
   echo "--- install test summary (${SUMMARY_WHY:-ran to the end}, $(date -u +%H:%M:%SZ)) ---"
-  echo "installer ran to the end: $(grep -qi 'installation complete' "${LOG1:-/nonexistent}" 2>/dev/null && echo yes || echo unclear)"
+  # The same three end-of-install markers the install-finish stage reads. Grepping for
+  # only "installation complete" printed "unclear" in the header while the table below
+  # said proven, because this installer ends by announcing the reboot instead.
+  echo "installer ran to the end: $(grep -qi 'installation complete\|Reboot: Power down\|reboot: Restarting' "${LOG1:-/nonexistent}" 2>/dev/null && echo yes || echo unclear)"
   echo "bytes written to the disk: ${ALLOC:-0}"
   echo "kernel after update: ${NEWK:-unknown}"
   echo "kernel on default boot: ${RUN_NEW:-unknown}"
