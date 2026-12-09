@@ -35,7 +35,18 @@ claim(){
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}" ;;
   esac
 }
-ser(){ python3 "$HERE/serial-run.py" /tmp/ser.sock /tmp/serial.log "$@"; }
+exec 9>&1
+# Every guest probe goes through here, so a stall names itself: the probe, how long it
+# waited, what it was waiting for and whether it timed out. The line is written to the
+# real stdout (fd 9) because most callers throw the probe's own output away.
+ser(){
+  local t0=$SECONDS what="$*" wait_for="" prev="" a
+  for a in "$@"; do [ "$prev" = "--wait" ] && wait_for="$a"; prev="$a"; done
+  python3 "$HERE/serial-run.py" /tmp/ser.sock /tmp/serial.log "$@"
+  local rc=$?
+  echo "PROBE at=${SECONDS}s took=$((SECONDS - t0))s rc=$rc waiting_for='${wait_for:-nothing}' cmd='$(printf '%s' "$what" | tr -d '\n' | cut -c1-110)'" >&9
+  return $rc
+}
 live(){  # marker command
   local marker="$1"; shift
   ser --send "$* ; echo ORIONLIVE_$marker=\$?" --wait "ORIONLIVE_$marker=" --timeout 90 >/dev/null 2>&1

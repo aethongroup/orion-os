@@ -135,6 +135,9 @@ jobs:
       # is an ISO to boot, even if a check above went red.
       - name: Boot the ISO in QEMU and capture screenshots
         if: always() && steps.iso.outcome == 'success'
+        # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
+        # in the log, instead of holding the run for hours. The last good run took 35 min.
+        timeout-minutes: 75
         run: bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
