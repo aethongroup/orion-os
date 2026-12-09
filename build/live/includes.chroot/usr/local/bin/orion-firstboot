@@ -29,6 +29,50 @@ CACHE = "/var/cache/orion/firstboot"
 LOG = "/var/log/orion-firstboot.log"
 CTL = "/usr/local/bin/orion-firstboot-ctl"
 PROBE = "https://deb.debian.org/debian/dists/bookworm/Release"
+# The language the session starts in, from the one file that names it. The desktop
+# takes its language from the same file, so a person who reads Arabic does not meet
+# an English window on top of an Arabic desktop: this is the first screen of the
+# system, and a mixed one reads as unfinished.
+LANG_FILE = "/etc/orion/lang"
+
+
+def session_lang():
+    try:
+        return (open(LANG_FILE, encoding="utf-8").read().strip() or "ar").lower()
+    except OSError:
+        return "ar"
+
+
+LANG = session_lang()
+AR = LANG.startswith("ar")
+
+
+def t(en, ar):
+    """The same sentence in the session's language."""
+    return ar if AR else en
+
+
+# What a product is missing, in Arabic. The English reason comes from the resolver
+# and names the real state; these say the same thing without a person having to read
+# English on an Arabic screen. A product not listed here keeps the resolver's words,
+# which is better than a made-up Arabic sentence about a state nobody checked.
+WHY_AR = {
+    "lucid": "\u0646\u0633\u062e\u0629 \u0644\u064a\u0646\u0643\u0633 \u062c\u0627\u0647\u0632\u0629 \u0644\u0643\u0646\u0647\u0627 \u0644\u0645 \u062a\u064f\u0646\u0634\u0631 \u0628\u0639\u062f",
+    "redline": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u0633\u062e\u0629 \u0633\u0637\u062d \u0645\u0643\u062a\u0628 \u0645\u0646 REDLINE",
+    "cortex": "\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u0633\u062e\u0629 \u0644\u064a\u0646\u0643\u0633 \u0645\u0646 CORTEX",
+    "sentrix": "\u0644\u0645 \u062a\u064f\u0646\u0634\u0631 \u0646\u0633\u062e\u0629 \u0644\u064a\u0646\u0643\u0633 \u0644\u0647\u0630\u0627 \u0627\u0644\u062c\u0647\u0627\u0632",
+    "whatsapp": "\u0648\u0627\u062a\u0633\u0627\u0628 \u064a\u0646\u0634\u0631 \u062a\u0637\u0628\u064a\u0642 \u0648\u064a\u0646\u062f\u0648\u0632 \u0639\u0628\u0631 \u0645\u062a\u062c\u0631 \u0645\u0627\u064a\u0643\u0631\u0648\u0633\u0648\u0641\u062a \u0641\u0642\u0637\u060c \u0644\u0627 \u0643\u0645\u0644\u0641 \u062a\u062b\u0628\u064a\u062a \u0645\u0633\u062a\u0642\u0644.",
+    "teams": "\u0623\u0646\u0647\u062a \u0645\u0627\u064a\u0643\u0631\u0648\u0633\u0648\u0641\u062a \u0646\u0633\u062e\u0629 Teams \u0627\u0644\u0642\u062f\u064a\u0645\u0629 \u0641\u064a 2025-07-01.",
+    "davinci": "\u0628\u0631\u0646\u0627\u0645\u062c DaVinci Resolve \u0644\u0627 \u064a\u064f\u0646\u0634\u0631 \u0643\u0645\u0644\u0641 \u062a\u062b\u0628\u064a\u062a \u0645\u0628\u0627\u0634\u0631\u060c \u0628\u0644 \u0639\u0628\u0631 \u0646\u0645\u0648\u0630\u062c \u062a\u0631\u062e\u064a\u0635 \u0645\u0646 Blackmagic.",
+}
+
+
+def why_of(app):
+    """The reason a product is not installed, in the session's language."""
+    why = (app.get("why") or "").strip()
+    if AR and app.get("id") in WHY_AR:
+        return "\u063a\u064a\u0631 \u0645\u062a\u0627\u062d: " + WHY_AR[app["id"]]
+    return ("\u063a\u064a\u0631 \u0645\u062a\u0627\u062d: " + why) if AR else ("not available: " + why)
 # Nobody may be sitting at the machine. Setup must finish anyway: after this many
 # seconds with no answer, Windows support is added by itself and the state records
 # that nobody chose. The choice stays changeable from ORION setup in the menu.
@@ -348,13 +392,24 @@ def build_ui(apps, state, installer_ref):
     button:active, button:checked { background-image: none; background-color: #2b3352; }
     button:disabled { background-image: none; background-color: #151a2e; color: #9aa2b8; }
     #card { background-color: #10152a; border: 1px solid #232a44; border-radius: 8px; padding: 14px; }
+    /* The list is longer than the window, and a bar that only appears while the mouse
+       is over it is a bar nobody sees: the first frame showed a row cut in half with
+       nothing saying there was more. The bar is drawn, and it takes space. */
+    scrollbar { background-color: #151a2e; border-radius: 4px; min-width: 10px; }
+    scrollbar slider { background-color: #33406a; border-radius: 4px; min-width: 8px; min-height: 24px; }
+    scrollbar slider:hover { background-color: #46578c; }
     """
     prov = Gtk.CssProvider()
     prov.load_from_data(css)
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
                                              Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-    win = Gtk.Window(title="ORION setup")
+    # An Arabic screen is read right to left: the direction is set before the widgets
+    # exist, so the margins, the packing order and the text all follow it instead of an
+    # Arabic sentence laid out left to right inside an English frame.
+    if AR:
+        Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+    win = Gtk.Window(title=t("ORION setup", "إعداد ORION"))
     win.set_default_size(780, 600)
     win.set_position(Gtk.WindowPosition.CENTER)
     win.set_decorated(True)
@@ -365,11 +420,12 @@ def build_ui(apps, state, installer_ref):
     outer.set_margin_end(26)
     win.add(outer)
 
-    head = Gtk.Label(label="Setting up ORION")
+    head = Gtk.Label(label=t("Setting up ORION", "إعداد ORION"))
     head.set_name("head")
     head.set_xalign(0)
     outer.pack_start(head, False, False, 0)
-    sub = Gtk.Label(label="The programs that come with this machine are being installed now.")
+    sub = Gtk.Label(label=t("The programs that come with this machine are being installed now.",
+                            "تُثبَّت الآن البرامج التي تأتي مع هذا الجهاز."))
     sub.set_name("sub")
     sub.set_xalign(0)
     outer.pack_start(sub, False, False, 0)
@@ -377,10 +433,21 @@ def build_ui(apps, state, installer_ref):
     bar = Gtk.ProgressBar()
     bar.set_fraction(0.0)
     bar.set_show_text(True)
+    # With no text of its own the bar prints GTK's "0 %" until the first status
+    # arrives, so the very first frame of the machine carries a number in the wrong
+    # language and the wrong shape.
+    _todo = len([a for a in apps if a.get("kind") != "unavailable"])
+    bar.set_text(t("0 of %d" % _todo, "0 من %d" % _todo))
     outer.pack_start(bar, False, False, 6)
 
     scroller = Gtk.ScrolledWindow()
-    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    # A half row at the bottom edge with no bar reads as a window cutting its own
+    # content. The bar is always there, so the cut row reads as "there is more".
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.ALWAYS)
+    try:
+        scroller.set_overlay_scrolling(False)
+    except Exception:
+        pass
     # the list is the part that can give space back: a 260px minimum plus the card
     # and the header came to 643px inside a 600px window, so the no-network card
     # packed at the bottom was handed a 1x1 allocation and its button was invisible
@@ -396,8 +463,10 @@ def build_ui(apps, state, installer_ref):
         n.set_xalign(0)
         n.set_size_request(210, -1)
         n.get_style_context().add_class("row")
-        s = Gtk.Label(label="waiting" if app.get("kind") != "unavailable"
-                      else "not available: " + (app.get("why") or "")[:90])
+        # The reason is not cut to a character count: a sentence stopped mid word
+        # ("The URL th...") reads as a broken window, and the row wraps anyway.
+        s = Gtk.Label(label=t("waiting", "في الانتظار") if app.get("kind") != "unavailable"
+                      else why_of(app))
         s.set_xalign(0)
         s.set_line_wrap(True)
         s.get_style_context().add_class("row")
@@ -409,24 +478,38 @@ def build_ui(apps, state, installer_ref):
         labels[app["id"]] = s
         done = state.get("apps", {}).get(app["id"], {}).get("state")
         if done == "done":
-            s.set_text("installed")
+            s.set_text(t("installed", "تم التثبيت"))
             s.get_style_context().add_class("done")
+
+    _all = len(apps)
+    _off = len([a for a in apps if a.get("kind") == "unavailable"])
+    count = Gtk.Label(label="")
+    count.set_xalign(0)
+    count.set_name("sub")
+    if _off:
+        count.set_text(t("%d programs, %d of them not available on this machine" % (_all, _off),
+                         "%d برنامجاً، منها %d غير متاح على هذا الجهاز" % (_all, _off)))
+    else:
+        count.set_text(t("%d programs" % _all, "%d برنامجاً" % _all))
+    outer.pack_start(count, False, False, 0)
 
     card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
     card.set_name("card")
     outer.pack_start(card, False, False, 0)
-    card_title = Gtk.Label(label="Windows programs (.exe)")
+    card_title = Gtk.Label(label=t("Windows programs (.exe)", "برامج ويندوز (\u2066.exe\u2069)"))
     card_title.set_xalign(0)
     card_title.get_style_context().add_class("row")
-    card_text = Gtk.Label(label="Wine lets a Windows program open when you tap it. It is about "
-                                "1 GB, it is not needed for anything else, and you can add it later "
-                                "from ORION setup in the menu.")
+    card_text = Gtk.Label(label=t(
+        "Wine lets a Windows program open when you tap it. It is about 1 GB, it is not "
+        "needed for anything else, and you can add it later from ORION setup in the menu.",
+        "يتيح Wine تشغيل برامج ويندوز عند الضغط عليها. حجمه نحو 1 غيغابايت، وليس مطلوباً "
+        "لأي شيء آخر، ويمكنك إضافته لاحقاً من إعداد ORION في القائمة."))
     card_text.set_xalign(0)
     card_text.set_line_wrap(True)
     card_text.set_name("sub")
     btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-    b_yes = Gtk.Button(label="Add Windows support")
-    b_no = Gtk.Button(label="Not now")
+    b_yes = Gtk.Button(label=t("Add Windows support", "أضف دعم ويندوز"))
+    b_no = Gtk.Button(label=t("Not now", "ليس الآن"))
     btns.pack_start(b_yes, False, False, 0)
     btns.pack_start(b_no, False, False, 0)
     card.pack_start(card_title, False, False, 0)
@@ -443,17 +526,25 @@ def build_ui(apps, state, installer_ref):
                 return False
             lbl = labels.get(aid)
             if lbl is not None:
+                was = text
+                if was.startswith("installed"):
+                    text = t("installed", "تم التثبيت")
+                elif was.startswith("failed"):
+                    # the detail after "failed" names the package error; it stays as it
+                    # came, because translating an apt message invents one
+                    text = t("failed", "فشل") + was[len("failed"):]
                 lbl.set_text(text)
                 ctx = lbl.get_style_context()
                 for c in ("done", "fail", "off"):
                     ctx.remove_class(c)
-                if text.startswith("installed"):
+                if was.startswith("installed"):
                     ctx.add_class("done")
-                elif text.startswith("failed"):
+                elif was.startswith("failed"):
                     ctx.add_class("fail")
             done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") == "done"])
             bar.set_fraction(min(1.0, done / float(max(1, len([a for a in apps if a.get("kind") != "unavailable"])))))
-            bar.set_text("%d of %d" % (done, len([a for a in apps if a.get("kind") != "unavailable"])))
+            bar.set_text(t("%d of %d", "%d من %d")
+                         % (done, len([a for a in apps if a.get("kind") != "unavailable"])))
             return False
         GLib.idle_add(apply)
 
@@ -473,13 +564,20 @@ def build_ui(apps, state, installer_ref):
                 return False        # someone answered; their answer stands
             left["n"] -= 1
             if left["n"] <= 0:
-                card_text.set_text("Nobody chose, so Windows support is being added now. "
-                                   "You can change it later from ORION setup in the menu.")
+                card_text.set_text(t(
+                    "Nobody chose, so Windows support is being added now. You can change it "
+                    "later from ORION setup in the menu.",
+                    "لم يختر أحد، لذلك يُضاف دعم ويندوز الآن. يمكنك تغييره لاحقاً من إعداد "
+                    "ORION في القائمة."))
                 wine_yes(None, by="default")
                 return False
-            card_text.set_text("Windows programs (.exe): adding Windows support in %d seconds "
-                               "unless you choose Not now. About 1 GB, and you can change it "
-                               "later from ORION setup in the menu." % left["n"])
+            card_text.set_text(t(
+                "Windows programs (.exe): adding Windows support in %d seconds unless you "
+                "choose Not now. About 1 GB, and you can change it later from ORION setup "
+                "in the menu." % left["n"],
+                "برامج ويندوز (\u2066.exe\u2069): سيُضاف دعم ويندوز خلال %d ثانية ما لم تختر «ليس الآن». "
+                "حجمه نحو 1 غيغابايت، ويمكنك تغييره لاحقاً من إعداد ORION في القائمة."
+                % left["n"]))
             return True
 
         GLib.timeout_add_seconds(1, tick)
@@ -487,34 +585,46 @@ def build_ui(apps, state, installer_ref):
     def finished(why, detail):
         def apply():
             if why == "no-network":
-                head.set_text("No network")
-                sub.set_text("ORION could not reach the internet, so the programs are not installed yet. "
-                             "Everything else works: use the machine, and this will finish when you are online.")
-                bar.set_text("waiting for a network")
-                btns.hide()
+                head.set_text(t("No network", "لا يوجد اتصال بالإنترنت"))
+                sub.set_text(t(
+                    "ORION could not reach the internet, so the programs are not installed yet. "
+                    "Everything else works: use the machine, and this will finish when you are online.",
+                    "لم يستطع ORION الوصول إلى الإنترنت، لذلك لم تُثبَّت البرامج بعد. كل شيء "
+                    "آخر يعمل: استخدم الجهاز، وسيكتمل هذا عند الاتصال."))
+                bar.set_text(t("waiting for a network", "في انتظار الشبكة"))
                 card.show_all()
-                t = Gtk.Label(label="No network. Connect to the internet and tap Try again.")
-                t.set_name("sub")
-                t.set_xalign(0)
-                b = Gtk.Button(label="Try again")
+                # after show_all, not before: show_all re-shows every child, so hiding
+                # the two Windows buttons first put them back on a machine that has no
+                # network and cannot install what they offer.
+                btns.hide()
+                line = Gtk.Label(label=t(
+                    "No network. Connect to the internet and tap Try again.",
+                    "لا يوجد اتصال بالإنترنت. وصّل الجهاز بالشبكة ثم اضغط إعادة المحاولة."))
+                line.set_name("sub")
+                line.set_xalign(0)
+                b = Gtk.Button(label=t("Try again", "إعادة المحاولة"))
                 b.connect("clicked", lambda *_: retry())
                 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-                box.pack_start(t, False, False, 0)
+                box.pack_start(line, False, False, 0)
                 box.pack_start(b, False, False, 0)
                 outer.pack_start(box, False, False, 0)
                 box.show_all()
                 grow_to_fit()
                 state["_ui"]["retrybox"] = box
             elif why == "apps-done":
-                head.set_text("ORION is ready")
-                sub.set_text("Every program that comes with this machine is installed.")
+                head.set_text(t("ORION is ready", "ORION جاهز"))
+                sub.set_text(t("Every program that comes with this machine is installed.",
+                               "تم تثبيت كل برنامج يأتي مع هذا الجهاز."))
                 b_yes.set_sensitive(True)
                 b_no.set_sensitive(True)
-                card_text.set_text("Windows programs (.exe): Wine lets one open when you tap it. "
-                                   "About 1 GB, and you can add it later from ORION setup in the menu.")
+                card_text.set_text(t(
+                    "Windows programs (.exe): Wine lets one open when you tap it. About 1 GB, "
+                    "and you can add it later from ORION setup in the menu.",
+                    "برامج ويندوز (\u2066.exe\u2069): يتيح Wine تشغيلها عند الضغط عليها. حجمه نحو "
+                    "1 غيغابايت، ويمكنك إضافتها لاحقاً من إعداد ORION في القائمة."))
                 arm_default()
             elif why == "error":
-                head.set_text("Setup stopped")
+                head.set_text(t("Setup stopped", "توقّف الإعداد"))
                 sub.set_text(str(detail))
             return False
         GLib.idle_add(apply)
@@ -569,7 +679,7 @@ def build_ui(apps, state, installer_ref):
         inst.start()
 
     def offer_retry():
-        b2 = Gtk.Button(label="Try again")
+        b2 = Gtk.Button(label=t("Try again", "إعادة المحاولة"))
 
         def again(*_):
             b2.hide()
@@ -624,9 +734,12 @@ def build_ui(apps, state, installer_ref):
                 save_state(state)
                 log("wine: no network, left unavailable after %ss" % state["wine_seconds"])
                 GLib.idle_add(lambda: (card_text.set_text(
-                    "There is no internet, so Windows support was not added. Everything else "
-                    "on this machine works. Connect to the internet and use ORION setup in "
-                    "the menu to add it."), False)[1])
+                    t("There is no internet, so Windows support was not added. Everything "
+                      "else on this machine works. Connect to the internet and use ORION "
+                      "setup in the menu to add it.",
+                      "لا يوجد اتصال بالإنترنت، لذلك لم يُضَف دعم ويندوز. كل شيء آخر على هذا "
+                      "الجهاز يعمل. اتصل بالإنترنت ثم استخدم إعداد ORION في القائمة لإضافته.")),
+                    False)[1])
                 GLib.idle_add(lambda: (offer_retry(), False)[1])
                 GLib.idle_add(lambda: (close_soon(), False)[1])
                 return
@@ -646,10 +759,13 @@ def build_ui(apps, state, installer_ref):
                 state["done"] = True
                 state["phase"] = "complete"
             save_state(state)
-            msg = ("Windows programs are supported. A .exe now opens when you tap it."
+            msg = (t("Windows programs are supported. A .exe now opens when you tap it.",
+                     "دعم ويندوز مُفعَّل الآن. تُفتح ملفات .exe عند الضغط عليها.")
                    if ok else
-                   "Windows support could not be added. Everything else on this machine "
-                   "is installed; you can try again here or from ORION setup in the menu.")
+                   t("Windows support could not be added. Everything else on this machine "
+                     "is installed; you can try again here or from ORION setup in the menu.",
+                     "تعذّر إضافة دعم ويندوز. كل شيء آخر على هذا الجهاز مثبَّت، ويمكنك "
+                     "المحاولة من هنا أو من إعداد ORION في القائمة."))
             GLib.idle_add(lambda: (card_text.set_text(msg), False)[1])
             if not ok:
                 GLib.idle_add(lambda: (offer_retry(), False)[1])
@@ -664,8 +780,10 @@ def build_ui(apps, state, installer_ref):
         state["phase"] = "complete"
         save_state(state)
         close_soon()
-        card_text.set_text("Windows programs are not set up. You can add them later from "
-                           "ORION setup in the menu.")
+        card_text.set_text(t("Windows programs are not set up. You can add them later from "
+                             "ORION setup in the menu.",
+                             "برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً من إعداد ORION "
+                             "في القائمة."))
 
     b_yes.connect("clicked", wine_yes)
     b_no.connect("clicked", wine_no)
@@ -673,9 +791,13 @@ def build_ui(apps, state, installer_ref):
     # would fight over the package lock, and a half-finished list is not a choice
     b_yes.set_sensitive(False)
     b_no.set_sensitive(False)
-    card_text.set_text("Wine runs the Windows versions of WhatsApp, Teams and Steam, and any .exe you "
-                       "tap afterwards. About 1 GB. It is suggested because those three have no Linux "
-                       "build; you can skip it and add it later from ORION setup in the menu.")
+    card_text.set_text(t(
+        "Wine runs the Windows versions of WhatsApp, Teams and Steam, and any .exe you "
+        "tap afterwards. About 1 GB. It is suggested because those three have no Linux "
+        "build; you can skip it and add it later from ORION setup in the menu.",
+        "يشغّل Wine نسخ ويندوز من واتساب وTeams وSteam، وأي ملف \u2066.exe\u2069 تضغط عليه بعد ذلك. "
+        "حجمه نحو 1 غيغابايت. وهو مقترح لأن هذه الثلاثة لا تملك نسخة لينكس؛ يمكنك تخطّيه "
+        "وإضافته لاحقاً من إعداد ORION في القائمة."))
 
     def wine_off(_b=None):
         ids = [a["id"] for a in apps if a.get("kind") == "wine"]
@@ -689,25 +811,33 @@ def build_ui(apps, state, installer_ref):
                 apps_done.pop(aid, None)
             save_state(state)
             log("wine: turned off from the desktop (%s)" % ("ok" if ok else out[-120:]))
-            GLib.idle_add(lambda: (card_text.set_text(
+            GLib.idle_add(lambda: (card_text.set_text(t(
                 "Windows support is off. The Windows programs are out of the menu; "
-                "you can add it again here."), False)[1])
+                "you can add it again here.",
+                "دعم ويندوز متوقف. أُخرجت برامج ويندوز من القائمة، ويمكنك إضافتها من هنا "
+                "مرة أخرى.")), False)[1])
         threading.Thread(target=go, daemon=True).start()
 
     if state.get("wine") == "yes":
         btns.hide()
-        card_text.set_text("Windows programs are supported. A .exe opens when you tap it.")
-        off = Gtk.Button(label="Turn Windows support off")
+        card_text.set_text(t("Windows programs are supported. A .exe opens when you tap it.",
+                             "دعم ويندوز مُفعَّل. تُفتح ملفات .exe عند الضغط عليها."))
+        off = Gtk.Button(label=t("Turn Windows support off", "أوقف دعم ويندوز"))
         off.connect("clicked", wine_off)
         card.pack_start(off, False, False, 0)
         off.show()
     elif state.get("wine") == "unavailable":
         btns.hide()
-        card_text.set_text("Windows support was not added because there was no internet. "
-                           "Connect, then use ORION setup in the menu.")
+        card_text.set_text(t("Windows support was not added because there was no internet. "
+                             "Connect, then use ORION setup in the menu.",
+                             "لم يُضَف دعم ويندوز لعدم وجود اتصال بالإنترنت. اتصل ثم استخدم "
+                             "إعداد ORION في القائمة."))
     elif state.get("wine") == "no":
         btns.hide()
-        card_text.set_text("Windows programs are not set up. You can add them later from ORION setup in the menu.")
+        card_text.set_text(t("Windows programs are not set up. You can add them later from "
+                             "ORION setup in the menu.",
+                             "برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً من إعداد ORION "
+                             "في القائمة."))
 
     win.connect("delete-event", lambda w, e: (w.hide(), True)[1])
     win.show_all()

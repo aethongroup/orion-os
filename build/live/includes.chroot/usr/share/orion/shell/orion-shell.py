@@ -421,7 +421,15 @@ class Shell:
     # panel describes the computer it is running on instead of a made-up one.
     # When the shell can start at the desktop by itself (?os=1), delete this block and
     # the two places that call it. Nothing else depends on it.
-    START_LANG = "ar"          # the language he reads the system in
+    # The language the session starts in, from the one file that names it, so the
+    # first-boot window and the desktop cannot disagree about it.
+    START_LANG = "ar"          # fallback: the language he reads the system in
+    try:
+        _l = open("/etc/orion/lang", encoding="utf-8").read().strip()
+        if _l:
+            START_LANG = _l
+    except OSError:
+        pass
     START_THEME = "dark"       # and the palette he actually runs
     START_PAL = "crimson"
 
