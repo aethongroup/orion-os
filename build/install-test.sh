@@ -268,6 +268,9 @@ run_step(){
 FAILED=()
 UNPROVEN=()
 NAPPL=()
+# Frames that came back as one flat colour. These are failures of the capture path,
+# not results about the stage, and the summary names them separately.
+CAPTURE_BLANK=()
 PROOF=()
 # Set when the image has no newer kernel to install, which takes the whole kernel
 # family of checks off the table. It is a verdict, not a pass.
@@ -289,9 +292,11 @@ print_summary(){
   # said proven, because this installer ends by announcing the reboot instead.
   echo "installer ran to the end: $(grep -qi 'installation complete\|Reboot: Power down\|reboot: Restarting' "${LOG1:-/nonexistent}" 2>/dev/null && echo yes || echo unclear)"
   echo "bytes written to the disk: ${ALLOC:-0}"
-  echo "kernel after update: ${NEWK:-${KERNEL_NA:+not applicable}}"
-  echo "kernel on default boot: ${RUN_NEW:-${KERNEL_NA:+not applicable}}"
-  echo "kernel after picking the previous entry: ${RUN_OLD:-${KERNEL_NA:+not applicable}}"
+  local k_new="${NEWK:-unknown}" k_run="${RUN_NEW:-unknown}" k_old="${RUN_OLD:-unknown}"
+  if [ -n "$KERNEL_NA" ]; then k_new="not applicable"; k_run="not applicable"; k_old="not applicable"; fi
+  echo "kernel after update: ${k_new}"
+  echo "kernel on default boot: ${k_run}"
+  echo "kernel after picking the previous entry: ${k_old}"
   echo
   printf '%-18s %-58s %-32s %s\n' "STAGE" "CLAIM" "ARTIFACT" "STATE"
   printf '%-18s %-58s %-32s %s\n' "-----" "-----" "--------" "-----"
@@ -302,6 +307,9 @@ print_summary(){
     printf '%-18s %-58s %-32s %s\n' "$st" "$cl" "$ar" "$state"
   done
   echo
+  if [ "${#CAPTURE_BLANK[@]}" -gt 0 ]; then
+    echo "capture failures (blank frames - the screenshot path, not the stages): ${CAPTURE_BLANK[*]}"
+  fi
   if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
     echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
     [ "${#NAPPL[@]}" -gt 0 ] && echo "not applicable on this image: ${NAPPL[*]}" >&2
@@ -349,10 +357,21 @@ claim(){
         # A frame that exists is not a frame that shows anything: run 48028503317
         # called the install stage proven with install-28-install.png, which was 3 KB
         # of one colour, because the installer draws on a text console and the
-        # capture came back black. One colour is not a picture of a stage.
-        if [ -n "$found" ] && ! python3 "$HERE/shot-has-content.py" "$found" >/dev/null 2>&1; then
-          state="unproven"
-          why=" ($artifact exists but shows one colour, so it is not a picture of the stage)"
+        # capture came back black. One colour is not a picture of a stage, and it is
+        # not a stage result at all - it is the capture that failed, so the claim says
+        # so in those words and the summary lists the blank frames by name. A frame
+        # that cannot be read at all is a different thing again: that is unmeasured.
+        if [ -n "$found" ]; then
+          python3 "$HERE/shot-has-content.py" "$found" >/dev/null 2>&1
+          local hc=$?
+          if [ "$hc" -eq 1 ]; then
+            state="unproven"
+            why=" (the capture of $artifact came back as one flat colour: the screenshot failed, so this says nothing about the stage itself)"
+            CAPTURE_BLANK+=("$stage:$artifact")
+          elif [ "$hc" -ne 0 ]; then
+            state="unproven"
+            why=" ($artifact could not be read, so it is not evidence of anything)"
+          fi
         fi
         ;;
     esac
