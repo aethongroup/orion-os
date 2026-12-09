@@ -244,6 +244,14 @@ def main():
             "files": dict(sorted(files.items())),
         }, fh, indent=2)
         fh.write("\n")
+    # The rename guard diffs the shell against a recorded baseline, and that baseline
+    # was recorded by hand once (commit 2cf3274) and never again: by run 48257988233 it
+    # named four storage keys this shell never had and seven asset paths that do not
+    # exist, so it reported drift that was not there. Re-recording it here means every
+    # re-vendor carries a baseline that matches the tree it just wrote.
+    r = subprocess.run([sys.executable, os.path.join(HERE, "guard.py"), "--record"],
+                       capture_output=True, text=True)
+    print((r.stdout or r.stderr).strip())
     print("index.html %s (%d files recorded, %d added, %d refreshed)"
           % (index_sha, len(files), len(added), len(changed)))
 

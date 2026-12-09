@@ -17,6 +17,15 @@ REPORT (never fails the build):
     for someone else's copy blocks every real check behind it.
 
     python3 build/guard.py
+    python3 build/guard.py --record   # re-record the baseline from the vendored shell
+
+The baseline was recorded once, by hand, when this guard was written in commit 2cf3274,
+and never again. By run 48257988233 it described a tree that does not exist: four storage
+keys the shell never had (it keeps everything in one orion.v1 blob) and seven bare asset
+names that are really assets/<wall>/<name>-d.svg. A guard that diffs against a baseline
+from a different tree reports drift that is not there and hides drift that is, which is the
+same fault as a check that reads the wrong pixel. fetch-shell.py re-records it on every
+re-vendor, so it cannot fall behind again.
 """
 import json, os, re, subprocess, sys
 
@@ -37,7 +46,10 @@ def text_files():
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS and d not in OTHER_PEOPLES]
         for n in names:
             p = os.path.join(base, n)
-            if os.path.abspath(p) == SELF or os.path.getsize(p) > 4_000_000:
+            # The baseline is a mirror of the shell's own internals, so it carries the
+            # shell owner's datum-* URLs and ids by design. Policing it here would mean
+            # the gate fails on the record of someone else's tree rather than on ours.
+            if os.path.abspath(p) in (SELF, BASE) or os.path.getsize(p) > 4_000_000:
                 continue
             try:
                 yield p, open(p, encoding="utf-8").read()
@@ -98,6 +110,22 @@ def report():
             return 1
     return 0
 
+
+def record():
+    """Write the baseline from the shell this image actually carries."""
+    cur = open(os.path.join(SHELL, "index.html"), encoding="utf-8").read()
+    now = facts(cur)
+    with open(BASE, "w", encoding="utf-8") as fh:
+        json.dump(now, fh, indent=2, sort_keys=True)
+        fh.write("\n")
+    print("guard baseline re-recorded from the vendored shell: %d ids, %d urls, "
+          "%d storage keys, %d assets"
+          % (len(now["ids"]), len(now["urls"]), len(now["storage_keys"]), len(now["assets"])))
+    return 0
+
+
+if "--record" in sys.argv:
+    sys.exit(record())
 
 f = gate()
 f |= report()
