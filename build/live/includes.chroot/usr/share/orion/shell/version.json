@@ -1,7 +1,15 @@
 {
  "version": "0.3.3",
- "build": "orion-web-v360",
+ "build": "orion-web-v363",
  "notes": [
+  {
+   "en": "Two defaults, shipped rather than asked. The icon family for the 28 system icons is now flat solid tiles: at 20px in both themes a flat saturated tile keeps a crisp silhouette and a white glyph, where the gradient, clay and textured families smear at that size. And the shell opens on an animated wallpaper, Drifting gradient, because it is the calmest of the ten and follows the accent hue; all ten are now selectable in Settings under Animated, numbered 1 to 10, so none of them lives only at /motion.",
+   "ar": "افتراضان، شُحنا بدل أن يُسألا. عائلة أيقونات الأيقونات النظامية الثماني والعشرين صارت المربّعات المسطّحة الصلبة: في عشرين بكسل وفي السمتين تحفظ المربّعة المسطّحة المشبعة حدّها الواضح ورمزها الأبيض، بينما تتلطّخ عائلات التدرّج والطين والنقش عند ذلك الحجم. والنظام يفتح على خلفية متحركة، «تدرّج منجرف»، لأنها أهدأ العشر وتتبع لون التمييز؛ والعشر كلها صارت قابلة للاختيار في الإعدادات تحت «متحركة»، مرقّمة من ١ إلى ١٠، فلا تعيش واحدة منها على صفحة /motion وحدها."
+  },
+  {
+   "en": "A toast never lands on the palette's list now. With the launcher open the lane leaves the panel: the band above the card is only nine pixels, because the card starts at the desktop surface's top edge, and the lane is clipped there, so the toast sits on the dock band instead, the one strip outside the panel on a desktop and on a phone alike. It covers no row, no search field and no footer button. Where the palette is open a second notice now waits for the lane instead of stacking into the panel: three toasts fired at once leave exactly one pill up, and the next arrives as the first clears.",
+   "ar": "لم يعد التنبيه يهبط على قائمة المشغّل. والمشغّل مفتوح يخرج المسار من اللوحة: فالشريط فوق البطاقة تسعة بكسلات فقط، لأن البطاقة تبدأ عند حدّ سطح المكتب الأعلى، والمسار يُقصّ هناك، فيجلس التنبيه على شريط المهام بدلًا من ذلك، وهو الشريط الوحيد خارج اللوحة على سطح المكتب والهاتف سواء. لا يغطّي صفًّا ولا حقل بحث ولا زرًّا في التذييل. وحيث المشغّل مفتوح ينتظر الإشعار الثاني خلوّ المسار بدل أن يصطفّ داخل اللوحة: ثلاثة تنبيهات تُطلق معًا تترك تنبيهًا واحدًا ظاهرًا، ويأتي التالي حين يخلي الأول."
+  },
   {
    "en": "The dock is the launcher's glass now. Under a dark desktop the bar was painting the cream slab of bar style 9 - an opaque paper surface with dark ink - so the dock read as a second system under the glass launcher and broke the shell's own rule that glass stays glass. With the glass setting on, the dock and the in-app bar wear the same pane as the launcher, with light ink: the clock, the tray and the tasks read against the pane instead of against paper. The bar style keeps its serif face, its height and its accent line.",
    "ar": "شريط المهام صار زجاج المشغّل. كان الشريط تحت سطح مكتب داكن يرسم لوح نمط الشريط التاسع الكريمي — سطح ورقي معتم بحبر داكن — فبدا شريط المهام نظامًا آخر تحت مشغّل زجاجي، وخالف قاعدة النظام أن الزجاج يبقى زجاجًا. والآن، والزجاج مفعّل، يلبس شريط المهام وشريط النوافذ الزجاجة نفسها التي يلبسها المشغّل، بحبر فاتح: الساعة والعلبة والمهام تُقرأ على الزجاجة لا على الورق. ويحتفظ نمط الشريط بحرفه المنسّق وارتفاعه وخطّه اللوني."
@@ -147,8 +155,8 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "072842f3554f4327b47988ea2e8d2bad06eb8a853598d8960c09dd99f1975cda",
- "indexBytes": 1346878,
- "stamp": "orion-web-v360",
- "buildDigest": "70dfa2ae512d"
+ "indexSha256": "13f02e88e100153ec30f21c81ea48163f24fb0b513cbbe3106f33b51d31c47f3",
+ "indexBytes": 1348836,
+ "stamp": "orion-web-v363",
+ "buildDigest": "350d0763fe75"
 }

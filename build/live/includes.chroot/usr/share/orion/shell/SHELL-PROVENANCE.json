@@ -1,12 +1,12 @@
 {
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
-  "tag": "v360",
-  "commit": "750ee4d5e520c27a44c7b3ee33b7189e4fe1fb22",
+  "tag": "v363",
+  "commit": "6896c3dbf6e89b3e74c01b7728b60bfe57c07e46",
   "deployment": null,
-  "build": "orion-web-v360",
+  "build": "orion-web-v363",
   "version": "0.3.3",
-  "fetched_at": "2026-12-09T11:57:39+02:00",
+  "fetched_at": "2026-12-09T12:12:12+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "apple-touch-icon.png": {
@@ -22,6 +22,10 @@
       "bytes": 868
     },
     "assets/1/arc-d.svg": {
+      "sha256": "42e14cc0ce675bce9c20030110cc8dfb2c2424d4bfc21a66f883c71cd8eba982",
+      "bytes": 998
+    },
+    "assets/1/arc-l.svg": {
       "sha256": "42e14cc0ce675bce9c20030110cc8dfb2c2424d4bfc21a66f883c71cd8eba982",
       "bytes": 998
     },
@@ -101,6 +105,86 @@
       "sha256": "c5d687fb363295fba3b3d9d49a0feddcb57db9529a7106fae7fd5f7befdf806f",
       "bytes": 1532
     },
+    "assets/5/about-d.svg": {
+      "sha256": "60e7f45ae7f7a53d479d7d9789b1ab754410556acb6bd08bad79905ac58df073",
+      "bytes": 506
+    },
+    "assets/5/arc-d.svg": {
+      "sha256": "08cee3859e632a61b518127037081ff84e6a430b2c2b0acaed6722e2f547900f",
+      "bytes": 636
+    },
+    "assets/5/browse-d.svg": {
+      "sha256": "3bd147e875d494f63be1de98e585aa01d72bd51c2a3a3d4ea7753ae4f01c17c0",
+      "bytes": 516
+    },
+    "assets/5/calc-d.svg": {
+      "sha256": "c7f7cef05f2ad0370124b052ca260e32f10e236620a6ee99553fa1ce659e8f90",
+      "bytes": 762
+    },
+    "assets/5/cam-d.svg": {
+      "sha256": "2ba7eb6821368e74578cc1611dc4400d38e3c42b75f0504846f7d47b20db0d4b",
+      "bytes": 573
+    },
+    "assets/5/clock-d.svg": {
+      "sha256": "8b99551fdcdf09a3e7ce0f173333c113f6603dea915d35c2350720ae81ba6a4b",
+      "bytes": 680
+    },
+    "assets/5/edit-d.svg": {
+      "sha256": "fb491a080ea546fcab0ab0798f68fe2402d3d84a3e7f00ce62d04d0a3e24e51c",
+      "bytes": 492
+    },
+    "assets/5/files-d.svg": {
+      "sha256": "bde273fad614cda23d247064f73a38d3c8340773b55e73aff8016aca3630c00b",
+      "bytes": 489
+    },
+    "assets/5/legal-d.svg": {
+      "sha256": "f58e3d80c561a851c6d9023b30c050dcae69fd11d4335060aaa550bc3a6ae533",
+      "bytes": 546
+    },
+    "assets/5/media-d.svg": {
+      "sha256": "9544c9243bf91534426f90337ab5761ababd1b093e00b12daa4c4fd4126143a7",
+      "bytes": 465
+    },
+    "assets/5/mon-d.svg": {
+      "sha256": "414981b090b8b842f6cb6a752c8c66bc3a93950ec61812c74a1966021ffc5387",
+      "bytes": 688
+    },
+    "assets/5/net-d.svg": {
+      "sha256": "3e64ebea18b862834506368eb6f98a883960ba36f688a6127073286462f476e8",
+      "bytes": 614
+    },
+    "assets/5/notes-d.svg": {
+      "sha256": "60eae463995f12d9a7573f95f319bdc7dc6b296b2d08a1786825dc9645bb4142",
+      "bytes": 645
+    },
+    "assets/5/pdf-d.svg": {
+      "sha256": "d679fcfe5587d04c2e732c6da44a4b33c71b4a3450de7ea531e58de0b79d18a8",
+      "bytes": 581
+    },
+    "assets/5/set-d.svg": {
+      "sha256": "3368b8c366ac639734ed0f20bf3c45e37685a206910b5cde11521ce1ed95ec67",
+      "bytes": 1226
+    },
+    "assets/5/shot-d.svg": {
+      "sha256": "921ca9be5ab1e587fccc12cfc22168878c855c5a0cde560a0f3086cbf8172e3d",
+      "bytes": 700
+    },
+    "assets/5/store-d.svg": {
+      "sha256": "fad9018ffe67f43dc6789d4de729956cc29b1d0fefd680456702a53331d89be4",
+      "bytes": 712
+    },
+    "assets/5/term-d.svg": {
+      "sha256": "7d6e01690b7c4669d85c8c0db6ef601eaf5f1a0e0846bcad560188aac91b8ab3",
+      "bytes": 477
+    },
+    "assets/5/view-d.svg": {
+      "sha256": "8ce5fcda5f21ecdc6dea3b9a6feb2f40227b6a5309fd5e688cb060e791ac9896",
+      "bytes": 601
+    },
+    "assets/5/weather-d.svg": {
+      "sha256": "7d9901e1d1de3132b9a7f867c583826e5a59711fd88e3c045e496f6dbd218b94",
+      "bytes": 1170
+    },
     "assets/eon.png": {
       "sha256": "f7892360eb29eb590d899e069597c4f8de34dd369d7ebc2b949d4da54ca8724b",
       "bytes": 41525
@@ -154,8 +238,8 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "072842f3554f4327b47988ea2e8d2bad06eb8a853598d8960c09dd99f1975cda",
-      "bytes": 1346878
+      "sha256": "13f02e88e100153ec30f21c81ea48163f24fb0b513cbbe3106f33b51d31c47f3",
+      "bytes": 1348836
     },
     "lang/index.json": {
       "sha256": "026a4b59641182b0c2694880f7b4d27d69affe33ebd638d61399f0ac258ab88e",
@@ -182,8 +266,8 @@
       "bytes": 13265
     },
     "orion-icons.js": {
-      "sha256": "4eaf6064cff5bb14c2fac5b0a9cdda8b2cd99e306a7fc105fca0d3f363ce6779",
-      "bytes": 6586
+      "sha256": "8546ffb27c1837447cc9dfa83332ae8577927e09971135173b94ada822facf9f",
+      "bytes": 6791
     },
     "orion-mark-96.png": {
       "sha256": "9c438598b629b8a8514e5a8634aa014cf538825eaf63be6ad7dbf0996623620b",
@@ -218,12 +302,12 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "2f9313941d424287905e19f9c774bbd1b25be67c1238f9f11d1bb248ed248397",
+      "sha256": "69f6a3395d77e660b1147d055f18e59787361dfe974ad14b2830491dc0b9d61f",
       "bytes": 3796
     },
     "version.json": {
-      "sha256": "abfd36a938d8d90460ae8150c2340d7c9850842e665c2fbf1748134d42b34edb",
-      "bytes": 31858
+      "sha256": "4c826b3298d99f6de5980182c2211a75f94252ad3ceb573367f1d3fcfbf39321",
+      "bytes": 34749
     },
     "wall/208-orbit-arcs-dark.jpg": {
       "sha256": "e038648cf599ecb7f1bb54de1a4c0150a13c55d5b1198ede1bbc5e32102925fb",

@@ -45,7 +45,9 @@
     current: function () {
       var k = store(KEY);
       for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].key === k) return k;
-      return '1';
+      /* Shipped default: flat solid tiles. At 20px in both themes a flat saturated tile keeps a crisp
+         silhouette and a white glyph, where gradient, clay and textured tiles smear at that size. */
+      return '5';
     },
     init: function (key) { if (key && api.get(key)) save(KEY, key); return api.current(); },
     set: function (key) {
