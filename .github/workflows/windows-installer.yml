@@ -68,10 +68,15 @@ jobs:
           mkdir -p /tmp/win
           if [ -n "$ASSET" ]; then
             echo "fetching asset $ASSET from ${{ github.repository }} with the workflow token"
-            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
-                 -H "Accept: application/octet-stream" \
-                 -o /tmp/win/orion-setup.exe \
-                 "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET"
+            # Not curl -L against the API: the asset endpoint answers with a redirect to a
+            # signed storage URL, curl carries the Authorization header across that
+            # redirect, and storage refuses a request that presents two kinds of
+            # credential - run 48353907832 died there with a 403 and the installer was
+            # never run. gh api handles the redirect itself and drops the header on the
+            # hop that must not have it.
+            gh api -H "Accept: application/octet-stream" \
+              "repos/${{ github.repository }}/releases/assets/$ASSET" \
+              > /tmp/win/orion-setup.exe
           else
             curl -fsSL --retry 3 -o /tmp/win/orion-setup.exe "$URL"
           fi
