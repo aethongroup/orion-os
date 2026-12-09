@@ -236,6 +236,28 @@ else
   claim "window-floor" "a 300 px window is grown to at least 640 px (it measured ${MH_SMALL:-nothing})" "p4-window-floor.png" "failed"
 fi
 
+# The dock and the launcher, at two sizes: the surface the shell's dock/glass change touches.
+# The size is set with xrandr in the guest; when the display refuses a mode the shot is
+# still taken at the size it has, and the claim says which sizes were really reached.
+note "dock and launcher at 1440x900 and at 640 high"
+ser --send 'echo "XR_OUT=$(DISPLAY=:0 xrandr 2>/dev/null | grep " connected" | head -1 | cut -d" " -f1)"' --wait "XR_OUT=" --timeout 20 >/dev/null 2>&1
+XR_OUT="$(grep -a -o 'XR_OUT=[A-Za-z0-9-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+dockshot(){ # name, WxH
+  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $2 >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$2 \$(cvt ${2%x*} ${2#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$2 >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$2 >/dev/null 2>&1); echo \"XRMODE_$1=\$(DISPLAY=:0 xdotool getdisplaygeometry | tr ' ' x)\"" --wait "XRMODE_$1=" --timeout 30 >/dev/null 2>&1
+  sleep 6
+  shot "/tmp/shots/p5-dock-$1.ppm"
+  ser --send "DISPLAY=:0 xdotool key super" --timeout 10 >/dev/null 2>&1
+  sleep 4
+  shot "/tmp/shots/p5-launcher-$1.ppm"
+  ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
+  grep -a -o "XRMODE_$1=[0-9x]*" /tmp/serial.log | tail -1 | cut -d= -f2
+}
+GOT_BIG="$(dockshot big 1440x900)"
+GOT_SMALL="$(dockshot small 1440x640)"
+echo "dock shots: asked 1440x900 got ${GOT_BIG:-?}; asked 1440x640 got ${GOT_SMALL:-?}"
+[ "$GOT_BIG" = "1440x900" ] && claim "dock-1440x900" "the dock and the launcher are captured at 1440x900 in the booted session" "p5-dock-big.png,p5-launcher-big.png" "proven" || claim "dock-1440x900" "the dock and the launcher captured at 1440x900 (the display gave ${GOT_BIG:-nothing})" "p5-dock-big.png" "limit"
+[ "$GOT_SMALL" = "1440x640" ] && claim "dock-640-high" "the dock and the launcher are captured at 640 high in the booted session" "p5-dock-small.png,p5-launcher-small.png" "proven" || claim "dock-640-high" "the dock and the launcher captured at 640 high (the display gave ${GOT_SMALL:-nothing})" "p5-dock-small.png" "limit"
+
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"
