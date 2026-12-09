@@ -26,6 +26,9 @@ const shell = process.env.ORION_SHELL_DIR || join(here, "live/includes.chroot/us
 // gate is red for anything not on it, and the list only ever shrinks.
 const baselinePath = process.env.ORION_LATIN_BASELINE || join(here, "latin-baseline.json");
 const jsonOut = (process.argv.find((a) => a.startsWith("--json=")) || "").split("=")[1] || "";
+// --write-baseline records what this run saw. It is how the frozen list shrinks: run it once
+// the rows a pack fix covered are gone, and the list carries only what is still English.
+const writeBaseline = process.argv.includes("--write-baseline");
 const chromeBin = process.env.ORION_CHROME || "google-chrome";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const langs = args.length ? args : ["ar"];
@@ -60,6 +63,14 @@ function allowed(text) {
     /^\d+[a-z]{1,3}$/.test(w) ||                       // a unit or a version suffix
     /^orion[-.][a-z0-9.-]+$/i.test(w) ||                // an id, not a sentence
     /^[A-Z]{2,3}$/.test(w));                            // initials and acronyms
+}
+
+// A file name is the user's data, not chrome. The desktop seeds "Reading list.txt" and the
+// folder draws its label, so a French session showed an English "Reading list" and the gate
+// called it untranslated text. Translating a file name would be the defect, not the fix.
+const FILE_EXT = /\.(txt|md|pdf|png|jpg|jpeg|gif|svg|webp|mp4|mp3|wav|zip|tar|gz|iso|deb|sh|py|js|json|csv|docx|xlsx|pptx|html|css|desktop)$/i;
+function isFileName(text) {
+  return FILE_EXT.test(text.trim());
 }
 
 // Numbers, dates and clock values change between runs, and a gate that goes red because
@@ -146,6 +157,9 @@ async function readShell(url, lang) {
     const send = (method, params = {}) => new Promise((res) => {
       const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params }));
     });
+    // The dictionary the page actually merges packs over is L, not the file on disk, so the
+    // pack compared here is the one the runtime holds for this locale.
+    const PACK_LANG = JSON.stringify(lang);
     const evaluate = async (expression) => {
       const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " " + (r.exceptionDetails.exception || {}).description);
@@ -181,16 +195,21 @@ async function readShell(url, lang) {
           if (v) texts.push(v);
         }
       }
-      const L = window.L || {};
-      const en = Object.keys(L.en || {});
-      const ar = L.ar || {};
-      const arValues = new Set(Object.values(ar).map((v) => String(v)));
+      // The dictionary is a top-level const L, so it lives in the global lexical scope and is
+      // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
+      // key counts silently reported nothing.
+      const DICT = (typeof L === "undefined" || !L) ? {} : L;
+      const en = Object.keys(DICT.en || {});
+      const pack = DICT[${PACK_LANG}] || {};
+      const packValues = new Set(Object.values(pack).map((v) => String(v)));
       return JSON.stringify({
         html: document.documentElement.lang || null,
         dir: document.documentElement.dir || null,
         texts,
-        missing: en.filter((k) => !(k in ar)).map((k) => ({ key: k, en: String((L.en || {})[k] || "") }))
-          .filter((r) => !arValues.has(r.en)),
+        enKeys: en,
+        packKeys: Object.keys(pack).length,
+        missing: en.filter((k) => !(k in pack)).map((k) => ({ key: k, en: String((DICT.en || {})[k] || "") }))
+          .filter((r) => !packValues.has(r.en)),
         dock: !!document.querySelector('#mdock'),
         login: !!document.querySelector('#login') && getComputedStyle(document.querySelector('#login')).display !== 'none',
       });
@@ -205,7 +224,9 @@ async function readShell(url, lang) {
     let got = null;
     for (let i = 0; i < 100; i++) {
       got = await scan();
-      if (got.texts.length > 8) break;
+      // L is built once the shell's scripts run, which is after the first paint, so the scan
+      // that counts keys has to be a scan where the dictionary exists.
+      if (got.texts.length > 8 && got.enKeys && got.enKeys.length) break;
       await sleep(300);
     }
     // The panels are where the strings Main named actually live, and a fresh desktop does
@@ -294,13 +315,33 @@ for (const lang of langs) {
     console.log(`   ${p.name}: not read (${p.how})`);
   }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
+  if (got.enKeys && got.enKeys.length) {
+    // Two different questions, kept apart. The runtime dictionary is the authority on what a
+    // session can render; lang/en.json is the file the shell ships. A key the runtime declares
+    // and the English file lacks is drift that the static gate in check-lang-keys.py cannot see.
+    const published = new Set(Object.keys(JSON.parse(readFileSync(join(shell, "lang/en.json"), "utf8"))));
+    const runtimeOnly = got.enKeys.filter((k) => !published.has(k));
+    const fileOnly = [...published].filter((k) => !got.enKeys.includes(k));
+    console.log(`   runtime dictionary: ${got.enKeys.length} keys; ${lang} pack carries ${got.packKeys};`
+      + ` ${got.missing.length} English key(s) absent from it (count only: check-lang-keys.py owns that gate)`);
+    console.log(`   runtime vs lang/en.json (${published.size} keys): ${runtimeOnly.length} only at runtime`
+      + `${runtimeOnly.length ? " (" + runtimeOnly.slice(0, 6).join(", ") + ")" : ""},`
+      + ` ${fileOnly.length} only in the file${fileOnly.length ? " (" + fileOnly.slice(0, 6).join(", ") + ")" : ""}`);
+  } else {
+    console.log(`   runtime dictionary: not readable in this session - the key counts are unmeasured here`);
+  }
+  const skippedNames = new Set();
+  for (const surface of all) for (const t of surface.texts) if (isFileName(t)) skippedNames.add(normalize(t));
+  if (skippedNames.size) {
+    console.log(`   skipped as file names, not chrome: ${[...skippedNames].join(", ")}`);
+  }
   let untranslated = 0;
   for (const surface of all) {
     const english = englishOf.get(surface.name) || new Set();
     const same = new Map();
     for (const t of surface.texts) {
       const key = normalize(t);
-      if (!/[A-Za-z]/.test(key) || allowed(key)) continue;
+      if (!/[A-Za-z]/.test(key) || allowed(key) || isFileName(key)) continue;
       if (lang !== "en" && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
     }
     if (lang !== "en") untranslated += same.size;
@@ -315,7 +356,7 @@ for (const lang of langs) {
     const english = englishOf.get(surface.name) || new Set();
     for (const t of surface.texts) {
       const key = normalize(t);
-      if (!/[A-Za-z]/.test(key) || allowed(key) || !english.has(key)) continue;
+      if (!/[A-Za-z]/.test(key) || allowed(key) || isFileName(key) || !english.has(key)) continue;
       const id = lang + "\u0000" + key;
       seenRows.add(id);
       const row = { locale: lang, surface: surface.name, text: key, how: surface.how };
@@ -328,6 +369,20 @@ for (const lang of langs) {
     console.log(`   ${untranslated} string(s) reach this screen in English, ${fresh.length} of them new`);
     if (fresh.length) bad++;
   }
+}
+if (writeBaseline) {
+  const rows = findings.map((f) => ({ locale: f.locale, surface: f.surface, text: f.text, how: f.how }))
+    .sort((a, b) => a.locale.localeCompare(b.locale) || a.text.localeCompare(b.text));
+  writeFileSync(baselinePath, JSON.stringify({
+    _note: ("Strings that reach a non-English screen in English, measured by "
+            + "build/check-latin-chrome.mjs on the locales named on its command line. This list "
+            + "only shrinks: it is a ledger of what is still English, not a list of what is "
+            + "correct. Green means no NEW string, never that the shell is translated. "
+            + "Regenerate with --write-baseline after a pack or shell fix lands."),
+    rows,
+  }, null, 1) + "\n");
+  console.log(`\nbaseline: ${baselinePath} (${rows.length} rows)`);
+  process.exit(0);
 }
 // the list only shrinks: a row that no longer appears is named so it can be deleted
 const stale = baselineRows.filter((r) => !seenRows.has(r.locale + "\u0000" + r.text));

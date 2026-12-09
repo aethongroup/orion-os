@@ -1,257 +1,623 @@
 {
- "_note": "Strings that reach a non-English ORION screen in English, as measured by build/check-latin-chrome.mjs on 2026-12-09. This list only shrinks: fix a string, delete its row. Adding a row hides a new defect.",
+ "_note": "Strings that reach a non-English screen in English, measured by build/check-latin-chrome.mjs on the locales named on its command line. This list only shrinks: it is a ledger of what is still English, not a list of what is correct. Green means no NEW string, never that the shell is translated. Regenerate with --write-baseline after a pack or shell fix lands.",
  "rows": [
   {
    "locale": "ar",
-   "text": "max {n} ms",
-   "file": "(built at runtime)",
-   "line": 0
-  },
-  {
-   "locale": "ar",
+   "surface": "monitor",
    "text": "{n} ms",
-   "file": "(built at runtime)",
-   "line": 0
+   "how": "opened"
   },
   {
    "locale": "ar",
-   "text": "Notes",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2628
-  },
-  {
-   "locale": "ar",
-   "text": "Documents",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
-  },
-  {
-   "locale": "ar",
-   "text": "Downloads",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
-  },
-  {
-   "locale": "ar",
-   "text": "Pictures",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
-  },
-  {
-   "locale": "ar",
+   "surface": "files",
    "text": "Desktop",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3379
+   "how": "opened"
   },
   {
    "locale": "ar",
-   "text": "Music",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3379
-  },
-  {
-   "locale": "ar",
-   "text": "Overview",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 4826
-  },
-  {
-   "locale": "ar",
-   "text": "Workspace {n}",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 4826
-  },
-  {
-   "locale": "ar",
+   "surface": "desktop",
    "text": "Do not disturb",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5149
+   "how": "always"
   },
   {
    "locale": "ar",
-   "text": "Videos",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5402
-  },
-  {
-   "locale": "ar",
-   "text": "Space used by files",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5504
-  },
-  {
-   "locale": "ar",
-   "text": "Projects",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5947
-  },
-  {
-   "locale": "ar",
-   "text": "Week",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5967
-  },
-  {
-   "locale": "ar",
-   "text": "Search apps and files",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 7165
-  },
-  {
-   "locale": "fr",
-   "text": "Welcome, Abdelrhman Kotb",
-   "file": "(built at runtime)",
-   "line": 0
-  },
-  {
-   "locale": "fr",
-   "text": "max {n} ms",
-   "file": "(built at runtime)",
-   "line": 0
-  },
-  {
-   "locale": "fr",
-   "text": "{day} {n} {month}",
-   "file": "(built at runtime)",
-   "line": 0
-  },
-  {
-   "locale": "fr",
-   "text": "{n} ms",
-   "file": "(built at runtime)",
-   "line": 0
-  },
-  {
-   "locale": "fr",
-   "text": "Version",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 1728
-  },
-  {
-   "locale": "fr",
-   "text": "Apps",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2606
-  },
-  {
-   "locale": "fr",
-   "text": "Notes",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2628
-  },
-  {
-   "locale": "fr",
+   "surface": "files",
    "text": "Documents",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
+   "how": "opened"
   },
   {
-   "locale": "fr",
+   "locale": "ar",
+   "surface": "files",
    "text": "Downloads",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
+   "how": "opened"
   },
   {
-   "locale": "fr",
-   "text": "Pictures",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2630
+   "locale": "ar",
+   "surface": "monitor",
+   "text": "max {n} ms",
+   "how": "opened"
   },
   {
-   "locale": "fr",
-   "text": "System",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2955
-  },
-  {
-   "locale": "fr",
-   "text": "Media",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 2982
-  },
-  {
-   "locale": "fr",
-   "text": "Desktop",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3379
-  },
-  {
-   "locale": "fr",
+   "locale": "ar",
+   "surface": "files",
    "text": "Music",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3379
+   "how": "opened"
   },
   {
-   "locale": "fr",
-   "text": "Tools",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3956
+   "locale": "ar",
+   "surface": "files",
+   "text": "Notes",
+   "how": "opened"
   },
   {
-   "locale": "fr",
-   "text": "Work",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 3956
+   "locale": "ar",
+   "surface": "desktop",
+   "text": "Overview",
+   "how": "always"
   },
   {
-   "locale": "fr",
-   "text": "Capture",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 4039
+   "locale": "ar",
+   "surface": "files",
+   "text": "Pictures",
+   "how": "opened"
   },
   {
-   "locale": "fr",
-   "text": "{n} core",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 4873
-  },
-  {
-   "locale": "fr",
-   "text": "Notifications",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5149
-  },
-  {
-   "locale": "fr",
-   "text": "Volume",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5154
-  },
-  {
-   "locale": "fr",
-   "text": "Performance",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5155
-  },
-  {
-   "locale": "fr",
-   "text": "Videos",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5402
-  },
-  {
-   "locale": "fr",
+   "locale": "ar",
+   "surface": "files",
    "text": "Projects",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 5947
+   "how": "opened"
   },
   {
-   "locale": "fr",
+   "locale": "ar",
+   "surface": "desktop",
    "text": "Search apps and files",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 7165
+   "how": "always"
+  },
+  {
+   "locale": "ar",
+   "surface": "desktop",
+   "text": "Search apps and files",
+   "how": "always"
+  },
+  {
+   "locale": "ar",
+   "surface": "desktop",
+   "text": "Space used by files",
+   "how": "always"
+  },
+  {
+   "locale": "ar",
+   "surface": "files",
+   "text": "Videos",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "desktop",
+   "text": "Week",
+   "how": "always"
+  },
+  {
+   "locale": "ar",
+   "surface": "launcher",
+   "text": "Week",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "settings",
+   "text": "Week",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "monitor",
+   "text": "Week",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "files",
+   "text": "Week",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "desktop",
+   "text": "Workspace {n}",
+   "how": "always"
   },
   {
    "locale": "fr",
+   "surface": "desktop",
+   "text": "{day} {n} {month}",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "{day} {n} {month}",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "{day} {n} {month}",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "{day} {n} {month}",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "{day} {n} {month}",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "{n} core",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "{n} ms",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
    "text": "All apps",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 8097
+   "how": "opened"
   },
   {
    "locale": "fr",
+   "surface": "desktop",
+   "text": "Apps",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Apps",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Apps",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Apps",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Apps",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Capture",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Capture",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Capture",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Capture",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Capture",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Capture",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Desktop",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Documents",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Downloads",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "max {n} ms",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Media",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Media",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Media",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Media",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Media",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Music",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Notes",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Notifications",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Notifications",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Notifications",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Performance",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Pictures",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
    "text": "Pinned",
-   "file": "usr/share/orion/shell/index.html",
-   "line": 8217
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Projects",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Search apps and files",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Search apps and files",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Search apps and files",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "System",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "System",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "System",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "System",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "System",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Tools",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Tools",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Tools",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Tools",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Tools",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Version",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Videos",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Volume",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Volume",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Welcome, Abdelrhman Kotb",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "desktop",
+   "text": "Work",
+   "how": "always"
+  },
+  {
+   "locale": "fr",
+   "surface": "launcher",
+   "text": "Work",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "Work",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "Work",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "files",
+   "text": "Work",
+   "how": "opened"
   }
  ]
 }
