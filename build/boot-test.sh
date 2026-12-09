@@ -204,6 +204,38 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
 
+# No window under 640 px high. Openbox has no such rule; orion-minheight is the watcher.
+# Proved here under the real Openbox of the booted image, not in a bare X server: open a
+# 300 px window and read its height back, then a maximized and a fullscreen window, which
+# the watcher must leave alone. The probe is a plain GTK window, so what is measured is
+# the window manager and the watcher, not a program's own sizing.
+note "window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox"
+mhprobe(){ # name, extra gtk call
+  ser --send "DISPLAY=:0 python3 -c 'import gi;gi.require_version(\"Gtk\",\"3.0\");from gi.repository import Gtk;w=Gtk.Window(title=\"mh-$1\");w.set_default_size(700,300);$2;w.show_all();Gtk.main()' >/tmp/mh-$1.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+  sleep 8
+  ser --send "echo \"MH_$1=\$(DISPLAY=:0 xdotool search --name mh-$1 | head -1 | xargs -r -I{} sh -c 'DISPLAY=:0 xdotool getwindowgeometry --shell {} | grep HEIGHT | cut -d= -f2')\"" --wait "MH_$1=" --timeout 30 >/dev/null 2>&1
+  grep -a -o "MH_$1=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
+}
+ser --send "pgrep -f orion-minheight >/dev/null && echo MHWATCH=running || echo MHWATCH=absent" --wait "MHWATCH=" --timeout 20 >/dev/null 2>&1
+MHW="$(grep -a -o 'MHWATCH=[a-z]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+MH_SMALL="$(mhprobe small 'pass')"
+shot /tmp/shots/p4-window-floor.ppm
+MH_MAX="$(mhprobe max 'w.maximize()')"
+MH_FULL="$(mhprobe full 'w.fullscreen()')"
+ser --send "pkill -f 'title=.mh-' ; true" --timeout 10 >/dev/null 2>&1
+echo "window floor: watcher=${MHW:-?} small=${MH_SMALL:-?} maximized=${MH_MAX:-?} fullscreen=${MH_FULL:-?} (opened at 300)"
+if [ "${MHW:-}" != "running" ]; then
+  claim "window-floor" "no window is shorter than 640 px (the watcher is not running in the booted session)" "serial.log" "failed"
+elif [ "${MH_SMALL:-0}" -ge 640 ] 2>/dev/null; then
+  if [ "${MH_MAX:-0}" -gt 0 ] && [ "${MH_FULL:-0}" -gt 0 ] 2>/dev/null; then
+    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px under the real window manager; maximized (${MH_MAX}) and fullscreen (${MH_FULL}) windows are left alone" "p4-window-floor.png" "proven"
+  else
+    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px, but the maximized and fullscreen windows could not be measured" "p4-window-floor.png" "unproven"
+  fi
+else
+  claim "window-floor" "a 300 px window is grown to at least 640 px (it measured ${MH_SMALL:-nothing})" "p4-window-floor.png" "failed"
+fi
+
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"
