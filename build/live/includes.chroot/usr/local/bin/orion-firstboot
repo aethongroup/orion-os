@@ -372,6 +372,10 @@ class Installer(threading.Thread):
                 # this is the shape that does it: the company .debs come before the
                 # first apt program, so nothing had refreshed the lists yet.
                 if not apt_ready:
+                    # Finish any transaction an interrupted upgrade left open, before
+                    # the first install of any kind. Without this a machine that was
+                    # switched off during an upgrade reports every program as broken.
+                    ctl("repair")
                     ok, out = ctl("apt-update")
                     apt_ready = True
                     if not ok:

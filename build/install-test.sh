@@ -1494,6 +1494,16 @@ then
     KERNEL_NA=1
     KERNEL_NA_WHY="bookworm-backports offers no kernel newer than the installed ${KERNEL_INST}"
   fi
+  # An interrupted dpkg is its own fact, not a missing kernel. The .deb and apt work
+  # earlier in the boot can leave dpkg mid-transaction (run 48417774327's installed
+  # disk arrived that way: its first boot had started the daily upgrade and was powered
+  # off), and then apt refuses everything, including this stage. Saying "the newer
+  # kernel did not install" here blames the kernel for a broken package database.
+  DPKG_BROKE="$(grep -a -o 'dpkg was interrupted[^.]*' "$CURLOG" 2>/dev/null | tail -1)"
+  if [ -n "$DPKG_BROKE" ]; then
+    KERNEL_NA=1
+    KERNEL_NA_WHY="${KERNEL_NA_WHY:+$KERNEL_NA_WHY; }dpkg was already interrupted before this stage (${DPKG_BROKE}), so apt could not answer the kernel question at all"
+  fi
   if [ -n "$KERNEL_NA" ]; then
     echo "NOT APPLICABLE: $KERNEL_NA_WHY"
     claim "holdblocks" "apt refuses a kernel upgrade because of the hold (not applicable: $KERNEL_NA_WHY)" "install-logs/serial-boot2.log" "na"

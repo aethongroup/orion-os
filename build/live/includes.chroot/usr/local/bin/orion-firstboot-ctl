@@ -33,6 +33,17 @@ case "${1:-}" in
     apt-get $APT_LOCK install -y -qq --no-install-recommends "$@" >> "$LOG" 2>&1 || die "install-apt $*"
     say ok "install-apt $*"
     ;;
+  repair)
+    # A machine powered off during an upgrade arrives with dpkg mid-transaction, and
+    # every install after that fails with "dpkg was interrupted" - which reads as
+    # twenty broken packages instead of one interrupted transaction. Run 48417774327's
+    # installed disk was in exactly that state: its first boot had started the daily
+    # upgrade, the test powered it off, and every later boot inherited it, including
+    # the kernel stages that then blamed the kernel. Finishing the transaction is the
+    # first thing any install should do.
+    dpkg --configure -a >> "$LOG" 2>&1 || die "repair"
+    say ok repair
+    ;;
   install-deb)
     P="${2:-}"; WANT="${3:-}"; ID="${4:-}"
     case "$P" in
