@@ -60,3 +60,34 @@ short, ask for one value, and let the reader of the log put them back together.
 
 Payloads that go through `run_step` are base64 and sent in pieces, so they are not bound by
 the line length; anything written straight into the console with `ser --send` is.
+
+## A guard measures the thing it guards, not the loop that waits for it
+
+Run 48455452859 broke out of the first-boot poll and reported the Windows support
+question stuck. The question had been on screen for fourteen seconds. The guard was
+`fb_wait >= 180`, and `fb_wait` counts how long the poll has been running: that run had
+already polled for 720 seconds while 28 programs installed, so the first `FB=wine-choice`
+reading satisfied a three-minute guard immediately. The product was right - the frame taken
+18 seconds later, `install-35-ready.png`, catches the card counting down with 18 seconds
+left - and the probe called it broken.
+
+The cost was six rows, not one: `firstboot-network`, `firstboot-wine-default`, and the four
+rows of stage 4f, which only runs once the first boot says it is complete.
+
+The guard now measures the age of the question: the first `FB=wine-choice` reading starts
+its clock, and every poll line prints `question on screen Ns` so a slow install can never
+hide the difference again. When a guard has a number in it, check what that number is
+counting before trusting the verdict it produces.
+
+## `set -u` is the lint
+
+`echo "KILL_$wid_RUNNING=..."` is `$wid_RUNNING`, not `$wid` followed by `_RUNNING`. Bash
+reads the unset variable as empty and the line still runs. In this script `set -u` is on,
+so it stopped with `line 1445: wid_RUNNING: unbound variable` instead - loud, at the
+moment it happened, naming the line. The same defect in a script without `set -u` is the
+same family as a `#` comment that ends a backslash continuation: it does something quietly
+wrong and nothing complains.
+
+Every shell script here carries `set -u`, and a stage that dies on an unbound variable is
+reporting a defect in the script, not in the product. Do not remove the variable to make it
+stop.
