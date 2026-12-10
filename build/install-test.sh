@@ -178,7 +178,16 @@ start_installed_vm(){
 menu_index(){
   # the hook writes the order the boot menu actually shows
   local f=/tmp/orion-bootentries.log
-  [ -f "$f" ] || { echo -1; return; }
+  # A stage run takes an ISO from an earlier run and never runs the build, so that hook
+  # log does not exist - and run 48490881526 then stopped at stage 1 with "no menu index
+  # at all" and measured no kernel row at all. The menu comes from isolinux/isolinux.cfg
+  # inside the ISO, so read the order out of the ISO with the hook's own parser.
+  if [ ! -s "$f" ] && [ -n "${ISO:-}" ] && [ -f "$ISO" ]; then
+    echo "boot menu: no build hook log in this run, so the order was read out of the ISO" >&2
+    python3 "$HERE/menu-index.py" "$ISO" > "$f" 2>/dev/null || :
+    [ -s "$f" ] && echo "# read from $ISO by menu-index.py, not written by the build hook" >> "$f"
+  fi
+  [ -s "$f" ] || { echo -1; return; }
   # match on what the entry does, not on a label that has been reworded twice:
   # "Install ORION (erases disk 1 - type orion)" is the automatic one
   awk '/^MENUINDEX /{i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ /install/ && tolower($0) ~ /automatic|erases/) {print i; found=1; exit}} END{if(!found) print -1}' "$f"
