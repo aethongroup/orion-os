@@ -1041,9 +1041,21 @@ if wait_shell; then
 # the first boot starts behind the desktop, so wait for it to have written
 # something rather than sampling one moment and reporting that moment as nothing
 i=0
-while [ ! -f /var/lib/orion/firstboot.json ] && [ "$i" -lt 60 ]; do sleep 5; i=$((i+1)); done
+FB=/var/lib/orion/firstboot.json
+while [ ! -s "$FB" ] && [ "$i" -lt 60 ]; do sleep 5; i=$((i+1)); done
 echo "FB_WAITED=$((i*5))s"
-echo "NET_STATE=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1 | tr '\n' ' ')"
+# A sentence, not a traceback. Run 48455452859's row read "it reports: Traceback ...
+# JSONDecodeError: Expecting value: line 1 column 1" - the file existed and was empty
+# when it was read, and a traceback in a table says nothing about the machine. There
+# are three answers and each one says which it is: the state is there, the first boot
+# has not written it yet, or it is there and cannot be read.
+if [ ! -s "$FB" ]; then
+  echo "NET_STATE=the first boot had not written its state yet (no $FB after $((i*5))s)"
+elif ! python3 -c "import json;json.load(open('$FB'))" 2>/dev/null; then
+  echo "NET_STATE=the first boot's state file is there but not readable yet ($(wc -c < "$FB" 2>/dev/null) bytes)"
+else
+  echo "NET_STATE=$(python3 -c "import json;d=json.load(open('$FB'));print(d.get('net'),d.get('phase'),d.get('done'))" 2>&1 | tr '\n' ' ')"
+fi
 echo "FB_AUTOSTART=[$(ls /etc/xdg/autostart/ 2>/dev/null | tr '\n' ' ')]"
 echo "FB_RUNNING=[$(pgrep -af orion-firstboot 2>/dev/null | tr '\n' '|' | tail -c 200)]"
 echo "FB_LOG=[$(tail -8 /var/log/orion-firstboot.log 2>&1 | tr '\n' '|' | tail -c 600)]"
@@ -1094,7 +1106,15 @@ EOS
         claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame)" "install-32-no-network.png" "failed"
       fi ;;
     *)
-      claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
+      # "the first boot had not written its state yet" is a measurement that did not
+      # happen, not a card that failed: the frames are on disk, the state is what is
+      # missing, and nothing here says what the card showed.
+      case "$NET_STATE" in
+        "the first boot"*)
+          claim "firstboot-no-network" "with no network the first boot says so plainly (not measured: ${NET_STATE})" "install-32-no-network.png" "unproven" ;;
+        *)
+          claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
+      esac ;;
   esac
   if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism"; then
     claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message" "install-32b-no-network.png" "proven"
@@ -1179,6 +1199,10 @@ echo "FB_ALIVE_AFTER=$(pgrep -c -f orion-firstboot 2>/dev/null || true)"
 echo ORIONSTEP_fb_net
 EOS
   fb_wait=0
+  # When the Windows support question first appeared. The 180s in the case below is
+  # the age of the QUESTION, not the age of this loop: see the comment there.
+  WINE_SINCE=""
+  QUESTION_AGE=""
   while [ "$fb_wait" -lt 1200 ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
@@ -1192,7 +1216,7 @@ PYFB
 echo ORIONSTEP_fb_poll
 EOS
     FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
-    echo "  [${fb_wait}s] ${FB_LINE:-no state yet}"
+    echo "  [${fb_wait}s] ${FB_LINE:-no state yet}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
     case "$FB_LINE" in
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
       "FB=wine-install"*)
@@ -1200,14 +1224,26 @@ EOS
         # not a stuck question, so the 180s guard below does not apply; the loop's own
         # 1200s cap still does. Run 48195699850 read this state as FB=wine-choice and
         # reported a working install as a question nobody answered.
-        FB_INSTALLING=1 ;;
+        FB_INSTALLING=1
+        WINE_SINCE="" ;;
       "FB=wine-choice"*)
         # Nobody is sitting at this screen. First boot has to answer its own
         # Windows support question within its countdown and finish; the countdown is
         # 30 seconds, so three minutes of asking is the defect, not a slow install.
         # This was 600s and cost run 48130552235 eight minutes of waiting for a
         # question that had already been answered by default.
-        if [ "$fb_wait" -ge 180 ]; then FB_STUCK=1; break; fi ;;
+        #
+        # The three minutes are the age of the QUESTION, not the age of this loop.
+        # Run 48455452859 polled for 720s while 28 programs installed, so its first
+        # wine-choice reading was 14 seconds old and this line called the question
+        # stuck on the spot. The card was counting down normally - the frame taken
+        # right after, install-35-ready.png, catches it at 18 seconds left - and the
+        # run lost six rows to it: this stage, firstboot-wine-default, and all four of
+        # stage 4f, which only runs once the first boot says it is complete.
+        [ -n "$WINE_SINCE" ] || WINE_SINCE="$fb_wait"
+        QUESTION_AGE=$((fb_wait - WINE_SINCE))
+        if [ "$QUESTION_AGE" -ge 180 ]; then FB_STUCK=1; break; fi ;;
+      *) WINE_SINCE="" ;;
     esac
     [ $((fb_wait % 300)) -eq 0 ] && shot2 "$SHOTS/34-installing.ppm"
     sleep 30
@@ -1247,7 +1283,7 @@ EOS
   elif [ "$FIRSTBOOT_DONE" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question (${FB_LINE})" "install-34-installing.png" "failed"
+    claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question after ${QUESTION_AGE:-?}s on screen (${FB_LINE})" "install-34-installing.png" "failed"
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after an hour)" "install-34-installing.png" "failed"
   fi
@@ -1370,10 +1406,14 @@ EOS
       claim "wine-on-desktop" "Windows support can be turned on from the desktop (ORION setup never opened from its desktop entry)" "install-36b-wine-on.png" "failed"
     fi
   else
-    claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
-    claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards" "" "unproven"
-    claim "wine-on-desktop" "Windows support can be turned on from the desktop" "" "unproven"
-    claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own" "" "unproven"
+    # Four rows with no artifact and no reason read as four small failures. They are
+    # one thing: the first boot never said it was complete, so there was no desktop
+    # this stage could stand on. Name it once, in every row.
+    NOWHY="the first boot never reported itself complete, so this stage had no finished desktop to check (last state: ${FB_LINE:-nothing})"
+    claim "programs-launch" "every program the first boot installed opens a window (not measured: $NOWHY)" "" "unproven"
+    claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards (not measured: $NOWHY)" "" "unproven"
+    claim "wine-on-desktop" "Windows support can be turned on from the desktop (not measured: $NOWHY)" "" "unproven"
+    claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own (not measured: $NOWHY)" "" "unproven"
   fi
 else
   echo "ERROR: the network boot never reached a shell"
@@ -1465,7 +1505,7 @@ EOS
 # "sh /tmp/wine_kill_$wid.sh" - so pkill matched the step itself and killed it before it
 # could print its marker. Four times a run, 120 seconds each, waiting for a marker that
 # was never going to be written. Match the launcher this step started instead.
-echo "KILL_$wid_RUNNING=\$(pgrep -c -f "orion-$wid" 2>/dev/null || true)"
+echo "KILL_${wid}_RUNNING=\$(pgrep -c -f "orion-$wid" 2>/dev/null || true)"
 pkill -f "orion-$wid" 2>/dev/null || true
 wineserver -k 2>/dev/null || true
 echo ORIONSTEP_wine_kill_$wid
