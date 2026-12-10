@@ -1,4 +1,7 @@
 name: Build ORION OS ISO
+# The run's own name says which kind of run it is. "The tail never ran" and "the tail was
+# replaced" are different facts, and a list of identical rows cannot tell them apart.
+run-name: ORION ISO ${{ inputs.stages || 'all' }}${{ inputs.iso_run && format(' (ISO from run {0})', inputs.iso_run) || '' }}
 
 on:
   push:
@@ -34,8 +37,14 @@ permissions:
 # under mine. A build that a commit from an unrelated lane can kill is not a build.
 # Queuing costs a wait; cancelling costs the whole run, the ISO in it, and the boot
 # and install evidence gathered over an hour and a half.
+# A tail run and the release gate are two different pieces of work and must not be able
+# to destroy each other. They shared a group until 2026-12-10, and GitHub keeps one run
+# running and one pending per group: the first tail dispatch was cancelled three minutes
+# after it was queued, by a push that had nothing to do with it, and the only trace was a
+# run in the list marked cancelled. The stage is part of the group now, so a push lands in
+# the gate's group and a tail dispatch keeps its place.
 concurrency:
-  group: iso-${{ github.ref }}
+  group: iso-${{ github.ref }}-${{ inputs.stages || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -47,6 +56,17 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+
+      # Cancelled runs are findable in the list, but the log of a cancelled run says
+      # nothing about why. This is the one line that does, and it runs only when the run
+      # was cancelled.
+      - name: Say that this run was cancelled
+        if: cancelled()
+        run: |
+          echo "CANCELLED: this run did not finish. A run is cancelled when a newer run"
+          echo "arrives in the same concurrency group (stage: ${{ inputs.stages || 'all' }})."
+          echo "If this was the release gate, the next full run is the gate. If it was a"
+          echo "tail run, dispatch it again once the queue is clear - it measured nothing."
 
       - name: Free disk space
         run: |
