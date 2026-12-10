@@ -67,7 +67,11 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # A run killed by the workflow leaves no readable log at all - that is what happened
 # to the cancelled run - so this cap is not about saving time, it is about making
 # sure the run ends in a state where its own evidence can still be read.
-MAX_TOTAL="${MAX_TOTAL:-9600}"
+# 13200, not 9600: the comment above is what the number is meant to be, and the code said
+# 9600 - a cap nobody chose, 60 minutes under the 220 the workflow's own comment promises.
+# The first run that goes past 160 minutes is the one that would have found it by being cut
+# off mid-install and reported as a hang. No run has needed more than 124 minutes yet.
+MAX_TOTAL="${MAX_TOTAL:-13200}"
 START_TS=$(date +%s)
 # What the machine was doing when the cap ended the run. A cap that exits with only
 # "reached the cap" is the most expensive kind of failure there is: it cannot be told
