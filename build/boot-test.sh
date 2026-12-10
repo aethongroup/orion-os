@@ -133,7 +133,9 @@ echo "ready marker: $READY after ~${elapsed}s"
 # burned, when it did not.
 SWITCH="$HOME/.config/orion/selftest"
 SWITCH_RC="$(live 'mkdir -p ~/.config/orion && touch "$HOME/.config/orion/selftest" && echo ORION_SELFTEST_REQUESTED=1')"
-SWITCH_WHO="$(live 'id -un; echo HOME=$HOME; ls -l "$HOME/.config/orion/selftest" 2>&1 | head -1' | tr '\n' ' ')"
+# live() reports a status, not output: the account, its home and whether the file is
+# really there come back through ask(), inside the answer.
+SWITCH_WHO="$(ask SWITCH 'echo "SWITCH_${TAG}=$(id -un):$HOME:$(test -e "$HOME/.config/orion/selftest" && echo present || echo missing)"')"
 case "$SWITCH_RC" in
   0) echo "switch: the console ran the drop and it succeeded as ${SWITCH_WHO:-?}" ;;
   "") echo "switch: the drop never reported back - it was sent to the console and no result line came back, so nothing was measured" ;;
@@ -150,7 +152,7 @@ if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
   HARNESS=on
   claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on" "serial.log" "proven"
 else
-  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH as ${SWITCH_WHO:-an unread account}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
+  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
 fi
 
 # The desktop only exists once the shell's own sign-in is done. Shoot it when the

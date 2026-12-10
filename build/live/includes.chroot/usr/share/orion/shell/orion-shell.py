@@ -698,7 +698,15 @@ class Shell:
                 self.emit("ORION_SHELL selftest=on")
                 GLib.timeout_add(3000, self.start_selftest)
             else:
-                self.emit("ORION_SHELL selftest=off")
+                # Say where it looked, not only that it is off. "selftest=off" alone
+                # reads as "nothing happened", and a gate that dropped the switch in
+                # one place then read this line had no way to tell "we never asked"
+                # from "we asked in the wrong place" - run 48417774327 spent the whole
+                # step in that dark. The paths, the home and the account are the three
+                # facts that decide it.
+                self.emit("ORION_SHELL selftest=off looked=%s home=%s user=%s"
+                          % (",".join(SELFTEST_FILES), os.path.expanduser("~"),
+                             os.environ.get("USER") or os.environ.get("LOGNAME") or "?"))
                 # A gate that reaches the desktop over the console can ask for the
                 # harness by dropping the file; the live ISO's boot test does exactly
                 # that, because a live image has no writable place to put it before the
