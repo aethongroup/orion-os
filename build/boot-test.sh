@@ -47,10 +47,34 @@ ser(){
   echo "PROBE at=${SECONDS}s took=$((SECONDS - t0))s rc=$rc waiting_for='${wait_for:-nothing}' cmd='$(printf '%s' "$what" | tr -d '\n' | cut -c1-110)'" >&9
   return $rc
 }
-live(){  # marker command
-  local marker="$1"; shift
-  ser --send "$* ; echo ORIONLIVE_$marker=\$?" --wait "ORIONLIVE_$marker=" --timeout 90 >/dev/null 2>&1
-  grep -o "ORIONLIVE_$marker=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
+# Run a command on the guest and report its exit status. Three outcomes, and the
+# caller can tell all three apart: a number (it ran), or nothing (it never reported
+# back, so nothing was measured). It used to wait for a constant marker that its own
+# command text contained, so the echo of the command satisfied the wait whether or
+# not it ran: run 48417774327 reported "the switch was dropped" two seconds after
+# sending it, with nothing executed. The marker is built in the guest now, from a
+# nonce that never appears next to it in the text we send, so only a command that
+# really ran can print it. serial-run.py refuses the forgeable shape outright.
+live(){  # command -> its exit status, or nothing
+  local n="n$$$RANDOM" v
+  ser --send "ORIONLIVE_N=$n; $* ; echo ORIONLIVE_\${ORIONLIVE_N}_RC=\$?" \
+      --wait "ORIONLIVE_${n}_RC=" --timeout "${LIVE_TIMEOUT:-90}" >/dev/null 2>&1
+  v="$(grep -a -o "ORIONLIVE_${n}_RC=[0-9]*" /tmp/serial.log 2>/dev/null | tail -1 | cut -d= -f2)"
+  [ -n "$v" ] && printf '%s\n' "$v"
+  return 0
+}
+# Ask the guest for one value and read it back. The command prints "<TAG>_${TAG}=value"
+# and the wait looks for that tag with the nonce in it, which only exists inside the
+# guest: the echo of the command carries "<TAG>_${TAG}=", so it can never satisfy the
+# wait. Same reason as live(): a wait the command text contains proves nothing.
+ask(){  # tag, guest command (prints <tag>_${TAG}=value) -> the value, or nothing
+  local tag="$1"; shift
+  local n="n$$$RANDOM" v
+  ser --send "ORIONLIVE_N=$n; TAG=\${ORIONLIVE_N}; $*" \
+      --wait "${tag}_${n}=" --timeout "${ASK_TIMEOUT:-60}" >/dev/null 2>&1
+  v="$(grep -a -o "${tag}_${n}=.*" /tmp/serial.log 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+  [ -n "$v" ] && printf '%s\n' "$v"
+  return 0
 }
 
 # Shoot the boot menu itself while it is on screen. It waits ten seconds now, which
@@ -97,27 +121,42 @@ while [ "$elapsed" -lt "$WAIT_SECONDS" ]; do
 done
 echo "ready marker: $READY after ~${elapsed}s"
 
-# The shell's self-test is off by default. It opens real windows: LUCID to read the
-# packaged bytes, and a second one for the rollback check. On an installed machine with
-# no network that window is blank and sits on top of the first-boot card, and with a
-# network it is a window nobody asked for that appears and closes itself. This script is
-# the gate that needs the harness, so it asks for it here, in the account it is logged
-# in as, and the shell picks the file up without a restart.
-if live selftest 'mkdir -p ~/.config/orion && touch ~/.config/orion/selftest && echo ORION_SELFTEST_REQUESTED=1'; then
-  sleep 8
-  if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
-    echo "self-test harness requested for this boot, and the shell turned it on"
-  else
-    echo "WARNING: the switch was dropped but the shell did not turn its self-test on; the checks below will report unproven"
-  fi
+# The shell's self-test is off by default, and that default is right: it opens real
+# windows (LUCID to read the packaged bytes, a second one for the rollback check), and
+# on a person's machine that is a window nobody asked for. But a switch that must be on
+# for a check to pass cannot default to off and then be dropped on the quiet: run
+# 48417774327 dropped it, the shell said "ORION_SHELL selftest=off", and this step then
+# spent 25 minutes waiting for lines the shell was never going to write before failing
+# with "the shell painted a desktop but its live test did not pass". The switch is now
+# its own row: what was written, where, by which account, whether the file is there,
+# and whether the shell turned the harness on - and the waits below are skipped, not
+# burned, when it did not.
+SWITCH="$HOME/.config/orion/selftest"
+SWITCH_RC="$(live 'mkdir -p ~/.config/orion && touch "$HOME/.config/orion/selftest" && echo ORION_SELFTEST_REQUESTED=1')"
+SWITCH_WHO="$(live 'id -un; echo HOME=$HOME; ls -l "$HOME/.config/orion/selftest" 2>&1 | head -1' | tr '\n' ' ')"
+case "$SWITCH_RC" in
+  0) echo "switch: the console ran the drop and it succeeded as ${SWITCH_WHO:-?}" ;;
+  "") echo "switch: the drop never reported back - it was sent to the console and no result line came back, so nothing was measured" ;;
+  *)  echo "switch: the drop ran and failed with rc=$SWITCH_RC as ${SWITCH_WHO:-?}" ;;
+esac
+HARNESS=off
+w=0
+while [ "$w" -lt 90 ] && ! grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; do
+  sleep 3; w=$((w+3))
+  kill -0 $QPID 2>/dev/null || break
+done
+LAST_SW="$(grep -a 'ORION_SHELL selftest' /tmp/serial.log 2>/dev/null | tail -1 | tr -d '\r')"
+if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
+  HARNESS=on
+  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on" "serial.log" "proven"
 else
-  echo "WARNING: could not ask the shell for its self-test; the checks below will report unproven"
+  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH as ${SWITCH_WHO:-an unread account}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
 fi
 
 # The desktop only exists once the shell's own sign-in is done. Shoot it when the
 # shell says it is there, not at a fixed moment: under emulation that took 90s.
 d=0
-while [ "$d" -lt 300 ] && ! grep -q "ORION_SELFTEST desktop=" /tmp/serial.log 2>/dev/null; do
+while [ "$d" -lt 300 ] && ! grep -q "ORION_DESKTOP_READY" /tmp/serial.log 2>/dev/null; do
   sleep 5; d=$((d+5))
   if ! kill -0 $QPID 2>/dev/null; then echo "qemu exited early"; break; fi
 done
@@ -135,15 +174,21 @@ shot /tmp/shots/90-desktop.ppm
     sleep 2
   done ) &
 WATCH=$!
-# wait for the app step (LUCID from the offline bundle), shoot with the window open
+# wait for the app step (LUCID from the offline bundle), shoot with the window open.
+# Only when the harness is on: waiting 1200 s for lines a switched-off harness cannot
+# write is how this step came to take 57 minutes and still prove nothing.
 w=0
-while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+if [ "$HARNESS" = on ]; then
+  while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+fi
 sleep 4
 shot /tmp/shots/91-app-offline.ppm
 sleep 3
 shot /tmp/shots/92-app-offline.ppm
 w=0
-while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+if [ "$HARNESS" = on ]; then
+  while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+fi
 sleep 8; kill $WATCH 2>/dev/null
 shot /tmp/shots/93-desktop.ppm
 note "live session: what the running system is"
@@ -192,18 +237,12 @@ fi
 # shows real numbers only when it exists. The image is supposed to write it at
 # every boot from what the kernel says, so check the running image, not the plan.
 note "performance: does the booted image write perf.js for the shell's panel"
-ser --send 'echo "ORIONPERF_ENABLED=$(systemctl is-enabled orion-performance.service 2>&1)"' \
-    --send 'echo "ORIONPERF_ACTIVE=$(systemctl is-active orion-performance.service 2>&1)"' \
-    --send 'echo "ORIONPERF_JS=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"' \
-    --send 'echo "ORIONPERF_BYTES=$(stat -c%s /usr/share/orion/shell/perf.js 2>/dev/null || echo 0)"' \
-    --send 'echo "ORIONPERF_HEAD=$(head -c 200 /usr/share/orion/shell/perf.js 2>/dev/null | tr -d "\n")"' \
-    --send 'orion-perf report >/dev/null 2>&1; echo "ORIONPERF_RC=$?"' \
-    --wait "ORIONPERF_RC=" --timeout 120 >/dev/null 2>&1
-PERF_EN="$(grep -o 'ORIONPERF_ENABLED=[a-z-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-PERF_ACT="$(grep -o 'ORIONPERF_ACTIVE=[a-z-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-PERF_JS="$(grep -o 'ORIONPERF_JS=[a-z]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-PERF_RC="$(grep -o 'ORIONPERF_RC=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-PERF_HEAD="$(grep -o 'ORIONPERF_HEAD=.*' /tmp/serial.log | tail -1 | cut -d= -f2- | tr -d '\r' | cut -c1-160)"
+PERF_EN="$(ask ORIONPERF_ENABLED 'echo "ORIONPERF_${TAG}=$(systemctl is-enabled orion-performance.service 2>&1)"')"
+PERF_ACT="$(ask ORIONPERF_ACTIVE 'echo "ORIONPERF_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
+PERF_JS="$(ask ORIONPERF_JS 'echo "ORIONPERF_${TAG}=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"')"
+PERF_BYTES="$(ask ORIONPERF_BYTES 'echo "ORIONPERF_${TAG}=$(stat -c%s /usr/share/orion/shell/perf.js 2>/dev/null || echo 0)"')"
+PERF_HEAD="$(ask ORIONPERF_HEAD 'echo "ORIONPERF_${TAG}=$(head -c 200 /usr/share/orion/shell/perf.js 2>/dev/null | tr -d "\n")"' | cut -c1-160)"
+PERF_RC="$(ask ORIONPERF_RC 'orion-perf report >/dev/null 2>&1; echo "ORIONPERF_${TAG}=$?"')"
 echo "perf: enabled=${PERF_EN:-?} active=${PERF_ACT:-?} perf.js=${PERF_JS:-?} orion-perf rc=${PERF_RC:-?}"
 echo "perf.js says: ${PERF_HEAD:-nothing}"
 case "${PERF_JS}:${PERF_EN}" in
@@ -227,9 +266,7 @@ esac
 # string in the claim is built here.
 note "languages: does the booted image carry every pack the picker offers"
 LANG_TREE="$(cd "$(dirname "$0")/live/includes.chroot/usr/share/orion/shell/lang" 2>/dev/null && pwd)"
-ser --send 'echo "ORIONLANG_COUNT=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"' \
-    --wait "ORIONLANG_COUNT=" --timeout 60 >/dev/null 2>&1
-LANG_COUNT="$(grep -a -o 'ORIONLANG_COUNT=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+LANG_COUNT="$(ask ORIONLANG_COUNT 'echo "ORIONLANG_${TAG}=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"')"
 LANG_HOST_PICKER=""
 LANG_HOST_FILES=""
 LANG_HOST_ABSENT="unknown"
@@ -270,16 +307,14 @@ note "window floor: a 300 px window, a maximized one and a fullscreen one, under
 mhprobe(){ # name, extra gtk call
   ser --send "DISPLAY=:0 python3 -c 'import gi;gi.require_version(\"Gtk\",\"3.0\");from gi.repository import Gtk;w=Gtk.Window(title=\"mh-$1\");w.set_default_size(700,300);$2;w.show_all();Gtk.main()' >/tmp/mh-$1.log 2>&1 &" --timeout 15 >/dev/null 2>&1
   sleep 8
-  ser --send "echo \"MH_$1=\$(DISPLAY=:0 xdotool search --name mh-$1 | head -1 | xargs -r -I{} sh -c 'DISPLAY=:0 xdotool getwindowgeometry --shell {} | grep HEIGHT | cut -d= -f2')\"" --wait "MH_$1=" --timeout 30 >/dev/null 2>&1
-  grep -a -o "MH_$1=[0-9]*" /tmp/serial.log | tail -1 | cut -d= -f2
+  ask "MH_$1" "echo \"MH_$1_\${TAG}=\$(DISPLAY=:0 xdotool search --name mh-$1 | head -1 | xargs -r -I{} sh -c 'DISPLAY=:0 xdotool getwindowgeometry --shell {} | grep HEIGHT | cut -d= -f2')\""
 }
 # The watcher's own state has to be a measurement, not a guess. As written, any line the
 # probe could not read came out as "the watcher is not running" - a failed claim about a
 # thing nobody had measured. Ask for its binary and its pid instead, so three different
 # facts can be told apart: not in the image, in the image and not running, running.
-ser --send 'echo "MHWATCH_BIN=$(command -v orion-minheight || echo none)"; echo "MHWATCH_PID=$(pgrep -f orion-minheight | head -1)"' --wait "MHWATCH_PID=" --timeout 20 >/dev/null 2>&1
-MHW_BIN="$(grep -a -o 'MHWATCH_BIN=[^ ]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
-MHW_PID="$(grep -a -o 'MHWATCH_PID=[0-9]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+MHW_BIN="$(ask MHWATCH_BIN 'echo "MHWATCH_${TAG}=$(command -v orion-minheight || echo none)"')"
+MHW_PID="$(ask MHWATCH_PID 'echo "MHWATCH_${TAG}=$(pgrep -f orion-minheight | head -1)"')"
 MHW=""
 [ -n "$MHW_BIN" ] && [ "$MHW_BIN" != "none" ] && [ -n "$MHW_PID" ] && MHW="running"
 echo "window floor: watcher binary=${MHW_BIN:-unread} pid=${MHW_PID:-none}"
@@ -311,15 +346,14 @@ fi
 # The size is set with xrandr in the guest; when the display refuses a mode the shot is
 # still taken at the size it has, and the claim says which sizes were really reached.
 note "dock and launcher at 1440x900 and at 640 high"
-ser --send 'echo "XR_OUT=$(DISPLAY=:0 xrandr 2>/dev/null | grep " connected" | head -1 | cut -d" " -f1)"' --wait "XR_OUT=" --timeout 20 >/dev/null 2>&1
-XR_OUT="$(grep -a -o 'XR_OUT=[A-Za-z0-9-]*' /tmp/serial.log | tail -1 | cut -d= -f2)"
+XR_OUT="$(ask XR_OUT 'echo "XR_OUT_${TAG}=$(DISPLAY=:0 xrandr 2>/dev/null | grep " connected" | head -1 | cut -d" " -f1)"')"
 # Where the shell's window actually is, and how big the screen is. The dock is drawn along
 # the bottom edge of that window, so "is the dock on screen" is "is the window inside the
 # screen". Measured in the guest and read back here; a probe that cannot see the window
 # says so instead of passing.
 dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
-  ser --send 'DISPLAY=:0 python3 -c "import subprocess as s;d=s.run([\"xdotool\",\"getdisplaygeometry\"],capture_output=True,text=True).stdout.split();i=[w for w in s.run([\"xdotool\",\"search\",\"--class\",\"orion-shell\"],capture_output=True,text=True).stdout.split() if w.isdigit()];o=s.run([\"xdotool\",\"getwindowgeometry\",\"--shell\",i[0]],capture_output=True,text=True).stdout if i else \"\";g=dict(l.split(\"=\",1) for l in o.split() if \"=\" in l);print(\"DOCKGEOM=%sx%s|%s,%s,%s,%s\" % (d[0] if len(d)>1 else \"0\",d[1] if len(d)>1 else \"0\",g.get(\"X\",\"-\"),g.get(\"Y\",\"-\"),g.get(\"WIDTH\",\"-\"),g.get(\"HEIGHT\",\"-\")))"' --wait "DOCKGEOM=" --timeout 30 >/dev/null 2>&1
-  grep -a -o 'DOCKGEOM=[0-9x]*|[-0-9,]*' /tmp/serial.log | tail -1 | cut -d= -f2-
+  ask DOCKGEOM 'DISPLAY=:0 python3 -c "import subprocess as s;d=s.run([\"xdotool\",\"getdisplaygeometry\"],capture_output=True,text=True).stdout.split();i=[w for w in s.run([\"xdotool\",\"search\",\"--class\",\"orion-shell\"],capture_output=True,text=True).stdout.split() if w.isdigit()];o=s.run([\"xdotool\",\"getwindowgeometry\",\"--shell\",i[0]],capture_output=True,text=True).stdout if i else \"\";g=dict(l.split(\"=\",1) for l in o.split() if \"=\" in l);print(\"DOCKGEOM_${TAG}=%sx%s|%s,%s,%s,%s\" % (d[0] if len(d)>1 else \"0\",d[1] if len(d)>1 else \"0\",g.get(\"X\",\"-\"),g.get(\"Y\",\"-\"),g.get(\"WIDTH\",\"-\"),g.get(\"HEIGHT\",\"-\")))"'
+
 }
 same_shot(){ # a, b -> "same <fraction>" or "different <fraction>"
   python3 - "$1" "$2" <<'SHOTPY'
@@ -425,16 +459,20 @@ if ser --send "orion" --wait "assword" --timeout 20 >/dev/null 2>&1; then
 fi
 # 1. a real Windows program, through Wine, launched the way a person would
 ser --send "DISPLAY=:0 wine notepad >/tmp/wine.log 2>&1 &" --timeout 15 >/dev/null 2>&1
-w=0; WINOK=0
+# The window list comes back inside the answer, not by grepping the log afterwards:
+# "wmctrl -l" with a wait for a marker nothing printed was a 30 s timeout on every
+# pass, twelve times over in run 48417774327, and it read the whole log for a word
+# rather than the answer to the question it asked.
+w=0; WINOK=0; WINS=""
 while [ "$w" -lt 180 ]; do
-  ser --send "wmctrl -l" --wait "ORIONWIN=" --timeout 30 >/dev/null 2>&1
-  if grep -aq "notepad" /tmp/serial.log 2>/dev/null; then WINOK=1; break; fi
+  WINS="$(ask WINS 'echo "WINS_${TAG}=$(wmctrl -l 2>/dev/null | tr "\n" "|")"')"
+  case "$WINS" in *notepad*) WINOK=1; break ;; esac
   w=$((w+15)); sleep 15
 done
 shot /tmp/shots/p1-wine.ppm
 if [ "$WINOK" = 1 ]; then
   claim "programs-wine" "a Windows program (notepad) runs under Wine in a window of its own" "p1-wine.png" "proven"
-elif ! command -v wine >/dev/null 2>&1 && ! ser --send "command -v wine" --wait "ORIONWINE=" --timeout 20 >/dev/null 2>&1; then
+elif ! command -v wine >/dev/null 2>&1 && [ "$(ask WINEPATH 'echo "WINEPATH_${TAG}=$(command -v wine || echo none)"')" = none ]; then
   # the ISO ships without Wine on purpose: it arrives on the first boot of an
   # installed machine, where the .exe path is proven instead
   claim "programs-wine" "Wine is not in the live image by design (1.24 GB base, no Wine baked in); the .exe path is proven on the installed system" "p1-wine.png" "limit"
@@ -445,8 +483,8 @@ fi
 ser --send "DISPLAY=:0 sudo -n gdebi-gtk /usr/share/orion/samples/orion-hello.deb >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 sleep 30
 shot /tmp/shots/p2-gdebi.ppm
-ser --send "wmctrl -l" --wait "orion-hello" --timeout 30 >/dev/null 2>&1
-if grep -aqi "orion-hello" /tmp/serial.log 2>/dev/null; then
+WINS_DEB="$(ask WINSDEB 'echo "WINSDEB_${TAG}=$(wmctrl -l 2>/dev/null | tr "\n" "|")"')"
+if printf '%s' "${WINS_DEB:-}" | grep -aqi "orion-hello"; then
   claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "proven"
 else
   claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "unproven"
@@ -454,9 +492,9 @@ fi
 # 3. and the install completes when the installer is told to go ahead
 ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
 sleep 30
-ser --send "dpkg -s orion-hello 2>/dev/null | head -2" --wait "ORIONPKG=" --timeout 40 >/dev/null 2>&1
+PKGINFO="$(ask ORIONPKG 'echo "ORIONPKG_${TAG}=$(dpkg -s orion-hello 2>/dev/null | head -2 | tr "\n" "|")"')"
 shot /tmp/shots/p3-installed.ppm
-if grep -aq "Package: orion-hello" /tmp/serial.log 2>/dev/null; then
+if printf '%s' "${PKGINFO:-}" | grep -aq "Package: orion-hello"; then
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "proven"
 else
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "unproven"

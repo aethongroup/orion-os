@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Talk to a QEMU serial console over a unix socket: send lines, wait for a marker, keep a log.
+"""Talk to a QEMU serial console over a unix socket: send lines, wait for a marker.
 
 Stateless on purpose: each call connects, sends its commands, waits for the marker
-it asked for, appends everything it saw to the log, and hangs up.
+it asked for, and hangs up.
+
+One writer, one log. The chardev that owns the console writes the log (-chardev
+socket,...,logfile=FILE, or -serial file:FILE); this script used to append to the
+same file from its own offset, so the two writers clobbered each other. Run
+48417774327's serial.log had the echo of a command with no result line under it,
+and lines that arrived out of order, which made every reading of that file
+uncertain rather than just one. The log argument stays because every caller passes
+it, and it is what the timeout message points at, but this process no longer
+writes to it.
 """
 import argparse
 import socket
@@ -43,12 +52,28 @@ def main():
                     help='seconds between writes when sending')
     a = ap.parse_args()
 
+    # A wait that the command text itself contains is satisfied by the echo of that
+    # command, whether or not anything ran. Run 48417774327's live() waited for
+    # "ORIONLIVE_selftest=", which is inside the string it sent, so it returned
+    # success two seconds later with the command never executed, and the step then
+    # reported a switch as dropped when nothing had been dropped. Refuse the shape
+    # outright so no future call site can write it: build the marker in the guest
+    # from a nonce, e.g.  N=n42; cmd; echo MARK_${N}=$?  and wait for MARK_n42=.
+    if a.wait:
+        for line in a.send:
+            if a.wait in line:
+                print("REFUSED: the wait string %r appears in the command that is sent, "
+                      "so the echo of the command would satisfy it and the wait would "
+                      "prove nothing. Build the marker in the guest from a nonce: "
+                      "N=n42; <command>; echo MARK_${N}=$?   then wait for MARK_n42="
+                      % a.wait, file=sys.stderr)
+                return 4
+
     s = connect(a.sock, a.connect_timeout)
     if s is None:
         print('cannot connect to %s' % a.sock, file=sys.stderr)
         return 2
     s.setblocking(False)
-    fh = open(a.log, 'ab', buffering=0)
     buf = b''
     sent = False
     deadline = time.time() + a.timeout
@@ -56,7 +81,6 @@ def main():
         try:
             chunk = s.recv(65536)
             if chunk:
-                fh.write(chunk)
                 buf += chunk
         except BlockingIOError:
             pass
@@ -82,7 +106,6 @@ def main():
             sent = True
             if not a.wait:
                 time.sleep(2)
-                fh.close()
                 s.close()
                 return 0
         if a.wait and a.wait.encode() in buf:
@@ -92,11 +115,9 @@ def main():
                     c = s.recv(65536)
                     if not c:
                         break
-                    fh.write(c)
                     buf += c
             except Exception:
                 pass
-            fh.close()
             s.close()
             print('OK: %s' % a.wait)
             return 0
@@ -105,7 +126,6 @@ def main():
     tail = buf.decode('utf-8', 'replace')[-1200:]
     print('TIMEOUT after %ss waiting for %r\n--- serial tail ---\n%s' % (a.timeout, a.wait, tail),
           file=sys.stderr)
-    fh.close()
     s.close()
     return 1
 

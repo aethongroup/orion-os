@@ -61,7 +61,7 @@ evidence(){
   echo "CAP_HOST_PS=[$(ps -eo pid,etime,pcpu,pmem,comm --sort=-pcpu 2>/dev/null | head -10 | tr '\n' '|')]"
   echo "CAP_QEMU=[$(pgrep -af qemu-system 2>/dev/null | head -2 | tr '\n' '|' | tail -c 400)]"
   if [ -n "$Q" ] && kill -0 "$Q" 2>/dev/null; then
-    echo "CAP_GUEST=[$(ser --send "echo CAPPS_BEGIN; ps aux --sort=-pcpu | head -12; echo CAPPS_END" \
+    echo "CAP_GUEST=[$(ser --send "S=CAPPS; echo CAPPS_BEGIN; ps aux --sort=-pcpu | head -12; echo \${S}_END" \
         --wait CAPPS_END --timeout 40 2>/dev/null | tr '\n' '|' | tail -c 1400)]"
   else
     echo "CAP_GUEST=[no qemu running]"
