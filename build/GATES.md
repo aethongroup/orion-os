@@ -26,3 +26,22 @@ gate's own exit code already carries the failure.
 Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
 `check-recovery-menu.py`, `check-prune-udebs.py`, `check-lang-census.py`. The older checks
 in `build/` are being brought in line as they are touched.
+
+## What a green does not cover
+
+`check-latin-chrome.mjs` is green when every English string on a non-English screen is on
+the frozen list and every number agrees with the digits its own surface uses. Two limits
+are worth knowing before reading that as more than it is:
+
+- It measures the surfaces the headless harness renders, not the live machine. A string
+  that only appears when the shell's host answers - the workspace card's 28m 12s and
+  51.5 KB, for one - never renders there, so the gate cannot see it at all.
+- The scan skips the desktop's contents on purpose, because they are the person's own file
+  and folder names. The dock and the clock live inside that area and are chrome, so they
+  are read explicitly; anything else added inside the desktop area later will be skipped
+  until someone notices, which is how the clock's date row went unseen for a night.
+
+`ORION_DUMP_TEXTS=<file>` writes every string each surface actually showed. When this gate
+goes green, that file is how you find out whether it looked at the thing you care about.
+A green that cannot be interrogated is how the digits rule was blind to the one string its
+ledger was seeded with.
