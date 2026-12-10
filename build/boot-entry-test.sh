@@ -50,7 +50,17 @@ if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; t
   echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2; exit 1
 fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
-w=0; while [ $w -lt 600 ] && ! grep -q "$MARK" /tmp/serial-$NAME.log; do sleep 5; w=$((w+5)); done
+# The wait says what it is waiting for while it waits, and the failure says what it saw
+# instead. A probe that burns its whole budget and then prints only "never reported" costs
+# a person the log: run 48417774327's safe-mode and recovery entries each spent exactly ten
+# minutes here, and the previous run spent exactly ten minutes on each of them too. An exact
+# duration twice over is a fixed wait expiring, and the row said nothing about why.
+w=0; while [ $w -lt 600 ] && ! grep -q "$MARK" /tmp/serial-$NAME.log; do
+  sleep 5; w=$((w+5))
+  if [ $((w % 60)) -eq 0 ]; then
+    echo "waiting for $MARK in the serial log: ${w}s so far, last line: $(tail -c 300 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1)"
+  fi
+done
 sleep 6; shot $D/3-running.ppm
 rm -f $D/probe.ppm
 python3 - "$NAME" "$OUT" <<'PY'
@@ -61,4 +71,15 @@ for f in sorted(glob.glob('/tmp/shots-%s/*.ppm' % name)):
     Image.open(f).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, os.path.basename(f)[:-4])))
 PY
 grep -E "ORION_(SAFEMODE|RECOVERY)" /tmp/serial-$NAME.log || true
-if grep -q "$MARK" /tmp/serial-$NAME.log; then echo "OK: entry $NAME started"; else echo "ERROR: entry $NAME never reported" >&2; exit 1; fi
+if grep -q "$MARK" /tmp/serial-$NAME.log; then
+  echo "OK: entry $NAME started"
+else
+  # The row carries the reason, so the next person does not have to open the log to learn
+  # what this waited for and what the machine actually said.
+  echo "ERROR: entry $NAME never printed $MARK in ${w}s" >&2
+  echo "entry markers that did appear in the serial log:" >&2
+  grep -a -o "ORION_[A-Z_]*" /tmp/serial-$NAME.log 2>/dev/null | sort -u | head -20 >&2 || true
+  echo "last 25 lines of the serial log:" >&2
+  tail -c 4000 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -25 >&2 || true
+  exit 1
+fi

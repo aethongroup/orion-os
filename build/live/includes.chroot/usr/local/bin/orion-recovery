@@ -33,12 +33,30 @@ SHELL = "/usr/share/orion/shell"
 
 
 def serial(line):
-    for path in ("/dev/ttyS0",):
+    """Say a line on the serial console, and say why if it could not.
+
+    This used to try /dev/ttyS0 and swallow every failure, so a permission or a missing
+    device made the machine silent with nothing anywhere to say so. The boot-entry test
+    waits ten minutes for these lines, and run 48417774327 spent exactly ten minutes on
+    safe mode and ten on recovery without one line of explanation: the frame from that run
+    shows safe mode fully drawn, so the entry works and only the announcement was missing.
+    Every sink is tried now, the line also goes to stdout so it lands in the terminal, and
+    a failure is written down where a person can find it.
+    """
+    print(line, flush=True)
+    failures = []
+    for path in ("/dev/ttyS0", "/dev/console"):
         try:
             with open(path, "a") as fh:
                 fh.write(line + "\n")
-        except Exception:
-            pass
+            failures.append("%s ok" % path)
+        except Exception as exc:                      # noqa: BLE001 - the reason is the point
+            failures.append("%s %s" % (path, exc))
+    try:
+        with open("/tmp/orion-serial.log", "a") as fh:
+            fh.write("%s | %s\n" % (line, "; ".join(failures)))
+    except Exception:
+        pass
 
 
 def check():
