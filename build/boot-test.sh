@@ -35,7 +35,8 @@ FAILED=()
 PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
        dock-1440x900 dock-inside-big launcher-big dock-1440x640 dock-inside-small launcher-small
-       light-desktop updates-fire programs-wine programs-deb-open programs-deb-install )
+       light-desktop updates-fire programs-wine programs-deb-open programs-deb-install
+       stages-summary )
 PLANNED=${#PLAN[@]}
 EMITTED=(); MEASURED=0; UNMEASURED=0; LAST_ROW="none"; MACHINE_LOST_AFTER=""
 claim(){
@@ -54,6 +55,12 @@ claim(){
 # person sees first. It answers "did this run measure what it set out to measure", which nothing
 # on the page answered before.
 stages_summary(){
+  [ "${SUMMARY_DONE:-0}" = 1 ] && return 0
+  SUMMARY_DONE=1
+  # A row of its own, so the one line this run's honesty depends on is in the table a person
+  # reads, not only in the log above it. If the trap never runs (the runner is killed), the row
+  # is absent and the run cannot read as complete.
+  claim "stages-summary" "this run printed its planned/measured/unmeasured line, so a short test cannot read as a complete one" "-" "proven"
   local missing=() p e found
   for p in "${PLAN[@]}"; do
     found=0
@@ -297,11 +304,13 @@ case "$ROOTFS" in
   unknown|"")    claim "live-overlay" "the root filesystem is a writable overlay in RAM (the answer could not be read, so nothing is known about it)" "serial.log" "unproven" ;;
   *)             claim "live-overlay" "the root filesystem is a writable overlay in RAM (it is: ${ROOTFS})" "serial.log" "failed" ;;
 esac
-if [ "$WRITABLE" = yes ]; then
-  claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven"
-else
-  claim "live-writable" "a write outside /tmp succeeds" "serial.log" "failed"
-fi
+case "${WRITABLE:-}" in
+  yes) claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven" ;;
+  # An empty answer is a console that did not reply, not a write that failed: the two used to
+  # share the word "failed", which is how a dead console became a product defect.
+  unknown|"") claim "live-writable" "a write outside /tmp succeeds (the answer could not be read, so nothing is known about it)" "serial.log" "unproven" ;;
+  *) claim "live-writable" "a write outside /tmp succeeds (it is: ${WRITABLE})" "serial.log" "failed" ;;
+esac
 if [ "$DISKS" = 0 ]; then
   claim "live-no-disk" "the session runs on a machine with no internal disk at all, and reaches the desktop" "serial.log" "proven"
 else
@@ -310,7 +319,8 @@ fi
 case "$INSTALLER" in
   yes) claim "live-installer" "the installer can be started from inside the live session (payload on $MEDIUM)" "serial.log" "proven" ;;
   partial) claim "live-installer" "install-orion is present but the installer payload was not found on the medium" "serial.log" "failed" ;;
-  *)   claim "live-installer" "the installer can be started from inside the live session" "serial.log" "failed" ;;
+  unknown|"") claim "live-installer" "the installer can be started from inside the live session (the answer could not be read, so nothing is known about it)" "serial.log" "unproven" ;;
+  *)   claim "live-installer" "the installer can be started from inside the live session (it is: ${INSTALLER})" "serial.log" "failed" ;;
 esac
 
 # ---- updates: enabled is not the same as fired ----
@@ -372,6 +382,8 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values, which is what the shell's performance panel reads" "serial.log" "proven" ;;
   present:*)
     claim "perf-js" "perf.js is written but orion-performance.service is ${PERF_EN:-not enabled}" "serial.log" "limit" ;;
+  unknown:*|unread:*|"":*)
+    claim "perf-js" "the booted image writes perf.js from the kernel's own values (the probes could not be read: perf.js ${PERF_JS:-nothing}, service ${PERF_EN:-nothing}/${PERF_ACT:-nothing}, so nothing is known about it)" "serial.log" "unproven" ;;
   *)
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
@@ -557,7 +569,8 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
   esac
   case "$probe" in
     opened*) claim "launcher-$name" "a surface opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "proven" ;;
-    *)       claim "launcher-$name" "the launcher opens from the keyboard at $asked (${probe:-the probe did not run})" "p5-launcher-$name.png" "failed" ;;
+    "")      claim "launcher-$name" "the launcher opens from the keyboard at $asked (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
+    *)       claim "launcher-$name" "the launcher opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "failed" ;;
   esac
 }
 GOT_BIG="$(dockshot big 1440x900)"
@@ -667,6 +680,10 @@ elif [ "${UPD_EN:-}" != "enabled/active" ]; then
     *)
       claim "updates-fire" "the update timer is enabled and fires (it is: ${UPD_EN})" "serial.log" "failed" ;;
   esac
+elif [ -z "${UPD_RAN:-}" ]; then
+  # The probe itself came back empty. "The service wrote nothing" and "the console did not
+  # answer" both leave the same blank, and only one of them is a fact about the product.
+  claim "updates-fire" "the update timer is enabled and fires (the log could not be read at all, so nothing is known about it)" "serial.log" "unproven"
 else
   claim "updates-fire" "the update timer is enabled and fires (enabled and armed, but the service had written nothing to /var/log/orion-update.log by ${SECONDS}s)" "serial.log" "failed"
 fi
@@ -719,13 +736,25 @@ else
 fi
 
 # the boot menu must offer the live session first and the installer second
+if [ ! -s /tmp/orion-bootentries.log ]; then
+  claim "menu-first" "the first menu entry runs the system without installing (there is no boot menu record in this run, so nothing is known about the order)" "-" "unproven"
+  claim "menu-second" "the second menu entry installs (there is no boot menu record in this run, so nothing is known about the order)" "-" "unproven"
+fi
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"
   grep -a "^MENUINDEX " /tmp/orion-bootentries.log || true
   FIRST="$(grep -a "^MENUINDEX 0 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 0 //')"
   SECOND="$(grep -a "^MENUINDEX 1 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 1 //')"
-  case "$FIRST" in *Run*|*run*|*ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;; *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;; esac
-  case "$SECOND" in *nstall*) claim "menu-second" "the second menu entry installs" "bootentries.log" "proven" ;; *) claim "menu-second" "the second menu entry installs (it is: $SECOND)" "bootentries.log" "failed" ;; esac
+  case "$FIRST" in
+    "") claim "menu-first" "the first menu entry runs the system without installing (the record has no entry 0, so nothing is known about the order)" "bootentries.log" "unproven" ;;
+    *Run*|*run*|*ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;;
+    *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;;
+  esac
+  case "$SECOND" in
+    "") claim "menu-second" "the second menu entry installs (the record has no entry 1, so nothing is known about the order)" "bootentries.log" "unproven" ;;
+    *nstall*) claim "menu-second" "the second menu entry installs" "bootentries.log" "proven" ;;
+    *) claim "menu-second" "the second menu entry installs (it is: $SECOND)" "bootentries.log" "failed" ;;
+  esac
 fi
 
 echo "--- shell self test ---"
