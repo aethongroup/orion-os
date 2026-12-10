@@ -8,9 +8,14 @@ letter, and ليبر أوفيس and كريتا - both starting with ل - were in
 
 These are drawn here, from primitives, with no download and no other program's logo: a globe for
 the browser, a photo for the image editor, a brush, a nib with a curve, a page with a table, a
-cube, a waveform, angle brackets, a prism, an anvil, a hexagon and a red stroke. Each is a white
-glyph on transparency so the shell's own tile colour shows through, and each is drawn at four
-times the final size and reduced, so the edges are clean at tile size.
+cube, a waveform, angle brackets, a prism, an anvil, a hexagon and a red stroke.
+
+Each file is the whole tile, not a glyph floating on one: the shell's .lapp .ico is a 58px rounded
+box that the image fills, so an icon without its own background would leave the tile transparent,
+and the letter fallback it replaces paints its own colour. Every tile therefore carries a
+saturated two-stop gradient of its own, which is also why the light theme cannot turn it cream:
+the colour travels with the file. The glyph is white on that colour, drawn at four times the final
+size and reduced, so the edges are clean at 58px.
 
   python3 build/make-app-icons.py [--out DIR]
 """
@@ -24,6 +29,23 @@ SS = 4              # supersample factor
 SIZE = 256          # final edge in px
 W = SIZE * SS
 INK = (255, 255, 255, 255)
+# Two stops per program. Saturated on purpose: the glyph is white, so the tile behind it is the
+# thing that has to hold contrast, in the dark theme and in the light one alike.
+TINT = {
+    "chromium":    ((46, 107, 230), (27, 75, 184)),
+    "gimp":        ((47, 163, 122), (30, 122, 88)),
+    "krita":       ((139, 92, 246), (109, 63, 214)),
+    "inkscape":    ((79, 107, 237), (51, 72, 196)),
+    "libreoffice": ((59, 111, 212), (42, 78, 158)),
+    "blender":     ((240, 140, 46), (201, 102, 26)),
+    "audacity":    ((47, 158, 99), (31, 122, 73)),
+    "vscodium":    ((42, 168, 196), (27, 124, 147)),
+    "prism":       ((168, 85, 247), (126, 34, 206)),
+    "forge":       ((217, 119, 6), (162, 87, 10)),
+    "eon":         ((76, 58, 140), (46, 34, 96)),
+    # dark slate, so the red stroke is the only red in the tile
+    "redline":     ((51, 65, 85), (30, 41, 59)),
+}
 INK_SOFT = (255, 255, 255, 190)
 RED = (255, 74, 92, 255)
 TEAL = (120, 240, 220, 255)
@@ -32,6 +54,28 @@ TEAL = (120, 240, 220, 255)
 def canvas():
     img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     return img, ImageDraw.Draw(img)
+
+
+def tile(name, glyph):
+    """Put the glyph on its own rounded tile: a two-stop gradient, the glyph white on top."""
+    top, bottom = TINT[name]
+    grad = Image.new("RGBA", (W, W))
+    gd = ImageDraw.Draw(grad)
+    for y in range(W):
+        t = y / float(W - 1)
+        gd.line([(0, y), (W, y)], fill=(
+            int(top[0] + (bottom[0] - top[0]) * t),
+            int(top[1] + (bottom[1] - top[1]) * t),
+            int(top[2] + (bottom[2] - top[2]) * t), 255))
+    mask = Image.new("L", (W, W), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, W - 1], radius=int(W * 0.22), fill=255)
+    out = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    out.paste(grad, (0, 0), mask)
+    out.alpha_composite(glyph)
+    # keep the glyph inside the rounding
+    rounded = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    rounded.paste(out, (0, 0), mask)
+    return rounded
 
 
 def finish(img, out, name):
@@ -51,7 +95,7 @@ def chromium(d):
     d.ellipse([c - r, c - r, c + r, c + r], outline=INK, width=int(W * 0.055))
     d.ellipse([c - r // 2, c - r, c + r // 2, c + r], outline=INK_SOFT, width=int(W * 0.035))
     d.line([c - r, c, c + r, c], fill=INK_SOFT, width=int(W * 0.035))
-    d.ellipse([c - int(W * 0.055), c - int(W * 0.055), c + int(W * 0.055), c + int(W * 0.055)], fill=TEAL)
+    d.ellipse([c - int(W * 0.055), c - int(W * 0.055), c + int(W * 0.055), c + int(W * 0.055)], fill=INK)
 
 
 def gimp(d):
@@ -175,7 +219,7 @@ def eon(d):
 
 def redline(d):
     # a red correction stroke with two tick marks
-    d.line([int(W * 0.16), int(W * 0.68), int(W * 0.84), int(W * 0.40)], fill=RED, width=int(W * 0.09))
+    d.line([int(W * 0.16), int(W * 0.68), int(W * 0.84), int(W * 0.40)], fill=(255, 92, 108, 255), width=int(W * 0.09))
     for x, y in ((0.30, 0.50), (0.52, 0.42)):
         d.line([int(W * x), int(W * (y - 0.10)), int(W * x), int(W * (y + 0.10))], fill=INK_SOFT, width=int(W * 0.04))
 
@@ -194,9 +238,9 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     written = []
     for name in sorted(DRAW):
-        img, d = canvas()
+        glyph, d = canvas()
         DRAW[name](d)
-        written.append(finish(img, args.out, name))
+        written.append(finish(tile(name, glyph), args.out, name))
     total = sum(os.path.getsize(p) for p in written)
     print("wrote %d icons to %s (%d bytes)" % (len(written), args.out, total))
     for p in written:
