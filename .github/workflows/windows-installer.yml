@@ -52,7 +52,27 @@ jobs:
       # file; the write scope is what makes a draft visible to it.
       contents: write
     steps:
+      # The commit this run was created for, not the branch head at the moment the job
+      # started. Without the ref, a run created for commit A could check out a commit B
+      # that landed while the job was queued, and then report "run X built A" about a
+      # tree that was never A - the run record and the disk would disagree and nothing
+      # would say so.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      # Before any gate or build: the tree on disk has to be the commit the run record
+      # names. A mismatch fails the run here, where it is cheap, instead of shipping
+      # quietly under the wrong sha.
+      - name: the tree is the commit this run was created for
+        run: |
+          head=$(git rev-parse HEAD)
+          want="${{ github.sha }}"
+          echo "checkout: HEAD=$head run=$want"
+          if [ "$head" != "$want" ]; then
+            echo "ERROR: HEAD is $head but this run was created for $want - the tree on disk is not the commit this run claims to build" >&2
+            exit 1
+          fi
 
       - name: Wine, a virtual X display, and a way to take pictures
         run: |
