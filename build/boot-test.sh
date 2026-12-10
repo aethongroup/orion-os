@@ -60,7 +60,10 @@ ser(){
     DEAD_PROBES=$((DEAD_PROBES + 1))
     if [ "$DEAD_PROBES" -ge 3 ]; then
       echo "ERROR: the guest's serial console stopped answering at ${SECONDS}s: three probes in a row could not connect to /tmp/ser.sock. Nothing after this point was measured, and the rows below say so instead of reading as product failures." >&9
-      claim "live-console" "the booted image keeps a console that answers" "/tmp/serial.log" "unproven"
+      # Deliberately not a claim. A claim line names a product capability, and a dead
+      # console says nothing about the product - it says this run measured nothing. The
+      # line below cannot be quoted as a product row.
+      echo "NOT MEASURED: the console stopped answering at ${SECONDS}s, so every stage after this one was not measured" >&9
       echo "ERROR: console lost at ${SECONDS}s; exiting 4 (could not measure) rather than 1 (the product failed)" >&2
       exit 4
     fi
