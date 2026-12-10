@@ -36,15 +36,37 @@ claim(){
   esac
 }
 exec 9>&1
+# Six section headers were written with note() and note() did not exist in this script,
+# so every one of them printed "note: command not found" and the record has no sections
+# (run 886f7ee, line 473). Same shape as the install test's: a line you can find.
+note(){ echo "PHASE at=${SECONDS}s :: $*" >&9; }
 # Every guest probe goes through here, so a stall names itself: the probe, how long it
 # waited, what it was waiting for and whether it timed out. The line is written to the
 # real stdout (fd 9) because most callers throw the probe's own output away.
+DEAD_PROBES=0
 ser(){
   local t0=$SECONDS what="$*" wait_for="" prev="" a
   for a in "$@"; do [ "$prev" = "--wait" ] && wait_for="$a"; prev="$a"; done
   python3 "$HERE/serial-run.py" /tmp/ser.sock /tmp/serial.log "$@"
   local rc=$?
   echo "PROBE at=${SECONDS}s took=$((SECONDS - t0))s rc=$rc waiting_for='${wait_for:-nothing}' cmd='$(printf '%s' "$what" | tr -d '\n' | cut -c1-110)'" >&9
+  # rc 2 is serial-run.py saying it could not connect at all. One is a hiccup; three in a
+  # row means the guest's console is gone, and every probe after that is sixty seconds of
+  # timeout that ends in "the shell painted a desktop but its live test did not pass" -
+  # which reads as a product failure and is a dead machine. Run 886f7ee spent about a
+  # thousand seconds that way and then blamed the shell for not answering a console that
+  # was not there.
+  if [ "$rc" = 2 ]; then
+    DEAD_PROBES=$((DEAD_PROBES + 1))
+    if [ "$DEAD_PROBES" -ge 3 ]; then
+      echo "ERROR: the guest's serial console stopped answering at ${SECONDS}s: three probes in a row could not connect to /tmp/ser.sock. Nothing after this point was measured, and the rows below say so instead of reading as product failures." >&9
+      claim "live-console" "the booted image keeps a console that answers" "/tmp/serial.log" "unproven"
+      echo "ERROR: console lost at ${SECONDS}s; exiting 4 (could not measure) rather than 1 (the product failed)" >&2
+      exit 4
+    fi
+  else
+    DEAD_PROBES=0
+  fi
   return $rc
 }
 # Run a command on the guest and report its exit status. Three outcomes, and the
@@ -537,6 +559,9 @@ elif grep -q "ORION_SELFTEST result=ok" /tmp/serial.log 2>/dev/null; then
 elif grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
   echo "ERROR: the shell painted a desktop but its live test did not pass" >&2
   exit 1
+elif [ "$DEAD_PROBES" -ge 1 ]; then
+  echo "ERROR: the console was already failing to answer when this check ran (${DEAD_PROBES} probe(s) could not connect), so the missing self test measures nothing about the shell" >&2
+  exit 4
 else
   echo "ERROR: the shell never reported a desktop; see the screenshots and serial log above" >&2
   exit 1
