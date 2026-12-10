@@ -233,8 +233,23 @@ jobs:
 
       # The screenshots are the evidence a person is shown, so they run whenever there
       # is an ISO to boot, even if a check above went red.
+      # A run that borrowed its ISO is not a boot test. The screenshots and the two boot
+      # menu entries were taken by the run that built that ISO, against the commit it
+      # built; taking them again here reports the old image's defects as this run's. Run
+      # 48490881526 showed exactly that: three red steps against an ISO that predates the
+      # recovery announce, in a run whose purpose was the kernel rows. A red nobody
+      # expects is a red nobody reads, so these three say they were not run and why.
+      - name: The boot tests belong to the run that built the ISO
+        if: ${{ inputs.iso_run != '' }}
+        run: |
+          echo "NOT RUN: this run borrowed its ISO from run ${{ inputs.iso_run }}."
+          echo "The screenshots and the two boot-menu entries were taken by that run,"
+          echo "against the commit it built. Measuring them again here would report the"
+          echo "old image's defects as this run's. This run exists to measure the kernel"
+          echo "stages, and its table below says which stages it did not run."
+
       - name: Boot the ISO in QEMU and capture screenshots
-        if: always() && steps.iso.outcome == 'success'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
         timeout-minutes: 75
@@ -245,11 +260,11 @@ jobs:
       # 48121590470 was cancelled during "Install build tools" and still printed
       # failures for safe mode, recovery and the install test). They need an ISO.
       - name: Boot menu entry - safe mode
-        if: always() && steps.iso.outcome == 'success'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
-        if: always() && steps.iso.outcome == 'success'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
       # Publish the ISO evidence the moment it exists. A slow install test later in

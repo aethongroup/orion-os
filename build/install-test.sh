@@ -328,6 +328,21 @@ print_summary(){
     printf '%-18s %-58s %-32s %s\n' "$st" "$cl" "$ar" "$state"
   done
   echo
+  if [ "$STAGES" = "tail" ]; then
+    # What this run was for, in one line, so nobody has to read a forty-row table to
+    # find out whether the kernel question was answered.
+    local k="" want row2 a2 d2 got2
+    for want in tail-firstboot holdblocks newkernel whichnew whichold; do
+      got2=""
+      for row2 in "${PROOF[@]:-}"; do
+        IFS='|' read -r a2 _ _ d2 <<< "$row2"
+        if [ "$a2" = "$want" ]; then got2="$d2"; break; fi
+      done
+      k="$k $want=${got2:-missing}"
+    done
+    echo "tail result (the rows this run exists for):$k"
+    echo
+  fi
   if [ "${#CAPTURE_BLANK[@]}" -gt 0 ]; then
     echo "capture failures (blank frames - the screenshot path, not the stages): ${CAPTURE_BLANK[*]}"
   fi
