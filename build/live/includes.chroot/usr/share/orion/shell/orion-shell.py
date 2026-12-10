@@ -341,6 +341,16 @@ def sysinfo():
 
 
 class Shell:
+    def on_screen_size_changed(self, screen):
+        """Take the display's new geometry, so the shell is never a window on a screen."""
+        try:
+            width, height = screen.get_width(), screen.get_height()
+            self.win.resize(width, height)
+            self.win.move(0, 0)
+            self.emit("ORION_SHELL screen-resize=%dx%d" % (width, height))
+        except Exception as exc:
+            self.emit("ORION_SHELL screen-resize-error=%s" % exc)
+
     def __init__(self):
         self.win = Gtk.Window()
         self.win.set_decorated(False)
@@ -383,6 +393,14 @@ class Shell:
             self.win.set_geometry_hints(None, geo, Gdk.WindowHints.MIN_SIZE)
         except Exception as exc:
             self.emit("ORION_SHELL geometry-hints-error=%s" % exc)
+        # A screen whose mode changes after the shell starts leaves the window sized for the mode
+        # it had at start: run 48593658394 measured the shell at 1280x800 on a 1440x900 display,
+        # which is the band down the right side and along the bottom of that screenshot. Follow
+        # the screen rather than the size it had at launch.
+        try:
+            screen.connect("size-changed", self.on_screen_size_changed)
+        except Exception as exc:
+            self.emit("ORION_SHELL screen-watch-error=%s" % exc)
         self.win.move(0, 0)
         self.win.show_all()
         self.win.realize()
