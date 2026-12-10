@@ -646,14 +646,20 @@ def build_ui(apps, state, installer_ref):
                 return False
             lbl = labels.get(aid)
             if lbl is not None:
+                # `text` is the argument of status(); assigning to it inside apply()
+                # made it a local of apply(), so "was = text" raised UnboundLocalError
+                # before anything was drawn and the row never updated. Run
+                # 48417774327's first boot wrote that traceback 20 times, once per
+                # program, and its progress bar never moved off the first state.
                 was = text
+                shown = was
                 if was.startswith("installed"):
-                    text = t("installed", "تم التثبيت")
+                    shown = t("installed", "تم التثبيت")
                 elif was.startswith("failed"):
                     # the detail after "failed" names the package error; it stays as it
                     # came, because translating an apt message invents one
-                    text = t("failed", "فشل") + was[len("failed"):]
-                lbl.set_text(text)
+                    shown = t("failed", "فشل") + was[len("failed"):]
+                lbl.set_text(shown)
                 ctx = lbl.get_style_context()
                 for c in ("done", "fail", "off"):
                     ctx.remove_class(c)
