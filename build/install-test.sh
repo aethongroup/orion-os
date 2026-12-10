@@ -206,8 +206,20 @@ menu_index(){
   awk '/^MENUINDEX /{i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ /install/ && tolower($0) ~ /automatic|erases/) {print i; found=1; exit}} END{if(!found) print -1}' "$f"
 }
 
-ser(){ python3 "$HERE/serial-run.py" "$WORK/ser2.sock" "$CURLOG" "$@"; }
-serlive(){ python3 "$HERE/serial-run.py" "$WORK/ser3.sock" "$CURLOG" "$@"; }
+_probe(){
+  local sock="$1"; shift
+  python3 "$HERE/serial-run.py" "$sock" "$CURLOG" "$@"
+  local rc=$?
+  # rc 2 is "could not connect at all". If the machine is also gone, that is not a product
+  # result: it is the end of what this run can measure, and it says so once.
+  if [ "$rc" = 2 ] && [ -n "${Q:-}" ] && ! kill -0 "$Q" 2>/dev/null && [ -z "${MACHINE_LOST_AFTER:-}" ]; then
+    MACHINE_LOST_AFTER="${LAST_STAGE:-before any row}"
+    echo "ERROR: the machine is gone at ${SECONDS}s, after row ${MACHINE_LOST_AFTER}: every row after this one is not a measurement" >&2
+  fi
+  return $rc
+}
+ser(){ _probe "$WORK/ser2.sock" "$@"; }
+serlive(){ _probe "$WORK/ser3.sock" "$@"; }
 
 # the serial console has to be a shell before anything can be typed into it
 wait_shell(){
@@ -317,6 +329,12 @@ NAPPL=()
 # not results about the stage, and the summary names them separately.
 CAPTURE_BLANK=()
 PROOF=()
+# Which row was being measured when the machine stopped answering, and which row was the last
+# one out. The boot test had a defect where a stopped machine was reported as a product failure;
+# this script does not, but nothing here said out loud that the machine had gone, so a stage that
+# lost its guest mid-way could still read as a stage that was measured and failed.
+LAST_STAGE=""
+MACHINE_LOST_AFTER=""
 # Set when the image has no newer kernel to install, which takes the whole kernel
 # family of checks off the table. It is a verdict, not a pass.
 KERNEL_NA=""
@@ -335,6 +353,28 @@ print_summary(){
   # A table with ten stages missing reads as a clean sheet unless it says otherwise.
   # Say which stages this run was asked for, at the top, in the same place every time.
   echo "stages asked for: ${STAGES} (all is the release gate; tail measures the kernel stages on the same disk and names the rest not run)"
+  # One line that makes a short test look short, and carries the mode so a count can never be
+  # read against the wrong one. A single planned total would be a lie here: the modes ask for
+  # different stages, and this script already emits explicit "not run in this mode" rows.
+  local _emitted=0 _measured=0 _unmeasured=0 _nappl=0 _row _a _b _d
+  for _row in "${PROOF[@]:-}"; do
+    [ -n "$_row" ] || continue
+    _emitted=$((_emitted + 1))
+    IFS='|' read -r _a _b _ _d <<< "$_row"
+    case "$_d" in
+      proven*|failed*|limit*) _measured=$((_measured + 1)) ;;
+      not-applicable*) _nappl=$((_nappl + 1)) ;;
+      *) _unmeasured=$((_unmeasured + 1)) ;;
+    esac
+  done
+  local _line="STAGES mode=${STAGES} emitted=${_emitted} measured=${_measured} unmeasured=${_unmeasured} not-applicable=${_nappl}"
+  if [ -n "${MACHINE_LOST_AFTER:-}" ]; then
+    _line="$_line; the machine stopped answering after ${MACHINE_LOST_AFTER} at ${SECONDS}s"
+  else
+    _line="$_line; no machine was lost during this run"
+  fi
+  echo "$_line"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "**${_line}**" >> "$GITHUB_STEP_SUMMARY" || true
   # The same three end-of-install markers the install-finish stage reads. Grepping for
   # only "installation complete" printed "unclear" in the header while the table below
   # said proven, because this installer ends by announcing the reboot instead.
@@ -398,6 +438,7 @@ note(){
 # instead of being written by hand.
 claim(){
   local stage="$1" what="$2" artifact="$3" state="$4" why=""
+  LAST_STAGE="$stage"
   # One place, so no row in a kernel-stages run can be read as a full first boot.
   [ -n "${MODE_NOTE:-}" ] && what="$what$MODE_NOTE"
   # The file is the proof. A stage that says "proven" and names a screenshot nobody
