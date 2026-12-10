@@ -50,8 +50,15 @@ def main():
     if not chunks:
         print("fb-log: %s has %s but no base64 lines under it" % (serial, BEGIN))
         return 1
+    joined = "".join(chunks)
+    # A serial console may still lose a character; a block that is short of a final
+    # group is padded here and decoded, so a truncated tail costs the last few lines
+    # of the log instead of all of it.
+    joined = joined.strip()
+    if len(joined) % 4:
+        joined += "=" * (4 - len(joined) % 4)
     try:
-        raw = base64.b64decode("".join(chunks), validate=False)
+        raw = base64.b64decode(joined, validate=False)
         plain = gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
     except Exception as exc:
         print("fb-log: the block in %s does not decode: %s" % (serial, exc))

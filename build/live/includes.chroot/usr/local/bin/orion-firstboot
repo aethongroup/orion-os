@@ -229,7 +229,7 @@ def net_up():
         return False
 
 
-def why_of(out, kind, aid):
+def ctl_why(out, kind, aid):
     """The ctl's own named reason line for one step, or the tail when it wrote none.
 
     The ctl ends every failure with its own "fail <step>" line, so the last characters
@@ -467,7 +467,7 @@ class Installer(threading.Thread):
                         # answers about the bytes, and re-downloading 1.5 GB to hear the
                         # same sentence again is twenty minutes of somebody's first boot
                         # spent proving what is already known.
-                        first = why_of(out, "install-tar", aid)
+                        first = ctl_why(out, "install-tar", aid)
                         settled = [t for t in ("did not contain", "mismatch", "escapes",
                                                "refusing", "no such archive", "bad program id")
                                    if t in first]
@@ -482,7 +482,7 @@ class Installer(threading.Thread):
                             retried = first
                         else:
                             raise RuntimeError("the archive did not install twice (first: %s | second: %s)"
-                                               % (first, why_of(out, "install-tar", aid)))
+                                               % (first, ctl_why(out, "install-tar", aid)))
                 else:
                     dest = os.path.join(CACHE, "%s-%s" % (aid, os.path.basename(app.get("asset") or "package.deb")))
                     cached = dest

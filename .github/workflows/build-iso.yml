@@ -224,6 +224,16 @@ jobs:
       # 48130552235 lost both this and the boot screenshots because the palette step
       # above went red first, and a skipped step is worse than a red one: nobody
       # reads it. This one renders its own window and needs no ISO, so it always runs.
+      # A file that defines a function twice has one function and two meanings, and
+      # Python says nothing: the second definition wins and every call written against
+      # the first keeps compiling. 886f7ee did exactly that to orion-firstboot's
+      # why_of, and the first boot's window then died before it wrote its state, which
+      # the install test could only report as "the first boot had not written its
+      # state yet". This costs a second and needs nothing installed.
+      - name: No file defines the same name twice
+        if: always()
+        run: python3 build/check-duplicate-defs.py
+
       - name: The first-boot buttons can be read in every state
         if: always()
         run: |

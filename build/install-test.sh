@@ -1414,8 +1414,11 @@ echo "FBTAIL=$(tail -30 /var/log/orion-firstboot.log 2>/dev/null | tr '\n' '|' |
 # lines are most of the volume, so it is gzipped first; the serial console is the
 # only channel out of the guest, so it travels as base64 and build/fb-log.py unpacks
 # it into the proof on this side. One attempt, one file, named for the boot.
+# 60 characters, not 200: the console wraps at 80 columns and a wrapped line's
+# continuation carries no prefix, so a longer chunk arrives with two thirds of itself
+# missing - which is exactly how run 886f7ee's log came back as "Incorrect padding".
 echo FBLOG_BEGIN
-gzip -c /var/log/orion-firstboot.log 2>/dev/null | base64 -w 200 | sed 's/^/FBLOGB64 /'
+gzip -c /var/log/orion-firstboot.log 2>/dev/null | base64 -w 60 | sed 's/^/FBLOGB64 /'
 echo FBLOG_END
 echo ORIONSTEP_fb_why
 EOS
