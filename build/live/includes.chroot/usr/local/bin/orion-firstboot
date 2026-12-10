@@ -84,6 +84,65 @@ DEFAULT_WINE_SECONDS = int(os.environ.get("ORION_WINE_DEFAULT_SECONDS", "30"))
 os.environ.setdefault("DISPLAY", ":0")
 
 
+class Repeats:
+    """Write a log a person can read even when one failure repeats.
+
+    Run 48417774327 wrote the same UnboundLocalError traceback twenty times, and the
+    last thirty lines of the log - which is exactly what the install test captures to
+    say why a program failed - held nothing but those tracebacks. The apt error that
+    named the real cause had nowhere to appear. A log that lets one repeated error
+    fill its own tail hides the cause of the thing it is reporting.
+
+    The first occurrence goes in full, the rest are counted, and the count is written
+    the moment anything else arrives, so whatever came after a repeat run is never
+    pushed out by it.
+    """
+
+    def __init__(self):
+        self.last = None
+        self.n = 0
+
+    def write(self, text):
+        key = text.strip().splitlines()[-1].strip() if text.strip() else ""
+        if self.last is not None and key == self.last:
+            self.n += 1
+            return
+        self.flush()
+        self.last = key
+        self._out(text if text.endswith("\n") else text + "\n")
+
+    def flush(self):
+        if self.n:
+            self._out("  (the line above was written %d more times, the same failure "
+                      "each time)\n" % self.n)
+            self.n = 0
+        self.last = None
+
+    @staticmethod
+    def _out(text):
+        try:
+            with open(LOG, "a") as fh:
+                fh.write(text)
+        except OSError:
+            pass
+        try:
+            sys.stderr.write(text)
+            sys.stderr.flush()
+        except Exception:
+            pass
+
+
+REPEATS = Repeats()
+
+
+def _excepthook(exc_type, exc, tb):
+    import traceback
+    REPEATS.write("".join(traceback.format_exception(exc_type, exc, tb)))
+
+
+sys.excepthook = _excepthook
+
+
 def log(msg):
     line = "%s %s" % (time.strftime("%H:%M:%S"), msg)
     try:
