@@ -1010,8 +1010,15 @@ umount /tmp/binderfs 2>/dev/null
 # binderfs is not in this kernel (/proc/filesystems has no binder), so the device
 # nodes have to come from the module itself. Debian builds it with only "binder"
 # and the names can be given when it is loaded; Waydroid needs all three.
-modprobe -r binder_linux 2>&1
-modprobe binder_linux devices=binder,hwbinder,vndbinder 2>&1; echo "BINDER_RELOAD_RC=$?"
+modprobe -r binder_linux 2>&1; echo "BINDER_UNLOAD_RC=$?"
+# modprobe on a module that is still loaded returns 0 and applies nothing, so the
+# reload's rc proves nothing on its own. Prove it unloaded, then load it with names.
+if [ "$(grep -c '^binder_linux ' /proc/modules 2>/dev/null)" = 0 ]; then
+  modprobe binder_linux devices=binder,hwbinder,vndbinder 2>&1; echo "BINDER_RELOAD_RC=$?"
+else
+  echo "BINDER_RELOAD_RC=loaded"
+  echo "BINDER_RELOAD_WHY=the module was still loaded, so the device names were never applied"
+fi
 ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | sed 's/^/BINDER_DEV3= /'
 echo "ANDROID_KO=[$(find /lib/modules/$(uname -r) -name 'binder*ko*' 2>/dev/null | tr '\n' ' ')]"
 echo "ANDROID_WAYLAND=[$(dpkg -l cage waydroid 2>/dev/null | grep '^ii' | awk '{printf "%s ", $2}')]"
@@ -1019,7 +1026,10 @@ echo ORIONSTEP_android
 EOS
 then
   BINDER_RC="$(grep -o 'BINDER_MOD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
-  BINDER_DEV="$(grep -c 'BINDER_DEV= .*binder' "$CURLOG")"
+  # Count the nodes that exist, not the lines that mention them: ls prints one line
+  # per argument and prefixes its own errors the same way, so a missing node counted
+  # as a present one and one node read as three.
+  BINDER_DEV="$(grep 'BINDER_DEV= ' "$CURLOG" | tail -3 | grep -c 'BINDER_DEV= c')"
   BINDERFS_RC="$(grep -o 'BINDERFS_MOUNT_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   ANDROID_KO="$(grep -o 'ANDROID_KO=\[.*\]' "$CURLOG" | tail -1)"
   ANDROID_WL="$(grep -o 'ANDROID_WAYLAND=\[.*\]' "$CURLOG" | tail -1)"
@@ -1030,13 +1040,19 @@ then
   else
     claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder (modprobe rc ${BINDER_RC:-?})" "install-logs/serial-boot2.log" "failed"
   fi
-  BINDER_RELOAD="$(grep -o 'BINDER_RELOAD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
-  BINDER_NODES="$(grep -c 'BINDER_DEV3= c' "$CURLOG")"
-  echo "android probe: reload with three device names rc ${BINDER_RELOAD:-?}, nodes present ${BINDER_NODES:-?} of 3"
+  BINDER_RELOAD="$(grep -o 'BINDER_RELOAD_RC=[0-9a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  BINDER_UNLOAD="$(grep -o 'BINDER_UNLOAD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  # The last probe block only. grep -c over the whole transcript counts every earlier
+  # boot's answer too, which is how the same machine read 2 one run and 1 the next.
+  BINDER_NODES="$(grep 'BINDER_DEV3=' "$CURLOG" | tail -3 | grep -c 'BINDER_DEV3= c')"
+  BINDER_MISSING="$(grep 'BINDER_DEV3=' "$CURLOG" | tail -3 | grep -v 'BINDER_DEV3= c' | grep -o '/dev/[a-z]*' | sort -u | tr '\n' ' ')"
+  BINDER_RELOAD_WHY="$(grep -o 'BINDER_RELOAD_WHY=[^\r]*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+  echo "android probe: reload with three device names rc ${BINDER_RELOAD:-?}, nodes present ${BINDER_NODES:-?} of 3, missing: ${BINDER_MISSING:-none named}${BINDER_RELOAD_WHY:+ ($BINDER_RELOAD_WHY)}"
+  echo "android probe: unload rc ${BINDER_UNLOAD:-?}"
   if [ "${BINDER_RELOAD:-1}" = 0 ] && [ "${BINDER_NODES:-0}" -ge 3 ]; then
     claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for" "install-logs/serial-boot2.log" "proven"
   else
-    claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (${BINDER_NODES:-?} of 3, rc ${BINDER_RELOAD:-?})" "install-logs/serial-boot2.log" "failed"
+    claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (${BINDER_NODES:-?} of 3 present, missing: ${BINDER_MISSING:-none named}, rc ${BINDER_RELOAD:-?}${BINDER_RELOAD_WHY:+ - $BINDER_RELOAD_WHY})" "install-logs/serial-boot2.log" "failed"
   fi
   if [ "${BINDERFS_RC:-1}" = 0 ]; then
     claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes" "install-logs/serial-boot2.log" "proven"
@@ -1070,6 +1086,11 @@ fi
 # machine that cannot be used.
 note "stage 4c: the first boot with no network at all"
 run_step fb_reset 180 <<'EOS'
+# The state file is written by the first boot every time a program finishes. Deleting
+# it while the previous boot's copy is still running let that process write it back
+# mid-reset, and the no-network boot then started from net=up, phase=installing and
+# carried on installing. Stop it first, then delete what it was writing.
+stopq
 rm -f /var/lib/orion/firstboot.json
 echo "STATE_DIR=$(ls /var/lib/orion 2>/dev/null | tr '\n' ' ')"
 echo ORIONSTEP_fb_reset
@@ -1187,8 +1208,10 @@ if wait_shell; then
   run_step fb_slow 180 <<'EOS'
 printf 'PROXY=http://10.0.2.2:8899\n' > /etc/orion/firstboot.conf
 printf 'Acquire::http::Proxy "http://10.0.2.2:8899";\nAcquire::https::Proxy "http://10.0.2.2:8899";\n' > /etc/apt/apt.conf.d/99orion-test-proxy
-rm -f /var/lib/orion/firstboot.json
+# Stop the process before deleting the file it writes, not after: a running first
+# boot writes its state back and the next start reads it as if it had done the work.
 pkill -f orion-firstboot 2>/dev/null || true
+rm -f /var/lib/orion/firstboot.json
 # The session's own .xinitrc starts a copy behind the desktop. Waiting for the count to
 # reach zero is the difference between "one first boot is running" and "two are fighting
 # over dpkg", which is what run 48227255618 was: every line of the Windows question twice
@@ -1233,8 +1256,10 @@ FIRSTBOOT_DONE=0
 if wait_shell; then
   run_step fb_net 180 <<'EOS'
 rm -f /etc/orion/firstboot.conf /etc/apt/apt.conf.d/99orion-test-proxy
-rm -f /var/lib/orion/firstboot.json
+# Stop the process before deleting the file it writes, not after: a running first
+# boot writes its state back and the next start reads it as if it had done the work.
 pkill -f orion-firstboot 2>/dev/null || true
+rm -f /var/lib/orion/firstboot.json
 # The session's own .xinitrc starts a copy behind the desktop. Waiting for the count to
 # reach zero is the difference between "one first boot is running" and "two are fighting
 # over dpkg", which is what run 48227255618 was: every line of the Windows question twice
@@ -1589,7 +1614,11 @@ then
   # asserted. Until run 48059097654 this only checked that apt ran, so a kernel that
   # installed despite the hold still counted as "the hold blocks it".
   HELD="$(grep -Eio 'held back|kept back|is held|held package|held broken packages' "$CURLOG" 2>/dev/null | tail -1)"
-  KERNEL_BEFORE="$(grep -o 'KERNEL_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  # The serial console writes \r\n, so every value read back off it carries a \r that
+  # no comparison in this file expected. That is why "the default boot runs the newer
+  # kernel" could never be true: $NEWK ended in a carriage return and never matched
+  # uname -r. Strip it where the value is read, once, rather than at each comparison.
+  KERNEL_BEFORE="$(grep -o 'KERNEL_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   # The kernel family only has a subject if the archive offers a kernel newer than the
   # one on the disc. When the backports candidate is the version already installed there
   # is nothing for the hold to block and nothing new to boot, so these stages report not
@@ -1676,14 +1705,17 @@ echo "--- kernels on disk ---"
 ls -1 /boot/vmlinuz-* 2>/dev/null
 echo "--- initrds on disk ---"
 ls -1 /boot/initrd.img-* 2>/dev/null
+# $4 is the state. "config-files" means a package dpkg knows about and this machine
+# never had - it is not unconfigured, it is absent - and counting it turned a clean
+# update into "dpkg left linux-image-6.1.0-50-amd64 unconfigured".
 echo "--- packages dpkg left unconfigured ---"
-dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 != "installed" {print "NEWK_BAD=" $1}'
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD=" $1}'
 echo "--- boot menu entries ---"
 grep '^menuentry' /boot/grub/grub.cfg | head -12
 echo ORIONSTEP_newkernel
 EOS
 then
-  NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" 2>/dev/null | tail -1 | sed 's/vmlinuz-//')"
+  NEWK="$(grep -o 'vmlinuz-[0-9][^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | sed 's/vmlinuz-//')"
   # A kernel that unpacked is not a kernel that installed. Run 48227255618 called this
   # proven because /boot/vmlinuz-6.12.95 existed, while dpkg had left the package
   # unconfigured and update-initramfs had failed on a full disk: the next boot would
@@ -1692,7 +1724,7 @@ then
   NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
   NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
   NEWK_INITRD=""
-  [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tail -1)"
+  [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1)"
   NEWK_WHY=""
   [ "${NEWK_RC:-1}" = 0 ] || NEWK_WHY="the package install exited ${NEWK_RC:-nonzero}"
   [ -n "$NEWK_BAD" ] && NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }dpkg left $NEWK_BAD unconfigured"
@@ -1735,7 +1767,7 @@ echo "KERNEL=$(uname -r) ORIONSTEP_whichnew"
 echo ORIONSTEP_whichnew
 EOS
 then
-  RUN_NEW="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  RUN_NEW="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   # Running is not the claim. The claim is that it ran the NEWER kernel, so the
   # version read back has to be the one the update put on disk. Until run 48059097654
   # this passed by reading any version at all, and it went green twice on 6.1.0-50.
@@ -1777,7 +1809,7 @@ echo "KERNEL=$(uname -r) ORIONSTEP_whichold"
 echo ORIONSTEP_whichold
 EOS
 then
-  RUN_OLD="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  RUN_OLD="$(grep -o 'KERNEL=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   # The previous entry has to run a DIFFERENT kernel from the one the default entry
   # ran, and it has to be the older one that was on the disk before the update.
   if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ] && { [ -z "${KERNEL_BEFORE:-}" ] || [ "$RUN_OLD" = "$KERNEL_BEFORE" ]; }; then
