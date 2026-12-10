@@ -47,6 +47,11 @@ DEAD_PROBES=0
 ser(){
   local t0=$SECONDS what="$*" wait_for="" prev="" a
   for a in "$@"; do [ "$prev" = "--wait" ] && wait_for="$a"; prev="$a"; done
+  # Before and after every probe, flushed to the real stdout: when the console goes
+  # away, the last TRACE with no PROBE under it names the exact command that was being
+  # sent at that second. Re-running the whole image to rediscover the same wall costs
+  # twenty minutes and tells you nothing the pair would not have told you.
+  echo "TRACE at=${SECONDS}s sending: $(printf '%s' "$what" | tr -d '\n' | cut -c1-110)" >&9
   python3 "$HERE/serial-run.py" /tmp/ser.sock /tmp/serial.log "$@"
   local rc=$?
   echo "PROBE at=${SECONDS}s took=$((SECONDS - t0))s rc=$rc waiting_for='${wait_for:-nothing}' cmd='$(printf '%s' "$what" | tr -d '\n' | cut -c1-110)'" >&9
@@ -56,6 +61,18 @@ ser(){
   # which reads as a product failure and is a dead machine. Run 886f7ee spent about a
   # thousand seconds that way and then blamed the shell for not answering a console that
   # was not there.
+  if [ "$rc" = 2 ] && ! kill -0 "$QPID" 2>/dev/null; then
+    # The socket refusing a connection and the machine being gone are two different
+    # facts, and the second one explains the first. -no-reboot means a guest that
+    # reboots ends the VM, so this is also how a live session that shuts itself down
+    # would appear: not as a shell that failed, as a machine that is not there.
+    wait "$QPID" 2>/dev/null; local qrc=$?
+    echo "ERROR: the virtual machine exited at ${SECONDS}s (QEMU is gone, status ${qrc}; with -no-reboot a guest reboot ends it). The console cannot answer because there is no machine to answer." >&9
+    echo "--- the last 25 lines of the console before it went ---" >&9
+    tail -25 /tmp/serial.log 2>/dev/null >&9
+    echo "NOT MEASURED: the machine exited at ${SECONDS}s, so every stage after this one was not measured" >&9
+    exit 4
+  fi
   if [ "$rc" = 2 ]; then
     DEAD_PROBES=$((DEAD_PROBES + 1))
     if [ "$DEAD_PROBES" -ge 3 ]; then
@@ -97,7 +114,16 @@ ask(){  # tag, guest command (prints <tag>_${TAG}=value) -> the value, or nothin
   local n="n$$$RANDOM" v
   ser --send "ORIONLIVE_N=$n; TAG=\${ORIONLIVE_N}; $*" \
       --wait "${tag}_${n}=" --timeout "${ASK_TIMEOUT:-60}" >/dev/null 2>&1
-  v="$(grep -a -o "${tag}_${n}=.*" /tmp/serial.log 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+  # The wait above already proved the marker arrived; reading the log once, immediately,
+  # is a race against the hypervisor's flush - the same race that turned a script that had
+  # arrived into "never arrived intact" in the install test. Poll the file for a moment
+  # instead of once, and never mistake a lagging flush for a guest that said nothing.
+  v=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    v="$(grep -a -o "${tag}_${n}=.*" /tmp/serial.log 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+    [ -n "$v" ] && break
+    sleep 0.5
+  done
   [ -n "$v" ] && printf '%s\n' "$v"
   return 0
 }
@@ -251,6 +277,17 @@ case "$INSTALLER" in
   partial) claim "live-installer" "install-orion is present but the installer payload was not found on the medium" "serial.log" "failed" ;;
   *)   claim "live-installer" "the installer can be started from inside the live session" "serial.log" "failed" ;;
 esac
+
+# ---- updates: enabled is not the same as fired ----
+# The timer is enabled in the image (hook 0100-orion, lines 179-186, with a symlink
+# fallback), and an enabled unit is not a unit that ran. Nothing in this product proves
+# it fired: no probe reads its log, and a timer that fires and exits in a second leaves
+# no trace anywhere a person would look. OnBootSec=10min, so the proof has to be taken
+# after ten minutes, not at the desktop.
+note "updates: is the timer enabled, and does it actually fire"
+UPD_EN="$(ask ORIONUPDEN 'printf "%s/%s" "$(systemctl is-enabled orion-update.timer 2>&1)" "$(systemctl is-active orion-update.timer 2>&1)"')"
+UPD_NEXT="$(ask ORIONUPDNEXT 'systemctl list-timers --no-legend orion-update.timer 2>/dev/null | head -1 | tr -s " "')"
+echo "update timer: enabled/active=${UPD_EN:-unread} next=${UPD_NEXT:-unread}"
 
 # the serial console: useful for the other tests, not something the session needs
 if ser --send "orion" --wait "assword" --timeout 25 >/dev/null 2>&1 \
@@ -495,6 +532,20 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
 PY
 # ---- is this actually a usable live session, or only a painted desktop? ----
 # ---- programs: a Windows program runs, a .deb opens in an installer ----
+# The second half of the update proof, taken here rather than at the desktop: the timer
+# fires ten minutes after boot, so asking earlier would report "not fired yet" as a
+# failure. Nothing is slept away unless this point is reached early.
+while [ "$SECONDS" -lt 640 ]; do sleep 5; done
+UPD_RAN="$(ask ORIONUPDRAN 'tail -3 /var/log/orion-update.log 2>/dev/null | tr "\n" "|"')"
+echo "update timer fired? log=${UPD_RAN:-nothing} at ${SECONDS}s"
+if [ "${UPD_EN:-}" = "enabled/active" ] && [ -n "${UPD_RAN:-}" ]; then
+  claim "updates-fire" "the update timer is enabled, armed and fires inside the live session (next elapse: ${UPD_NEXT:-unread}; the service wrote: ${UPD_RAN})" "serial.log" "proven"
+elif [ "${UPD_EN:-}" != "enabled/active" ]; then
+  claim "updates-fire" "the update timer is enabled and fires (it is: ${UPD_EN:-unread})" "serial.log" "failed"
+else
+  claim "updates-fire" "the update timer is enabled and fires (enabled and armed, but the service had written nothing to /var/log/orion-update.log by ${SECONDS}s)" "serial.log" "failed"
+fi
+
 note "programs: can a person install and run something"
 if ser --send "orion" --wait "assword" --timeout 20 >/dev/null 2>&1; then
   ser --send "live" --wait "orion@" --timeout 30 >/dev/null 2>&1 || true
