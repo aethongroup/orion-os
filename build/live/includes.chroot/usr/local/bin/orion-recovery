@@ -216,6 +216,14 @@ def main():
         print("   5  Back to %s" % NAME)
         print("   q  Stay in this terminal")
         print()
+        # Announce the screen before waiting for a key, not after. The boot-entry test
+        # waits for ORION_SAFEMODE / ORION_RECOVERY to know the entry started, and the
+        # marker was written only inside the "q" branch - after a choice nobody had
+        # made. Steps 19 and 20 in run 48455452859 spent 600 s each waiting for a line
+        # that could not be written until someone typed at a console nobody was typing
+        # at, while the frame taken afterwards showed the screen fully drawn.
+        serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
+               ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
         choice = ask("  Choose 1-5 or q: ")
 
         if choice in ("q", "", "quit"):
@@ -224,8 +232,6 @@ def main():
             print("    - disk errors, firmware, hardware faults, bad memory.")
             print("    - firmware is never flashed by %s." % NAME)
             print()
-            serial("ORION_%s ready checks=%s" % ("SAFEMODE" if MODE == "safe" else "RECOVERY",
-                   ",".join("%s" % ("ok" if ok else "fail") for _, ok in rows)))
             if not sys.stdin.isatty():
                 # Nobody is at this screen (a test, a pipe). Opening a shell nobody can type
                 # into would hang, so stop here instead.
