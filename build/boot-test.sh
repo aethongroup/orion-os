@@ -613,29 +613,6 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     rows.append((name, im.size, lit, len(set(px))))
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
-
-kill $QPID 2>/dev/null
-sleep 1
-echo "--- serial tail ---"
-tail -80 /tmp/serial.log || true
-
-python3 - "$OUT" <<'PY'
-import glob, os, sys
-from PIL import Image
-out = sys.argv[1]
-rows = []
-for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
-    name = os.path.basename(ppm)[:-4] + '.png'
-    try:
-        im = Image.open(ppm).convert('RGB')
-    except Exception as exc:
-        print('cannot read %s: %s' % (ppm, exc)); continue
-    im.save(os.path.join(out, name))
-    px = list(im.resize((200, 120)).getdata())
-    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    rows.append((name, im.size, lit, len(set(px))))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
-PY
 # ---- is this actually a usable live session, or only a painted desktop? ----
 # ---- programs: a Windows program runs, a .deb opens in an installer ----
 # The second half of the update proof, taken here rather than at the desktop: the timer
@@ -738,3 +715,14 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
   echo "ERROR: failed stages: ${FAILED[*]}" >&2
   exit 1
 fi
+
+# ---- the machine is stopped here, and only here ----
+# This kill sat a few lines after the dock shots, before the update-timer, the programs and the
+# menu stages. Those stages then asked a machine the harness itself had stopped, and every one of
+# them reported "the machine exited at 1375s, so every stage after this one was not measured" (run
+# 48593658394, the probe at 1375s with rc=2). The 1375s was this line, three lines earlier, not
+# the product. A test whose window closes before its last stage is a test that cannot pass.
+kill $QPID 2>/dev/null
+sleep 1
+echo "--- serial tail ---"
+tail -80 /tmp/serial.log || true
