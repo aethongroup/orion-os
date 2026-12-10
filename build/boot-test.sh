@@ -298,6 +298,29 @@ else
   claim "live-console" "the live session also accepts a login on the serial console (it does not; the session itself is unaffected)" "serial.log" "limit"
 fi
 
+# What ends this machine? Run 48593658394's guest answered at 1375s and was gone at 1436s, with
+# QEMU status 0 under -no-reboot: that is a clean shutdown or reboot from inside the guest, and the
+# console cannot answer afterwards, so nothing about it survives to be read. The schedule has to be
+# read while the machine is still up. Written out on every run so the next exit has a cause
+# instead of a number.
+SHUT_SCHED="$(ask ORIONSHUT 'printf "TIMERS=%s|" "$(systemctl list-timers --all --no-legend 2>/dev/null | tr -s " " | head -6 | tr "\n" ";")"; printf "AT=%s|" "$(atq 2>&1 | tr "\n" " ")"; printf "CRON=%s|" "$(crontab -l 2>&1 | tr "\n" " ")"; printf "OFFUNITS=%s" "$(grep -rls "poweroff\|shutdown\|reboot" /etc/systemd/system 2>/dev/null | head -6 | tr "\n" " ")"')"
+echo "shutdown schedule: ${SHUT_SCHED:-unread}"
+# Only the schedule decides the row. The unit-file list is evidence for a person to read: a unit
+# that mentions reboot in its own body (a first-boot unit that reboots when it is done, say) is not
+# a schedule, and counting it would turn this row red for something that cannot end the test.
+SCHED_ONLY="${SHUT_SCHED%%|OFFUNITS=*}"
+if [ -n "${SHUT_SCHED:-}" ]; then
+  # A schedule that can power the machine off inside the window this test needs is a defect in the
+  # image, not in the test: the test cannot finish its stages if the guest leaves first.
+  case "$SCHED_ONLY" in
+    *poweroff*|*shutdown*|*reboot*)
+      claim "live-shutdown-schedule" "nothing in the live session is scheduled to power the machine off while the test runs (the guest reports: ${SHUT_SCHED})" "serial.log" "failed" ;;
+    *) claim "live-shutdown-schedule" "nothing in the live session is scheduled to power the machine off while the test runs" "serial.log" "proven" ;;
+  esac
+else
+  claim "live-shutdown-schedule" "nothing in the live session is scheduled to power the machine off while the test runs (the schedule could not be read, so nothing is known about it)" "serial.log" "unproven"
+fi
+
 # The shell's Settings > Performance panel reads perf.js next to index.html and
 # shows real numbers only when it exists. The image is supposed to write it at
 # every boot from what the kernel says, so check the running image, not the plan.
