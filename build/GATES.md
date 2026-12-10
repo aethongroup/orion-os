@@ -48,3 +48,15 @@ limits sit under that sentence:
 goes green, that file is how you find out whether it looked at the thing you care about.
 A green that cannot be interrogated is how the digits rule was blind to the one string its
 ledger was seeded with.
+
+## The console has a line length
+
+The serial console is an emulated UART, and it loses characters on a long line: run
+48417774327 sent a single 400-character probe and it arrived mangled - `s.runn(` where a
+command should have been - so the probe reported an empty measurement and the stage it
+belonged to looked like a product failure. The probe is now three short questions, one
+value each, and the same rule holds for anything typed at the console: keep one line
+short, ask for one value, and let the reader of the log put them back together.
+
+Payloads that go through `run_step` are base64 and sent in pieces, so they are not bound by
+the line length; anything written straight into the console with `ser --send` is.
