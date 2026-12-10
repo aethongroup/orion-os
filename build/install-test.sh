@@ -1310,8 +1310,17 @@ for k, v in sorted((d.get("apps") or {}).items()):
     print("FBAPP=%s|%s|%s" % (k, v.get("state"), (v.get("why") or "")[:120].replace("\n", " ")))
 PYW
 echo "FBTAIL=$(tail -30 /var/log/orion-firstboot.log 2>/dev/null | tr '\n' '|' | tail -c 1800)"
+# The machine's own account of the install, whole, because 30 lines of it are
+# always somebody's dpkg output and never the reason a program failed. dpkg progress
+# lines are most of the volume, so it is gzipped first; the serial console is the
+# only channel out of the guest, so it travels as base64 and build/fb-log.py unpacks
+# it into the proof on this side. One attempt, one file, named for the boot.
+echo FBLOG_BEGIN
+gzip -c /var/log/orion-firstboot.log 2>/dev/null | base64 -w 200 | sed 's/^/FBLOGB64 /'
+echo FBLOG_END
 echo ORIONSTEP_fb_why
 EOS
+  python3 "$HERE/fb-log.py" "$CURLOG" "$WORK/orion-firstboot-net.log" || true
   grep -o 'FBAPP=[a-z0-9-]*|[a-z]*|.*' "$CURLOG" | sed 's/^/  /' | tail -30
   FB_WHY="$(grep -o 'FBAPP=[a-z0-9-]*|failed|.*' "$CURLOG" | sed 's/^FBAPP=[a-z0-9-]*|failed|//' | sort | uniq -c | sort -rn | head -3 | tr '\n' ';')"
   echo "first-boot failure reasons, most common first: ${FB_WHY:-none}"

@@ -350,6 +350,11 @@ jobs:
           cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
           cp -f /tmp/orion-update-test/serial.log install-logs/serial-update.log 2>/dev/null || true
           cp -f /tmp/orion-install/serial-boot*.log install-logs/ 2>/dev/null || true
+          # The installed machine's own first-boot log, whole, decoded out of the
+          # serial transcript by build/fb-log.py. It is the only witness to why a
+          # program did not install, so it belongs in the proof and not only on the
+          # guest's disk.
+          cp -f /tmp/orion-install/orion-firstboot*.log install-logs/ 2>/dev/null || true
           echo "== install test summary =="
           tail -40 install-logs/serial-install.log 2>/dev/null || true
           echo "== installed system =="

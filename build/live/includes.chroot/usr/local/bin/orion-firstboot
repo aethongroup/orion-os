@@ -215,6 +215,22 @@ def net_up():
         return False
 
 
+def why_of(out, kind, aid):
+    """The ctl's own named reason line for one step, or the tail when it wrote none.
+
+    The ctl ends every failure with its own "fail <step>" line, so the last characters
+    of a failed step's output are always the wrapper and never the reason. It writes
+    one named line first now - ORIONCTL why <step> <id> rc=<n> reason=<sentence> - and
+    that line is what the state file carries, so a failed program says what happened
+    instead of saying that it failed.
+    """
+    for line in (out or "").splitlines():
+        line = line.strip()
+        if line.startswith("ORIONCTL why %s %s " % (kind, aid)):
+            return line[:400]
+    return (out or "").strip()[-160:]
+
+
 def ctl(*args, **kw):
     timeout = kw.pop("timeout", 3600)
     cmd = ["sudo", "-n", CTL] + list(args)
@@ -364,6 +380,7 @@ class Installer(threading.Thread):
             self.on_status("__head__", "Installing %s" % name)
             self.on_status(aid, "starting")
             cached = None
+            retried = ""
             try:
                 # The lists have to be refreshed before the first install of any kind,
                 # not only before an apt one. A .deb carries Depends, and resolving
@@ -405,8 +422,22 @@ class Installer(threading.Thread):
                     ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
                                   app.get("bin", ""), name, "cli" if app.get("cli") else "")
                     if not ok:
-                        raise RuntimeError("the archive did not install (%s)"
-                                           % (out or "").strip()[-160:])
+                        # The archive is already on the disk and a first attempt can
+                        # lose to something that is not the archive: a transfer that
+                        # ended early, a disk that was busy, a helper that was killed.
+                        # A second attempt therefore costs the unpack and nothing else,
+                        # and both answers are recorded, so "it worked the second time"
+                        # is a fact in the state file rather than a story about why.
+                        first = why_of(out, "install-tar", aid)
+                        log("first attempt at %s did not install: %s" % (aid, first))
+                        self.on_status(aid, "retrying")
+                        ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
+                                      app.get("bin", ""), name, "cli" if app.get("cli") else "")
+                        if ok:
+                            retried = first
+                        else:
+                            raise RuntimeError("the archive did not install twice (first: %s | second: %s)"
+                                               % (first, why_of(out, "install-tar", aid)))
                 else:
                     dest = os.path.join(CACHE, "%s-%s" % (aid, os.path.basename(app.get("asset") or "package.deb")))
                     cached = dest
@@ -423,6 +454,12 @@ class Installer(threading.Thread):
                         raise RuntimeError("the package did not install (%s)"
                                            % (out or "").strip()[-160:])
                 st["apps"][aid] = {"state": "done", "at": int(time.time())}
+                if retried:
+                    # A program that needed a second attempt is installed, and the
+                    # state says so in both directions: done, and the reason the first
+                    # attempt gave. The cause of that first failure is unknown, and
+                    # calling it "transient" here would be a guess dressed as a finding.
+                    st["apps"][aid]["first_attempt"] = retried
                 self.on_status(aid, "installed")
                 # The launcher reads this, not the disk: one file per installed program
                 # is the whole contract between the installer and the desktop.

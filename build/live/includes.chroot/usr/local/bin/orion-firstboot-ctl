@@ -96,7 +96,18 @@ case "${1:-}" in
     set -- python3 /usr/local/bin/orion-install-tar "$P" "$PIN" "$ID" "$BIN"
     [ -n "$NAME" ] && set -- "$@" --name "$NAME"
     [ "$CLI" = "cli" ] && set -- "$@" --cli
-    "$@" >> "$LOG" 2>&1 || die "install-tar $ID"
+    OUT="$("$@" 2>&1)"; RC=$?
+    printf '%s\n' "$OUT" >> "$LOG"
+    if [ "$RC" != 0 ]; then
+      # The reason an archive did not install is the helper's own sentence, and until
+      # now it existed only inside a log nobody collected, behind a caller that kept
+      # the last 160 characters of this script's own die line. One line, named fields,
+      # written before this dies: what failed, its exit code, and the helper's first
+      # sentence saying why. A tail length is a guess; this is a field.
+      WHY="$(printf '%s\n' "$OUT" | grep '^ORIONCTL fail install-tar ' | head -1 | sed 's/^ORIONCTL fail install-tar //')"
+      say why "install-tar $ID rc=$RC reason=${WHY:-the helper printed no reason}"
+      die "install-tar $ID"
+    fi
     rm -f "$P"
     say ok "install-tar $ID"
     ;;
