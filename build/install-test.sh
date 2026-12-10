@@ -246,6 +246,8 @@ run_step(){
   # payload now goes in short pieces, appended one at a time, and the guest's own
   # hash is still what decides whether it runs.
   local name="$1" tmo="$2" src b64 want try k piece
+  STEP_ARRIVED=0
+  STEP_WHY=""
   # A machine that is not there is not a payload that arrived wrong. Without this,
   # a dead console burns five attempts of sixty-second connect timeouts and then
   # reports "never arrived intact", which reads as a transport bug in the product.
@@ -269,14 +271,26 @@ run_step(){
     if ser --send "base64 -d /tmp/$name.b64 > /tmp/$name.sh" \
            --send "sha256sum /tmp/$name.sh" \
            --wait "$want" --timeout 180; then
+      STEP_ARRIVED=1
       break
     fi
     echo "WARN: /tmp/$name.sh did not arrive intact (attempt $try of 5); sending it again"
   done
-  if ! grep -q "$want" "$CURLOG" 2>/dev/null; then
+  # The guest printing the sha256 of the decoded file IS the proof it arrived: that hash
+  # is computed by the machine that will run the script, from the file it will run, and
+  # the wait string cannot be satisfied by the echo of the command (serial-run.py refuses
+  # that shape outright). This used to be re-checked by grepping $CURLOG, which the
+  # hypervisor writes and buffers: run 886f7ee's whichnew printed its hash, the grep read
+  # the file before the flush, and the row said "never arrived intact" about a script that
+  # had arrived. That one false red emptied RUN_NEW and took whichold and previous-kernel
+  # red with it - three rows of my defect wearing the product's name.
+  if [ "$STEP_ARRIVED" != 1 ]; then
+    STEP_WHY="its script never reached the guest intact after five tries"
     echo "ERROR: /tmp/$name.sh never arrived intact; not running it"
     return 1
   fi
+  grep -q "$want" "$CURLOG" 2>/dev/null || \
+    echo "NOTE: $name arrived (the guest printed its sha256) but $CURLOG had not kept the line yet"
   local before_sz
   before_sz=$(stat -c%s "$CURLOG" 2>/dev/null || echo 0)
   ser --send "echo orion | sudo -S sh /tmp/$name.sh" --wait "ORIONSTEP_$name" --timeout "$tmo"
@@ -1774,6 +1788,11 @@ if [ -n "$DISK_SHORT" ]; then
 elif run_step newkernel 2400 <<'EOS'
 set -x
 echo "NEWK_AVAIL_BEFORE=$(df --output=avail -m / | tail -1 | tr -d ' ')"
+# What dpkg already thought before this stage touches it. A package that is unpacked
+# here was left that way by the image or by an earlier boot, and that is a different
+# fact from a package this update failed to configure.
+echo "--- packages dpkg had already left unconfigured before this stage ---"
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD_BEFORE=" $1}'
 apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 > /tmp/newkernel.out 2>&1
 echo "NEWK_RC=$?"
 tail -25 /tmp/newkernel.out
@@ -1797,14 +1816,28 @@ then
   # proven because /boot/vmlinuz-6.12.95 existed, while dpkg had left the package
   # unconfigured and update-initramfs had failed on a full disk: the next boot would
   # have had an image and no initramfs. Three things have to hold, not one.
-  NEWK_RC="$(grep -o 'NEWK_RC=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-  NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-  NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  NEWK_RC="$(grep -o 'NEWK_RC=[0-9]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
+  # tr -d '\r' is not cosmetic: the console ends every line with \r\n, so the value
+  # carried a carriage return and the reason line printed it as a line break - run
+  # 886f7ee's newkernel row reads "dpkg left linux-image-generic" / " unconfigured"
+  # across two lines, which looks like a broken table rather than a broken package.
+  NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
+  NEWK_BAD_BEFORE="$(grep -o 'NEWK_BAD_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
+  NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   NEWK_INITRD=""
   [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1)"
   NEWK_WHY=""
   [ "${NEWK_RC:-1}" = 0 ] || NEWK_WHY="the package install exited ${NEWK_RC:-nonzero}"
-  [ -n "$NEWK_BAD" ] && NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }dpkg left $NEWK_BAD unconfigured"
+  if [ -n "$NEWK_BAD" ]; then
+    if [ -n "$NEWK_BAD_BEFORE" ] && [ "$NEWK_BAD" = "$NEWK_BAD_BEFORE" ]; then
+      # The disk arrived that way. "The update left it unconfigured" would blame the
+      # kernel update for a state it inherited, and the row would point at the wrong
+      # stage for as long as it stays red.
+      NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }the installed disk arrived with $NEWK_BAD already unpacked, before this stage ran (it is still unpacked)"
+    else
+      NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }dpkg left $NEWK_BAD unconfigured"
+    fi
+  fi
   [ -n "$NEWK_INITRD" ] || NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }no initramfs was written for it"
   [ -n "${NEWK_AVAIL:-}" ] && [ "$NEWK_AVAIL" -lt 250 ] 2>/dev/null && NEWK_WHY="${NEWK_WHY:+$NEWK_WHY; }${NEWK_AVAIL} MB left on the disk"
   if [ -n "$NEWK" ] && [ -n "${KERNEL_BEFORE:-}" ] && [ "$NEWK" != "$KERNEL_BEFORE" ] && [ -z "$NEWK_WHY" ]; then
@@ -1892,6 +1925,12 @@ then
   if [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ] && { [ -z "${KERNEL_BEFORE:-}" ] || [ "$RUN_OLD" = "$KERNEL_BEFORE" ]; }; then
     echo "OK: picking the previous entry runs the older kernel ($RUN_OLD, after $RUN_NEW)"
     claim "whichold" "picking the previous entry runs the older kernel ($RUN_OLD, after $RUN_NEW)" "install-52-oldkernel-desktop.png" "proven"
+  elif [ -z "${RUN_NEW:-}" ]; then
+    # whichold compares two boots. When the first one was never read there is nothing
+    # to compare against, and "the version could not be read" would blame this stage for
+    # a value it did read (6.1.0-50-amd64 was printed one line later).
+    echo "ERROR: nothing to compare against: the default boot's kernel was never read"
+    claim "whichold" "picking the previous entry runs the older kernel (nothing to compare against: the default boot's kernel was never read, so this boot proves only that it ran ${RUN_OLD})" "install-52-oldkernel-desktop.png" "failed"
   elif [ -n "${RUN_OLD:-}" ] && [ "$RUN_OLD" = "${RUN_NEW:-}" ]; then
     echo "ERROR: both boots ran the same kernel ($RUN_OLD), so the previous entry proved nothing"
     claim "whichold" "picking the previous entry runs the older kernel (both boots ran $RUN_OLD)" "install-52-oldkernel-desktop.png" "failed"
@@ -1919,6 +1958,9 @@ if [ -n "$KERNEL_NA" ]; then
 elif [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW" ]; then
   echo "OK: the previous kernel is still in the menu and still boots ($RUN_NEW, then $RUN_OLD)"
   claim "previous-kernel" "the previous kernel stays in the menu and still boots" "install-51-oldkernel-selected.png" "proven"
+elif [ -z "${RUN_NEW:-}" ] || [ -z "${RUN_OLD:-}" ]; then
+  echo "ERROR: nothing to compare: the two boots read ${RUN_NEW:-unread} and ${RUN_OLD:-unread}" >&2
+  claim "previous-kernel" "the previous kernel stays in the menu and still boots (nothing to compare: the two boots read ${RUN_NEW:-unread} and ${RUN_OLD:-unread})" "" "failed"
 else
   echo "ERROR: could not show that the previous kernel still boots from the menu" >&2
   claim "previous-kernel" "the previous kernel stays in the menu and still boots" "" "failed"
