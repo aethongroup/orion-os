@@ -234,6 +234,21 @@ jobs:
         if: always()
         run: python3 build/check-duplicate-defs.py
 
+      # An update channel nobody reads is a channel nobody notices has rotted: a key
+      # rotated without re-signing, or a manifest re-uploaded under a different key,
+      # leaves every machine silently unable to update and nothing in this build would
+      # say so. This reads the channel the image ships with, verifies its signature with
+      # the key in this tree, and checks that every component the signed manifest names
+      # is actually served at the size it states.
+      - name: The update channel this image ships with verifies against its own key
+        if: always()
+        run: |
+          python3 build/check-update-channel.py; rc=$?
+          if [ "$rc" = 3 ]; then
+            echo "NOT MEASURED: the channel could not be reached from this runner. That is not a pass."
+          fi
+          exit $rc
+
       - name: The first-boot buttons can be read in every state
         if: always()
         run: |
