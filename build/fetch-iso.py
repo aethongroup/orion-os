@@ -8,7 +8,6 @@ against the SHA256SUMS.txt that travelled with it.
 
 usage: fetch-iso.py <run-id> [output-dir]
 """
-import io
 import json
 import os
 import subprocess
@@ -45,10 +44,25 @@ def main():
         return 1
     art = sorted(iso, key=lambda a: a["id"])[-1]
     print("using artifact %s (%d bytes) from run %s" % (art["name"], art["size_in_bytes"], run_id))
-    blob = get(art["archive_download_url"], token, raw=True)
     os.makedirs(out, exist_ok=True)
-    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+    # The download URL redirects to blob storage that carries its own signed token, and a
+    # bearer header sent along to that host is what answers 401 "Server failed to
+    # authenticate the request" - which is how run 48479405756's Build ISO step died
+    # without ever touching the ISO. curl drops the Authorization header when a redirect
+    # crosses to another host, which is exactly the behaviour this needs.
+    archive = os.path.join(out, "iso-artifact.zip")
+    rc = subprocess.run(
+        ["curl", "-sSL", "--fail", "-H", "Authorization: Bearer %s" % token,
+         "-H", "Accept: application/vnd.github+json", "-o", archive,
+         art["archive_download_url"]],
+        capture_output=True, text=True)
+    if rc.returncode != 0:
+        print("ERROR: downloading the artifact failed: %s" % (rc.stderr.strip()[:400] or "curl rc %d" % rc.returncode),
+              file=sys.stderr)
+        return 1
+    with zipfile.ZipFile(archive) as z:
         z.extractall(out)
+    os.unlink(archive)
     iso_path = os.path.join(out, "orion-os-0.9-amd64.iso")
     if not os.path.isfile(iso_path):
         print("ERROR: the artifact did not contain orion-os-0.9-amd64.iso", file=sys.stderr)
