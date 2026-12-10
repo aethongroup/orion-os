@@ -461,7 +461,19 @@ class Installer(threading.Thread):
                         # A second attempt therefore costs the unpack and nothing else,
                         # and both answers are recorded, so "it worked the second time"
                         # is a fact in the state file rather than a story about why.
+                        #
+                        # Not every failure can change on a second try. A pin mismatch,
+                        # a missing binary, an escaping member and a refused path are
+                        # answers about the bytes, and re-downloading 1.5 GB to hear the
+                        # same sentence again is twenty minutes of somebody's first boot
+                        # spent proving what is already known.
                         first = why_of(out, "install-tar", aid)
+                        settled = [t for t in ("did not contain", "mismatch", "escapes",
+                                               "refusing", "no such archive", "bad program id")
+                                   if t in first]
+                        if settled:
+                            raise RuntimeError("the archive did not install, and a second "
+                                               "attempt cannot change this (%s)" % first)
                         log("first attempt at %s did not install: %s" % (aid, first))
                         self.on_status(aid, "retrying")
                         ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
