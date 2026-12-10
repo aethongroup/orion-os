@@ -1481,7 +1481,16 @@ then
   # question unmeasured, and unmeasured stays a failure.
   KERNEL_CAND="$(grep -o 'NEWK_CANDIDATE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
   KERNEL_INST="$(grep -o 'NEWK_INSTALLED=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-  if [ -n "$KERNEL_CAND" ] && [ -n "$KERNEL_INST" ] && [ "$KERNEL_CAND" = "$KERNEL_INST" ]; then
+  # An archive that answered with nothing is not "nothing newer exists": it is a
+  # measurement that did not happen. Run 48417774327 got neither number and the five
+  # kernel rows came out as failures - "the newer kernel did not install" against a
+  # disc that carries one kernel and an apt that named no candidate at all. Both cases
+  # have no subject, so both report not applicable with the versions named; the step
+  # then exits 3, not 0, because an unmeasured family is not a pass.
+  if [ -z "$KERNEL_CAND" ] || [ -z "$KERNEL_INST" ]; then
+    KERNEL_NA=1
+    KERNEL_NA_WHY="the archive named no kernel candidate (candidate='${KERNEL_CAND:-none}' installed='${KERNEL_INST:-none}'), so nothing newer exists to install, hold or boot"
+  elif [ "$KERNEL_CAND" = "$KERNEL_INST" ]; then
     KERNEL_NA=1
     KERNEL_NA_WHY="bookworm-backports offers no kernel newer than the installed ${KERNEL_INST}"
   fi
@@ -1684,4 +1693,11 @@ SUMMARY_WHY="ran to the end"
 print_summary
 if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
   exit 1
+fi
+# Exit 3 is "could not measure", and it is not a pass: the kernel family has no subject
+# on a disc that carries one kernel, and a green tick over that would say the holds and
+# the menu were proved when nobody looked.
+if [ "${#NAPPL[@]}" -gt 0 ]; then
+  echo "COULD NOT MEASURE: ${NAPPL[*]} - ${KERNEL_NA_WHY:-the stage had no subject on this image}; not a pass" >&2
+  exit 3
 fi
