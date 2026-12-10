@@ -532,6 +532,88 @@ echo "dock shots: 1440x900 -> ${GOT_BIG:-nothing}; 1440x640 -> ${GOT_SMALL:-noth
 dockclaim big 1440x900 "$GOT_BIG"
 dockclaim small 1440x640 "$GOT_SMALL"
 
+# ---- the same desktop in the light theme ----
+# A tile can be legible on a saturated dark tile and vanish on a pale one, so one frame is not the
+# proof. The shell's only supported switch is its own terminal command and the boot test has no app
+# launcher, so this opens the terminal from the keyboard and types it. The claim is not "I typed
+# it": the frame has to move the way a light theme moves it, measured against the dark frame of the
+# same screen with the same measure the shot listing uses. A typed command that did nothing is
+# unmeasured, never a pass - the same rule as the OCR row.
+lightdesk(){
+  # Back to the desktop's own size first: the dock shots left the display at 1440x640, and two
+  # frames of different sizes are not a like-for-like comparison. The reference frame is taken
+  # here, in dark, seconds before the light one, so the only thing between them is the command.
+  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+  sleep 6
+  shot /tmp/shots/94-dark-reference.ppm
+  # Ctrl+K is the shell's own command palette (bound in index.html, openCmd), and the terminal is
+  # the app whose builtin set includes "theme dark|light" (CMDS in index.html). Typing into the
+  # palette and pressing Return is the same route a person takes; no launcher coordinates to guess.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
+  sleep 3
+  ser --send "DISPLAY=:0 xdotool type --delay 120 term" --timeout 15 >/dev/null 2>&1
+  sleep 2
+  ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
+  sleep 6
+  ser --send "DISPLAY=:0 xdotool type --delay 120 'theme light'" --timeout 15 >/dev/null 2>&1
+  sleep 1
+  ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
+  sleep 3
+  shot /tmp/shots/95-light-desktop.ppm
+  # back to dark for everything after this point, which was measured in dark
+  ser --send "DISPLAY=:0 xdotool type --delay 120 'theme dark'" --timeout 15 >/dev/null 2>&1
+  ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
+  sleep 2
+  ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
+}
+lightdesk
+LIGHT_MEASURE="$(python3 - 94-dark-reference 95-light-desktop <<'LIT'
+import glob, os, sys
+from PIL import Image
+def lit(path):
+    im = Image.open(path).convert('RGB').resize((200, 120))
+    px = list(im.getdata())
+    return sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+def find(name):
+    hits = [p for p in glob.glob('/tmp/shots/*.ppm') if os.path.basename(p).startswith(name)]
+    return sorted(hits)[0] if hits else ''
+a, b = sys.argv[1], sys.argv[2]
+pa, pb = find(a), find(b)
+if not pa or not pb:
+    print('MISSING %s=%s %s=%s' % (a, pa or 'none', b, pb or 'none'))
+else:
+    print('%.3f %.3f' % (lit(pa), lit(pb)))
+LIT
+)"
+LIT_DARK="$(echo "$LIGHT_MEASURE" | awk '{print $1}')"
+LIT_LIGHT="$(echo "$LIGHT_MEASURE" | awk '{print $2}')"
+if [ -n "$LIT_LIGHT" ] && [ "$LIT_DARK" != "MISSING" ] && python3 -c "import sys; sys.exit(0 if float('$LIT_LIGHT') - float('$LIT_DARK') >= 0.05 else 1)"; then
+  claim "light-desktop" "the desktop draws in the light theme too (typed 'theme light' in the shell's terminal; the frame's lit fraction went ${LIT_DARK} -> ${LIT_LIGHT})" "95-light-desktop.png" "proven"
+elif [ -n "$LIT_LIGHT" ] && [ "$LIT_DARK" != "MISSING" ]; then
+  claim "light-desktop" "the desktop draws in the light theme too (typed 'theme light' in the shell's terminal and the frame did not change: lit fraction ${LIT_DARK} -> ${LIT_LIGHT}, so nothing is known about the light theme)" "95-light-desktop.png" "unproven"
+else
+  claim "light-desktop" "the desktop draws in the light theme too (the frames could not be read: ${LIGHT_MEASURE:-no answer}, so nothing is known about the light theme)" "" "unproven"
+fi
+
+
+python3 - "$OUT" <<'PY'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+rows = []
+for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    rows.append((name, im.size, lit, len(set(px))))
+    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PY
+
 kill $QPID 2>/dev/null
 sleep 1
 echo "--- serial tail ---"
