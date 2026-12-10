@@ -9,9 +9,22 @@ on:
         description: Publish the ISO as a GitHub release
         type: boolean
         default: true
+      stages:
+        description: "all (the release gate) or tail (install, first boot, serial console, then the kernel stages)"
+        type: choice
+        options: [all, tail]
+        default: all
+      iso_run:
+        description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"
+        type: string
+        default: ""
 
+# actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
+# run's artifact, and naming contents alone sets every unnamed scope to none, which
+# would answer the artifact API with 403.
 permissions:
   contents: write
+  actions: read
 
 # One build per branch, and a push QUEUES rather than kills. This used to cancel the
 # run in flight, on the reasoning that a new commit supersedes the old build - true
@@ -109,11 +122,19 @@ jobs:
       - name: The recovery screen offers every repair behind a confirmation
         run: python3 build/check-recovery-menu.py
 
+      # A stage run measures one part of the pipeline against an image that already
+      # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
+      # a diagnostic that costs as much as the thing it diagnoses does not get run.
       - name: Build ISO
         id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sudo -E bash build/build.sh
+        run: |
+          if [ -n "${{ inputs.iso_run }}" ]; then
+            python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+          else
+            sudo -E bash build/build.sh
+          fi
 
       - name: Inspect ISO
         run: |
@@ -255,6 +276,8 @@ jobs:
       # down with it the way it has three times now.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
+        env:
+          ORION_STAGES: ${{ inputs.stages }}
         if: always() && steps.iso.outcome == 'success'
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in

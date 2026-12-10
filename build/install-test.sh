@@ -21,6 +21,15 @@ WORK=/tmp/orion-install
 SHOTS=$WORK/shots
 DISK=$WORK/disk.qcow2
 LOG1=$WORK/serial-install.log
+# Stage selection. The full run is the release gate; a run that only needs the tail
+# should not pay for the middle. Run 48455452859 hit the step's own cap at stage 4h, so
+# stages 5 to 8 never ran - and a row that is never reached reads as covered. With
+# ORION_STAGES=tail this script installs, boots the installed system once, enables its
+# serial console, and then goes straight to the kernel stages on that same disk. The
+# stages it did not run are written into the table as not run, so the table is never
+# silently short.
+STAGES="${ORION_STAGES:-all}"
+
 CURLOG=$WORK/serial-boot1.log
 mkdir -p "$OUT" "$WORK" "$SHOTS"
 rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
@@ -287,6 +296,9 @@ print_summary(){
   SUMMARY_PRINTED=1
   echo
   echo "--- install test summary (${SUMMARY_WHY:-ran to the end}, $(date -u +%H:%M:%SZ)) ---"
+  # A table with ten stages missing reads as a clean sheet unless it says otherwise.
+  # Say which stages this run was asked for, at the top, in the same place every time.
+  echo "stages asked for: ${STAGES} (all is the release gate; tail measures the kernel stages on the same disk and names the rest not run)"
   # The same three end-of-install markers the install-finish stage reads. Grepping for
   # only "installation complete" printed "unclear" in the header while the table below
   # said proven, because this installer ends by announcing the reboot instead.
@@ -810,6 +822,12 @@ else
   claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "failed"
 fi
 
+if [ "$STAGES" = "tail" ]; then
+  note "stages 3b to 4h: not run (ORION_STAGES=tail)"
+  for s in 3b 4 4b 4b2 4c 4d 4e 4f 4g 4h; do
+    claim "stage-$s" "stage $s was not run in this mode (ORION_STAGES=tail measures the kernel tail on the same disk)" "-" "na"
+  done
+else
 note "stage 3b: the installed user's password is the one the installer declares"
 if run_step pwcheck 180 <<'EOS'
 echo "PW_WHOAMI=$(id -un) UID=$(id -u)"
@@ -1453,6 +1471,8 @@ wineserver -k 2>/dev/null || true
 echo ORIONSTEP_wine_kill_$wid
 EOS
   done
+
+fi
 
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"
 if run_step holdblocks 900 <<'EOS'
