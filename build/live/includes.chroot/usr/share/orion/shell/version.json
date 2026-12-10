@@ -1,7 +1,39 @@
 {
- "version": "0.3.8",
- "build": "orion-web-v432",
+ "version": "0.3.16",
+ "build": "orion-web-v457",
  "notes": [
+  {
+   "en": "The launcher stops cutting a row. Where the grid has more below it, its box is rounded down to the last row that fits whole, so the edge falls in the gap after that row and the scroll hint below it reads as a footer instead of a lid over half a row of labels. Between 561 and 900 px the widget column stays, in a compact form, and the tiles keep the phone launcher's 40 px icons: making the window wider used to remove the widgets and shrink the tiles, which was a step down at the moment the shell calls itself a desktop. Fewer, bigger tiles beside the widgets is the trade.",
+   "ar": "شبكة التطبيقات لم تعد تقطع صفًّا. حين يكون تحتها مزيد يُقرَّب صندوقها إلى آخر صفٍّ يتّسع كاملًا، فتقع الحافة في الفراغ بعد ذلك الصف، ويُقرأ زرّ التمرير تحتها كتذييل لا كغطاء على نصف صفٍّ من الأسماء. وبين ٥٦١ و٩٠٠ بكسل يبقى عمود الودجات في صورة مضغوطة، وتحتفظ المربعات بأيقونات ٤٠ بكسل نفسها التي في مصرّف الهاتف: توسيع النافذة كان يُذهب الودجات ويصغّر المربعات، وهو هبوط في اللحظة التي يسمّي فيها النظام نفسه سطح مكتب. مربعات أقلّ وأكبر إلى جانب الودجات هو المقايضة."
+  },
+  {
+   "en": "The home grid's bottom edge dissolves instead of cutting. While there is more to scroll, the grid fades out over its last 44 px, so a section heading that reaches the edge sinks into it rather than being sliced by the scroll box, and the scroll hint below wears the panel's own glass, ends exactly on that edge and carries a hairline along it.",
+   "ar": "حافة شبكة الرئيسية تذوب بدل أن تقطع. ما دام ثمّة مزيد للتمرير تتلاشى الشبكة في آخر ٤٤ بكسل منها، فيهبط عنوان القسم الذي يبلغ الحافة داخلها بدل أن يقطعه صندوق التمرير، ويحمل زرّ التمرير تحتها زجاج اللوحة نفسه وينتهي على تلك الحافة تمامًا ويمرّ عليها خطّ شعريّ."
+  },
+  {
+   "en": "Monograms keep their marks. The tile letter was drawn in whichever system font the machine had first, at 15px, with no Arabic family named and no language on the element, so a letter carrying a hamza or dots could lose them: إيون and إكسكيب drew a bare stroke. The monogram now names Arabic-capable families first, carries its own language and direction, and takes its letter as one whole character instead of half of one. Measured at the monogram size, every mark got more ink: the dots on ظ and غ from 3 and 2 pixels to 7, ش from 10 to 16, and the hamza on إ from 9 to 13.",
+   "ar": "الحروف الأولى في المربعات تحتفظ بعلاماتها. كان حرف المربع يُرسم بأول خط يجده الجهاز، بحجم 15، دون تسمية أي خط عربي ودون لغة على العنصر، فيمكن أن تفقد الحروف همزاتها ونقاطها: إيون وإكسكيب كانا يُرسمان خطًّا مجرّدًا. الآن يسمّي الحرف خطوطًا عربية أولًا، ويحمل لغته واتجاهه، ويأخذ حرفه كاملًا لا نصفه. وبالقياس على حجم المربع، زاد حبر كل علامة: نقاط ظ وغ من ٣ و٢ بكسل إلى ٧، وش من ١٠ إلى ١٦، وهمزة إ من ٩ إلى ١٣."
+  },
+  {
+   "en": "Two time formatters, named for what they format. The clock and the calendar keep the prose formatter, so the date still reads الأربعاء، ٩ ديسمبر ٢٠٢٦. The terminal, the log rows, an old timestamp in a list and the weather chart's hour axis now use a technical formatter that pins Latin digits, because Arabic-Indic digits inside terminal output next to Latin command text are unreadable.",
+   "ar": "منسّقان للوقت، كل واحد باسم ما ينسّقه. الساعة والتقويم يبقيان على منسّق النص، فيظل التاريخ بالأربعاء، ٩ ديسمبر ٢٠٢٦. والطرفية وسطور السجل والوقت القديم في القائمة ومحور الساعات في الرسم الجوي صارت تستخدم منسّقًا تقنيًا يثبّت الأرقام اللاتينية، لأن الأرقام العربية-الهندية داخل مخرجات الطرفية بجانب أوامر لاتينية غير مقروءة."
+  },
+  {
+   "en": "The shell fills the screen it is given. It used to open inside a 16:10 window on a host backdrop, so a 1440x900 laptop got a smaller desktop with the dock inside it. Window is still a choice in Appearance; the default is now the whole display.",
+   "ar": "الواجهة تملأ الشاشة التي تُعطى لها. كانت تُفتح داخل نافذة بنسبة 16:10 على خلفية مضيفة، فحصل حاسوب 1440x900 على سطح مكتب أصغر والشريط داخله. ولا يزال خيار النافذة موجودًا في المظهر؛ والافتراضي الآن الشاشة كلها."
+  },
+  {
+   "en": "The clock's date now carries Arabic-Indic digits in Arabic, الأربعاء، ٩ ديسمبر ٢٠٢٦, and so does the time beside it. The locale had been pinned to Latin digits since the first build, which contradicted the rule the rest of the interface follows: prose goes Arabic-Indic, readouts stay Latin. Percentages, uptime, sizes, versions and paths are unchanged.",
+   "ar": "تاريخ الساعة صار بالأرقام العربية-الهندية في العربية، الأربعاء، ٩ ديسمبر ٢٠٢٦، وكذلك الوقت بجانبه. كان الإعداد مثبَّتًا على الأرقام اللاتينية منذ أول بناء، وذلك يخالف القاعدة التي تتبعها بقية الواجهة: النص العربي بالأرقام العربية-الهندية، والقراءات تبقى لاتينية. والنسب ومدة التشغيل والأحجام والإصدارات والمسارات لم تتغير."
+  },
+  {
+   "en": "The relative time follows Arabic's plural families: منذ دقيقة واحدة, منذ دقيقتين, منذ ٥ دقائق, منذ ١١ دقيقة. The digits were right and the noun was in the wrong family, which is why a check that only counts digits let it through. Two counted strings were in the genitive dual where Arabic needs the nominative: فيه عنصران and فيه كلمتان, not عنصرين and كلمتين.",
+   "ar": "الوقت النسبي صار يتبع صيغ الجمع العربية: منذ دقيقة واحدة، منذ دقيقتين، منذ ٥ دقائق، منذ ١١ دقيقة. كانت الأرقام صحيحة والاسم في صيغة خاطئة، ولهذا نجا من فحص لا يعدّ إلا الأرقام. ونصّان كانا بالمثنى المجرور حيث تحتاج العربية المرفوع: فيه عنصران وفيه كلمتان، لا عنصرين وكلمتين."
+  },
+  {
+   "en": "One numeral rule in Arabic: a count inside an Arabic sentence now uses Arabic-Indic digits in every place it can appear, so a folder reads ٤ عناصر in its header and فيه ٤ عناصر in the sentence beside it, and a workspace reads مساحة العمل ١. Versions, file paths, pixel sizes and brand names stay Latin. The wallpaper choices are drawn larger, so sixteen choices read as sixteen.",
+   "ar": "قاعدة واحدة للأرقام في العربية: المعدود داخل جملة عربية صار بالأرقام العربية-الهندية في كل موضع يظهر فيه، فالمجلد يقرأ ٤ عناصر في رأسه وفيه ٤ عناصر في الجملة بجانبه، ومساحة العمل تقرأ مساحة العمل ١. وتبقى الإصدارات ومسارات الملفات والقياسات بالبكسل وأسماء العلامات باللاتينية. وخيارات الخلفية تُرسم أكبر، فتقرأ الستة عشر خيارًا كستة عشر."
+  },
   {
    "en": "Arabic now has its four zero forms, so a count of zero reads in Arabic instead of English: ٠ أنوية, ٠ عناصر, ٠ أحرف, ٠ نوافذ. Arabic reads 1,052 of 1,052 with nothing pending - every string the interface can show is written in the language, and the only other marks on the row say where the strings came from, not whether they exist.",
    "ar": "العربية صار لها صيغ الصفر الأربع، فالصفر يُقرأ بالعربية لا بالإنجليزية: ٠ أنوية، ٠ عناصر، ٠ أحرف، ٠ نوافذ. والعربية 1052 من 1052 وليس فيها شيء معلّق — كل نص يستطيع الواجهة عرضه مكتوب بالعربية، وما تبقّى من وسوم على السطر يقول من أين جاءت النصوص، لا هل هي موجودة."
@@ -235,9 +267,9 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "b849efcd0c1b9f480880b83fe06fea2ba1ded2a3af2668e95707ce0020bd4f55",
- "indexBytes": 1385993,
- "stamp": "orion-web-v432",
- "buildDigest": "96de98c4fafe",
+ "indexSha256": "26e5794905dc18dd14ee47e6ad519b52d96905ce2443a535d26889df66be94c6",
+ "indexBytes": 1403808,
+ "stamp": "orion-web-v457",
+ "buildDigest": "caacc3d02910",
  "updated": "2026-12-09T12:21:00.732Z"
 }
