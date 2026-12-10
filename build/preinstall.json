@@ -159,6 +159,19 @@
    "icon": "prism.png"
   },
   {
+   "id": "lucid",
+   "name": {
+    "en": "LUCID",
+    "ar": "لوسيد"
+   },
+   "release": "aethongroup/aethon-desktop",
+   "asset": "lucid-desktop_.*_amd64\\.deb$",
+   "exec": "/opt/LUCID/lucid-desktop",
+   "kind": "app",
+   "note": "his own assistant. The desktop release lucid-desktop-v1.10.5 publishes a real Linux .deb (Electron, bundled UI, installs /opt/LUCID). Not booted yet: a package that exists is not a program that opens.",
+   "icon": "lucid.png"
+  },
+  {
    "id": "forge",
    "name": {
     "en": "FORGE",

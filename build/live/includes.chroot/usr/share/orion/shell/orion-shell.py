@@ -7,6 +7,7 @@ X11 windows managed by openbox above it.
 """
 import functools
 import http.server
+import base64
 import json
 import os
 import shutil
@@ -607,6 +608,22 @@ class Shell:
             # the file the shell checks for before it shows the program; the real bytes
             # are the machine's, and the shell only ever needs to know the program is here
             out[path] = "# ORION: this program is installed on the machine. This shell shows it in the launcher.\n"
+            icon = (row.get("icon") or "").strip()
+            if icon:
+                # The entry names its icon by file name and the shell resolves it beside the
+                # entry: node(APPS_D + "/" + icon). The build copies the PNG next to the
+                # entry, so the file is the machine's own and the page needs its bytes in
+                # the form the shell's reader takes.
+                name = os.path.basename(icon)
+                src = icon if icon.startswith("/") else "/usr/share/orion/%s/%s" % (folder, name)
+                try:
+                    with open(src, "rb") as fh:
+                        raw = fh.read(300000)
+                    out["/usr/share/orion/%s/%s" % (folder, name)] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+                    entry["icon"] = name
+                except OSError as exc:
+                    self.emit("ORION_SHELL icon-skip=%s %s" % (entry["id"], exc))
+                    entry.pop("icon", None)
             out["/usr/share/orion/%s/%s.json" % (folder, entry["id"])] = json.dumps(entry, ensure_ascii=False)
         return out
 

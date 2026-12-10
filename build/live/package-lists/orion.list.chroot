@@ -88,3 +88,17 @@ audacity
 # something and build it. Keeping it written here also means it stays a decision instead
 # of a mystery for the next person who goes looking for 200 MB to delete.
 build-essential
+
+# ---------- LUCID's runtime libraries, named on purpose ----------
+# LUCID's .deb (Electron) declares these. apt resolves them when it installs the .deb,
+# but a library that arrives only as a side effect of another package disappears the day
+# that package changes, so they are written here with the reason.
+libgtk-3-0
+libnotify4
+libnss3
+libxss1
+libxtst6
+xdg-utils
+libatspi2.0-0
+libuuid1
+libsecret-1-0

@@ -1,10 +1,10 @@
 # How the desktop lists and opens the programs this image ships
 
-The image ships 12 programs already installed and 5 command-line tools. The build writes
+The image ships 13 programs already installed and 5 command-line tools. The build writes
 one small JSON file per program, and that directory is the whole contract between the
 image and the desktop:
 
-    /usr/share/orion/apps.d/<id>.json     the 12 a person opens; the launcher reads these
+    /usr/share/orion/apps.d/<id>.json     the 13 a person opens; the launcher reads these
     /usr/share/orion/tools.d/<id>.json    git, node, python3, java, 7z; the launcher does not
 
     {"id": "krita", "name_en": "Krita", "name_ar": "كريتا", "exec": "krita", "kind": "app"}

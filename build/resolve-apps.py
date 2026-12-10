@@ -84,11 +84,10 @@ def linux_deb(assets):
 # LUCID and FORGE have Linux pipelines with nothing published, CORTEX has no Linux
 # target, REDLINE has no desktop build at all.
 NO_BUILD = {
-    # LUCID's release channel does publish something called lucid-desktop, and it is the
-    # Electron wrapper's source (package.json, main.js, www), three megabytes that need
-    # npm and an Electron download before they run. That is not a program a person can
-    # open, so it is not this row's program. The web build is already in the menu.
-    "lucid": "the desktop release is Electron source, not a Linux program; LUCID opens from the menu as its web build",
+    # LUCID: lucid-desktop-v1.10.5 publishes a Linux .deb, so the resolver finds it and this
+    # line is only reached if that release is withdrawn. An earlier release in this channel
+    # was Electron source only, which is what this note used to describe.
+    "lucid": "no published Linux package for LUCID was found; LUCID opens from the menu as its web build",
     "forge": "no Linux release has been published yet",
     "cortex": "CORTEX has no Linux build",
     "redline": "REDLINE has no desktop build",
