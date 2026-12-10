@@ -30,12 +30,15 @@ in `build/` are being brought in line as they are touched.
 ## What a green does not cover
 
 `check-latin-chrome.mjs` is green when every English string on a non-English screen is on
-the frozen list and every number agrees with the digits its own surface uses. Two limits
-are worth knowing before reading that as more than it is:
+the frozen list and every number agrees with the digits its own surface uses. Its claim is
+that **the harness's surfaces read consistently, not that ORION reads consistently**. Two
+limits sit under that sentence:
 
 - It measures the surfaces the headless harness renders, not the live machine. A string
   that only appears when the shell's host answers - the workspace card's 28m 12s and
-  51.5 KB, for one - never renders there, so the gate cannot see it at all.
+  51.5 KB, for one - never renders there, so the gate cannot see it at all. That one has a
+  row of its own: it prints `NOT MEASURED workspace card` with the reason, because an
+  absent row reads as covered and a not-measured row reads as true.
 - The scan skips the desktop's contents on purpose, because they are the person's own file
   and folder names. The dock and the clock live inside that area and are chrome, so they
   are read explicitly; anything else added inside the desktop area later will be skipped

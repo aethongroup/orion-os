@@ -341,6 +341,9 @@ try {
 const frozen = new Set(baselineRows.map((r) => r.locale + "\u0000" + r.text));
 const seenRows = new Set();
 const findings = [];
+// every string any locale showed, so the named-gap row below can look for a surface the
+// harness never renders
+const everyText = [];
 
 let digitRows = [];
 try {
@@ -422,6 +425,7 @@ for (const lang of langs) {
   }
   const skippedNames = new Set();
   for (const surface of all) for (const t of surface.texts) if (isFileName(t)) skippedNames.add(normalize(t));
+  for (const surface of all) everyText.push(...surface.texts);
   if (skippedNames.size) {
     console.log(`   skipped as file names, not chrome: ${[...skippedNames].join(", ")}`);
   }
@@ -493,6 +497,16 @@ for (const lang of langs) {
     if (fresh.length) bad++;
   }
 }
+// A named gap, reported rather than left out. The workspace card's figures are read from
+// the shell's host, which the harness does not have, so the card never renders here and
+// nothing is known about the digits in it. An absent row reads as covered; a row that says
+// not measured reads as true.
+const CARD_SHAPE = /\d+m\s+\d+s|\d+(?:[.,]\d+)?\s*KB\b/;
+const cardSeen = everyText.some((t) => CARD_SHAPE.test(t));
+console.log(cardSeen
+  ? "workspace card: rendered, its figures are in the strings above"
+  : "NOT MEASURED workspace card: its figures need the shell's host to answer and do not render in the harness, so their digits are unknown from this run");
+
 const digitFresh = digitFindings.filter((f) => f.isNew);
 console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`);
 for (const f of digitFresh.slice(0, 25)) {
