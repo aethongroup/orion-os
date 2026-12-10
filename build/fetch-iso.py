@@ -8,6 +8,7 @@ against the SHA256SUMS.txt that travelled with it.
 
 usage: fetch-iso.py <run-id> [output-dir]
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -67,26 +68,38 @@ def main():
     if not os.path.isfile(iso_path):
         print("ERROR: the artifact did not contain orion-os-0.9-amd64.iso", file=sys.stderr)
         return 1
-    # sha256sum -c runs with the output directory as its working directory, so the
-    # checksum file is named relative to it. Passing the joined path as well made it look
-    # for output/output/SHA256SUMS.txt and run 48482692585 died on the file it had just
-    # unpacked.
-    sums = "SHA256SUMS.txt"
-    if os.path.isfile(os.path.join(out, sums)):
-        rc = subprocess.run(["sha256sum", "-c", sums], cwd=out,
-                            capture_output=True, text=True)
-        print(rc.stdout.strip() or rc.stderr.strip())
-        if rc.returncode != 0:
-            print("ERROR: the ISO does not match the checksums that travelled with it",
-                  file=sys.stderr)
-            return 1
-    else:
-        # The build always uploads the sums with the ISO. Without them this is a 2.5 GB
-        # file nobody checked, and a stage run that measures a wrong image is worse than
-        # one that does not run.
+    # The sums file in the artifact is written twice on the way out: build.sh writes it
+    # from inside output/ as a bare name, and the "Inspect ISO" step overwrites it with
+    # `sha256sum output/*.iso`, which carries the directory. So the entry is matched by
+    # its file name and the hash is compared here, in Python, instead of handing
+    # sha256sum -c a path shape that depends on which step wrote it last. That shape is
+    # what failed run 48487065699: "output/orion-os-0.9-amd64.iso: FAILED open or read".
+    sums = os.path.join(out, "SHA256SUMS.txt")
+    if not os.path.isfile(sums):
         print("ERROR: the artifact carried no SHA256SUMS.txt, so this copy cannot be "
               "verified against the one that was built", file=sys.stderr)
         return 1
+    want = ""
+    with open(sums) as fh:
+        for line in fh:
+            parts = line.split()
+            if len(parts) == 2 and os.path.basename(parts[1].lstrip("*")) == os.path.basename(iso_path):
+                want = parts[0].lower()
+                break
+    if not want:
+        print("ERROR: SHA256SUMS.txt does not name %s" % os.path.basename(iso_path),
+              file=sys.stderr)
+        return 1
+    h = hashlib.sha256()
+    with open(iso_path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    got = h.hexdigest()
+    if got != want:
+        print("ERROR: the ISO does not match the checksum that travelled with it "
+              "(artifact says %s, this copy is %s)" % (want, got), file=sys.stderr)
+        return 1
+    print("checksum ok: %s" % got)
     print("ISO in place: %s (%d bytes)" % (iso_path, os.path.getsize(iso_path)))
     return 0
 
