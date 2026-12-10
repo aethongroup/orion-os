@@ -1576,8 +1576,10 @@ EOS
       claim "wine-on-desktop" "Windows support is turned on from the desktop entry: ORION setup opens, its Add Windows support button is taken, and the install finishes (wine=yes, by=person)" "install-36b-wine-on.png" "proven"
     elif [ "${WINEON_FINAL:-}" = "yes" ]; then
       claim "wine-on-desktop" "Windows support ends up installed, but not as the person's answer from the desktop (wine=yes, by=${WINEON_BY:-?})" "install-36b-wine-on.png" "unproven"
+    elif [ "${WINEON_WIN:-0}" -ge 1 ] && [ -z "${WINEON_FINAL:-}" -o "${WINEON_FINAL:-}" = unread ]; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop, but whether its Add Windows support button installed Windows support could not be read, so nothing is known about it" "install-36b-wine-on.png" "unproven"
     elif [ "${WINEON_WIN:-0}" -ge 1 ]; then
-      claim "wine-on-desktop" "ORION setup opens from the desktop, but taking its Add Windows support button did not install Windows support (state ${WINEON_FINAL:-unread})" "install-36b-wine-on.png" "failed"
+      claim "wine-on-desktop" "ORION setup opens from the desktop, but taking its Add Windows support button did not install Windows support (state ${WINEON_FINAL})" "install-36b-wine-on.png" "failed"
     else
       claim "wine-on-desktop" "Windows support can be turned on from the desktop (ORION setup never opened from its desktop entry)" "install-36b-wine-on.png" "failed"
     fi
@@ -1892,11 +1894,11 @@ then
     claim "whichnew" "the default boot runs the newer kernel (it ran $RUN_NEW, newer on disk is ${NEWK:-unknown})" "install-41-newkernel-desktop.png" "failed"
   else
     echo "ERROR: could not read the running kernel after the default boot"
-    claim "whichnew" "the default boot runs the newer kernel (the version could not be read)" "install-41-newkernel-desktop.png" "failed"
+    claim "whichnew" "the default boot runs the newer kernel (the version could not be read, so nothing is known about it)" "install-41-newkernel-desktop.png" "unproven"
   fi
 else
   echo "ERROR: could not read the running kernel after the default boot"
-  claim "whichnew" "the default boot runs the newer kernel (the step did not finish)" "install-41-newkernel-desktop.png" "failed"
+  claim "whichnew" "the default boot runs the newer kernel (the step did not finish, so nothing is known about it)" "install-41-newkernel-desktop.png" "unproven"
 fi
 echo "running kernel after default boot: ${RUN_NEW:-unknown}"
 
@@ -1933,17 +1935,17 @@ then
     # to compare against, and "the version could not be read" would blame this stage for
     # a value it did read (6.1.0-50-amd64 was printed one line later).
     echo "ERROR: nothing to compare against: the default boot's kernel was never read"
-    claim "whichold" "picking the previous entry runs the older kernel (nothing to compare against: the default boot's kernel was never read, so this boot proves only that it ran ${RUN_OLD})" "install-52-oldkernel-desktop.png" "failed"
+    claim "whichold" "picking the previous entry runs the older kernel (nothing to compare against: the default boot's kernel was never read, so this boot proves only that it ran ${RUN_OLD})" "install-52-oldkernel-desktop.png" "unproven"
   elif [ -n "${RUN_OLD:-}" ] && [ "$RUN_OLD" = "${RUN_NEW:-}" ]; then
     echo "ERROR: both boots ran the same kernel ($RUN_OLD), so the previous entry proved nothing"
     claim "whichold" "picking the previous entry runs the older kernel (both boots ran $RUN_OLD)" "install-52-oldkernel-desktop.png" "failed"
   else
     echo "ERROR: could not read the running kernel after picking the previous entry"
-    claim "whichold" "picking the previous entry runs the older kernel (the version could not be read)" "install-52-oldkernel-desktop.png" "failed"
+    claim "whichold" "picking the previous entry runs the older kernel (the version could not be read, so nothing is known about it)" "install-52-oldkernel-desktop.png" "unproven"
   fi
 else
   echo "ERROR: could not read the running kernel after picking the previous entry"
-  claim "whichold" "picking the previous entry runs the older kernel (the step did not finish)" "install-52-oldkernel-desktop.png" "failed"
+  claim "whichold" "picking the previous entry runs the older kernel (the step did not finish, so nothing is known about it)" "install-52-oldkernel-desktop.png" "unproven"
 fi
 echo "running kernel after picking the previous entry: ${RUN_OLD:-unknown}"
 
@@ -1963,7 +1965,7 @@ elif [ -n "${RUN_OLD:-}" ] && [ -n "${RUN_NEW:-}" ] && [ "$RUN_OLD" != "$RUN_NEW
   claim "previous-kernel" "the previous kernel stays in the menu and still boots" "install-51-oldkernel-selected.png" "proven"
 elif [ -z "${RUN_NEW:-}" ] || [ -z "${RUN_OLD:-}" ]; then
   echo "ERROR: nothing to compare: the two boots read ${RUN_NEW:-unread} and ${RUN_OLD:-unread}" >&2
-  claim "previous-kernel" "the previous kernel stays in the menu and still boots (nothing to compare: the two boots read ${RUN_NEW:-unread} and ${RUN_OLD:-unread})" "" "failed"
+  claim "previous-kernel" "the previous kernel stays in the menu and still boots (nothing to compare: the two boots read ${RUN_NEW:-unread} and ${RUN_OLD:-unread}, so nothing is known about it)" "" "unproven"
 else
   echo "ERROR: could not show that the previous kernel still boots from the menu" >&2
   claim "previous-kernel" "the previous kernel stays in the menu and still boots" "" "failed"

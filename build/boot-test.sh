@@ -260,7 +260,8 @@ INSTALLER="$(field installer)"; MEDIUM="$(field medium)"
 
 case "$ROOTFS" in
   overlay|tmpfs) claim "live-overlay" "the root filesystem is a writable overlay in RAM ($ROOTFS), so the session is usable" "serial.log" "proven" ;;
-  *)             claim "live-overlay" "the root filesystem is a writable overlay in RAM (it is: ${ROOTFS:-unknown})" "serial.log" "failed" ;;
+  unknown|"")    claim "live-overlay" "the root filesystem is a writable overlay in RAM (the answer could not be read, so nothing is known about it)" "serial.log" "unproven" ;;
+  *)             claim "live-overlay" "the root filesystem is a writable overlay in RAM (it is: ${ROOTFS})" "serial.log" "failed" ;;
 esac
 if [ "$WRITABLE" = yes ]; then
   claim "live-writable" "a write outside /tmp succeeds, in memory, with no disk involved" "serial.log" "proven"
@@ -541,7 +542,15 @@ echo "update timer fired? log=${UPD_RAN:-nothing} at ${SECONDS}s"
 if [ "${UPD_EN:-}" = "enabled/active" ] && [ -n "${UPD_RAN:-}" ]; then
   claim "updates-fire" "the update timer is enabled, armed and fires inside the live session (next elapse: ${UPD_NEXT:-unread}; the service wrote: ${UPD_RAN})" "serial.log" "proven"
 elif [ "${UPD_EN:-}" != "enabled/active" ]; then
-  claim "updates-fire" "the update timer is enabled and fires (it is: ${UPD_EN:-unread})" "serial.log" "failed"
+  # A timer whose state could not be read is not a timer that failed: reporting it as failed
+  # sent a night chasing a product bug that did not exist (run 48593658394 printed
+  # "it is: unread" as a failed row). Unread is could-not-measure, so it says so.
+  case "${UPD_EN:-unread}" in
+    unread|unknown|"")
+      claim "updates-fire" "the update timer is enabled and fires (the timer's state could not be read, so nothing is known about it)" "serial.log" "unproven" ;;
+    *)
+      claim "updates-fire" "the update timer is enabled and fires (it is: ${UPD_EN})" "serial.log" "failed" ;;
+  esac
 else
   claim "updates-fire" "the update timer is enabled and fires (enabled and armed, but the service had written nothing to /var/log/orion-update.log by ${SECONDS}s)" "serial.log" "failed"
 fi
