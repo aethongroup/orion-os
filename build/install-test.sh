@@ -827,6 +827,30 @@ if [ "$STAGES" = "tail" ]; then
   for s in 3b 4 4b 4b2 4c 4d 4e 4f 4g 4h; do
     claim "stage-$s" "stage $s was not run in this mode (ORION_STAGES=tail measures the kernel tail on the same disk)" "-" "na"
   done
+  # The stages just skipped are also the ones that wait for the first boot to finish
+  # installing programs behind the desktop. Going straight to the kernel work would
+  # put apt on top of the first boot's own apt: the lock, not the kernel hold, would be
+  # what refused, and the row would blame the kernel for it. Wait for the machine to
+  # settle first, and say how long it took.
+  note "tail: waiting for the first boot to finish before the kernel stages"
+  run_step tail_waitfb 1800 <<'EOS'
+i=0
+s=missing
+while [ "$i" -lt 120 ]; do
+  s=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print('done' if d.get('done') else d.get('phase'))" 2>/dev/null || echo missing)
+  [ "$s" = "done" ] && break
+  sleep 15; i=$((i+1))
+done
+echo "TAILFB=$s after $((i*15))s"
+echo ORIONSTEP_tail_waitfb
+EOS
+  TAILFB="$(grep -o 'TAILFB=[a-z-]* after [0-9]*s' "$CURLOG" | tail -1)"
+  echo "first boot before the kernel stages: ${TAILFB:-no answer}"
+  if [ "${TAILFB%% *}" = "TAILFB=done" ]; then
+    claim "tail-firstboot" "the first boot finished before the kernel stages, so apt is free (${TAILFB})" "install-logs/serial-boot2.log" "proven"
+  else
+    claim "tail-firstboot" "the first boot finished before the kernel stages (it had not: ${TAILFB:-no answer})" "install-logs/serial-boot2.log" "failed"
+  fi
 else
 note "stage 3b: the installed user's password is the one the installer declares"
 if run_step pwcheck 180 <<'EOS'
