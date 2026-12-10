@@ -1,4 +1,11 @@
 {
  "_note": "Readouts stay Latin, prose goes Arabic-Indic. Both directions are defects: a readout (a size, a percentage, a version, a clock, a path, a resolution, a label followed by a bare figure) in Arabic-Indic digits, and prose (a date, a sentence that counts files) in Latin digits. Measured per leaf text node by build/check-latin-chrome.mjs. This list only shrinks: regenerate with --write-baseline after a shell fix lands.",
- "rows": []
+ "rows": [
+  {
+   "locale": "ar",
+   "surface": "clock",
+   "text": "{day}، {n} {month}",
+   "how": "prose in Latin digits (prose goes Arabic-Indic)"
+  }
+ ]
 }

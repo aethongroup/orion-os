@@ -230,6 +230,20 @@ async function readShell(url, lang, attempt = 1) {
           if (v) texts.push(v);
         }
       }
+      // The dock and the clock are the shell's own words, not the person's files, and the
+      // whole desktop is skipped above because its contents are the person's names. The date
+      // under the clock fell through that hole: on a real frame it reads
+      // "الأربعاء، 9 ديسمبر" in Latin digits and the scan never saw it, so the digits rule was
+      // blind to the one string it was seeded with. The dock's leaf text nodes are read here.
+      const dock = document.querySelector('#mdock');
+      if (dock) {
+        const dw = document.createTreeWalker(dock, NodeFilter.SHOW_TEXT);
+        while (dw.nextNode()) {
+          const dt = (dw.currentNode.nodeValue || '').replace(/\\s+/g, ' ').trim();
+          const del = dw.currentNode.parentElement;
+          if (dt && del && vis(del)) texts.push(dt);
+        }
+      }
       // The dictionary is a top-level const L, so it lives in the global lexical scope and is
       // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
       // key counts silently reported nothing.
