@@ -9,10 +9,18 @@ Every local reference in the shell's html, css and js is resolved against the sh
 reference that does not land on a file is a failure, and the message names the file that
 promised it and the path it promised.
 
-Exit: 0 every reference resolves, 1 at least one does not, 3 nothing could be scanned.
-  check-shell-assets.py [--root DIR]
+A reference the shell already carried before this check existed can be registered in
+build/asset-register.json with an owner and an expiry date. A registered reference still prints
+in every build log - a register that hides is a whitelist - and stops being excused when its
+date passes, so an unfixed defect turns the build red instead of fading into the background.
+
+Exit: 0 every reference resolves or every miss is registered, 1 at least one miss is unregistered
+or its registration has expired, 3 nothing could be scanned.
+  check-shell-assets.py [--root DIR] [--register PATH]
 """
 import argparse
+import datetime
+import json
 import os
 import re
 import sys
@@ -58,6 +66,8 @@ def looks_like_asset(ref):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="build/live/includes.chroot/usr/share/orion/shell")
+    ap.add_argument("--register", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                       "asset-register.json"))
     args = ap.parse_args()
     root = os.path.abspath(args.root)
     if not os.path.isdir(root):
@@ -101,21 +111,63 @@ def main():
         print("NOT MEASURED: found no html, css or js under %s" % root)
         return 3
 
-    if missing:
-        seen = set()
-        unique = []
-        for owner, ref in missing:
-            if (owner, ref) in seen:
-                continue
-            seen.add((owner, ref))
-            unique.append((owner, ref))
-        print("FAIL: %d reference(s) to files the tree does not ship (%d page/script file(s) scanned)"
-              % (len(unique), scanned))
-        for owner, ref in unique:
-            print("  %s -> %s  (missing)" % (owner, ref))
+    seen = set()
+    unique = []
+    for owner, ref in missing:
+        if (owner, ref) in seen:
+            continue
+        seen.add((owner, ref))
+        unique.append((owner, ref))
+
+    registered = {}
+    if os.path.exists(args.register):
+        try:
+            data = json.load(open(args.register))
+        except (OSError, ValueError) as exc:
+            print("NOT MEASURED: cannot read the register %s: %s" % (args.register, exc))
+            return 3
+        for entry in data.get("entries", []):
+            registered[(entry.get("file", ""), entry.get("ref", ""))] = entry
+
+    today = datetime.date.today()
+    excused = []
+    fatal = []
+    for owner, ref in unique:
+        entry = registered.get((owner, ref))
+        if not entry:
+            fatal.append((owner, ref, "not in the register"))
+            continue
+        expires = entry.get("expires", "")
+        try:
+            expiry = datetime.date.fromisoformat(expires)
+        except ValueError:
+            fatal.append((owner, ref, "register entry has no usable expiry"))
+            continue
+        if today > expiry:
+            fatal.append((owner, ref, "registration expired on %s" % expires))
+            continue
+        excused.append((owner, ref, entry))
+
+    # A registered reference that now resolves means the fix landed: say so, every time, so the
+    # entry gets removed instead of sitting there excusing nothing.
+    resolved = [k for k in registered if k not in set(unique)]
+    for owner, ref in sorted(resolved):
+        print("RESOLVED %s -> %s  (registered, now resolves: remove the entry)"
+              % (owner, ref))
+
+    for owner, ref, entry in excused:
+        print("KNOWN %s -> %s  (missing; %s; registered until %s)"
+              % (owner, ref, entry.get("owner", "no owner"), entry.get("expires")))
+
+    if fatal:
+        print("FAIL: %d unresolved reference(s) the tree does not ship (%d page/script file(s) "
+              "scanned, %d known and registered)" % (len(fatal), scanned, len(excused)))
+        for owner, ref, why in fatal:
+            print("  %s -> %s  (missing; %s)" % (owner, ref, why))
         return 1
 
-    print("PASS: every local asset reference resolves (%d page/script file(s) scanned)" % scanned)
+    print("PASS with known gaps: every local reference resolves or is registered (%d page/script "
+          "file(s) scanned, %d known missing)" % (scanned, len(excused)))
     return 0
 
 

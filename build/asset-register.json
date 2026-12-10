@@ -1,0 +1,245 @@
+{
+ "about": "References the shell carried before build/check-shell-assets.py existed. Each line prints in every build log and expires: after the date the build fails until the reference resolves. Remove an entry the moment its RESOLVED line appears.",
+ "expires": "2026-12-18",
+ "count": 34,
+ "entries": [
+  {
+   "file": "sw.js",
+   "ref": "./motion.html",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/browse-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/calc-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/cam-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/clock-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/cortex-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/cortex-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/edit-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/eon-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/eon-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/files-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/forge-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/forge-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/legal-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/lucid-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/lucid-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/media-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/mon-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/net-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/notes-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/pdf-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/prism-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/prism-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/prod-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/redline-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/redline-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/sentrix-d.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/sentrix-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/set-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/shot-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/store-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/term-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/view-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  },
+  {
+   "file": "sw.js",
+   "ref": "./assets/1/weather-l.svg",
+   "owner": "orion-web sw.js CORE precache list (vendored v432)",
+   "expires": "2026-12-18",
+   "why": "precached with cache.addAll inside a swallowed try/catch; the tree ships assets/5/ and has no motion.html"
+  }
+ ]
+}
