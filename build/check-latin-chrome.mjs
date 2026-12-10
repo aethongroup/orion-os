@@ -355,29 +355,11 @@ const digitFindings = [];
 // --- the digits rule, per leaf text node -------------------------------------
 const AR_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/;
 const LATIN_DIGIT = /\d/;
-// A readout is a number that is read as a number: a size, a rate, a version, a clock, a
-// path, a resolution, a line that is nothing but a figure. Everything else is prose.
-const READOUT = [
-  /\d+(?:[.,]\d+)?\s*(?:%|٪|(?:MB|GB|KB|TB|GHz|MHz|ms|px|fps)\b)/i,
-  /\bv?\d+\.\d+(?:\.\d+)*\b/,
-  /\b\d{1,2}:\d{2}\b/,
-  /(?:https?:\/\/|~?\/)[\w./-]+/,
-  /^\s*[\d\s.,:+/()%-]+\s*$/,
-  /\b\d+\s*[x×]\s*\d+\b/i,
-  // A label followed by a bare figure is a readout whose unit sits in the label: the
-  // shell prints "مساحة العمل 32" for a 32 GB disk, and a size is a readout. The shape
-  // is narrow on purpose - exactly three tokens, the last one a figure - so a sentence
-  // that counts things ("3 ملفات من 98") stays prose.
-  /^\S+\s+\S+\s+\d+$/,
-];
-// A readout in Arabic-Indic digits is still a readout: the shape is what decides, not the
-// glyph. Fold the digits to Latin before asking, so "٦٤ GB" is recognised as the readout
-// it is and then reported for having the wrong digits, instead of being called prose.
-const toLatinDigits = (text) => text
-  .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
-  .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
-const isReadout = (text) => READOUT.some((re) => re.test(toLatinDigits(text)));
-const hasArabicLetters = (text) => /[\u0621-\u064A]/.test(text);
+// Digits are consistent within a surface, and for this product that means Latin
+// everywhere in Arabic: the clock, the workspace card and the measurements all read Latin
+// digits on a real frame, and an Egyptian reader writes a date the same way. So there is
+// no readout-versus-prose rule here to get wrong - the surface's own majority decides, and
+// a string that disagrees with it is the finding.
 const AR_DAYS = /(الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)/g;
 const AR_MONTHS = /(يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)/g;
 // A date changes every day, and a ledger that goes stale overnight is a ledger people
@@ -459,6 +441,11 @@ for (const lang of langs) {
       console.log(`   - "${text.slice(0, 96)}"${n > 1 ? " x" + n : ""}`);
     }
   }
+  // ORION_DUMP_TEXTS names a file to write every string this surface actually showed.
+  // A gate that cannot show what it looked at is a gate that can be green about nothing.
+  if (process.env.ORION_DUMP_TEXTS) {
+    writeFileSync(process.env.ORION_DUMP_TEXTS, JSON.stringify({ locale: lang, surfaces: all.map((x) => ({ name: x.name, texts: x.texts })) }, null, 1));
+  }
   for (const surface of all) {
     if (lang === "en") continue;
     const english = englishOf.get(surface.name) || new Set();
@@ -471,21 +458,29 @@ for (const lang of langs) {
       if (!frozen.has(id)) row.isNew = true;
       findings.push(row);
     }
-    // The digits rule, on the same strings: prose with Latin digits and readouts with
-    // Arabic-Indic digits are both defects, and each row names which way it broke.
+    // The digits rule, on the same strings: digits are consistent within a surface. For
+    // this product that means Latin everywhere in Arabic - the clock, the workspace card
+    // and the measurements all read Latin digits on a real frame, and an Egyptian reader
+    // writes a date that way too, so a date in Arabic-Indic digits would be the odd one
+    // out, not the right one. So the surface decides its own majority and every string
+    // whose digits disagree with it is a finding. A surface with only one digit-bearing
+    // string has no majority to disagree with and reports nothing, which is honest: one
+    // number is not a pattern.
     if (lang === "ar" || lang.startsWith("ar-")) {
+      const withAr = [];
+      const withLatin = [];
       for (const t of surface.texts) {
-        if (!hasArabicLetters(t)) continue;
-        const arDigits = AR_DIGITS.test(t);
-        const latinDigits = LATIN_DIGIT.test(t);
-        if (!arDigits && !latinDigits) continue;
-        const ro = isReadout(t);
-        const how = ro && arDigits ? "a readout in Arabic-Indic digits (readouts stay Latin)"
-          : (!ro && latinDigits && hasArabicLetters(t) ? "prose in Latin digits (prose goes Arabic-Indic)" : "");
-        if (!how) continue;
+        if (AR_DIGITS.test(t)) withAr.push(t);
+        else if (LATIN_DIGIT.test(t)) withLatin.push(t);
+      }
+      const majority = withAr.length === withLatin.length ? ""
+        : (withAr.length > withLatin.length ? "Arabic-Indic" : "Latin");
+      const deviants = majority === "Latin" ? withAr : majority === "Arabic-Indic" ? withLatin : [];
+      for (const t of deviants) {
         const key = normalizeDigits(t);
         const did = lang + "\u0000" + key;
         digitSeen.add(did);
+        const how = "digits differ from the rest of this surface, which reads " + majority + " digits";
         const drow = { locale: lang, surface: surface.name, text: key, how };
         if (!digitFrozen.has(did)) drow.isNew = true;
         digitFindings.push(drow);

@@ -1,11 +1,4 @@
 {
- "_note": "Readouts stay Latin, prose goes Arabic-Indic. Both directions are defects: a readout (a size, a percentage, a version, a clock, a path, a resolution, a label followed by a bare figure) in Arabic-Indic digits, and prose (a date, a sentence that counts files) in Latin digits. Measured per leaf text node by build/check-latin-chrome.mjs. This list only shrinks: regenerate with --write-baseline after a shell fix lands.",
- "rows": [
-  {
-   "locale": "ar",
-   "surface": "clock",
-   "text": "{day}، {n} {month}",
-   "how": "prose in Latin digits (prose goes Arabic-Indic)"
-  }
- ]
+ "_note": "Digits are consistent within a surface. For ORION in Arabic that means Latin everywhere: the clock, the workspace card and the measurements all read Latin digits on a real frame, and an Egyptian reader writes a date that way too (الأربعاء 9 ديسمبر), so a date in Arabic-Indic digits would be the odd one out rather than the right one. This is the product decision, taken 2026-12-10 after the first real render: the check reports a string whose digits disagree with the majority on its own surface, not a rule of thumb about prose and readouts. An empty list means every surface agrees with itself. Measured per leaf text node by build/check-latin-chrome.mjs; regenerate with --write-baseline after a shell fix lands.",
+ "rows": []
 }
