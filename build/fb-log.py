@@ -16,8 +16,8 @@ empty log, and the difference is the whole point of the file.
 """
 import base64
 import gzip
-import io
 import sys
+import zlib
 
 BEGIN = "FBLOG_BEGIN"
 END = "FBLOG_END"
@@ -65,14 +65,30 @@ def main():
         joined += "=" * (4 - len(joined) % 4)
     try:
         raw = base64.b64decode(joined, validate=False)
-        plain = gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
     except Exception as exc:
-        print("fb-log: the block in %s does not decode: %s" % (serial, exc))
+        print("fb-log: the block in %s is not base64: %s" % (serial, exc))
         return 1
+    # Decompress what arrived instead of all of it or none of it. gzip.GzipFile insists
+    # on the end-of-stream marker, so one character lost in transit threw away a whole
+    # first-boot log - twice, over 8293 characters that could not be a multiple of four.
+    # A decompressor that takes bytes as they come gives back every line up to the damage
+    # and says how far it got.
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        plain = d.decompress(raw) + d.flush()
+    except zlib.error as exc:
+        print("fb-log: the block in %s is damaged beyond the first line: %s" % (serial, exc))
+        return 1
+    if not plain:
+        print("fb-log: the block in %s decoded to nothing" % (serial))
+        return 1
+    partial = not d.eof
     with open(out, "wb") as fh:
         fh.write(plain)
     lines = plain.count(b"\n") + 1
-    print("fb-log: %d bytes, %d lines of the first boot's own log -> %s" % (len(plain), lines, out))
+    print("fb-log: %d bytes, %d lines of the first boot's own log -> %s%s"
+          % (len(plain), lines, out,
+             " (PARTIAL: the stream ended early, so the last lines are missing)" if partial else ""))
     return 0
 
 
