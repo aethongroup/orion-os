@@ -857,23 +857,58 @@ if [ "$STAGES" = "tail" ]; then
   # what refused, and the row would blame the kernel for it. Wait for the machine to
   # settle first, and say how long it took.
   note "tail: waiting for the first boot to finish before the kernel stages"
-  run_step tail_waitfb 1800 <<'EOS'
+  # Two questions in one wait, because they are the same wait. First: is apt free for
+  # the kernel stages. Second, and the one a person actually feels: how long from
+  # power-on to a usable desktop, on a machine that installs the whole pinned list.
+  # /proc/uptime is the kernel's own count from boot, so the number does not depend on
+  # when this script happened to look. The cap is 80 minutes because a first boot with
+  # three 1.5 GB downloads ran past 30 on run 48499808330, and a window that ends before
+  # the thing it measures turns a slow machine into "no answer".
+  run_step tail_waitfb 4800 <<'EOS'
 i=0
 s=missing
-while [ "$i" -lt 120 ]; do
+while [ "$i" -lt 320 ]; do
   s=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print('done' if d.get('done') else d.get('phase'))" 2>/dev/null || echo missing)
   [ "$s" = "done" ] && break
   sleep 15; i=$((i+1))
 done
-echo "TAILFB=$s after $((i*15))s"
+UP=$(cut -d' ' -f1 /proc/uptime 2>/dev/null | cut -d. -f1)
+echo "TAILFB=$s after $((i*15))s uptime=${UP:-unknown}s"
+# Which programs cost the time, from the state's own timestamps: the gaps between one
+# program finishing and the next, biggest first. A total with no breakdown cannot be
+# made shorter, only endured.
+python3 - <<'PYF'
+import json
+try:
+    d = json.load(open('/var/lib/orion/firstboot.json'))
+except Exception:
+    raise SystemExit
+apps = [(v.get("at") or 0, k) for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
+apps.sort()
+prev = apps[0][0] if apps else 0
+gaps = []
+for at, k in apps[1:]:
+    gaps.append((at - prev, k))
+    prev = at
+gaps.sort(reverse=True)
+print("FBTIME_APPS=%d" % len(apps))
+print("FBTIME_FIRST=%s" % (apps[0][1] if apps else "none"))
+print("FBTIME_SLOWEST=%s" % ("; ".join("%s %ds" % (k, g) for g, k in gaps[:5]) or "none"))
+PYF
 echo ORIONSTEP_tail_waitfb
 EOS
-  TAILFB="$(grep -o 'TAILFB=[a-z-]* after [0-9]*s' "$CURLOG" | tail -1)"
+  TAILFB="$(grep -o 'TAILFB=[a-z-]* after [0-9]*s uptime=[0-9a-z]*s' "$CURLOG" | tail -1)"
+  FB_UP="$(printf '%s' "$TAILFB" | grep -o 'uptime=[0-9]*' | cut -d= -f2)"
+  FB_APPS="$(grep -o 'FBTIME_APPS=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  FB_SLOW="$(grep -o 'FBTIME_SLOWEST=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
   echo "first boot before the kernel stages: ${TAILFB:-no answer}"
+  if [ -n "${FB_UP:-}" ]; then
+    echo "first boot to a usable desktop: ${FB_UP}s ($((FB_UP / 60))m$((FB_UP % 60))s) with ${FB_APPS:-?} programs; slowest: ${FB_SLOW:-no breakdown}"
+  fi
   if [ "${TAILFB%% *}" = "TAILFB=done" ]; then
-    claim "tail-firstboot" "the first boot finished before the kernel stages, so apt is free (${TAILFB})" "install-logs/serial-boot2.log" "proven"
+    claim "tail-firstboot" "the first boot finished before the kernel stages, so apt is free (${TAILFB}; to a usable desktop: ${FB_UP:-?}s with ${FB_APPS:-?} programs, slowest ${FB_SLOW:-unknown})" "install-logs/serial-boot2.log" "proven"
   else
-    claim "tail-firstboot" "the first boot finished before the kernel stages (it had not: ${TAILFB:-no answer})" "install-logs/serial-boot2.log" "failed"
+    claim "tail-firstboot" "the first boot finished before the kernel stages (it had not: ${TAILFB:-no answer}; ${FB_UP:-?}s uptime, ${FB_APPS:-?} programs done, slowest ${FB_SLOW:-unknown})" "install-logs/serial-boot2.log" "failed"
   fi
 else
 note "stage 3b: the installed user's password is the one the installer declares"
