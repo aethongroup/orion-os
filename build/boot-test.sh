@@ -21,19 +21,51 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -nic none &   # network OFF: the apps must come from the image
 
 QPID=$!
-cleanup(){ kill $QPID 2>/dev/null; }
+cleanup(){ stages_summary; kill $QPID 2>/dev/null; }
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
 FAILED=()
+# ---- what this run was supposed to measure, and what it actually did ----
+# Run 48593658394 ended at 1375s with a failure list naming one row, and five rows it never
+# reached were not mentioned anywhere at all: a test that stops halfway read exactly like a test
+# that finished. This is the plan, in the order the rows are claimed, and the summary printed at
+# exit compares it against what came out. A row that is claimed but not in the plan says so, so a
+# stale plan cannot silently stop watching something.
+PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
+       menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
+       dock-1440x900 dock-inside-big launcher-big dock-1440x640 dock-inside-small launcher-small
+       light-desktop updates-fire programs-wine programs-deb-open programs-deb-install )
+PLANNED=${#PLAN[@]}
+EMITTED=(); MEASURED=0; UNMEASURED=0; LAST_ROW="none"; MACHINE_LOST_AFTER=""
 claim(){
-  local stage="$1" what="$2" artifact="$3" state="$4"
+  local stage="$1" what="$2" artifact="$3" state="$4" in_plan=0 p
+  for p in "${PLAN[@]}"; do [ "$p" = "$stage" ] && in_plan=1; done
+  [ "$in_plan" = 1 ] || echo "PLAN STALE: $stage is claimed but is not in PLAN, so the summary cannot account for it" >&9
+  EMITTED+=("$stage"); LAST_ROW="$stage"
   case "$state" in
-    proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
-    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
-    limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
-    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}" ;;
+    proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
+    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); MEASURED=$((MEASURED + 1)) ;;
+    limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
+    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)) ;;
   esac
+}
+# One line, printed to the log and to the run's step summary, which is the part of a run page a
+# person sees first. It answers "did this run measure what it set out to measure", which nothing
+# on the page answered before.
+stages_summary(){
+  local missing=() p e found
+  for p in "${PLAN[@]}"; do
+    found=0
+    for e in "${EMITTED[@]:-}"; do [ "$e" = "$p" ] && found=1; done
+    [ "$found" = 1 ] || missing+=("$p")
+  done
+  local line="STAGES planned=${PLANNED} emitted=${#EMITTED[@]} measured=${MEASURED} unmeasured=${UNMEASURED} never-ran=${#missing[@]}"
+  [ "${#missing[@]}" -gt 0 ] && line="$line (first never reached: ${missing[0]})"
+  [ -n "${MACHINE_LOST_AFTER:-}" ] && line="$line; the machine stopped answering after ${MACHINE_LOST_AFTER} at ${SECONDS}s"
+  echo "$line"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "**${line}**" >> "$GITHUB_STEP_SUMMARY"
+  return 0
 }
 exec 9>&1
 # Six section headers were written with note() and note() did not exist in this script,
@@ -70,6 +102,7 @@ ser(){
     echo "ERROR: the virtual machine exited at ${SECONDS}s (QEMU is gone, status ${qrc}; with -no-reboot a guest reboot ends it). The console cannot answer because there is no machine to answer." >&9
     echo "--- the last 25 lines of the console before it went ---" >&9
     tail -25 /tmp/serial.log 2>/dev/null >&9
+    MACHINE_LOST_AFTER="$LAST_ROW"
     echo "NOT MEASURED: the machine exited at ${SECONDS}s, so every stage after this one was not measured" >&9
     exit 4
   fi
@@ -80,6 +113,7 @@ ser(){
       # Deliberately not a claim. A claim line names a product capability, and a dead
       # console says nothing about the product - it says this run measured nothing. The
       # line below cannot be quoted as a product row.
+      MACHINE_LOST_AFTER="$LAST_ROW"
       echo "NOT MEASURED: the console stopped answering at ${SECONDS}s, so every stage after this one was not measured" >&9
       echo "ERROR: console lost at ${SECONDS}s; exiting 4 (could not measure) rather than 1 (the product failed)" >&2
       exit 4
