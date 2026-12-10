@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(HERE, "preinstall.json")
 PACKAGE_LIST = os.path.join(HERE, "live/package-lists/orion.list.chroot")
 HOOK = os.path.join(HERE, "live/hooks/live/0100-orion.hook.chroot")
+ICONS = os.path.join(HERE, "app-icons")
 KINDS = ("app", "media", "system", "cmd")
 
 problems = []
@@ -89,6 +90,16 @@ def main():
             bad("%s: needs a name in both languages" % row["id"])
         if not (row.get("exec") or "").strip():
             bad("%s: needs the command it runs from" % row["id"])
+        # A program on the desktop without a symbol is a tile with its first letter in it, and
+        # two programs that share a first letter then look like each other. The shell falls back
+        # to the letter silently, so nothing else would ever report it: this refuses instead.
+        if row.get("kind") != "cmd":
+            icon = row.get("icon")
+            if not icon:
+                bad("%s: no icon, so its tile would be a letter (add \"icon\": \"%s.png\")"
+                    % (row["id"], row["id"]))
+            elif not os.path.exists(os.path.join(ICONS, icon)):
+                bad("%s: icon %s is not in build/app-icons" % (row["id"], icon))
 
     # A .deb row the chroot hook does not install is the same failure as a package that
     # is not in the list: a tile on the desktop that opens nothing.
@@ -119,7 +130,7 @@ def main():
         # a program taken out of the manifest must lose its entry too: a file left
         # behind is a tile on the desktop for something the image no longer installs
         for name in os.listdir(d):
-            if name.endswith(".json"):
+            if name.endswith(".json") or name.endswith(".png"):
                 os.unlink(os.path.join(d, name))
     for row in entries:
         doc = {
@@ -129,7 +140,14 @@ def main():
             "exec": row["exec"],
             "kind": row["kind"],
         }
+        if row.get("icon"):
+            doc["icon"] = row["icon"]
         dest = toolsd if row["kind"] == "cmd" else appsd
+        if row.get("icon"):
+            # beside the entry, which is where the shell resolves it: node(APPS_D + "/" + icon)
+            with open(os.path.join(ICONS, row["icon"]), "rb") as src, \
+                    open(os.path.join(dest, row["icon"]), "wb") as dst:
+                dst.write(src.read())
         with open(os.path.join(dest, "%s.json" % row["id"]), "w", encoding="utf-8") as fh:
             json.dump(doc, fh, indent=1, ensure_ascii=False)
             fh.write("\n")

@@ -1,91 +1,226 @@
 {
-  "_note": "What the ORION image ships already installed, and how each one is made to open onto its work instead of onto a question. build/make-app-registry.py turns every row into the file the launcher reads (/usr/share/orion/apps.d/<id>.json for a program a person opens, /usr/share/orion/tools.d/<id>.json for a command-line tool) and into the first-run seed under /etc/skel, and the chroot hook installs the .deb rows. The three developer suites - Flutter, Android Studio, NetBeans - are deliberately NOT here: Android Studio opens a setup wizard and downloads an SDK on first launch and Flutter needs its own toolchain setup, so bundling 3.6 GB of download would buy a bigger ISO and still end at a first-run download. They stay one-click installs.",
-  "base": "debian-bookworm",
-  "_kind": "kind is the launcher's own vocabulary, because that is the field the shell reads: app and media and system become categories in the grid, cmd puts the row in Tools. A program whose kind is cmd is written to tools.d and is NOT read by the launcher: a tile that opens a bare command does nothing a person can see, so git and python live in the terminal where they work.",
-  "apt": [
-    { "id": "git", "name": { "en": "Git", "ar": "Git" }, "pkg": "git", "exec": "git", "kind": "cmd" },
-    { "id": "node", "name": { "en": "Node.js", "ar": "Node.js" }, "pkg": "nodejs", "exec": "node", "kind": "cmd" },
-    { "id": "python", "name": { "en": "Python 3", "ar": "بايثون 3" }, "pkg": "python3", "exec": "python3", "kind": "cmd" },
-    { "id": "java", "name": { "en": "Java 17", "ar": "جافا 17" }, "pkg": "openjdk-17-jdk", "exec": "java", "kind": "cmd" },
-    { "id": "sevenzip", "name": { "en": "7-Zip", "ar": "7-Zip" }, "pkg": "p7zip-full", "exec": "7z", "kind": "cmd" },
-    { "id": "chromium", "name": { "en": "Chromium", "ar": "كروميوم" }, "pkg": "chromium", "exec": "chromium", "kind": "app" },
-    { "id": "gimp", "name": { "en": "GIMP", "ar": "جيمب" }, "pkg": "gimp", "exec": "gimp", "kind": "app" },
-    { "id": "krita", "name": { "en": "Krita", "ar": "كريتا" }, "pkg": "krita", "exec": "krita", "kind": "app" },
-    { "id": "inkscape", "name": { "en": "Inkscape", "ar": "إنكسكيب" }, "pkg": "inkscape", "exec": "inkscape", "kind": "app" },
-    { "id": "libreoffice", "name": { "en": "LibreOffice", "ar": "ليبر أوفيس" }, "pkg": "libreoffice", "exec": "libreoffice", "kind": "app" },
-    { "id": "blender", "name": { "en": "Blender", "ar": "بليندر" }, "pkg": "blender", "exec": "blender", "kind": "media" },
-    { "id": "audacity", "name": { "en": "Audacity", "ar": "أوداسيتي" }, "pkg": "audacity", "exec": "audacity", "kind": "media" }
-  ],
-  "deb": [
-    {
-      "id": "vscodium",
-      "name": { "en": "VSCodium", "ar": "VSCodium" },
-      "release": "VSCodium/vscodium",
-      "asset": "codium_.*_amd64\\.deb$",
-      "exec": "/usr/bin/codium",
-      "kind": "app",
-      "note": "the editor people mean by VS Code, built from the same source without the Microsoft build: the Microsoft binary is licensed for use and not for redistribution, so it cannot ship inside the image"
-    },
-    {
-      "id": "prism",
-      "name": { "en": "PRISM", "ar": "بريزم" },
-      "release": "aethongroup/aethon-desktop",
-      "asset": "PRISM-Linux-amd64-.*\\.deb$",
-      "exec": "/opt/PRISM/prism-desktop",
-      "kind": "app",
-      "note": "his own video editor: the answer to CapCut, which has no Linux build"
-    },
-    {
-      "id": "forge",
-      "name": { "en": "FORGE", "ar": "فورج" },
-      "release": "aethongroup/aethon-desktop",
-      "asset": "FORGE-Linux-amd64\\.deb$",
-      "exec": "/opt/FORGE/forge-desktop",
-      "kind": "app"
-    },
-    {
-      "id": "eon",
-      "name": { "en": "EON", "ar": "إيون" },
-      "release": "aethongroup/aethon-desktop",
-      "asset": "EON-.*-amd64\\.deb$",
-      "exec": "/opt/EON/eon",
-      "kind": "app"
-    },
-    {
-      "id": "redline",
-      "name": { "en": "REDLINE", "ar": "ريدلاين" },
-      "release": "aethongroup/redline-downloads",
-      "asset": "REDLINE-.*-linux\\.deb$",
-      "exec": "/opt/REDLINE/redline",
-      "kind": "app"
-    }
-  ],
-  "seeds": [
-    {
-      "path": ".config/libreoffice/4/user/registrymodifications.xcu",
-      "why": "LibreOffice opens a first-start wizard the first time it runs; this marks it done, so Writer opens on a document and not on a questionnaire.",
-      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n<item oor:path=\"/org.openoffice.Setup/Office\"><prop oor:name=\"FirstStartWizardCompleted\" oor:op=\"fuse\"><value>true</value></prop></item>\n<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"FirstRun\" oor:op=\"fuse\"><value>false</value></prop></item>\n</oor:items>\n"
-    },
-    {
-      "path": ".config/kritarc",
-      "why": "Krita opens a welcome dialog on first run. The key is Krita's own; it is written here and confirmed on a boot, not assumed.",
-      "content": "[Krita]\nFirstRun=false\n\n[FirstRun]\nFirstRun=false\n"
-    },
-    {
-      "path": ".config/chromium/First Run",
-      "why": "Chromium treats an empty file with this name as 'this browser has run before', which is what stops the default-browser bubble on a first launch.",
-      "content": ""
-    },
-    {
-      "path": ".config/VSCodium/User/settings.json",
-      "why": "VSCodium opens a Welcome tab instead of the work. Startup editor none opens on the window itself.",
-      "content": "{\n  \"workbench.startupEditor\": \"none\",\n  \"window.restoreWindows\": \"none\",\n  \"telemetry.telemetryLevel\": \"off\"\n}\n"
-    }
-  ],
-  "checks_on_a_boot": [
-    "GIMP 2.10 shows a welcome dialog on its first start. No config key for it is written here because I have not confirmed one on a real boot, and a wrong key in gimprc is worse than the dialog.",
-    "Audacity shows its own welcome window on first start, same reason and same treatment.",
-    "Blender draws a splash for a second and then the work: that is a splash, not a question, so nothing is seeded for it.",
-    "Inkscape, Krita's canvas and the rest open onto their work with no dialog."
-  ]
+ "_note": "What the ORION image ships already installed, and how each one is made to open onto its work instead of onto a question. build/make-app-registry.py turns every row into the file the launcher reads (/usr/share/orion/apps.d/<id>.json for a program a person opens, /usr/share/orion/tools.d/<id>.json for a command-line tool) and into the first-run seed under /etc/skel, and the chroot hook installs the .deb rows. The three developer suites - Flutter, Android Studio, NetBeans - are deliberately NOT here: Android Studio opens a setup wizard and downloads an SDK on first launch and Flutter needs its own toolchain setup, so bundling 3.6 GB of download would buy a bigger ISO and still end at a first-run download. They stay one-click installs.",
+ "base": "debian-bookworm",
+ "_kind": "kind is the launcher's own vocabulary, because that is the field the shell reads: app and media and system become categories in the grid, cmd puts the row in Tools. A program whose kind is cmd is written to tools.d and is NOT read by the launcher: a tile that opens a bare command does nothing a person can see, so git and python live in the terminal where they work.",
+ "apt": [
+  {
+   "id": "git",
+   "name": {
+    "en": "Git",
+    "ar": "Git"
+   },
+   "pkg": "git",
+   "exec": "git",
+   "kind": "cmd"
+  },
+  {
+   "id": "node",
+   "name": {
+    "en": "Node.js",
+    "ar": "Node.js"
+   },
+   "pkg": "nodejs",
+   "exec": "node",
+   "kind": "cmd"
+  },
+  {
+   "id": "python",
+   "name": {
+    "en": "Python 3",
+    "ar": "بايثون 3"
+   },
+   "pkg": "python3",
+   "exec": "python3",
+   "kind": "cmd"
+  },
+  {
+   "id": "java",
+   "name": {
+    "en": "Java 17",
+    "ar": "جافا 17"
+   },
+   "pkg": "openjdk-17-jdk",
+   "exec": "java",
+   "kind": "cmd"
+  },
+  {
+   "id": "sevenzip",
+   "name": {
+    "en": "7-Zip",
+    "ar": "7-Zip"
+   },
+   "pkg": "p7zip-full",
+   "exec": "7z",
+   "kind": "cmd"
+  },
+  {
+   "id": "chromium",
+   "name": {
+    "en": "Chromium",
+    "ar": "كروميوم"
+   },
+   "pkg": "chromium",
+   "exec": "chromium",
+   "kind": "app",
+   "icon": "chromium.png"
+  },
+  {
+   "id": "gimp",
+   "name": {
+    "en": "GIMP",
+    "ar": "جيمب"
+   },
+   "pkg": "gimp",
+   "exec": "gimp",
+   "kind": "app",
+   "icon": "gimp.png"
+  },
+  {
+   "id": "krita",
+   "name": {
+    "en": "Krita",
+    "ar": "كريتا"
+   },
+   "pkg": "krita",
+   "exec": "krita",
+   "kind": "app",
+   "icon": "krita.png"
+  },
+  {
+   "id": "inkscape",
+   "name": {
+    "en": "Inkscape",
+    "ar": "إنكسكيب"
+   },
+   "pkg": "inkscape",
+   "exec": "inkscape",
+   "kind": "app",
+   "icon": "inkscape.png"
+  },
+  {
+   "id": "libreoffice",
+   "name": {
+    "en": "LibreOffice",
+    "ar": "ليبر أوفيس"
+   },
+   "pkg": "libreoffice",
+   "exec": "libreoffice",
+   "kind": "app",
+   "icon": "libreoffice.png"
+  },
+  {
+   "id": "blender",
+   "name": {
+    "en": "Blender",
+    "ar": "بليندر"
+   },
+   "pkg": "blender",
+   "exec": "blender",
+   "kind": "media",
+   "icon": "blender.png"
+  },
+  {
+   "id": "audacity",
+   "name": {
+    "en": "Audacity",
+    "ar": "أوداسيتي"
+   },
+   "pkg": "audacity",
+   "exec": "audacity",
+   "kind": "media",
+   "icon": "audacity.png"
+  }
+ ],
+ "deb": [
+  {
+   "id": "vscodium",
+   "name": {
+    "en": "VSCodium",
+    "ar": "VSCodium"
+   },
+   "release": "VSCodium/vscodium",
+   "asset": "codium_.*_amd64\\.deb$",
+   "exec": "/usr/bin/codium",
+   "kind": "app",
+   "note": "the editor people mean by VS Code, built from the same source without the Microsoft build: the Microsoft binary is licensed for use and not for redistribution, so it cannot ship inside the image",
+   "icon": "vscodium.png"
+  },
+  {
+   "id": "prism",
+   "name": {
+    "en": "PRISM",
+    "ar": "بريزم"
+   },
+   "release": "aethongroup/aethon-desktop",
+   "asset": "PRISM-Linux-amd64-.*\\.deb$",
+   "exec": "/opt/PRISM/prism-desktop",
+   "kind": "app",
+   "note": "his own video editor: the answer to CapCut, which has no Linux build",
+   "icon": "prism.png"
+  },
+  {
+   "id": "forge",
+   "name": {
+    "en": "FORGE",
+    "ar": "فورج"
+   },
+   "release": "aethongroup/aethon-desktop",
+   "asset": "FORGE-Linux-amd64\\.deb$",
+   "exec": "/opt/FORGE/forge-desktop",
+   "kind": "app",
+   "icon": "forge.png"
+  },
+  {
+   "id": "eon",
+   "name": {
+    "en": "EON",
+    "ar": "إيون"
+   },
+   "release": "aethongroup/aethon-desktop",
+   "asset": "EON-.*-amd64\\.deb$",
+   "exec": "/opt/EON/eon",
+   "kind": "app",
+   "icon": "eon.png"
+  },
+  {
+   "id": "redline",
+   "name": {
+    "en": "REDLINE",
+    "ar": "ريدلاين"
+   },
+   "release": "aethongroup/redline-downloads",
+   "asset": "REDLINE-.*-linux\\.deb$",
+   "exec": "/opt/REDLINE/redline",
+   "kind": "app",
+   "icon": "redline.png"
+  }
+ ],
+ "seeds": [
+  {
+   "path": ".config/libreoffice/4/user/registrymodifications.xcu",
+   "why": "LibreOffice opens a first-start wizard the first time it runs; this marks it done, so Writer opens on a document and not on a questionnaire.",
+   "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<oor:items xmlns:oor=\"http://openoffice.org/2001/registry\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n<item oor:path=\"/org.openoffice.Setup/Office\"><prop oor:name=\"FirstStartWizardCompleted\" oor:op=\"fuse\"><value>true</value></prop></item>\n<item oor:path=\"/org.openoffice.Office.Common/Misc\"><prop oor:name=\"FirstRun\" oor:op=\"fuse\"><value>false</value></prop></item>\n</oor:items>\n"
+  },
+  {
+   "path": ".config/kritarc",
+   "why": "Krita opens a welcome dialog on first run. The key is Krita's own; it is written here and confirmed on a boot, not assumed.",
+   "content": "[Krita]\nFirstRun=false\n\n[FirstRun]\nFirstRun=false\n"
+  },
+  {
+   "path": ".config/chromium/First Run",
+   "why": "Chromium treats an empty file with this name as 'this browser has run before', which is what stops the default-browser bubble on a first launch.",
+   "content": ""
+  },
+  {
+   "path": ".config/VSCodium/User/settings.json",
+   "why": "VSCodium opens a Welcome tab instead of the work. Startup editor none opens on the window itself.",
+   "content": "{\n  \"workbench.startupEditor\": \"none\",\n  \"window.restoreWindows\": \"none\",\n  \"telemetry.telemetryLevel\": \"off\"\n}\n"
+  }
+ ],
+ "checks_on_a_boot": [
+  "GIMP 2.10 shows a welcome dialog on its first start. No config key for it is written here because I have not confirmed one on a real boot, and a wrong key in gimprc is worse than the dialog.",
+  "Audacity shows its own welcome window on first start, same reason and same treatment.",
+  "Blender draws a splash for a second and then the work: that is a splash, not a question, so nothing is seeded for it.",
+  "Inkscape, Krita's canvas and the rest open onto their work with no dialog."
+ ]
 }
