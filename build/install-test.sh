@@ -29,6 +29,19 @@ LOG1=$WORK/serial-install.log
 # stages it did not run are written into the table as not run, so the table is never
 # silently short.
 STAGES="${ORION_STAGES:-all}"
+case "$STAGES" in all|tail|kernel) ;; *)
+  echo "ERROR: ORION_STAGES=$STAGES is not a mode this script has (all, tail, kernel)" >&2; exit 2 ;;
+esac
+# A kernel-stages run needs the machine, not the programs. It installs the system,
+# then tells the first boot to bring the desktop up and install nothing, so the kernel
+# stages are not queued behind twenty-two downloads. Every row it produces carries
+# MODE_NOTE, so no kernel row can ever be quoted as proof that a full first boot worked.
+SKIP_FB_APPS=0
+MODE_NOTE=""
+if [ "$STAGES" = "kernel" ]; then
+  SKIP_FB_APPS=1
+  MODE_NOTE=" [kernel-stages run: the first boot was started with program installs skipped, so this row says nothing about a full first boot]"
+fi
 
 CURLOG=$WORK/serial-boot1.log
 mkdir -p "$OUT" "$WORK" "$SHOTS"
@@ -371,6 +384,8 @@ note(){
 # instead of being written by hand.
 claim(){
   local stage="$1" what="$2" artifact="$3" state="$4" why=""
+  # One place, so no row in a kernel-stages run can be read as a full first boot.
+  [ -n "${MODE_NOTE:-}" ] && what="$what$MODE_NOTE"
   # The file is the proof. A stage that says "proven" and names a screenshot nobody
   # can open is worse than an honest unproven: run 48002161347 printed
   # "install-30-installed-desktop.png proven" and uploaded an artifact with eight
@@ -787,6 +802,16 @@ if [ ! -s /mnt/inst/etc/default/grub ] || [ ! -s /mnt/inst/boot/grub/grub.cfg ];
   umount /mnt/inst 2>/dev/null
   exit 1
 fi
+# The first boot reads /etc/orion/firstboot.conf. A kernel-stages run writes the skip
+# input here, on the installed disk, before that system boots for the first time - a
+# variable on this script's own launch would never reach the copy systemd starts.
+if [ "${SKIP_APPS:-0}" = __SKIP_APPS__ ]; then
+  mkdir -p /mnt/inst/etc/orion
+  printf 'SKIP_APPS=1\n' > /mnt/inst/etc/orion/firstboot.conf
+  echo "SKIPCONF=$(cat /mnt/inst/etc/orion/firstboot.conf)"
+else
+  echo "SKIPCONF=none"
+fi
 sed -i 's|^GRUB_CMDLINE_LINUX="|GRUB_CMDLINE_LINUX="orion.serial=1 |' /mnt/inst/etc/default/grub
 sed -i -E 's|^([[:space:]]*linux[[:space:]].*)$|\1 orion.serial=1|' /mnt/inst/boot/grub/grub.cfg
 echo "cmdline now: $(grep '^GRUB_CMDLINE_LINUX=' /mnt/inst/etc/default/grub)"
@@ -798,6 +823,9 @@ umount /mnt/inst
 [ "${EDIT_N:-0}" -gt 0 ] && echo EDIT_DONE || echo EDIT_FAILED
 EOS
 )
+# SKIP_APPS travels into the edit script, which runs on the live system as root and
+# can write the installed disk. It is 0 or 1 and nothing else reaches this line.
+EDIT_SH="${EDIT_SH//__SKIP_APPS__/$SKIP_FB_APPS}"
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
 if serlive --until "login:" --send "orion" --wait "assword" --timeout 300 >/dev/null 2>&1; then
   serlive --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
@@ -846,10 +874,10 @@ else
   claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "failed"
 fi
 
-if [ "$STAGES" = "tail" ]; then
-  note "stages 3b to 4h: not run (ORION_STAGES=tail)"
+if [ "$STAGES" = "tail" ] || [ "$STAGES" = "kernel" ]; then
+  note "stages 3b to 4h: not run (ORION_STAGES=$STAGES)"
   for s in 3b 4 4b 4b2 4c 4d 4e 4f 4g 4h; do
-    claim "stage-$s" "stage $s was not run in this mode (ORION_STAGES=tail measures the kernel tail on the same disk)" "-" "na"
+    claim "stage-$s" "stage $s was not run in this mode (ORION_STAGES=$STAGES measures the kernel stages on the same disk)" "-" "na"
   done
   # The stages just skipped are also the ones that wait for the first boot to finish
   # installing programs behind the desktop. Going straight to the kernel work would
@@ -873,7 +901,8 @@ while [ "$i" -lt 320 ]; do
   sleep 15; i=$((i+1))
 done
 UP=$(cut -d' ' -f1 /proc/uptime 2>/dev/null | cut -d. -f1)
-echo "TAILFB=$s after $((i*15))s uptime=${UP:-unknown}s"
+SK=$(python3 -c "import json;print('yes' if json.load(open('/var/lib/orion/firstboot.json')).get('apps_skipped') else 'no')" 2>/dev/null || echo unknown)
+echo "TAILFB=$s after $((i*15))s uptime=${UP:-unknown}s skipped=$SK"
 # Which programs cost the time, from the state's own timestamps: the gaps between one
 # program finishing and the next, biggest first. A total with no breakdown cannot be
 # made shorter, only endured.
@@ -897,7 +926,17 @@ print("FBTIME_SLOWEST=%s" % ("; ".join("%s %ds" % (k, g) for g, k in gaps[:5]) o
 PYF
 echo ORIONSTEP_tail_waitfb
 EOS
-  TAILFB="$(grep -o 'TAILFB=[a-z-]* after [0-9]*s uptime=[0-9a-z]*s' "$CURLOG" | tail -1)"
+  TAILFB="$(grep -o 'TAILFB=[a-z-]* after [0-9]*s uptime=[0-9a-z]*s skipped=[a-z]*' "$CURLOG" | tail -1)"
+  FB_SKIPPED="$(printf '%s' "$TAILFB" | grep -o 'skipped=[a-z]*' | cut -d= -f2)"
+  if [ "$SKIP_FB_APPS" = 1 ]; then
+    # The note on every row is a claim about this boot, so it is measured, not assumed:
+    # the state file has to say the installs were skipped.
+    if [ "${FB_SKIPPED:-}" = "yes" ]; then
+      claim "fb-skip" "this kernel-stages run's first boot installed nothing and said so (apps_skipped in the state, ${TAILFB%% *} in ${FB_UP:-?}s)" "install-logs/serial-boot2.log" "proven"
+    else
+      claim "fb-skip" "this kernel-stages run's first boot installed nothing (the state does not say it skipped: skipped=${FB_SKIPPED:-unknown})" "install-logs/serial-boot2.log" "failed"
+    fi
+  fi
   FB_UP="$(printf '%s' "$TAILFB" | grep -o 'uptime=[0-9]*' | cut -d= -f2)"
   FB_APPS="$(grep -o 'FBTIME_APPS=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   FB_SLOW="$(grep -o 'FBTIME_SLOWEST=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"

@@ -187,13 +187,27 @@ def save_state(st):
 
 
 CONF = "/etc/orion/firstboot.conf"
+# Set from CONF; a kernel-stages test run turns it on. Nothing on a real machine sets it.
+SKIP_APPS = False
 
 
 def apply_conf():
-    """An optional proxy, from /etc/orion/firstboot.conf (a test or an admin sets it)."""
+    """An optional proxy, and the skip input, from /etc/orion/firstboot.conf.
+
+    A test or an admin sets this file. SKIP_APPS=1 means: bring the desktop up and
+    install nothing. It exists because a kernel-stages run needs the machine, not the
+    programs, and installing 22 programs first put those stages behind an hour of
+    downloads. It is a test input and the state says "skipped", never "done", so no
+    reader can mistake that boot for a first boot that installed its list.
+    """
+    global SKIP_APPS
     try:
         for line in open(CONF):
             line = line.strip()
+            if line.startswith("SKIP_APPS="):
+                SKIP_APPS = line.split("=", 1)[1].strip().strip("\"'") not in ("", "0", "no", "false")
+                if SKIP_APPS:
+                    log("program installs are skipped for this run (SKIP_APPS in %s)" % CONF)
             if line.startswith("PROXY="):
                 v = line.split("=", 1)[1].strip().strip("\"'")
                 if v:
@@ -357,6 +371,25 @@ class Installer(threading.Thread):
             self.on_done("no-network", "")
             return
         st["net"] = "up"
+        if SKIP_APPS:
+            # The desktop has to be usable so the stages behind this one can hold apt,
+            # and the state has to say what happened rather than that it finished: every
+            # program this run did not install is "skipped" with its reason, and the
+            # boot is marked done so a machine that was told not to install is not
+            # reported as a machine that is still installing.
+            for app in self.apps:
+                if app.get("kind") in ("apt", "deb", "tar"):
+                    st["apps"][app["id"]] = {
+                        "state": "skipped",
+                        "why": "program installs were skipped for this run (SKIP_APPS in %s)" % CONF}
+            st["apps_skipped"] = True
+            st["phase"] = "complete"
+            st["done"] = True
+            save_state(st)
+            log("program installs skipped: %d programs were not installed on this boot"
+                % len([a for a in self.apps if a.get("kind") in ("apt", "deb", "tar")]))
+            self.on_done("apps-skipped", "")
+            return
         st["phase"] = "installing"
         save_state(st)
 

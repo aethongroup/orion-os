@@ -13,7 +13,7 @@ on:
         type: boolean
         default: true
       stages:
-        description: "all (the release gate) or tail (install, first boot, serial console, then the kernel stages)"
+        description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages) or kernel (the kernel stages on a first boot told to skip the program installs; every row says so)"
         type: choice
         options: [all, tail]
         default: all
