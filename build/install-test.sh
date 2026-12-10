@@ -1420,7 +1420,10 @@ python3 - <<'PYW'
 import json
 d = json.load(open('/var/lib/orion/firstboot.json'))
 for k, v in sorted((d.get("apps") or {}).items()):
-    print("FBAPP=%s|%s|%s" % (k, v.get("state"), (v.get("why") or "")[:120].replace("\n", " ")))
+    # 120 characters cut every one of these sentences off mid-word ("reason=refus"), and the
+# only place the rest existed was a log nobody collected. A reason that cannot be read is
+# not a reason.
+    print("FBAPP=%s|%s|%s" % (k, v.get("state"), (v.get("why") or "")[:600].replace("\n", " ")))
 PYW
 echo "FBTAIL=$(tail -30 /var/log/orion-firstboot.log 2>/dev/null | tr '\n' '|' | tail -c 1800)"
 # The machine's own account of the install, whole, because 30 lines of it are

@@ -28,7 +28,14 @@ import tarfile
 import time
 import zipfile
 
-PREFIX = os.environ.get("ORION_PREFIX", "")
+# Absolute, always. With PREFIX empty every path below was RELATIVE, so the cache check
+# resolved against whatever directory the caller happened to be in: from anywhere but /,
+# realpath("var/cache/orion/firstboot") is not "/var/cache/orion/firstboot", the archive
+# the first boot had just downloaded looked like it came from outside the cache, and the
+# install was refused before a byte was unpacked. That is the shape of the three archive
+# failures: a .deb installs, an apt package installs, and only the tar route - the one
+# route with this check - refuses, with a reason nobody could read.
+PREFIX = os.path.abspath(os.environ.get("ORION_PREFIX") or "/")
 CACHE = os.path.join(PREFIX, "var/cache/orion/firstboot")
 APPS = os.path.join(PREFIX, "opt/orion-apps")
 BINDIR = os.path.join(PREFIX, "usr/local/bin")

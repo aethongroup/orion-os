@@ -55,6 +55,12 @@ def main():
     # group is padded here and decoded, so a truncated tail costs the last few lines
     # of the log instead of all of it.
     joined = joined.strip()
+    # A base64 body can never leave a single character over: if it does, a character was
+    # lost in transit, and the fix is to drop it rather than pad a group that cannot
+    # exist. Run 144 came back "number of data characters (8293) cannot be 1 more than a
+    # multiple of 4" and the whole first-boot log was thrown away over one byte.
+    if len(joined) % 4 == 1:
+        joined = joined[:-1]
     if len(joined) % 4:
         joined += "=" * (4 - len(joined) % 4)
     try:
