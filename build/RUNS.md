@@ -4,6 +4,15 @@ Cancelled runs are in the list marked cancelled, and a cancellation has two very
 different meanings: the run was replaced, or it failed to get started. GitHub has no way
 to annotate a run, so the reason goes here, by run id.
 
+## 2026-12-11
+
+- **48662765388** (run 146, head 1cd6fca, push) - **cancelled on purpose at 01:33 Cairo**,
+  while still queued and before it started. It built a commit older than the sixteen commits
+  waiting to be pushed, so it could not produce the ISO that release needs, and it stood in
+  front of that run for about three hours. Run 145 (48662628380, 2f2ea26) was left alone: it
+  was already inside its install step and its log is the pre-fix comparison for tonight's
+  harness work.
+
 ## 2026-12-10
 
 - **48478836930** (head 94d2b29, full gate) - **cancelled on purpose at 05:26Z**, eight

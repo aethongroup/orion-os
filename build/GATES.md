@@ -91,3 +91,29 @@ wrong and nothing complains.
 Every shell script here carries `set -u`, and a stage that dies on an unbound variable is
 reporting a defect in the script, not in the product. Do not remove the variable to make it
 stop.
+
+## The inner cap has to sit under the outer one
+
+A run killed by the runner leaves nothing readable: no table, no frame, no last phase -
+just a step that stopped. A run ended by the script's own cap leaves all of it, because the
+cap only fires at a phase boundary and prints its evidence first (a frame, the host's
+busiest processes, the guest's process list if it still answers, the disk, and the last
+announced phase).
+
+So the numbers are layered on purpose, and they only work in this order:
+
+- the script's own cap - `MAX_TOTAL`, 13200s (220 minutes) in the install test - which ends
+  the run where its evidence can still be read;
+- the workflow's hard `timeout`, 13800s (230 minutes), for a phase that hangs past its own
+  budget and never reaches a boundary;
+- the step's `timeout-minutes`, 240, as the last resort.
+
+Raising the outer limit "to give it more room" moves the kill from the layer that can still
+explain itself to the layer that cannot, and costs the only readable failure the run would
+have produced. If a stage needs more time, raise `MAX_TOTAL` and the outer two with it, in
+that order, and keep the gaps.
+
+And: 220 minutes is a documented number, not an observed one. No run has needed more than
+124 minutes in that step, because none has got that far. The first run that passes 160 is
+the one that will say whether 220 is right. Three places agreeing on a number is not
+evidence that the number is correct.
