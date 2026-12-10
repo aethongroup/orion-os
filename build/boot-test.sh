@@ -354,8 +354,20 @@ XR_OUT="$(ask XR_OUT 'echo "XR_OUT_${TAG}=$(DISPLAY=:0 xrandr 2>/dev/null | grep
 # screen". Measured in the guest and read back here; a probe that cannot see the window
 # says so instead of passing.
 dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
-  ask DOCKGEOM 'DISPLAY=:0 python3 -c "import subprocess as s;d=s.run([\"xdotool\",\"getdisplaygeometry\"],capture_output=True,text=True).stdout.split();i=[w for w in s.run([\"xdotool\",\"search\",\"--class\",\"orion-shell\"],capture_output=True,text=True).stdout.split() if w.isdigit()];o=s.run([\"xdotool\",\"getwindowgeometry\",\"--shell\",i[0]],capture_output=True,text=True).stdout if i else \"\";g=dict(l.split(\"=\",1) for l in o.split() if \"=\" in l);print(\"DOCKGEOM_${TAG}=%sx%s|%s,%s,%s,%s\" % (d[0] if len(d)>1 else \"0\",d[1] if len(d)>1 else \"0\",g.get(\"X\",\"-\"),g.get(\"Y\",\"-\"),g.get(\"WIDTH\",\"-\"),g.get(\"HEIGHT\",\"-\")))"'
-
+  # Three short questions, not one 400-character python program. The emulated UART
+  # mangles long lines - run 48417774327's log carries "s.runn(" where "s.run(" was
+  # sent - and a mangled probe reported the shell window as unmeasurable ("measures x
+  # at ,"), which hides whether the window is off the screen or the probe failed.
+  local disp wid geo x y w h
+  disp="$(ask GEOMD 'echo "GEOMD_${TAG}=$(DISPLAY=:0 xdotool getdisplaygeometry 2>/dev/null | tr " " x)"')"
+  wid="$(ask GEOMW 'echo "GEOMW_${TAG}=$(DISPLAY=:0 xdotool search --class orion-shell 2>/dev/null | head -1)"')"
+  if [ -z "${wid:-}" ]; then echo "${disp:-}|-,-,-,-"; return 0; fi
+  geo="$(ask GEOMG "echo \"GEOMG_\${TAG}=\$(DISPLAY=:0 xdotool getwindowgeometry --shell $wid 2>/dev/null | tr '\\n' ' ')\"")"
+  x="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^X=//p' | head -1)"
+  y="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^Y=//p' | head -1)"
+  w="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^WIDTH=//p' | head -1)"
+  h="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^HEIGHT=//p' | head -1)"
+  echo "${disp:-}|${x:--},${y:--},${w:--},${h:--}"
 }
 same_shot(){ # a, b -> "same <fraction>" or "different <fraction>"
   python3 - "$1" "$2" <<'SHOTPY'
@@ -388,11 +400,14 @@ lprobe(){ # name, the dock shot -> "opened by <route> <fraction>" or "nothing op
   return 1
 }
 dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
-  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $2 >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$2 \$(cvt ${2%x*} ${2#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$2 >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$2 >/dev/null 2>&1); echo \"XRMODE_$1=\$(DISPLAY=:0 xdotool getdisplaygeometry | tr ' ' x)\"" --wait "XRMODE_$1=" --timeout 30 >/dev/null 2>&1
+  # Set the mode with no wait (it is fire-and-forget), then ask for the size that was
+  # actually reached: two short lines instead of one long one that also waited for a
+  # marker it contained.
+  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $2 >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$2 \$(cvt ${2%x*} ${2#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$2 >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$2 >/dev/null 2>&1)" --timeout 30 >/dev/null 2>&1
   sleep 6
   shot "/tmp/shots/p5-dock-$1.ppm"
   local mode geom probe
-  mode="$(grep -a -o "XRMODE_$1=[0-9x]*" /tmp/serial.log | tail -1 | cut -d= -f2)"
+  mode="$(ask XRMODE 'echo "XRMODE_${TAG}=$(DISPLAY=:0 xdotool getdisplaygeometry 2>/dev/null | tr " " x)"')"
   geom="$(dockgeom)"
   probe="$(lprobe "$1" "/tmp/shots/p5-dock-$1.ppm")"
   ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
