@@ -472,9 +472,15 @@ jobs:
           # than leaving two releases for one build: delete the draft, then create the
           # public release from the same bytes on disk.
           DRAFT="build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
-          if gh release view "$DRAFT" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          # Three states, not two. A 403 from the API reads exactly like "no such draft" to a two-state
+          # guard, and the stale draft then stays where it is while this run publishes - which is how a
+          # second release carrying one tag appeared in another product tonight.
+          bash tools/release/release-exists.sh "$DRAFT" "$GITHUB_REPOSITORY" && rel=0 || rel=$?
+          if [ "$rel" = 0 ]; then
             gh release delete "$DRAFT" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
             echo "removed the draft $DRAFT, its ISO is the one published below"
+          elif [ "$rel" != 4 ]; then
+            echo "COULD-NOT-RUN: could not read whether the draft $DRAFT exists, so it was not removed and this run will not publish over an unknown draft"; exit 3
           fi
           gh release create "$TAG" \
             output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
