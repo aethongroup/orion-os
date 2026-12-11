@@ -409,6 +409,15 @@ function normalizeDigits(text) {
 }
 
 let bad = 0;
+// A surface's status is not a boolean, and an exact-string test for "opened" is a coverage
+// trap: ORION's gate dropped a surface that answered "opened with a query" and its coverage
+// line still read complete, so 49 strings had never been counted on any run. A status that
+// starts with "opened" was read. A status that is neither that nor one of the refusals this
+// harness can produce is printed as UNEXPECTED and fails the check, because a surface nobody
+// can classify is a surface nobody can account for in the count.
+const KNOWN_REFUSALS = [/^no launcher button$/, /^openApp is not global$/, /^threw: /, /^no window/];
+const wasRead = (how) => /^opened\b/.test(String(how == null ? "" : how));
+const knownRefusal = (how) => KNOWN_REFUSALS.some((re) => re.test(String(how == null ? "" : how)));
 let baseline;
 try {
   baseline = await surfacesIn("en");
@@ -439,9 +448,18 @@ for (const lang of langs) {
   // A panel that did not open proves nothing about the words inside it, so its reading is
   // dropped rather than counted: that is what made the gate flicker between runs.
   const all = [{ name: "desktop", how: "always", texts: got.texts },
-    ...(got.panels || []).filter((p) => p.how === "opened")];
-  for (const p of (got.panels || []).filter((x) => x.how !== "opened")) {
-    console.log(`   ${p.name}: not read (${p.how})`);
+    ...(got.panels || []).filter((p) => wasRead(p.how))];
+  for (const p of (got.panels || []).filter((x) => !wasRead(x.how))) {
+    if (knownRefusal(p.how)) {
+      console.log(`   ${p.name}: not read (${p.how})`);
+    } else {
+      console.log(`   ${p.name}: UNEXPECTED status ${JSON.stringify(p.how)} - neither read nor a known refusal,`
+        + ` so the coverage line cannot account for this surface`);
+      bad++;
+    }
+  }
+  for (const p of (got.panels || []).filter((x) => wasRead(x.how) && x.how !== "opened")) {
+    console.log(`   ${p.name}: read, and its status was ${JSON.stringify(p.how)} - counted, and said out loud`);
   }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
   if (got.enKeys && got.enKeys.length) {
@@ -478,7 +496,7 @@ for (const lang of langs) {
     // The split, per surface, so nobody reads "41 visible strings" as "the settings app was
     // read". A window that opened and gave the scan nothing inside its body says so here.
     let reach = "";
-    if (surface.how === "opened") {
+    if (wasRead(surface.how)) {
       const nodes = surface.windowBodyNodes || 0;
       if (!surface.windows) reach = "; no window found, nothing inside an app was read";
       else if (!nodes) reach = "; window opened with an empty body";
@@ -497,11 +515,11 @@ for (const lang of langs) {
   // in the gate, not a defect in the product, and it should not turn the run red for a reason
   // the product cannot fix. Making it fail is the step after the harness can reach the bodies.
   for (const x of all) {
-    if (x.how !== "opened") continue;
+    if (!wasRead(x.how)) continue;
     const seen = surfaceBody.has(x.name) ? surfaceBody.get(x.name) : Infinity;
     surfaceBody.set(x.name, Math.min(seen, x.windowBody || 0));
   }
-  const opened = all.filter((x) => x.how === "opened");
+  const opened = all.filter((x) => wasRead(x.how));
   const bodiesEmpty = opened.filter((x) => x.windows && (x.windowBodyNodes || 0) > (x.windowBody || 0))
     .map((x) => `${x.name} (${x.windowBodyNodes} node(s), 0 read)`);
   const noWindow = opened.filter((x) => !x.windows).map((x) => x.name);
