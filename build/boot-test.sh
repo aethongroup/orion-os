@@ -99,7 +99,11 @@ guest_postmortem(){
   fi
   echo "--- last 40 lines of the guest console ---"
   tail -40 /tmp/serial.log 2>/dev/null || true
-  cp -f /tmp/serial.log "$OUT/boot-serial.log" 2>/dev/null || true
+  # Under the name the rows above cite. Thirty-five of them name "serial.log" as their
+  # artifact, and a log uploaded as boot-serial.log would leave every one of them
+  # pointing at a file the artifact does not contain - the same defect this copy
+  # exists to fix, one word smaller.
+  cp -f /tmp/serial.log "$OUT/serial.log" 2>/dev/null || true
 }
 exec 9>&1
 # Six section headers were written with note() and note() did not exist in this script,
