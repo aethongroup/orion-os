@@ -271,6 +271,59 @@ echo "ready marker: $READY after ~${elapsed}s"
 # that printed it read as if the harness had written the switch into its own home.
 SWITCH="/home/orion/.config/orion/selftest"
 SWITCH_RC=""
+
+# Which prompt is in front of the harness? Everything below is typed into a shell, and on
+# 2026-12-11 it was typed at a login prompt instead: the line appeared after "orion login:"
+# in the guest's own log and the shell never saw it, so a row that asked "did the shell
+# turn its self-test on" answered no to a question nobody had asked. The prompt is read
+# before typing, printed on every run, and the console is logged in when it is at one.
+console_prompt(){  # prints shell | login | password | unknown
+  local tail_
+  tail_="$(tail -c 400 /tmp/serial.log 2>/dev/null | tr -d '\r' | tr '\n' '|')"
+  case "$tail_" in
+    *"login: "*)     printf 'login\n' ;;
+    *"Password:"*)   printf 'password\n' ;;
+    *"$ "*)          printf 'shell\n' ;;
+    *"# "*)          printf 'shell\n' ;;
+    *)               printf 'unknown\n' ;;
+  esac
+}
+
+ensure_shell(){
+  local p i
+  for i in 1 2 3; do
+    p="$(console_prompt)"
+    echo "console: the prompt in front of the harness is '${p}' (attempt ${i})"
+    case "$p" in
+      shell) CONSOLE_STATE="shell"; return 0 ;;
+      login)
+        CONSOLE_STATE="login"
+        ser --send "orion" --wait "Password:" --timeout 30 >/dev/null 2>&1 || true
+        ser --send "orion" --wait "$ " --timeout 30 >/dev/null 2>&1 || true
+        ;;
+      password)
+        CONSOLE_STATE="password"
+        ser --send "orion" --wait "$ " --timeout 30 >/dev/null 2>&1 || true
+        ;;
+      *)
+        CONSOLE_STATE="unknown"
+        sleep 5
+        ;;
+    esac
+  done
+  p="$(console_prompt)"
+  echo "console: after ${i} attempts the prompt is '${p}'"
+  [ "$p" = "shell" ] && { CONSOLE_STATE="shell"; return 0; }
+  return 1
+}
+
+CONSOLE_STATE="unknown"
+if ensure_shell; then
+  echo "console: logged in, the switch below is typed into a shell"
+else
+  echo "WARN: the console is not at a shell prompt (last state '${CONSOLE_STATE}'); the switch will be typed anyway and its row will say what it reached"
+fi
+
 for _sw_try in 1 2; do
   wait_quiet || echo "switch: the console never went quiet; typing anyway"
   SWITCH_RC="$(live 'mkdir -p ~/.config/orion && touch "$HOME/.config/orion/selftest" && echo ORION_SELFTEST_REQUESTED=1')"
@@ -301,8 +354,15 @@ else
     # Nothing was measured: the drop never reached the console, so "the shell refused"
     # would be a claim about a question the shell was never asked.
     claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (not measured: the drop never reached the console - no answer after two attempts; the file it would have written is ${SWITCH}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "unproven"
+  elif [ "${CONSOLE_STATE:-unknown}" != "shell" ]; then
+    # The three states are different facts and were being reported as one. "The shell
+    # refused" is only true when a shell was reached and did not turn the test on; when the
+    # console never got to a shell, nothing was asked.
+    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (the console was at '${CONSOLE_STATE}' and never reached a shell prompt, so the switch was typed at a login prompt - nothing was asked; waited ${w}s; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
+  elif [ "${SWITCH_WHO##*:}" = "missing" ]; then
+    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (the console was at a shell as ${SWITCH_WHO%:*}, but the file the switch writes is missing afterwards, so the drop did not land; drop rc=${SWITCH_RC:-none})" "serial.log" "failed"
   else
-    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
+    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last saw the file but did not act on it: ${LAST_SW:-nothing})" "serial.log" "failed"
   fi
 fi
 

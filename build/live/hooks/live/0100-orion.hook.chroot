@@ -192,6 +192,61 @@ systemctl set-default graphical.target 2>/dev/null || true
 # ---------- initramfs (kernel cmdline + plymouth) ----------
 update-initramfs -u -k all 2>/dev/null || true
 
+# ---------- kernel modules: what this machine can use, not everything Linux can ----------
+# The kernel package ships every driver the architecture has. A desktop needs storage,
+# network, input, display, sound and filesystems; it does not need the drivers for
+# television tuners, industrial sensors, InfiniBand fabrics, ISDN lines or the staging
+# tree's unfinished work. Removing them and regenerating the dependency index keeps the
+# modules the machine can actually load and drops the rest.
+# The list is deliberately short and named one directory at a time: a glob that grows a
+# level on a kernel bump would silently remove a driver somebody needs, and this is the
+# one place in the image where being wrong means a machine with no disk or no network.
+for _K in /lib/modules/*/; do
+  # drivers/media stays: it is where the USB webcam driver lives, and a webcam is
+  # something a person uses on a desktop. The rest are hardware this product will never
+  # sit on: InfiniBand fabrics, ISDN lines, NFC readers, FireWire cards, the industrial
+  # sensor bus, the embedded audio SoCs, and the staging tree's unfinished drivers.
+  for _D in kernel/drivers/infiniband kernel/drivers/iio kernel/drivers/staging \
+            kernel/sound/soc kernel/drivers/isdn kernel/drivers/nfc \
+            kernel/drivers/firewire; do
+    [ -d "${_K}${_D}" ] && rm -rf "${_K}${_D}"
+  done
+  depmod -a "$(basename "$_K")" 2>/dev/null || true
+done
+
+# ---------- the serial console, for the harnesses only ----------
+# The install test and the boot test both type commands at the serial console. On the
+# installed machine the late script installs exactly this unit, gated on orion.serial=1,
+# and the tests work; on the live image there was no such unit, so the console sat at
+# "orion login:" and the boot test typed its commands at a login prompt - a row that asked
+# "did the shell turn its self-test on" was answering a question nobody had asked.
+# The gate is the same: without orion.serial=1 on the kernel command line this unit does
+# nothing, and a machine in someone's hands never has that argument.
+mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+cat > /etc/systemd/system/serial-getty@ttyS0.service.d/orion-gated.conf <<'EOA'
+[Unit]
+ConditionKernelCommandLine=orion.serial=1
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
+Type=simple
+EOA
+systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1 || \
+  ln -sf /etc/systemd/system/serial-getty@ttyS0.service /etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service
+
+# ---------- the base carries no translations and no manuals ----------
+# Translation catalogs, man pages and package documentation are part two's: a person who
+# wants them gets them with the programs that use them, in the same bundle. Arabic and
+# English stay, because the base has to be readable in the two languages this desktop is
+# used in before part two arrives - and a base whose first screen is boxes would be the
+# "empty screens" failure at the worst possible moment.
+# copyright files stay: they are the licences of the software being shipped, not
+# documentation, and a distribution without them is a distribution that lost its notices.
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name ar ! -name en ! -name en_GB -exec rm -rf {} + 2>/dev/null || true
+find /usr/share/doc -mindepth 2 -maxdepth 2 -type f ! -name copyright -delete 2>/dev/null || true
+find /usr/share/doc -mindepth 2 -maxdepth 2 -type d -exec rm -rf {} + 2>/dev/null || true
+rm -rf /usr/share/man/* /usr/share/info/* 2>/dev/null || true
+
 # ---------- clean apt lists to keep the ISO small ----------
 rm -rf /var/lib/apt/lists/*
 
@@ -300,7 +355,7 @@ python3 - <<'EOPRE'
 import hashlib, json, os, subprocess
 
 apps = json.load(open("/usr/share/orion/firstboot/apps.json")).get("apps") or []
-want = [a for a in apps if a.get("preinstall") and a.get("kind") == "deb"]
+want = [a for a in apps if a.get("preinstall") and a.get("kind") == "deb" and a.get("part") != "part2"]
 if not want:
     print("preinstall: no vendor .deb in this build")
     raise SystemExit(0)
