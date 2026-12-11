@@ -244,6 +244,24 @@ async function readShell(url, lang, attempt = 1) {
           if (dt && del && vis(del)) texts.push(dt);
         }
       }
+      // How much of the surface the scan actually read. A window whose body hands over no
+      // string is not an empty window: it is a window the gate could not see into, and on the
+      // v472 bundle that is every app - settings gave a search box and no section labels, the
+      // monitor gave no numbers. Counting the body apart from the titlebar is what makes a
+      // green legible as "five surfaces read, three of their bodies empty" instead of a bare
+      // pass. The walker is the same one above, so the count and the strings agree.
+      const winList = [...document.querySelectorAll('.win')].filter(vis);
+      const topWin = winList.length ? winList[winList.length - 1] : null;
+      const countText = (root) => { if (!root) return 0; let n = 0;
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) {
+          const t = (w.currentNode.nodeValue || '').replace(/\\s+/g, ' ').trim();
+          const el = w.currentNode.parentElement;
+          if (t && el && vis(el)) n++;
+        }
+        return n; };
+      const bodyCount = countText(topWin && topWin.querySelector('.wb'));
+      const titleCount = countText(topWin && topWin.querySelector('.tb'));
       // The dictionary is a top-level const L, so it lives in the global lexical scope and is
       // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
       // key counts silently reported nothing.
@@ -255,6 +273,9 @@ async function readShell(url, lang, attempt = 1) {
         html: document.documentElement.lang || null,
         dir: document.documentElement.dir || null,
         texts,
+        windows: winList.length,
+        windowBody: bodyCount,
+        windowTitle: titleCount,
         enKeys: en,
         packKeys: Object.keys(pack).length,
         missing: en.filter((k) => !(k in pack)).map((k) => ({ key: k, en: String((DICT.en || {})[k] || "") }))
@@ -304,7 +325,8 @@ async function readShell(url, lang, attempt = 1) {
       try { how = String(await evaluate(code)); } catch (exc) { how = "threw: " + exc.message; }
       await sleep(1200);
       const read = await scan();
-      panels.push({ name, how, texts: read.texts, missing: read.missing });
+      panels.push({ name, how, texts: read.texts, missing: read.missing,
+        windows: read.windows, windowBody: read.windowBody, windowTitle: read.windowTitle });
       try { await evaluate(`(() => { if (typeof closeLauncher === 'function') closeLauncher();
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); } catch {}
       await sleep(600);
@@ -439,12 +461,35 @@ for (const lang of langs) {
       if (lang !== "en" && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
     }
     if (lang !== "en") untranslated += same.size;
+    // The split, per surface, so nobody reads "41 visible strings" as "the settings app was
+    // read". A window that opened and gave the scan nothing inside its body says so here.
+    let reach = "";
+    if (surface.how === "opened") {
+      if (!surface.windows) reach = "; no window found, nothing inside an app was read";
+      else if (!surface.windowBody) reach = `; window body gave 0 strings, titlebar gave ${surface.windowTitle} - the app's own text was not reached`;
+      else reach = `; window body gave ${surface.windowBody} of ${surface.texts.length} strings, titlebar ${surface.windowTitle}`;
+    }
     console.log(`   ${surface.name}: ${surface.texts.length} visible strings (${surface.how})` +
-      (lang === "en" ? "" : `, ${same.size} identical to the English session`));
+      (lang === "en" ? "" : `, ${same.size} identical to the English session`) + reach);
     for (const [text, n] of [...same].sort((a, b) => b[1] - a[1]).slice(0, 60)) {
       console.log(`   - "${text.slice(0, 96)}"${n > 1 ? " x" + n : ""}`);
     }
   }
+  // One line a reader can act on: which surfaces were read in full and which were read as
+  // chrome only. That is the number Main asked for - how much of the product a green here
+  // actually covers. It is reported, not failed on: a body the harness cannot reach is a gap
+  // in the gate, not a defect in the product, and it should not turn the run red for a reason
+  // the product cannot fix. Making it fail is the step after the harness can reach the bodies.
+  const opened = all.filter((x) => x.how === "opened");
+  const bodiesEmpty = opened.filter((x) => x.windows && !x.windowBody).map((x) => x.name);
+  const noWindow = opened.filter((x) => !x.windows).map((x) => x.name);
+  const totalStrings = all.reduce((n, x) => n + x.texts.length, 0);
+  const bodyStrings = opened.reduce((n, x) => n + (x.windowBody || 0), 0);
+  console.log(`   coverage: ${all.length} surface(s), ${totalStrings} string(s) read, ${bodyStrings} of them`
+    + ` inside a window body` + (bodiesEmpty.length ? `; bodies that gave nothing: ${bodiesEmpty.join(", ")}` : "")
+    + (noWindow.length ? `; no window to read: ${noWindow.join(", ")}` : "")
+    + ". A green here covers what this line says it read, and nothing else.");
+
   // ORION_DUMP_TEXTS names a file to write every string this surface actually showed.
   // A gate that cannot show what it looked at is a gate that can be green about nothing.
   if (process.env.ORION_DUMP_TEXTS) {

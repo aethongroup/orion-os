@@ -49,22 +49,46 @@ goes green, that file is how you find out whether it looked at the thing you car
 A green that cannot be interrogated is how the digits rule was blind to the one string its
 ledger was seeded with.
 
-## On v472 a green covers the chrome, not the windows
+## On v472 a green covers the chrome, not the windows - and the reason is a line of this gate
 
 `ORION_DUMP_TEXTS` on the v472 bundle shows what each surface actually gives the scan: the
 dock, the panels, the tray, the clock, the window titlebar and one search placeholder per
-app - and none of the app's own rows or figures. Settings gives `Rechercher dans les
-paramètres` and no section labels; the monitor gives no numbers at all; files gives `En
-haut` and `Maison`. Waiting longer does not change it: the same run with every wait at 4.5 s
-instead of 1.2 s reads the same 35-43 strings per surface. So on this bundle the app bodies
-are empty in the harness, and a green here means the shell's chrome reads consistently. It
-does not mean the app copy or the app's numbers do. The tray percentage is chrome, which is
-why the five `{n}%` rows were still visible to the digits rule at all.
+app. Settings gives `Rechercher dans les paramètres` and no section labels; the monitor
+gives no numbers. Waiting longer does not change it (every wait at 4.5 s instead of 1.2 s
+reads the same strings).
 
-This is the state to close next: either the harness gives the shell the host state its apps
-read, or the gate says which surfaces it read and how much of each, the way the workspace
-card already does with its NOT MEASURED row. A green that cannot be interrogated per surface
-is the same defect as a gate placed downstream of the work it guards.
+The cause is not the shell and not a missing host: it is the scan's own desktop skip.
+`#wins` is created inside `#desktop`, and the scan skips every text node inside `#desktop`
+because that area holds the person's own file and folder names. So it skipped every app
+window too. The count is the proof: on fr settings the window body holds 52 text nodes and
+the scan read none of them. The fix is one line - skip `#desktop` except inside a `.win` -
+and it is measured, not guessed: with it the same run reads 319 strings instead of 198, the
+settings, monitor and files bodies come through, and eight strings this gate had called dead
+come back as live findings. It is not in tonight's cut because it turns the gate red on
+real, pre-existing rows whose right answer needs a decision (see the digits paragraph), and
+a coverage change on release night mixes two changes. Next cut.
+
+So tonight a green on this gate means the chrome reads consistently. It does not mean the
+app copy or the app's numbers do, and the gate now says so itself: every surface line
+carries how many of its strings came from inside a window body, and a `coverage:` line
+summarises the run. The tray percentage is chrome, which is why the five `{n}%` rows were
+the only digit defect this gate could see.
+
+## Why a frozen row dies
+
+A row leaves the frozen list for one of three reasons, and they must be named when it goes,
+or the next reader assumes all of them were translations. Sixteen rows were deleted on
+11 December 2026 and eight of them were put back within the hour: the count above showed
+they were not dead, the gate simply could not see them. What that leaves:
+
+- **translated** - the pack now carries the string: ar `s3_fused` "المساحة المستخدمة" for
+  "Space used by files", fr `m_sys`/`cat_sys`/`n_sys` "Système" for "System".
+- **no longer printed** - the panel stopped showing the word on a newer bundle: "All apps",
+  "Pinned", "Tools", "Work". A translation landing is not what happened here.
+- **not dead at all** - the gate's own blind spot: "Performance", "{n} core", "{n} ms",
+  "max {n} ms", "Version", "Documents". Deleted on a reading, restored when the window-body
+  count showed the strings were there all along. This is the reason to look at how much of a
+  surface was read before believing a row is gone.
 
 ## Why a frozen row dies
 
