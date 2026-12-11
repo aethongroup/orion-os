@@ -59,6 +59,59 @@ def registry():
     return out
 
 
+def resolved(row):
+    """The path this entry will actually run, or "" when there is nothing there."""
+    exe = (row.get("exec") or "").strip()
+    if not exe:
+        return ""
+    if not exe.startswith("/"):
+        exe = shutil.which(exe) or ""
+    return exe if exe and os.path.exists(exe) else ""
+
+
+def issues():
+    """Every entry the launcher was told about that it cannot show, and why.
+
+    The launcher skips an entry whose exec is not a file, and a skip with no sentence is
+    indistinguishable to a person from a program that was never installed. So the reason
+    is collected here, in one place, and served at /api/programs/issues: the shell says
+    it on screen, and anything else that wants to list what is broken can read the same
+    answer instead of guessing from an empty tile.
+    """
+    out = []
+    for folder in (APPS_D, TOOLS_D):
+        try:
+            names = sorted(os.listdir(folder))
+        except OSError:
+            continue
+        for name in names:
+            if not name.endswith(".json"):
+                continue
+            path = os.path.join(folder, name)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    row = json.load(fh)
+            except OSError as exc:
+                out.append({"id": name[:-5], "file": path, "exec": "",
+                            "why": "the entry cannot be read (%s)" % exc.__class__.__name__})
+                continue
+            except ValueError:
+                out.append({"id": name[:-5], "file": path, "exec": "",
+                            "why": "the entry is not valid JSON"})
+                continue
+            if not isinstance(row, dict) or not row.get("id"):
+                out.append({"id": name[:-5], "file": path, "exec": "",
+                            "why": "the entry has no id"})
+                continue
+            if not resolved(row):
+                out.append({"id": row["id"],
+                            "name_en": row.get("name_en") or row["id"],
+                            "name_ar": row.get("name_ar") or row.get("name_en") or row["id"],
+                            "file": path, "exec": (row.get("exec") or ""),
+                            "why": "runs from %s, which is not on disk" % ((row.get("exec") or "(nothing)"),)})
+    return out
+
+
 def start_program(argv):
     """Start a program the image ships, detached from this server."""
     env = dict(os.environ)
@@ -139,10 +192,8 @@ class H(BaseHTTPRequestHandler):
                 break
         if row is None:
             return self._json(404, {"error": "not a program this image ships"})
-        exe = (row.get("exec") or "").strip()
-        if not exe.startswith("/"):
-            exe = shutil.which(exe) or ""
-        if not exe or not os.path.exists(exe):
+        exe = resolved(row)
+        if not exe:
             return self._json(404, {"error": "not on disk"})
         argv = [exe]
         doc = str(row.get("opens") or "").strip()
@@ -166,6 +217,12 @@ class H(BaseHTTPRequestHandler):
             # tile, a launcher search and a host launch all read the same list, and a
             # program that is installed but unlisted becomes a bug with a name.
             return self._json(200, {"apps": registry()})
+        if u.path == "/api/programs/issues":
+            # What the launcher was told about and cannot show, with the reason for each.
+            # A program that is listed but missing is the one failure a person cannot see
+            # for themselves, so the machine answers it in words rather than a gap.
+            rows = issues()
+            return self._json(200, {"count": len(rows), "issues": rows})
         if u.path == "/api/fs/list":
             r = listing(q.get("path", [FS_ROOT])[0])
             return self._json(200, r) if r else self._json(404, {"error": "not a directory"})

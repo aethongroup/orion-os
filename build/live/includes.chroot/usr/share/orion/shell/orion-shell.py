@@ -572,9 +572,18 @@ class Shell:
         can see the machine, so it writes the registry and the exec paths into the page
         before the shell starts. This is the same idea as the palette seed: the tree is
         not edited, the machine supplies the facts.
+
+        A program the registry names that is not on this machine is the one case nobody
+        can see for themselves: no tile appears, and the only trace used to be a line in
+        the machine's log. The entry is written through with the path the registry gives
+        instead of being dropped here, so the shell's own scan records the reason in
+        window.__orionAppsD.bad, and the same reason is kept in self.program_issues to be
+        said on screen once. Nothing is stubbed to make it look installed: the entry is
+        skipped by the shell, not shown.
         """
         out = {}
         rows = []
+        self.program_issues = []
         try:
             if orion_host is not None:
                 rows = orion_host.registry()
@@ -583,11 +592,18 @@ class Shell:
         for row in rows:
             exe = (row.get("exec") or "").strip()
             path = exe if exe.startswith("/") else (shutil.which(exe) or "")
+            folder = "tools.d" if row.get("where") == "tools.d" else "apps.d"
             if not path or not os.path.exists(path):
+                why = "runs from %s, which is not on disk" % (exe or "(nothing)")
                 self.emit("ORION_SHELL registry-skip=%s exec=%s" % (row.get("id"), exe))
+                self.program_issues.append({"id": row.get("id") or "?",
+                                            "name_en": row.get("name_en") or row.get("id") or "?",
+                                            "name_ar": row.get("name_ar") or row.get("name_en") or row.get("id") or "?",
+                                            "exec": exe, "why": why})
+                entry = dict(row)
+                out["/usr/share/orion/%s/%s.json" % (folder, entry["id"])] = json.dumps(entry, ensure_ascii=False)
                 continue
             entry = dict(row, exec=path)
-            folder = "tools.d" if row.get("where") == "tools.d" else "apps.d"
             # the file the shell checks for before it shows the program; the real bytes
             # are the machine's, and the shell only ever needs to know the program is here
             out[path] = "# ORION: this program is installed on the machine. This shell shows it in the launcher.\n"
@@ -673,9 +689,49 @@ class Shell:
             self.show_notice(res["notice"])
         return res
 
-    def show_notice(self, text):
-        # the deployed shell has no notice bridge; never throw into the page
-        self.js("window.orionNotice&&window.orionNotice(%s); 'ok'" % json.dumps(text), lambda _r: None)
+    def show_notice(self, text, title="ORION"):
+        """A sentence the machine wants on screen, through whatever the shell has.
+
+        The shell this image ships defines no window.orionNotice, so every app-store
+        notice - a version rolled back, an install refused - was written into a function
+        that does not exist and reached nobody. The shell does have its own notify() and
+        its own toast(), so the sentence goes to the notification centre first, where it
+        stays until it is read, and to the toast strip only if that is all there is.
+        """
+        script = ("(function(){try{if(typeof notify==='function'){notify({app:'sys',title:%s,body:%s});return 'ok'}"
+                  "if(typeof toast==='function'){toast(%s);return 'ok'}}catch(e){}"
+                  "try{if(window.orionNotice){window.orionNotice(%s);return 'ok'}}catch(e){}"
+                  "return 'none'})()"
+                  % (json.dumps(title), json.dumps(text), json.dumps(text), json.dumps(text)))
+        self.js(script, lambda r: self.emit("ORION_SHELL notice-delivered=%s" % (r,)))
+
+    def report_program_issues(self):
+        """Say, once, which programs the launcher was told about and cannot show.
+
+        A skip with no sentence reads to a person exactly like a program that was never
+        installed, and the whole point of the registry is that a program that is here is
+        visible. One notification per missing program, in the shell's own start language,
+        carrying the id and the path that was not there.
+        """
+        if getattr(self, "issues_said", False) or not getattr(self, "program_issues", None):
+            return
+        self.issues_said = True
+        ar = (getattr(self, "START_LANG", "en") or "en").startswith("ar")
+        for it in self.program_issues[:8]:
+            name = (it.get("name_ar") or it.get("name_en")) if ar else (it.get("name_en") or it.get("id"))
+            exe = it.get("exec") or "(nothing)"
+            # the sentence is built whole in each language: an English clause dropped
+            # into an Arabic one reads as two sentences in two scripts, which is how a
+            # machine translation looks and how a person stops reading it
+            if ar:
+                title = "برنامج في القائمة وغير موجود"
+                body = "%s: المسار %s غير موجود على القرص، ولذلك لا يظهر في المشغّل." % (name, exe)
+            else:
+                title = "A listed program is not on disk"
+                body = "%s: %s is not on disk, so the launcher cannot show it." % (name, exe)
+            self.show_notice(body, title)
+        self.emit("ORION_SHELL program-issues=%d %s" % (len(self.program_issues),
+                  "; ".join("%s %s" % (i.get("id"), i.get("why")) for i in self.program_issues)))
 
     def show_pending_notices(self):
         if orion_appstore:
@@ -684,6 +740,7 @@ class Shell:
                     self.show_notice(n)
             except Exception:
                 pass
+        self.report_program_issues()
         return False
 
     # -- bridge -----------------------------------------------------------
