@@ -20,6 +20,18 @@
    "how": "always"
   },
   {
+   "locale": "ar",
+   "surface": "monitor",
+   "text": "max {n} ms",
+   "how": "opened"
+  },
+  {
+   "locale": "ar",
+   "surface": "monitor",
+   "text": "{n} ms",
+   "how": "opened"
+  },
+  {
    "locale": "fr",
    "surface": "desktop",
    "text": "Apps",
@@ -81,6 +93,12 @@
   },
   {
    "locale": "fr",
+   "surface": "files",
+   "text": "Documents",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
    "surface": "desktop",
    "text": "Notifications",
    "how": "always"
@@ -141,6 +159,12 @@
   },
   {
    "locale": "fr",
+   "surface": "settings",
+   "text": "Performance",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
    "surface": "desktop",
    "text": "Search apps and files",
    "how": "always"
@@ -171,6 +195,12 @@
   },
   {
    "locale": "fr",
+   "surface": "monitor",
+   "text": "Version",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
    "surface": "desktop",
    "text": "Volume",
    "how": "always"
@@ -227,6 +257,24 @@
    "locale": "fr",
    "surface": "files",
    "text": "Volume",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "max {n} ms",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "settings",
+   "text": "{n} core",
+   "how": "opened"
+  },
+  {
+   "locale": "fr",
+   "surface": "monitor",
+   "text": "{n} ms",
    "how": "opened"
   }
  ]
