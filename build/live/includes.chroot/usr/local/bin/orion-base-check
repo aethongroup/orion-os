@@ -29,16 +29,23 @@ want_boot=$(sed -n 's/.*"boot_sha": *"\([^"]*\)".*/\1/p' "$REC" | head -1)
 got_dpkg=$(sha256sum /var/lib/dpkg/status 2>/dev/null | cut -d' ' -f1)
 got_boot=$(cat /boot/vmlinuz-* /boot/initrd.img-* 2>/dev/null | sha256sum | cut -d' ' -f1)
 
-if [ -z "$want_dpkg" ] || [ "$want_dpkg" = "unknown" ]; then
-  echo "ORION base: the record at $REC names no package database hash, so nothing is compared"
+if [ -z "$want_boot" ] || [ "$want_boot" = "unknown" ]; then
+  echo "ORION base: the record at $REC names no boot-chain hash, so nothing is compared"
   exit $rc
 fi
 
 short(){ printf '%s' "$1" | cut -c1-8; }
-if [ "$want_dpkg" = "$got_dpkg" ] && [ "$want_boot" = "$got_boot" ]; then
-  echo "ORION base: matches its record (dpkg $(short "$got_dpkg"), boot $(short "$got_boot"))"
+# What is compared is the boot chain, not the package database. The package database
+# changes the first time the machine installs anything - which is the whole point of part
+# two - so comparing it made every healthy machine report a mismatch: run 48762803493's
+# installed system recorded dpkg 63a8ec82 and reported e4859417 after its first boot had
+# installed its programs, and the row went red for doing exactly what it should. The boot
+# chain is the part of the base that nothing else writes: it changes when a kernel is
+# installed or removed, and that is the change worth reporting.
+if [ "$want_boot" = "$got_boot" ]; then
+  echo "ORION base: matches its record (boot $(short "$got_boot"); the package database has moved from $(short "$want_dpkg") to $(short "$got_dpkg"), which is part two being installed, not a different base)"
 else
-  echo "ORION base: MISMATCH - the record names dpkg $(short "$want_dpkg") boot $(short "$want_boot"), this base has dpkg $(short "$got_dpkg") boot $(short "$got_boot")"
+  echo "ORION base: MISMATCH - the record names boot $(short "$want_boot"), this base has boot $(short "$got_boot"). The boot chain changed since this base was recorded, which is what installing or removing a kernel does; run orion-base-version to record this base if that was on purpose."
   touch /etc/orion/base-mismatch 2>/dev/null || true
   rc=1
 fi
