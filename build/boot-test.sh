@@ -21,7 +21,7 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -nic none &   # network OFF: the apps must come from the image
 
 QPID=$!
-cleanup(){ stages_summary; kill $QPID 2>/dev/null; }
+cleanup(){ stages_summary; guest_postmortem; kill $QPID 2>/dev/null; }
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
@@ -73,6 +73,33 @@ stages_summary(){
   echo "$line"
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "**${line}**" >> "$GITHUB_STEP_SUMMARY"
   return 0
+}
+# What the guest was doing when this run ended: still there, or gone?
+# Three runs have ended this step at a length that cannot tell the two apart (run 145 at 24
+# minutes, run 150 at 30, against a 75-minute step timeout and no wall-clock cap in this
+# script), and the exit code only says whether the harness could not measure (4) or the product
+# failed (1). Those need opposite fixes: a machine that died inside needs the reason, a harness
+# that gave up on a live machine needs the harness fixed. So record the state of the machine
+# itself, in the run's own log, at the moment it ends.
+# The memory line is here because it is the difference between this test and the two that do
+# reach a desktop on the same ISO: install-test.sh and update-test.sh boot it with 3 GB, this
+# one with 2 GB, and a guest that ran out of memory is a live possibility rather than a figure
+# of speech. The serial log is copied into the screenshots directory because every row above
+# cites it as its artifact and the run has never uploaded it, so the evidence those rows point
+# at did not exist for anyone reading the run afterwards.
+guest_postmortem(){
+  local alive="gone" cause
+  kill -0 "$QPID" 2>/dev/null && alive="alive"
+  echo "POSTMORTEM qemu=${alive} at=${SECONDS}s serial_bytes=$(wc -c < /tmp/serial.log 2>/dev/null || echo 0)"
+  cause="$(grep -a -m5 -E 'Out of memory|oom-kill|Killed process|Kernel panic|not syncing|soft lockup|watchdog: BUG' /tmp/serial.log 2>/dev/null | tr '\n' '|')"
+  if [ -n "$cause" ]; then
+    echo "POSTMORTEM the guest's own console names a cause: $cause"
+  else
+    echo "POSTMORTEM the guest's own console names no OOM, no panic and no lockup, so nothing inside the guest reported why this ended"
+  fi
+  echo "--- last 40 lines of the guest console ---"
+  tail -40 /tmp/serial.log 2>/dev/null || true
+  cp -f /tmp/serial.log "$OUT/boot-serial.log" 2>/dev/null || true
 }
 exec 9>&1
 # Six section headers were written with note() and note() did not exist in this script,

@@ -357,6 +357,7 @@ jobs:
           name: orion-os-evidence
           path: |
             screenshots/*.png
+            screenshots/*.log
             build.log
           retention-days: 14
 
