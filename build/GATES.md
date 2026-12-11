@@ -68,6 +68,10 @@ come back as live findings. It is not in tonight's cut because it turns the gate
 real, pre-existing rows whose right answer needs a decision (see the digits paragraph), and
 a coverage change on release night mixes two changes. Next cut.
 
+The sentence that goes in the release note for this cut, in Main's words: **the chrome reads
+consistently across the surfaces the gate can open, with five digit rows fixed and the app
+bodies not measured at all.**
+
 So tonight a green on this gate means the chrome reads consistently. It does not mean the
 app copy or the app's numbers do, and the gate now says so itself: every surface line
 carries how many of its strings came from inside a window body, and a `coverage:` line

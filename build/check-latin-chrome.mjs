@@ -252,16 +252,23 @@ async function readShell(url, lang, attempt = 1) {
       // pass. The walker is the same one above, so the count and the strings agree.
       const winList = [...document.querySelectorAll('.win')].filter(vis);
       const topWin = winList.length ? winList[winList.length - 1] : null;
-      const countText = (root) => { if (!root) return 0; let n = 0;
+      // Two counts, because the gap between them is the finding: how many visible text nodes
+      // the window body holds, and how many of them the scan above would actually read. On
+      // the v472 bundle those are 52 and 0 for settings, because the scan skips #desktop and
+      // #wins lives inside it. A single number hid that; the pair names it.
+      const countText = (root, honourSkip) => { if (!root) return 0; let n = 0;
         const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         while (w.nextNode()) {
           const t = (w.currentNode.nodeValue || '').replace(/\\s+/g, ' ').trim();
           const el = w.currentNode.parentElement;
-          if (t && el && vis(el)) n++;
+          if (!t || !el || !vis(el)) continue;
+          if (honourSkip && el.closest('#desktop')) continue;
+          n++;
         }
         return n; };
-      const bodyCount = countText(topWin && topWin.querySelector('.wb'));
-      const titleCount = countText(topWin && topWin.querySelector('.tb'));
+      const bodyNodeCount = countText(topWin && topWin.querySelector('.wb'), false);
+      const bodyCount = countText(topWin && topWin.querySelector('.wb'), true);
+      const titleCount = countText(topWin && topWin.querySelector('.tb'), true);
       // The dictionary is a top-level const L, so it lives in the global lexical scope and is
       // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
       // key counts silently reported nothing.
@@ -275,6 +282,7 @@ async function readShell(url, lang, attempt = 1) {
         texts,
         windows: winList.length,
         windowBody: bodyCount,
+        windowBodyNodes: bodyNodeCount,
         windowTitle: titleCount,
         enKeys: en,
         packKeys: Object.keys(pack).length,
@@ -326,7 +334,8 @@ async function readShell(url, lang, attempt = 1) {
       await sleep(1200);
       const read = await scan();
       panels.push({ name, how, texts: read.texts, missing: read.missing,
-        windows: read.windows, windowBody: read.windowBody, windowTitle: read.windowTitle });
+        windows: read.windows, windowBody: read.windowBody, windowTitle: read.windowTitle,
+        windowBodyNodes: read.windowBodyNodes });
       try { await evaluate(`(() => { if (typeof closeLauncher === 'function') closeLauncher();
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); } catch {}
       await sleep(600);
@@ -366,6 +375,11 @@ const findings = [];
 // every string any locale showed, so the named-gap row below can look for a surface the
 // harness never renders
 const everyText = [];
+// How much of each window surface the scan actually read, kept across locales. A row whose
+// surface was not read cannot be called stale: it may be sitting there, printed and unseen.
+// That is not a hypothetical - eight rows were deleted on exactly that mistake, and the only
+// thing that would have stopped it is the gate saying it had not looked.
+const surfaceBody = new Map();
 
 let digitRows = [];
 try {
@@ -465,9 +479,11 @@ for (const lang of langs) {
     // read". A window that opened and gave the scan nothing inside its body says so here.
     let reach = "";
     if (surface.how === "opened") {
+      const nodes = surface.windowBodyNodes || 0;
       if (!surface.windows) reach = "; no window found, nothing inside an app was read";
-      else if (!surface.windowBody) reach = `; window body gave 0 strings, titlebar gave ${surface.windowTitle} - the app's own text was not reached`;
-      else reach = `; window body gave ${surface.windowBody} of ${surface.texts.length} strings, titlebar ${surface.windowTitle}`;
+      else if (!nodes) reach = "; window opened with an empty body";
+      else if (nodes > surface.windowBody) reach = `; window body holds ${nodes} text node(s) and the scan read ${surface.windowBody} of them - the app's own text was not reached`;
+      else reach = `; window body ${nodes} text node(s), all read; titlebar ${surface.windowTitle}`;
     }
     console.log(`   ${surface.name}: ${surface.texts.length} visible strings (${surface.how})` +
       (lang === "en" ? "" : `, ${same.size} identical to the English session`) + reach);
@@ -480,8 +496,14 @@ for (const lang of langs) {
   // actually covers. It is reported, not failed on: a body the harness cannot reach is a gap
   // in the gate, not a defect in the product, and it should not turn the run red for a reason
   // the product cannot fix. Making it fail is the step after the harness can reach the bodies.
+  for (const x of all) {
+    if (x.how !== "opened") continue;
+    const seen = surfaceBody.has(x.name) ? surfaceBody.get(x.name) : Infinity;
+    surfaceBody.set(x.name, Math.min(seen, x.windowBody || 0));
+  }
   const opened = all.filter((x) => x.how === "opened");
-  const bodiesEmpty = opened.filter((x) => x.windows && !x.windowBody).map((x) => x.name);
+  const bodiesEmpty = opened.filter((x) => x.windows && (x.windowBodyNodes || 0) > (x.windowBody || 0))
+    .map((x) => `${x.name} (${x.windowBodyNodes} node(s), 0 read)`);
   const noWindow = opened.filter((x) => !x.windows).map((x) => x.name);
   const totalStrings = all.reduce((n, x) => n + x.texts.length, 0);
   const bodyStrings = opened.reduce((n, x) => n + (x.windowBody || 0), 0);
@@ -594,11 +616,21 @@ if (writeBaseline) {
   console.log(`\nbaseline: ${baselinePath} (${rows.length} rows)`);
   process.exit(0);
 }
-// the list only shrinks: a row that no longer appears is named so it can be deleted
+// the list only shrinks: a row that no longer appears is named so it can be deleted - but
+// only when this run actually read the surface it lives on. A row on a surface whose window
+// body gave the scan nothing is unverified, not stale, and saying so is the difference
+// between a tidy ledger and a lie about what was measured.
 const stale = baselineRows.filter((r) => !seenRows.has(r.locale + "\u0000" + r.text));
-if (stale.length) {
-  console.log(`\n${stale.length} row(s) in the frozen list no longer appear; delete them from build/latin-baseline.json:`);
-  for (const r of stale.slice(0, 20)) console.log(`   ${r.locale}  ${JSON.stringify(r.text.slice(0, 70))}`);
+const unseen = stale.filter((r) => surfaceBody.get(r.surface) === 0);
+const gone = stale.filter((r) => !unseen.includes(r));
+if (gone.length) {
+  console.log(`\n${gone.length} row(s) in the frozen list no longer appear; delete them from build/latin-baseline.json:`);
+  for (const r of gone.slice(0, 20)) console.log(`   ${r.locale}  ${JSON.stringify(r.text.slice(0, 70))}`);
+}
+if (unseen.length) {
+  console.log(`\n${unseen.length} row(s) did not appear but cannot be called stale: this run did not read the body of`
+    + ` their surface, so the string may still be printed and unseen. Left in the list:`);
+  for (const r of unseen.slice(0, 20)) console.log(`   ${r.locale}  ${r.surface}  ${JSON.stringify(r.text.slice(0, 70))}`);
 }
 if (jsonOut) {
   writeFileSync(jsonOut, JSON.stringify({ rows: findings }, null, 1) + "\n");
