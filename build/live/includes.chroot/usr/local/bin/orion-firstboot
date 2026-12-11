@@ -26,6 +26,17 @@ import urllib.request
 APPS_JSON = "/usr/share/orion/firstboot/apps.json"
 STATE = "/var/lib/orion/firstboot.json"
 CACHE = "/var/cache/orion/firstboot"
+# What counts as heavy, for the order a first boot installs in. Flutter, Android Studio
+# and NetBeans are 3.45 GB of the 4.6 GB this machine fetches, and they sat in the last
+# third of the list, so a person waited on two SDKs and an IDE they would not open for an
+# hour before they could use a browser. The list is installed lightest first and these go
+# last, behind a desktop that already works. The number is a threshold for ordering only:
+# nothing is skipped, deferred or dropped by it.
+# 500 MB decimal, the way the servers report these files, so the three rows that are
+# heavy by design (521 MB, 1.45 GB, 1.5 GB) are on the heavy side of it and a 424 MB
+# program is not. Written as MiB it would have left NetBeans, at 497 MiB, in the light
+# list, which is the exact row this ordering exists for.
+HEAVY_BYTES = 500 * 1000 * 1000
 LOG = "/var/log/orion-firstboot.log"
 CTL = "/usr/local/bin/orion-firstboot-ctl"
 PROBE = "https://deb.debian.org/debian/dists/bookworm/Release"
@@ -403,12 +414,29 @@ class Installer(threading.Thread):
         # later, by wine_apps(), once Wine is actually there
         todo = [a for a in self.apps if a.get("kind") in ("apt", "deb", "tar")
                 and st["apps"].get(a["id"], {}).get("state") != "done"]
+        # Order by what makes the desktop usable, not by the order the catalogue was
+        # written in. A stable partition, not a sort by size: two rows of the same weight
+        # keep the order the catalogue gave them, so the list a person is watching does
+        # not rearrange itself underneath them. Nothing is skipped: the heavy tail still
+        # installs, it just installs after everything that makes the machine usable.
+        light = [a for a in todo if int(a.get("size") or 0) < HEAVY_BYTES]
+        heavy = [a for a in todo if int(a.get("size") or 0) >= HEAVY_BYTES]
+        if heavy:
+            todo = light + heavy
+            log("installing %d light programs first, then %d heavy ones (%d MB) behind a usable desktop"
+                % (len(light), len(heavy),
+                   sum(int(a.get("size") or 0) for a in heavy) // (1024 * 1024)))
         log("%d programs to install; %s MB free on the disk they go to" % (len(todo), free_mb(CACHE)))
         apt_ready = False
         for n, app in enumerate(todo, 1):
             if self.stop:
                 return
             aid, name = app["id"], app["name"]
+            if heavy and aid == heavy[0]["id"]:
+                # The first heavy row is the moment the desktop stops being the thing the
+                # person is waiting for, and the sentence says so instead of leaving a bar
+                # that looks stuck. The UI owns the words; this is the trigger.
+                self.on_status("__sub__", "heavy")
             head = "%d of %d · %s" % (n, len(todo), name)
             self.on_status("__head__", "Installing %s" % name)
             self.on_status(aid, "starting")
@@ -700,7 +728,31 @@ def build_ui(apps, state, installer_ref):
     # arrives, so the very first frame of the machine carries a number in the wrong
     # language and the wrong shape.
     _todo = len([a for a in apps if a.get("kind") != "unavailable"])
-    bar.set_text(t("0 of %d" % _todo, "0 من %d" % _todo))
+
+    # How much is left to fetch, and what that looks like to a person. The bar said
+    # "3 of 18" and the window said nothing about the 4.6 GB behind those three, so a
+    # machine downloading a gigabyte and a half of SDK looked exactly like a machine
+    # that had hung. Only rows that fetch something count: a web row and a row waiting
+    # for the person's own installer download nothing, and adding them would make the
+    # weight wrong in the direction that matters.
+    def _left_bytes():
+        return sum(int(a.get("size") or 0) for a in apps
+                   if a.get("kind") in ("apt", "deb", "tar")
+                   and state["apps"].get(a["id"], {}).get("state") != "done")
+
+    def _size(n):
+        if n >= 1024 ** 3:
+            return "%.1f %s" % (n / float(1024 ** 3), t("GB", "غيغابايت"))
+        return "%d %s" % (max(1, n // (1024 ** 2)), t("MB", "ميجابايت"))
+
+    def _bar_text(done):
+        left = _left_bytes()
+        if left <= 0:
+            return t("%d of %d" % (done, _todo), "%d من %d" % (done, _todo))
+        return t("%d of %d · %s left" % (done, _todo, _size(left)),
+                 "%d من %d · متبقي %s" % (done, _todo, _size(left)))
+
+    bar.set_text(_bar_text(0))
     outer.pack_start(bar, False, False, 6)
 
     scroller = Gtk.ScrolledWindow()
@@ -789,6 +841,12 @@ def build_ui(apps, state, installer_ref):
             if aid == "__head__":
                 head.set_text(text)
                 return False
+            if aid == "__sub__":
+                # The heavy tail has started. The machine is usable now, and saying so is
+                # the difference between a background download and a hang.
+                sub.set_text(t("The desktop is ready to use. The rest is downloading in the background.",
+                               "سطح المكتب جاهز للاستخدام. الباقي يُنزَّل في الخلفية."))
+                return False
             lbl = labels.get(aid)
             if lbl is not None:
                 # `text` is the argument of status(); assigning to it inside apply()
@@ -814,8 +872,7 @@ def build_ui(apps, state, installer_ref):
                     ctx.add_class("fail")
             done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") == "done"])
             bar.set_fraction(min(1.0, done / float(max(1, len([a for a in apps if a.get("kind") != "unavailable"])))))
-            bar.set_text(t("%d of %d", "%d من %d")
-                         % (done, len([a for a in apps if a.get("kind") != "unavailable"])))
+            bar.set_text(_bar_text(done))
             return False
         GLib.idle_add(apply)
 

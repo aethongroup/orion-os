@@ -140,11 +140,11 @@
    "verdict": "install",
    "route": {
     "kind": "tar",
-    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz",
+    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz",
     "sha_url": "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json",
     "bin": "bin/flutter",
     "cli": true,
-    "size": 1520225096
+    "size": 1521211048
    },
    "license": "BSD-3-Clause",
    "bundle": false,
