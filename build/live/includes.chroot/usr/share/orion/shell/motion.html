@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<title>ORION animated wallpapers - ten</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#07090f;--fg:#eaf0ff;--mut:#93a0b8;--line:rgba(255,255,255,.12);--card:#0d1220}
+  html[data-t="light"]{--bg:#eef1f7;--fg:#161c28;--mut:#5a6474;--line:rgba(12,18,30,.14);--card:#ffffff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding:calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.01em}
+  .sub{color:var(--mut);font-size:12.5px;margin:2px 0 0}
+  .grow{flex:1 1 auto}
+  button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+  .grid{display:grid;gap:12px;grid-template-columns:1fr}
+  @media (min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+  @media (min-width:1100px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  .cell{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);aspect-ratio:3/4}
+  @media (min-width:700px){.cell{aspect-ratio:16/10}}
+  .cell .stage{position:absolute;inset:0}
+  .cell .num{position:absolute;inset-inline-start:10px;top:8px;font:600 13px/1 ui-monospace,monospace;
+             padding:5px 8px;border-radius:8px;background:rgba(6,9,16,.55);color:#eaf0ff;border:1px solid rgba(255,255,255,.18);z-index:3}
+  html[data-t="light"] .cell .num{background:rgba(255,255,255,.8);color:#161c28;border-color:rgba(12,18,30,.16)}
+  .cell .meta{position:absolute;inset-inline:0;bottom:0;padding:26px 12px 10px;z-index:3;
+              background:linear-gradient(180deg,transparent,rgba(4,6,12,.72));color:#eaf0ff}
+  html[data-t="light"] .cell .meta{background:linear-gradient(180deg,transparent,rgba(255,255,255,.85));color:#161c28}
+  .cell .nm{font-weight:600;font-size:13.5px}
+  .cell .nt{font-size:11.5px;opacity:.82;margin-top:2px}
+  .cell .fps{position:absolute;inset-inline-end:10px;top:8px;font:600 11.5px/1 ui-monospace,monospace;z-index:3;
+             padding:5px 7px;border-radius:8px;background:rgba(6,9,16,.55);color:#cfe0ff;border:1px solid rgba(255,255,255,.18)}
+  html[data-t="light"] .cell .fps{background:rgba(255,255,255,.8);color:#33415a;border-color:rgba(12,18,30,.16)}
+  .fps[data-s="still"]{color:#ffd08a}
+  footer{margin-top:16px;color:var(--mut);font-size:12px}
+  a{color:inherit}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;margin-inline-end:6px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ORION animated wallpapers</h1>
+    <p class="sub">Ten motions, all running. Number is what you tell me.</p>
+  </div>
+  <div class="grow"></div>
+  <button id="theme" type="button">Light</button>
+  <button id="restart" type="button">Restart</button>
+</header>
+<div class="grid" id="grid"></div>
+<footer>
+  <span class="pill" id="count">0 running</span>
+  <span class="pill">each tile starts as you reach it - motion stops when a tile is scrolled away, when the page is hidden, after 25s without touch, in battery saver, and when the system asks for reduced motion</span>
+</footer>
+<script src="wallmotion.js?v=472"></script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var theme=(q.get('t')==='light')?'light':'dark';
+  var only=parseInt(q.get('n')||'0',10);
+  document.documentElement.dataset.t=theme;
+  var btn=document.getElementById('theme');
+  btn.textContent=theme==='light'?'Dark':'Light';
+  btn.onclick=function(){var t=document.documentElement.dataset.t==='light'?'dark':'light';
+    document.documentElement.dataset.t=t;btn.textContent=t==='light'?'Dark':'Light';
+    ctrls.forEach(function(c){c.setTheme(t)});};
+  var grid=document.getElementById('grid'),ctrls=[],cells=[];
+  WALLMOTION.designs.forEach(function(d){
+    if(only&&d.n!==only)return;
+    var cell=document.createElement('div');cell.className='cell';
+    var stage=document.createElement('div');stage.className='stage';
+    var num=document.createElement('div');num.className='num';num.textContent=String(d.n);
+    var fps=document.createElement('div');fps.className='fps';fps.textContent='--';
+    var meta=document.createElement('div');meta.className='meta';
+    meta.innerHTML='<div class="nm">'+d.en+'</div><div class="nt">'+d.ar+'</div>';
+    cell.appendChild(stage);cell.appendChild(num);cell.appendChild(fps);cell.appendChild(meta);
+    grid.appendChild(cell);
+    var ctl=WALLMOTION.mount(stage,d.n,{theme:theme});
+    ctrls.push(ctl);cells.push({d:d,fps:fps,ctl:ctl});
+  });
+  var countEl=document.getElementById('count');
+  setInterval(function(){
+    var run=0;
+    cells.forEach(function(c){
+      var s=c.ctl?c.ctl.stats():null;
+      if(!s){c.fps.textContent='--';return;}
+      if(s.running)run++;
+      c.fps.textContent=s.running?((s.fps||'--')+' fps'):(s.visible?'still':'paused');
+      c.fps.dataset.s=s.running?'':'still';
+    });
+    countEl.textContent=run+' of '+cells.length+' running';
+  },600);
+  document.getElementById('restart').onclick=function(){location.reload()};
+})();
+</script>
+</body>
+</html>

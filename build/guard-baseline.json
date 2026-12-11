@@ -188,6 +188,7 @@
     "prl",
     "prod:",
     "progdir",
+    "progelse",
     "progrun",
     "pth",
     "pvb",
@@ -300,9 +301,12 @@
   "storage_keys": [
     "orion.accent",
     "orion.drafts",
+    "orion.iconfam",
+    "orion.set",
     "orion.snaps",
     "orion.stage",
     "orion.stage.test",
+    "orion.unlocked",
     "orion.updated",
     "orion.v1"
   ],
