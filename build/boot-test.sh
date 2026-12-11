@@ -539,7 +539,10 @@ dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
   y="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^Y=//p' | head -1)"
   w="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^WIDTH=//p' | head -1)"
   h="$(printf '%s' "${geo:-}" | tr ' ' '\n' | sed -n 's/^HEIGHT=//p' | head -1)"
-  echo "${disp:-}|${x:--},${y:--},${w:--},${h:--}"
+  # Four comma fields and nothing else. It used to carry the display first, separated by
+  # a pipe, and dockclaim split the whole record on pipes as if the geometry had none -
+  # so x came back as the mode string, and the row compared "1440x900" to a number.
+  echo "${x:--},${y:--},${w:--},${h:--}"
 }
 same_shot(){ # a, b -> "same <fraction>" or "different <fraction>"
   python3 - "$1" "$2" <<'SHOTPY'
@@ -595,17 +598,32 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
     claim "dock-$asked" "the dock captured at $asked (the display gave ${mode:-nothing})" "p5-dock-$name.png" "limit"
   fi
   scrw="${mode%x*}"; scrh="${mode#*x}"
-  IFS=, read -r x y w h <<< "${geom#*|}"
+  IFS=, read -r x y w h <<< "${geom}"
   case "${x}${y}${w}${h}" in
-    *-*)
-      claim "dock-inside-$name" "the shell window that carries the dock is inside the ${mode:-?} screen (it could not be measured)" "p5-dock-$name.png" "unproven" ;;
+    ""|*[!0-9]*)
+      claim "dock-inside-$name" "the shell window that carries the dock is inside the ${mode:-?} screen (not measured: its geometry was [${geom:-nothing}], which is not four numbers)" "p5-dock-$name.png" "unproven" ;;
     *)
-      if [ "${scrw:-0}" -gt 0 ] 2>/dev/null && [ "$x" -ge 0 ] && [ "$y" -ge 0 ] && [ $((x + w)) -le "$scrw" ] && [ $((y + h)) -le "$scrh" ]; then
-        claim "dock-inside-$name" "at ${mode} the shell window (which carries the dock on its bottom edge) measures ${w}x${h} at ${x},${y} and is inside the screen" "p5-dock-$name.png" "proven"
-      else
-        over=$((y + h - scrh)); [ "$over" -lt 0 ] && over=0
-        claim "dock-inside-$name" "at ${mode} the shell window measures ${w}x${h} at ${x},${y}: its bottom edge is ${over} px below the screen, so the dock is off it" "p5-dock-$name.png" "failed"
-      fi ;;
+      # Both halves of this comparison have to be numbers before they are compared. The
+      # mode came from the display and the geometry from the window; when either was not
+      # a number the test printed "[: 1440x900: integer expression expected" and then
+      # judged the window anyway.
+      case "${scrw}:${scrh}" in
+        *[!0-9:]*)
+          claim "dock-inside-$name" "the shell window that carries the dock is inside the ${mode:-?} screen (not measured: the display reported [${mode:-nothing}], which is not a width x height)" "p5-dock-$name.png" "unproven" ;;
+        *)
+          right=$((x + w - scrw)); [ "$right" -lt 0 ] && right=0
+          over=$((y + h - scrh)); [ "$over" -lt 0 ] && over=0
+          why=""
+          [ "$x" -lt 0 ] && why="${why}its left edge is ${x} px off the screen; "
+          [ "$y" -lt 0 ] && why="${why}its top edge is ${y} px off the screen; "
+          [ "$right" -gt 0 ] && why="${why}its right edge is ${right} px past the screen; "
+          [ "$over" -gt 0 ] && why="${why}its bottom edge is ${over} px below the screen; "
+          if [ -z "$why" ]; then
+            claim "dock-inside-$name" "at ${mode} the shell window (which carries the dock on its bottom edge) measures ${w}x${h} at ${x},${y} and is inside the screen" "p5-dock-$name.png" "proven"
+          else
+            claim "dock-inside-$name" "at ${mode} the shell window measures ${w}x${h} at ${x},${y}, and ${why}so the dock is off it" "p5-dock-$name.png" "failed"
+          fi ;;
+      esac ;;
   esac
   case "$probe" in
     opened*) claim "launcher-$name" "a surface opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "proven" ;;
