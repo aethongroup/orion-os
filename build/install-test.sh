@@ -1179,6 +1179,14 @@ then
   # as a present one and one node read as three.
   BINDER_DEV="$(grep 'BINDER_DEV= ' "$CURLOG" | tail -3 | grep -c 'BINDER_DEV= c')"
   BINDERFS_RC="$(grep -o 'BINDERFS_MOUNT_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  # Whether binderfs exists at all is the fact that decides the Android goal on this
+  # kernel, and it was measured but never printed: the row said "mount rc 32" and no
+  # one could tell a kernel without binderfs from a mount that was refused. These two
+  # lines are the machine's own answer, in the job log where a reader can see them.
+  BINDER_FS="$(grep -o 'BINDER_FS=\[[^]]*\]' "$CURLOG" | tail -1 | sed 's/^BINDER_FS=//')"
+  BINDERFS_WHY="$(grep -o 'BINDERFS_WHY=.*' "$CURLOG" | tail -1 | sed 's/^BINDERFS_WHY=//' | cut -c1-300)"
+  echo "android probe: modprobe rc ${BINDER_RC:-?}, binder device nodes ${BINDER_DEV:-?}, binderfs mount rc ${BINDERFS_RC:-?}, /proc/filesystems says ${BINDER_FS:-unread}"
+  echo "android probe: dmesg tail at the mount ${BINDERFS_WHY:-unread}"
   ANDROID_KO="$(grep -o 'ANDROID_KO=\[.*\]' "$CURLOG" | tail -1)"
   ANDROID_WL="$(grep -o 'ANDROID_WAYLAND=\[.*\]' "$CURLOG" | tail -1)"
   echo "android probe: modprobe rc ${BINDER_RC:-?}, binder device nodes ${BINDER_DEV:-?}, binderfs mount rc ${BINDERFS_RC:-?}"
@@ -1276,7 +1284,7 @@ start_installed_vm
 NIC_OVERRIDE=""
 
 if wait_shell; then
-  run_step fb_desk 300 <<'EOS'
+  run_step fb_desk 360 <<'EOS'
 # The frames these two rows name are the only thing that shows what a person saw, and
 # 45 seconds after power-on this machine is still at GRUB: run 48720017785's
 # 32-no-network.png and 32b are the SeaBIOS screen - 1,020,463 black pixels and 3,537
