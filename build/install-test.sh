@@ -1184,6 +1184,14 @@ then
   echo "android probe: unload rc ${BINDER_UNLOAD:-?}"
   if [ "${BINDER_RELOAD:-1}" = 0 ] && [ "${BINDER_NODES:-0}" -ge 3 ]; then
     claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for" "install-logs/serial-boot2.log" "proven"
+  elif [ "${BINDER_RELOAD:-1}" != 0 ]; then
+    # The probe's own precondition, not the machine's answer. It unloads the module and
+    # reloads it with devices=binder,hwbinder,vndbinder, and if the unload does not happen
+    # the device names are never applied - so "1 of 3 present" measures the probe, not the
+    # kernel. Reported as failed it read like a product defect for two runs. Unproven, with
+    # the unload rc named: it was computed and never printed, so nobody could tell whether
+    # the module was in use or the command was refused.
+    claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (not measured: the probe could not reload the module to apply the device names - unload rc ${BINDER_UNLOAD:-?}, reload rc ${BINDER_RELOAD:-?}${BINDER_RELOAD_WHY:+ ($BINDER_RELOAD_WHY)}, ${BINDER_NODES:-?} of 3 present before it)" "install-logs/serial-boot2.log" "unproven"
   else
     claim "android-binder-nodes" "binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (${BINDER_NODES:-?} of 3 present, missing: ${BINDER_MISSING:-none named}, rc ${BINDER_RELOAD:-?}${BINDER_RELOAD_WHY:+ - $BINDER_RELOAD_WHY})" "install-logs/serial-boot2.log" "failed"
   fi
@@ -1409,6 +1417,18 @@ EOS
   # the age of the QUESTION, not the age of this loop: see the comment there.
   WINE_SINCE=""
   QUESTION_AGE=""
+  # Real seconds, not iterations. This loop used to count 30s per turn, but each turn
+  # costs about 50s - a shell round trip over the serial console is part of it - so a
+  # "1200s" cap ran for 35 minutes and the run 48699379230 spent 2h39m to reach a line
+  # that had already failed. The clock below is the wall clock, the cap is 900 real
+  # seconds, and a first boot whose done count has not moved for 600s is reported as
+  # stalled instead of being waited on for another quarter of an hour.
+  FB_T0="$(date +%s)"
+  FB_DONE_PREV=""
+  FB_STALL_SINCE=0
+  FB_SHOT_AT=0
+  FB_TIMEOUT=0
+  FB_STALLED=0
   while [ "$fb_wait" -lt 1200 ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
@@ -1422,7 +1442,26 @@ PYFB
 echo ORIONSTEP_fb_poll
 EOS
     FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    fb_wait=$(( $(date +%s) - FB_T0 ))
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
+    # The cap and the stall are read here, before the case below can break on a state:
+    # both are about how long this has cost, not about what the machine said.
+    if [ "$fb_wait" -ge 900 ]; then FB_TIMEOUT=1; break; fi
+    # The stall is about the installing phase only. While the Windows support question is
+    # on screen the 180s guard below owns the timing, and while wine-install is running a
+    # big download moves no count for minutes at a time - calling that stalled would
+    # report a working install as a stuck one, which is the defect this file has been
+    # fixed for twice already.
+    case "${FB_LINE:-}" in
+      "FB=installing"*)
+        FB_DONE_NOW="$(printf '%s' "${FB_LINE:-}" | grep -o 'done=[0-9]*' | cut -d= -f2)"
+        if [ "${FB_DONE_NOW:-none}" != "${FB_DONE_PREV:-unknown}" ]; then
+          FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
+        elif [ $(( fb_wait - FB_STALL_SINCE )) -ge 600 ]; then
+          FB_STALLED=1; break
+        fi ;;
+      *) FB_STALL_SINCE="$fb_wait" ;;
+    esac
     case "$FB_LINE" in
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;
       "FB=wine-install"*)
@@ -1451,9 +1490,10 @@ EOS
         if [ "$QUESTION_AGE" -ge 180 ]; then FB_STUCK=1; break; fi ;;
       *) WINE_SINCE="" ;;
     esac
-    [ $((fb_wait % 300)) -eq 0 ] && shot2 "$SHOTS/34-installing.ppm"
+    # A frame every five minutes of real time, not every tenth turn of a loop whose
+    # turn is not a second.
+    if [ $(( fb_wait / 300 )) -gt "$FB_SHOT_AT" ]; then shot2 "$SHOTS/34-installing.ppm"; FB_SHOT_AT=$(( fb_wait / 300 )); fi
     sleep 30
-    fb_wait=$((fb_wait + 30))
   done
   shot2 "$SHOTS/35-ready.ppm"
   # Why the first boot installed what it installed. A frame names a reason per
@@ -1524,8 +1564,12 @@ EOS
     claim "firstboot-network" "with a network the first boot finishes, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question after ${QUESTION_AGE:-?}s on screen (${FB_LINE})" "install-34-installing.png" "failed"
+  elif [ "${FB_STALLED:-0}" -eq 1 ]; then
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s, ${FB_LINE})" "install-34-installing.png" "failed"
+  elif [ "${FB_TIMEOUT:-0}" -eq 1 ]; then
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after ${fb_wait:-?}s of real time, ${FB_LINE})" "install-34-installing.png" "failed"
   else
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after an hour)" "install-34-installing.png" "failed"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after ${fb_wait:-?}s of real time, ${FB_LINE})" "install-34-installing.png" "failed"
   fi
   note "stage 4e: the Windows support question answers itself with not now"
   # The decision this checks is the default itself, not just that the first boot
@@ -1711,6 +1755,12 @@ else
 fi
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
+elif [ "${WINE_STATE:-}" != "yes" ]; then
+  # Nothing to open the .exe with. A row that says "failed" here reads as "ORION cannot
+  # open a Windows program" when what happened is that the first boot never installed
+  # Windows support: it was still installing programs when its stage ended, and dpkg was
+  # left interrupted. The claim was never tested, so it is unproven and it says why.
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
 else
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})" "install-37-exe-open.png" "failed"
 fi
