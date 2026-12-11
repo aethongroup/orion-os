@@ -477,8 +477,54 @@ jobs:
             gh release delete "$DRAFT" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
             echo "removed the draft $DRAFT, its ISO is the one published below"
           fi
-          gh release create "$TAG" \
-            output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
+          # A release asset must be under 2 GiB - GitHub's own limit, and the reason this
+          # step could never publish: the image is 2.59 GB. The release itself has no
+          # total-size and no bandwidth limit, so the image travels as a multi-volume
+          # archive of one release.
+          #
+          # A multi-volume 7z and not a raw byte split: a raw split can only be joined by
+          # concatenating bytes, which a phone has no dependable way to do, while the
+          # volume set is exactly what an archive app opens. ZArchiver lists 7zip among
+          # its formats and extracts .001 first, and 7-Zip does the same on a PC, so one
+          # mechanism serves a phone and a computer. -mx0 stores the image rather than
+          # compressing it: an ISO does not compress, and a stored volume set builds and
+          # extracts faster than a compressed one.
+          ASSETS=("output/orion-os-0.9-amd64.iso" output/SHA256SUMS.txt)
+          ISO_BYTES=$(stat -c%s output/orion-os-0.9-amd64.iso)
+          if [ "$ISO_BYTES" -ge 2147483648 ]; then
+            rm -rf output/parts && mkdir -p output/parts
+            ( cd output/parts && 7z a -mx0 -v1900m orion-os-0.9-amd64.iso.7z ../orion-os-0.9-amd64.iso >/dev/null )
+            N=$(ls output/parts/orion-os-0.9-amd64.iso.7z.0* | wc -l)
+            ( cd output/parts && sha256sum orion-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+            printf '%s\n' \
+              "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
+              "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
+              "" \
+              "On a PC with 7-Zip (or p7zip on Linux):" \
+              "  right-click orion-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
+              "  7z x orion-os-0.9-amd64.iso.7z.001" \
+              "" \
+              "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
+              "  put every volume in one folder, tap orion-os-0.9-amd64.iso.7z.001, Extract here" \
+              "" \
+              "You get orion-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
+              "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
+              "  sudo dd if=orion-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
+              "" \
+              "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
+              "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
+              "volume, so a volume that arrived broken is caught before you extract anything." \
+              "" \
+              "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
+              "phone with this image yet, so if a step does not match what the app shows, say so." \
+              > output/parts/HOW-TO-JOIN.txt
+            ASSETS=(output/parts/orion-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
+            ls -l output/parts
+            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
+              "$ISO_BYTES" "$N" >> /tmp/notes.md
+          fi
+          gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
             --notes-file /tmp/notes.md
