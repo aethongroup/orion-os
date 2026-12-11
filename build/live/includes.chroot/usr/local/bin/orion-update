@@ -59,7 +59,7 @@ def log(msg):
 
 
 def conf():
-    vals = {"CHANNEL": "", "AUTO": "1", "ALLOW_KERNEL": "0"}
+    vals = {"CHANNEL": "", "CHANNELS": "", "AUTO": "1", "ALLOW_KERNEL": "0"}
     try:
         for line in open(CONF):
             line = line.strip()
@@ -128,39 +128,90 @@ def verify_signature(manifest_path, sig_path):
     return True
 
 
+ROUTE_FILE = os.path.join(STATE, "route.json")
+
+
+def channels():
+    """Every route to the channel, in the order the machine should try them.
+
+    More than one route is not decoration: a single URL that is down, rate-limited or
+    blocked turns "updates" into "never", and the machine has no way to say why. The
+    list is tried in order and the first route that answers with a manifest whose
+    signature verifies is the one used - an unsigned answer is never accepted from any
+    route, so falling through cannot turn into trusting whoever answers first.
+    """
+    raw = conf().get("CHANNELS") or ""
+    routes = [r.strip() for r in raw.replace(",", " ").split() if r.strip()]
+    if not routes:
+        single = conf().get("CHANNEL") or ""
+        routes = [single] if single else []
+    return routes
+
+
+def last_route():
+    return read_json(ROUTE_FILE, {}).get("route") or ""
+
+
+def remember_route(route, error=None):
+    write_json(ROUTE_FILE, {"route": route, "at": int(time.time()), "error": error or ""})
+
+
 def channel_of(arg=None):
-    return arg or conf()["CHANNEL"]
+    if arg:
+        return arg
+    routes = channels()
+    return routes[0] if routes else ""
 
 
 def check(channel=None, quiet=False):
-    channel = channel_of(channel)
-    if not channel:
+    routes = [channel] if channel else channels()
+    if not routes:
         if not quiet:
             log("no channel configured: this machine does not check for updates")
         return {"state": "no-channel"}
-    base = channel.rstrip("/") + "/"
-    tmpdir = tempfile.mkdtemp(prefix="orion-check-")
-    mpath = os.path.join(tmpdir, "manifest.json")
-    spath = os.path.join(tmpdir, "manifest.json.sig")
-    try:
-        fetch(base + "manifest.json", mpath)
-        fetch(base + "manifest.json.sig", spath)
-    except Exception as exc:
-        shutil.rmtree(tmpdir, ignore_errors=True)
+    tried = []
+    untrusted = []
+    for route in routes:
+        base = route.rstrip("/") + "/"
+        tmpdir = tempfile.mkdtemp(prefix="orion-check-")
+        mpath = os.path.join(tmpdir, "manifest.json")
+        spath = os.path.join(tmpdir, "manifest.json.sig")
+        try:
+            fetch(base + "manifest.json", mpath)
+            fetch(base + "manifest.json.sig", spath)
+        except Exception as exc:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+            tried.append("%s: %s" % (route, exc))
+            if not quiet:
+                log("route %s did not answer (%s); trying the next one" % (route, exc))
+            continue
+        if not verify_signature(mpath, spath):
+            # an answer that does not verify is not this product's channel, whoever is
+            # serving it: skip the route, never accept the answer
+            shutil.rmtree(tmpdir, ignore_errors=True)
+            untrusted.append(route)
+            if not quiet:
+                log("route %s answered with a manifest that does not verify; trying the next one" % route)
+            continue
+        m = read_json(mpath, {})
+        cur, build = installed()
+        newer = str(m.get("version") or "") != cur
+        remember_route(route)
         if not quiet:
-            log("could not reach the update channel: %s" % exc)
-        return {"state": "error", "error": str(exc)}
-    if not verify_signature(mpath, spath):
-        shutil.rmtree(tmpdir, ignore_errors=True)
-        return {"state": "untrusted"}
-    m = read_json(mpath, {})
-    cur, build = installed()
-    newer = str(m.get("version") or "") != cur
+            log("installed %s (%s); %s offers %s (%s)"
+                % (cur, build, route, m.get("version"), m.get("build")))
+        return {"state": "available" if newer else "current", "manifest": m,
+                "installed": cur, "build": build, "dir": tmpdir, "base": base,
+                "route": route, "tried": tried}
+    if untrusted and len(untrusted) == len(routes):
+        if not quiet:
+            log("every route answered with a manifest that does not verify (%s)" % ", ".join(untrusted))
+        return {"state": "untrusted", "tried": tried}
+    remember_route("", error="; ".join(tried))
     if not quiet:
-        log("installed %s (%s); the channel offers %s (%s)"
-            % (cur, build, m.get("version"), m.get("build")))
-    return {"state": "available" if newer else "current", "manifest": m,
-            "installed": cur, "build": build, "dir": tmpdir, "base": base}
+        log("could not reach the update channel on any of its %d routes: %s"
+            % (len(routes), "; ".join(tried)))
+    return {"state": "error", "error": "; ".join(tried), "tried": tried}
 
 
 def stage(channel=None):
@@ -211,7 +262,8 @@ def stage(channel=None):
             return 1
         write_json(STAGED, {"version": new, "build": m.get("build"),
                             "notes": m.get("notes") or [], "at": int(time.time())})
-        log("staged %s (%s); it installs before the next session starts" % (new, m.get("build")))
+        log("staged %s (%s) from %s; it installs before the next session starts"
+            % (new, m.get("build"), res.get("route") or res.get("base")))
         return 0
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
@@ -329,7 +381,9 @@ def rollback():
 
 def status():
     cur, build = installed()
-    print(json.dumps({"installed": cur, "build": build, "channel": conf()["CHANNEL"],
+    print(json.dumps({"installed": cur, "build": build,
+                      "channels": channels(), "route": last_route(),
+                      "route_state": read_json(ROUTE_FILE, {}),
                       "auto": conf()["AUTO"], "staged": read_json(STAGED, {}),
                       "journal": read_json(JOURNAL, {})}, indent=1))
     return 0
