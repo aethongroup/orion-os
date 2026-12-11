@@ -11,7 +11,8 @@
    },
    "pkg": "git",
    "exec": "git",
-   "kind": "cmd"
+   "kind": "cmd",
+   "part": "part2"
   },
   {
    "id": "node",
@@ -21,7 +22,8 @@
    },
    "pkg": "nodejs",
    "exec": "node",
-   "kind": "cmd"
+   "kind": "cmd",
+   "part": "part2"
   },
   {
    "id": "python",
@@ -41,7 +43,8 @@
    },
    "pkg": "openjdk-17-jdk",
    "exec": "java",
-   "kind": "cmd"
+   "kind": "cmd",
+   "part": "part2"
   },
   {
    "id": "sevenzip",
@@ -51,7 +54,8 @@
    },
    "pkg": "p7zip-full",
    "exec": "7z",
-   "kind": "cmd"
+   "kind": "cmd",
+   "part": "part2"
   },
   {
    "id": "chromium",
@@ -73,7 +77,8 @@
    "pkg": "gimp",
    "exec": "gimp",
    "kind": "app",
-   "icon": "gimp.png"
+   "icon": "gimp.png",
+   "part": "part2"
   },
   {
    "id": "krita",
@@ -84,7 +89,8 @@
    "pkg": "krita",
    "exec": "krita",
    "kind": "app",
-   "icon": "krita.png"
+   "icon": "krita.png",
+   "part": "part2"
   },
   {
    "id": "inkscape",
@@ -95,7 +101,8 @@
    "pkg": "inkscape",
    "exec": "inkscape",
    "kind": "app",
-   "icon": "inkscape.png"
+   "icon": "inkscape.png",
+   "part": "part2"
   },
   {
    "id": "libreoffice",
@@ -106,7 +113,8 @@
    "pkg": "libreoffice",
    "exec": "libreoffice",
    "kind": "app",
-   "icon": "libreoffice.png"
+   "icon": "libreoffice.png",
+   "part": "part2"
   },
   {
    "id": "blender",
@@ -117,7 +125,8 @@
    "pkg": "blender",
    "exec": "blender",
    "kind": "media",
-   "icon": "blender.png"
+   "icon": "blender.png",
+   "part": "part2"
   },
   {
    "id": "audacity",
@@ -128,7 +137,8 @@
    "pkg": "audacity",
    "exec": "audacity",
    "kind": "media",
-   "icon": "audacity.png"
+   "icon": "audacity.png",
+   "part": "part2"
   }
  ],
  "deb": [
@@ -143,7 +153,8 @@
    "exec": "/usr/bin/codium",
    "kind": "app",
    "note": "the editor people mean by VS Code, built from the same source without the Microsoft build: the Microsoft binary is licensed for use and not for redistribution, so it cannot ship inside the image",
-   "icon": "vscodium.png"
+   "icon": "vscodium.png",
+   "part": "part2"
   },
   {
    "id": "prism",
@@ -156,7 +167,8 @@
    "exec": "/opt/PRISM/prism-desktop",
    "kind": "app",
    "note": "his own video editor: the answer to CapCut, which has no Linux build",
-   "icon": "prism.png"
+   "icon": "prism.png",
+   "part": "part2"
   },
   {
    "id": "lucid",
@@ -169,7 +181,8 @@
    "exec": "/opt/LUCID/lucid-desktop",
    "kind": "app",
    "note": "his own assistant. The desktop release lucid-desktop-v1.10.5 publishes a real Linux .deb (Electron, bundled UI, installs /opt/LUCID). Not booted yet: a package that exists is not a program that opens.",
-   "icon": "lucid.png"
+   "icon": "lucid.png",
+   "part": "part2"
   },
   {
    "id": "forge",
@@ -181,7 +194,8 @@
    "asset": "FORGE-Linux-amd64\\.deb$",
    "exec": "/opt/FORGE/forge-desktop",
    "kind": "app",
-   "icon": "forge.png"
+   "icon": "forge.png",
+   "part": "part2"
   },
   {
    "id": "eon",
@@ -193,7 +207,8 @@
    "asset": "EON-.*-amd64\\.deb$",
    "exec": "/opt/EON/eon",
    "kind": "app",
-   "icon": "eon.png"
+   "icon": "eon.png",
+   "part": "part2"
   },
   {
    "id": "redline",
@@ -205,7 +220,8 @@
    "asset": "REDLINE-.*-linux\\.deb$",
    "exec": "/opt/REDLINE/redline",
    "kind": "app",
-   "icon": "redline.png"
+   "icon": "redline.png",
+   "part": "part2"
   }
  ],
  "seeds": [
