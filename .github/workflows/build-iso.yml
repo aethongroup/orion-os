@@ -21,6 +21,10 @@ on:
         description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"
         type: string
         default: ""
+      publish_dry_run:
+        description: "Run the publish step but upload nothing: it prints the tag, the assets and the notes it would have published, then stops. This can only ever publish less, never more - it exists so a gate can be proved to refuse without risking a release that cannot be taken back."
+        type: boolean
+        default: false
 
 # actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
 # run's artifact, and naming contents alone sets every unnamed scope to none, which
@@ -483,6 +487,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          # A dry run records what this step would have published and stops before it
+          # touches the release. Proving that a gate refuses must not depend on the gate
+          # working: if the gate is broken the dry run still publishes nothing, so the
+          # proof can be run without risking a release that cannot be taken back.
+          if [ "${{ inputs.publish_dry_run }}" = "true" ]; then
+            echo "DRY RUN: the publish gate let this step through, so nothing will be uploaded."
+            echo "DRY RUN: it would have published tag orion-v0.9.0-b${GITHUB_RUN_NUMBER} from commit ${GITHUB_SHA::7}"
+            echo "DRY RUN: assets:"
+            ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
+            echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
+            exit 0
+          fi
           # 1. the installer's own transcript, with the line it prints when it has
           #    finished writing the boot chain
           proof=install-logs/serial-install.log
