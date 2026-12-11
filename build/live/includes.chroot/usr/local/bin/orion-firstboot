@@ -400,7 +400,7 @@ class Installer(threading.Thread):
         st = self.state
         st["phase"] = "checking"
         save_state(st)
-        self.on_status("__head__", "Checking the network")
+        self.on_status("__head__", t("Checking the network", "جارٍ فحص الشبكة"))
         if not net_up():
             st["net"] = "down"
             st["phase"] = "no-network"
@@ -465,7 +465,7 @@ class Installer(threading.Thread):
                 # that looks stuck. The UI owns the words; this is the trigger.
                 self.on_status("__sub__", "heavy")
             head = "%d of %d · %s" % (n, len(todo), name)
-            self.on_status("__head__", "Installing %s" % name)
+            self.on_status("__head__", t("Installing %s" % name, "جارٍ تثبيت %s" % name))
             self.on_status(aid, "starting")
             cached = None
             retried = ""
@@ -671,7 +671,7 @@ class Installer(threading.Thread):
         return ""
 
     def install_wine(self):
-        self.on_status("__head__", "Adding Windows support")
+        self.on_status("__head__", t("Adding Windows support", "جارٍ إضافة دعم ويندوز"))
         ok, out = ctl("install-wine", timeout=1800)
         self.state["wine"] = "yes" if ok else "failed"
         if ok:
