@@ -1173,5 +1173,13 @@
 "plf_mins_two_p": "دقيقتين",
 "plf_mins_few": "{n} دقائق",
 "plf_mins_many": "{n} دقيقة",
-"plf_mins_other": "{n} دقيقة"
+"plf_mins_other": "{n} دقيقة",
+"prog_bad_title": "لم تُحمَّل",
+"prog_bad_not_file": "ليس ملفًّا",
+"prog_bad_not_json": "JSON غير صالح",
+"prog_bad_not_object": "ليس كائن JSON",
+"prog_bad_no_id": "بلا معرّف",
+"prog_bad_builtin": "معرّفه لتطبيق مدمج",
+"prog_bad_no_name": "بلا اسم",
+"prog_bad_not_on_disk": "برنامجه غير موجود على القرص"
 }

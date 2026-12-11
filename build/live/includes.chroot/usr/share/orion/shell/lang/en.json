@@ -1051,5 +1051,13 @@
 "prog_no_registry": "The list of installed programs could not be read, so this build shows its own apps only.",
 "lng_prov_machine": "Machine translation",
 "lng_prov_english_copy": "English, same word in this language",
-"lng_prov_reviewed": "Reviewed by a person"
+"lng_prov_reviewed": "Reviewed by a person",
+"prog_bad_title": "Not loaded",
+"prog_bad_not_file": "not a file",
+"prog_bad_not_json": "not valid JSON",
+"prog_bad_not_object": "not a JSON object",
+"prog_bad_no_id": "no id",
+"prog_bad_builtin": "its id is a built-in app",
+"prog_bad_no_name": "no name",
+"prog_bad_not_on_disk": "its program is not on disk"
 }
