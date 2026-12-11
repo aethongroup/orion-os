@@ -1411,6 +1411,13 @@ echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | g
 echo "WINDOWS=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | tr '\n' '|')]"
 echo "ACTIVE=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xdotool getactivewindow getwindowname' 2>/dev/null)]"
 echo "TOPLINE=[$(grep -o 'card held the top:.*' /var/log/orion-firstboot.log 2>/dev/null | tail -1 | tr '\n' ' ' | tail -c 300)]"
+# The frame and the window list disagreed on 2026-12-11: xdotool saw the shell and the
+# setup card, the saved picture was the boot splash. A screendump from the hypervisor shows
+# whichever virtual console is in front, so the machine itself settles it: the active
+# console, whether plymouth still holds the screen, and which tty the shell runs on.
+echo "VT_ACTIVE=$(fgconsole 2>&1)"
+echo "PLYMOUTH_PING=$(plymouth --ping >/dev/null 2>&1 && echo alive || echo gone)"
+echo "VT_OF_X=$(ps -o tty= -p "$(pgrep -f orion-shell.py | head -1)" 2>/dev/null | tr -d ' ')"
 echo ORIONSTEP_fb_nonet
 EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
@@ -1437,7 +1444,13 @@ EOS
   # the card was the window a person saw; a blank app window named there is the defect.
   ONTOP=no
   case "${ACTIVE_WIN:-}" in *"ORION setup"*) ONTOP=yes ;; esac
-  case "${TOPLINE:-}" in *"active window is 'ORION setup'"*) ONTOP=yes ;; esac
+  # The card's title is translated: on an Arabic desktop it is "إعداد ORION", and a
+  # matcher that only knows the English string calls the same state "not on top". Run
+  # 48762790027's log had the Arabic title in TOPLINE and the row still said the card was
+  # not in front.
+  case "${TOPLINE:-}" in
+    *"active window is 'ORION setup'"*|*"active window is 'إعداد ORION'"*) ONTOP=yes ;;
+  esac
   case "$FB_FRESH" in
   yes)
   case "$NET_STATE" in
