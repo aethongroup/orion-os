@@ -305,7 +305,17 @@ wait_for_prompt(){  # up to N seconds for a console that is still booting
 }
 
 ensure_shell(){
-  local p i
+  local p i waited=0
+  # The desktop has to be up before there is a shell to type into. Run 48810324273 asked at
+  # 17:35 and the guest's console was still at "Begin: Running /scripts/init-premount" - the
+  # machine was in its initramfs, so no matcher could have found a prompt and 'unknown' was
+  # the honest answer to the wrong question. The shell announces ORION_DESKTOP_READY when the
+  # desktop is drawn; that line is the gate, and it costs nothing when it is already there.
+  while [ "$waited" -lt 300 ] && ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null; do
+    sleep 5; waited=$((waited+5))
+    kill -0 $QPID 2>/dev/null || break
+  done
+  echo "console: waited ${waited}s for ORION_DESKTOP_READY ($(grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null && echo seen || echo not seen))"
   # A console that is still booting says nothing useful, so give it up to ninety seconds to
   # reach a prompt before deciding: three five-second looks was how a machine mid-boot was
   # read as 'unknown' and then typed into anyway.
