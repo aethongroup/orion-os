@@ -192,6 +192,28 @@ systemctl set-default graphical.target 2>/dev/null || true
 # ---------- initramfs (kernel cmdline + plymouth) ----------
 update-initramfs -u -k all 2>/dev/null || true
 
+# ---------- kernel modules: what this machine can use, not everything Linux can ----------
+# The kernel package ships every driver the architecture has. A desktop needs storage,
+# network, input, display, sound and filesystems; it does not need the drivers for
+# television tuners, industrial sensors, InfiniBand fabrics, ISDN lines or the staging
+# tree's unfinished work. Removing them and regenerating the dependency index keeps the
+# modules the machine can actually load and drops the rest.
+# The list is deliberately short and named one directory at a time: a glob that grows a
+# level on a kernel bump would silently remove a driver somebody needs, and this is the
+# one place in the image where being wrong means a machine with no disk or no network.
+for _K in /lib/modules/*/; do
+  # drivers/media stays: it is where the USB webcam driver lives, and a webcam is
+  # something a person uses on a desktop. The rest are hardware this product will never
+  # sit on: InfiniBand fabrics, ISDN lines, NFC readers, FireWire cards, the industrial
+  # sensor bus, the embedded audio SoCs, and the staging tree's unfinished drivers.
+  for _D in kernel/drivers/infiniband kernel/drivers/iio kernel/drivers/staging \
+            kernel/sound/soc kernel/drivers/isdn kernel/drivers/nfc \
+            kernel/drivers/firewire; do
+    [ -d "${_K}${_D}" ] && rm -rf "${_K}${_D}"
+  done
+  depmod -a "$(basename "$_K")" 2>/dev/null || true
+done
+
 # ---------- the base carries no translations and no manuals ----------
 # Translation catalogs, man pages and package documentation are part two's: a person who
 # wants them gets them with the programs that use them, in the same bundle. Arabic and
