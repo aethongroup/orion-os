@@ -214,6 +214,26 @@ for _K in /lib/modules/*/; do
   depmod -a "$(basename "$_K")" 2>/dev/null || true
 done
 
+# ---------- the serial console, for the harnesses only ----------
+# The install test and the boot test both type commands at the serial console. On the
+# installed machine the late script installs exactly this unit, gated on orion.serial=1,
+# and the tests work; on the live image there was no such unit, so the console sat at
+# "orion login:" and the boot test typed its commands at a login prompt - a row that asked
+# "did the shell turn its self-test on" was answering a question nobody had asked.
+# The gate is the same: without orion.serial=1 on the kernel command line this unit does
+# nothing, and a machine in someone's hands never has that argument.
+mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+cat > /etc/systemd/system/serial-getty@ttyS0.service.d/orion-gated.conf <<'EOA'
+[Unit]
+ConditionKernelCommandLine=orion.serial=1
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
+Type=simple
+EOA
+systemctl enable serial-getty@ttyS0.service >/dev/null 2>&1 || \
+  ln -sf /etc/systemd/system/serial-getty@ttyS0.service /etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service
+
 # ---------- the base carries no translations and no manuals ----------
 # Translation catalogs, man pages and package documentation are part two's: a person who
 # wants them gets them with the programs that use them, in the same bundle. Arabic and
