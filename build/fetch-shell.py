@@ -27,6 +27,7 @@ fallback and is never written as a file.
 """
 import argparse
 import datetime
+import concurrent.futures
 import functools
 import hashlib
 import http.server
@@ -275,6 +276,58 @@ def fetch_core(args, page):
     return have, len(names), missing
 
 
+def fetch_families(args, page):
+    """Every icon of every family the picker offers.
+
+    The shell draws app icons from assets/<family>/<app>-<l|d>.svg and orion-icons.js
+    names both lists: 13 families and 28 apps. A page load only ever asks for the one
+    family it is showing, so a crawl sees one family and the ISO carries one - pick
+    another in Settings and every tile in the image is blank. The same shape as the
+    service worker's CORE list: a file the product can ask for that nothing enumerated.
+    Enumerated here from the module's own FAMILIES and IDS, which is the only list that
+    knows what the picker can ask for.
+    """
+    mod = os.path.join(SHELL, "orion-icons.js")
+    if not os.path.isfile(mod):
+        print("families: no orion-icons.js in the tree, so nothing names a family")
+        return 0, 0, []
+    src = open(mod, encoding="utf-8").read()
+    mf = re.search(r"FAMILIES\s*=\s*\[(.*?)\];", src, re.S)
+    mi = re.search(r"IDS\s*=\s*\[(.*?)\];", src, re.S)
+    if not mf or not mi:
+        print("families: orion-icons.js has no FAMILIES/IDS list this script can read")
+        return 0, 0, []
+    fams = re.findall(r"key:\s*'([^']+)'", mf.group(1))
+    ids = re.findall(r"'([^']+)'", mi.group(1))
+    want = [(f, i, v) for f in fams for i in ids for v in ("l", "d")]
+    have, added, missing = 0, 0, []
+    todo = []
+    for fam, app, var in want:
+        rel = "assets/%s/%s-%s.svg" % (fam, app, var)
+        if os.path.isfile(os.path.join(SHELL, rel)):
+            have += 1
+        else:
+            todo.append(rel)
+    if todo:
+        def one(rel):
+            return rel, site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for rel, body in pool.map(one, todo):
+                if not body or body == page:
+                    missing.append(rel)
+                    continue
+                dest = os.path.join(SHELL, rel)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                open(dest, "wb").write(body)
+                have += 1
+                added += 1
+    print("families: %d famil%s x %d app(s) x 2 variants = %d file(s); %d in the tree, %d added%s"
+          % (len(fams), "y" if len(fams) == 1 else "ies", len(ids), len(want), have, added,
+             "" if not missing else "; not served: " + ", ".join(missing[:12]) +
+             ("" if len(missing) <= 12 else " and %d more" % (len(missing) - 12))))
+    return have, len(want), missing
+
+
 def tag_commit(repo, tag, token):
     """The commit a tag resolves to. An annotated tag points at a tag object first."""
     ref = api_get("%s/git/ref/tags/%s" % (repo, tag), token)
@@ -377,7 +430,14 @@ def main():
         srv.shutdown()
 
     pack_have, pack_missing = fetch_packs(args, page)
+    # A re-fetch puts the site's packs back, and the site is short of keys English carries.
+    # Filling the ones that are not already frozen keeps a re-fetch from silently
+    # regressing the language gate; it fills only keys the frozen list does not cover.
+    r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py")],
+                       capture_output=True, text=True)
+    print((r.stdout or r.stderr).strip())
     core_have, core_total, core_missing = fetch_core(args, page)
+    fam_have, fam_total, fam_missing = fetch_families(args, page)
 
     # The deployment's manifest is the independent count: it does not depend on the
     # crawl, on the CORE list, or on what this script thinks it fetched.
@@ -459,6 +519,10 @@ def main():
           % (index_sha, len(files), len(added), len(changed)))
     if args.expect_build and build != args.expect_build:
         sys.exit("the tree carries build %r, expected %r" % (build, args.expect_build))
+    if fam_missing and not args.allow_missing_core:
+        sys.exit("families: %d of %d icon files the picker can ask for are not in the image "
+                 "(%s); a user who picks that family sees blank tiles"
+                 % (len(fam_missing), fam_total, ", ".join(fam_missing[:12])))
     if core_missing and not args.allow_missing_core:
         sys.exit("core: %d of %d precache entries named by sw.js are not in the image (%s); "
                  "the service worker install 404s and the cache stays empty. Rerun with "

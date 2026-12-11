@@ -95,6 +95,42 @@ def main():
                 if not os.path.isfile(os.path.join(root, rel)):
                     core_missing.append(name)
 
+    # Every icon of every family the picker offers, enumerated from the module's own
+    # FAMILIES and IDS lists. A page load asks for one family; the picker offers 13, so
+    # a tree carrying one family looks complete to every other check and shows blank
+    # tiles in 12 of 13 looks. Not excusable by the register, for the same reason CORE
+    # is not: it is a file the product can ask for.
+    fam_total, fam_missing, fam_list = 0, [], []
+    icons = os.path.join(root, "orion-icons.js")
+    if os.path.isfile(icons):
+        src = open(icons, encoding="utf-8", errors="replace").read()
+        mf = re.search(r"FAMILIES\s*=\s*\[(.*?)\];", src, re.S)
+        mi = re.search(r"IDS\s*=\s*\[(.*?)\];", src, re.S)
+        if mf and mi:
+            fam_list = re.findall(r"key:\s*'([^']+)'", mf.group(1))
+            ids = re.findall(r"'([^']+)'", mi.group(1))
+            for fam in fam_list:
+                for app in ids:
+                    for var in ("l", "d"):
+                        fam_total += 1
+                        rel = "assets/%s/%s-%s.svg" % (fam, app, var)
+                        if not os.path.isfile(os.path.join(root, rel)):
+                            fam_missing.append(rel)
+
+    # Every pack lang/index.json offers. The picker lists them, so a code without a file
+    # is a language a person can choose and then cannot read.
+    pack_total, pack_missing = 0, []
+    idx = os.path.join(root, "lang", "index.json")
+    if os.path.isfile(idx):
+        try:
+            codes = sorted(json.load(open(idx, encoding="utf-8")))
+        except Exception:  # noqa: BLE001
+            codes = []
+        for code in codes:
+            pack_total += 1
+            if not os.path.isfile(os.path.join(root, "lang", "%s.json" % code)):
+                pack_missing.append(code)
+
     scanned = 0
     missing = []
     for base, _dirs, files in os.walk(root):
@@ -180,6 +216,25 @@ def main():
         print("KNOWN %s -> %s  (missing; %s; registered until %s)"
               % (owner, ref, entry.get("owner", "no owner"), entry.get("expires")))
 
+    if fam_total and fam_missing:
+        print("FAIL: the icon picker offers %d famil%s and %d of the %d icon files they "
+              "name are not in the tree; a person who picks one sees blank tiles"
+              % (len(fam_list), "y" if len(fam_list) == 1 else "ies", len(fam_missing), fam_total))
+        for rel in fam_missing[:40]:
+            print("  family icon -> %s  (missing; not excusable by the register)" % rel)
+        if len(fam_missing) > 40:
+            print("  ... and %d more" % (len(fam_missing) - 40))
+        return 1
+    if fam_total:
+        print("families: %d famil%s x %d app(s) x 2 variants = %d icon files, all in the tree"
+              % (len(fam_list), "y" if len(fam_list) == 1 else "ies",
+                 fam_total // (2 * len(fam_list)), fam_total))
+    if pack_missing:
+        print("FAIL: lang/index.json offers %d pack(s) and %d are not in the tree (%s)"
+              % (pack_total, len(pack_missing), ", ".join(pack_missing[:12])))
+        return 1
+    if pack_total:
+        print("packs: %d language pack(s) offered, all in the tree" % pack_total)
     if core_total and core_missing:
         print("FAIL: sw.js CORE names %d precache entries and %d of them are not in the tree; "
               "cache.addAll installs atomically, so the offline cache stays empty"
