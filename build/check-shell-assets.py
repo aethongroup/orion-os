@@ -131,6 +131,40 @@ def main():
             if not os.path.isfile(os.path.join(root, "lang", "%s.json" % code)):
                 pack_missing.append(code)
 
+    # The program marks index.html asks for by name: assets/progs/<id>-<l|d>.svg for each
+    # program id in apps.d/registry.json. Which of them the site carries is a fact about
+    # the site, recorded by fetch-shell.py in build/shell-manifest.json; this requires
+    # every recorded one, and requires both themes for a recorded id so a half fetch fails.
+    prog_total, prog_missing = 0, []
+    manifest_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shell-manifest.json")
+    recorded = []
+    if os.path.isfile(manifest_path):
+        try:
+            recorded = json.load(open(manifest_path)).get("progs_served") or []
+        except Exception:  # noqa: BLE001
+            recorded = []
+    for pid in recorded:
+        for theme in ("l", "d"):
+            prog_total += 1
+            if not os.path.isfile(os.path.join(root, "assets", "progs", "%s-%s.svg" % (pid, theme))):
+                prog_missing.append("assets/progs/%s-%s.svg" % (pid, theme))
+
+    # manifest.webmanifest is json, which the reference scanner does not read, and its icons
+    # are what a phone installs: an icon named there and absent here is a broken install.
+    man_missing, man_total = [], 0
+    man_path = os.path.join(root, "manifest.webmanifest")
+    if os.path.isfile(man_path):
+        try:
+            for icon in json.load(open(man_path, encoding="utf-8")).get("icons", []):
+                src = (icon.get("src") or "").split("?")[0]
+                if not src:
+                    continue
+                man_total += 1
+                if not os.path.isfile(os.path.join(root, src.lstrip("/"))):
+                    man_missing.append(src)
+        except Exception:  # noqa: BLE001
+            pass
+
     scanned = 0
     missing = []
     for base, _dirs, files in os.walk(root):
@@ -216,6 +250,19 @@ def main():
         print("KNOWN %s -> %s  (missing; %s; registered until %s)"
               % (owner, ref, entry.get("owner", "no owner"), entry.get("expires")))
 
+    if man_missing:
+        print("FAIL: manifest.webmanifest names %d icon(s) and %d are not in the tree (%s)"
+              % (man_total, len(man_missing), ", ".join(man_missing)))
+        return 1
+    if man_total:
+        print("manifest: %d install icon(s) named, all in the tree" % man_total)
+    if prog_missing:
+        print("FAIL: %d program mark(s) the shell asks for by name are not in the tree (%s)"
+              % (len(prog_missing), ", ".join(prog_missing[:12])))
+        return 1
+    if prog_total:
+        print("progs: %d program mark(s) for %d program id(s), all in the tree"
+              % (prog_total, len(recorded)))
     if fam_total and fam_missing:
         print("FAIL: the icon picker offers %d famil%s and %d of the %d icon files they "
               "name are not in the tree; a person who picks one sees blank tiles"

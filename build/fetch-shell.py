@@ -328,6 +328,57 @@ def fetch_families(args, page):
     return have, len(want), missing
 
 
+def fetch_progs(args, page, manifest):
+    """The third-party program marks the shell asks for by name.
+
+    index.html builds assets/progs/<id>-<l|d>.svg from each program id in
+    apps.d/registry.json, and falls back to a letter tile when the file is not there - so
+    a missing mark is silent by design. The registry names 12 ids and the site carries
+    marks for some of them; which ones is a fact about the site, so it is fetched and
+    recorded here instead of assumed, and the gate requires exactly what was recorded.
+    """
+    reg = os.path.join(SHELL, "apps.d", "registry.json")
+    if not os.path.isfile(reg):
+        print("progs: no apps.d/registry.json in the tree, so nothing names a program id")
+        return []
+    try:
+        ids = [str(p.get("id")) for p in json.load(open(reg, encoding="utf-8"))["programs"]
+               if p.get("id")]
+    except Exception as exc:  # noqa: BLE001
+        print("progs: registry.json is not readable (%s)" % exc)
+        return []
+    served, added = [], 0
+    for pid in ids:
+        got = 0
+        for theme in ("l", "d"):
+            rel = "assets/progs/%s-%s.svg" % (pid, theme)
+            dest = os.path.join(SHELL, rel)
+            if os.path.isfile(dest):
+                got += 1
+                continue
+            body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
+            if not body or body == page:
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, "wb").write(body)
+            got += 1
+            added += 1
+        if got == 2:
+            served.append(pid)
+        elif got == 1:
+            print("progs: %s has only one theme served; recorded as not served" % pid)
+    notice = "assets/progs/NOTICE.md"
+    if not os.path.isfile(os.path.join(SHELL, notice)):
+        body = site_get("%s%s?v=%d" % (args.source, notice, int(time.time())))
+        if body and body != page:
+            open(os.path.join(SHELL, notice), "wb").write(body)
+            added += 1
+    print("progs: %d of %d program id(s) have both marks on the site (%s); %d file(s) added"
+          % (len(served), len(ids), ", ".join(served), added))
+    manifest["progs_served"] = served
+    return served
+
+
 def tag_commit(repo, tag, token):
     """The commit a tag resolves to. An annotated tag points at a tag object first."""
     ref = api_get("%s/git/ref/tags/%s" % (repo, tag), token)
@@ -438,6 +489,20 @@ def main():
     print((r.stdout or r.stderr).strip())
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
+    shell_manifest = {"source": args.source}
+    fetch_progs(args, page, shell_manifest)
+    try:
+        mod = open(os.path.join(SHELL, "orion-icons.js"), encoding="utf-8").read()
+        shell_manifest["families"] = re.findall(
+            r"key:\s*'([^']+)'", re.search(r"FAMILIES\s*=\s*\[(.*?)\];", mod, re.S).group(1))
+        shell_manifest["ids"] = re.findall(
+            r"'([^']+)'", re.search(r"IDS\s*=\s*\[(.*?)\];", mod, re.S).group(1))
+    except Exception:  # noqa: BLE001
+        shell_manifest["families"] = shell_manifest["ids"] = []
+    shell_manifest["core"] = core_total
+    shell_manifest["packs"] = pack_have
+    json.dump(shell_manifest, open(os.path.join(HERE, "shell-manifest.json"), "w"), indent=2)
+    open(os.path.join(HERE, "shell-manifest.json"), "a").write("\n")
 
     # The deployment's manifest is the independent count: it does not depend on the
     # crawl, on the CORE list, or on what this script thinks it fetched.
