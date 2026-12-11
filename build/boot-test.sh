@@ -278,19 +278,39 @@ SWITCH_RC=""
 # turn its self-test on" answered no to a question nobody had asked. The prompt is read
 # before typing, printed on every run, and the console is logged in when it is at one.
 console_prompt(){  # prints shell | login | password | unknown
+  # The last thing the console said, with escape sequences taken out: the shell paints its
+  # prompt behind a bracketed-paste escape, so raw bytes show "\033[?2004h" where a person
+  # sees "orion@orion:~$ ". Run 48773881375 read 'unknown' three times for exactly that.
   local tail_
-  tail_="$(tail -c 400 /tmp/serial.log 2>/dev/null | tr -d '\r' | tr '\n' '|')"
+  tail_="$(tail -c 2000 /tmp/serial.log 2>/dev/null \
+           | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g' | tr '\n' '|')"
   case "$tail_" in
-    *"login: "*)     printf 'login\n' ;;
-    *"Password:"*)   printf 'password\n' ;;
-    *"$ "*)          printf 'shell\n' ;;
-    *"# "*)          printf 'shell\n' ;;
-    *)               printf 'unknown\n' ;;
+    *"login: "*)              printf 'login\n' ;;
+    *"Password:"*)            printf 'password\n' ;;
+    *"@orion"*"$"*|*"@orion"*"#"*) printf 'shell\n' ;;
+    *"$ "*)                   printf 'shell\n' ;;
+    *)                        printf 'unknown\n' ;;
   esac
+}
+
+wait_for_prompt(){  # up to N seconds for a console that is still booting
+  local limit="${1:-90}" waited=0 p="unknown"
+  while [ "$waited" -lt "$limit" ]; do
+    p="$(console_prompt)"
+    [ "$p" = "shell" ] && { printf 'shell\n'; return 0; }
+    sleep 5; waited=$((waited+5))
+  done
+  printf '%s\n' "$p"
+  return 1
 }
 
 ensure_shell(){
   local p i
+  # A console that is still booting says nothing useful, so give it up to ninety seconds to
+  # reach a prompt before deciding: three five-second looks was how a machine mid-boot was
+  # read as 'unknown' and then typed into anyway.
+  p="$(wait_for_prompt 90)"
+  echo "console: after waiting up to 90s the prompt is '${p}'"
   for i in 1 2 3; do
     p="$(console_prompt)"
     echo "console: the prompt in front of the harness is '${p}' (attempt ${i})"
