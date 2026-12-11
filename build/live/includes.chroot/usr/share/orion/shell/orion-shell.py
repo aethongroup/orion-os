@@ -719,16 +719,16 @@ class Shell:
         ar = (getattr(self, "START_LANG", "en") or "en").startswith("ar")
         for it in self.program_issues[:8]:
             name = (it.get("name_ar") or it.get("name_en")) if ar else (it.get("name_en") or it.get("id"))
-            exe = it.get("exec") or "(nothing)"
-            # the sentence is built whole in each language: an English clause dropped
-            # into an Arabic one reads as two sentences in two scripts, which is how a
-            # machine translation looks and how a person stops reading it
+            # The sentence a person reads names the program and says the plain thing. The
+            # path is developer output: they cannot act on it, and it makes the system look
+            # broken rather than honest. The path is in /api/programs/issues, which is where
+            # a technician looks, and in the log line below.
             if ar:
-                title = "برنامج في القائمة وغير موجود"
-                body = "%s: المسار %s غير موجود على القرص، ولذلك لا يظهر في المشغّل." % (name, exe)
+                title = "برنامج غير مثبَّت"
+                body = "%s غير مثبَّت على هذا النظام، ولذلك لا يظهر في المشغّل." % name
             else:
-                title = "A listed program is not on disk"
-                body = "%s: %s is not on disk, so the launcher cannot show it." % (name, exe)
+                title = "A program is not installed"
+                body = "%s is not installed on this system, so the launcher cannot show it." % name
             self.show_notice(body, title)
         self.emit("ORION_SHELL program-issues=%d %s" % (len(self.program_issues),
                   "; ".join("%s %s" % (i.get("id"), i.get("why")) for i in self.program_issues)))
