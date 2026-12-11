@@ -35,7 +35,7 @@ FAILED=()
 PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
        dock-1440x900 dock-inside-big launcher-big dock-1440x640 dock-inside-small launcher-small
-       light-desktop updates-fire programs-wine programs-deb-open programs-deb-install
+       light-desktop desktop-clock updates-fire programs-wine programs-deb-open programs-deb-install
        stages-summary )
 PLANNED=${#PLAN[@]}
 EMITTED=(); MEASURED=0; UNMEASURED=0; LAST_ROW="none"; MACHINE_LOST_AFTER=""
@@ -287,6 +287,15 @@ while [ "$d" -lt 300 ] && ! grep -q "ORION_DESKTOP_READY" /tmp/serial.log 2>/dev
 done
 sleep 3
 shot /tmp/shots/90-desktop.ppm
+# The clock a person reads on the desktop, measured rather than assumed. Four frames of
+# this build taken minutes apart all read ٠٦:٤٨ while the host kept moving, so a clock
+# that is stopped or an hour out is a live possibility, and it is visible in the first
+# ten seconds of the machine. The guest's own epoch, its timezone and its hardware clock
+# are read here and again before the frames are converted, so the gap between the two
+# readings is the test's own work rather than a sleep added to make a number.
+CLOCK_A_HOST="$(date +%s)"
+CLOCK_A="$(ask CLOCKA 'printf "CLOCKA_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
+shot /tmp/shots/96-clock-a.ppm
 # per-app proof: shoot 5s after each "appshot" line the shell logs (window rendered, network off)
 ( n=0; while true; do
     # grep -c already prints 0 and exits 1 when nothing matches; appending another 0
@@ -674,6 +683,9 @@ else
 fi
 
 
+CLOCK_B_HOST="$(date +%s)"
+CLOCK_B="$(ask CLOCKB 'printf "CLOCKB_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
+shot /tmp/shots/97-clock-b.ppm
 python3 - "$OUT" <<'PY'
 import glob, os, sys
 from PIL import Image
@@ -691,6 +703,47 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     rows.append((name, im.size, lit, len(set(px))))
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PY
+# What the two readings and the two frames say together. The three answers are different
+# defects and the row names which one it is: the machine's clock moves and the screen's
+# does not (the session pins what it shows), neither moves (nothing is keeping time), or
+# both move and the display is offset from the host (a timezone, or an unsynced RTC).
+CLOCK_PX="$(python3 - "$OUT/96-clock-a.png" "$OUT/97-clock-b.png" <<'PYCLK' 2>/dev/null || echo unread
+import sys
+from PIL import Image
+try:
+    a = Image.open(sys.argv[1]).convert('RGB'); b = Image.open(sys.argv[2]).convert('RGB')
+except Exception:
+    print('unread'); raise SystemExit
+def crop(im):
+    w, h = im.size
+    return im.crop((int(w * 0.25), int(h * 0.88), int(w * 0.35), int(h * 0.96)))
+ca, cb = crop(a), crop(b)
+if ca.size != cb.size:
+    print('unread'); raise SystemExit
+pa, pb = list(ca.getdata()), list(cb.getdata())
+diff = sum(1 for x, y in zip(pa, pb) if x != y) / float(max(1, len(pa)))
+print('changed' if diff > 0.005 else 'same')
+PYCLK
+)"
+CLK_A_EPOCH="${CLOCK_A%%|*}"; CLK_B_EPOCH="${CLOCK_B%%|*}"
+CLK_A_LOC="$(printf '%s' "$CLOCK_A" | cut -d'|' -f3)"; CLK_B_LOC="$(printf '%s' "$CLOCK_B" | cut -d'|' -f3)"
+CLK_A_UTC="$(printf '%s' "$CLOCK_A" | cut -d'|' -f2)"; CLK_TZ="$(printf '%s' "$CLOCK_A" | cut -d'|' -f4)"
+CLK_HW="$(printf '%s' "$CLOCK_A" | cut -d'|' -f5)"; CLK_TS="$(printf '%s' "$CLOCK_A" | cut -d'|' -f6)"
+CLK_WHAT="clock area ${CLOCK_PX:-unread}; guest ${CLK_A_LOC:-?} -> ${CLK_B_LOC:-?} local, ${CLK_A_UTC:-?} UTC; timezone ${CLK_TZ:-unread}; hwclock ${CLK_HW:-unread}; timesyncd ${CLK_TS:-unread}"
+if [ -n "$CLK_A_EPOCH" ] && [ -n "$CLK_B_EPOCH" ] && [ -n "${CLOCK_A_HOST:-}" ] && [ -n "${CLOCK_B_HOST:-}" ]; then
+  CLK_HOST_D=$((CLOCK_B_HOST - CLOCK_A_HOST))
+  CLK_GUEST_D=$((CLK_B_EPOCH - CLK_A_EPOCH))
+  CLK_SKEW=$((CLK_A_EPOCH - CLOCK_A_HOST))
+  if [ "$CLK_GUEST_D" -lt $((CLK_HOST_D - 2)) ] || [ "$CLK_GUEST_D" -gt $((CLK_HOST_D + 2)) ]; then
+    claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s over the same two readings, so it is not keeping time; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
+  elif [ "$CLOCK_PX" != changed ]; then
+    claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock is right, but the clock on the desktop did not change between the two frames: the session is pinning the time it shows; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
+  else
+    claim "desktop-clock" "the desktop clock moves with the machine (the machine advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s, the clock area of the frame changed, and it reads ${CLK_SKEW}s from the host; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "proven"
+  fi
+else
+  claim "desktop-clock" "the desktop clock moves with the machine (not measured: the machine's epoch was not read twice - first [${CLOCK_A:-nothing}], second [${CLOCK_B:-nothing}]; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "unproven"
+fi
 # ---- is this actually a usable live session, or only a painted desktop? ----
 # ---- programs: a Windows program runs, a .deb opens in an installer ----
 # The second half of the update proof, taken here rather than at the desktop: the timer
