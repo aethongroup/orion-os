@@ -2,11 +2,11 @@
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
   "tag": "v473",
-  "commit": null,
-  "deployment": null,
+  "commit": "8aa3ce3",
+  "deployment": "11961b58-740e-4e86-9d3c-2265649f7480",
   "build": "orion-web-v473",
   "version": "0.3.16",
-  "fetched_at": "2026-12-11T04:06:15+02:00",
+  "fetched_at": "2026-12-11T04:10:46+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "apple-touch-icon.png": {
