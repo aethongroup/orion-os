@@ -169,6 +169,33 @@ def load_apps():
         return json.load(fh)
 
 
+def settle_wine_rows(st, apps, reason):
+    """A Windows row that will not be installed is still a row this machine counts.
+
+    The progress bar's denominator is every row that is not unavailable, and the Windows
+    programs are in it. Declining Windows support, having no network, or losing the
+    install to a failure left those rows with no state at all - so the bar counted two
+    rows that could never finish and stopped at "22 of 24" on a machine that was
+    finished and said so in its own state file. A counter that cannot reach its end is
+    worse than no counter, because the one thing it exists for is the end.
+
+    "skipped" and not "done": nothing was installed, and the row says so in its own
+    word rather than claiming a program is on the disk. Returns the ids it settled, so
+    the window can update the rows it is showing.
+    """
+    settled = []
+    for app in apps:
+        if app.get("kind") != "wine":
+            continue
+        cur = (st.get("apps") or {}).get(app["id"], {})
+        if cur.get("state") in ("done", "failed", "skipped"):
+            continue
+        st.setdefault("apps", {})[app["id"]] = {"state": "skipped", "note": reason}
+        log("settled %s: %s" % (app["id"], reason))
+        settled.append(app["id"])
+    return settled
+
+
 def load_state():
     try:
         with open(STATE) as fh:
@@ -858,23 +885,48 @@ def build_ui(apps, state, installer_ref):
                 shown = was
                 if was.startswith("installed"):
                     shown = t("installed", "تم التثبيت")
+                elif was.startswith("skipped"):
+                    # A Windows row that was settled without installing anything: the
+                    # machine is not pretending a program is on the disk.
+                    shown = t("not added", "لم يُضَف")
                 elif was.startswith("failed"):
                     # the detail after "failed" names the package error; it stays as it
                     # came, because translating an apt message invents one
                     shown = t("failed", "فشل") + was[len("failed"):]
+                elif was.startswith("downloading"):
+                    # The worker's own words for the steps in between. They used to reach
+                    # an Arabic screen as English, which is the first thing a person sees
+                    # for every program on a first boot.
+                    pct = was[len("downloading"):].strip()
+                    shown = (t("downloading %s" % pct, "يُنزَّل %s" % pct) if pct
+                             else t("downloading", "يُنزَّل"))
+                elif was == "starting":
+                    shown = t("starting", "يبدأ")
+                elif was == "installing":
+                    shown = t("installing", "يُثبَّت")
+                elif was == "retrying":
+                    shown = t("retrying", "إعادة المحاولة")
                 lbl.set_text(shown)
                 ctx = lbl.get_style_context()
                 for c in ("done", "fail", "off"):
                     ctx.remove_class(c)
                 if was.startswith("installed"):
                     ctx.add_class("done")
+                elif was.startswith("skipped"):
+                    ctx.add_class("off")
                 elif was.startswith("failed"):
                     ctx.add_class("fail")
-            done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") == "done"])
+            done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") in ("done", "skipped")])
             bar.set_fraction(min(1.0, done / float(max(1, len([a for a in apps if a.get("kind") != "unavailable"])))))
             bar.set_text(_bar_text(done))
             return False
         GLib.idle_add(apply)
+
+    def settle_wine_ui(reason):
+        # The bar counts the Windows rows, so they have to reach an end the person can
+        # see on the row itself, not only in the state file.
+        for aid in settle_wine_rows(state, apps, reason):
+            status(aid, "skipped")
 
     def arm_default():
         """Answer the Wine question if nobody is there to answer it.
@@ -1045,6 +1097,7 @@ def build_ui(apps, state, installer_ref):
                 state["wine_error"] = str(exc)[:200]
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("Windows support could not be added: %s" % str(exc)[:120])
                 save_state(state)
                 log("wine: failed with %s" % exc)
                 GLib.idle_add(lambda: (card_text.set_text(
@@ -1062,6 +1115,7 @@ def build_ui(apps, state, installer_ref):
                 state["wine_seconds"] = int(time.time() - t0)
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("there was no network, so Windows support was not added")
                 save_state(state)
                 log("wine: no network, left unavailable after %ss" % state["wine_seconds"])
                 GLib.idle_add(lambda: (card_text.set_text(
@@ -1089,6 +1143,7 @@ def build_ui(apps, state, installer_ref):
                 # step it is stuck on: the first boot still ends, and says so
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("Windows support could not be added, so this program was not installed")
             save_state(state)
             msg = (t("Windows programs are supported. A .exe now opens when you tap it.",
                      "دعم ويندوز مُفعَّل الآن. تُفتح ملفات .exe عند الضغط عليها.")
@@ -1109,6 +1164,7 @@ def build_ui(apps, state, installer_ref):
         state["wine_by"] = by
         state["done"] = True
         state["phase"] = "complete"
+        settle_wine_ui("Windows support was not added, so this program was not installed")
         save_state(state)
         log("wine: %s chose not to add Windows support" % ("nobody" if by == "default" else "the person"))
         close_soon()
@@ -1284,6 +1340,8 @@ def main():
             st["wine"] = "no"
             st["done"] = True
             st["phase"] = "complete"
+            settle_wine_rows(st, load_apps().get("apps", []),
+                             "Windows support was declined, so this program was not installed")
             save_state(st)
             log("wine: declined from the command line")
             return 0
