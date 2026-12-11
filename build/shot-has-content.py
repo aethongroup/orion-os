@@ -12,8 +12,18 @@ usage: python3 build/shot-has-content.py FRAME.png
 """
 import sys
 
-MIN_COLOURS = 24
-MIN_SPREAD = 3.0
+# A text console is a real picture with five colours in it. GRUB's menu is blue, white,
+# black and two greys; the SeaBIOS line is white on black. Counting colours called every
+# one of those "one flat colour", so run 145 threw away five frames that showed exactly
+# what the stage was about, and the summary blamed the capture path for it. What makes a
+# frame empty is not a small palette, it is a frame where nothing is drawn: one colour,
+# every pixel the same, or a handful of pixels against a field.
+#
+# So the test is the share of pixels that differ from the dominant colour. A blank frame
+# is 0. A text screen draws glyphs - install-32b-no-network.png, mostly black with four
+# lines of SeaBIOS text, has 0.3% of its pixels off the background. 0.05% sits between
+# them with room on both sides.
+MIN_CONTENT_FRACTION = 0.0005
 
 
 def main():
@@ -22,7 +32,7 @@ def main():
         return 2
     path = sys.argv[1]
     try:
-        from PIL import Image, ImageStat
+        from PIL import Image
     except ImportError:
         print("%s: no PIL to read it with" % path, file=sys.stderr)
         return 2
@@ -31,15 +41,26 @@ def main():
     except Exception as exc:                     # noqa: BLE001 - any read failure is a non-answer
         print("%s: cannot be read (%s)" % (path, exc), file=sys.stderr)
         return 2
-    stat = ImageStat.Stat(im)
-    spread = sum(stat.stddev) / 3.0
-    colours = im.getcolors(maxcolors=1 << 20)
-    distinct = len(colours) if colours else (1 << 20)
-    if distinct < MIN_COLOURS or spread < MIN_SPREAD:
-        print("%s: %d distinct colours, spread %.1f - one colour, not a picture"
-              % (path, distinct, spread), file=sys.stderr)
+    total = im.width * im.height
+    colours = im.getcolors(maxcolors=1 << 22)
+    if colours is None:
+        # More distinct colours than we are willing to count is content by any measure.
+        print("%s: more than %d distinct colours" % (path, 1 << 22))
+        return 0
+    colours.sort(reverse=True)
+    dominant = colours[0][0]
+    differing = total - dominant
+    fraction = differing / float(total)
+    if differing == 0:
+        print("%s: every one of %d pixels is the same colour - an empty frame"
+              % (path, total), file=sys.stderr)
         return 1
-    print("%s: %d distinct colours, spread %.1f" % (path, distinct, spread))
+    if fraction < MIN_CONTENT_FRACTION:
+        print("%s: %d of %d pixels (%.4f%%) differ from the dominant colour - too few to be a picture"
+              % (path, differing, total, fraction * 100), file=sys.stderr)
+        return 1
+    print("%s: %d of %d pixels (%.3f%%) differ from the dominant colour, %d distinct colours"
+          % (path, differing, total, fraction * 100, len(colours)))
     return 0
 
 
