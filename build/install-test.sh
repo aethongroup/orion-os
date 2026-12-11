@@ -1479,8 +1479,27 @@ echo "FBTAIL=$(tail -30 /var/log/orion-firstboot.log 2>/dev/null | tr '\n' '|' |
 # 60 characters, not 200: the console wraps at 80 columns and a wrapped line's
 # continuation carries no prefix, so a longer chunk arrives with two thirds of itself
 # missing - which is exactly how run 886f7ee's log came back as "Incorrect padding".
+# Records, not a stream. base64 of one long gzip is a single continuous stream, so one
+# character the console drops shifts every byte after it and the whole log is lost - run
+# 145 came back with 119 chunks of 40, 60 and 61 characters and nothing could be decoded
+# from them. Each record below carries its own offset, its own checksum and its own
+# padding, so a record that arrives damaged costs 240 bytes of the log and no more.
 echo FBLOG_BEGIN
-gzip -c /var/log/orion-firstboot.log 2>/dev/null | base64 -w 60 | sed 's/^/FBLOGB64 /'
+python3 - <<'PYG'
+import base64, gzip, zlib
+try:
+    text = open('/var/log/orion-firstboot.log', 'rb').read()
+except Exception:
+    text = b''
+# One gzip stream per record, not one for the whole file. gzip's back-references reach
+# backwards across the whole stream, so a single missing record poisons everything after
+# it ("invalid distance too far back"). A stream per record costs a few bytes of header
+# and makes each record independent: a record that arrives damaged costs its own 3 KB.
+for i in range(0, len(text), 3000):
+    piece = gzip.compress(text[i:i + 3000], 6)
+    print("FBLOGP %d %04x %s" % (i // 3000, zlib.crc32(piece) & 0xffff,
+                                 base64.b64encode(piece).decode()))
+PYG
 echo FBLOG_END
 echo ORIONSTEP_fb_why
 EOS

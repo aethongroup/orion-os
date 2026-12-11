@@ -40,6 +40,47 @@ def main():
         return 3
     body = text.split(BEGIN, 1)[1]
     body = body.split(END, 1)[0] if END in body else body
+    # Records first: each carries its own offset, checksum and padding, so a damaged one
+    # is dropped and the rest still decode. The old continuous base64 is still read, for
+    # the serial logs already in past runs' artifacts.
+    import re
+    records = {}
+    damaged = []
+    for m in re.finditer(r"FBLOGP (\d+) ([0-9a-f]{4}) ([A-Za-z0-9+/=]+)", body):
+        idx, crc, b64 = int(m.group(1)), int(m.group(2), 16), m.group(3)
+        try:
+            rec = base64.b64decode(b64, validate=True)
+        except Exception:  # noqa: BLE001
+            damaged.append(idx)
+            continue
+        if zlib.crc32(rec) & 0xffff != crc:
+            damaged.append(idx)
+            continue
+        records[idx] = rec
+    if records:
+        last = max(records)
+        gaps = [i for i in range(last + 1) if i not in records]
+        # Each record is its own gzip stream, so one that will not decompress costs its
+        # own 3 KB and the rest of the log still arrives.
+        plain = b""
+        broken = []
+        for i in sorted(records):
+            try:
+                plain += gzip.decompress(records[i])
+            except Exception:  # noqa: BLE001
+                broken.append(i)
+        if not plain:
+            print("fb-log: the records in %s decoded to nothing" % (serial))
+            return 1
+        with open(out, "wb") as fh:
+            fh.write(plain)
+        lost = sorted(set(gaps + damaged + broken))
+        print("fb-log: %d of %d record(s), %d bytes, %d lines of the first boot's own log -> %s%s"
+              % (len(records), last + 1, len(plain), plain.count(b"\n") + 1, out,
+                 "" if not lost else
+                 " (PARTIAL: record(s) %s did not arrive; the rest of the log is whole)"
+                 % ",".join(str(g) for g in lost[:12])))
+        return 0
     chunks = []
     for line in body.splitlines():
         line = line.strip()
