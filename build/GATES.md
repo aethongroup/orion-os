@@ -49,6 +49,40 @@ goes green, that file is how you find out whether it looked at the thing you car
 A green that cannot be interrogated is how the digits rule was blind to the one string its
 ledger was seeded with.
 
+## On v472 a green covers the chrome, not the windows
+
+`ORION_DUMP_TEXTS` on the v472 bundle shows what each surface actually gives the scan: the
+dock, the panels, the tray, the clock, the window titlebar and one search placeholder per
+app - and none of the app's own rows or figures. Settings gives `Rechercher dans les
+paramètres` and no section labels; the monitor gives no numbers at all; files gives `En
+haut` and `Maison`. Waiting longer does not change it: the same run with every wait at 4.5 s
+instead of 1.2 s reads the same 35-43 strings per surface. So on this bundle the app bodies
+are empty in the harness, and a green here means the shell's chrome reads consistently. It
+does not mean the app copy or the app's numbers do. The tray percentage is chrome, which is
+why the five `{n}%` rows were still visible to the digits rule at all.
+
+This is the state to close next: either the harness gives the shell the host state its apps
+read, or the gate says which surfaces it read and how much of each, the way the workspace
+card already does with its NOT MEASURED row. A green that cannot be interrogated per surface
+is the same defect as a gate placed downstream of the work it guards.
+
+## Why a frozen row dies
+
+A row leaves the frozen list for one of three reasons, and they must be named when it goes,
+or the next reader assumes all of them were translations. The sixteen rows deleted on
+11 December 2026 went for all three:
+
+- **translated** - the pack now carries the string: ar `s3_fused` "المساحة المستخدمة" for
+  "Space used by files", ar `ws_n` "مساحة العمل {n}", fr `m_sys`/`cat_sys`/`n_sys`
+  "Système" for "System".
+- **no longer printed** - the panel stopped showing the word on a newer bundle: "All apps",
+  "Pinned", "Documents", "Tools", "Work", "Performance", "Version". Three of those have an
+  fr value identical to the English, so a translation landing is not what happened.
+- **the number is absent** - unit forms only exist next to a number ("{n} ms", "max {n} ms",
+  "{n} core", "{n} cores"), and on v472 those surfaces render no numbers in the harness. The
+  gate reports the workspace card as NOT MEASURED rather than passing it, and that is the
+  right answer for this kind too.
+
 ## The console has a line length
 
 The serial console is an emulated UART, and it loses characters on a long line: run
