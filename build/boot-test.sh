@@ -315,6 +315,7 @@ ensure_shell(){
     sleep 5; waited=$((waited+5))
     kill -0 $QPID 2>/dev/null || break
   done
+  DESK_WAIT="$waited"
   echo "console: waited ${waited}s for ORION_DESKTOP_READY ($(grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null && echo seen || echo not seen))"
   # A console that is still booting says nothing useful, so give it up to ninety seconds to
   # reach a prompt before deciding: three five-second looks was how a machine mid-boot was
@@ -378,7 +379,7 @@ done
 LAST_SW="$(grep -a 'ORION_SHELL selftest' /tmp/serial.log 2>/dev/null | tail -1 | tr -d '\r')"
 if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
   HARNESS=on
-  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on" "serial.log" "proven"
+  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (the console was a shell at ${CONSOLE_STATE:-unknown} after waiting ${DESK_WAIT:-0}s for ORION_DESKTOP_READY, so the switch went into a finished desktop rather than into a boot)" "serial.log" "proven"
 else
   if [ -z "${SWITCH_RC:-}" ]; then
     # Nothing was measured: the drop never reached the console, so "the shell refused"
