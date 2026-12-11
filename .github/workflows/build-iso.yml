@@ -468,11 +468,45 @@ jobs:
       # does not always carry one - live-build downloads the index's generation while the
       # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch' && (inputs.publish == true || inputs.publish == 'true')
+        # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
+        # was one command away from publishing an ISO nobody had booted; the only thing that
+        # stopped it was a person reading the run. The flag is still the request, but the
+        # gate is the verdict: the install test - the step that installs this run's own ISO
+        # to a disk, boots it and proves the kernel rules - has to have run and passed.
+        # A step that never ran reports success too, so the step also checks the proof it
+        # left on disk. Three facts, none of which a checkbox can supply.
+        if: |
+          github.event_name == 'workflow_dispatch' &&
+          (inputs.publish == true || inputs.publish == 'true') &&
+          steps.installtest.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          # 1. the installer's own transcript, with the line it prints when it has
+          #    finished writing the boot chain
+          proof=install-logs/serial-install.log
+          if [ ! -s "$proof" ]; then
+            echo "REFUSING TO PUBLISH: $proof is missing or empty, so this run left no install proof" >&2
+            exit 1
+          fi
+          if ! grep -aq 'ORION: boot loader installed' "$proof"; then
+            echo "REFUSING TO PUBLISH: $proof has no 'ORION: boot loader installed' line - the install did not finish" >&2
+            exit 1
+          fi
+          # 2. the picture of the installed machine at its desktop, which is the only
+          #    evidence that what was installed boots
+          shot=screenshots/install-30-installed-desktop.png
+          if [ ! -s "$shot" ]; then
+            echo "REFUSING TO PUBLISH: $shot is missing - the installed disk was never photographed at its desktop" >&2
+            exit 1
+          fi
+          bytes=$(stat -c%s "$shot")
+          if [ "$bytes" -lt 1000 ]; then
+            echo "REFUSING TO PUBLISH: $shot is $bytes bytes, which is not a picture of a desktop" >&2
+            exit 1
+          fi
+          echo "publishing on the install test's verdict: $proof has the boot loader line, $shot is $bytes bytes"
           TAG="orion-v0.9.0-b${GITHUB_RUN_NUMBER}"
           {
             echo "ORION OS Preview, by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
