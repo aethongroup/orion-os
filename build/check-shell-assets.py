@@ -74,6 +74,27 @@ def main():
         print("NOT MEASURED: no shell tree at %s" % root)
         return 3
 
+    # sw.js names its precache list in CORE and installs it with cache.addAll, which is
+    # atomic and whose rejection is swallowed: one absent entry and the cache stays empty
+    # with no error anywhere a person would look. That makes an absent CORE entry a
+    # different kind of failure from a stylesheet pointing at a missing image, so it is
+    # checked by name here and the register cannot excuse it.
+    core_missing = []
+    core_total = 0
+    sw = os.path.join(root, "sw.js")
+    if os.path.isfile(sw):
+        src = open(sw, encoding="utf-8", errors="replace").read()
+        m = re.search(r"CORE\s*=\s*\[(.*?)\]", src, re.S)
+        if m:
+            names = [a or b for a, b in re.findall(r"'([^']+)'|\"([^\"]+)\"", m.group(1))]
+            core_total = len(names)
+            for name in names:
+                rel = (name[2:] if name.startswith("./") else name).lstrip("/")
+                if rel in ("", "index.html"):
+                    continue
+                if not os.path.isfile(os.path.join(root, rel)):
+                    core_missing.append(name)
+
     scanned = 0
     missing = []
     for base, _dirs, files in os.walk(root):
@@ -159,6 +180,17 @@ def main():
         print("KNOWN %s -> %s  (missing; %s; registered until %s)"
               % (owner, ref, entry.get("owner", "no owner"), entry.get("expires")))
 
+    if core_total and core_missing:
+        print("FAIL: sw.js CORE names %d precache entries and %d of them are not in the tree; "
+              "cache.addAll installs atomically, so the offline cache stays empty"
+              % (core_total, len(core_missing)))
+        for name in core_missing:
+            print("  sw.js CORE -> %s  (missing; not excusable by the register)" % name)
+        return 1
+    if core_total:
+        print("core: sw.js CORE names %d precache entries and all %d are in the tree"
+              % (core_total, core_total))
+
     if fatal:
         print("FAIL: %d unresolved reference(s) the tree does not ship (%d page/script file(s) "
               "scanned, %d known and registered)" % (len(fatal), scanned, len(excused)))
@@ -166,8 +198,12 @@ def main():
             print("  %s -> %s  (missing; %s)" % (owner, ref, why))
         return 1
 
-    print("PASS with known gaps: every local reference resolves or is registered (%d page/script "
-          "file(s) scanned, %d known missing)" % (scanned, len(excused)))
+    if excused:
+        print("PASS with known gaps: every local reference resolves or is registered (%d page/script "
+              "file(s) scanned, %d known missing)" % (scanned, len(excused)))
+    else:
+        print("PASS: every local reference resolves (%d page/script file(s) scanned, "
+              "0 known missing)" % scanned)
     return 0
 
 

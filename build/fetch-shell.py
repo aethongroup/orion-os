@@ -37,6 +37,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +57,35 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             fh.write(fmt % a + "\n")
 
 
+# The site answers a .html path with a 308 to the extensionless one (Pages pretty URLs).
+# urllib on this interpreter follows 301/302/303/307 and not 308, so every .html file came
+# back as a zero-byte redirect body and was recorded as "not served" - motion.html among
+# them, which is the one file sw.js CORE names that the crawl could never see. A redirect
+# that is not followed reads exactly like a file the site does not have.
+class _Redirect308(urllib.request.HTTPRedirectHandler):
+    """Follow a 308. Not the built-in 307 method: that one re-raises for any code outside
+    (301, 302, 303, 307), so handing it a 308 turns the redirect into an HTTPError. It
+    also drops the query string, which is exactly what defeats the cache-buster, so the
+    new URL is opened as given and the hop count is kept on the request."""
+
+    def http_error_308(self, req, fp, code, msg, headers):
+        loc = headers.get_all("location")[0] if "location" in headers else None
+        if not loc:
+            return None
+        hops = getattr(req, "_hops308", 0)
+        if hops >= 3:
+            return None
+        new = urllib.request.Request(urllib.parse.urljoin(req.full_url, loc),
+                                     headers=dict(req.header_items()),
+                                     origin_req_host=req.origin_req_host,
+                                     unverifiable=True)
+        new._hops308 = hops + 1
+        return self.parent.open(new, timeout=req.timeout)
+
+
+OPENER = urllib.request.build_opener(_Redirect308)
+
+
 def site_get(url):
     req = urllib.request.Request(url, headers={
         "User-Agent": "orion-os-build/fetch-shell",
@@ -63,7 +93,7 @@ def site_get(url):
         "Pragma": "no-cache",
     })
     try:
-        with urllib.request.urlopen(req, timeout=90) as r:
+        with OPENER.open(req, timeout=90) as r:
             return r.read()
     except Exception:  # noqa: BLE001
         return None
@@ -197,6 +227,54 @@ def fetch_packs(args, page):
     return have, missing
 
 
+def fetch_core(args, page):
+    """The files only the service worker asks for.
+
+    A crawl fetches what the page requests. The service worker's precache list is not
+    the page's request list: sw.js names ./motion.html and 56 assets/1/*.svg that a page
+    load never asks for. The bundle was therefore missing 34 of the 70 files its own
+    service worker declares, and the install failed atomically on the first 404 with the
+    error swallowed, so the cache stayed empty while every other check passed. They are
+    named in sw.js's CORE array, so they are fetched by name here, the same way the
+    language packs are, instead of waiting for a page to ask.
+    """
+    sw_path = os.path.join(SHELL, "sw.js")
+    if not os.path.isfile(sw_path):
+        print("core: no sw.js in the tree, so nothing names a precache list")
+        return 0, 0, []
+    src = open(sw_path, encoding="utf-8").read()
+    m = re.search(r"CORE\s*=\s*\[(.*?)\]", src, re.S)
+    if not m:
+        print("core: sw.js has no CORE array this script can read")
+        return 0, 0, []
+    names = re.findall(r"'([^']+)'|\"([^\"]+)\"", m.group(1))
+    names = [a or b for a, b in names]
+    have, added, missing = 0, 0, []
+    for name in names:
+        rel = name[2:] if name.startswith("./") else name
+        rel = rel.lstrip("/")
+        if not rel or rel in (".", "index.html"):
+            have += 1
+            continue
+        dest = os.path.join(SHELL, rel)
+        if os.path.isfile(dest):
+            have += 1
+            continue
+        body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
+        if not body or body == page:
+            missing.append(name)
+            continue
+        os.makedirs(os.path.dirname(dest) or SHELL, exist_ok=True)
+        open(dest, "wb").write(body)
+        have += 1
+        added += 1
+    print("core: %d of %d precache entries in the tree (%d added)%s"
+          % (have, len(names), added,
+             "" if not missing else "; not served: " + ", ".join(missing[:12]) +
+             ("" if len(missing) <= 12 else " and %d more" % (len(missing) - 12))))
+    return have, len(names), missing
+
+
 def tag_commit(repo, tag, token):
     """The commit a tag resolves to. An annotated tag points at a tag object first."""
     ref = api_get("%s/git/ref/tags/%s" % (repo, tag), token)
@@ -241,6 +319,13 @@ def main():
     # to fix, so it fails the build instead of being counted quietly.
     ap.add_argument("--allow-missing-packs", action="store_true",
                     help="build even though the picker offers languages this image cannot render")
+    # The bundle must be complete against the deployment's own manifest, not against
+    # whatever one page load happened to ask for. build.json says how many files the
+    # deployment holds; a tree with fewer is a tree whose service worker install can
+    # 404, and that failure is silent in the browser.
+    ap.add_argument("--expect-build", help="the build id version.json must carry, e.g. orion-web-v472")
+    ap.add_argument("--allow-missing-core", action="store_true",
+                    help="build even though sw.js names precache entries this image does not have")
     args = ap.parse_args()
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
@@ -292,6 +377,23 @@ def main():
         srv.shutdown()
 
     pack_have, pack_missing = fetch_packs(args, page)
+    core_have, core_total, core_missing = fetch_core(args, page)
+
+    # The deployment's manifest is the independent count: it does not depend on the
+    # crawl, on the CORE list, or on what this script thinks it fetched.
+    manifest = None
+    body = site_get("%sbuild.json?v=%d" % (args.source, int(time.time())))
+    if body:
+        try:
+            manifest = json.loads(body.decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            manifest = None
+    tree_count = 0
+    for root, _dirs, names in os.walk(SHELL):
+        tree_count += sum(1 for n in names if n != "SHELL-PROVENANCE.json")
+    if manifest:
+        print("manifest: deployment %s says %d files; the tree holds %d"
+              % (manifest.get("stamp"), manifest.get("files", -1), tree_count))
 
     files = {}
     for name in sorted(os.listdir(SHELL)):
@@ -355,6 +457,13 @@ def main():
     print((r.stdout or r.stderr).strip())
     print("index.html %s (%d files recorded, %d added, %d refreshed)"
           % (index_sha, len(files), len(added), len(changed)))
+    if args.expect_build and build != args.expect_build:
+        sys.exit("the tree carries build %r, expected %r" % (build, args.expect_build))
+    if core_missing and not args.allow_missing_core:
+        sys.exit("core: %d of %d precache entries named by sw.js are not in the image (%s); "
+                 "the service worker install 404s and the cache stays empty. Rerun with "
+                 "--allow-missing-core only to measure the gap"
+                 % (len(core_missing), core_total, ", ".join(core_missing[:12])))
     if pack_missing and not args.allow_missing_packs:
         sys.exit("packs: %d language(s) the picker offers are not in the image (%s); "
                  "rerun with --allow-missing-packs to build anyway"
