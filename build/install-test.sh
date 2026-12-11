@@ -1999,7 +1999,7 @@ echo "NEWK_AVAIL_BEFORE=$(df --output=avail -m / | tail -1 | tr -d ' ')"
 # here was left that way by the image or by an earlier boot, and that is a different
 # fact from a package this update failed to configure.
 echo "--- packages dpkg had already left unconfigured before this stage ---"
-dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD_BEFORE=" $1}'
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWKBAD_BEFORE " $1}'
 apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 > /tmp/newkernel.out 2>&1
 echo "NEWK_RC=$?"
 tail -25 /tmp/newkernel.out
@@ -2012,7 +2012,7 @@ ls -1 /boot/initrd.img-* 2>/dev/null
 # never had - it is not unconfigured, it is absent - and counting it turned a clean
 # update into "dpkg left linux-image-6.1.0-50-amd64 unconfigured".
 echo "--- packages dpkg left unconfigured ---"
-dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD=" $1}'
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWKBAD " $1}'
 echo "--- boot menu entries ---"
 grep '^menuentry' /boot/grub/grub.cfg | head -12
 echo ORIONSTEP_newkernel
@@ -2028,8 +2028,13 @@ then
   # carried a carriage return and the reason line printed it as a line break - run
   # 886f7ee's newkernel row reads "dpkg left linux-image-generic" / " unconfigured"
   # across two lines, which looks like a broken table rather than a broken package.
-  NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
-  NEWK_BAD_BEFORE="$(grep -o 'NEWK_BAD_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
+  # Read the guest's own line, not the echo of the command that printed it. The marker
+  # used to be "NEWK_BAD=" and the command text carries that string too, so this grep
+  # matched the echo - the value came back as a single quote character and the row read
+  # "the installed disk arrived with " already unpacked", with the package name missing.
+  # The marker is a word at the start of a line now, which the echo cannot produce.
+  NEWK_BAD="$(grep -a '^NEWKBAD ' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | sed 's/^NEWKBAD //')"
+  NEWK_BAD_BEFORE="$(grep -a '^NEWKBAD_BEFORE ' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | sed 's/^NEWKBAD_BEFORE //')"
   NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   NEWK_INITRD=""
   [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1)"
