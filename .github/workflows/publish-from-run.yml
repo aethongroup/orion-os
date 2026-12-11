@@ -1,0 +1,140 @@
+name: Publish an ISO that a named run built and measured
+# A deliberate publish, for the case the gate in build-iso.yml refuses: an image whose
+# install test ran, produced its rows, and did not come back green - and the owner has
+# decided to hand it over anyway, with the reds stated in the release notes rather than
+# hidden. The gate exists to stop an accidental publish; it must not be able to stop a
+# decided one. So this is not a checkbox either: it names the run it publishes, it demands
+# the word PUBLISH typed into an input, and it refuses if that run never ran its install
+# test at all. A run that was never measured cannot be published here - that is the line
+# this file will not cross, because it is the line that matters.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The run whose ISO artifact is published. That run must have run its install test."
+        type: string
+        required: true
+      confirm:
+        description: "Type PUBLISH to confirm. Anything else stops the job before it touches the release."
+        type: string
+        required: true
+      reason:
+        description: "Why this is being published with its reds. Printed in the release notes and the job summary."
+        type: string
+        required: true
+      tag:
+        description: "The tag to publish under, e.g. orion-v0.9.0-b158."
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: the word was typed, and the run is named
+        run: |
+          if [ "${{ inputs.confirm }}" != "PUBLISH" ]; then
+            echo "REFUSING: the confirmation word was not typed." >&2
+            exit 1
+          fi
+          if ! printf '%s' "${{ inputs.run_id }}" | grep -qE '^[0-9]+$'; then
+            echo "REFUSING: run_id is not a run number." >&2
+            exit 1
+          fi
+
+      - name: that run measured what it built
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          RID="${{ inputs.run_id }}"
+          # The install test's own outcome for THAT run. skipped is not measured; neither is
+          # a step that never ran. This is the only check that stands between this workflow
+          # and publishing an image nobody ever installed.
+          J=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+                "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/jobs")
+          OUT=$(printf '%s' "$J" | jq -r '[.jobs[].steps[] | select(.name|test("Install to a disk")) | .conclusion] | first // "none"')
+          echo "run $RID install test: $OUT"
+          case "$OUT" in
+            success|failure) echo "measured: $OUT - this workflow may publish it, with the reds stated" ;;
+            *) echo "REFUSING: run $RID never ran its install test (outcome: $OUT), so there is no measurement to publish with." >&2; exit 1 ;;
+          esac
+          printf '%s' "$J" | jq -r '.jobs[].steps[] | select(.name|test("Install to a disk")) | "install test conclusion: \(.conclusion)"' > /tmp/measure.txt
+          cat /tmp/measure.txt
+
+      - name: take that run's ISO
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          RID="${{ inputs.run_id }}"
+          ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+                "https://api.github.com/repos/${{ github.repository }}/actions/runs/$RID/artifacts" \
+                | jq -r '.artifacts[] | select(.name|startswith("orion-iso-")) | .id' | head -1)
+          echo "artifact $ID"
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" \
+               "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/$ID/zip" -o /tmp/iso.zip
+          unzip -o -q /tmp/iso.zip -d /tmp/iso
+          ls -l /tmp/iso
+          cd /tmp/iso
+          sha256sum orion-os-0.9-amd64.iso | tee SHA256SUM.iso.txt
+
+      - name: volumes, notes and the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cd /tmp/iso
+          TAG="${{ inputs.tag }}"
+          ISO_BYTES=$(stat -c%s orion-os-0.9-amd64.iso)
+          rm -rf parts && mkdir parts
+          ( cd parts && 7z a -mx0 -v1343m orion-os-0.9-amd64.iso.7z ../orion-os-0.9-amd64.iso >/dev/null )
+          ( cd parts && sha256sum orion-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+          N=$(ls parts/orion-os-0.9-amd64.iso.7z.0* | wc -l)
+          {
+            echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
+            echo "multi-volume 7z archive. Download every volume into one folder and do not rename them."
+            echo
+            echo "On a PC with 7-Zip (or p7zip on Linux):"
+            echo "  right-click orion-os-0.9-amd64.iso.7z.001 and choose Extract, or"
+            echo "  7z x orion-os-0.9-amd64.iso.7z.001"
+            echo
+            echo "On Android with ZArchiver (7zip is one of the formats its own page lists):"
+            echo "  put every volume in one folder, tap orion-os-0.9-amd64.iso.7z.001, Extract here"
+            echo
+            echo "You get orion-os-0.9-amd64.iso back. Check it against SHA256SUM.iso.txt, then write it to a"
+            echo "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or"
+            echo "  sudo dd if=orion-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync"
+          } > parts/HOW-TO-JOIN.txt
+          {
+            echo "ORION Preview, by DATUM. Live ISO, x86_64."
+            echo
+            echo "Built and measured by run ${{ inputs.run_id }}. Published deliberately, with its reds stated, on the owner's decision:"
+            echo
+            echo "${{ inputs.reason }}"
+            echo
+            echo "What works: it boots to the ORION desktop, the desktop draws in Arabic, the installer lays a base partition and a second partition for the changes, and /home, /usr/share/orion, /etc/orion and /var/lib/orion live on that second partition."
+            echo
+            echo "What does not, plainly:"
+            echo "- The first boot installs its programs one at a time and had not finished after 945 seconds on a test machine with a network. Expect a quarter of an hour or more."
+            echo "- On a machine with no network, the harness that photographs the first boot caught the wrong screen, so whether the desktop is visible without a connection is not established either way."
+            echo "- The base version check reports a mismatch on the installed machine: it compared the package database, which the first boot legitimately changes. Fixed on the next build, not in this image."
+            echo "- Windows support, WhatsApp Web and the installed programs' launch rows are unproven in this build, not proven working."
+            echo
+            echo "Image: $ISO_BYTES bytes"
+            echo "sha256 of the image you get back:"; cat SHA256SUM.iso.txt
+            echo
+            echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.parts has one line per volume."
+          } > /tmp/notes.md
+          gh release create "$TAG" \
+             --repo "${{ github.repository }}" \
+             --title "ORION Preview ${{ inputs.tag }} (measured, not green)" \
+             --notes-file /tmp/notes.md \
+             parts/orion-os-0.9-amd64.iso.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
+          echo "published $TAG" >> $GITHUB_STEP_SUMMARY
+          gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
