@@ -69,25 +69,18 @@ gdebi-core
 # system ships. These are the free ones Debian carries, so they come from the same
 # archive as the base and every byte is the distribution's. chromium and python3 are
 # already above; they are not repeated here.
-git
-nodejs
-openjdk-17-jdk
-p7zip-full
-gimp
-krita
-inkscape
-libreoffice
-blender
-audacity
-
-# ---------- the compiler, kept on purpose ----------
-# 197 MB installed: gcc-12, g++-12, cpp-12 and binutils, the biggest group on the disc
-# that nobody asked for by name. It arrives on its own chain - lintian pulls dpkg-dev,
-# dpkg-dev pulls build-essential - so it was never a line anyone chose. It is a line now,
-# with the reason next to it: VSCodium is on this desktop, and someone will clone
-# something and build it. Keeping it written here also means it stays a decision instead
-# of a mystery for the next person who goes looking for 200 MB to delete.
-build-essential
+# ---------- the everyday set now lives in part two ----------
+# git, node, java, 7zip, gimp, krita, inkscape, libreoffice, blender, audacity and
+# build-essential are not in this list any more, and nothing was removed from the
+# product: they are part two, the set that is installed beside the base and updated by
+# the channel in megabytes. The base's job is to boot to a desktop in Arabic and hold
+# the things the desktop itself needs - chromium to draw the shell, python to run it,
+# the network to fetch part two - and every application on top of that is weight the
+# first download should not carry.
+#
+# The compiler went with them. It was 197 MB installed and the reason it was here was
+# VSCodium, which is part two as well; a base that ships a compiler for an editor it
+# does not ship is the same mistake in a different shape.
 
 # ---------- LUCID's runtime libraries, named on purpose ----------
 # LUCID's .deb (Electron) declares these. apt resolves them when it installs the .deb,

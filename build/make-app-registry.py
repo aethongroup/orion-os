@@ -69,7 +69,10 @@ def main():
 
     entries = []
     for row in man.get("apt") or []:
-        if row["pkg"] not in listed:
+        # A part-two row is checked against the part-two set, not against this image's
+        # package list: it is not installed here, so demanding it here would either fail
+        # the build or force the base to keep the weight the split exists to remove.
+        if row.get("part") != "part2" and row["pkg"] not in listed:
             bad("%s: %s is not in package-lists/orion.list.chroot" % (row["id"], row["pkg"]))
         entries.append(row)
     for row in man.get("deb") or []:
@@ -111,7 +114,7 @@ def main():
             bad("cannot read the chroot hook: %s" % exc)
         # the exact selection the hook installs from, not a printed sentence that a
         # wording change would break without anything being wrong
-        if hook and 'a.get("preinstall") and a.get("kind") == "deb"' not in hook:
+        if hook and 'a.get("preinstall") and a.get("kind") == "deb" and a.get("part") != "part2"' not in hook:
             bad("the chroot hook does not install the preinstall .deb files")
 
     if problems:
@@ -120,9 +123,11 @@ def main():
             print("  " + p)
         return 1
     if a.check:
-        programs = [r for r in entries if r["kind"] != "cmd"]
+        base = [r for r in entries if r.get("part") != "part2"]
+        programs = [r for r in base if r["kind"] != "cmd"]
         print("PASS: %d programs on the desktop, %d tools beside them, every one installed by this image"
-              % (len(programs), len(entries) - len(programs)))
+              " (%d rows belong to part two and are not counted)"
+              % (len(programs), len(base) - len(programs), len(entries) - len(base)))
         return 0
 
     for d in (appsd, toolsd):
@@ -132,7 +137,12 @@ def main():
         for name in os.listdir(d):
             if name.endswith(".json") or name.endswith(".png"):
                 os.unlink(os.path.join(d, name))
-    for row in entries:
+    # A row whose part is part2 is not this image's business: it belongs to the second
+    # part, which carries its own entries when it is installed. Writing one here would be
+    # a tile on the base desktop for a program the base does not install - the exact
+    # failure this file exists to prevent.
+    base_entries = [r for r in entries if r.get("part") != "part2"]
+    for row in base_entries:
         doc = {
             "id": row["id"],
             "name_en": row["name"]["en"],
@@ -159,9 +169,11 @@ def main():
             fh.write(seed["content"])
 
     print("wrote %d entries to apps.d and %d to tools.d, and %d first-run seeds to etc/skel"
-          % (len([r for r in entries if r["kind"] != "cmd"]),
-             len([r for r in entries if r["kind"] == "cmd"]),
-             len(man.get("seeds") or [])))
+          " (%d rows are part two and are not in this image)"
+          % (len([r for r in base_entries if r["kind"] != "cmd"]),
+             len([r for r in base_entries if r["kind"] == "cmd"]),
+             len(man.get("seeds") or []),
+             len(entries) - len(base_entries)))
     return 0
 
 
