@@ -214,7 +214,16 @@ echo "SHELL_COMMIT=$SHELL_COMMIT"
   printf 'source  %s\n' "$(shell_meta source)"
   printf 'pinned_at   %s\n' "$(shell_meta fetched_at)"
   printf 'built_at    %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out | grep -o 'orion-web-v[0-9]*' | tail -1)"
+  # The live tip is optional: check-shell-tip.py prints it only when the shell has moved on,
+  # so a tree that IS the tip has no such line. Under `set -o pipefail` a grep that found
+  # nothing made this assignment exit 1 with no message, and that killed a whole build after
+  # the ISO was already written (run 48695803027, 11 December) on the one case where nothing
+  # was wrong. An absent line is a measurement - the tree is the tip - not a failure.
+  SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
+  if [ -z "$SHELL_LIVE" ] && grep -q 'still says orion-web-v[0-9]*, which is what this tree carries' /tmp/shell-tip.out 2>/dev/null; then
+    SHELL_LIVE="$SHELL_BUILD"
+    printf 'live_tip_source     the shell repository says this tree is the tip\n'
+  fi
   printf 'live_tip_at_build   %s\n' "${SHELL_LIVE:-not measured (the deployment was not read)}"
   if [ -n "$SHELL_LIVE" ]; then
     printf 'builds_behind_live  %s\n' "$(( ${SHELL_LIVE##*-v} - ${SHELL_BUILD##*-v} ))"
