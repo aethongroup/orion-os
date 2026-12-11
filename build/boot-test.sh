@@ -25,6 +25,19 @@ cleanup(){ stages_summary; guest_postmortem; kill $QPID 2>/dev/null; }
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
+# A command typed into a console that is still printing is a command the shell may never
+# see. The switch drop below was sent at 320s into a boot whose desktop was still being
+# painted, and the probe sat 91 seconds and got nothing back.
+wait_quiet(){
+  local last=-1 stable=0 i sz
+  for i in $(seq 1 45); do
+    sz=$(wc -c < /tmp/serial.log 2>/dev/null || echo 0)
+    if [ "$sz" = "$last" ]; then stable=$((stable + 1)); else stable=0; last=$sz; fi
+    [ "$stable" -ge 3 ] && return 0
+    sleep 1
+  done
+  return 1
+}
 FAILED=()
 # ---- what this run was supposed to measure, and what it actually did ----
 # Run 48593658394 ended at 1375s with a failure list naming one row, and five rows it never
@@ -254,8 +267,17 @@ echo "ready marker: $READY after ~${elapsed}s"
 # its own row: what was written, where, by which account, whether the file is there,
 # and whether the shell turned the harness on - and the waits below are skipped, not
 # burned, when it did not.
-SWITCH="$HOME/.config/orion/selftest"
-SWITCH_RC="$(live 'mkdir -p ~/.config/orion && touch "$HOME/.config/orion/selftest" && echo ORION_SELFTEST_REQUESTED=1')"
+# The path is the guest's, not this runner's: "$HOME" here is /home/runner, and a row
+# that printed it read as if the harness had written the switch into its own home.
+SWITCH="/home/orion/.config/orion/selftest"
+SWITCH_RC=""
+for _sw_try in 1 2; do
+  wait_quiet || echo "switch: the console never went quiet; typing anyway"
+  SWITCH_RC="$(live 'mkdir -p ~/.config/orion && touch "$HOME/.config/orion/selftest" && echo ORION_SELFTEST_REQUESTED=1')"
+  [ -n "${SWITCH_RC:-}" ] && break
+  echo "switch: no answer from the console on attempt ${_sw_try}; waiting for it to settle and trying once more"
+  sleep 10
+done
 # live() reports a status, not output: the account, its home and whether the file is
 # really there come back through ask(), inside the answer.
 SWITCH_WHO="$(ask SWITCH 'echo "SWITCH_${TAG}=$(id -un):$HOME:$(test -e "$HOME/.config/orion/selftest" && echo present || echo missing)"')"
@@ -275,7 +297,13 @@ if grep -q 'ORION_SHELL selftest=on' /tmp/serial.log 2>/dev/null; then
   HARNESS=on
   claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on" "serial.log" "proven"
 else
-  claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
+  if [ -z "${SWITCH_RC:-}" ]; then
+    # Nothing was measured: the drop never reached the console, so "the shell refused"
+    # would be a claim about a question the shell was never asked.
+    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (not measured: the drop never reached the console - no answer after two attempts; the file it would have written is ${SWITCH}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "unproven"
+  else
+    claim "harness-switch" "the gate asked the shell for its self-test and the shell turned it on (waited ${w}s for 'ORION_SHELL selftest=on' after writing $SWITCH; console account:home:file=${SWITCH_WHO:-unread}; drop rc=${SWITCH_RC:-none}; the shell last said: ${LAST_SW:-nothing})" "serial.log" "failed"
+  fi
 fi
 
 # The desktop only exists once the shell's own sign-in is done. Shoot it when the
