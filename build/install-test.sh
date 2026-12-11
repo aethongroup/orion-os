@@ -151,6 +151,21 @@ shot2(){
   shot_png "$1"
 }
 stopq(){ [ -n "$Q" ] && kill "$Q" 2>/dev/null; sleep 2; Q=""; }
+# How many distinct colours a frame has. A screen with a desktop on it has thousands; a
+# firmware screen has a handful, and run 48720017785's 32-no-network.png is 1,020,463
+# black pixels and 3,537 grey ones - the SeaBIOS screen. A row that says a person saw a
+# desktop has to be judged on the picture, not on the window list beside it.
+frame_colours(){
+  python3 - "$1" <<'PYFC' 2>/dev/null || echo 0
+import sys
+from PIL import Image
+try:
+    im = Image.open(sys.argv[1]).convert("RGB")
+    print(len(im.getcolors(maxcolors=1000000) or []))
+except Exception:
+    print(0)
+PYFC
+}
 cleanup(){ stopq; }
 trap cleanup EXIT
 
@@ -1231,22 +1246,57 @@ run_step fb_reset 180 <<'EOS'
 # it while the previous boot's copy is still running let that process write it back
 # mid-reset, and the no-network boot then started from net=up, phase=installing and
 # carried on installing. Stop it first, then delete what it was writing.
-stopq
-rm -f /var/lib/orion/firstboot.json
+# stopq is the harness's, not the machine's: typed into the guest it was one line of
+# "stopq: not found" that stopped nothing. The copy is stopped here, in the guest, and
+# the count has to reach zero before the file is deleted - the session's own .xinitrc
+# starts a second copy behind the desktop.
+pkill -f orion-firstboot 2>/dev/null || true
+for i in $(seq 1 15); do [ "$(pgrep -c -f orion-firstboot 2>/dev/null || true)" = 0 ] && break; sleep 1; done
+rm -f /var/lib/orion/firstboot.json /var/lib/orion/firstboot.json.new
+# Run 48720017785 stopped this machine 1.4 seconds after this step returned, and the
+# delete was still in the page cache: the no-network boot read the previous boot's
+# net=up, phase=complete out of the file this step had removed, and the row reported it
+# as that boot's own answer. sync puts the delete on the disk before the machine goes
+# away, and the check says whether the file is gone instead of assuming it.
+sync
+if [ -e /var/lib/orion/firstboot.json ]; then echo "FB_RESET=still-there"; else echo "FB_RESET=gone"; fi
 echo "STATE_DIR=$(ls /var/lib/orion 2>/dev/null | tr '\n' ' ')"
 echo ORIONSTEP_fb_reset
 EOS
+FB_RESET="$(grep -o 'FB_RESET=[a-z-]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+if [ -z "$FB_RESET" ]; then
+  echo "reset: the step's own line never reached $CURLOG, so whether the file is gone is unread"
+else
+  echo "reset: the state file is $FB_RESET"
+fi
 stopq
 CURLOG=$WORK/serial-boot-nonet.log; : > "$CURLOG"
 NIC_OVERRIDE="-nic none"
 start_installed_vm
 NIC_OVERRIDE=""
 
-sleep 45
-shot2 "$SHOTS/32-no-network.ppm"
-sleep 5
-shot2 "$SHOTS/32b-no-network.ppm"
 if wait_shell; then
+  run_step fb_desk 300 <<'EOS'
+# The frames these two rows name are the only thing that shows what a person saw, and
+# 45 seconds after power-on this machine is still at GRUB: run 48720017785's
+# 32-no-network.png and 32b are the SeaBIOS screen - 1,020,463 black pixels and 3,537
+# grey ones - so the row that says "the desktop is still there" was claimed proven on a
+# picture of the firmware. Wait for a window to exist, and say how long it took: a
+# first boot that takes minutes to show a desktop with no link is a fact worth having.
+i=0; n=0
+while [ "$i" -lt 60 ]; do
+  n=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)
+  [ "$n" -ge 1 ] && break
+  sleep 5; i=$((i+1))
+done
+echo "DESK_AFTER=$(cut -d. -f1 /proc/uptime)s DESK_WINS=$n"
+echo ORIONSTEP_fb_desk
+EOS
+  DESK_AFTER="$(grep -o 'DESK_AFTER=[0-9]*s' "$CURLOG" | tail -1 | cut -d= -f2)"
+  echo "no network: a window was there after ${DESK_AFTER:-?}"
+  shot2 "$SHOTS/32-no-network.ppm"
+  sleep 5
+  shot2 "$SHOTS/32b-no-network.ppm"
   run_step fb_nonet 600 <<'EOS'
 # the first boot starts behind the desktop, so wait for it to have written
 # something rather than sampling one moment and reporting that moment as nothing
@@ -1254,6 +1304,15 @@ i=0
 FB=/var/lib/orion/firstboot.json
 while [ ! -s "$FB" ] && [ "$i" -lt 60 ]; do sleep 5; i=$((i+1)); done
 echo "FB_WAITED=$((i*5))s"
+# Whether this file is this boot's answer at all. A state written by an earlier boot
+# reads exactly like a fresh one, and run 48720017785 judged the previous boot's
+# net=up, phase=complete as this boot's first boot with no network interface at all.
+# The boot's own start time is the line: a file older than it is not a measurement.
+UP=$(cut -d. -f1 /proc/uptime)
+BOOT_EPOCH=$(( $(date +%s) - UP ))
+MT=$(stat -c %Y "$FB" 2>/dev/null || echo 0)
+if [ "$MT" -ge "$BOOT_EPOCH" ]; then FRESH=yes; else FRESH=no; fi
+echo "FB_FRESH=$FRESH FB_WRITTEN=$(( $(date +%s) - MT ))s_ago BOOT_UP=${UP}s"
 # A sentence, not a traceback. Run 48455452859's row read "it reports: Traceback ...
 # JSONDecodeError: Expecting value: line 1 column 1" - the file existed and was empty
 # when it was read, and a traceback in a table says nothing about the machine. There
@@ -1286,6 +1345,10 @@ echo "TOPLINE=[$(grep -o 'card held the top:.*' /var/log/orion-firstboot.log 2>/
 echo ORIONSTEP_fb_nonet
 EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
+  FB_FRESH="$(grep -o 'FB_FRESH=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+  FB_WRITTEN="$(grep -o 'FB_WRITTEN=[0-9]*s_ago' "$CURLOG" | tail -1 | cut -d= -f2)"
+  C32="$(frame_colours "$SHOTS/32-no-network.png")"
+  C32B="$(frame_colours "$SHOTS/32b-no-network.png")"
   PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
   DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   SETUPGEO="$(grep -o 'SETUPGEO=\[.*\]' "$CURLOG" | tail -1 | sed 's/^SETUPGEO=\[//; s/\]$//')"
@@ -1306,10 +1369,16 @@ EOS
   ONTOP=no
   case "${ACTIVE_WIN:-}" in *"ORION setup"*) ONTOP=yes ;; esac
   case "${TOPLINE:-}" in *"active window is 'ORION setup'"*) ONTOP=yes ;; esac
+  case "$FB_FRESH" in
+  yes)
   case "$NET_STATE" in
     "down no-network False"*)
-      if [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ]; then
+      if [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ] && [ "${C32:-0}" -ge 500 ]; then
         claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen and it is the window on top (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
+      elif [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ]; then
+        # The window list is a reading of the machine; the frame is what a person saw.
+        # Run 48720017785 proved rows on a frame with two colours in it.
+        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is the window on top, but the frame it names has only ${C32:-0} colour(s), so it shows no card (a firmware screen has a handful)" "install-32-no-network.png" "failed"
       elif [ "${ONSCREEN:-}" = "on" ]; then
         claim "firstboot-no-network" "with no network the first boot says so plainly and the card is on screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
       else
@@ -1325,9 +1394,20 @@ EOS
         *)
           claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
       esac ;;
+  esac ;;
+  *)
+    # A state file older than this boot is the previous boot's answer. Judged as this
+    # boot's it reads as a status the machine never wrote: run 48720017785 read
+    # "up complete True" out of a file the reset had deleted and the disk had not, and
+    # the row went red on a value that came from a boot that had a network.
+    claim "firstboot-no-network" "with no network the first boot says so plainly (not measured: the state file on disk was written ${FB_WRITTEN:-at an unknown time} before this boot started, so [${NET_STATE:-?}] is an earlier boot's answer and not this one's; the reset said ${FB_RESET:-nothing})" "install-32-no-network.png" "unproven" ;;
   esac
-  if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism"; then
-    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message" "install-32b-no-network.png" "proven"
+  if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -ge 500 ]; then
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (${DESKTOP_WINS} window(s) after ${DESK_AFTER:-?}, the frame has ${C32B} colours)" "install-32b-no-network.png" "proven"
+  elif [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism"; then
+    # A window list is not a picture. Run 48720017785 called this row proven on a frame
+    # with two colours in it: the firmware screen, taken before the desktop existed.
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (the window list has ${DESKTOP_WINS}, but the frame has only ${C32B:-0} colour(s), so it shows no desktop)" "install-32b-no-network.png" "failed"
   else
     claim "firstboot-usable" "with no network the desktop is still usable (windows ${DESKTOP_WINS:-?}, prism ${PRISM:-?})" "install-32b-no-network.png" "failed"
   fi
