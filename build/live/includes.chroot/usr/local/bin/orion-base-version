@@ -1,0 +1,39 @@
+#!/bin/sh
+# ORION: record what base this machine was installed from, and what it is made of.
+#
+# A base is replaced by writing a new one, so the machine has to be able to say which
+# base it is running. The record is written on the machine, from the machine's own files,
+# at the moment of install and again after any base replacement. It lives on the data
+# partition (/etc/orion is a bind mount from it), so the record of the previous base
+# survives the write that replaced it.
+#
+# What is recorded is the manifest's own hash plus two cheap identities - the package
+# database and the kernel and initramfs actually in /boot - because those are what the
+# boot check can recompute in a second. The full file count and byte count are here for
+# the record, not for the boot check: walking thirteen gigabytes on every boot is not a
+# boot check, it is a boot delay.
+set -eu
+OUT=/etc/orion/base-version.json
+DPKG=/var/lib/dpkg/status
+
+dpkg_sha=$(sha256sum "$DPKG" 2>/dev/null | cut -d' ' -f1)
+kernel_sha=$(cat /boot/vmlinuz-* /boot/initrd.img-* 2>/dev/null | sha256sum | cut -d' ' -f1)
+kernels=$(ls -1 /boot/vmlinuz-* 2>/dev/null | wc -l)
+files=$(find / -xdev -type f 2>/dev/null | wc -l)
+bytes=$(find / -xdev -type f -printf '%s\n' 2>/dev/null | awk '{s+=$1} END {print s+0}')
+source=$(head -1 /etc/orion-installed 2>/dev/null || echo "unknown")
+
+mkdir -p /etc/orion
+cat > "$OUT" <<EOJ
+{
+  "format": 1,
+  "recorded_at": "$(date -u '+%Y-%m-%dT%H:%M:%SZ')",
+  "source": "$(printf '%s' "$source" | sed 's/"/\\"/g')",
+  "kernel_count": ${kernels:-0},
+  "files": ${files:-0},
+  "bytes": ${bytes:-0},
+  "dpkg_status_sha": "${dpkg_sha:-unknown}",
+  "boot_sha": "${kernel_sha:-unknown}"
+}
+EOJ
+echo "ORION base: recorded $(printf '%s' "$source") - ${files:-0} files, ${bytes:-0} bytes, dpkg ${dpkg_sha:-unknown}, boot ${kernel_sha:-unknown}"

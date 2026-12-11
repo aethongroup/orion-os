@@ -177,7 +177,7 @@ cat > /etc/sudoers.d/012_orion-update <<'EOSU'
 orion ALL=(root) NOPASSWD: /usr/local/bin/orion-update check, /usr/local/bin/orion-update status, /usr/local/bin/orion-update apply, /usr/local/bin/orion-update rollback
 EOSU
 chmod 440 /etc/sudoers.d/012_orion-update
-for u in orion-update-boot.service orion-update-health.service; do
+for u in orion-update-boot.service orion-update-health.service orion-base-check.service; do
   systemctl enable "$u" 2>/dev/null || ln -sf "/etc/systemd/system/$u" "/etc/systemd/system/multi-user.target.wants/$u"
 done
 systemctl enable orion-update.timer 2>/dev/null || {

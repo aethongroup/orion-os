@@ -74,3 +74,21 @@ cat > /etc/motd <<'EOM'
   A newer kernel, once installed by hand, leaves the previous one in the boot menu.
 
 EOM
+
+# ---------- the split: part one is the base, part two is the changes ----------
+# The installer made a second partition for the changes; this puts the five paths on it
+# and writes the bind mounts. A failure here is said out loud and leaves a machine that
+# boots on one partition, which is worse than a split and better than a half-applied
+# partition change. The base is recorded afterwards, from the machine's own files, on the
+# data partition - so the record of the previous base survives the write that replaces it.
+{
+  echo "--- orion-split ---"
+  /usr/local/bin/orion-split || echo "ORION: orion-split exit $? - see above"
+  echo "--- orion-base-version ---"
+  /usr/local/bin/orion-base-version || echo "ORION: the base version could not be recorded"
+} >> /root/orion-install.log 2>&1
+if grep -q 'ORION split: done' /root/orion-install.log 2>/dev/null; then
+  echo "ORION: the changes are on their own partition"
+else
+  echo "ORION: this machine is on one partition; see /root/orion-install.log"
+fi

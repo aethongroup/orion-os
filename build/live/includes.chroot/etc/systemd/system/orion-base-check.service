@@ -1,0 +1,14 @@
+[Unit]
+Description=ORION: check that this base is the base that was installed
+After=local-fs.target
+ConditionPathExists=/etc/orion
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/orion-base-check
+# a mismatch is a fact about this machine, not a reason to stop it: the session comes up
+# either way and the failed unit is what says so
+FailureAction=none
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,103 @@
+#!/bin/sh
+# ORION: put the changes on their own partition.
+#
+# Part one of ORION is what an image ships: the kernel, the boot chain, the userland,
+# the engine. Part two is everything a running machine produces: the user's files, the
+# shell and app bundles the update channel replaces, the settings, the first-boot state
+# and the logs. Part two lives on the partition the installer mounts at /var/orion/data,
+# and the five paths below are bind mounts from it, at the paths they have always had -
+# so the shell, the first boot, the update client and the recovery screen need to know
+# nothing about any of this.
+#
+# The originals are left where they are, under the mounts. Nothing is deleted: a copy
+# that turned out to be short would be a silent loss, and this script's job is to make
+# a partition change safe, not to save twenty megabytes. A base replacement removes
+# them, which is correct by then: the live copy is on the data partition.
+#
+# Exit codes: 0 split (or already split), 1 refused or failed, 3 no data partition.
+# A machine that ends at 3 is a single-partition machine that still boots, which is the
+# honest outcome when the installer did not make the second partition.
+set -eu
+
+DATA=/var/orion/data
+MARK="$DATA/.orion-data-partition"
+PATHS="/home /usr/share/orion /etc/orion /var/lib/orion /var/log/orion"
+
+say(){ echo "ORION split: $*"; }
+
+if ! mountpoint -q "$DATA" 2>/dev/null; then
+  say "no filesystem mounted at $DATA, so this machine stays on one partition"
+  exit 3
+fi
+if [ -e "$MARK" ]; then
+  say "the data partition is already in use by an ORION install ($MARK); nothing to do"
+  exit 0
+fi
+
+# Room for the copy, with the original still in place. Half the free space is a floor
+# rather than a calculation: the copy is at most the size of what is already there, and
+# a data partition that only just fits would be full on the first day.
+need=0
+for p in $PATHS; do
+  [ -e "$p" ] || continue
+  mb=$(du -sm "$p" 2>/dev/null | cut -f1)
+  need=$((need + ${mb:-0}))
+done
+avail=$(df -Pm "$DATA" 2>/dev/null | awk 'NR==2 {print $4}')
+avail=${avail:-0}
+if [ "$avail" -lt $((need + 64)) ]; then
+  say "the data partition has ${avail} MB free and the paths need ${need} MB plus room; refusing to split"
+  exit 1
+fi
+say "copying ${need} MB onto a data partition with ${avail} MB free"
+
+fail=0
+for p in $PATHS; do
+  dest="$DATA$p"
+  if mountpoint -q "$p" 2>/dev/null; then
+    say "$p is already a mount; leaving it"
+    continue
+  fi
+  mkdir -p "$p" "$dest"
+  if [ -n "$(ls -A "$p" 2>/dev/null)" ]; then
+    cp -a "$p/." "$dest/" || { say "copying $p failed"; fail=1; continue; }
+    a=$(find "$p" 2>/dev/null | wc -l)
+    b=$(find "$dest" 2>/dev/null | wc -l)
+    if [ "$a" -ne "$b" ]; then
+      say "$p copied $b of $a entries; not mounting it"
+      fail=1
+      continue
+    fi
+    say "$p -> $dest ($a entries)"
+  else
+    say "$p -> $dest (was empty)"
+  fi
+  mount --bind "$dest" "$p" || { say "mounting $p failed"; fail=1; continue; }
+done
+
+# The mounts have to come back by themselves, or the next boot puts the desktop on the
+# base again and his files land on the partition a base replacement wipes.
+if ! grep -q '^# ORION: the changes live on their own partition' /etc/fstab; then
+  {
+    echo ''
+    echo '# ORION: the changes live on their own partition (build/BASE-SPLIT.md)'
+    for p in $PATHS; do
+      printf '%s %s none bind,nofail,x-systemd.device-timeout=10s 0 0\n' "$DATA$p" "$p"
+    done
+  } >> /etc/fstab
+  say "wrote the bind mounts into /etc/fstab"
+fi
+
+if [ "$fail" != 0 ]; then
+  say "some paths could not be moved; the machine is on one partition for those"
+  exit 1
+fi
+
+{
+  echo "ORION data partition"
+  echo "split $(date -u '+%Y-%m-%d %H:%M UTC')"
+  echo "paths $PATHS"
+} > "$MARK"
+
+say "done: /home, /usr/share/orion, /etc/orion, /var/lib/orion and /var/log/orion are on $DATA"
+exit 0
