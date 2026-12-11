@@ -3,21 +3,9 @@
  "rows": [
   {
    "locale": "ar",
-   "surface": "monitor",
-   "text": "{n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "ar",
    "surface": "desktop",
    "text": "Do not disturb",
    "how": "always"
-  },
-  {
-   "locale": "ar",
-   "surface": "monitor",
-   "text": "max {n} ms",
-   "how": "opened"
   },
   {
    "locale": "ar",
@@ -32,42 +20,6 @@
    "how": "always"
   },
   {
-   "locale": "ar",
-   "surface": "desktop",
-   "text": "Space used by files",
-   "how": "always"
-  },
-  {
-   "locale": "ar",
-   "surface": "desktop",
-   "text": "Workspace {n}",
-   "how": "always"
-  },
-  {
-   "locale": "fr",
-   "surface": "settings",
-   "text": "{n} core",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "{n} cores",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "{n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "All apps",
-   "how": "opened"
-  },
-  {
    "locale": "fr",
    "surface": "desktop",
    "text": "Apps",
@@ -129,18 +81,6 @@
   },
   {
    "locale": "fr",
-   "surface": "files",
-   "text": "Documents",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "max {n} ms",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
    "surface": "desktop",
    "text": "Notifications",
    "how": "always"
@@ -201,18 +141,6 @@
   },
   {
    "locale": "fr",
-   "surface": "settings",
-   "text": "Performance",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "launcher",
-   "text": "Pinned",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
    "surface": "desktop",
    "text": "Search apps and files",
    "how": "always"
@@ -239,24 +167,6 @@
    "locale": "fr",
    "surface": "files",
    "text": "Search apps and files",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "files",
-   "text": "System",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "files",
-   "text": "Tools",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "monitor",
-   "text": "Version",
    "how": "opened"
   },
   {
@@ -317,12 +227,6 @@
    "locale": "fr",
    "surface": "files",
    "text": "Volume",
-   "how": "opened"
-  },
-  {
-   "locale": "fr",
-   "surface": "files",
-   "text": "Work",
    "how": "opened"
   }
  ]
