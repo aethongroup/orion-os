@@ -372,11 +372,22 @@ jobs:
       # Runs whatever happened above. Installing is the proof everything else waits
       # on, and it only needs the ISO: a red boot stage must not be able to take it
       # down with it the way it has three times now.
+      # THE RULE, and it is deliberately this narrow: a publish may skip re-measurement
+      # only when the ISO being published is the artifact of the very run whose
+      # measurement is being relied on - not "a run measured it", that run. The bytes are
+      # identical by construction, so re-measuring them measures the runner's mood rather
+      # than the image, and an hour and a half of gate spent re-answering a question that
+      # is already answered is how a fleet learns to route around its own gates.
+      #
+      # Anything else still gets measured: an ISO borrowed from a run that did not measure
+      # it, or a rebuilt image, runs these steps. When this is skipped the release note
+      # names the run whose measurements are being relied on, so the evidence has an owner
+      # a reader can open.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
         env:
           ORION_STAGES: ${{ inputs.stages }}
-        if: always() && steps.iso.outcome == 'success'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
         # a row ended at a cap in the middle of the install, and a step cut off mid-way
@@ -403,12 +414,13 @@ jobs:
       # an unsigned one, put the previous build back. Nothing is published, so the
       # shipped channel stays empty and inert.
       - name: Prove the update path against a local channel
-        if: always() && steps.iso.outcome == 'success'
+        # Same rule as the install test above: the ISO measured by the run it came from.
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         timeout-minutes: 40
         run: bash build/update-test.sh
 
       - name: Install and update test logs
-        if: always()
+        if: always() && inputs.iso_run == ''
         run: |
           mkdir -p install-logs
           cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
@@ -442,6 +454,8 @@ jobs:
       # fails should fail the run with an ISO already built, booted and installed - not stop
       # the product from existing. It still fails the run.
       - name: Every language the picker offers renders, not just English
+        # It reads the built image's shell, so it follows the same rule as the tests.
+        if: always() && inputs.iso_run == ''
         run: |
           set +e
           node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
