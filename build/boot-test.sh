@@ -723,7 +723,10 @@ import sys
 from PIL import Image, ImageChops
 a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
 if a.size != b.size:
-    print("different 1.000 (size %s vs %s)" % (a.size, b.size)); raise SystemExit
+    # Two frames of different sizes are not a comparison. Printing "different" here made a size
+    # mismatch read as "the screen changed", which is how a launcher probe could pass on two
+    # frames it never compared - the fourth instrument tonight with this shape.
+    print("uncomparable %s vs %s" % (a.size, b.size)); raise SystemExit
 px = list(ImageChops.difference(a, b).getdata())
 n = sum(1 for p in px if sum(p) > 24) / float(len(px))
 print("%s %.3f" % ("different" if n > 0.004 else "same", n))
@@ -738,12 +741,18 @@ lprobe(){ # name, the dock shot -> "opened by <route> <fraction>" or "nothing op
   ser --send "DISPLAY=:0 xdotool search --class orion-shell windowactivate --sync" --timeout 20 >/dev/null 2>&1
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
-  case "$r" in different*) echo "opened by ctrl+space (${r#different })"; return 0;; esac
+  case "$r" in
+    different*) echo "opened by ctrl+space (${r#different })"; return 0;;
+    uncomparable*) echo "UNCOMPARABLE ctrl+space (${r#uncomparable })"; return 2;;
+  esac
   ser --send "DISPLAY=:0 xdotool keydown Super_L" --timeout 10 >/dev/null 2>&1
   sleep 1
   ser --send "DISPLAY=:0 xdotool keyup Super_L" --timeout 10 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
-  case "$r" in different*) echo "opened by Super (${r#different })"; return 0;; esac
+  case "$r" in
+    different*) echo "opened by Super (${r#different })"; return 0;;
+    uncomparable*) echo "UNCOMPARABLE Super (${r#uncomparable })"; return 2;;
+  esac
   echo "nothing opened (ctrl+space and Super both left the desktop unchanged)"
   return 1
 }
@@ -799,6 +808,7 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
       esac ;;
   esac
   case "$probe" in
+    UNCOMPARABLE*) claim "launcher-$name" "a surface opens from the keyboard at $asked (not measured: the dock frame and the probe frame are not the same size, so whether anything opened was not compared - ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
     opened*) claim "launcher-$name" "a surface opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "proven" ;;
     "")      claim "launcher-$name" "the launcher opens from the keyboard at $asked (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
     *)       claim "launcher-$name" "the launcher opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "failed" ;;
