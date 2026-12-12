@@ -1,0 +1,52 @@
+#!/bin/sh
+# ORION: is this base the base this machine was installed from?
+#
+# Two cheap identities are recomputed and compared with the record: the package database
+# and the kernel and initramfs in /boot. Both are seconds of work. A base that has been
+# replaced writes a new record when it is written, so a match here means "this is the base
+# the record names", not "this base is unmodified" - the full manifest check is
+# orion-base-version, run by hand, and it is slow on purpose.
+#
+# The data partition is checked too: if it is not mounted, the desktop is running on the
+# base and his files are being written to the partition a base replacement wipes. That is
+# worth a failed unit rather than a quiet boot.
+set -u
+REC=/etc/orion/base-version.json
+rc=0
+
+if ! mountpoint -q /var/orion/data 2>/dev/null; then
+  echo "ORION base: FAILED - the data partition is not mounted at /var/orion/data; this session's files are on the base"
+  rc=1
+fi
+
+if [ ! -f "$REC" ]; then
+  echo "ORION base: no record at $REC, so this base has no version to check (an install from before the split)"
+  exit $rc
+fi
+
+want_dpkg=$(sed -n 's/.*"dpkg_status_sha": *"\([^"]*\)".*/\1/p' "$REC" | head -1)
+want_boot=$(sed -n 's/.*"boot_sha": *"\([^"]*\)".*/\1/p' "$REC" | head -1)
+got_dpkg=$(sha256sum /var/lib/dpkg/status 2>/dev/null | cut -d' ' -f1)
+got_boot=$(cat /boot/vmlinuz-* /boot/initrd.img-* 2>/dev/null | sha256sum | cut -d' ' -f1)
+
+if [ -z "$want_boot" ] || [ "$want_boot" = "unknown" ]; then
+  echo "ORION base: the record at $REC names no boot-chain hash, so nothing is compared"
+  exit $rc
+fi
+
+short(){ printf '%s' "$1" | cut -c1-8; }
+# What is compared is the boot chain, not the package database. The package database
+# changes the first time the machine installs anything - which is the whole point of part
+# two - so comparing it made every healthy machine report a mismatch: run 48762803493's
+# installed system recorded dpkg 63a8ec82 and reported e4859417 after its first boot had
+# installed its programs, and the row went red for doing exactly what it should. The boot
+# chain is the part of the base that nothing else writes: it changes when a kernel is
+# installed or removed, and that is the change worth reporting.
+if [ "$want_boot" = "$got_boot" ]; then
+  echo "ORION base: matches its record (boot $(short "$got_boot"); the package database has moved from $(short "$want_dpkg") to $(short "$got_dpkg"), which is part two being installed, not a different base)"
+else
+  echo "ORION base: MISMATCH - the record names boot $(short "$want_boot"), this base has boot $(short "$got_boot"). The boot chain changed since this base was recorded, which is what installing or removing a kernel does; run orion-base-version to record this base if that was on purpose."
+  touch /etc/orion/base-mismatch 2>/dev/null || true
+  rc=1
+fi
+exit $rc

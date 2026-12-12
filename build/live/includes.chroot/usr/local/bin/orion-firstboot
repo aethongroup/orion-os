@@ -26,6 +26,17 @@ import urllib.request
 APPS_JSON = "/usr/share/orion/firstboot/apps.json"
 STATE = "/var/lib/orion/firstboot.json"
 CACHE = "/var/cache/orion/firstboot"
+# What counts as heavy, for the order a first boot installs in. Flutter, Android Studio
+# and NetBeans are 3.45 GB of the 4.6 GB this machine fetches, and they sat in the last
+# third of the list, so a person waited on two SDKs and an IDE they would not open for an
+# hour before they could use a browser. The list is installed lightest first and these go
+# last, behind a desktop that already works. The number is a threshold for ordering only:
+# nothing is skipped, deferred or dropped by it.
+# 500 MB decimal, the way the servers report these files, so the three rows that are
+# heavy by design (521 MB, 1.45 GB, 1.5 GB) are on the heavy side of it and a 424 MB
+# program is not. Written as MiB it would have left NetBeans, at 497 MiB, in the light
+# list, which is the exact row this ordering exists for.
+HEAVY_BYTES = 500 * 1000 * 1000
 LOG = "/var/log/orion-firstboot.log"
 CTL = "/usr/local/bin/orion-firstboot-ctl"
 PROBE = "https://deb.debian.org/debian/dists/bookworm/Release"
@@ -156,6 +167,33 @@ def log(msg):
 def load_apps():
     with open(APPS_JSON) as fh:
         return json.load(fh)
+
+
+def settle_wine_rows(st, apps, reason):
+    """A Windows row that will not be installed is still a row this machine counts.
+
+    The progress bar's denominator is every row that is not unavailable, and the Windows
+    programs are in it. Declining Windows support, having no network, or losing the
+    install to a failure left those rows with no state at all - so the bar counted two
+    rows that could never finish and stopped at "22 of 24" on a machine that was
+    finished and said so in its own state file. A counter that cannot reach its end is
+    worse than no counter, because the one thing it exists for is the end.
+
+    "skipped" and not "done": nothing was installed, and the row says so in its own
+    word rather than claiming a program is on the disk. Returns the ids it settled, so
+    the window can update the rows it is showing.
+    """
+    settled = []
+    for app in apps:
+        if app.get("kind") != "wine":
+            continue
+        cur = (st.get("apps") or {}).get(app["id"], {})
+        if cur.get("state") in ("done", "failed", "skipped"):
+            continue
+        st.setdefault("apps", {})[app["id"]] = {"state": "skipped", "note": reason}
+        log("settled %s: %s" % (app["id"], reason))
+        settled.append(app["id"])
+    return settled
 
 
 def load_state():
@@ -362,7 +400,7 @@ class Installer(threading.Thread):
         st = self.state
         st["phase"] = "checking"
         save_state(st)
-        self.on_status("__head__", "Checking the network")
+        self.on_status("__head__", t("Checking the network", "جارٍ فحص الشبكة"))
         if not net_up():
             st["net"] = "down"
             st["phase"] = "no-network"
@@ -403,14 +441,31 @@ class Installer(threading.Thread):
         # later, by wine_apps(), once Wine is actually there
         todo = [a for a in self.apps if a.get("kind") in ("apt", "deb", "tar")
                 and st["apps"].get(a["id"], {}).get("state") != "done"]
+        # Order by what makes the desktop usable, not by the order the catalogue was
+        # written in. A stable partition, not a sort by size: two rows of the same weight
+        # keep the order the catalogue gave them, so the list a person is watching does
+        # not rearrange itself underneath them. Nothing is skipped: the heavy tail still
+        # installs, it just installs after everything that makes the machine usable.
+        light = [a for a in todo if int(a.get("size") or 0) < HEAVY_BYTES]
+        heavy = [a for a in todo if int(a.get("size") or 0) >= HEAVY_BYTES]
+        if heavy:
+            todo = light + heavy
+            log("installing %d light programs first, then %d heavy ones (%d MB) behind a usable desktop"
+                % (len(light), len(heavy),
+                   sum(int(a.get("size") or 0) for a in heavy) // (1024 * 1024)))
         log("%d programs to install; %s MB free on the disk they go to" % (len(todo), free_mb(CACHE)))
         apt_ready = False
         for n, app in enumerate(todo, 1):
             if self.stop:
                 return
             aid, name = app["id"], app["name"]
+            if heavy and aid == heavy[0]["id"]:
+                # The first heavy row is the moment the desktop stops being the thing the
+                # person is waiting for, and the sentence says so instead of leaving a bar
+                # that looks stuck. The UI owns the words; this is the trigger.
+                self.on_status("__sub__", "heavy")
             head = "%d of %d · %s" % (n, len(todo), name)
-            self.on_status("__head__", "Installing %s" % name)
+            self.on_status("__head__", t("Installing %s" % name, "جارٍ تثبيت %s" % name))
             self.on_status(aid, "starting")
             cached = None
             retried = ""
@@ -431,9 +486,14 @@ class Installer(threading.Thread):
                     if not ok:
                         log("apt-get update failed: %s" % (out or "").strip()[-300:])
                 if app["kind"] == "apt":
-                    ok, out = ctl("install-apt", *app["pkg"])
+                    ok, out = ctl("install-apt", "--cached", *app["pkg"])
                     if not ok:
                         raise RuntimeError("apt could not install %s" % ",".join(app["pkg"]))
+                    if "install-apt-from-medium" not in (out or ""):
+                        # The card says so instead of looking stuck: this program was not
+                        # on the disc and had to come over the network.
+                        self.on_status(aid, "downloading")
+                        log("%s is not on the medium; fetched it from the network" % name)
                 elif app["kind"] == "tar":
                     # The vendor's own archive: a JDK, a language runtime, an IDE. It is
                     # pinned exactly like a .deb and unpacked by one root helper.
@@ -616,7 +676,7 @@ class Installer(threading.Thread):
         return ""
 
     def install_wine(self):
-        self.on_status("__head__", "Adding Windows support")
+        self.on_status("__head__", t("Adding Windows support", "جارٍ إضافة دعم ويندوز"))
         ok, out = ctl("install-wine", timeout=1800)
         self.state["wine"] = "yes" if ok else "failed"
         if ok:
@@ -700,7 +760,31 @@ def build_ui(apps, state, installer_ref):
     # arrives, so the very first frame of the machine carries a number in the wrong
     # language and the wrong shape.
     _todo = len([a for a in apps if a.get("kind") != "unavailable"])
-    bar.set_text(t("0 of %d" % _todo, "0 من %d" % _todo))
+
+    # How much is left to fetch, and what that looks like to a person. The bar said
+    # "3 of 18" and the window said nothing about the 4.6 GB behind those three, so a
+    # machine downloading a gigabyte and a half of SDK looked exactly like a machine
+    # that had hung. Only rows that fetch something count: a web row and a row waiting
+    # for the person's own installer download nothing, and adding them would make the
+    # weight wrong in the direction that matters.
+    def _left_bytes():
+        return sum(int(a.get("size") or 0) for a in apps
+                   if a.get("kind") in ("apt", "deb", "tar")
+                   and state["apps"].get(a["id"], {}).get("state") != "done")
+
+    def _size(n):
+        if n >= 1024 ** 3:
+            return "%.1f %s" % (n / float(1024 ** 3), t("GB", "غيغابايت"))
+        return "%d %s" % (max(1, n // (1024 ** 2)), t("MB", "ميجابايت"))
+
+    def _bar_text(done):
+        left = _left_bytes()
+        if left <= 0:
+            return t("%d of %d" % (done, _todo), "%d من %d" % (done, _todo))
+        return t("%d of %d · %s left" % (done, _todo, _size(left)),
+                 "%d من %d · متبقي %s" % (done, _todo, _size(left)))
+
+    bar.set_text(_bar_text(0))
     outer.pack_start(bar, False, False, 6)
 
     scroller = Gtk.ScrolledWindow()
@@ -789,6 +873,12 @@ def build_ui(apps, state, installer_ref):
             if aid == "__head__":
                 head.set_text(text)
                 return False
+            if aid == "__sub__":
+                # The heavy tail has started. The machine is usable now, and saying so is
+                # the difference between a background download and a hang.
+                sub.set_text(t("The desktop is ready to use. The rest is downloading in the background.",
+                               "سطح المكتب جاهز للاستخدام. الباقي يُنزَّل في الخلفية."))
+                return False
             lbl = labels.get(aid)
             if lbl is not None:
                 # `text` is the argument of status(); assigning to it inside apply()
@@ -800,24 +890,48 @@ def build_ui(apps, state, installer_ref):
                 shown = was
                 if was.startswith("installed"):
                     shown = t("installed", "تم التثبيت")
+                elif was.startswith("skipped"):
+                    # A Windows row that was settled without installing anything: the
+                    # machine is not pretending a program is on the disk.
+                    shown = t("not added", "لم يُضَف")
                 elif was.startswith("failed"):
                     # the detail after "failed" names the package error; it stays as it
                     # came, because translating an apt message invents one
                     shown = t("failed", "فشل") + was[len("failed"):]
+                elif was.startswith("downloading"):
+                    # The worker's own words for the steps in between. They used to reach
+                    # an Arabic screen as English, which is the first thing a person sees
+                    # for every program on a first boot.
+                    pct = was[len("downloading"):].strip()
+                    shown = (t("downloading %s" % pct, "يُنزَّل %s" % pct) if pct
+                             else t("downloading", "يُنزَّل"))
+                elif was == "starting":
+                    shown = t("starting", "يبدأ")
+                elif was == "installing":
+                    shown = t("installing", "يُثبَّت")
+                elif was == "retrying":
+                    shown = t("retrying", "إعادة المحاولة")
                 lbl.set_text(shown)
                 ctx = lbl.get_style_context()
                 for c in ("done", "fail", "off"):
                     ctx.remove_class(c)
                 if was.startswith("installed"):
                     ctx.add_class("done")
+                elif was.startswith("skipped"):
+                    ctx.add_class("off")
                 elif was.startswith("failed"):
                     ctx.add_class("fail")
-            done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") == "done"])
+            done = len([1 for a in apps if state["apps"].get(a["id"], {}).get("state") in ("done", "skipped")])
             bar.set_fraction(min(1.0, done / float(max(1, len([a for a in apps if a.get("kind") != "unavailable"])))))
-            bar.set_text(t("%d of %d", "%d من %d")
-                         % (done, len([a for a in apps if a.get("kind") != "unavailable"])))
+            bar.set_text(_bar_text(done))
             return False
         GLib.idle_add(apply)
+
+    def settle_wine_ui(reason):
+        # The bar counts the Windows rows, so they have to reach an end the person can
+        # see on the row itself, not only in the state file.
+        for aid in settle_wine_rows(state, apps, reason):
+            status(aid, "skipped")
 
     def arm_default():
         """Answer the Wine question if nobody is there to answer it.
@@ -988,6 +1102,7 @@ def build_ui(apps, state, installer_ref):
                 state["wine_error"] = str(exc)[:200]
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("Windows support could not be added: %s" % str(exc)[:120])
                 save_state(state)
                 log("wine: failed with %s" % exc)
                 GLib.idle_add(lambda: (card_text.set_text(
@@ -1005,6 +1120,7 @@ def build_ui(apps, state, installer_ref):
                 state["wine_seconds"] = int(time.time() - t0)
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("there was no network, so Windows support was not added")
                 save_state(state)
                 log("wine: no network, left unavailable after %ss" % state["wine_seconds"])
                 GLib.idle_add(lambda: (card_text.set_text(
@@ -1032,6 +1148,7 @@ def build_ui(apps, state, installer_ref):
                 # step it is stuck on: the first boot still ends, and says so
                 state["done"] = True
                 state["phase"] = "complete"
+                settle_wine_ui("Windows support could not be added, so this program was not installed")
             save_state(state)
             msg = (t("Windows programs are supported. A .exe now opens when you tap it.",
                      "دعم ويندوز مُفعَّل الآن. تُفتح ملفات .exe عند الضغط عليها.")
@@ -1052,6 +1169,7 @@ def build_ui(apps, state, installer_ref):
         state["wine_by"] = by
         state["done"] = True
         state["phase"] = "complete"
+        settle_wine_ui("Windows support was not added, so this program was not installed")
         save_state(state)
         log("wine: %s chose not to add Windows support" % ("nobody" if by == "default" else "the person"))
         close_soon()
@@ -1227,6 +1345,8 @@ def main():
             st["wine"] = "no"
             st["done"] = True
             st["phase"] = "complete"
+            settle_wine_rows(st, load_apps().get("apps", []),
+                             "Windows support was declined, so this program was not installed")
             save_state(st)
             log("wine: declined from the command line")
             return 0

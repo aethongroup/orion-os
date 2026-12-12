@@ -1067,6 +1067,67 @@ else
   claim "installed-password" "the installed user's password is the one the preseed declares (the step did not finish, so nothing is known about it)" "install-logs/serial-boot2.log" "unproven"
 fi
 
+note "stage 3c: the base and the changes are on separate partitions"
+# The split is a claim about where his files are, so it is measured where they are: on the
+# installed system, by device number. A bind mount from the data partition reports the same
+# device as /var/orion/data and a different device from /, which is exactly the claim. The
+# record is read too, and so is the boot check that compares it - a record nobody checks is
+# a file, not a version.
+if run_step split "$STEP_TIMEOUT" <<'EOS'
+echo "SPLIT_SRC_ROOT=$(findmnt -no SOURCE / 2>/dev/null)"
+echo "SPLIT_SRC_DATA=$(findmnt -no SOURCE /var/orion/data 2>/dev/null)"
+echo "SPLIT_DEV_ROOT=$(stat -c %d / 2>/dev/null)"
+echo "SPLIT_DEV_DATA=$(stat -c %d /var/orion/data 2>/dev/null)"
+echo "SPLIT_DEV_HOME=$(stat -c %d /home 2>/dev/null)"
+echo "SPLIT_DEV_SHARE=$(stat -c %d /usr/share/orion 2>/dev/null)"
+echo "SPLIT_DEV_ETC=$(stat -c %d /etc/orion 2>/dev/null)"
+echo "SPLIT_DEV_LIB=$(stat -c %d /var/lib/orion 2>/dev/null)"
+echo "SPLIT_PARTS=$(sfdisk -d /dev/vda 2>/dev/null | grep -c '^/dev/vda[0-9]')"
+echo "SPLIT_VERSION=$(tr -d '\n' < /etc/orion/base-version.json 2>/dev/null | cut -c1-300)"
+echo "SPLIT_CHECK=$(/usr/local/bin/orion-base-check 2>&1 | tr '\n' '|')"
+echo "SPLIT_FSTAB=$(grep -c 'bind' /etc/fstab 2>/dev/null)"
+echo ORIONSTEP_split
+EOS
+then
+  sp(){ grep -o "SPLIT_$1=.*" "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-; }
+  SRC_ROOT="$(sp SRC_ROOT)"; SRC_DATA="$(sp SRC_DATA)"
+  DEV_ROOT="$(sp DEV_ROOT)"; DEV_DATA="$(sp DEV_DATA)"
+  DEV_HOME="$(sp DEV_HOME)"; DEV_SHARE="$(sp DEV_SHARE)"
+  DEV_ETC="$(sp DEV_ETC)"; DEV_LIB="$(sp DEV_LIB)"
+  SPLIT_PARTS="$(sp PARTS)"; SPLIT_CHECK="$(sp CHECK)"; SPLIT_VERSION="$(sp VERSION)"
+  SPLIT_FSTAB="$(sp FSTAB)"
+  echo "split: root=${SRC_ROOT:-unread} (dev ${DEV_ROOT:-unread}), data=${SRC_DATA:-unread} (dev ${DEV_DATA:-unread})"
+  echo "split: home dev ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, partitions ${SPLIT_PARTS:-unread}, fstab binds ${SPLIT_FSTAB:-unread}"
+  echo "split check: ${SPLIT_CHECK:-unread}"
+  if [ -z "${DEV_DATA:-}" ] || [ -z "${DEV_HOME:-}" ] || [ "${DEV_ROOT:-x}" = "x" ]; then
+    echo "ERROR: the split readings did not come back"
+    claim "split-layout" "the installed system keeps its changes on a second partition (the readings did not come back: root=${DEV_ROOT:-unread} data=${DEV_DATA:-unread} home=${DEV_HOME:-unread}) - nothing is known about the layout" "install-logs/serial-boot2.log" "unproven"
+  elif [ "$DEV_DATA" = "$DEV_ROOT" ]; then
+    echo "ERROR: /var/orion/data is on the same filesystem as / - there is no second partition"
+    claim "split-layout" "the installed system keeps its changes on a second partition (there is no second filesystem: / and /var/orion/data are both device ${DEV_ROOT})" "install-logs/serial-boot2.log" "failed"
+  elif [ "$DEV_HOME" = "$DEV_DATA" ] && [ "$DEV_SHARE" = "$DEV_DATA" ] && [ "$DEV_ETC" = "$DEV_DATA" ] && [ "$DEV_LIB" = "$DEV_DATA" ]; then
+    echo "OK: /home, /usr/share/orion, /etc/orion and /var/lib/orion are all on device ${DEV_DATA}, the base is device ${DEV_ROOT}"
+    claim "split-layout" "the installed system keeps its changes on a second partition (root ${SRC_ROOT:-?} device ${DEV_ROOT}; home, share, etc and lib all device ${DEV_DATA} on ${SRC_DATA:-?})" "install-logs/serial-boot2.log" "proven"
+  else
+    echo "ERROR: some paths are not on the data partition: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} data=${DEV_DATA:-unread}"
+    claim "split-layout" "the installed system keeps its changes on a second partition (only some paths moved: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, against data ${DEV_DATA:-unread})" "install-logs/serial-boot2.log" "failed"
+  fi
+  if printf '%s' "${SPLIT_CHECK:-}" | grep -q 'matches its record'; then
+    echo "OK: the base check agrees with the recorded base"
+    claim "split-base-version" "the installed system records which base it is and the boot check agrees with the record (${SPLIT_CHECK})" "install-logs/serial-boot2.log" "proven"
+  elif printf '%s' "${SPLIT_CHECK:-}" | grep -q 'MISMATCH'; then
+    echo "ERROR: the base check says this base is not the one recorded"
+    claim "split-base-version" "the installed system records which base it is and the boot check agrees with the record (the check reports a mismatch: ${SPLIT_CHECK})" "install-logs/serial-boot2.log" "failed"
+  else
+    echo "ERROR: the base check gave no reading: ${SPLIT_CHECK:-unread}"
+    claim "split-base-version" "the installed system records which base it is and the boot check agrees with the record (the check gave no reading: ${SPLIT_CHECK:-unread}; record ${SPLIT_VERSION:-unread})" "install-logs/serial-boot2.log" "unproven"
+  fi
+else
+  echo "ERROR: the split stage did not finish"
+  claim "split-layout" "the installed system keeps its changes on a second partition (the stage did not finish) - nothing is known about the layout" "install-logs/serial-boot2.log" "unproven"
+  claim "split-base-version" "the installed system records which base it is and the boot check agrees with the record (the stage did not finish) - nothing is known" "install-logs/serial-boot2.log" "unproven"
+fi
+
 note "stage 4: what the installed system says about its own kernel"
 if run_step state "$STEP_TIMEOUT" <<'EOS'
 set -x
@@ -1350,6 +1411,13 @@ echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | g
 echo "WINDOWS=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | tr '\n' '|')]"
 echo "ACTIVE=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xdotool getactivewindow getwindowname' 2>/dev/null)]"
 echo "TOPLINE=[$(grep -o 'card held the top:.*' /var/log/orion-firstboot.log 2>/dev/null | tail -1 | tr '\n' ' ' | tail -c 300)]"
+# The frame and the window list disagreed on 2026-12-11: xdotool saw the shell and the
+# setup card, the saved picture was the boot splash. A screendump from the hypervisor shows
+# whichever virtual console is in front, so the machine itself settles it: the active
+# console, whether plymouth still holds the screen, and which tty the shell runs on.
+echo "VT_ACTIVE=$(fgconsole 2>&1)"
+echo "PLYMOUTH_PING=$(plymouth --ping >/dev/null 2>&1 && echo alive || echo gone)"
+echo "VT_OF_X=$(ps -o tty= -p "$(pgrep -f orion-shell.py | head -1)" 2>/dev/null | tr -d ' ')"
 echo ORIONSTEP_fb_nonet
 EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
@@ -1376,7 +1444,13 @@ EOS
   # the card was the window a person saw; a blank app window named there is the defect.
   ONTOP=no
   case "${ACTIVE_WIN:-}" in *"ORION setup"*) ONTOP=yes ;; esac
-  case "${TOPLINE:-}" in *"active window is 'ORION setup'"*) ONTOP=yes ;; esac
+  # The card's title is translated: on an Arabic desktop it is "إعداد ORION", and a
+  # matcher that only knows the English string calls the same state "not on top". Run
+  # 48762790027's log had the Arabic title in TOPLINE and the row still said the card was
+  # not in front.
+  case "${TOPLINE:-}" in
+    *"active window is 'ORION setup'"*|*"active window is 'إعداد ORION'"*) ONTOP=yes ;;
+  esac
   case "$FB_FRESH" in
   yes)
   case "$NET_STATE" in
@@ -1999,7 +2073,7 @@ echo "NEWK_AVAIL_BEFORE=$(df --output=avail -m / | tail -1 | tr -d ' ')"
 # here was left that way by the image or by an earlier boot, and that is a different
 # fact from a package this update failed to configure.
 echo "--- packages dpkg had already left unconfigured before this stage ---"
-dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD_BEFORE=" $1}'
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWKBAD_BEFORE " $1}'
 apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64 > /tmp/newkernel.out 2>&1
 echo "NEWK_RC=$?"
 tail -25 /tmp/newkernel.out
@@ -2012,7 +2086,7 @@ ls -1 /boot/initrd.img-* 2>/dev/null
 # never had - it is not unconfigured, it is absent - and counting it turned a clean
 # update into "dpkg left linux-image-6.1.0-50-amd64 unconfigured".
 echo "--- packages dpkg left unconfigured ---"
-dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWK_BAD=" $1}'
+dpkg-query -W -f='${Package} ${Status}\n' 'linux-image-*' 2>/dev/null | awk '$4 == "unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWKBAD " $1}'
 echo "--- boot menu entries ---"
 grep '^menuentry' /boot/grub/grub.cfg | head -12
 echo ORIONSTEP_newkernel
@@ -2028,8 +2102,13 @@ then
   # carried a carriage return and the reason line printed it as a line break - run
   # 886f7ee's newkernel row reads "dpkg left linux-image-generic" / " unconfigured"
   # across two lines, which looks like a broken table rather than a broken package.
-  NEWK_BAD="$(grep -o 'NEWK_BAD=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
-  NEWK_BAD_BEFORE="$(grep -o 'NEWK_BAD_BEFORE=[^ ]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
+  # Read the guest's own line, not the echo of the command that printed it. The marker
+  # used to be "NEWK_BAD=" and the command text carries that string too, so this grep
+  # matched the echo - the value came back as a single quote character and the row read
+  # "the installed disk arrived with " already unpacked", with the package name missing.
+  # The marker is a word at the start of a line now, which the echo cannot produce.
+  NEWK_BAD="$(grep -a '^NEWKBAD ' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | sed 's/^NEWKBAD //')"
+  NEWK_BAD_BEFORE="$(grep -a '^NEWKBAD_BEFORE ' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | sed 's/^NEWKBAD_BEFORE //')"
   NEWK_AVAIL="$(grep -o 'NEWK_AVAIL_AFTER=[0-9]*' "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -d= -f2)"
   NEWK_INITRD=""
   [ -n "$NEWK" ] && NEWK_INITRD="$(grep -o "initrd.img-${NEWK}" "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1)"

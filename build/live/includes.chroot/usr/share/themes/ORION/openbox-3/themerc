@@ -16,7 +16,11 @@ window.inactive.title.bg: Flat Solid
 window.inactive.title.bg.color: #07090f
 window.inactive.title.separator.color: #10151f
 window.inactive.label.text.color: #8a93a6
-window.label.text.justify: Left
+# The window's name is centred in its title bar, away from the buttons. It used to be
+# left-justified, which puts it directly beside the close/minimise/maximise dots - the
+# one place a product name should never sit. Placement only: no colour, size, border or
+# button is touched here.
+window.label.text.justify: Center
 window.active.button.unpressed.image.color: #e9ecf3
 window.inactive.button.unpressed.image.color: #8a93a6
 window.active.button.hover.bg: Flat Solid

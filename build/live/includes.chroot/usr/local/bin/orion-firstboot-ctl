@@ -23,12 +23,29 @@ case "${1:-}" in
     ;;
   install-apt)
     shift
+    CACHED=0
+    if [ "${1:-}" = "--cached" ]; then CACHED=1; shift; fi
     [ "$#" -ge 1 ] || die "install-apt without a package"
     for p in "$@"; do
       case "$p" in
         *[!a-z0-9.+-]*) die "bad package name: $p" ;;
       esac
     done
+    # The medium first. The programs the first boot installs are downloaded at build time
+    # and travel on the disc, so a machine with no connection still gets them - which is
+    # the whole point of the second part. --no-download makes apt refuse to fetch: it uses
+    # what is on the disc, still resolves dependencies and still checks versions, and it
+    # fails rather than reaching for the network behind the card's back.
+    if [ "$CACHED" = 1 ]; then
+      # shellcheck disable=SC2086
+      if apt-get $APT_LOCK install -y -qq --no-install-recommends --no-download "$@" >> "$LOG" 2>&1; then
+        say ok "install-apt-from-medium $*"
+        exit 0
+      fi
+      # Saying which one is being fetched, rather than going quiet for a minute and looking
+      # stuck. This line is the visible fallback.
+      say fetch "$*"
+    fi
     # shellcheck disable=SC2086
     apt-get $APT_LOCK install -y -qq --no-install-recommends "$@" >> "$LOG" 2>&1 || die "install-apt $*"
     say ok "install-apt $*"

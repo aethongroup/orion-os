@@ -106,7 +106,7 @@
    }
   },
   {
-   "id": "node",
+   "id": "node26",
    "name": {
     "en": "Node.js 26",
     "ar": "Node.js 26"
@@ -115,18 +115,18 @@
    "verdict": "install",
    "route": {
     "kind": "tar",
-    "url": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-linux-x64.tar.xz",
-    "sha_url": "https://nodejs.org/dist/v26.13.0/SHASUMS256.txt",
-    "sha_name": "node-v26.13.0-linux-x64.tar.xz",
+    "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz",
+    "sha_url": "https://nodejs.org/dist/v26.15.0/SHASUMS256.txt",
+    "sha_name": "node-v26.15.0-linux-x64.tar.xz",
     "bin": "bin/node",
     "cli": true,
-    "size": 34083252
+    "size": 34798980
    },
    "license": "MIT",
    "bundle": true,
-   "needs": "34 MB download; the tarball is the vendor's own Linux build of the same version he has",
+   "needs": "35 MB download; the vendor's own Linux build of the version he runs on Windows, under /opt with its own bin. The system keeps Debian's Node 18 for its own packages.",
    "evidence": [
-    "https://nodejs.org/dist/v26.13.0/SHASUMS256.txt"
+    "https://nodejs.org/dist/v26.15.0/SHASUMS256.txt"
    ],
    "role": "tool"
   },
@@ -140,11 +140,11 @@
    "verdict": "install",
    "route": {
     "kind": "tar",
-    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.2-stable.tar.xz",
+    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz",
     "sha_url": "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json",
     "bin": "bin/flutter",
     "cli": true,
-    "size": 1520225096
+    "size": 1521211048
    },
    "license": "BSD-3-Clause",
    "bundle": false,

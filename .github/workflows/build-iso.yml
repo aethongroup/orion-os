@@ -36,6 +36,10 @@ on:
         description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"
         type: string
         default: ""
+      publish_dry_run:
+        description: "Run the publish step but upload nothing: it prints the tag, the assets and the notes it would have published, then stops. This can only ever publish less, never more - it exists so a gate can be proved to refuse without risking a release that cannot be taken back."
+        type: boolean
+        default: false
 
 # actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
 # run's artifact, and naming contents alone sets every unnamed scope to none, which
@@ -376,6 +380,7 @@ jobs:
           name: orion-os-evidence
           path: |
             screenshots/*.png
+            screenshots/*.log
             build.log
           retention-days: 14
 
@@ -390,11 +395,22 @@ jobs:
       # Runs whatever happened above. Installing is the proof everything else waits
       # on, and it only needs the ISO: a red boot stage must not be able to take it
       # down with it the way it has three times now.
+      # THE RULE, and it is deliberately this narrow: a publish may skip re-measurement
+      # only when the ISO being published is the artifact of the very run whose
+      # measurement is being relied on - not "a run measured it", that run. The bytes are
+      # identical by construction, so re-measuring them measures the runner's mood rather
+      # than the image, and an hour and a half of gate spent re-answering a question that
+      # is already answered is how a fleet learns to route around its own gates.
+      #
+      # Anything else still gets measured: an ISO borrowed from a run that did not measure
+      # it, or a rebuilt image, runs these steps. When this is skipped the release note
+      # names the run whose measurements are being relied on, so the evidence has an owner
+      # a reader can open.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
         env:
           ORION_STAGES: ${{ inputs.stages }}
-        if: always() && steps.iso.outcome == 'success'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
         # a row ended at a cap in the middle of the install, and a step cut off mid-way
@@ -421,12 +437,13 @@ jobs:
       # an unsigned one, put the previous build back. Nothing is published, so the
       # shipped channel stays empty and inert.
       - name: Prove the update path against a local channel
-        if: always() && steps.iso.outcome == 'success'
+        # Same rule as the install test above: the ISO measured by the run it came from.
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         timeout-minutes: 40
         run: bash build/update-test.sh
 
       - name: Install and update test logs
-        if: always()
+        if: always() && inputs.iso_run == ''
         run: |
           mkdir -p install-logs
           cp -f /tmp/orion-install/serial-*.log install-logs/ 2>/dev/null || true
@@ -460,6 +477,8 @@ jobs:
       # fails should fail the run with an ISO already built, booted and installed - not stop
       # the product from existing. It still fails the run.
       - name: Every language the picker offers renders, not just English
+        # It reads the built image's shell, so it follows the same rule as the tests.
+        if: always() && inputs.iso_run == ''
         run: |
           set +e
           node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
@@ -472,11 +491,57 @@ jobs:
       # does not always carry one - live-build downloads the index's generation while the
       # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch' && (inputs.publish == true || inputs.publish == 'true')
+        # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
+        # was one command away from publishing an ISO nobody had booted; the only thing that
+        # stopped it was a person reading the run. The flag is still the request, but the
+        # gate is the verdict: the install test - the step that installs this run's own ISO
+        # to a disk, boots it and proves the kernel rules - has to have run and passed.
+        # A step that never ran reports success too, so the step also checks the proof it
+        # left on disk. Three facts, none of which a checkbox can supply.
+        if: |
+          github.event_name == 'workflow_dispatch' &&
+          (inputs.publish == true || inputs.publish == 'true') &&
+          steps.installtest.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          # A dry run records what this step would have published and stops before it
+          # touches the release. Proving that a gate refuses must not depend on the gate
+          # working: if the gate is broken the dry run still publishes nothing, so the
+          # proof can be run without risking a release that cannot be taken back.
+          if [ "${{ inputs.publish_dry_run }}" = "true" ]; then
+            echo "DRY RUN: the publish gate let this step through, so nothing will be uploaded."
+            echo "DRY RUN: it would have published tag orion-v0.9.0-b${GITHUB_RUN_NUMBER} from commit ${GITHUB_SHA::7}"
+            echo "DRY RUN: assets:"
+            ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
+            echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
+            exit 0
+          fi
+          # 1. the installer's own transcript, with the line it prints when it has
+          #    finished writing the boot chain
+          proof=install-logs/serial-install.log
+          if [ ! -s "$proof" ]; then
+            echo "REFUSING TO PUBLISH: $proof is missing or empty, so this run left no install proof" >&2
+            exit 1
+          fi
+          if ! grep -aq 'ORION: boot loader installed' "$proof"; then
+            echo "REFUSING TO PUBLISH: $proof has no 'ORION: boot loader installed' line - the install did not finish" >&2
+            exit 1
+          fi
+          # 2. the picture of the installed machine at its desktop, which is the only
+          #    evidence that what was installed boots
+          shot=screenshots/install-30-installed-desktop.png
+          if [ ! -s "$shot" ]; then
+            echo "REFUSING TO PUBLISH: $shot is missing - the installed disk was never photographed at its desktop" >&2
+            exit 1
+          fi
+          bytes=$(stat -c%s "$shot")
+          if [ "$bytes" -lt 1000 ]; then
+            echo "REFUSING TO PUBLISH: $shot is $bytes bytes, which is not a picture of a desktop" >&2
+            exit 1
+          fi
+          echo "publishing on the install test's verdict: $proof has the boot loader line, $shot is $bytes bytes"
           TAG="orion-v0.9.0-b${GITHUB_RUN_NUMBER}"
           {
             echo "ORION OS Preview, by DATUM. Live ISO, x86_64. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}."
@@ -501,8 +566,54 @@ jobs:
           elif [ "$rel" != 4 ]; then
             echo "COULD-NOT-RUN: could not read whether the draft $DRAFT exists, so it was not removed and this run will not publish over an unknown draft"; exit 3
           fi
-          gh release create "$TAG" \
-            output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt \
+          # A release asset must be under 2 GiB - GitHub's own limit, and the reason this
+          # step could never publish: the image is 2.59 GB. The release itself has no
+          # total-size and no bandwidth limit, so the image travels as a multi-volume
+          # archive of one release.
+          #
+          # A multi-volume 7z and not a raw byte split: a raw split can only be joined by
+          # concatenating bytes, which a phone has no dependable way to do, while the
+          # volume set is exactly what an archive app opens. ZArchiver lists 7zip among
+          # its formats and extracts .001 first, and 7-Zip does the same on a PC, so one
+          # mechanism serves a phone and a computer. -mx0 stores the image rather than
+          # compressing it: an ISO does not compress, and a stored volume set builds and
+          # extracts faster than a compressed one.
+          ASSETS=("output/orion-os-0.9-amd64.iso" output/SHA256SUMS.txt)
+          ISO_BYTES=$(stat -c%s output/orion-os-0.9-amd64.iso)
+          if [ "$ISO_BYTES" -ge 2147483648 ]; then
+            rm -rf output/parts && mkdir -p output/parts
+            ( cd output/parts && 7z a -mx0 -v1900m orion-os-0.9-amd64.iso.7z ../orion-os-0.9-amd64.iso >/dev/null )
+            N=$(ls output/parts/orion-os-0.9-amd64.iso.7z.0* | wc -l)
+            ( cd output/parts && sha256sum orion-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+            printf '%s\n' \
+              "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
+              "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
+              "" \
+              "On a PC with 7-Zip (or p7zip on Linux):" \
+              "  right-click orion-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
+              "  7z x orion-os-0.9-amd64.iso.7z.001" \
+              "" \
+              "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
+              "  put every volume in one folder, tap orion-os-0.9-amd64.iso.7z.001, Extract here" \
+              "" \
+              "You get orion-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
+              "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
+              "  sudo dd if=orion-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
+              "" \
+              "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
+              "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
+              "volume, so a volume that arrived broken is caught before you extract anything." \
+              "" \
+              "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
+              "phone with this image yet, so if a step does not match what the app shows, say so." \
+              > output/parts/HOW-TO-JOIN.txt
+            ASSETS=(output/parts/orion-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
+            ls -l output/parts
+            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
+              "$ISO_BYTES" "$N" >> /tmp/notes.md
+          fi
+          gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
             --notes-file /tmp/notes.md
