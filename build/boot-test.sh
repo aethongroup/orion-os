@@ -281,14 +281,23 @@ console_prompt(){  # prints shell | login | password | unknown
   # The last thing the console said, with escape sequences taken out: the shell paints its
   # prompt behind a bracketed-paste escape, so raw bytes show "\033[?2004h" where a person
   # sees "orion@orion:~$ ". Run 48773881375 read 'unknown' three times for exactly that.
-  local tail_
-  tail_="$(tail -c 2000 /tmp/serial.log 2>/dev/null \
-           | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g' | tr '\n' '|')"
-  case "$tail_" in
-    *"login: "*)              printf 'login\n' ;;
-    *"Password:"*)            printf 'password\n' ;;
-    *"@orion"*"$"*|*"@orion"*"#"*) printf 'shell\n' ;;
-    *"$ "*)                   printf 'shell\n' ;;
+  # The prompt is the LAST thing the console said, not anything it said in the window. A window
+  # match was wrong and cost a run: after the getty arrived (cd8558c), the serial log carries
+  # "orion login: orion (automatic login)" and then, four lines later, a live "orion@orion:~$ ".
+  # Both sat inside the 2000 bytes, the login pattern was tested first, and a shell was read as a
+  # login prompt - so the harness typed "orion" into a working shell three times (run 48981807891
+  # printed "orion: command not found" three times) and the fail-fast stopped a run whose console
+  # was fine. Only the last meaningful line decides now, and the shell pattern is tested first.
+  local recent_
+  recent_="$(tail -c 2000 /tmp/serial.log 2>/dev/null \
+           | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g' \
+           | awk 'NF{r[++n]=$0} END{for(i=(n>3?n-2:1);i<=n;i++) printf "%s|", r[i]}')"
+  case "$recent_" in
+    *'@orion'*'$|'*)          printf 'shell\n' ;;
+    *'@orion'*'#|'*)          printf 'shell\n' ;;
+    *'Password:|'*)           printf 'password\n' ;;
+    *'login: |'*)             printf 'login\n' ;;
+    *'$ |'*)                  printf 'shell\n' ;;
     *)                        printf 'unknown\n' ;;
   esac
 }
