@@ -35,3 +35,13 @@
 
 ## Bump 2026-12-08 17:58 UTC
 - cortex: 2383e906a10a -> 06aae1954f5f (21 files, 1930224 bytes)
+
+## Bump 2026-12-12 13:44 UTC
+- lucid: a07a53984a04 -> dc5ed3d04853 (30 files, 1459336 bytes)
+- cortex: 06aae1954f5f -> d55d0bde6054 (28 files, 2378575 bytes)
+- eon: 5a99f360966d -> 250bb4a8b2df (18 files, 485073 bytes)
+- sentrix: 0fff3391660d -> d2a34d8100a6 (4 files, 303121 bytes)
+- prism: 55d6aa69b88a -> 348553ef7b0a (73 files, 2695216 bytes)
+- forge: 4c0e42cb4d64 -> 0ba2ab75c41c (23 files, 723166 bytes)
+- redline: 9cfaa3e6c1ca -> 45fd4ef3dd42 (14 files, 205002 bytes)
+- aethon: 093b2a61496c -> 7556a6e776e7 (62 files, 1681602 bytes)

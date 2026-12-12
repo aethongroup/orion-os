@@ -431,3 +431,26 @@ body.tm-open #otacard{display:none !important}
 /* the plan row and its usage percentage are retired: there is no token meter, and limits are enforced server-side */
 .plan-pill[hidden]{display:none !important}
 .side-foot{justify-content:flex-end}
+
+/* --- Arabic is cursive: tracking breaks the joins -------------------------------------------
+   letter-spacing puts a gap between two letters that are supposed to be joined, so the reader sees
+   broken text while every letter is correct. It is the same class of defect as an English string
+   sitting inside an RTL page: right content, wrong rendering. Scoped rather than deleted, because
+   the Latin labels want their tracking and Arabic must have none. Urdu, Persian and Hebrew are in
+   the same direction and get the same treatment. Measured by a rendered width, not a screenshot:
+   the difference is a few pixels of gap that a picture will not show.
+   Added 2026-12-11 with tools/release/i18n_arabic_tracking.mjs as the fixture.
+   The wordmark is the one exception, and it is carved out by a class rather than by a value: a mark is a
+   graphic, not prose, and every mark here is Latin-only by construction, so tracking on it breaks no join
+   and the brand must look the same in every language. A mark that is ever localised into Arabic must lose
+   the class rather than be added to a list.
+   */
+html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^="ar"] *:not(.brand-mark), [dir="rtl"] *:not(.brand-mark) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
+/* Arabic is shaped: a monospace face gives every glyph its own cell, so an Arabic word inside the terminal is split
+   into isolated letters. The input and the log hold what the person typed, which can be Arabic, so they take the
+   interface face there. The code, diff and prompt surfaces keep monospace, where the content is machine text. */
+html[lang^="ar"] .tm-in, html[dir="rtl"] .tm-in, html[lang^="ar"] .tm-log, html[dir="rtl"] .tm-log { font-family: inherit }
+

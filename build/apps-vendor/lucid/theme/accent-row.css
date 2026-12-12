@@ -1,0 +1,19 @@
+/* The colour row. Sized and spaced with the controls beside it, coloured from the running theme's own
+   tokens so it belongs to whatever look is active rather than carrying one of its own. The swatch is the
+   label: there is no word to translate on it, and the accessible name is the palette's name, which is
+   translated where it is used as text. */
+/* Seven controls on one line at 390 and at 360. 7 x 44 = 308, so the gaps have 44px to share at 390 and
+   14px at 360: 4px apart at 390 and 2px at 360 keeps every hit area at 44 while never wrapping. A row that
+   wraps is not the row - it reads as six colours and a stray one. */
+.accent-row{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;margin:8px 0 4px}
+@media (max-width:380px){.accent-row{gap:2px}}
+.accent-row .accent-swatch{width:34px;height:34px;min-width:34px;border-radius:50%;padding:0;cursor:pointer;
+  border:1px solid var(--line,rgba(255,255,255,.18));background:var(--c);box-shadow:0 0 0 0 transparent;
+  transition:box-shadow .14s ease,transform .14s ease}
+.accent-row .accent-swatch:hover{transform:scale(1.06)}
+.accent-row .accent-swatch:focus-visible{outline:none;box-shadow:0 0 0 2px var(--txt,#dbeeff)}
+.accent-row .accent-swatch.cur{box-shadow:0 0 0 2px var(--bg,#06060d),0 0 0 4px var(--c)}
+/* The hit area, not the dot: 44 tall at every width, and never smaller than the touch target a thumb
+   needs. The swatch inside stays 34 so the row still reads as colours rather than buttons. */
+.accent-row .accent-hit{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;background:none;border:0}
+html[dir="rtl"] .accent-row{direction:ltr}

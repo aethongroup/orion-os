@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="v823">
-<meta name="build" content="v774">
+<meta name="lucid-build" content="vcb48c96">
+<meta name="build" content="vcb48c96">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
@@ -54,6 +54,12 @@ if(d)d.setAttribute('content','LUCID — مساعد ذكاء اصطناعي من
 }catch(e){}})();</script>
 <meta name="description" content="LUCID by DATUM: chat, code, files and voice.">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- iOS reads the manifest only from 16.4; before that the legacy meta is what opens the page
+     full screen instead of inside Safari, and what names the icon. PRISM carried it alone. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LUCID">
+<meta name="application-name" content="LUCID">
 <link rel="icon" href="icon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -74,11 +80,11 @@ html[data-theme="light"] #otacard .ota-go{background:rgba(124,92,255,.12);color:
 #otacard .ota-why{-webkit-box-flex:1 0 100%;flex:1 0 100%;min-width:0;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#FFB0B0;white-space:normal;overflow-wrap:anywhere;word-break:break-all;direction:ltr;unicode-bidi:isolate;text-align:left;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 html[data-theme="light"] #otacard .ota-why{color:#B4232A}
 /* a failure gets its own row: squeezed beside the version it was cut to "could ..." and said nothing */
-#otacard.up.ota-failed{-webkit-box-lines:multiple;flex-wrap:wrap}
+#otacard.up.ota-failed,#otacard.up.ota-unknown{-webkit-box-lines:multiple;flex-wrap:wrap}
 /* the failure sentence is a sentence: at a narrow width it wraps to two lines instead of being cut */
 /* the card's title styling is for a short English label; a translated sentence must not inherit the
    caps and letter-spacing (Turkish loses its dotted i, German shouts, caseless scripts gain nothing) */
-#otacard.up.ota-failed .ota-txt{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:clip;text-transform:none;letter-spacing:0}
+#otacard.up.ota-failed .ota-txt,#otacard.up.ota-unknown .ota-txt{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:clip;text-transform:none;letter-spacing:0}
 @keyframes ota-in{from{opacity:0;-webkit-transform:translateY(14px) scale(.97);transform:translateY(14px) scale(.97)}to{opacity:1;-webkit-transform:translateY(0) scale(1);transform:translateY(0) scale(1)}}
 @media (prefers-reduced-motion: reduce){#otacard.up{animation:none}}
 </style>
@@ -88,9 +94,12 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
      stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
      finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
      thing it was meant to help is not a change. -->
-<link rel="stylesheet" href="looks.css?v=61">
-<link rel="stylesheet" href="styles.css?v=779">
-<link rel="stylesheet" href="redesign.css?v=3">
+<link rel="stylesheet" href="looks.css?v=cb48c96">
+<link rel="stylesheet" href="styles.css?v=cb48c96">
+<link rel="stylesheet" href="theme/palettes.css">
+<link rel="stylesheet" href="theme/accent-row.css">
+<link rel="stylesheet" href="redesign.css?v=cb48c96">
+<script src="arabic-tracking.js?v=cb48c96"></script>
 </head>
 <body>
 <!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
@@ -130,17 +139,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      interface stayed English while the pack loaded cleanly. */
   if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="lucid-open.js?v=88"></script>
+<script src="lucid-open.js?v=cb48c96"></script>
 <script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
    saved, because the Android launch drawable is that same dark frame - a light opening screen
    after a dark native splash would read as two screens. */</script>
 <script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
-<script src="native.js?v=1"></script>
-<script src="aethon-auth.js?v=5" defer></script>
-<script src="looks.js?v=61"></script>
-<script src="lucid-device.js?v=63"></script>
-<script src="lucid-extras.js?v=61"></script>
-<script src="lucid-union.js?v=62" defer></script>
+<script src="native.js?v=cb48c96"></script>
+<script>window.__datumOAuthAuto = true;</script>
+<script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044" defer></script>
+<script src="looks.js?v=cb48c96"></script>
+<script src="lucid-device.js?v=cb48c96"></script>
+<script src="lucid-control.js?v=cb48c96"></script>
+<script src="lucid-extras.js?v=cb48c96"></script>
+<script src="lucid-union.js?v=cb48c96" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -148,7 +159,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     <div class="side-top">
       <a class="brand" href="#" onclick="return false">
         <span class="orb orb-sm" aria-hidden="true"></span>
-        <span class="brand-txt"><b>LUCID</b><small class="credit-mark" data-i18n="by DATUM">by DATUM</small></span>
+        <span class="brand-txt"><b class="brand-mark">LUCID</b><small class="credit-mark brand-mark" data-i18n="by DATUM">by DATUM</small></span>
       </a>
       <button class="icon-btn" id="sideClose" title="Close" data-i18n-title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
@@ -168,6 +179,11 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
       <div class="dl-arch" data-dl-arch hidden><a href="/dl/mac" data-arch="arm64">Apple silicon</a><a href="/dl/mac-intel" data-arch="x86">Intel</a></div>
     <div class="side-foot">
+      <!-- The interface language, on the screen the app opens on. It lived only inside Settings, so a
+           person looking at an Arabic page in a language they could not read had to find a word they
+           could not read to change it. Options are filled by fillLangSelect() from the packs this build
+           actually carries, so this list can never promise a language that has no pack. -->
+      <select id="langQuick" class="lang-quick" aria-label="Interface language" data-i18n-aria="Interface language" data-notr></select>
       <button class="icon-btn" id="settingsBtn" title="Settings" data-i18n-title="Settings" aria-label="Settings" data-i18n-aria="Settings"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     </div>
   </aside>
@@ -177,7 +193,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
   <main class="main">
     <header class="topbar">
       <button class="icon-btn only-mobile" id="menuBtn" aria-label="Menu" data-i18n-aria="Menu"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-      <div class="top-brand"><span class="orb orb-xs" aria-hidden="true"></span><b>LUCID</b><span class="top-on"><i aria-hidden="true"></i><span data-i18n="Online">Online</span></span></div>
+      <div class="top-brand"><span class="orb orb-xs" aria-hidden="true"></span><b class="brand-mark">LUCID</b><span class="top-on"><i aria-hidden="true"></i><span data-i18n="Online">Online</span></span></div>
       <button class="model-chip" id="modelChip" title="Model" data-i18n-title="Model">
         <span class="orb orb-xs"></span>
         <span id="modelChipTxt">Lucid</span>
@@ -220,11 +236,21 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
         <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
         <input type="file" id="fileInput" multiple hidden accept="image/*,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.pdf,.docx,.xlsx">
         <textarea id="input" rows="1" placeholder="Message Lucid…" data-i18n-ph="typeMsg" autocomplete="off"></textarea>
-        <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        <!-- One container for the two controls, not two circles with a gap between them: he asked for «الاتنين
+             في مكان واحد». Inside, send comes first in the DOM so that in Arabic - the row is RTL - the call
+             control lands in the slot send used to hold, and send sits beside it. At rest the call is the
+             filled one; once there is text the two swap and send takes the fill. -->
+        <div class="send-group">
         <button type="submit" class="send-btn" id="sendBtn" title="Send" data-i18n-title="Send">
           <span id="sendIco"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6m0 0l-6 6m6-6l6 6"/></svg></span>
         </button>
+        <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+        </div>
       </form>
+      <!-- The privacy and terms row under the composer. The welcome screen is hidden for a returning
+           user and the Settings row is inside a modal, so neither is on the surface for everyone. This
+           line is under the box a person types in, on the welcome screen and on every chat. The words
+           and the ?lang come from the shared account script, in the page's own language. -->
     </div>
   </main>
 </div>
@@ -263,14 +289,8 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     </div>
 
     <div class="tab-body" data-panel="appearance" hidden>
-      <div class="row"><span data-i18n="Color">Color</span>
-        <div class="swatches" id="accents">
-          <button data-accent="#7C5CFF" style="--c:#7C5CFF"></button>
-          <button data-accent="#A78BFF" style="--c:#A78BFF"></button>
-          <button data-accent="#34D399" style="--c:#34D399"></button>
-          <button data-accent="#8B5CF6" style="--c:#8B5CF6"></button>
-          <button data-accent="#F59E0B" style="--c:#F59E0B"></button>
-        </div>
+      <div class="row col"><span data-i18n="Color">Color</span>
+        <div data-accent-row></div>
       </div>
       <div class="row col"><span data-i18n="Waiting animation">Waiting animation</span>
         <div class="anim-grid" id="animGrid"></div>
@@ -297,8 +317,8 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       <div class="about">
         <div class="orb orb-md"></div>
         <h3>LUCID</h3>
-        <div class="about-meta"><span id="tokenEst" data-i18n="0 tokens">0 tokens</span><span class="sep">·</span><span id="routeNote" data-i18n="Auto routing">Auto routing</span></div>
-        <div class="about-brand"><span class="brand-mini">LUCID <span class="credit-mark" data-i18n="by DATUM">by DATUM</span></span></div>
+        <div class="about-meta"><span id="tokenEst">0 tokens</span><span class="sep">·</span><span id="routeNote" data-i18n="Auto routing">Auto routing</span></div>
+        <div class="about-brand"><span class="brand-mini brand-mark">LUCID <span class="credit-mark" data-i18n="by DATUM">by DATUM</span></span></div>
         <button type="button" class="dl-btn" id="btnInstall" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span class="dl-t" data-i18n="Install app">Install app</span></button>
         <p class="credit-mark" data-i18n="by DATUM. Web 1.0, built from scratch.">by DATUM. Web 1.0, built from scratch.</p>
         <ul class="truth">
@@ -328,8 +348,9 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n.js?v=83"></script>
-<script src="app.js?v=782"></script>
+<script src="i18n/folder-seeds.js?v=cb48c96"></script>
+<script src="i18n.js?v=cb48c96"></script>
+<script src="app.js?v=cb48c96"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
   /* The build the app reports to its own updater is the build it actually is. This was a literal
@@ -337,19 +358,46 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      an update, and the release workflows that read this value saw a web build 680 releases old. */
   var bm=document.querySelector('meta[name=lucid-build]');
   var BUILD=(bm&&bm.content)?bm.content:"v73";
-  var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false};
+  var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false,errorKind:null};
   window.__aethonOtaState=state;
   var node=null,pending=false,reg=null,auto=null;
   function lang(){var l='en';try{l=(JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang)||'en'}catch(e){}return l}
-  /* a string the packs already carry, so no new source string and no retranslation */
-  function isArCode(v){return /^ar/i.test(String(v||''))}
-  function tr(en,ar){var l=lang();if(isArCode(l))return ar;if(window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(en);if(i>-1&&window.LUCID_PACK[i])return window.LUCID_PACK[i]}return en}
-  function word(){var l=lang();
-    /* desktop: the button downloads an installer, so it says Update rather than Refresh */
-    if(window.aethonDesktop&&window.aethonDesktop.update){var gi=window.LUCID_SRC?window.LUCID_SRC.indexOf('Close'):-1;var xx=(l==='ar')?'إغلاق':((gi>-1&&window.LUCID_PACK&&window.LUCID_PACK[gi])||'Close');return {go:tr('Update','تحديث'),x:xx,name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
-    if(isArCode(l))return {go:'تحديث',x:'إغلاق',name:'نسخة جديدة',again:'إعادة المحاولة',fail:'تعذّر تثبيت التحديث.'};
-    if(l!=='en'&&window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf('Refresh');if(i>-1&&window.LUCID_PACK[i])return {go:window.LUCID_PACK[i],x:(window.LUCID_SRC.indexOf('Close')>-1&&window.LUCID_PACK[window.LUCID_SRC.indexOf('Close')])||'Close',name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
-    return {go:tr('Update','تحديث'),x:tr('Close','إغلاق'),name:'Update',again:tr('Try again','إعادة المحاولة'),fail:tr('Could not install the update.','تعذّر تثبيت التحديث.')}}
+  /* One translator, and it asks the packs first for every language, falling back to the English key.
+     The shape it replaces took an English string and an Arabic string and returned the Arabic literal
+     whenever the language started with "ar" - which is ar, ar-EG and ar-SA alike - so the three Arabic
+     packs that ship were downloaded, served and never read, and any Arabic sentence written here would
+     have been invisible to the pack gate as well. */
+  function tr(en){
+    /* The keyed pack first - the store every other string on the page comes from - then the older
+       positional pack, then the English key. No second Arabic argument anywhere. */
+    var m=window.LUCIDTR&&window.LUCIDTR[lang()];
+    if(m&&m[en])return m[en];
+    if(window.LUCID_SRC&&window.LUCID_PACK){var i=window.LUCID_SRC.indexOf(en);if(i>-1&&window.LUCID_PACK[i])return window.LUCID_PACK[i]}
+    return en;
+  }
+  /* The card's four words. The pack decides the word in every language; English falls back to the key.
+     The go button says Update where it downloads an installer and Refresh where it reloads the page,
+     which is what the packs already carry for both keys in all ninety-six languages, so the split is
+     about the platform and never about the language. The name field went with the Arabic branch: it
+     held a third Arabic sentence that nothing in this file ever read. */
+  function word(){
+    return {go:tr((window.aethonDesktop&&window.aethonDesktop.update)?'Update':'Refresh'),x:tr('Close'),again:tr('Try again'),fail:tr('Could not install the update.'),cant:tr('Could not check for updates.')};
+  }
+  /* Three card shapes, and the third is the one that was missing. A check nobody could answer is
+     not a failed install and it is not "you are up to date": it gets its own sentence and its own
+     button. Kept as a function of the status alone so a gate can ask the shipped page which shape
+     each status paints, instead of reading this block and believing it. */
+  function cardMode(st){return st==='unknown'?'unknown':(st==='error'?'failed':'available')}
+  /* Silence is only a lie when the person asked. A plain network failure on a background check says
+     nothing about updates and cannot be acted on, so it stays quiet - a card on every offline launch
+     is a nag about something nobody can fix. A withheld answer, or an answer that arrived and does not
+     hold together, speaks, because something is known and not being told. And a check the person asked
+     for always speaks, whatever it found. */
+  function cardSpeaks(status,errorKind,manual){
+    if(manual)return true;
+    if(status!=='unknown')return true;
+    return errorKind!=='network';
+  }
   function snap(){return JSON.parse(JSON.stringify(state))}
   function paint(){
     var w=word();
@@ -375,23 +423,26 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       if(wrap&&wrap.firstChild){wrap.insertBefore(node,wrap.firstChild);}else{document.body.appendChild(node);}
     }
     var txt=node.querySelector('.ota-txt');
-    var err=(state.status==='error'&&state.error)?true:false;
+    var mode=cardMode(state.status);
+    var err=(mode==='failed'&&state.error)?true:false;
     /* The sentence is ours and in the interface language. The OS or bridge string is never the
        user-facing text: it stays in the state for a report, and the card shows the file's own name
        because that is the part a person can recognise. */
     if(err){txt.textContent=w.fail}
+    else if(mode==='unknown'){txt.textContent=w.cant}
     else{txt.innerHTML='LUCID <b></b>';txt.querySelector('b').textContent=state.version||''}
     var go=node.querySelector('.ota-go'),why=node.querySelector('.ota-why');
     if(!why){why=document.createElement('span');why.className='ota-why';node.insertBefore(why,txt.nextSibling)}
+    var retry=(err||mode==='unknown');
     var name=err?String(state.target||state.file||'').split(/[\\/]/).pop():'';
     why.textContent=name;why.style.display=name?'':'none';
-    go.textContent=err?w.again:w.go;
-    go.setAttribute('aria-label',err?w.again:w.go);
+    go.textContent=retry?w.again:w.go;
+    go.setAttribute('aria-label',retry?w.again:w.go);
     /* nothing to press while the download is running or the installer is starting: a second press
        would download and launch the same artifact again */
     go.style.display=(state.status==='applying')?'none':'';
     var x=node.querySelector('.ota-x');x.innerHTML='<svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.setAttribute('aria-label',w.x);
-    node.className=err?'up ota-failed':'up';
+    node.className=err?'up ota-failed':(mode==='unknown'?'up ota-unknown':'up');
     state.visible=true;
   }
   function hide(){if(node)node.className='';state.visible=false}
@@ -443,7 +494,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     /* whether the failure being reported came from an install the user asked for, or from a
        background check. A check that fails while an update is known stays quiet; an install that
        fails keeps the card up with the reason and a retry. */
-    var wasApplying=false;
+    var wasApplying=false, manual=false;
     var adopt=function(s){
       if(!s)return snap();
       state.current=s.current||state.current;state.error=s.error||null;state.target=s.target||null;state.file=s.file||null;
@@ -451,17 +502,28 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       /* handed is terminal: the installer or the new AppImage is already running, so the card goes
          away and its button cannot be pressed a second time */
       if(s.status==='handed'){state.status='applied';wasApplying=false;hide();return snap()}
+      state.errorKind=s.errorKind||null;
       state.status=(s.status==='available')?'available':((s.status==='downloading'||s.status==='ready')?'applying':s.status);
       if(s.status==='available'){pending=true;wasApplying=false;show('desktop',s.version)}
+      else if(s.status==='unknown'){
+        /* A check nobody could answer keeps the card up in its own shape, unless the person has
+           already put it away this session, or it is a background check that failed for a reason
+           that is not a fact about updates. */
+        wasApplying=false;
+        if(state.dismissed||!cardSpeaks('unknown',s.errorKind,manual))hide();else paint();
+      }
       else if(s.status==='error'){if(wasApplying&&state.version)paint();else hide()}
       else if(s.status==='current'||s.status==='idle'){wasApplying=false;hide()}
       else {paint()}
       return snap();
     };
     api.adopt=adopt;
-    api.check=function(){state.checks++;state.lastCheck=Date.now();state.status='checking';return D.check().then(adopt).catch(function(){state.status='error';return snap()})};
+    api.check=function(){manual=true;state.checks++;state.lastCheck=Date.now();state.status='checking';return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;state.status='error';return snap()})};
     api.apply=function(){
       wasApplying=true;
+      /* On "could not check" the button says Try again, so it asks the route again rather than
+         asking for a download that was never offered. */
+      if(state.status==='unknown'){manual=true;return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;return snap()})}
       if(state.status==='error'){state.status='applying';return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(){state.status='error';return snap()})}
       state.status='applying';return D.download().then(adopt).catch(function(){state.status='error';return snap()})};
     D.onState(adopt);
@@ -500,5 +562,35 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
   }catch(e){}
 })();</script>
 
-<script src="https://datumhq.pages.dev/datum-account.js" defer></script></body>
+<script src="https://datumhq.pages.dev/datum-account.js" defer></script><script>/* The composer grows and shrinks with the text, the safe area and the update card, so how far it
+reaches into the scroll area is measured rather than assumed, and the scroll content reserves that
+plus a gap. Without this the last card cleared the composer by one pixel and a 25px growth put it
+underneath. */
+(function(){
+  var sc=document.querySelector('.chat-scroll'), cw=document.querySelector('.composer-wrap');
+  if(!sc||!cw) return;
+  function sync(){
+    try{
+      var s=sc.getBoundingClientRect(), c=cw.getBoundingClientRect();
+      var overlap=Math.max(0, Math.round(s.bottom-c.top));
+      document.documentElement.style.setProperty('--composer-reserve',(overlap+16)+'px');
+    }catch(e){}
+  }
+  // If the welcome screen still does not fit - a very short window, a long suggestion list - it is a
+  // scroll away from being read, so it is scrolled to its end rather than left with its last card cut
+  // off below the fold. Fits, or fits after a short scroll; never a card you cannot reach.
+  function fit(){
+    try{
+      var w=document.querySelector('.welcome');
+      if(w && w.scrollHeight > w.clientHeight + 1) w.scrollTop = w.scrollHeight;
+    }catch(e){}
+  }
+  function run(){ sync(); fit(); }
+  run();
+  if(window.ResizeObserver){ try{ new ResizeObserver(run).observe(cw); new ResizeObserver(run).observe(sc); }catch(e){} }
+  window.addEventListener('resize',run);
+  setTimeout(run,400); setTimeout(run,1200);
+})();</script>
+<script src="theme/accent-row.js" data-key="lucid.pal" data-default="#7C5CFF" data-default-on="#5B3CE0" data-row="[data-accent-row]" data-labels='{"en":{"current":"Lucid\u2019s own violet","violet":"Violet","silver":"Silver","emerald":"Emerald","amber":"Amber","rose":"Rose","ocean":"Ocean"},"ar":{"current":"لون لوسيد الأساسي","violet":"بنفسجي","silver":"فضي","emerald":"زمردي","amber":"عنبري","rose":"وردي","ocean":"أزرق بحري"}}'></script>
+</body>
 </html>

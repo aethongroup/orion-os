@@ -1,0 +1,81 @@
+/* Six palettes for LUCID's colour row, mapped onto LUCID's own tokens.
+ *
+ * Night moves the whole palette: ground, panels, lines, ink, the accent and the button gradient. Day moves
+ * the accent only - the day theme is a light surface with one colour in it, and repainting that surface per
+ * palette would be six looks nobody asked for. Silver is the one exception in day: its accent is darkened,
+ * because a pale silver on white is not a colour a person can see.
+ *
+ * With no data-pal on <html> none of this applies, so the default look is exactly the look that shipped
+ * before this file existed. A person has to choose a palette for anything here to take effect.
+ */
+
+/* 1 - violet: the product's own accent, stated explicitly so "current" and "violet" are one palette. */
+[data-pal="violet"]{
+  --accent:#7C5CFF; --accent2:#A78BFF; --accent3:#5B3CE0;
+  --bg:#06060d; --bg2:#0d0d1a;
+  --panel:rgba(255,255,255,.05); --panel2:rgba(255,255,255,.085);
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.36);
+  --txt:#F1F1F7; --muted:#9EA3B8;
+  --btn1:#6B4AE0; --btn2:#4A2FC0; --link:#A78BFF;
+  --shadow:0 20px 60px rgba(2,2,20,.6);
+}
+
+/* 2 - silver: neutral ground, and a day accent dark enough to be seen on white. */
+[data-pal="silver"]{
+  --accent:#C9CEDA; --accent2:#E6E9F0; --accent3:#8E94A6;
+  --bg:#0a0a0d; --bg2:#121217;
+  --panel:rgba(255,255,255,.055); --panel2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.13); --line2:rgba(255,255,255,.40);
+  --txt:#F4F5F8; --muted:#A2A7B4;
+  --btn1:#3A3F4C; --btn2:#23272F; --link:#DDE1EA;
+  --shadow:0 20px 60px rgba(0,0,0,.62);
+}
+html[data-theme="light"][data-pal="silver"]{ --accent:#5A6070; --accent2:#3E4350; --link:#3E4350; }
+
+/* 3 - emerald */
+[data-pal="emerald"]{
+  --accent:#2FD08A; --accent2:#6BE7B0; --accent3:#128A57;
+  --bg:#050c09; --bg2:#0a1712;
+  --panel:rgba(255,255,255,.05); --panel2:rgba(255,255,255,.085);
+  --line:rgba(160,255,214,.12); --line2:rgba(160,255,214,.36);
+  --txt:#EFFAF4; --muted:#93B3A6;
+  --btn1:#1F9C68; --btn2:#12714A; --link:#6BE7B0;
+  --shadow:0 20px 60px rgba(0,24,16,.6);
+}
+html[data-theme="light"][data-pal="emerald"]{ --accent:#0F8A56; --accent2:#0A6B42; --link:#0A6B42; }
+
+/* 4 - amber */
+[data-pal="amber"]{
+  --accent:#F2A93B; --accent2:#FFC978; --accent3:#B47512;
+  --bg:#0c0904; --bg2:#15100a;
+  --panel:rgba(255,255,255,.05); --panel2:rgba(255,255,255,.085);
+  --line:rgba(255,213,150,.12); --line2:rgba(255,213,150,.36);
+  --txt:#FBF4E8; --muted:#B3A390;
+  --btn1:#C98521; --btn2:#9A6212; --link:#FFC978;
+  --shadow:0 20px 60px rgba(28,16,0,.6);
+}
+html[data-theme="light"][data-pal="amber"]{ --accent:#A9660A; --accent2:#7E4A05; --link:#7E4A05; }
+
+/* 5 - rose */
+[data-pal="rose"]{
+  --accent:#FF6F9C; --accent2:#FFA3C0; --accent3:#C23A69;
+  --bg:#0c0508; --bg2:#170a10;
+  --panel:rgba(255,255,255,.05); --panel2:rgba(255,255,255,.085);
+  --line:rgba(255,180,205,.12); --line2:rgba(255,180,205,.36);
+  --txt:#FCF0F4; --muted:#B69AA5;
+  --btn1:#D24C79; --btn2:#A32F58; --link:#FFA3C0;
+  --shadow:0 20px 60px rgba(30,0,12,.6);
+}
+html[data-theme="light"][data-pal="rose"]{ --accent:#B32A5C; --accent2:#8C1C46; --link:#8C1C46; }
+
+/* 6 - ocean */
+[data-pal="ocean"]{
+  --accent:#3FA9F5; --accent2:#84CDFF; --accent3:#1A6FB0;
+  --bg:#04090f; --bg2:#08131d;
+  --panel:rgba(255,255,255,.05); --panel2:rgba(255,255,255,.085);
+  --line:rgba(150,215,255,.12); --line2:rgba(150,215,255,.36);
+  --txt:#EEF7FE; --muted:#8FA9BC;
+  --btn1:#2685C9; --btn2:#175F94; --link:#84CDFF;
+  --shadow:0 20px 60px rgba(0,12,24,.6);
+}
+html[data-theme="light"][data-pal="ocean"]{ --accent:#1668A8; --accent2:#0F4E80; --link:#0F4E80; }

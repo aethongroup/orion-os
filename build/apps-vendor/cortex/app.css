@@ -362,6 +362,22 @@ body[data-theme] { background: var(--bg) !important; }
 body::before, body::after { content: ""; position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .5; z-index: 0; pointer-events: none; will-change: transform; transition: opacity .4s ease; }
 body::before { background: var(--blob1); top: -30vmax; right: -25vmax; animation: drift1 26s ease-in-out infinite alternate; }
 body::after { background: var(--blob2); bottom: -35vmax; left: -30vmax; opacity: .32; animation: drift2 32s ease-in-out infinite alternate; }
+
+/* The two blobs above are the most expensive thing in the first frame. filter: blur(80px) on two
+   70vmax layers, each scale-animating, re-rasterizes full-screen work on every drift step: measured
+   at 1375 ms of raster for one composite on a software rasterizer, 643 ms when the same blur is
+   painted from a mask baked once, and pixel-identical (largest channel difference 2 of 255). The
+   mask carries alpha only, so every theme's --blob1/--blob2 still applies; scripts/bake-wall-blur.mjs
+   rebuilds it from the numbers in the rule above and refuses to bake if they have moved. Behind
+   @supports: an engine without mask-image keeps the blur instead of showing a hard-edged disc. */
+@supports ((-webkit-mask-image: url(wall-blur.png)) or (mask-image: url(wall-blur.png))) {
+  body::before, body::after { filter: none; width: 122.5vmax; height: 122.5vmax; border-radius: 0;
+    -webkit-mask-image: url(wall-blur.png); mask-image: url(wall-blur.png);
+    -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  body::before { background-color: var(--blob1); top: -56.25vmax; right: -51.25vmax; }
+  body::after { background-color: var(--blob2); bottom: -61.25vmax; left: -56.25vmax; }
+}
 @keyframes drift1 { to { transform: translate(-12vmax, 10vmax) scale(1.1); } }
 @keyframes drift2 { to { transform: translate(10vmax, -8vmax) scale(1.15); } }
 #root { position: relative; z-index: 1; }
@@ -470,6 +486,11 @@ body.launcher input, body.launcher textarea { -webkit-user-select: text; user-se
 .itile.nt::after { display: none; }
 .itile.nt img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .nt-fallback { font-weight: 700; font-size: 22px; }
+/* The notification-access setup is bilingual the way LUCID's phone-control panel is: the path in English
+   and in Arabic on the same screen, because the person following it is holding the phone in one hand. */
+.nt-access p { margin: 4px 0; }
+.nt-access .ar { direction: rtl; unicode-bidi: plaintext; font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
+
 .nt-sheet { position: fixed; left: 16px; right: 16px; bottom: 28px; z-index: 90; padding: 16px; display: grid; gap: 12px; animation: rise .22s both; background: var(--panel); }
 body[data-ui="phone"] #start-menu { inset: 48px 0 0 0; width: auto; max-height: none; border-radius: 0; left: 0; bottom: 0; }
 body[data-ui="phone"] .sm-grid { grid-template-columns: repeat(4, 1fr); }
@@ -492,7 +513,7 @@ body.launcher[data-ui="phone"] #start-menu { top: 46px; }
 
 body[data-theme="glass"] { --tr: 18px; }
 body[data-theme="neon"] { --tr: 14px; }
-body[data-theme="neon"] .itile { background: #0c0618; box-shadow: 0 0 0 1.5px var(--g1), 0 0 22px -2px var(--g2), inset 0 0 14px -6px var(--g1); }
+body[data-theme="neon"] .itile { background: var(--glass); backdrop-filter: blur(12px); box-shadow: 0 0 0 1.5px var(--g1), 0 0 22px -2px var(--g2), inset 0 0 14px -6px var(--g1); }
 body[data-theme="neon"] .itile::after { display: none; }
 body[data-theme="neon"] .itile svg { color: var(--g1); filter: drop-shadow(0 0 5px var(--g1)); }
 body[data-theme="neon"] .os-time { background: linear-gradient(180deg, #fff, #d98bff); -webkit-background-clip: text; background-clip: text; }
@@ -504,7 +525,7 @@ body[data-theme="forest"] .itile { box-shadow: 0 6px 0 -2px rgba(0,0,0,.45), ins
 body[data-theme="ocean"] { --bg: #021428; --blob1: #0a6cff; --blob2: #00d4ff; --panel: rgba(4,26,52,.8); --line: rgba(100,190,255,.22); --muted: #8fb8dd; --tr: 20px; }
 body[data-theme="amoled"] { --bg: #000; --blob1: #222; --blob2: #111; --panel: rgba(8,8,8,.94); --panel-solid: #080808; --line: rgba(255,255,255,.14); --glass: rgba(255,255,255,.05); --glass-b: rgba(255,255,255,.16); --muted: #9a9a9a; --tr: 16px; }
 body[data-theme="amoled"]::before, body[data-theme="amoled"]::after { opacity: .12; }
-body[data-theme="amoled"] .itile { background: #111; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); }
+body[data-theme="amoled"] .itile { background: var(--glass); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); }
 body[data-theme="amoled"] .itile::after { display: none; }
 body[data-theme="amoled"] .itile svg { color: var(--g1); filter: none; }
 body[data-theme="sakura"] { --bg: #1d0f1c; --blob1: #ff8fb8; --blob2: #b86bff; --panel: rgba(44,20,46,.8); --line: rgba(255,170,215,.24); --muted: #d9a6c8; --tr: 50%; }
@@ -535,8 +556,18 @@ body[data-theme="sunset"] .os-time, body[data-theme="sakura"] .os-time, body[dat
 .qs-slider { display: flex; align-items: center; gap: 10px; }
 .qs-slider.off { opacity: .45; }
 .qs-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--glass-b); }
-.qs-track { position: relative; flex: 1; height: 38px; border-radius: 19px; overflow: hidden; background: var(--glass); border: 1px solid var(--glass-b); }
+.qs-track { position: relative; flex: 1; height: 38px; border-radius: 19px; overflow: visible; background: var(--glass); border: 1px solid var(--glass-b); }
 .qs-track i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff 0%), var(--accent)); border-radius: 19px; }
+/* the knob sits on the edge of the fill, so the control shows where it is set and that it can be
+   grabbed. Disabled sliders keep it: a dimmed knob is honest, a bare filled bar is a lie about both
+   the value and the interactivity. */
+.qs-track i::after { content: ''; position: absolute; top: 50%; right: -9px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #f2fff9; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent), 0 2px 6px rgba(0,0,0,.45); }
+.qs-slider.off .qs-track i::after { background: color-mix(in srgb, #f2fff9 75%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+/* In Arabic, Hebrew, Persian and the rest the slider fills from the icon side: the track's right
+   edge, with the knob on the fill's left. Pinning the fill to the left made a half-full slider read
+   as half-empty in every RTL language. */
+[dir="rtl"] .qs-track i { inset: 0 0 0 auto; background: linear-gradient(270deg, color-mix(in srgb, var(--accent) 70%, #fff 0%), var(--accent)); }
+[dir="rtl"] .qs-track i::after { right: auto; left: -9px; }
 .qs-track input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; }
 .nt-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 2px 8px; }
 .nt-groups { display: grid; gap: 12px; }
@@ -550,6 +581,12 @@ body[data-theme="sunset"] .os-time, body[data-theme="sakura"] .os-time, body[dat
 .nt-tx { flex: 1; min-width: 0; } .nt-tx b { font-size: 14px; } .nt-tx p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
 .nt-ago { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .nt-none { text-align: center; padding: 16px; }
+/* An empty shade is a design, not a missing list: a bell, the line, and one sentence about what
+   will land there. Nothing invented - the app seeds no notifications of its own. */
+.nt-empty { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 26px 18px 30px; text-align: center; }
+.nt-empty-ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); border: 1px solid var(--glass-b); }
+.nt-empty-t { margin: 1px 0 0; font-size: 13.5px; font-weight: 600; }
+.nt-empty-s { margin: 0; font-size: 11.5px; color: var(--muted); max-width: 26ch; line-height: 1.45; }
 .sh-grab { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .5; margin: 14px auto 2px; }
 #vol-panel { position: fixed; z-index: 95; pointer-events: none; opacity: 0; transition: opacity .25s, transform .35s cubic-bezier(.2,.9,.25,1); display: flex; align-items: center; gap: 10px; color: var(--text); background: color-mix(in srgb, var(--panel-solid, #0b1220) 70%, transparent); backdrop-filter: blur(24px) saturate(1.5); border: 1px solid var(--glass-b); box-shadow: 0 16px 40px -12px rgba(0,0,0,.65); }
 #vol-panel.show { opacity: 1; transform: none !important; }
@@ -578,7 +615,7 @@ body[data-theme="sunset"] #shade, body[data-theme="sunset"] .nt-group { border-r
 .nt-access { padding: 14px; display: grid; gap: 8px; }
 .nt-ic img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
 .nt-group.nat { margin-bottom: 12px; }
-.qs-tiles { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.qs-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
 .qs-tile { padding: 9px 2px; border-radius: 18px; font-size: 10.5px; line-height: 1.1; text-align: center; min-height: 58px; justify-content: center; }
 .qs-tile svg { width: 20px; height: 20px; }
 .sh-time { font-size: 30px; }
@@ -670,7 +707,17 @@ body[data-theme="lavender"] { --bg: #f1edff; --text: #1d1540; --muted: #62589a; 
 body[data-theme="lavender"] .tb-btn, body[data-theme="lavender"] #tb-title { color: var(--text); }
 body[data-theme="graphite"] { --bg: #0d0f14; --blob1: #3a4256; --blob2: #1b1f2a; --panel: rgba(24,28,38,.9); --panel-solid: #181c26; --line: rgba(255,255,255,.12); --muted: #9aa3b8; --tr: 10px; }
 body[data-theme="cyber"] { --bg: #050500; --blob1: #fff200; --blob2: #6a6a00; --panel: rgba(16,16,0,.9); --panel-solid: #101000; --line: rgba(255,242,0,.35); --muted: #c8c060; --tr: 4px; }
-body[data-theme="cyber"] .itile { background: #0a0a00; box-shadow: 0 0 0 2px #fff200; } body[data-theme="cyber"] .itile::after { display: none; } body[data-theme="cyber"] .itile svg { color: #fff200; }
+body[data-theme="cyber"] .itile { background: var(--glass); backdrop-filter: blur(12px); box-shadow: 0 0 0 2px #fff200; } body[data-theme="cyber"] .itile::after { display: none; } body[data-theme="cyber"] .itile svg { color: #fff200; }
+/* In the dock the pill is already the surface: a plate and a ring inside it draw a square inside a rounded
+   square, which is the one thing the icon rule forbids. The glyph keeps its own glow and nothing else. */
+body[data-theme="neon"] .os-dock .itile,
+body[data-theme="amoled"] .os-dock .itile,
+body[data-theme="cyber"] .os-dock .itile { background: transparent; backdrop-filter: none; box-shadow: none; }
+/* Cyber's own blob is bright yellow, so the search field over it was a light olive slab: the placeholder
+   at any share of a light foreground measured 2.9:1 there, and typed text would have been just as hard to
+   read. The field takes the theme's own panel colour, the way every other cyber surface does, and the ink
+   stays the theme's foreground. Measured after: 10.6:1. */
+body[data-theme="cyber"] #screen :is(.home-search, .os-search) input { background: color-mix(in srgb, var(--panel-solid) 82%, transparent); }
 body[data-theme="desert"] { --bg: #1a0f05; --blob1: #e0a85a; --blob2: #8a3a0a; --panel: rgba(44,26,10,.84); --line: rgba(240,180,100,.25); --muted: #d2ae86; --tr: 30%; }
 body[data-theme="arctic"] { --bg: #e8f4ff; --text: #08203a; --muted: #4a6a8a; --panel: rgba(255,255,255,.75); --panel-solid: #fff; --line: rgba(20,80,140,.15); --glass: rgba(255,255,255,.65); --glass-b: rgba(255,255,255,.95); --blob1: #8fd0ff; --blob2: #c9f0ff; --tr: 20px; }
 body[data-theme="arctic"] .tb-btn, body[data-theme="arctic"] #tb-title { color: var(--text); }
@@ -790,6 +837,21 @@ body[data-dock="top"] .pg-wrap { margin-bottom: 8px; margin-top: 90px; }
 /* v2.9: keep the last lines clear of the fixed dock */
 #screen { scroll-padding-bottom: 140px; }
 body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+/* Six rows have to clear the floating dock at rest. On 2026-12-10 the launcher's last row of names sat
+   behind it on every phone size he named - at 412x915 the label bottoms were 14px under the dock and at
+   360x800 the whole row was - because the grid stretched to the bottom of the home (flex 1 1 auto) and
+   the icons' 96px floor kept the rows taller than the space above it. Reachable by scrolling is not the
+   same as visible: a row behind the dock reads as a clipped row. So on phone the grid keeps its natural
+   height, the row gap and tile compress with viewport height, and the pitch is derived from the space
+   that is actually there. Measured with the dock at rest, English and Arabic: 360x800 27/12px clear,
+   390x844 40/19px, 412x915 55/31px, and no label below the dock at any of them. */
+/* The selector is the long one on purpose: .home.os:not(.pg-mode) > .app-grid.os-grid is what gives this
+   grid flex: 1 1 auto further up this sheet, at five classes, and a shorter selector here loses to it and
+   leaves the grid stretching under the dock again - which is exactly how the first attempt at this fix
+   measured green when injected and still clipped when deployed. */
+body[data-ui="phone"] .home.os:not(.pg-mode) > .app-grid.os-grid { flex: 0 1 auto; row-gap: clamp(4px, .75vh, 14px); }
+body[data-ui="phone"] .home.os .os-grid .app-icon { min-height: clamp(74px, 10.4vh, 96px); padding: clamp(4px,.8vh,8px) 5px; gap: clamp(3px,.6vh,6px); }
+body[data-ui="phone"] .home.os .os-grid .itile { width: clamp(36px, calc(36px + (100vh - 800px) * .11), 60px); height: clamp(36px, calc(36px + (100vh - 800px) * .11), 60px); }
 body[data-ui="phone"][data-dock="top"] .home.os:not(.pg-mode) { padding-bottom: 40px; }
 body[data-ui="phone"] .home-foot { margin-bottom: 8px; }
 .pg-in { height: 100%; will-change: transform, opacity; }
@@ -887,7 +949,73 @@ body[data-theme="emerald"] .pg-dots i.on, body[data-theme="emerald"] .pg-dots b 
 .by-aethon { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); opacity: .85; margin-top: 2px; font-weight: 500; }
 
 /* ===== v4.0 CORTEX design language: soft rounded glass, serif accents, spring motion ===== */
-:root { --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", "Noto Naskh Arabic", Georgia, serif; --spring: cubic-bezier(.34, 1.56, .64, 1); --soft: cubic-bezier(.22, .8, .3, 1); }
+:root { --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", "Noto Naskh Arabic", Georgia, serif; --spring: cubic-bezier(.34, 1.56, .64, 1); --soft: cubic-bezier(.22, .8, .3, 1); --serif-ar: "CORTEX Arabic Display", "Noto Naskh Arabic", Amiri, "Scheherazade New", "Traditional Arabic", Georgia, serif; }
+/* Arabic had no display face of its own. --serif opens with Iowan Old Style and Palatino, neither of which
+   has an Arabic glyph, so every Arabic title fell through to whatever Arabic face the device happened to
+   install: the same heading looked like a different product in Arabic than in English, and no two devices
+   agreed. Amiri (SIL OFL, subsetted to Arabic, Latin and the punctuation the shell uses) is that face's
+   Arabic counterpart - a Naskh serif with the same weight range - bundled so the look is the shell's
+   choice and not the handset's. It is declared per language below, and the unicode-range keeps it from
+   taking Latin words inside an Arabic heading: those stay in the Latin display face, as they should.
+   The file is fetched only when a page actually renders an Arabic character in this family. */
+@font-face {
+  font-family: "CORTEX Arabic Display";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/amiri-ar-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+2010-2015, U+2018-201D, U+2026, U+2212;
+}
+@font-face {
+  font-family: "CORTEX Arabic Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/amiri-ar-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+2010-2015, U+2018-201D, U+2026, U+2212;
+}
+/* The same headings, in the Arabic display face, at the optical size Amiri needs to sit beside the Latin
+   serif: its counters are smaller at the same point size, so the display sizes are lifted a little. Every
+   selector here is one the shell already sets in var(--serif); nothing else changes face. */
+html[lang="ar"] #tb-title, html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] .w-title,
+html[lang="ar"] .boot-name, html[lang="ar"] .tv-brand, html[lang="ar"] .tm-big,
+html[lang="ar"] .calc-display, html[lang="ar"] .clock-time, html[lang="ar"] .cv-out,
+html[lang="ar"] .store-meta b, html[lang="ar"] .about .tagline,
+html[lang="ar"] .hero-time, html[lang="ar"] .hero-hi, html[lang="ar"] .ov-name, html[lang="ar"] .wl-name,
+html[lang="ar"] .calc-key { font-family: var(--serif-ar); }
+/* Body text was the same complaint one level down: with the Arabic display face in place, the words
+   around it still came from whatever Arabic sans the handset installs, so the reading surface looked like
+   the phone and not like CORTEX. Noto Sans Arabic (SIL OFL, subsetted the same way) sits beside the Latin
+   sans the shell already asks for; the unicode-range keeps it off every Latin character, so English text
+   inside an Arabic page is untouched. 37KB per weight, two weights. */
+@font-face {
+  font-family: "CORTEX Arabic Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/noto-sans-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+2010-2015, U+2018-201D, U+2026, U+2212;
+}
+@font-face {
+  font-family: "CORTEX Arabic Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+2010-2015, U+2018-201D, U+2026, U+2212;
+}
+html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] textarea, html[lang="ar"] select,
+html[lang="ar"] .ai-name, html[lang="ar"] .lbl, html[lang="ar"] .badge, html[lang="ar"] .muted, html[lang="ar"] .small,
+html[lang="ar"] .f-meta, html[lang="ar"] .sr, html[lang="ar"] .w-badge { font-family: "CORTEX Arabic Sans", var(--font, "Segoe UI"), system-ui, sans-serif; }
+/* A file name is one token. In a right-to-left page the extension used to be resolved against the
+   surrounding text and drift away from its name; an isolate makes the name decide its own direction, so
+   ".txt" stays attached to the Arabic it belongs to. */
+bdi { unicode-bidi: isolate; }
+
+html[lang="ar"] h1, html[lang="ar"] h2 { font-size: 1.06em; }
+html[lang="ar"] .w-title { font-size: 14.4px; letter-spacing: 0; }
+html[lang="ar"] #tb-title { font-size: 13.6px; letter-spacing: 0; }
+
 #tb-title, h1, h2, .w-title, .boot-name, .tv-brand, .tm-big, .calc-display, .clock-time, .cv-out, .store-meta b, .about .tagline { font-family: var(--serif); letter-spacing: 0; }
 h1, h2 { font-weight: 600; }
 h1 b, .tv-brand b { font-style: italic; font-weight: 600; }
@@ -970,7 +1098,11 @@ body[data-ui="phone"] #screen { inset: 0 !important; padding: var(--sat) var(--s
 body[data-ui="phone"] .window.sheet { inset: var(--sat) var(--sar) var(--sab) var(--sal) !important; }
 body[data-ui="phone"] .home.os { padding-top: 14px; }
 .os-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: relative; }
-.os-search input { flex: 1; min-width: 0; }
+/* The field never squeezes below a usable width. flex:1 with min-width:0 let the three 44px buttons
+   take the row at a very narrow viewport and left the field 52px wide, which cut its own placeholder
+   to "S..." (measured at a 260 CSS px viewport; at 390 the field is 182px and "Search" fits). Below
+   about 272px the row now wraps instead, and the field takes the full line. */
+.os-search input { flex: 1; min-width: 88px; }
 .hs-btns { display: none; gap: 6px; flex: none; }
 body[data-ui="phone"] .hs-btns { display: flex; }
 .hs-b { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.07); color: var(--text); font-size: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -999,6 +1131,13 @@ body[data-ui="phone"] .pg-page .os-grid .app-icon { animation-duration: .25s; }
 .os-dock.im-over { border-color: rgba(245,197,66,.7) !important; box-shadow: 0 0 0 2px rgba(245,197,66,.5), 0 0 34px -8px rgba(245,197,66,.55), 0 18px 46px -12px rgba(0,0,0,.7) !important; }
 .os-dock.im-over::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 1px dashed rgba(245,197,66,.45); pointer-events: none; }
 .os-dock .ai-name { display: none; }
+/* The dock shows no labels, but every tile still reserved a label's height: the pill stood 118px tall for
+   54px of icon, and its top edge landed on the row of labels underneath. Sized to what it shows.
+   THE RULE, for every tile, chip and tab in these shells: a hidden label still has height. When a rule hides
+   a label with display:none, the container keeps reserving the space the label would have taken - and any
+   min-height on the tile keeps it too. Zero both on the same rule, or the thing looks like a design choice
+   that is simply twice as tall as what it contains. */
+.os-dock .dock-icon { height: 54px; min-height: 0; gap: 0; align-items: center; justify-content: center; }
 /* v5.0 shade: let each notification line pick its own direction, so a phone number or a
    link inside an Arabic card is not reordered by the right-to-left paragraph */
 #shade .nt-card .nt-tx b, #shade .nt-card .nt-tx p { unicode-bidi: plaintext; }
@@ -1023,6 +1162,13 @@ body[data-ui="phone"] .pg-page .os-grid .app-icon { animation-duration: .25s; }
 .at-chip i { font-style: normal; opacity: .6; flex: none; font-size: 10.5px; }
 html[dir="rtl"] .at-chip { padding: 0 4px 0 10px; }
 html[dir="rtl"] .at-btn { padding: 0 9px 0 12px; }
+/* A joined script has no letter-spacing. Spacing between Arabic letters breaks the joins that make
+   a word a word: in the shade's per-app header, "مسح" (clear) with the header's .12em spacing rendered
+   as separate glyphs and read as "مسيح". The same Latin-only treatment sat on the section headings,
+   the language-modal subtitle, the window key hints and the badges, all of which carry translated
+   text. Latin-only spacing is for Latin-only text. */
+[dir="rtl"] .nt-gh, [dir="rtl"] .home-section h2, [dir="rtl"] .os-sec, [dir="rtl"] .lm-sub,
+[dir="rtl"] .wd-k, [dir="rtl"] .badge, [dir="rtl"] .nt-head b { letter-spacing: 0; }
 body[data-theme="frost"] .at-chip, body[data-theme="lavender"] .at-chip, body[data-theme="arctic"] .at-chip { background: rgba(12,24,40,.06); }
 
 /* v5.1 icon menu (long-press), app info card, toast */
@@ -1411,19 +1557,28 @@ body[data-ui="phone"] .window.sheet .titlebar{position:relative;left:0;right:0;w
    app on the phone was an opaque card while the desktop was glass. Same rule everywhere now:
    translucent panel, real backdrop blur, the border defines the shape. */
 body[data-ui="phone"] .window.sheet {
+  /* Do not raise this on the theory that the page behind is reading through it. Measured 2026-12-12 at
+     360x800 in Light Frost: a text block behind the sheet changes the rendered edge energy by 0.002 at 78%
+     and by -0.001 at 96%, so the sheet is opaque as it stands and a higher percentage buys nothing. The
+     letters once seen "through" it were the home screen in the 44px/42px bands this inset leaves free, which
+     is the safe area and not a floating-panel choice: do not full-bleed it either. Full measurement and the
+     pair of frames: tools/release/gate-lessons.md, 12 Dec 2026. */
   background: color-mix(in srgb, var(--panel-solid, #06180f) 78%, transparent);
   -webkit-backdrop-filter: blur(30px) saturate(1.35);
   backdrop-filter: blur(30px) saturate(1.35);
   border-top: 1px solid var(--glass-b);
 }
 
-/* A search field whose prompt you cannot read is a field you do not use. The placeholder was sitting
-   at the muted colour over glass; it now clears 4.5:1 against the field in both themes (measured). */
+/* A search field whose prompt you cannot read is a field you do not use. At 66% the placeholder's core
+   pixels measured 4.7:1 on neon but the strokes are 1px at 15px, so what the eye gets is the antialiased
+   average and it reads as a wash. The placeholder now takes 88% of the theme's own foreground: still
+   visibly lighter than typed text, no longer faint. The field itself is left alone - it is what the
+   theme is. */
 :is(.os-search, .home-search) input::placeholder,
 :is(.os-search, .home-search) input::-webkit-input-placeholder {
-  color: color-mix(in srgb, var(--text) 66%, transparent);
+  color: color-mix(in srgb, var(--text) 88%, transparent);
   opacity: 1;
-  -webkit-text-fill-color: color-mix(in srgb, var(--text) 66%, transparent);
+  -webkit-text-fill-color: color-mix(in srgb, var(--text) 88%, transparent);
 }
 
 /* A window that clips its own content is worse than one that is slightly too tall: the panel now
@@ -1695,3 +1850,54 @@ body[data-ui="desktop"] .os-grid, body[data-ui="desktop"] .app-grid.os-grid {
   max-height: calc(100vh - 248px);
   max-height: calc(round(down, calc(100vh - 250px), 114px) + 2px);
 }
+
+/* Desktop windows: the dots are 12px at left:12px, so the title starts after a real gap, and the panel is
+   opaque enough that icons and labels behind a window never read through it. */
+body:not([data-ui="phone"]) .titlebar{padding-left:84px}
+body:not([data-ui="phone"]) .window{background:rgba(6,24,17,.95)}
+.dev-card h3{margin:0 0 6px}.dev-card .grid{margin:0 0 4px}.dev-card label{display:grid;gap:6px}
+html[data-desktop-signin="off"] .hs-account-row,html[data-desktop-signin="off"] .hs-account,html[data-desktop-signin="off"] #datumAccountBtn,html[data-desktop-signin="off"] .datum-account-btn{display:none!important}
+
+/* --- Arabic is cursive: tracking breaks the joins -------------------------------------------
+   letter-spacing puts a gap between two letters that are supposed to be joined, so the reader sees
+   broken text while every letter is correct. It is the same class of defect as an English string
+   sitting inside an RTL page: right content, wrong rendering. Scoped rather than deleted, because
+   the Latin labels want their tracking and Arabic must have none. Urdu, Persian and Hebrew are in
+   the same direction and get the same treatment. Measured by a rendered width, not a screenshot:
+   the difference is a few pixels of gap that a picture will not show.
+   Added 2026-12-11 with tools/release/i18n_arabic_tracking.mjs as the fixture.
+   The wordmark is the one exception, and it is carved out by a class rather than by a value: a mark is a
+   graphic, not prose, and every mark here is Latin-only by construction, so tracking on it breaks no join
+   and the brand must look the same in every language. A mark that is ever localised into Arabic must lose
+   the class rather than be added to a list.
+   */
+html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^="ar"] *:not(.brand-mark), [dir="rtl"] *:not(.brand-mark) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
+
+/* Row actions: a bottom sheet from long-press (touch) or the overflow (pointer). */
+.f-more { flex: 0 0 auto; }
+.f-sheet-wrap { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center;
+  padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: rgba(2, 9, 7, .62);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.f-sheet { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 8px;
+  padding: 14px; border-radius: 18px; border: 1px solid var(--line, rgba(255,255,255,.12));
+  background: rgba(11, 26, 20, .97); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.f-sheet-name { margin: 0 0 4px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-sheet button { width: 100%; min-height: 44px; justify-content: center; text-align: center; }
+.f-sheet .danger { color: #ff8fa3; border-color: rgba(255,91,122,.45); }
+
+/* The opening screen's update card, laid out as one row. Content that only appears when there is an update
+   must not push the app grid below the fold: a screen that suddenly scrolls is the complaint he made about
+   FERRY. Same words, same colours, same place; the heading stays in About, where the card has room for it. */
+.home-update{margin:0 0 10px}
+.home-update .upd-card{flex-direction:row;align-items:center;gap:8px;padding:8px 10px;border-radius:14px}
+.home-update .upd-line{flex:1 1 auto;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-update .upd-actions{flex:0 0 auto;display:flex;gap:6px}
+.home-update .upd-actions .cta,.home-update .upd-actions .ghost{padding:4px 10px;font-size:12px}
+.home-update .upd-bar{display:none}
+/* At 360 the line and two controls do not fit on one row: the words were being cut with an ellipsis, and a
+   sentence about an update that ends in "…" is a sentence that hides what it is telling him. There the Later
+   control goes and the line itself dismisses - the same choice, made on the line rather than beside it. */
+@media (max-width:379px){.home-update .upd-actions .ghost{display:none}}

@@ -56,11 +56,22 @@ html[data-theme="light"] .orb{
 }
 
 /* ---------- header: orb, wordmark, one status line ---------- */
-.topbar{background:transparent !important;border-bottom:0 !important;backdrop-filter:none !important;padding:10px 14px 4px;gap:10px}
+/* The header is not see-through any more. It was transparent, so the conversation scrolled under it and the
+   top line of a message showed through, cut mid-word by the header's edge - a half-rendered fragment sitting
+   directly under the login pill, which is the first thing anyone sees. It now carries the page's own colour
+   at 82% with a blur, so what passes under it is a soft wash instead of legible text cut in half. */
+.topbar{background:color-mix(in srgb,var(--bg) 82%,transparent) !important;border-bottom:0 !important;backdrop-filter:blur(20px) saturate(1.3) !important;-webkit-backdrop-filter:blur(20px) saturate(1.3) !important;padding:10px 14px 4px;gap:10px}
+html[data-theme="light"] .topbar{background:color-mix(in srgb,#FFFFFF 84%,transparent) !important}
+/* And the scroll area fades out under it over 14px, so a message crossing the header edge dissolves
+   instead of being sliced - the opaque header stops text showing THROUGH it, this stops the hard cut at
+   its edge. The messages block already carries 18px of its own top padding, so at rest nothing is dimmed. */
+.chat-scroll{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px);mask-image:linear-gradient(180deg,transparent 0,#000 14px)}
 .top-brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0;order:0}
 .top-brand b{font-size:15px;letter-spacing:.16em;font-weight:800}
 .top-on{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--doc-muted);white-space:nowrap}
 .top-on i{width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 9px #34D399;flex:none}
+.top-on[data-state="working"] i{background:#FBBF24;box-shadow:0 0 9px #FBBF24}
+.top-on[data-state="failing"] i{background:#F87171;box-shadow:0 0 9px #F87171}
 .top-on:empty{display:none}
 .topbar .model-chip{display:none !important}
 .topbar .top-title{display:none !important}
@@ -164,20 +175,37 @@ html[data-theme="light"] .msg .tool-btn.pill{background:#fff;border-color:rgba(2
   max-width:760px;border-radius:999px;padding:6px 8px;gap:4px;
   background:rgba(255,255,255,.055) !important;
   border:1px solid rgba(255,255,255,.12) !important;
-  box-shadow:0 16px 44px rgba(4,3,22,.45) !important;
-  backdrop-filter:blur(20px) saturate(1.2);
+  /* Depth, not just a border. The shadow carries a negative spread so it falls away from the capsule
+     instead of haloing it, and the inner top highlight is the light catching the lip of the glass - both
+     are what make it read as a pane sitting above the page. Measured against the same shadow at 16/44:
+     the old one lifted the capsule 16px, this one lifts it 26 and fades to nothing by 60. */
+  box-shadow:0 26px 60px -18px rgba(2,2,20,.72), inset 0 1px 0 rgba(255,255,255,.14) !important;
+  backdrop-filter:blur(24px) saturate(1.4);
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);
 }
-.composer:focus-within{border-color:color-mix(in srgb,var(--tri1) 62%, transparent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--tri1) 16%, transparent),0 16px 44px rgba(4,3,22,.45) !important}
+.composer:focus-within{border-color:color-mix(in srgb,var(--tri1) 62%, transparent) !important;box-shadow:0 0 0 3px color-mix(in srgb,var(--tri1) 16%, transparent),0 26px 60px -18px rgba(2,2,20,.72),inset 0 1px 0 rgba(255,255,255,.16) !important}
 html[data-theme="light"] .composer{
   background:#FFFFFF !important;border:1px solid rgba(20,20,40,.11) !important;
-  box-shadow:0 10px 30px rgba(24,18,58,.12), 0 1px 0 rgba(255,255,255,.9) inset !important;
+  box-shadow:0 18px 44px -16px rgba(24,18,58,.22), 0 1px 0 rgba(255,255,255,.9) inset !important;
 }
 .composer textarea{font-size:15.5px;padding:9px 8px;min-height:40px;color:var(--doc)}
 .composer textarea::placeholder{color:var(--doc-muted)}
 .composer .icon-btn{width:38px;height:38px;border-radius:50%;border-color:transparent !important;background:transparent !important;box-shadow:none !important;color:var(--doc-muted)}
-.composer .call-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--card-line) !important;background:rgba(255,255,255,.05) !important}
-html[data-theme="light"] .composer .call-btn{background:#fff !important;border-color:rgba(20,20,40,.12) !important}
-.composer .send-btn{width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important}
+/* 40px, the same as send: it sits in the same row now, and 38 beside 40 is visible as a step. */
+/* One capsule holding both controls, and the call control is the primary one at rest - he opens this app to
+   talk to it, so a filled "send" sitting there while the box is empty was pointing at the wrong action. The
+   group is the container; inside it the call button wears the fill and send is quiet until there is text,
+   at which point they swap. Both are always present, both 40px, 3px apart inside one rim. */
+.send-group{display:flex;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10)}
+.composer .call-btn{width:40px;height:40px;border-radius:50%;border:0 !important;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
+.composer.has-text .call-btn{background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
+/* Recording is still red: the fill above is !important, so the live state needs the same weight or the
+   control would keep its violet while it is listening. */
+.composer .call-btn.live{background:var(--danger) !important;box-shadow:0 8px 22px rgba(220,38,38,.4) !important;color:#fff !important}
+html[data-theme="light"] .send-group{background:rgba(20,20,40,.04);border-color:rgba(20,20,40,.08)}
+html[data-theme="light"] .composer.has-text .call-btn{background:#fff !important;color:var(--doc-muted) !important}
+.composer .send-btn{width:40px;height:40px;border-radius:50%;background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
+.composer.has-text .send-btn{background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
 .daily-line{max-width:760px;margin:0 auto 6px;font-size:11px;color:var(--doc-muted);text-align:center}
 
 /* ---------- the welcome screen ---------- */
@@ -234,3 +262,85 @@ html[data-theme="light"] .sheet-card,html[data-theme="light"] .modal-card{backgr
 .chat-item .dur{font-size:11.5px;color:var(--doc-muted);flex:none;font-variant-numeric:tabular-nums}
 .chat-item.active{background:color-mix(in srgb,var(--tri1) 14%, transparent) !important;border-color:color-mix(in srgb,var(--tri1) 30%, transparent) !important}
 html[data-theme="light"] .chat-item.active{background:color-mix(in srgb,var(--tri1) 9%, #FFFFFF) !important}
+
+/* --- Arabic is cursive: tracking breaks the joins -------------------------------------------
+   letter-spacing puts a gap between two letters that are supposed to be joined, so the reader sees
+   broken text while every letter is correct. It is the same class of defect as an English string
+   sitting inside an RTL page: right content, wrong rendering. Scoped rather than deleted, because
+   the Latin labels want their tracking and Arabic must have none. Urdu, Persian and Hebrew are in
+   the same direction and get the same treatment. Measured by a rendered width, not a screenshot:
+   the difference is a few pixels of gap that a picture will not show.
+   Added 2026-12-11 with tools/release/i18n_arabic_tracking.mjs as the fixture.
+   The wordmark is the one exception, and it is carved out by a class rather than by a value: a mark is a
+   graphic, not prose, and every mark here is Latin-only by construction, so tracking on it breaks no join
+   and the brand must look the same in every language. A mark that is ever localised into Arabic must lose
+   the class rather than be added to a list.
+   */
+html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^="ar"] *:not(.brand-mark), [dir="rtl"] *:not(.brand-mark) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
+
+/* ---------- phone: controls at the size of controls, not tiles ----------
+   He said the buttons are big and not nice, on PRISM and then "وكمان في لوسيد". Measured at 390 before
+   this: the new-chat pill 263x52 with 16px type and 14/20 padding, the round composer controls 40px, the
+   web chip 38px, the header controls 40px, the folder chips 29 high with 12px type, the tool rows 30-32
+   high with 12.5px type. Height, padding and label size come down together so the proportions stay as
+   they are; colours, radii and shapes are untouched, and nothing moves. */
+@media (max-width:480px){
+  .composer .call-btn,.composer .send-btn{width:34px;height:34px}
+  .composer .icon-btn{width:32px;height:32px}
+  .composer .icon-btn svg,.composer .call-btn svg,.composer .send-btn svg{width:18px;height:18px}
+  .send-group{padding:2px;gap:2px}
+  .composer textarea{font-size:14.5px;min-height:36px;padding:7px 6px}
+  .new-chat{height:44px;font-size:14.5px;padding:10px 16px}
+  .folder-chip{height:25px;font-size:11.5px;padding:4px 9px}
+  #toolRow .tool-btn{min-height:28px;height:28px;font-size:12px;padding:5px 8px}
+  /* the id beats whichever stylesheet loads after this one: the class alone lost and the button stayed
+     34 high with 12px type on the live page */
+  #datumAccountBtn.datum-account-btn{height:30px;font-size:11.5px;padding:0 9px}
+  #menuBtn,#settingsBtn,#sideClose{width:34px;height:34px}
+  #menuBtn svg,#settingsBtn svg,#sideClose svg{width:18px;height:18px}
+}
+
+/* ---------- phone: room to breathe, and a control that looks like one ----------
+   He said the buttons should look nicer and not be stuck to whatever is next to them. So this is spacing
+   and a surface, not a redesign: the gap between the message box and its controls goes from 4px to 8px,
+   the two controls inside the send group from 2px to 6px, the sidebar tool rows from 6px to 8px, the
+   folder chips get 6px between them and the header actions 10px. The two glyph buttons in the composer
+   (attach, web) were transparent, which is what made them read as marks floating beside the box rather
+   than as controls: they get a hairline and a soft fill of their own, at the same radius. Colours, radii
+   and the shape language are the ones already there. */
+@media (max-width:480px){
+  .composer{padding:7px 9px;gap:8px}
+  .send-group{gap:6px;padding:4px}
+  #toolRow{gap:8px}
+  .folder-chip{margin-inline-end:6px}
+  .topbar .top-actions{gap:10px}
+  .topbar .acct-mount{margin-inline-start:12px}
+  /* Inside a light pill a control has to be a step DARKER than the pill, not lighter: white on white is a
+     ring you have to look for, which is the defect this was meant to fix. Measured at 390 in the light
+     theme, which is the one he opens. */
+  .composer .icon-btn{border:1px solid rgba(20,20,40,.16) !important;background:rgba(20,20,40,.055) !important}
+  .composer .icon-btn:hover{border-color:rgba(20,20,40,.26) !important;background:rgba(20,20,40,.085) !important}
+  html[data-theme="dark"] .composer .icon-btn{border-color:rgba(255,255,255,.20) !important;background:rgba(255,255,255,.10) !important}
+  html[data-theme="dark"] .composer .icon-btn:hover{border-color:rgba(255,255,255,.30) !important;background:rgba(255,255,255,.15) !important}
+}
+
+/* ---------- phone: each symbol in its proper place ----------
+   «حطكل رمز في مكانه المناسب». The convention is the one every chat app he uses has: attach and the web
+   toggle at the start of the row, send and the voice control at the end. In Arabic the row mirrors, which
+   had put send and the voice circle on the LEFT and the pen and globe on the right - every one of them in
+   the wrong half. So the row's own direction is pinned to ltr and only the text inside the field keeps the
+   language's direction, which is what stops the mirror from moving the controls back. */
+@media (max-width:480px){
+  .composer{direction:ltr}
+  .composer #attachBtn{order:1}
+  .composer #webChip{order:2}
+  .composer #input{order:3}
+  .composer .send-group{order:4}
+  .send-group #micBtn{order:1}
+  .send-group #sendBtn{order:2}
+  html[dir="rtl"] .composer #input{direction:rtl;text-align:right}
+  html[dir="ltr"] .composer #input{direction:ltr;text-align:left}
+}

@@ -14,7 +14,12 @@
    packaged app they would answer through a third party while the worker sat there unused, so they
    are dropped there and a dead endpoint shows up as an error instead of hiding behind someone
    else's model. */
-const PACKAGED = !(/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+/* The APK serves this page from https://localhost, so "the host is localhost" used to stand for "this is
+   the app". It also caught a local dev server on 127.0.0.1, which then sent every API call to production
+   instead of to the server it was being tested against - a local run measured the live site and reported
+   the local one. The bridge decides, not the hostname. */
+const NATIVE = !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : (window.Capacitor.platform && window.Capacitor.platform !== 'web')));
+const PACKAGED = NATIVE || !/^https?:$/.test(location.protocol);
 const API_ORIGIN = PACKAGED ? 'https://lucid-aethon.pages.dev' : '';
 const apiUrl = (u) => (PACKAGED && typeof u === 'string' && u.indexOf('/api/') === 0) ? API_ORIGIN + u : u;
 
@@ -59,9 +64,9 @@ function urlLang() {
 
 const DEFAULT = () => ({
   v: 1,
-  lang: deviceLang(), reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
+  lang: deviceLang(), langAuto: true, reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
   name: '', plan: 'lite',
-  chats: [], folders: [{ id: 'f1', name: 'Work' }, { id: 'f2', name: 'Study' }],
+  chats: [], folders: [{ id: 'f1', seed: 'Work' }, { id: 'f2', seed: 'Study' }],
   activeChat: null,
   keys: {}, models: {}, autoRoute: true,
   usage: { day: todayKey(), tokens: 0, msgs: 0 },
@@ -142,13 +147,44 @@ function loadSettings() {
      in Arabic: the value was real and the option was missing. It moves to the pack that replaced it.
      Any other code is left exactly as stored - the picker shows it rather than guessing at it. */
   if (s.lang === 'ar') s.lang = 'ar-EG';
+  /* A build before this one stored a language and no mode. That code was either the phone's language at
+     first run or a pick, and the old record cannot tell the two apart, so it is read as a choice: quietly
+     moving someone's interface back to the device language is worse than leaving it where they left it. */
+  if (s.lang && !('langAuto' in s)) s.langAuto = false;
   if (!s.design2) { s.accent = '#7C5CFF'; s.design2 = 1; }
   if (!s.ballAnim) { if (!s.anim || s.anim === 'bounce') s.anim = 'ball'; s.ballAnim = 1; }
-  const fresh = !Array.isArray(s.folders) || !s.folders.length;
+  /* A folder chip used to be born with its name already translated, so the two seed chips kept the
+     language of the day the app was first opened: switching to English left "All شغل دراسة" in the
+     sidebar, and nothing in the app could fix it. A seeded chip now stores the key and no name, and
+     the word is translated where it is painted. This converts the names that seeder already wrote,
+     once, and it adds the key without touching the stored name: if this read of the data is wrong the
+     old word is still in the record, so deleting the key puts the chip back exactly as it was, and the
+     count is logged so a wrong read is visible on the first install instead of months later.
+     The test is the id AND the word: f1/f2 are the only ids that seeder ever minted, and the word must
+     be one it could have written, which is the set in i18n/folder-seeds.js generated from the packs by
+     tools/i18n/gen-folder-seeds.mjs. A chip the person named carries a word that is not in that set, or
+     an id the seeder never made, and is left exactly as it is. */
+  if (!s.foldersSeedKeys && window.LUCID_FOLDER_SEEDS && window.LUCID_FOLDER_SEEDS.words) {
+    const words = window.LUCID_FOLDER_SEEDS.words;
+    let converted = 0;
+    if (Array.isArray(s.folders) && s.folders.length) {
+      s.folders = s.folders.map(f => {
+        if (!f || f.seed || (f.id !== 'f1' && f.id !== 'f2')) return f;
+        const key = words[f.name];
+        if (!key) return f;
+        converted++;
+        return Object.assign({}, f, { seed: key });
+      });
+    }
+    s.foldersSeedKeys = 1;
+    s.foldersSeedKeysConverted = converted;
+    /* Logged, not just stored: a wrong read of the data has to be visible on the first install
+       instead of being inferable from a mixed-script sidebar months later. */
+    if (converted) { try { console.info('[lucid] folder chips: ' + converted + ' seeded name(s) converted to keys, stored names kept'); } catch (e) {} }
+  }
   return Object.assign(DEFAULT(), s, {
     usage: Object.assign({ day: todayKey(), tokens: 0, msgs: 0 }, s.usage || {}),
-    folders: s.folders || DEFAULT().folders,
-    foldersFresh: fresh ? 1 : 0
+    folders: s.folders || DEFAULT().folders
   });
 }
 let S = loadSettings();
@@ -160,7 +196,10 @@ const fp = c => [c.updatedAt || 0, (c.messages || []).length, c.title || '', c.p
 let saveTimer = null, draftTimer = null;
 const drafts = new Map();
 
-function settingsOnly() { const o = Object.assign({}, S); delete o.chats; return o; }
+/* Following the phone is stored as an absence, not as a value: the language key is left out entirely, so
+   nothing in storage can pin the app to whatever the phone's language happened to be on the day it was
+   first opened. A stored code is a person's choice, and a choice outranks the device. */
+function settingsOnly() { const o = Object.assign({}, S); delete o.chats; if (o.langAuto) delete o.lang; return o; }
 function chatForStore(c) {
   const out = Object.assign({}, c);
   out.messages = (c.messages || []).map(m => { if (!m.image) return m; const x = Object.assign({}, m); delete x.image; return x; });
@@ -279,6 +318,7 @@ const DICT = {
     you: 'You', saved: 'Saved', deleted: 'Deleted', rename: 'Rename', del: 'Delete',
     pin: 'Pin', unpin: 'Unpin', folder: 'Folder', moveTo: 'Move to',
     noFolder: 'No folder', exportChat: 'Export chat', micDenied: 'Microphone permission needed',
+    account: 'Account', signIn: 'Sign in',
     voiceUnsupported: 'Voice is not supported in this browser. Try Chrome.',
     listening: 'Listening…', speaking: 'Speaking…', waitReply: 'Thinking…'
   }
@@ -313,13 +353,36 @@ function entriesFor(code) {
   return packEntries.get(code);
 }
 function hasPack(code) { return Object.keys(packOf(code || S.lang)).length > 0; }
+/* Proper names are never substituted, whatever a pack says about them. A pack that translated one used
+   to rewrite the Latin name inside sentences that were already correct ("Begin een in Code Canvas"
+   became "Begin een in Kode-doek"), so the brand was safe only as long as nobody translated it. The
+   packs are fixed, and this is the net under them. */
+const PROPER_NAME = /^(LUCID|Lucid|DATUM|PRISM|FORGE|EON|STASH|SENTRIX|IDENT|NUR|CORTEX|Code Canvas)$/;
+const packSubs = new Map();
+function subsFor(code) {
+  if (packSubs.has(code)) return packSubs.get(code);
+  const p = packOf(code);
+  const keys = Object.keys(p).filter(k => k.length >= 5 && !PROPER_NAME.test(k));
+  let re = null;
+  if (keys.length) {
+    const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    /* Whole words only: a key that happens to sit inside a longer word is not that key, and replacing
+       it there is how a translated sentence gets a fragment of another key dropped into the middle.
+       The middle dot is a letter in Catalan (l·l), so "Cancel·lat" is one word and not "Cancel". */
+    re = new RegExp('(?<![\\p{L}\\p{N}\\u00B7])(' + keys.sort((a, b) => b.length - a.length).map(esc).join('|') + ')(?![\\p{L}\\p{N}\\u00B7])', 'gu');
+  }
+  const v = { re: re, map: p };
+  packSubs.set(code, v);
+  return v;
+}
 function packText(s) {
   if (s.length > 400) return s;
   const tr = s.trim(); if (!tr) return s;
   const p = packOf(S.lang);
   const ex = p[tr]; if (ex) return s.replace(tr, ex);
-  for (const [k, v] of entriesFor(S.lang)) { if (s.includes(k)) s = s.split(k).join(v); }
-  return s;
+  const sub = subsFor(S.lang);
+  if (!sub.re) return s;
+  return s.replace(sub.re, m => (sub.map[m] || m));
 }
 /* Bidi isolation: a Latin run (URL, protocol, version, file name, English word) inside a
    right-to-left sentence is reordered by the bidi algorithm unless it is isolated. The protocol
@@ -410,6 +473,12 @@ function trText(s) {
   if (!isRtlUi()) return out;
   return HAS_AR.test(out) ? isolateLtr(out) : isolateWhole(out);
 }
+
+/* The shared auth module resolves its labels through window.__PTR on every read, so a language picked
+   after that script loaded still reaches the sign-in popup and the modal. Without this line the
+   module's tr() falls back to English on every read and the popup stays English in every language -
+   a wired-looking feature that delivers nothing. This page's translator is trText(). */
+try { window.__PTR = trText; } catch (e) {}
 window.trText = trText;
 /* The service-worker message handler lives outside this closure and used t() anyway, which threw a
    ReferenceError every time a precache failed: the warning it exists to show never appeared. */
@@ -647,7 +716,10 @@ function titleFrom(text) {
 }
 
 /* ---------------- rendering ---------------- */
-function renderAll() { renderChats(); renderMain(); renderModelChip(); renderUsage(); }
+/* buildTools() is here because its three labels are drawn with t() and nothing called it again: after
+   a language switch they stayed in the previous language while everything around them changed. A label
+   drawn once is a label that only looks translated. */
+function renderAll() { renderChats(); renderMain(); renderModelChip(); renderUsage(); buildTools(); }
 
 function startOfDay(ms) { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
 function relDay(n) {
@@ -656,14 +728,82 @@ function relDay(n) {
     return s.charAt(0).toUpperCase() + s.slice(1);
   } catch (e) { return n === 0 ? trText(t('today')) : 'Yesterday'; }
 }
+/* What a folder chip says. A seeded chip carries only its key, so the word is translated here and
+   follows the interface language. A chip the person named carries their word and is painted as
+   written. The invariant that keeps the two apart: a rename writes name and deletes seed. */
+function folderLabel(f) { return (f && f.seed) ? t(f.seed) : ((f && f.name) || ''); }
+/* A toast that carries an action. Deletion of a folder is undone here rather than behind a confirm dialog:
+   a folder is one tap to recreate, so the confirmation belongs after the fact, where the person still has
+   the thing in front of them. Eight seconds is long enough to notice, short enough not to linger. */
+function toastAction(msg, label, fn, ms) {
+  const box = $('#toasts');
+  const n = el('div', 'toast toast-act');
+  n.appendChild(el('span', '', esc(msg)));
+  const b = el('button', 'toast-btn', esc(label));
+  b.onclick = () => { try { fn(); } finally { n.remove(); } };
+  n.appendChild(b);
+  box.appendChild(n);
+  setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity .3s'; setTimeout(() => n.remove(), 320); }, ms || 8000);
+}
+
+/* Creating a folder: one field, one button. A folder holds chats that already exist, so there is nothing
+   else to ask for here. */
+function openFolderSheet() {
+  const sheet = el('div', 'sheet');
+  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(t('folder'))}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="row"><input id="folderName" type="text" maxlength="40" autocomplete="off" aria-label="${esc(t('folder'))}" placeholder="${esc(t('folder'))}"></label>
+    <div class="row folder-save"><button class="ghost-btn" id="folderSave">${esc(t('Save'))}</button></div></div>`;
+  const input = sheet.querySelector('#folderName');
+  const close = () => sheet.remove();
+  const commit = () => {
+    const name = (input.value || '').trim().slice(0, 40);
+    if (!name) { input.focus(); return; }
+    S.folders.push({ id: uid(), name });
+    save(); renderAll(); close();
+  };
+  sheet.querySelector('#folderSave').onclick = commit;
+  input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } };
+  sheet.querySelector('[data-x]').onclick = close;
+  sheet.onclick = (e) => { if (e.target === sheet) close(); };
+  document.body.appendChild(sheet);
+  setTimeout(() => input.focus(), 30);
+}
+
+/* Deleting a folder never deletes a chat: its chats go to All, and the whole thing comes back on Undo -
+   the folder, its name, and which chats were in it. */
+function deleteFolder(f) {
+  const idx = S.folders.findIndex(x => x.id === f.id);
+  if (idx < 0) return;
+  const snapshot = Object.assign({}, f);
+  const moved = S.chats.filter(c => c.folder === f.id).map(c => c.id);
+  const label = folderLabel(f);
+  S.folders.splice(idx, 1);
+  moved.forEach(id => { const c = S.chats.find(x => x.id === id); if (c) c.folder = null; });
+  if (filterFolder === f.id) filterFolder = null;
+  save(); renderAll();
+  toastAction(trText(t('del')) + ' · ' + label, trText(t('Undo')), () => {
+    S.folders.splice(Math.min(idx, S.folders.length), 0, snapshot);
+    moved.forEach(id => { const c = S.chats.find(x => x.id === id); if (c) c.folder = snapshot.id; });
+    save(); renderAll();
+  });
+}
 function renderChats() {
   const q = ($('#chatSearch').value || '').trim().toLowerCase();
   const list = $('#chatList'); list.innerHTML = '';
   const folders = $('#folders'); folders.innerHTML = '';
   folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === null ? ' on' : ''), trText(t('all'))), { onclick: () => { filterFolder = null; renderChats(); } }));
   for (const f of S.folders) {
-    folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === f.id ? ' on' : ''), esc(t(f.name))), { onclick: () => { filterFolder = filterFolder === f.id ? null : f.id; renderChats(); } }));
+    folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === f.id ? ' on' : ''), esc(trText(folderLabel(f)))), { onclick: () => { filterFolder = filterFolder === f.id ? null : f.id; renderChats(); } }));
   }
+  /* The add control sits at the end of the row, as a chip, so it is found by the same look that finds the
+     folders. No long-press: a hidden gesture is a feature nobody finds. */
+  /* "+ Folder", built from two things every pack already has: a plus sign and the translated word for
+     Folder. A new string would have meant waiting on 102 packs to catch up; this reads as "new folder" in
+     any language the moment the row ships. */
+  folders.appendChild(Object.assign(el('button', 'folder-chip folder-add', '+ ' + esc(trText(t('folder')))), {
+    title: t('folder'), 'aria-label': t('folder'),
+    onclick: () => openFolderSheet()
+  }));
 
   let chats = S.chats.slice();
   if (filterFolder) chats = chats.filter(c => c.folder === filterFolder);
@@ -706,16 +846,23 @@ function chatDuration(c) {
 function chatClock(c) {
   const ms = (c.messages || []).map(m => m.ts).filter(Boolean);
   if (!ms.length) return '';
-  try { return new Date(Math.max(...ms)).toLocaleTimeString(S.lang || 'en', { hour: '2-digit', minute: '2-digit' }); }
-  catch (e) { return ''; }
+  const d = new Date(Math.max(...ms));
+  try {
+    /* A bare clock is only honest for today. Anything older shows its date in the reader's own
+       format, so "09:54" can never mean a time on an unknown day. */
+    if (d.getTime() >= startOfDay(Date.now())) return d.toLocaleTimeString(S.lang || 'en', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(S.lang || 'en', { day: 'numeric', month: 'short' });
+  } catch (e) { return ''; }
 }
 
 function chatRow(c) {
   const row = el('div', 'chat-item' + (c.id === S.activeChat ? ' active' : ''));
-  const dur = chatDuration(c);
+  /* The row used to print the thread's span as a number of minutes, twice: "09:54 · 2 295min" and
+     then "2 295min" again. A span is not a time, it grows without bound as a thread is continued, and
+     a list where every row carries one is a list where nobody trusts a timestamp. The row now says
+     when the conversation last moved, and nothing else. */
   const clock = chatClock(c);
-  const meta = [clock, dur].filter(Boolean).join(' \u00b7 ');
-  row.innerHTML = `<span class="row-main"><span class="t">${esc(c.title)}</span>${meta ? `<span class="row-meta">${esc(meta)}</span>` : ''}</span>${dur ? `<span class="dur">${esc(dur)}</span>` : ''}${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
+  row.innerHTML = `<span class="row-main"><span class="t">${esc(c.title)}</span>${clock ? `<span class="row-meta">${esc(clock)}</span>` : ''}</span>${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
   row.onclick = (e) => { if (e.target.classList.contains('more')) { openChatMenu(c.id); } else { setActive(c.id); closeSidebar(); } };
   return row;
 }
@@ -833,6 +980,52 @@ async function publishLink(html) {
   const b64 = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return location.origin + '/viewer.html#d=' + b64;
 }
+/* A preview that never opens is a white rectangle with no way out: an iframe has no error state of its
+   own, so a page that fails to render looks exactly like one still loading, and the only exit is a
+   reload that loses the conversation. Every preview gets a deadline; when it passes the pane says so in
+   words and offers the retry, and the retry re-injects the same html. */
+function previewWatch(frame, html, box) {
+  if (!frame) return;
+  const host = box || frame.parentNode;
+  let timer = 0, fired = false;
+  /* A sandboxed frame's document cannot be read from here (contentDocument is null), and an empty
+     document fires load exactly like a rendered one, so the load event is not evidence that the
+     preview appeared. The injected bootstrap posts back once it has actually run: that message is
+     the only signal used, and its absence is what the deadline reports. */
+  const tok = 'pv' + Math.random().toString(36).slice(2);
+  const note = () => host.querySelector('.pv-note');
+  const drop = () => { const n = note(); if (n) n.remove(); };
+  const onmsg = (e) => {
+    if (!e || !e.data || e.data.lucidPreview !== tok) return;
+    if (fired) return;
+    try { clearTimeout(timer); } catch (err) {}
+    drop(); done();
+  };
+  const done = () => { try { window.removeEventListener('message', onmsg); } catch (e) {} };
+  const fail = () => {
+    fired = true; done();
+    drop();
+    const n = el('div', 'pv-note');
+    const sp = el('span', '', t('The preview did not open. Try again.'));
+    const b = el('button', 'retry-btn', t('Try again'));
+    b.type = 'button';
+    b.onclick = () => { n.remove(); start(); };
+    n.appendChild(sp); n.appendChild(b);
+    host.appendChild(n);
+  };
+  const boot = (h) => '<scr' + 'ipt>try{parent.postMessage({lucidPreview:' + JSON.stringify(tok) + '},"*")}catch(e){}</scr' + 'ipt>' + h;
+  function start() {
+    fired = false;
+    drop();
+    done();
+    if (!String(html || '').replace(/<[^>]*>/g, '').trim()) { fail(); return; }
+    window.addEventListener('message', onmsg);
+    frame.srcdoc = boot(html);
+    try { clearTimeout(timer); } catch (e) {}
+    timer = setTimeout(fail, Number(window.__pvMs) || 8000);
+  }
+  start();
+}
 const ART_CACHE = {};
 function artifactNode(m) {
   const html = extractHtml(m.content); if (!html) return null;
@@ -847,7 +1040,7 @@ function artifactNode(m) {
      <button data-art="zip" data-id="${m.id}">${t('Download ZIP')}</button>
      <button class="pri" data-art="link" data-id="${m.id}">${t('Get link')}</button>
    </div><div class="art-link" hidden></div>`;
-  d.querySelector('iframe').srcdoc = html;
+  previewWatch(d.querySelector('iframe'), html, d);
   return d;
 }
 async function artAction(btn) {
@@ -858,7 +1051,7 @@ async function artAction(btn) {
   else if (kind === 'zip') { saveBlob(makeZip([['index.html', html], ['README.txt', 'Made with Lucid by DATUM. Open index.html in a browser.\n']]), 'lucid-site.zip'); toast(t('Downloaded')); }
   else if (kind === 'full') {
     const o = el('div', 'pv-full'); o.innerHTML = '<button class="pv-x" aria-label="Close"></button><iframe sandbox="allow-scripts allow-forms allow-popups allow-modals"></iframe>';
-    o.querySelector('iframe').srcdoc = html; o.querySelector('.pv-x').onclick = () => o.remove(); document.body.appendChild(o);
+    o.querySelector('.pv-x').onclick = () => o.remove(); document.body.appendChild(o); previewWatch(o.querySelector('iframe'), html, o);
   } else if (kind === 'link') {
     btn.disabled = true;
     try {
@@ -906,11 +1099,19 @@ function msgNode(m, c) {
   } else {
     wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble" dir="auto">
       <div class="reply-head"><span class="orb orb-xs" aria-hidden="true"></span><span class="reply-name">LUCID</span></div>
-      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>${m.sources && m.sources.length ? `<div class="sources">${m.sources.map((s, i) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)}">[${i + 1}] ${esc(clipTitle(s.title, 52))}</a>`).join('')}</div>` : ''}
+      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>
       <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(m.time || '')}</span>
-      <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>`;
+      <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>${m.stalled ? `<div class="stall-retry"><button type="button" class="retry-btn" data-retry="${m.id}">${t('Try again')}</button></div>` : ''}`;
   }
-  if (m.role !== 'user') { const an = artifactNode(m); if (an) { const bb = wrap.querySelector('.bubble'); bb.classList.add('has-art'); bb.insertBefore(an, wrap.querySelector('.msg-meta')); } }
+  if (m.role !== 'user') {
+    /* No visible source block. He asked for it gone, twice and plainly: «مش عايز الحاجات دي تكون موجودة» -
+       neither the numbered chips inside the reply nor the list of links under it. Both are removed rather
+       than collapsed, because a tap-to-expand version is the same thing in a smaller shape and he did not
+       ask for one. What stays is the grounding itself: m.sources is still attached to the message, still
+       read by the thin-answer check below, and still available to anything internal that needs it. Only the
+       drawing is gone. */
+    const an = artifactNode(m); if (an) { const bb = wrap.querySelector('.bubble'); bb.classList.add('has-art'); bb.insertBefore(an, wrap.querySelector('.msg-meta')); }
+  }
   return wrap;
 }
 
@@ -1096,6 +1297,19 @@ async function* sseLines(res) {
   if (buf.trim()) yield buf.trim();
 }
 
+/* The header dot is a claim about the last request, not about the network being up. It read "Online"
+   with a green dot through two consecutive failures, which is the same shape as every other label
+   tonight: a word with nothing behind it. Three states, all from strings the packs already carry, and
+   it moves the moment a request starts, answers, or fails. */
+function setLink(state) {
+  const box = document.querySelector('.top-on');
+  if (!box) return;
+  box.dataset.state = state === 'working' ? 'working' : state === 'failing' ? 'failing' : 'ok';
+  const key = state === 'working' ? 'Thinking…' : state === 'failing' ? 'Offline' : 'Online';
+  const label = box.querySelector('span[data-i18n]') || box.querySelector('span');
+  if (label) { label.dataset.i18n = key; label.textContent = trText(t(key)); }
+}
+
 async function* callProvider(provider, model, messages, signal) {
   if (provider === 'lucid') {
     const lastErr = [];
@@ -1108,7 +1322,11 @@ async function* callProvider(provider, model, messages, signal) {
     ];
     for (const at of attempts) {
       try {
+        setLink('working');
         const res = await fetch(apiUrl(at.url), { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(at.body) });
+        /* A badge is the worker saying nothing answered. It is not an answer, so the dot must not go
+           green for it, and it is the only thing that tells the two apart on a 200. */
+        const src = res.headers.get('x-lucid-source') || '';
         /* How many messages are left today, from the same counter the worker refused on. Shown only
            in the last five, and only when the worker actually counted this one. */
         try {
@@ -1125,8 +1343,12 @@ async function* callProvider(provider, model, messages, signal) {
           const j = await res.json();
           const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
           if (!txt) { lastErr.push('empty'); continue; }
+          if (src === 'badge') setLink('failing'); else setLink('ok');
           yield txt; return;
         }
+        /* Anything that is not JSON is read as a stream, so a page served here by mistake would be
+           scanned for data: lines and quietly produce nothing. Require the stream to say it is one. */
+        if (!/text\/event-stream/.test(ct)) { lastErr.push('not-a-stream ' + (ct || 'no content-type')); continue; }
         let got = false;
         for await (const line of sseLines(res)) {
           if (!line.startsWith('data:')) continue;
@@ -1134,7 +1356,7 @@ async function* callProvider(provider, model, messages, signal) {
           if (d === '[DONE]') break;
           try { const j = JSON.parse(d); let c = j.response != null ? j.response : j.choices?.[0]?.delta?.content; if (c != null && c !== '') { c = String(c); got = true; yield c; } } catch (e) {}
         }
-        if (got) return;
+        if (got) { setLink('ok'); return; }
         lastErr.push('empty stream');
       } catch (e) {
         /* A stall is not a reason to fall through to the next provider: text already reached the
@@ -1143,6 +1365,7 @@ async function* callProvider(provider, model, messages, signal) {
         lastErr.push(String(e.message || e));
       }
     }
+    setLink('failing');
     throw new Error(lastErr.join(', '));
   }
 
@@ -1219,12 +1442,30 @@ async function* callProvider(provider, model, messages, signal) {
 
 let currentAbort = null;
 let generating = false;
+/* Technical detail lives here, never in the conversation: the last 40 events, readable from the
+   console as __lucidDiag(). Nothing renders this. A provider's own words are for us, not for him. */
+const DIAG = [];
+function diag(kind, detail) {
+  try {
+    DIAG.push({ at: new Date().toISOString(), kind: String(kind), detail: String(detail == null ? '' : detail).slice(0, 400) });
+    if (DIAG.length > 40) DIAG.shift();
+    console.warn('[lucid]', kind, detail);
+  } catch (e) {}
+}
+try { window.__lucidDiag = () => DIAG.slice(); } catch (e) {}
 
 async function sendMessage(text, attachments) {
   if (generating) return;
+  stopWanted = false;
   const c = activeChat() || newChat();
   text = (text || '').trim();
   if (!text && (!attachments || !attachments.length)) return;
+
+  /* A sentence that asks the phone to do something is answered by the phone, not by the model. The
+     reader gives three answers and only one of them acts: the one task there is, a refusal in words,
+     or "not a device request", which goes on to the model as usual. The model never sees a device
+     order, so it can never answer one with something that sounds like it happened. */
+  const devAsk = (!(attachments && attachments.length) && window.LucidControl) ? window.LucidControl.classify(text) : null;
 
   const wantWeb = S.web || /^\/(search|web)\s/i.test(text) || WEB_NL.test(text);
   const userMsg = { id: uid(), role: 'user', content: text, time: nowTime(), ts: Date.now(), attachments: attachments || [] };
@@ -1233,6 +1474,14 @@ async function sendMessage(text, attachments) {
   c.draft = ''; saveDraft(c.id, ''); c.updatedAt = Date.now();
   $('#input').value = ''; $('#composer').classList.remove('has-text'); attachments = []; renderAttachments();
   autosize(); updateTokenEst(); save(); renderAll();
+
+  if (devAsk && devAsk.kind !== 'chat') {
+    const dev = window.LucidControl.run(text) || { kind: 'refuse', text: window.LucidControl.strings('refuse') };
+    const devMsg = { id: uid(), role: 'assistant', content: dev.text, time: nowTime(), ts: Date.now(), device: dev.kind };
+    c.messages.push(devMsg);
+    c.updatedAt = Date.now(); saveNow(); renderAll(); scrollBottom(true);
+    return;
+  }
 
   const aiMsg = { id: uid(), role: 'assistant', content: '', time: nowTime(), ts: Date.now() };
   c.messages.push(aiMsg);
@@ -1287,9 +1536,18 @@ async function sendMessage(text, attachments) {
       if (acc.trim()) { used = step; break; }
       throw new Error('empty');
     } catch (e) {
-      if (e.name === 'AbortError') { err = 'aborted'; break; }
+      /* Three different things used to share one exit. His own stop is not a failure. An abort he did
+         not ask for is a dropped connection, and the next step in the chain may still answer it, so it
+         goes on rather than ending the turn. Anything else is a provider refusal: recorded, and the
+         chain moves on. None of the three puts a string in front of him. */
+      if (e.name === 'AbortError') {
+        if (stopWanted) { err = 'stopped'; break; }
+        diag('abort', 'abort the user did not ask for: ' + (e.message || 'aborted'));
+        err = 'abort'; continue;
+      }
       if (e.name === 'StallError') { stalled = true; err = 'stalled'; break; }
-      err = e.message || String(e);
+      diag('provider', String((e && e.message) || e));
+      err = 'failed';
     }
   }
   currentAbort = null; generating = false; setSendState(false);
@@ -1304,15 +1562,20 @@ async function sendMessage(text, attachments) {
 
   if (stalled && acc.trim()) {
     aiMsg.error = false;
+    /* Keep the partial text AND put the retry in the reply itself: "send again" asks the user to retype
+       a question the app already has. The button re-issues the same request through the same path the
+       Regenerate pill uses. */
+    aiMsg.stalled = true;
     aiMsg.content = acc.trim() + '\n\n' + t('The answer stopped arriving. What is above is what came through - send again to continue.');
     aiMsg.provider = (used && used.provider) || 'lucid';
     aiMsg.model = (used && used.model) || 'lucid';
   } else if (!acc.trim()) {
-    aiMsg.error = true;
-    if (stalled) { aiMsg.content = t('The answer stopped arriving before any text came through. Check your connection and send again.'); }
-    else aiMsg.content = isAr()
-      ? t('Sorry, I could not answer just now. The free provider is busy or the network dropped. Try again in a couple of seconds.\n\nIf it keeps happening, add a free Gemini or Groq key in Settings → Advanced.\n\n(Technical details: {error})', { error: err || 'unknown' })
-      : t('Sorry, I could not answer just now. The free provider is busy or the network dropped. Try again in a couple of seconds.\n\nIf it keeps happening, add a free Gemini or Groq key in Settings → Advanced.\n\n(Technical details: {error})', { error: err || 'unknown' });
+    /* What the provider actually said is in __lucidDiag, not here. He gets a sentence he can act on,
+       and the failure never tells him to go and configure a key - that is our job, not his. */
+    aiMsg.error = err !== 'stopped';
+    if (stalled) { aiMsg.stalled = true; aiMsg.content = t('The answer stopped arriving before any text came through. Check your connection and send again.'); }
+    else if (err === 'stopped') aiMsg.content = t('Stopped.');
+    else { diag('chat-failed', err || 'unknown'); aiMsg.content = t('The answer stopped arriving before any text came through. Check your connection and send again.'); }
   } else if (aiMsg.sources && aiMsg.sources.length && tooThin(acc.trim())) {
     /* A search turn that comes back as one vague word is not an answer: it is the model handing the
        job back. Say that plainly and ask, instead of printing the word and letting the result chips
@@ -1356,7 +1619,10 @@ function setSendState(on) {
   $('#sendIco').innerHTML = on ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>' : '<svg class=\"ic\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19V6m0 0l-6 6m6-6l6 6\"/></svg>';
 }
 
-function stopGen() { if (currentAbort) currentAbort.abort(); }
+/* A stop is his action, not a fault. The flag is what lets the failure path tell the two apart, so
+   pressing the square never comes back as an error bubble with a reason string in it. */
+let stopWanted = false;
+function stopGen() { stopWanted = true; if (currentAbort) currentAbort.abort(); }
 
 async function regenerate(msgId) {
   const c = activeChat(); if (!c || generating) return;
@@ -1414,7 +1680,7 @@ function openChatMenu(id) {
   ];
   const sheet = el('div', 'sheet');
   sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(c.title)}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="model-list"></div>
-    <p class="hint">${trText(t('moveTo'))}: ${['<button class="folder-chip" data-f="">' + trText(t('noFolder')) + '</button>'].concat(S.folders.map(f => `<button class="folder-chip${c.folder === f.id ? ' on' : ''}" data-f="${f.id}">${esc(f.name)}</button>`)).join(' ')}</p></div>`;
+    <p class="hint">${trText(t('moveTo'))}: ${['<button class="folder-chip" data-f="">' + trText(t('noFolder')) + '</button>'].concat(S.folders.map(f => `<span class="folder-edit"><button class="folder-chip${c.folder === f.id ? ' on' : ''}" data-f="${f.id}">${esc(trText(folderLabel(f)))}</button><button class="icon-btn xs" data-rn="${f.id}" title="${esc(t('rename'))}" aria-label="${esc(t('rename'))}">✎</button><button class="icon-btn xs" data-df="${f.id}" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">✕</button></span>`)).join(' ')}</p></div>`;
   const list = sheet.querySelector('.model-list');
   items.forEach(([label, fn, danger]) => {
     const b = el('button', 'model-row', `<span class="m-t"><b style="${danger ? 'color:var(--danger)' : ''}">${esc(label)}</b></span>`);
@@ -1424,6 +1690,20 @@ function openChatMenu(id) {
   sheet.querySelector('[data-x]').onclick = () => sheet.remove();
   sheet.onclick = (e) => { if (e.target === sheet) sheet.remove(); };
   sheet.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { c.folder = b.dataset.f || null; save(); renderAll(); sheet.remove(); });
+  /* Renaming keeps the chip's id, so every chat already in it stays in it. A seeded chip loses its seed
+     the moment it is renamed: from then on the word is the person's, not the pack's. */
+  sheet.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
+    const f = S.folders.find(x => x.id === b.dataset.rn); if (!f) return;
+    const v = prompt(t('rename'), folderLabel(f));
+    if (v === null) return;
+    const name = v.trim().slice(0, 40);
+    if (!name) return;
+    f.name = name; delete f.seed; save(); renderAll(); sheet.remove();
+  });
+  sheet.querySelectorAll('[data-df]').forEach(b => b.onclick = () => {
+    const f = S.folders.find(x => x.id === b.dataset.df); if (!f) return;
+    sheet.remove(); deleteFolder(f);
+  });
   document.body.appendChild(sheet);
 }
 
@@ -1450,8 +1730,13 @@ function openSettings(tab) {
 function fillLangSelect() {
   const sl = $('#setLang');
   if (!sl) return;
-  if (!sl.dataset.full) {
-    sl.dataset.full = 1;
+  /* Built for a language, and rebuilt when that changes or when its pack lands: the group labels are
+     translated strings, and the first build happens on boot before the pack script has arrived, so a
+     list built once froze "Written by hand" and "Machine translation" in English inside an Arabic
+     panel. The key is the language plus whether its pack is in the page yet. */
+  const buildKey = S.lang + '|' + (hasPack(S.lang) ? 1 : 0);
+  if (sl.dataset.full !== buildKey) {
+    sl.dataset.full = buildKey;
     /* The picker must not promise what the app cannot deliver. It offered 98 languages while one
        pack existed, and picking French silently gave English. Two groups say which is which, and the
        option value is the code itself - mapping ar-EG to 'ar' here was how an Arabic choice lost its
@@ -1479,18 +1764,38 @@ function fillLangSelect() {
       const o = entry(S.lang);
       html = `<option value="${o.v}">${o.name}</option>` + html;
     }
-    sl.innerHTML = html;
+    /* The first row follows the phone, and it is inside the same build so a rebuild cannot lose it.
+       A stored choice is the person overriding the device and it wins until they say otherwise; this
+       row is how they say otherwise. */
+    /* Through the packs, not through a language test in the build. The inline branch here was the only
+       place this string existed in English and Arabic and nowhere else, so a kn-IN or ha-NG reader got
+       English and the record did not know the key existed - a build carrying strings the record cannot
+       see is a build that cannot be checked. The Arabic that branch produced is in the ar packs now,
+       so nothing an Arabic reader sees changes. */
+    const autoOpt = '<option value="auto">' + t('Follow the phone') + '</option>';
+  sl.innerHTML = autoOpt + html;
+  /* The same list, in the sidebar footer. Built here so the two controls cannot drift: one list, one
+     set of packs, one promise. */
+  const q = $('#langQuick');
+  if (q) { q.innerHTML = autoOpt + html; q.value = S.langAuto ? 'auto' : S.lang; }
   }
-  sl.value = S.lang;
+  sl.value = S.langAuto ? 'auto' : S.lang;
 }
 
 function applyLang(code, done) {
-  S.lang = code || 'en';
+  /* 'auto' is not a language: it means follow the phone, so the language is whatever the device says
+     right now and the mode is what gets stored. Storing the resolved code instead would freeze the app
+     in today's phone language and leave no way back without erasing everything. This function also runs
+     on boot, to paint a language whose pack is not in the page yet, so it must not decide the mode in
+     the other direction either: the boot call would write "the person chose this" over a
+     phone-following install and the picker would stop offering the way back. Only 'auto' sets it. */
+  if (code === 'auto') { S.langAuto = true; S.lang = deviceLang(); }
+  else { S.lang = code || 'en'; }
   try { saveNow(); } catch (e) {}
   const rtl = /^(ar|fa|he|ur|ps|sd|ug|ku|yi)(-|$)/i.test(S.lang);
   document.documentElement.lang = S.lang;
   document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-  packEntries.delete(S.lang);
+  packEntries.delete(S.lang); packSubs.delete(S.lang);
   /* Placeholders are set from data-i18n-ph, and a pack that arrives after the first paint left the
      composer reading "Message Lucid…" in an Arabic interface. Re-apply them with the pack in hand. */
   const finish = () => { try { renderAll(); $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); }); syncSettings(); startTranslator(); } catch (e) {} if (done) done(); };
@@ -1515,7 +1820,10 @@ function syncSettings() {
   $('#setName').value = S.name || '';
   $('#setTheme').value = S.theme;
   $('#setFont').value = S.font;
-  $$('#accents button').forEach(b => b.classList.toggle('on', b.dataset.accent === S.accent));
+  /* The colour row is its own module now (theme/accent-row.js): it owns the palettes and its own saved key,
+     so this only marks the plain swatches if a build still has them. */
+  const _acc = $('#accents');
+  if (_acc) $$('#accents button').forEach(b => b.classList.toggle('on', b.dataset.accent === S.accent));
 }
 
 /* The order and the English source only: labels are resolved with t() where they are drawn, because
@@ -1544,6 +1852,58 @@ let voiceOn = false, voiceMuted = false, lastVoiceReply = '';
 let callStream = null, callCtx = null, callAn = null, callTimer = null, callRec = null, callChunks = [];
 let lastHeardText = '';
 let callState = 'idle', heard = false, lastLoud = 0, recStart = 0, noise = 0.01, calib = 0, calibN = 0, loudRun = 0, speakLoud = 0, ttsAudio = null;
+/* One record per turn, so a gate can be argued from what the phone actually did rather than from a
+   number I typed into a report: when the recording stopped, when the last speech sample was, when the
+   first sound of the reply came out, what bitrate the recorder really chose, and whether the reply
+   started speaking from a clause (a partial) or waited for a whole sentence. */
+let turnRec = null; const voiceTurns = [];
+function turnOpen(rec) {
+  if (turnRec) turnClose();
+  turnRec = { recStart: recStart, stopAt: 0, heardAt: 0, firstSoundAt: 0, bitrate: null, mime: '', blobBytes: 0, recordedMs: 0, text: '', sttMs: 0, sttVia: '', firstCut: '', regenerated: false, segments: 0 };
+  try { turnRec.bitrate = rec && rec.audioBitsPerSecond ? Number(rec.audioBitsPerSecond) : null; } catch (e) {}
+  return turnRec;
+}
+function turnClose() {
+  const t = turnRec; turnRec = null;
+  if (!t) return null;
+  voiceTurns.push(t);
+  if (voiceTurns.length > 20) voiceTurns.shift();
+  return t;
+}
+function markFirstSound() {
+  if (turnRec && !turnRec.firstSoundAt) turnRec.firstSoundAt = Date.now();
+}
+/* The gate the voice loop has to clear, written as one pure function so it can be run against a list
+   of turns without a phone: stop-to-sound p90, the fraction of turns that answered from a partial
+   without regenerating it, and a bitrate on every turn (a guess is not a measurement). */
+function voiceGate(turns, opt) {
+  const o = opt || {};
+  const floor = o.partialFloor == null ? 0.5 : o.partialFloor;
+  const p90Max = o.stopToSoundP90Max == null ? 1200 : o.stopToSoundP90Max;
+  const maxCap = o.stopToSoundMaxCap == null ? 2500 : o.stopToSoundMaxCap;
+  const t = (turns || []).filter(x => x && x.stopAt && x.text);
+  const bad = [];
+  if (!t.length) return { ok: false, bad: ['no turns recorded'], n: 0, stopToSoundP90: null, stopToSoundMax: null, partialFraction: 0 };
+  const noRate = t.filter(x => !x.bitrate).length;
+  if (noRate) bad.push(noRate + ' turn(s) with no recorder bitrate');
+  const noSound = t.filter(x => !x.firstSoundAt).length;
+  if (noSound) bad.push(noSound + ' turn(s) with no sound at all');
+  const lat = t.filter(x => x.firstSoundAt).map(x => x.firstSoundAt - x.stopAt).sort((a, b) => a - b);
+  const p90 = lat.length ? lat[Math.min(lat.length - 1, Math.ceil(lat.length * 0.9) - 1)] : null;
+  if (p90 != null && p90 > p90Max) bad.push('stop-to-sound p90 ' + p90 + ' ms over ' + p90Max);
+  /* p90 alone lets one terrible turn through: nine fast turns and one five-second wait still puts the
+     fifth percentile well under the ceiling, and the turn he remembers is the five-second one. */
+  const worst = lat.length ? lat[lat.length - 1] : null;
+  if (worst != null && worst > maxCap) bad.push('stop-to-sound worst case ' + worst + ' ms over ' + maxCap);
+  const partial = t.filter(x => x.firstCut === 'clause' && !x.regenerated).length;
+  const frac = partial / t.length;
+  if (frac < floor) bad.push('partial-answer fraction ' + frac.toFixed(2) + ' under floor ' + floor);
+  const regen = t.filter(x => x.regenerated).length;
+  if (regen) bad.push(regen + ' turn(s) regenerated a segment');
+  return { ok: bad.length === 0, bad: bad, n: t.length, stopToSoundP90: p90, stopToSoundMax: lat.length ? lat[lat.length - 1] : null, partialFraction: frac };
+}
+window.__lucidVoiceTurns = () => voiceTurns.slice();
+window.__lucidVoiceGate = (opt) => voiceGate(voiceTurns, opt);
 
 const hasArabic = (s) => /[\u0600-\u06FF]/.test(s);
 /* ---------------- the language comes from what he says ----------------
@@ -1664,6 +2024,9 @@ async function startVoice() {
   callCtx = window.__preCtx || new (window.AudioContext || window.webkitAudioContext)(); window.__preCtx = null;
   try { await Promise.race([callCtx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   audioSelfTest(callCtx);
+  /* The playback context is created here, inside the tap that started the call: a context created
+     later, when the first chunk of audio arrives, is outside the gesture and phones keep it suspended. */
+  ttsAudioCtx();
   if (!voiceOn || !callCtx || !callStream) return;
   callAn = callCtx.createAnalyser(); callAn.fftSize = 1024;
   callCtx.createMediaStreamSource(callStream).connect(callAn);
@@ -1688,10 +2051,34 @@ async function startVoice() {
     const thr = Math.max(0.03, noise * 3.2);
     const now = Date.now();
     if (rms > thr) { loudRun++; lastLoud = now; if (loudRun >= 3) heard = true; } else loudRun = 0;
-    if (heard && now - lastLoud > 1100) finishUtterance();
+    if (heard && now - lastLoud > endTurnMs()) finishUtterance();
     else if (!heard && now - recStart > 12000) beginListen();
   }, 50);
   beginListen();
+}
+/* How long a pause has to be before it counts as the end of what he said. A flat 1100 ms was the
+   dead air at the start of every reply, and it is the wrong shape: in a quiet room a short pause is
+   already the end of the sentence, and only in a noisy one is a short pause indistinguishable from a
+   lull in the background. So the rule follows the calibrated noise floor.
+   450/800/1200 became 350/550/800 once barge-in was confirmed: the reason to wait so long was that a
+   premature end was unrecoverable, and now he can talk over the reply and it stops. The quiet-room
+   case moves least on purpose - there the risk was always him pausing mid-sentence, not noise. */
+function endTurnMs() { return noise < 0.02 ? 350 : noise < 0.05 ? 550 : 800; }
+/* Where to cut the reply for the voice. A sentence end always wins. Before anything has been spoken
+   the first cut may also be a clause, so the first audio starts sooner than a whole sentence. */
+function nextCut(clean, from, first) {
+  const endCh = (ch) => ch === '.' || ch === '!' || ch === '?' || ch === '\u061F' || ch === '\n';
+  const clauseCh = (ch) => ch === ',' || ch === '\u060C' || ch === ';' || ch === ':';
+  /* The first cut is the earliest one that is still worth a voice request: a bare "Sure." would spend
+     one of the three free requests a minute on two words, so a short opener joins the next sentence. */
+  if (first) {
+    for (let i = from + 25; i < clean.length; i++) if (endCh(clean[i])) return i + 1;
+    for (let i = from + 40; i < clean.length; i++) if (clauseCh(clean[i])) return i + 1;
+    return 0;
+  }
+  let cut = 0;
+  for (let i = from; i < clean.length; i++) if (endCh(clean[i])) cut = i + 1;
+  return cut;
 }
 function beginListen() {
   if (!voiceOn) return;
@@ -1705,32 +2092,47 @@ function beginListen() {
   setCall('listen', t('listening'));
 }
 async function sttRequest(b64, lang, mime) {
+  const t0 = Date.now();
   try {
     const body = lang ? { audio: b64, lang } : { audio: b64 };
     if (mime) body.mime = String(mime).split(';')[0];
     const r = await fetch(apiUrl('/api/stt'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = r.ok ? await r.json() : {};
-    return String(j.text || '').trim();
-  } catch (e) { return ''; }
+    /* Which recogniser answered is part of the record: a turn that fell back is a different turn. */
+    return { text: String(j.text || '').trim(), via: String(j.via || ''), ms: Date.now() - t0 };
+  } catch (e) { return { text: '', via: '', ms: Date.now() - t0 }; }
 }
 function finishUtterance() {
   if (callState !== 'listen') return;
   setCall('think', t('waitReply'));
   const rec = callRec;
+  turnOpen(rec);
+  turnRec.stopAt = Date.now(); turnRec.heardAt = lastLoud;
   rec.onstop = async () => {
     const blob = new Blob(callChunks, { type: rec.mimeType || 'audio/webm' });
     callChunks = [];
+    if (turnRec) { turnRec.blobBytes = blob.size; turnRec.mime = blob.type; turnRec.recordedMs = Date.now() - turnRec.recStart; }
+    /* No speech, no upload. A turn that never crossed the calibrated floor costs a request on the free
+       tier and can only come back empty, so it is dropped here rather than at the recogniser. The
+       record keeps the dropped turn with no text, and the gate ignores turns that heard nothing. */
+    if (!heard || (turnRec && turnRec.recordedMs < 300)) {
+      if (turnRec) { turnRec.dropped = 'no speech'; turnClose(); }
+      if (voiceOn) beginListen();
+      return;
+    }
     try {
       const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
       /* With no override the language is not sent at all, so the recogniser detects it on the
          sentence being spoken now instead of the one before it: the first sentence of a call used
          to be forced into the language of the screen. An override still pins it. */
       const override = (S.reply && S.reply !== 'auto') ? S.reply.slice(0, 2) : null;
-      let text = await sttRequest(b64, override, blob.type);
+      let res = await sttRequest(b64, override, blob.type);
+      let text = res.text;
       if (!override && text.length < 2) {
         const hint = detectLang(lastHeardText) || window.__callLang || (isAr() ? 'ar' : 'en');
-        text = await sttRequest(b64, hint, blob.type);
+        res = await sttRequest(b64, hint, blob.type); text = res.text;
       }
+      if (turnRec) { turnRec.text = text; turnRec.sttMs = res.ms; turnRec.sttVia = res.via; }
       if (!voiceOn) return;
       if (text.length < 2) { beginListen(); return; }
       $('#voiceTranscript').textContent = text;
@@ -1754,14 +2156,17 @@ function voiceQReset() { vqItems = []; vqBusy = false; vqSent = 0; vqRun = ++tts
 function voiceFeed(acc) {
   if (!voiceOn || voiceMuted) return;
   const clean = voiceClean(acc);
-  let cut = 0;
-  /* Only sentence ends, never the Arabic comma: Arabic prose is full of it, and cutting there
-     made the speech choppy and spent one voice request per clause. */
-  for (let i = 0; i < clean.length; i++) { const ch = clean[i]; if (ch === '.' || ch === '!' || ch === '?' || ch === '\u061F' || ch === '\n') cut = i + 1; }
+  /* Sentence ends only, except for the very first cut: that one may be a clause, because the first
+     audio is what a person is waiting for. Later clauses are never cut, since Arabic prose is full of
+     commas and cutting there made the speech choppy and spent a voice request per clause. */
+  const cut = nextCut(clean, vqSent, vqSent === 0);
   if (cut <= vqSent) return;
   const seg = clean.slice(vqSent, cut).trim();
   vqSent = cut;
-  if (seg.length > 1) { vqItems.push(seg); voiceQPump(); }
+  /* The first cut of a turn is the one that decides how soon he hears anything, so record whether it
+     was a whole sentence or a clause spoken before the sentence was finished. */
+  if (turnRec && !turnRec.firstCut) turnRec.firstCut = /[.!?\u061F\n]$/.test(seg) ? 'sentence' : 'clause';
+  if (seg.length > 1) { vqItems.push(seg); if (turnRec) turnRec.segments++; voiceQPump(); }
 }
 function voiceFlush() {
   const c = activeChat();
@@ -1779,6 +2184,9 @@ async function voiceQPump() {
       const seg = vqItems.shift();
       setCall('speak', t('speaking'));
       const lang = speechLang(seg);
+      /* Fetch the next sentence while this one is playing. Synthesis is 2.6 s for a short Arabic
+         sentence, so starting it after the previous one finishes is most of the gap between them. */
+      if (vqItems.length) { const nx = vqItems[0]; ttsFetch(nx, speechLang(nx).slice(0, 2)); }
       try { await playChunk(seg, lang.slice(0, 2), vqRun); }
       catch (e) {
         if (vqRun !== ttsRun || !voiceOn) break;
@@ -1882,10 +2290,91 @@ function splitSpeech(t) {
   if (cur.trim()) out.push(cur.trim());
   return out.flatMap(x => x.length > 190 ? x.match(/.{1,180}(\s|$)/g) : [x]).filter(x => x && x.trim());
 }
+const ttsCache = new Map();
+function ttsFetch(txt, lang) {
+  const k = lang + '\u0000' + txt;
+  if (!ttsCache.has(k)) {
+    const p = fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt)))
+      .then((r) => { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); });
+    p.catch(() => ttsCache.delete(k));
+    ttsCache.set(k, p);
+    if (ttsCache.size > 6) ttsCache.delete(ttsCache.keys().next().value);
+  }
+  return ttsCache.get(k);
+}
+/* ---- playing the voice as it arrives ----
+   The one-shot request returns the sentence only once it is finished: first byte and total time were
+   the same number, so nothing could start early. The worker can stream the same audio now (raw PCM,
+   24 kHz mono), so this schedules each chunk on a running audio context the moment it lands. If the
+   stream fails for any reason - no body, no Web Audio, a cancelled turn - the caller falls straight
+   through to the one-shot path below, so the worst case is the wait we already had. */
+let ttsCtx = null, ttsNodes = [], ttsNext = 0;
+function ttsAudioCtx() {
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return null;
+  if (!ttsCtx) ttsCtx = new C();
+  if (ttsCtx.state === 'suspended') { try { ttsCtx.resume(); } catch (e) {} }
+  return ttsCtx;
+}
+function ttsSchedule(ctx, pcm, rate) {
+  const n = Math.floor(pcm.length / 2);
+  if (!n) return;
+  const f = new Float32Array(n);
+  const dv = new DataView(pcm.buffer, pcm.byteOffset, n * 2);
+  for (let i = 0; i < n; i++) f[i] = dv.getInt16(i * 2, true) / 32768;
+  const buf = ctx.createBuffer(1, n, rate);
+  if (buf.copyToChannel) buf.copyToChannel(f, 0); else buf.getChannelData(0).set(f);
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(ctx.destination);
+  const at = Math.max(ttsNext, ctx.currentTime + 0.03);
+  src.start(at); ttsNext = at + buf.duration;
+  ttsNodes.push(src);
+  src.onended = () => { ttsNodes = ttsNodes.filter(x => x !== src); };
+}
+function stopStream() {
+  for (const n of ttsNodes) { try { n.stop(); } catch (e) {} }
+  ttsNodes = []; ttsNext = 0;
+}
+async function playStream(txt, lang, run) {
+  const ctx = ttsAudioCtx();
+  if (!ctx || !window.fetch) return false;
+  const u = apiUrl('/api/tts?stream=1&lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt));
+  const r = await fetch(u);
+  if (!r.ok || !r.body || !r.body.getReader) return false;
+  const ct = r.headers.get('content-type') || '';
+  /* The response says which model answered (x-lucid-tts) and in what form (the content type), so a
+     fall-through to a slower model is visible in the call log instead of only felt as a long wait. */
+  const which = r.headers.get('x-lucid-tts') || '';
+  window.__tts && window.__tts.push('voice ' + which + ' ' + ct);
+  /* The model emits raw 16-bit mono PCM, and the sample rate is in the content type it chose. */
+  const rate = Number((ct.match(/rate=(\d+)/) || [])[1] || 24000);
+  const reader = r.body.getReader();
+  let carry = new Uint8Array(0), started = false;
+  for (;;) {
+    const step = await reader.read();
+    if (run !== ttsRun) { try { reader.cancel(); } catch (e) {} return true; }
+    if (step.done) break;
+    const value = step.value;
+    if (!value || !value.length) continue;
+    let merged;
+    if (carry.length) { merged = new Uint8Array(carry.length + value.length); merged.set(carry, 0); merged.set(value, carry.length); }
+    else merged = value;
+    /* A chunk can end on an odd byte; the leftover goes to the next one so no sample is split. */
+    const even = merged.length - (merged.length % 2);
+    carry = merged.slice(even);
+    if (even) { ttsSchedule(ctx, merged.subarray(0, even), rate); if (!started) markFirstSound(); started = true; }
+  }
+  if (!started) return false;
+  while (ttsNodes.length && run === ttsRun) await new Promise(res => setTimeout(res, 40));
+  return true;
+}
 async function playChunk(txt, lang, run) {
-  const r = await fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt)));
-  if (!r.ok) throw new Error('tts ' + r.status);
-  const blob = await r.blob();
+  /* Streamed first, because the first chunk is the model's first chunk rather than its last. */
+  try {
+    if (await playStream(txt, lang, run)) { window.__tts && window.__tts.push('stream-end'); return; }
+  } catch (e) { window.__tts && window.__tts.push('stream-fail'); }
+
+  const blob = await ttsFetch(txt, lang);
   if (!/audio/.test(blob.type) || blob.size < 500) throw new Error('not audio');
   if (run !== ttsRun) return;
   const url = URL.createObjectURL(blob);
@@ -1893,7 +2382,7 @@ async function playChunk(txt, lang, run) {
   await new Promise((res, rej) => {
     ttsEl.onended = () => { URL.revokeObjectURL(url); window.__tts && window.__tts.push('end'); res(); };
     ttsEl.onerror = () => rej(new Error('audio error'));
-    ttsEl.onplaying = () => { window.__tts && window.__tts.push('play'); };
+    ttsEl.onplaying = () => { markFirstSound(); window.__tts && window.__tts.push('play'); };
     ttsEl.muted = false; ttsEl.volume = 1;
     let started = false;
     const wd = setTimeout(() => { if (!started) { try { ttsEl.pause(); } catch (e) {} rej(new Error('audio silent')); } }, 6000);
@@ -1948,10 +2437,12 @@ async function speak(text) {
 }
 function stopSpeaking() {
   ttsRun++;
+  stopStream();
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (ttsEl) { try { ttsEl.pause(); } catch (e) {} }
 }
 function endVoice() {
+  turnClose();
   voiceOn = false; stopSpeaking(); clearInterval(callTimer);
   try { if (callRec && callRec.state !== 'inactive') { callRec.onstop = null; callRec.stop(); } } catch (e) {}
   if (callStream) callStream.getTracks().forEach(t => t.stop());
@@ -1967,8 +2458,16 @@ function applyTheme() {
   document.documentElement.style.setProperty('--accent', S.accent);
   document.documentElement.style.fontSize = S.font + '%';
   document.documentElement.lang = S.lang;
-  document.documentElement.dir = (window.LUCID_RTL || ['ar']).indexOf(S.lang) >= 0 ? 'rtl' : 'ltr';
+  /* The same rule applyLang uses. This used to match the code 'ar' exactly, so an Arabic interface
+     (ar-EG) was repainted left-to-right every time the theme was applied - Arabic text in an LTR
+     document, which is where "no Arabic, direction ltr" came from. */
+  document.documentElement.dir = /^(ar|fa|he|ur|ps|sd|ug|ku|yi)(-|$)/i.test(S.lang) ? 'rtl' : 'ltr';
   document.querySelector('meta[name=theme-color]').setAttribute('content', th === 'light' ? '#F6F7F9' : '#07070c');
+  /* The account button is a shared component outside this tree, so its two words are handed to it here,
+     from LUCID's own dictionary, in the language the interface is in. It reads the global once, and this
+     runs on every theme and language pass, so a switch is picked up on the next paint and a fresh load is
+     right from the start. Leaving it unset keeps the component exactly as it was. */
+  try { window.DATUM_ACCOUNT_STRINGS = { account: t('account'), signIn: t('signIn') }; } catch (e) {}
   $$('[data-i18n]').forEach(n => { const k = n.dataset.i18n; n.textContent = trText(t(k)); });
   $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); });
   /* Every attribute that carries text a person can read goes through the same pass, so adding a
@@ -1994,7 +2493,10 @@ function wire() {
   const input = $('#input');
   input.addEventListener('input', () => { $('#composer').classList.toggle('has-text', !!input.value.trim()); autosize(); updateTokenEst(); const c = activeChat(); if (c) { c.draft = input.value; saveDraft(c.id, input.value); } });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 700) { e.preventDefault(); submit(); }
+    /* Enter sends at every width. The width gate meant a phone - the device most people use - pressed
+       Enter and got a newline, which an audit at 390 measured: the text stayed in the field and nothing
+       was sent. Shift+Enter is the newline, and an IME's composition Enter still belongs to the IME. */
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); submit(); }
   });
   $('#composer').onsubmit = (e) => { e.preventDefault(); submit(); };
   $('#sendBtn').onclick = (e) => { if (generating) { e.preventDefault(); stopGen(); } };
@@ -2037,33 +2539,53 @@ function wire() {
   $('#settings').onclick = (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; };
   $('#settingsTabs').onclick = (e) => { if (e.target.dataset.tab) switchTab(e.target.dataset.tab); };
 
+  /* Switching language repaints in place. Every other product in this house switches live - EON,
+     CORTEX desk and site, PRISM - and LUCID was the only one that reloaded the page, which reads as a
+     crash to anyone who did not expect it and loses the scroll position of the chat they were reading.
+     The reload was there because one measured case (v833) left the static markup in the old language:
+     applyLang() repaints what it draws, but the strings that live in the markup are repainted by
+     applyTheme()'s [data-i18n] pass. So the live path calls both, and the pack's arrival is the moment
+     to call the second. */
+  const repaintForLang = (code) => {
+    try { applyLang(code, () => { try { applyTheme(); renderAll(); } catch (e) {} }); }
+    catch (e) { location.reload(); }
+  };
   $('#setLang').onchange = (e) => {
     const code = e.target.value;
-    /* The switch path re-renders only what renderAll() rebuilds; static markup keeps the previous
-       language until a reload (measured: 17 Latin words left after switching to Arabic, 8 after a
-       reload). Persist the choice and let the boot path, which is the one proven to render fully,
-       draw it. applyLang() stays for callers that already hold the pack. */
-    const inMemory = !!(window.LUCIDTR && window.LUCIDTR[code]);
-    if (code !== 'en' && !inMemory) { S.lang = code; try { saveNow(); } catch (err) {} location.reload(); return; }
-    applyLang(code);
-    /* hasPack() answers "is the pack in memory", and applyLang() fetches it asynchronously, so asking
-       it here said "not translated" for Arabic on the very pick that was loading Arabic. The
-       declaration in LUCID_HAVE is the honest question: does a pack exist on disk. */
-    const declared = window.LUCID_HAVE || ['en'];
-    const mach = window.LUCID_MACHINE || [];
-    if (code !== 'en' && mach.indexOf(code) >= 0) {
-      /* Said once, at the pick, because the group label is above the list and the person has already
-         scrolled past it by the time the interface changes. */
-      toast(t('Machine translation'));
-    } else if (code !== 'en' && declared.indexOf(code) < 0) {
-      toast(t('That language is not translated yet - the interface stays English until it is'));
+    if (code === 'auto') {
+      /* Follow the phone: store the mode, resolve the language now, and repaint in place. This is the
+         only way back to the phone's language that does not clear the app's data. */
+      S.langAuto = true;
+      S.lang = deviceLang();
+      try { saveNow(); } catch (err) {}
+      try { sessionStorage.removeItem('lucidMachineNotice'); } catch (err) {}
+      repaintForLang(S.lang);
+      return;
     }
+    if (code === S.lang && !S.langAuto) return;
+    S.langAuto = false;
+    /* One path for every pick, and it includes the way back to English. Measured on the live v833
+       page: picking Hausa and then English left the static markup in Hausa ("Daga DATUM", "Sabuwar
+       hira") while the picker said English, because the reload was wired only for the direction away
+       from English and applyLang() cannot repaint the strings that are in the markup. Persist the
+       choice and let the boot path draw, which is the one path proven to repaint every string. */
+    S.lang = code;
+    try { saveNow(); } catch (err) {}
+    try {
+      if (code !== 'en' && (window.LUCID_MACHINE || []).indexOf(code) >= 0) {
+        sessionStorage.setItem('lucidMachineNotice', code);
+      } else {
+        sessionStorage.removeItem('lucidMachineNotice');
+      }
+    } catch (err) {}
+    repaintForLang(code);
   };
+  { const q = $('#langQuick'); if (q) q.onchange = () => { const s2 = $('#setLang'); if (!s2) return; s2.value = q.value; s2.onchange({ target: s2 }); }; }
   { const r = $('#setReply'); r.innerHTML = '<option value="auto">' + trText(t('Auto')) + '</option>' + window.LUCID_LANGS.map(l => `<option value="${l[0]}">${l[1]}</option>`).join(''); r.value = S.reply || 'auto'; r.onchange = () => { S.reply = r.value; save(); toast(t('Saved')); }; }
   $('#setName').oninput = (e) => { S.name = e.target.value.slice(0, 40); save(); };
   $('#setTheme').onchange = (e) => { S.theme = e.target.value; save(); applyTheme(); };
   $('#setFont').oninput = (e) => { S.font = +e.target.value; save(); applyTheme(); };
-  $('#accents').onclick = (e) => { const b = e.target.closest('[data-accent]'); if (!b) return; S.accent = b.dataset.accent; save(); applyTheme(); syncSettings(); };
+  if ($('#accents')) $('#accents').onclick = (e) => { const b = e.target.closest('[data-accent]'); if (!b) return; S.accent = b.dataset.accent; save(); applyTheme(); syncSettings(); };
 
   
 
@@ -2103,16 +2625,45 @@ function wire() {
       headers: { 'content-type': 'application/json', 'x-lucid-mem': memKey() },
       body: JSON.stringify(body)
     });
-    let j = {};
-    try { j = await r.json(); } catch (e) {}
+    /* A 200 is transport, not content. When an edge answers this path with the app's own HTML shell
+       and a 200, parsing it used to leave {} - which read as "your list is empty" over real memories,
+       and made a clear that answered HTML look like it worked. A body that is not JSON takes the same
+       path as no answer at all, so every caller lands on the error path it already has. */
+    const text = await r.text();
+    let j = null;
+    try { j = JSON.parse(text || '{}'); } catch (e) { j = null; }
+    if (j === null || typeof j !== 'object') throw new Error('not-json');
     if (!r.ok) throw new Error(j.error || ('http ' + r.status));
+    if (!body || body.op !== 'list') memListDrop();
     return j;
+  }
+  /* Two callers read the list on a load - the panel at start-up and the data tab when it renders - and
+     the account is on a hard daily request budget, so requests made together share one promise. It is a
+     dedupe window, not a cache: once the promise settles the next read goes to the server, because the
+     list changes behind this page and a remembered empty answer is how the panel showed "Nothing saved
+     yet" over a list that had two rows in it. Any write drops it too. */
+  let memListP = null, memListFor = null;
+  function memListDrop() { memListP = null; memListFor = null; }
+  function memList() {
+    const k = memKey();
+    if (!memListP || memListFor !== k) {
+      memListFor = k;
+      memListP = memCall({ op: 'list' }).then(function (j) {
+        /* Identity check before anything is rendered from it: a list answer must carry a list. An
+           object without one is not state, and drawing it as an empty list tells a person their
+           memories are gone when they are not. */
+        if (!j || !Array.isArray(j.items)) throw new Error('shape');
+        return j;
+      });
+      memListP.then(memListDrop, memListDrop);
+    }
+    return memListP;
   }
   async function renderMemory() {
     const list = $('#memList'), empty = $('#memEmpty');
     if (!list) return;
     let items = [];
-    try { items = (await memCall({ op: 'list' })).items || []; }
+    try { items = (await memList()).items || []; }
     catch (e) { list.innerHTML = ''; if (empty) empty.hidden = true; return; }
     list.innerHTML = '';
     for (const it of items) {
@@ -2148,6 +2699,8 @@ function wire() {
     if (cm) { const c = activeChat(); const m = c && c.messages.find(x => x.id === cm.dataset.copyMsg); if (m) navigator.clipboard.writeText(m.content).then(() => toast(t('copied'))); }
     const rg = e.target.closest('[data-regen]');
     if (rg) regenerate(rg.dataset.regen);
+    const rt = e.target.closest('[data-retry]');
+    if (rt) { rt.disabled = true; regenerate(rt.dataset.retry); }
     const ed = e.target.closest('[data-edit]');
     if (ed) {
       const c = activeChat(); const m = c && c.messages.find(x => x.id === ed.dataset.edit); if (!m) return;
@@ -2307,7 +2860,7 @@ function cvSetFile(f) { cvFile = f; cvSync(); }
 function cvSetMode(m) { cvMode = m; cvSync(); if (m !== 'code') cvRun(); }
 function cvRun() {
   const p = cvCur(); const f = $('#cvFrame'); if (!f) return;
-  f.srcdoc = cvCompose(p);
+  previewWatch(f, cvCompose(p), f.parentNode);
 }
 function openCanvas() {
   cvBuild(); cvLoad();
@@ -2418,17 +2971,17 @@ async function init() {
   if (S.lang && S.lang !== 'en' && !(window.LUCIDTR && window.LUCIDTR[S.lang])) applyLang(S.lang);
   applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
   markReady();
+  /* The machine-translation notice used to be a toast at the moment of the pick, and the reload above
+     would swallow it. It is kept, once per pick, from the flag the picker leaves behind: a machine
+     pack is never presented as a reviewed one, in the list or after the switch. */
+  try {
+    const notice = sessionStorage.getItem('lucidMachineNotice');
+    if (notice && notice === S.lang) {
+      sessionStorage.removeItem('lucidMachineNotice');
+      setTimeout(() => { try { toast(t('Machine translation')); } catch (e) {} }, 700);
+    }
+  } catch (e) {}
   await loadChats();
-  /* Default folder names are words, not names. Seeding them in the interface language at creation
-     is what makes a German user's folders born Arbeit and Lernen; painting them at render time
-     cannot, because the same element carries folders the user renamed. Only a fresh settings
-     object is seeded - a stored name is never rewritten, since a rename to the default word is
-     indistinguishable from never having touched it. */
-  if (S.foldersFresh && !S.foldersSeeded) {
-    S.folders = (S.folders || []).map(f => (f.name === 'Work' || f.name === 'Study')
-      ? Object.assign({}, f, { name: packOf(S.lang)[f.name] || f.name }) : f);
-    S.foldersSeeded = 1; S.foldersFresh = 0; saveNow();
-  }
   applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
   if (!S.chats.length) { /* welcome */ }
   else if (!S.activeChat) S.activeChat = S.chats[0].id;
@@ -2657,7 +3210,7 @@ async function tmRunProject() {
   tmSetBusy(true);
   tmBadge();
   tmBlock('note', t('Running in the sandbox. Output appears below; Stop is next to the input.'));
-  f.srcdoc = html;
+  previewWatch(f, html, prev || f.parentNode);
 }
 
 function tmStop() {
@@ -2763,6 +3316,7 @@ async function tmEdit(instruction) {
       buf = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
       block.textContent = buf.slice(0, 400);
     } else {
+      if (!/text\/event-stream/.test(ct)) throw new Error('not-a-stream ' + (ct || 'no content-type'));
       let got = false;
       for await (const line of sseLines(res)) {
         if (!line.startsWith('data:')) continue;
@@ -2780,7 +3334,10 @@ async function tmEdit(instruction) {
   } catch (e) {
     tmSetBusy(false);
     block.className = 'tm-b tm-err';
-    block.textContent = (e && e.name === 'AbortError') ? t('Stopped before the file came back.') : t('Could not get the edit: {error}', { error: e.message || e });
+    /* The terminal is a surface he reads too, so the same rule holds here: the reason goes to the log
+       and he gets a sentence. */
+    if (e && e.name === 'AbortError') block.textContent = t('Stopped before the file came back.');
+    else { diag('tm-edit', String((e && e.message) || e)); block.textContent = t('The answer stopped arriving before any text came through. Check your connection and send again.'); }
   }
 }
 
@@ -2805,7 +3362,7 @@ function tmDiff() {
 
 function tmSave() {
   try { cvSave(); tmBlock('out', t('Saved to this device.')); }
-  catch (e) { tmBlock('err', t('Could not save: {error}', { error: e.message || e })); }
+  catch (e) { diag('tm-save', String((e && e.message) || e)); tmBlock('err', t('Could not save the file')); }
 }
 
 })();

@@ -1,7 +1,12 @@
 html{--build:58}
 @font-face{font-family:'LucidSans';font-weight:500;font-display:swap;src:url(nunito-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'LucidSans';font-weight:700;font-display:swap;src:url(nunito-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
-@font-face{font-family:'LucidSans';font-weight:800;font-display:swap;src:url(nunito-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'LucidSans';font-weight:700;font-display:swap;src:url(nunito-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+/* LucidSans ships two weights and declares two: 500 from nunito-latin-500.woff2 and 700 from
+   nunito-latin-700.woff2. Each file's own usWeightClass was read and matches its declaration
+   (500 = "Nunito ExtraLight Medium", 700 = "Nunito ExtraLight Bold"), which is the check the old
+   declarations failed: they declared 700 and 800 and pointed all three at the 500 file, so bold
+   and extra-bold rendered at medium with no synthetic bold, because a declared face matched.
+   800 is not declared because the design uses two weights and there is no 800 file to point at. */
 @font-face{font-family:'LucidAr';font-weight:500;font-display:swap;src:url(tajawal-arabic-500.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
 @font-face{font-family:'LucidAr';font-weight:700;font-display:swap;src:url(tajawal-arabic-700.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1}
 /* LUCID — from DATUM */
@@ -121,6 +126,21 @@ a{color:inherit}
 .empty-note{color:var(--muted);font-size:12.5px;padding:14px 6px;text-align:center;line-height:1.7}
 
 .side-foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+/* Arabic is a joined script: letter-spacing pushes the glyphs of a word apart and breaks the joins, so
+   a stylesheet that sets tracking for Latin headings damages Arabic wherever it lands. 45 declarations
+   in this file set it. The first selector reaches every descendant of an Arabic document, including
+   elements that declare neither lang nor dir - that is the case that makes this guard real rather than
+   decorative. Proved by measuring a known Arabic word with a Range through this stylesheet: 109.13px
+   with and without 3px tracking, against 112.13px for the same word in English with tracking.    The wordmark is the one exception, and it is carved out by a class rather than by a value: a mark is a
+   graphic, not prose, and every mark here is Latin-only by construction, so tracking on it breaks no join
+   and the brand must look the same in every language. A mark that is ever localised into Arabic must lose
+   the class rather than be added to a list.
+   */
+html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^="ar"] *:not(.brand-mark), [dir="rtl"] *:not(.brand-mark) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
+.side-foot .lang-quick{flex:1;min-width:0;max-width:150px;font:inherit;font-size:12px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);text-overflow:ellipsis}
 .plan-pill{
   flex:1;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
   border-radius:12px;padding:9px 11px;font-size:12.5px;color:var(--muted);
@@ -174,8 +194,9 @@ a{color:inherit}
 .welcome.tight .orb-hero{width:74px;height:74px;margin-block-start:0}
 .welcome.tight h1{margin-top:2px;font-size:clamp(20px,4.6vw,28px)}
 .welcome.tight p{font-size:13.5px;line-height:1.5}
-.welcome.tight .suggest{margin-top:6px;gap:8px}
-.welcome.tight .sug{padding:9px 18px}
+.welcome.tight .suggest{margin-top:6px;gap:5px}
+.welcome.tight .sug{padding:8px 14px}
+.welcome.tight .hero-state{margin-top:8px}
 .welcome h1{font-size:clamp(24px,5vw,34px);margin:10px 0 0;font-weight:700;letter-spacing:-.01em}
 .welcome p{color:var(--muted);margin:0;max-width:520px;line-height:1.75;font-size:14.5px}
 .suggest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;width:100%;max-width:560px}
@@ -352,6 +373,16 @@ html[data-theme="light"] .code-block{background:rgba(0,0,0,.045)}
 
 /* Toasts */
 .toasts{position:fixed;bottom:calc(18px + var(--sab));inset-inline:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:90;pointer-events:none}
+.folder-save{display:flex;justify-content:flex-start}
+/* The field's own word, at a contrast that reads as a field waiting for input rather than one that failed
+   to load: the default placeholder sat a shade above the sheet. */
+.sheet-card input::placeholder,.modal-card input::placeholder{color:var(--doc-muted);opacity:.85}
+.folder-edit{display:inline-flex;align-items:center;gap:2px}
+.icon-btn.xs{width:26px;height:26px;min-width:26px;padding:0;font-size:12px;line-height:1;opacity:.75}
+.icon-btn.xs:hover{opacity:1}
+.folder-chip.folder-add{font-weight:700;letter-spacing:.02em}
+.toast-act{display:flex;align-items:center;gap:12px}
+.toast-btn{background:transparent;border:0;color:var(--btn1);font-weight:700;font-size:13px;padding:2px 4px;cursor:pointer}
 .toast{background:color-mix(in srgb,var(--bg2) 96%,transparent);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:12.5px;box-shadow:var(--shadow);animation:rise .2s ease both}
 
 [hidden]{display:none !important}
@@ -385,8 +416,16 @@ textarea,input,select{font-size:16px}
 .call-btn{width:42px;height:42px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 2px 12px rgba(34,197,94,.45);cursor:pointer}
 .call-btn:active{transform:scale(.94)}
 .call-btn.live{background:var(--danger)}
-.composer.has-text .call-btn{display:none}
-.composer:not(.has-text):not(.gen) .send-btn{display:none}
+/* Both controls are in the row from the moment it opens, empty box and all, and neither takes the other's
+   turn. His words: «عايز مكان الارسال قبل ما اكتب حاجة» - he wants to see where send is before he types.
+   So the two old rules that swapped them are gone: .composer.has-text .call-btn{display:none} hid the call
+   control once there was text, and .composer:not(.has-text):not(.gen) .send-btn{display:none} hid send while
+   the box was empty. The call control comes first in the DOM, so it sits immediately before send - to its
+   right in Arabic, since the row is RTL.
+   Send on an empty box is inert rather than dead: submit() returns unless there is text or an attachment,
+   so a tap does nothing and nothing is sent. */
+.composer .call-btn{display:grid}
+.composer .send-btn{display:grid}
 
 /* ================= DESIGN v2: orb palette, glass, depth ================= */
 :root{
@@ -541,6 +580,10 @@ svg.ic{stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #appbar b{font-weight:800}#appbar i{font-style:normal;color:var(--muted);font-size:11px}
 #appbar .ab-orb{width:18px;height:18px;border-radius:50%;background:center/cover url(icon-96.png);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 50%,transparent)}
 .plat-darwin #appbar{padding-left:84px}
+#appbar .ab-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+  pointer-events:none;white-space:nowrap}
+/* Centred, not beside the traffic lights (his rule, 11 Dec). Nothing else about the bar moves: the dots
+   keep their place, their colours and their size, and the bar keeps its height. */
 #appbar .ab-sp{flex:1}
 #appbar .ab-dots{position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;gap:8px;direction:ltr;-webkit-app-region:no-drag}
 #appbar .ab-dot{flex:0 0 12px;width:12px;height:12px;min-width:12px;max-width:12px;align-self:center;border-radius:50%;border:0;padding:0;cursor:pointer;-webkit-app-region:no-drag;transition:filter .15s,transform .1s}
@@ -867,8 +910,6 @@ html[data-theme="light"] .art-actions button,html[data-theme="light"] .art-link 
 html[data-theme="light"] .art-actions .pri{background:var(--btn1);color:#fff;border-color:transparent}
 html[data-theme="light"] .ghost-btn{background:#FFFFFF;color:var(--txt);border-color:var(--line2)}
 html[data-theme="light"] ::selection{background:color-mix(in srgb,var(--accent) 26%,transparent)}
-html[dir="rtl"] body *{letter-spacing:normal!important}
-html[dir="rtl"] .brand-txt b{letter-spacing:.14em!important}
 
 /* ---------- safe areas ----------
    The browser reports env(safe-area-inset-*), but Android reports 0 for the status bar: on a phone
@@ -939,3 +980,71 @@ html[dir="rtl"] .brand-txt b{letter-spacing:.14em!important}
 
 /* the last-five-messages line, above the composer */
 .daily-line{max-width:760px;margin:0 auto 6px;padding:0 16px;font-size:12px;color:var(--muted,#8b8b9a);text-align:center;line-height:1.4}
+
+/* A preview or a reply that stops short says so in words and offers the retry, instead of leaving a
+   white rectangle or an empty bubble with no way out. */
+.pv-note{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:14px;margin-top:8px;border:1px dashed var(--line2);border-radius:12px;font-size:13px;color:var(--txt)}
+.stall-retry{margin-top:10px;display:flex;gap:8px}
+.pv-note .retry-btn,.stall-retry .retry-btn{border:1px solid var(--line2);background:var(--bg2);color:var(--txt);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.pv-note .retry-btn:hover,.stall-retry .retry-btn:hover{border-color:#7c5cff}
+
+/* The last card must clear the composer by a real margin, at every window height. It used to clear
+   it by one pixel, which is why nobody saw that the margin was already gone: when the composer grew
+   by 25px the card went under it and the desktop gate caught it. The composer's own reach into the
+   scroll area is measured at paint and on every resize (see the script in index.html) and reserved
+   under the scroll content, so the clearance does not depend on the arithmetic staying still. */
+.welcome{padding-bottom:var(--composer-reserve,16px)}
+.messages{padding-bottom:var(--composer-reserve,16px)}
+
+/* The composer does not overlay the scroll area - .chat-scroll is flex:1 and the composer sits after
+   it - so a card "under the composer" is really a card below the fold: the welcome screen's content
+   is taller than the window and the last suggestion lands past the bottom edge, cut off at rest.
+   Padding under the content cannot fix that, which is why the reserve above moved nothing: it adds
+   space below the last card instead of moving the card. So at short window heights the screen has to
+   fit. The gate measures at the app's minimum size (380x520), where the orb and the subtitle are the
+   two things that do not need to be there for the screen to make sense: the greeting, the promise of
+   what it does and the suggestions do. Measured, not guessed: see the geometry line in the run. */
+/* Sized from the window it is in, not from a list of shapes. Height breakpoints are a list somebody
+   has to finish, and the shape they miss is a desktop window - wide and short is the normal case for
+   Electron, not an edge case. Every length below is derived from the viewport height, so the screen
+   shrinks continuously instead of falling off a cliff at a breakpoint nobody tested. */
+.welcome{gap:clamp(4px,1.1vh,10px);padding-block:clamp(8px,1.8vh,26px) clamp(10px,2vh,28px)}
+.welcome .orb-hero{width:clamp(48px,14vh,112px);height:clamp(48px,14vh,112px);margin-block-start:clamp(0px,.8vh,6px)}
+.welcome h1{font-size:clamp(20px,4.6vh,34px);margin-top:clamp(2px,1vh,10px)}
+.welcome p{font-size:clamp(12.5px,1.9vh,14.5px);line-height:1.6}
+.welcome .suggest{margin-top:clamp(4px,1.2vh,10px);gap:clamp(4px,.9vh,8px)}
+.welcome .sug{padding:clamp(6px,1.1vh,10px) clamp(11px,2.6vw,16px)}
+/* A desktop window is wide and short, and five suggestions stacked in one column are taller than it:
+   149px of overflow at 1280x800, which meant the screen opened scrolled past the greeting. Two
+   columns at a width where there is room costs nothing and fits the screen it is in. Measured both
+   ways before it shipped: overflow 149px -> 0 at 1280x800, and the last card's clearance from the
+   composer 77px -> 116px. */
+@media (min-width:760px){.welcome .suggest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(680px,100%)}}
+
+/* --- Arabic is cursive: tracking breaks the joins -------------------------------------------
+   letter-spacing puts a gap between two letters that are supposed to be joined, so the reader sees
+   broken text while every letter is correct. It is the same class of defect as an English string
+   sitting inside an RTL page: right content, wrong rendering. Scoped rather than deleted, because
+   the Latin labels want their tracking and Arabic must have none. Urdu, Persian and Hebrew are in
+   the same direction and get the same treatment. Measured by a rendered width, not a screenshot:
+   the difference is a few pixels of gap that a picture will not show.
+   Added 2026-12-11 with tools/release/i18n_arabic_tracking.mjs as the fixture. */
+html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^="ar"] *:not(.brand-mark), [dir="rtl"] *:not(.brand-mark) {
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+}
+
+/* ---------------- where an answer came from ----------------
+   Quiet, one line per source, under the reply and above the meta row. The title is what a person reads and
+   the domain is what tells them whether to trust it, so both are shown; the whole line is the tap target.
+   dir=auto on the container, because an Arabic question can return English titles and an English question
+   Arabic ones, and each line must lay itself out by its own first strong character. */
+.srcs{display:flex;flex-direction:column;gap:2px;margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line)}
+.srcs .src{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;text-decoration:none;color:var(--muted);
+  font-size:12.5px;line-height:1.35;padding:3px 0;border-radius:8px}
+.srcs .src:hover{color:var(--txt)}
+.srcs .src-t{color:var(--link,var(--accent2));overflow:hidden;text-overflow:ellipsis;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical}
+.srcs .src-d{font-size:11px;opacity:.72;white-space:nowrap}
+.srcs .src-d::before{content:"·";margin-inline-end:6px;opacity:.6}
+html[dir="rtl"] .srcs .src{flex-direction:row-reverse;justify-content:flex-end}

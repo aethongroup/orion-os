@@ -1,6 +1,12 @@
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38)}
-[data-theme=light]{--bg:#eef8fc;--bg2:#dff1f8;--card:rgba(255,255,255,.88);--line:rgba(8,70,100,.16);--tx:#06203a;--mu:#4a6a7c;--c1:#0e7490;--c2:#075985;--on:#fff;--ok:#047857;--warn:#9a4a08;--bad:#b91c1c;--glow:rgba(8,145,178,.22)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38);--btn1:#5fe3f7;--btn2:#8b7cf6;--btn-on:#04121a}
+[data-theme=light]{--bg:#eef8fc;--bg2:#dff1f8;--card:rgba(255,255,255,.88);--line:rgba(8,70,100,.16);--tx:#06203a;--mu:#4a6a7c;--c1:#0e7490;--c2:#075985;--on:#fff;--ok:#047857;--warn:#9a4a08;--bad:#b91c1c;--glow:rgba(8,145,178,.22);--btn1:#0e7490;--btn2:#6d28d9;--btn-on:#ffffff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* [hidden] is a browser default, not a rule: any class that sets display beats it, so an element marked
+   hidden can be laid out, focusable and invisible. Measured on Nur tonight: its update banner was a
+   188x122 box above the viewport holding two live buttons. This makes the attribute mean what it says,
+   once, for every page that loads this stylesheet. Un-hiding still works: removing the attribute drops
+   this rule with it. */
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
 body{background:radial-gradient(900px 500px at 80% -10%,color-mix(in srgb,var(--c2) 22%,transparent),transparent),radial-gradient(700px 500px at -10% 10%,color-mix(in srgb,var(--c1) 18%,transparent),transparent),var(--bg);background-attachment:fixed;min-height:100vh}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -87,7 +93,7 @@ pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;paddin
 .sw{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;border:0;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on::after{left:21px}.sw.lock{opacity:.5;cursor:not-allowed}
 [dir=rtl] .sw::after{left:auto;right:3px}[dir=rtl] .sw.on::after{right:21px;left:auto}
 svg text{fill:var(--tx);font-size:11px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--stack) + var(--kb) + 12px);background:var(--bg2);border:1px solid var(--c1);padding:9px 16px;border-radius:12px;z-index:9;max-width:90%}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--stack) + var(--kb) + 12px);background:var(--bg2);border:1px solid var(--c1);padding:9px 16px;border-radius:12px;z-index:40;max-width:90%}
 .note{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;color:var(--mu);font-size:12.5px}
 .orb .orbi{position:absolute;inset:34px;width:82px;height:82px;animation:pulse 3s ease-in-out infinite;filter:drop-shadow(0 0 14px var(--glow))}
 .stbar{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap;row-gap:4px}.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:11px;letter-spacing:.1em;color:var(--mu)}.chip b{color:var(--c1)}/* Sized from the widest locale, not from Arabic: Kannada measures 179px at 18px, Greek 155,
@@ -160,7 +166,7 @@ h1{font-weight:200;font-size:30px;letter-spacing:.06em;margin:14px 0 14px}h2{fon
 .stat b{font-size:42px;font-weight:200;letter-spacing:.02em}
 .card h3{font-size:10px;letter-spacing:.34em;font-weight:400;color:var(--c1);margin:0 0 16px}
 .grid{gap:22px}
-.ib{background:transparent;border:1px solid var(--line);border-radius:0;min-width:36px;height:36px}
+.ib{background:transparent;border:1px solid var(--line);border-radius:12px;min-width:38px;height:38px}
 .ib:hover{border-color:var(--c1)}
 .btn{background:transparent!important;color:var(--c1);border:1px solid var(--c1);border-radius:0;padding:12px 26px;font-size:11px;font-weight:400;letter-spacing:.24em;text-transform:uppercase;transition:background .5s ease,color .5s ease}
 .btn:hover:not(:disabled){background:var(--c1)!important;color:var(--on)}
@@ -320,10 +326,13 @@ svg{stroke-width:1}
 .top.tight #bT{display:none}
 /* Same shape as the header's own buttons (.ib: 36px, thin line, square corner) so the account control reads as
    part of the bar rather than a pill dropped on top of it. */
-.dacc .datum-account-btn{height:36px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--tx);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:0 12px;max-width:none}
-.dacc .datum-account-btn:hover{background:rgba(112,224,240,.08);border-color:var(--c1)}
-.dacc .datum-account-btn .dot{width:6px;height:6px;background:var(--c1)}
-.dacc .datum-account-btn.on{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.5)}
+/* Doubled (.dacc.dacc) and !important on the properties the shared account script also sets: that
+   script appends its own <style> after this file, so at equal specificity it wins by order - the same
+   reason the modal rules above are doubled. Without this the gradient vanished in light mode only. */
+.dacc.dacc .datum-account-btn{height:38px!important;border-radius:12px!important;border:0!important;background-image:linear-gradient(135deg,var(--btn1),var(--btn2))!important;background-color:transparent!important;color:var(--btn-on)!important;font-size:13.5px!important;letter-spacing:.02em!important;font-weight:700!important;padding:0 20px!important;max-width:none!important;box-shadow:0 1px 0 rgba(255,255,255,.22) inset}
+.dacc.dacc .datum-account-btn:hover{filter:brightness(1.07)}
+.dacc.dacc .datum-account-btn .dot{width:6px;height:6px;background:currentColor;opacity:.7}
+.dacc.dacc .datum-account-btn.on{background-image:linear-gradient(135deg,var(--btn1),var(--btn2))!important;color:var(--btn-on)!important}
 @media(max-width:420px){
   /* The sign-in control is a primary button: its label never truncates. Give it the room by
      tightening the icon buttons beside it, and let the label keep its natural width. */
@@ -496,3 +505,84 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
 .dacc{flex:0 0 auto}
 .dacc .datum-account-btn{max-width:none;overflow:visible;text-overflow:clip;white-space:nowrap}
 @media(max-width:360px){.dacc .datum-account-btn{padding:0 9px;font-size:11px}}
+
+/* Desktop layout: the nav is a 230px sidebar with height:100vh, so --stack (which includes --nh, the sidebar's
+   full height) is not a bottom offset. Used as one, it put the composer 993px up at 1920 and the SEND button at
+   y=-53, off the top of the viewport, unreachable by pointer. These rules come after the base .composer rule so
+   they win: the fixed strip uses --ch/--fh/--kb and starts to the right of the sidebar (mirrored in RTL). */
+@media(min-width:1000px){
+ .composer{left:230px;right:0;bottom:var(--kb)}
+ [dir=rtl] .composer{left:0;right:230px}
+ .pg:has(.composer){padding-bottom:calc(var(--ch) + var(--fh) + 24px + var(--kb))}
+ .pg:has(.composer)~.ft{left:230px;right:0;bottom:var(--kb)}
+ [dir=rtl] .pg:has(.composer)~.ft{left:0;right:230px}
+ .pg:has(.composer) .chat{max-height:calc(100dvh - var(--ch) - var(--fh) - 40px - var(--kb))}
+ /* 88% of a 1,300px column is a 1,140px line of text: readable width is the thing a transcript needs, so the
+    bubbles keep their 88% on a phone and cap at 720px where the column is wider than a reading column. */
+ .chat .m{max-width:min(720px,88%)}
+ .toast{bottom:calc(var(--ch) + var(--fh) + var(--kb) + 16px)}
+}
+
+/* ---------- the two looks (home) ----------
+   One surface, two arrangements, one set of numbers behind them. These styles are written once and used
+   by both looks, so the pair cannot drift apart in radius, spacing or depth: the readings, the cards,
+   the feed and the bottom pair are the same objects in each. Depth is the family's: a hairline border, one
+   inset highlight on the top edge, and a shadow under the bottom edge. */
+.lk{grid-column:1/-1;min-width:0;margin:0 0 14px}
+.lk-top{display:flex;justify-content:flex-end;margin:0 0 10px}
+.lklive{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.1em;font-weight:700;
+  color:var(--c1);background:var(--glass);border:1px solid var(--glass-line);border-radius:99px;padding:4px 10px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lklive i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.lklive.off{color:var(--mu)}
+.lklive.off i{background:var(--bad);box-shadow:none}
+.lk-rings{display:flex;gap:8px;margin:0 0 12px}
+.rg{flex:1 1 0;min-width:0;text-align:center;background:var(--glass);border:1px solid var(--glass-line);border-radius:18px;
+  padding:10px 6px;backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 24px -20px rgba(0,0,0,.9)}
+.rgd{position:relative;width:72px;height:72px;margin:0 auto}
+.rgd svg{display:block}
+.rgd b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--tx)}
+.rg>span{display:block;margin-top:6px;font-size:10.5px;line-height:1.25;color:var(--mu)}
+.lk-card{background:var(--glass);border:1px solid var(--glass-line);border-radius:18px;padding:14px;margin:0 0 12px;
+  backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.lk-card h3{margin:0 0 10px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--c1);font-weight:700}
+.lkes{display:block}
+.lke{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.lke:first-child{border-top:0}
+.lkav{flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,currentColor 14%,transparent);border:1px solid color-mix(in srgb,currentColor 34%,transparent)}
+.lkav svg{width:16px;height:16px}
+.lkeb{flex:1 1 auto;min-width:0}
+.lkeb b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkeb small{display:block;font-size:11px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkbar{flex:0 0 74px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.lkbar i{display:block;height:100%;border-radius:99px}
+.lke em{flex:0 0 34px;text-align:end;font-style:normal;font-size:11.5px;font-weight:700;color:var(--tx)}
+.lk-chips{display:flex;gap:8px;margin:0 0 12px}
+.lkc{flex:1 1 0;min-width:0;background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;padding:10px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.lkc span{display:block;font-size:10px;color:var(--mu);line-height:1.2}
+.lkc b{display:block;font-size:19px;font-weight:700;margin-top:4px;color:var(--tx)}
+.lk-graph{background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;padding:6px;margin:0 0 8px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.lk-graph svg{display:block;width:100%;height:auto}
+.lk-line{text-align:center;margin:0 0 12px}
+.lfi{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.lfi:first-of-type{border-top:0}
+.lfi b{font-size:12.5px;font-weight:600;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lfi span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lfi em{flex:0 0 auto;font-style:normal}
+.lk-bot{display:flex;gap:10px;align-items:stretch;margin:2px 0 6px}
+.lk-main{flex:1 1 auto;min-height:50px;display:inline-flex;align-items:center;justify-content:center;border-radius:99px;
+  background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on);font-weight:700;font-size:14.5px;text-decoration:none;
+  padding:0 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.16),0 10px 22px -10px var(--glow)}
+.lk-ghost{flex:0 0 50px;width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;
+  background:var(--glass);border:1px solid var(--glass-line);color:var(--tx);text-decoration:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px -12px rgba(0,0,0,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.lk-main:active,.lk-ghost:active{transform:translateY(1px)}
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:var(--glass);border:1px solid var(--glass-line)}
+.seg button{background:transparent;border:0;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on)}
+.seg button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}

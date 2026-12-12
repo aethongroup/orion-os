@@ -6,22 +6,74 @@
      the download labels in English for every Arabic interface that ships today. */
   var ar = function () { return /^ar/i.test(String(root.lang || '')); };
   var $ = function (s) { return document.querySelector(s); };
-  var tx = { listen: ['Listen', 'اسمع'], stop: ['Stop', 'وقّف'], quote: ['Quote', 'اقتبس'], keys: [
-    'Shortcuts: Ctrl/Cmd+K search, Ctrl/Cmd+Shift+O new chat, / focus message, Esc stop or close, Ctrl/Cmd+, settings',
-    'اختصارات: Ctrl/Cmd+K بحث، Ctrl/Cmd+Shift+O محادثة جديدة، / للكتابة، Esc للإيقاف أو الإغلاق، Ctrl/Cmd+, إعدادات'] };
-  function T(k) { return tx[k][ar() ? 1 : 0]; }
+  /* One English source string per label, resolved by the page translator at render. The old table held
+     one Arabic and one English string and chose by "is this Arabic", so a Hebrew or Hindi interface got
+     English it could never change, and no pack could reach these labels at all. */
+  var tx = { listen: 'Listen', stop: 'Stop', quote: 'Quote',
+    keys: 'Shortcuts' };
+  /* The key combinations stay Latin in every language: a translated key name would be a lie about
+     which key to press, and the label in front of them is the only part a pack translates. */
+  var KEYS_HINT = 'Ctrl/Cmd+K search, Ctrl/Cmd+Shift+O new chat, / focus message, Esc stop or close, Ctrl/Cmd+, settings';
+  /* tt lives in the download-sheet block further down this file, which is a separate closure: calling it
+     from here threw "tt is not defined" on every label this block paints. Each block resolves its own. */
+  function tt(s) { try { return window.trText ? window.trText(s) : s; } catch (e) { return s; } }
+  function T(k) { return tt(tx[k]); }
   function toast(m) { try { if (typeof window.toast === 'function') window.toast(m); } catch (e) {} }
 
-  var speaking = null;
+  /* Read aloud. This control used to speak through the browser's own engine only, and where the
+     engine has no voice for the language it flipped its own label back to "Listen" and stopped:
+     a button that changes its label and does nothing else. An audit at 390 saw exactly that - no
+     audio element, no request, no message. So: the server voice first (it answers with real bytes,
+     which is something a person or a test can point at), the device voice as the fallback, and a
+     sentence when neither works. The button carries data-engine and the audio element carries
+     data-lucid-tts and data-bytes, so "it played" is a fact on the page rather than a claim. */
+  var speaking = null, ttsAudio = null, ttsRun = 0;
+  function ttsFail(m) { try { if (typeof window.toast === 'function') window.toast(m); } catch (e) {} }
+  function ttsStop() {
+    ttsRun++;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    if (ttsAudio) { try { ttsAudio.pause(); } catch (e) {} try { ttsAudio.remove(); } catch (e) {} ttsAudio = null; }
+    if (speaking) { speaking.textContent = T('listen'); speaking.removeAttribute('aria-pressed'); speaking.removeAttribute('data-engine'); speaking = null; }
+  }
+  function speakServer(btn, body, lang, run) {
+    var url = '/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(body.slice(0, 900));
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); }).then(function (blob) {
+      if (run !== ttsRun || speaking !== btn) return false;
+      if (!blob || !blob.size) throw new Error('empty');
+      var a = document.createElement('audio');
+      a.setAttribute('data-lucid-tts', lang);
+      a.setAttribute('data-bytes', String(blob.size));
+      a.preload = 'auto';
+      a.src = URL.createObjectURL(blob);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      ttsAudio = a;
+      btn.setAttribute('data-engine', 'server-tts');
+      a.onended = function () { if (speaking === btn) ttsStop(); };
+      return a.play().then(function () { return true; }).catch(function () { throw new Error('blocked'); });
+    });
+  }
   function speak(btn, text) {
-    var s = window.speechSynthesis; if (!s) { return; }
-    if (speaking === btn) { s.cancel(); speaking = null; btn.textContent = T('listen'); return; }
-    s.cancel();
-    if (speaking) speaking.textContent = T('listen');
-    var u = new SpeechSynthesisUtterance(text.slice(0, 4000));
-    u.lang = /[\u0600-\u06FF]/.test(text) ? 'ar-EG' : 'en-US';
-    u.onend = u.onerror = function () { if (speaking === btn) { speaking = null; btn.textContent = T('listen'); } };
-    speaking = btn; btn.textContent = T('stop'); s.speak(u);
+    if (speaking === btn) { ttsStop(); return; }
+    ttsStop();
+    var run = ttsRun;
+    speaking = btn; btn.textContent = T('stop'); btn.setAttribute('aria-pressed', 'true');
+    var body = String(text || '').slice(0, 4000);
+    var lang = /[\u0600-\u06FF]/.test(body) ? 'ar' : 'en';
+    speakServer(btn, body, lang, run).catch(function () {
+      if (run !== ttsRun || speaking !== btn) return;
+      var s = window.speechSynthesis;
+      var voices = s ? (s.getVoices() || []).filter(function (v) { return String(v.lang || '').toLowerCase().indexOf(lang) === 0; }) : [];
+      if (!s || !voices.length) { ttsStop(); ttsFail(tt('Could not speak the reply, read the text')); return; }
+      var started = false;
+      var u = new SpeechSynthesisUtterance(body);
+      u.lang = voices[0].lang; u.voice = voices[0];
+      u.onstart = function () { started = true; btn.setAttribute('data-engine', 'speechSynthesis'); };
+      u.onend = function () { if (speaking === btn) ttsStop(); };
+      u.onerror = function () { if (speaking === btn) { ttsStop(); ttsFail(tt('Could not speak the reply, read the text')); } };
+      s.cancel(); s.speak(u);
+      setTimeout(function () { if (speaking === btn && !started) { ttsStop(); ttsFail(tt('Sound is blocked. Tap the screen and try again')); } }, 1500);
+    });
   }
   function decorate(msg) {
     if (msg.classList.contains('user')) return;
@@ -101,11 +153,17 @@
     var row = nm.closest('label') || nm.parentElement; if (!row || !row.parentElement) return;
     var d = document.createElement('div'); d.className = 'row'; d.id = 'xAccount';
     var s = document.createElement('span'); var b = document.createElement('button'); b.type = 'button'; b.className = 'ghost-btn';
-    function paint() { var A = window.AethonAuth; s.textContent = ar() ? 'الحساب' : 'Account'; b.textContent = A && A.signedIn ? (ar() ? 'خروج (' + (A.email || '') + ')' : 'Sign out (' + (A.email || '') + ')') : (ar() ? 'تسجيل الدخول' : 'Sign in'); }
-    b.onclick = function () { var A = window.AethonAuth; if (!A) return; if (A.signedIn && A.signOut) { A.signOut(); paint(); } else if (A.open) A.open(); else if (A.signIn) A.signIn(); };
+    /* One auth object now: the shared control. It exposes user(), open() and signOut(), and it owns the
+       dialog. Reading signedIn/email off it was reading LUCID's own module's shape, which no longer
+       exists here, so the button said "Account" while the dialog knew the session - the same split, on
+       the other side. The state comes from user(), which is the source the dialog renders from. */
+    function me() { var A = window.AethonAuth; try { return (A && A.user) ? A.user() : null; } catch (e) { return null; } }
+    function paint() { var u = me(); s.textContent = tt('Account'); b.textContent = u ? (tt('Sign out') + (u.email ? ' (' + u.email + ')' : '')) : tt('Sign in'); }
+    b.onclick = function () { var A = window.AethonAuth; if (!A) return; if (me() && A.signOut) A.signOut(); else if (A.open) A.open(); paint(); };
     d.appendChild(s); d.appendChild(b); row.parentElement.insertBefore(d, row.nextSibling); paint();
     try { new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] }); } catch (e) {}
     window.addEventListener('aethon-auth', paint);
+    window.addEventListener('datum-auth', paint);
   }
 
   /* desktop: modern in-app exit dialog (Exit / Minimize to tray / Cancel) */
@@ -149,7 +207,7 @@
     if (mod && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); var n = $('#newChat'); if (n) n.click(); return; }
     if (mod && e.key === ',') { e.preventDefault(); var st = $('#settingsBtn'); if (st) st.click(); return; }
     if (e.key === '/' && !typing && !mod) { var i = $('#input'); if (i) { e.preventDefault(); i.focus(); } return; }
-    if (e.key === '?' && !typing) { toast(T('keys')); return; }
+    if (e.key === '?' && !typing) { toast(T('keys') + ': ' + KEYS_HINT); return; }
     if (e.key === 'Escape') {
       var open = document.querySelector('.modal:not([hidden])'); if (open) { var c = open.querySelector('.icon-btn'); if (c) c.click(); return; }
       var sb2 = $('.composer.gen #sendBtn'); if (sb2) sb2.click();
@@ -174,14 +232,12 @@
   else if (/Mac/i.test(plat) || /Macintosh/i.test(ua)) os = 'mac';
   else if (/Linux|X11|CrOS/i.test(plat + ua)) os = 'linux';
   var NAMES = { android: 'Android', windows: 'Windows', linux: 'Linux', mac: 'macOS', ios: '' };
-  var OS_AR = { android: 'أندرويد', windows: 'ويندوز', linux: 'لينكس', mac: 'ماك', ios: '' };
   /* Chip names stay as they are in every language, the way the sheet below already shows them. */
   var CHIP = { arm64: 'Apple silicon', x86: 'Intel' };
   var arch = null;   // null means this browser did not say, not that the Mac is unknown
   function macHref() { return arch === 'x86' ? '/dl/mac-intel' : '/dl/mac'; }
   function label() {
-    var isAr = /^ar/i.test(String(document.documentElement.lang || ''));
-    var base = isAr ? (OS_AR[os] || '') : (NAMES[os] || '');
+    var base = NAMES[os] ? tt(NAMES[os]) : '';
     if (os === 'mac' && arch && CHIP[arch]) base += ' · ' + CHIP[arch];
     return base;
   }
@@ -196,6 +252,12 @@
       if (os && os !== 'ios') b.href = href;
       var o = b.querySelector('.dl-os'); if (o) o.textContent = label();
     });
+    /* The sheet is built once and kept, so a language change has to relabel it in place or it stays
+       in the language it was opened in. */
+    if (sheet) {
+      var sh = sheet.querySelector('h4'); if (sh) sh.textContent = tt('Download app');
+      sheet.querySelectorAll('a[data-code]').forEach(function (l) { l.textContent = tt(l.getAttribute('data-code')); });
+    }
     document.querySelectorAll('[data-dl-arch]').forEach(function (row) {
       row.hidden = os !== 'mac';
       row.querySelectorAll('a[data-arch]').forEach(function (a) {
@@ -209,7 +271,6 @@
      does not offer Android either. Both come back in the same change that turns the route on. */
   var OFF = ['android'];
   var ALL = [['Android', 'android'], ['Windows', 'windows'], ['macOS (Apple silicon)', 'mac'], ['macOS (Intel)', 'mac-intel'], ['Linux AppImage', 'linux'], ['Linux .deb', 'linux-deb']];
-  var ALL_AR = { 'Android': 'أندرويد', 'Windows': 'ويندوز', 'macOS (Apple silicon)': 'ماك (Apple silicon)', 'macOS (Intel)': 'ماك (Intel)', 'Linux AppImage': 'لينكس AppImage', 'Linux .deb': 'لينكس deb' };
   var sheet = null;
   function tt(s) { try { return window.trText ? window.trText(s) : s; } catch (e) { return s; } }
   function openSheet(e) {
@@ -217,8 +278,8 @@
     if (!sheet) {
       sheet = document.createElement('div'); sheet.className = 'dl-sheet'; sheet.hidden = true;
       var c = document.createElement('div'); c.className = 'dl-card';
-      var h = document.createElement('h4'); h.textContent = tt('نزّل التطبيق'); c.appendChild(h);
-      ALL.forEach(function (a) { if (OFF.indexOf(a[1]) >= 0) return; var l = document.createElement('a'); l.href = '/dl/' + a[1]; l.textContent = (document.documentElement.lang === 'ar') ? (ALL_AR[a[0]] || a[0]) : a[0]; c.appendChild(l); });
+      var h = document.createElement('h4'); h.textContent = tt('Download app'); c.appendChild(h);
+      ALL.forEach(function (a) { if (OFF.indexOf(a[1]) >= 0) return; var l = document.createElement('a'); l.href = '/dl/' + a[1]; l.setAttribute('data-code', a[0]); l.textContent = tt(a[0]); c.appendChild(l); });
       sheet.appendChild(c); sheet.onclick = function (ev) { if (ev.target === sheet) sheet.hidden = true; };
       document.body.appendChild(sheet);
     }
@@ -252,10 +313,26 @@
     if (!w) return;
     var pane = w.clientHeight;
     if (!pane) return;
-    w.classList.toggle('compact', pane < 560);
-    w.classList.remove('tight');
-    if (w.scrollHeight > pane + 1) w.classList.add('tight');
-    w.classList.toggle('scrolls', w.scrollHeight > pane + 1);
+    /* Measure the thing the check measures: the gap between the last card and the composer's top edge,
+       not the pane's own overflow. The composer floats over the bottom of this list, so a pane that
+       "fits" can still park the last card underneath it - the Linux UI check caught the last card
+       12px under the composer at the default window size while every height test said it fitted.
+       Tighten the cards first, drop the hero art only if that is still not enough, and re-measure
+       after each step because both steps change the height they are measuring. */
+    function gap() {
+      var comp = document.querySelector('.composer');
+      var sug = w.querySelectorAll('.sug');
+      var last = sug.length ? sug[sug.length - 1] : null;
+      if (!comp || !last) return null;
+      return Math.round(comp.getBoundingClientRect().top - last.getBoundingClientRect().bottom);
+    }
+    w.classList.remove('compact', 'tight');
+    var g = gap();
+    if (g !== null && g < 8) w.classList.add('tight');
+    g = gap();
+    if (g !== null && g < 8) w.classList.add('compact');
+    g = gap();
+    w.classList.toggle('scrolls', w.scrollHeight > pane + 1 || (g !== null && g < 0));
   }
   function schedule() { clearTimeout(window.__fitT); window.__fitT = setTimeout(fitWelcome, 50); }
   if (document.readyState !== 'loading') schedule(); else document.addEventListener('DOMContentLoaded', schedule);

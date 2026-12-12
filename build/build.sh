@@ -10,8 +10,17 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 cd "$WORK"
 
-echo "== bundle the company apps (offline) =="
-python3 "$HERE/bundle-apps.py"
+echo "== bundle the company apps, refreshed from the live sites at build time =="
+# The image must not bake a snapshot older than the build. On 2026-12-12 every pin in apps-pin.json was
+# four days old while all eight products had moved, so an ISO built that day carried web apps that were
+# not what the sites served - and it looked finished, which is worse than no ISO. So the build takes its
+# snapshot now. A site that cannot be reached fails here, naming the product: bundle-apps exits 4 with the
+# product and the URL rather than baking a stale copy.
+UPDATE_PIN=1 python3 "$HERE/bundle-apps.py"
+# And then prove that what is about to be baked is what the sites serve now. The pin was written by the
+# fetch above, so comparing the two would be a check whose baseline is its own output; this compares the
+# vendored tree against a fresh crawl instead.
+python3 "$HERE/check-pin-freshness.py" --vendor
 
 # The programs an installed machine gets on its first boot. Resolved here, at
 # build time, so the list is what was newest today and every file carries the

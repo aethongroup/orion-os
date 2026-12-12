@@ -23,6 +23,42 @@
   };
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
+  /* The three game pages are built as one srcdoc string, so their labels cannot go through t() one at
+     a time. loc() rewrites the built page instead: for Arabic nothing changes, and for any other
+     language every phrase in the table is replaced and the page direction follows. A phrase that is
+     not in the table is not translated, which tools/release/lucid-union-literal-gate.mjs fails on, so
+     a new Arabic string inside a game page cannot ship silently. */
+  var LOC = [
+    ["دوس على الزرار واستنى اللون الأخضر", "Tap the button and wait for green"],
+    ["استنى الأخضر المرة الجاية", "Wait for green next time"],
+    ["دوس على كرت وافتح زوجه", "Tap a card to find its pair"],
+    ["متضغطش قبل الأخضر", "Don't tap before green"],
+    ["سريع جداً", "Very fast"],
+    ["جرّب تاني", "Try again"],
+    ["بدري جداً", "Too early"],
+    ["الكمبيوتر كسب", "Computer wins"],
+    ["خلصت في ", "Finished in "],
+    ["محاولات: ", "Tries: "],
+    ["حركات: ", "Moves: "],
+    ["استنى…", "Wait…"],
+    ["كسبت 🎉", "You win 🎉"],
+    ["تعادل", "Draw"],
+    ["كويس", "Good"],
+    ["دوس!", "Tap!"],
+    ["إنت X", "You are X"],
+    ["من الأول", "Restart"],
+    ["تاني", "Again"],
+    [" مللي", " ms"],
+    [" حركة", " moves"],
+  ];
+  var loc = function (html) {
+    if (isAr()) return html;
+    var out = String(html);
+    for (var i = 0; i < LOC.length; i++) out = out.split(LOC[i][0]).join(LOC[i][1]);
+    out = out.split('dir="rtl" lang="ar"').join('dir="ltr" lang="en"');
+    return out;
+  };
+
   function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function state() { return lsGet('lucid.v1', { chats: [], folders: [] }); }
@@ -152,7 +188,7 @@
       b.onclick = function () {
         Array.prototype.forEach.call(tabs.children, function (x) { x.classList.remove('on'); });
         b.classList.add('on');
-        frame.srcdoc = g.html();
+        frame.srcdoc = loc(g.html());
       };
       tabs.appendChild(b);
     });
@@ -161,7 +197,7 @@
     var note = document.createElement('p'); note.className = 'un-note';
     note.textContent = t('ألعاب صغيرة تشتغل من غير إنترنت، جوه التطبيق.', 'Small offline games that run inside the app.');
     m.body.appendChild(note);
-    frame.srcdoc = GAMES[0].html();
+    frame.srcdoc = loc(GAMES[0].html());
   }
 
   /* ============================================================
@@ -566,7 +602,11 @@
         var row = document.createElement('div'); row.className = 'un-row';
         var box = document.createElement('div'); box.className = 'un-t';
         var b = document.createElement('b'); b.textContent = f.name;
-        var sm = document.createElement('small'); sm.textContent = n + t(' محادثة', ' chats');
+        /* The count and the word are one sentence, not a number glued to a fragment: a translator who
+           only ever sees " chats" cannot put the number where their language wants it. One key with a
+           placeholder puts that choice where it belongs, and the placeholder-parity check in
+           tools/release/i18n_pack_add_missing.mjs refuses any answer that drops it. */
+        var sm = document.createElement('small'); sm.textContent = t('{n} محادثة', '{n} chats').replace('{n}', n);
         box.appendChild(b); box.appendChild(sm);
         var rn = document.createElement('button'); rn.className = 'un-btn'; rn.textContent = t('تسمية', 'Rename');
         rn.onclick = function () {
@@ -727,7 +767,11 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'tool-btn'; b.id = 'unToolsBtn';
     b.innerHTML = '<span class="un-tool-i" style="display:inline-flex;vertical-align:-4px;margin-inline-end:6px">' + svgIcon('box') + '</span><span></span>';
-    b.lastChild.textContent = isAr() ? 'الأدوات' : t('', 'Tools');
+    /* The label belongs to the interface language, so the standard [data-i18n] pass owns it. It used to
+       be written once from isAr(), which is why switching to English left this one button reading
+       "الأدوات" while every other string on the page had changed. */
+    b.lastChild.setAttribute('data-i18n', 'Tools');
+    b.lastChild.textContent = t('الأدوات', 'Tools');
     b.onclick = function () { openTools(); };
     row.insertBefore(b, row.firstChild);
   }

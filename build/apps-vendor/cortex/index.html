@@ -2,14 +2,19 @@
 <html lang="en" style="background:#04100b">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-0gjQ+V++555Q5/K3MUZiq/R8E2lL9KD8SfQ3YteOrw4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#04100b">
 <style>html{background:#04100b}</style>
-<!-- The opening is the platform splash. It stays up until this page draws, so the payload paints no mark
-     of its own: the first thing it draws is the app. An in-payload opening here would be a second opening in
-     a row, which is what the wrapper agent's 5.16.9 frames showed (parent, 2026-12-08 11:48). -->
-<title>CORTEX</title>
+<!-- CORTEX opens with its own screen. Until 2026-12-09 the platform splash was the whole opening, on the
+     reasoning that an in-payload opening behind it would be two openings in a row (the wrapper agent's 5.16.9
+     frames, 2026-12-08 11:48). That reasoning held while there was nothing to open with; the CORTEX opening
+     now exists (public/cortex-open.js), and an opening that is written and never shown is worse than either
+     choice. The platform splash is being shortened by the wrapper so the two read as one opening: a brief
+     platform splash, then this one doing the work. The overlay paints from an inline 96px mark in its first
+     frame, never takes a tap (pointer-events:none for its whole life), and comes down on the app's own first
+     paint, with an 8.00s CSS backstop for a page that never paints. -->
+<title>CORTEX by DATUM</title>
 <meta name="description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
 <!-- A shared link has to unfurl with a title and a line of description, and an iOS home-screen
      install has to carry the product name rather than whatever the system picks. Both are the
@@ -33,7 +38,22 @@
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
 
-<!--PREPAINT--><script>(function(){var d=document;function go(){try{var b=d.body,g=function(k){try{var v=localStorage.getItem('omni.'+k);return v==null?null:JSON.parse(v)}catch(e){return null}};
+<!--PREPAINT--><script>(function(){var d=document;
+/* Language and direction before the first paint, in the shape PRISM now uses: the URL's ?lang=, then the
+   stored choice, then the device - matched the way src/i18n.js matches (exact tag, then base tag). Without
+   this the shell's <html lang="en"> paints left-to-right and only flips when app.js loads, so every Arabic
+   load showed a flash of the wrong layout with the Arabic already in the body. This decides nothing and
+   stores nothing: setLang still owns the real choice, and a language it cannot load still fails loudly. */
+try{var M={"en":"en","af":"af","am":"am","ar":"ar","az":"az","be":"be","bg":"bg","bn":"bn","bs":"bs","ca":"ca","ceb":"ceb","co":"co","cs":"cs","cy":"cy","da":"da","de":"de","el":"el","eo":"eo","es":"es","et":"et","eu":"eu","fa":"fa","fi":"fi","fr":"fr","fy":"fy","ga":"ga","gd":"gd","gl":"gl","gu":"gu","ha":"ha","haw":"haw","he":"he","hi":"hi","hr":"hr","ht":"ht","hu":"hu","hy":"hy","id":"id","ig":"ig","is":"is","it":"it","ja":"ja","jw":"jw","ka":"ka","kk":"kk","km":"km","kn":"kn","ko":"ko","ku":"ku","ky":"ky","la":"la","lo":"lo","lt":"lt","lv":"lv","mg":"mg","mi":"mi","mk":"mk","ml":"ml","mn":"mn","mr":"mr","ms":"ms","mt":"mt","my":"my","ne":"ne","nl":"nl","no":"no","ny":"ny","or":"or","pa":"pa","pl":"pl","ps":"ps","pt":"pt","ro":"ro","ru":"ru","rw":"rw","sd":"sd","si":"si","sk":"sk","sl":"sl","sm":"sm","sn":"sn","so":"so","sq":"sq","sr":"sr","su":"su","sv":"sv","sw":"sw","ta":"ta","te":"te","tg":"tg","th":"th","tl":"tl","tr":"tr","ug":"ug","uk":"uk","ur":"ur","uz":"uz","vi":"vi","xh":"xh","yi":"yi","yo":"yo","zh-cn":"zh-CN","zh-tw":"zh-TW","zu":"zu"},RT={"ar":1,"he":1,"fa":1,"ur":1,"ps":1,"ku":1,"sd":1,"yi":1,"ug":1};
+var hit=function(s){if(!s)return null;s=String(s).toLowerCase().trim();if(!s)return null;if(M[s])return M[s];var b=s.split("-")[0];return M[b]||null};
+var q=null;try{q=new URLSearchParams(location.search).get("lang")}catch(e){}
+var pick=hit(q);
+if(!pick){try{pick=hit(localStorage.getItem("omni.lang"))}catch(e){}}
+if(!pick){var tg=[];try{tg=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||""]}catch(e){}
+for(var i=0;i<tg.length&&!pick;i++)pick=hit(tg[i])}
+if(!pick)pick="en";
+d.documentElement.lang=pick;d.documentElement.dir=RT[pick]?"rtl":"ltr"}catch(e){}
+function go(){try{var b=d.body,g=function(k){try{var v=localStorage.getItem('omni.'+k);return v==null?null:JSON.parse(v)}catch(e){return null}};
 var A={ emerald: '#10b981', glass: '#5b8cff', neon: '#c04bff', frost: '#3b6bff', sunset: '#ff7a45', forest: '#2fd48a', ocean: '#2aa8ff', amoled: '#ffffff', sakura: '#ff6fa8', crimson: '#ff2d55', gold: '#ffcf4d', mint: '#2fe0b4', lavender: '#7a5ae0', graphite: '#8a93a8', cyber: '#fff200', desert: '#e0a85a', arctic: '#3a86c8' };
 var th=g('theme')||'emerald',ac=g('accent')||A[th]||'#10b981';
 b.className+=' nt boot';b.dataset.theme=th;d.documentElement.style.setProperty('--accent',ac);b.dataset.icons=g('iconShape')||'auto';
@@ -75,10 +95,12 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
 .os-dock{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(255,255,255,.04)}
 #lang-modal{background:#04100b;color:inherit}
 </style>
-<link rel="stylesheet" href="/app.css?v=5207-8b904972">
-<meta name="build" content="20261208153624">
+<link rel="stylesheet" href="/app.css?v=5248-b8763888">
+<meta name="build" content="v62a8c59">
 </head>
 <body>
+
+<script src="/cortex-open.js?v=2" data-open="1"></script>
 
 <div id="root" hidden>
   <div id="topbar">
@@ -97,6 +119,6 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5209-66080395" defer></script>
+<script src="/app.js?v=5241-eca674f4" defer></script>
 </body>
 </html>

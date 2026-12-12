@@ -79,7 +79,24 @@ html .datum-account-btn{border-radius:0;border:1px solid #2c2c32;background:#171
 html .datum-account-btn .dot{background:#ff3b30}
 html .datum-account-btn:hover{background:#1d1d21;border-color:#ff8a1f}
 html .datum-account-btn.on{background:rgba(255,138,31,.14);border-color:rgba(255,138,31,.5)}
-</style><script src="https://datumhq.pages.dev/datum-account.js" defer></script><script src="redline-open.js" data-bg="#0e0e10"></script><style>
+/* Letter-spacing puts air between the letters of a word. Latin survives it, Hebrew looks loose,
+   and Arabic breaks its cursive joins - the one tell that a page was not made for it. So every
+   right-to-left page zeroes it in this one place, whatever a display class asked for. */
+html[dir=rtl] *{letter-spacing:normal!important}
+/* The page is set in a monospace face, and a monospace gives every Hebrew letter the same
+   advance, which reads as letters spaced apart inside a word; Arabic keeps its joins but loses
+   the proportions the script is drawn with. Right-to-left pages get a proportional face with
+   Hebrew and Arabic coverage instead. The wordmark stays as it is. */
+html[dir=rtl] body{font-family:"Segoe UI","Noto Sans Arabic","Noto Sans Hebrew",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif!important}
+html[dir=rtl] body *:not(.logo):not(.logo *){font-family:inherit!important}
+/* Arabic sits taller than the Latin these download tiles were sized for, so its last note line
+   ran into the tile's bottom edge. The tile takes the extra room; the note keeps every line. */
+html[dir=rtl] .dl a{padding-bottom:22px}
+/* The account label is a different word in every language, so without a floor the header shifts
+   sideways when someone switches language. The floor applies only where there is room; the phone
+   rule that collapses the control to a mark is untouched. */
+@media(min-width:421px){#datumAccountBtn,#datumAcctHost .datum-account-btn{min-width:112px;justify-content:center}}
+</style><script src="https://datumhq.pages.dev/datum-account.js?v=2" defer></script><script src="redline-open.js" data-bg="#0e0e10"></script><style>
 /* v1.0 translucent glass, phone first. Same rule as the app: a tinted sheet with a real backdrop blur, a hairline
    border carrying the shape and a top highlight. The tint stays dark enough that text clears AA contrast even when the
    blur is unavailable, so nothing washes out. */
@@ -104,7 +121,7 @@ header{background:rgba(13,13,16,.66);backdrop-filter:blur(22px) saturate(1.35);-
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.c,.dl a,header,.tw tr{background:rgba(13,13,16,.95)}}
 </style>
 </head><body><div class="w">
-<header><div class="logo" style="display:flex;align-items:center;gap:10px;white-space:nowrap"><img src="redline-mark.svg" alt="" width="30" height="23">REDLINE</div><select id="lsel" aria-label="Language" title="Language / اللغة" style="margin-left:auto;width:auto;max-width:44vw;background:var(--card);color:var(--tx);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px"></select><a href="https://github.com/aethongroup/redline-downloads/releases" id="rel" style="margin-left:10px">All releases</a><span class="acct" data-datum-account></span></header>
+<header><div class="logo" style="display:flex;align-items:center;gap:10px;white-space:nowrap"><img src="redline-mark.svg" alt="" width="30" height="23">REDLINE</div><select id="lsel" aria-label="Language" title="Language" style="margin-left:auto;width:auto;max-width:44vw;background:var(--card);color:var(--tx);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px"></select><a href="https://github.com/aethongroup/redline-downloads/releases" id="rel" style="margin-left:10px">All releases</a><span class="acct" data-datum-account></span></header>
 <h1>Know what your machine is really doing.</h1>
 <div class="gauge" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="gl">Live telemetry / no fake numbers</div>
 <p class="lead">Live CPU, GPU, RAM, disk and network readings, an FPS overlay with 58 ready-made styles, a benchmark and one-click profiles. Free.</p>

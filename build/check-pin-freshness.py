@@ -49,7 +49,19 @@ def age_days(pinned_at):
     return None
 
 
-def check(pins, apps, crawl, content_hash, max_age=None):
+def vendor_files(app_id):
+    """The bytes the build is about to bake, read from build/apps-vendor/<app>."""
+    base = os.path.join(ROOT, "apps-vendor", app_id)
+    files = {}
+    for dirpath, _dirnames, filenames in os.walk(base):
+        for name in filenames:
+            full = os.path.join(dirpath, name)
+            with open(full, "rb") as fh:
+                files[os.path.relpath(full, base)] = fh.read()
+    return files
+
+
+def check(pins, apps, crawl, content_hash, max_age=None, vendor=False):
     behind = unreadable = 0
     for app_id, origin, _port in apps:
         pin = pins.get(app_id)
@@ -65,6 +77,25 @@ def check(pins, apps, crawl, content_hash, max_age=None):
             unreadable += 1
             continue
         live = content_hash(files)
+        if vendor:
+            # At build time the pin has just been written from this same fetch, so comparing the two
+            # would be a check whose baseline is its own output. What is worth proving there is that
+            # the bytes about to be baked are the bytes the site serves now.
+            baked = vendor_files(app_id)
+            if not baked or "index.html" not in baked:
+                print(f"COULD-NOT-RUN: {app_id}: build/apps-vendor/{app_id} holds no page, so what would be "
+                      f"baked is not what the site serves")
+                unreadable += 1
+                continue
+            got = content_hash(baked)
+            if got == live:
+                print(f"ok: {app_id} would bake the bytes {origin} serves now ({live[:12]})")
+            else:
+                behind += 1
+                print(f"FAIL: {app_id} would bake {got[:12]} but {origin} serves {live[:12]} - the vendored "
+                      f"tree is not what the refresh fetched. Rebuild with UPDATE_PIN=1 and check the log "
+                      f"for the product it skipped.")
+            continue
         pinned = pin.get("payload_sha256", "")
         days = age_days(pin.get("pinned_at", ""))
         age = f"{days:.0f} days ago" if days is not None else f"at {pin.get('pinned_at', 'an unknown date')}"
@@ -135,6 +166,7 @@ def self_test():
 def main(argv):
     if "--self-test" in argv:
         return self_test()
+    vendor = "--vendor" in argv
     max_age = None
     if "--max-age-days" in argv:
         max_age = float(argv[argv.index("--max-age-days") + 1])
@@ -143,7 +175,7 @@ def main(argv):
         return 3
     pins = json.load(open(PIN))
     m = load_bundler()
-    return check(pins, m.APPS, m.crawl, m.content_hash, max_age)
+    return check(pins, m.APPS, m.crawl, m.content_hash, max_age, vendor)
 
 
 if __name__ == "__main__":

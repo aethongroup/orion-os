@@ -1,0 +1,300 @@
+:root{
+  --bg:#06070d;--bg2:#0b0e1a;--fg:#eef1fa;--mut:#9aa4bd;
+  --card:rgba(255,255,255,.055);--bd:rgba(255,255,255,.12);
+  --c1:#9cc4ff;--c2:#5b7cfa;--c3:#c4d2ff;--r:22px;
+  --shadow:0 30px 80px -30px rgba(0,0,0,.75);
+}
+[data-theme=light]{
+  --bg:#f3f5fb;--bg2:#e8ecf7;--fg:#0e1220;--mut:#4b566f;
+  --card:rgba(255,255,255,.72);--bd:rgba(14,18,32,.12);
+  --shadow:0 24px 60px -30px rgba(40,50,100,.35);
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+[data-theme=light]{color-scheme:light}
+body{
+  margin:0;background:var(--bg);color:var(--fg);min-height:100svh;
+  font:400 16px/1.6 "Tajawal","Exo 2",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  -webkit-tap-highlight-color:transparent;
+}
+[dir=rtl] body{font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+.wrap{max-width:1000px;margin:0 auto}
+
+/* Four products, four columns, but only where the row can hold them at the card size the text
+   needs: the button label ("Download · Linux · Appimage · 2.2.13") does not fit a 290px card, so
+   a 1280 window stays three across and keeps the orphan rather than wrapping that label onto two
+   lines. 4 x 317 + 3 gaps is 1316. Only the index grid widens; a product page keeps the 1000px
+   measure its text wants. */
+@media (min-width:1360px){.wrap.wide{max-width:1316px}}
+a{color:inherit;text-decoration:none}
+
+/* ---- glass ---- */
+.glass{
+  background:var(--card);border:1px solid var(--bd);border-radius:var(--r);
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:var(--shadow);
+}
+
+/* ---- top bar ---- */
+.bar{display:flex;align-items:center;gap:10px;padding:8px 0 12px;margin-bottom:16px;
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--bd)}
+.bar .tools{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+.bar .accthost{display:flex;align-items:center}
+.bar .ib.lang{position:relative;flex:0 0 40px;width:40px;min-width:40px;height:40px;padding:0;justify-content:center;overflow:hidden}
+/* the glyph is drawn, not typed: an emoji in a select renders as a hollow box on some
+   platforms, and this control is the language picker on every hub page */
+.bar .ib.lang{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eef1fa' stroke-width='1.7' stroke-linecap='round'><circle cx='12' cy='12' r='8.4'/><path d='M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.2 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.2-3.6-8.4S9.6 5.9 12 3.6z'/></svg>");background-size:17px 17px;background-position:center;background-repeat:no-repeat}
+[data-theme=light] .bar .ib.lang{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e1220' stroke-width='1.7' stroke-linecap='round'><circle cx='12' cy='12' r='8.4'/><path d='M3.6 12h16.8M12 3.6c2.4 2.3 3.6 5.2 3.6 8.4s-1.2 6.1-3.6 8.4c-2.4-2.3-3.6-5.2-3.6-8.4S9.6 5.9 12 3.6z'/></svg>")}
+.bar .ib.lang select{width:40px;height:40px;border:0;background:transparent;color:transparent;font-size:1px;cursor:pointer;overflow:hidden;appearance:none;-webkit-appearance:none}
+.bar .ib.lang .gl{font-size:15px;line-height:1;opacity:.92;pointer-events:none;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",system-ui,sans-serif}
+.bar .brand{display:flex;align-items:center;gap:9px;font:700 14px "Audiowide","Exo 2",sans-serif;letter-spacing:.16em}
+.bar .brand img{width:26px;height:26px;display:block}
+.bar .sp{flex:1}
+
+/* At phone width the header also carries the language select, the theme button and the account
+   control. The wordmark does not fit beside them, and a wordmark printed over the language select
+   is worse than no wordmark: the mark alone stands for the brand there. */
+@media (max-width:480px){.bar{gap:8px}.bar .brand{min-width:0;font-size:13px;letter-spacing:.12em}.bar .brand img{width:24px;height:24px}}
+.ib{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:38px;min-width:38px;padding:0 11px;border-radius:999px;
+  background:transparent;border:1px solid var(--bd);color:var(--fg);
+  font:600 13px "Tajawal",system-ui,sans-serif;cursor:pointer;
+}
+.ib:active{transform:scale(.97)}
+.ib select{background:transparent;border:0;color:var(--fg);font:inherit;max-width:120px}
+.ib select option{color:#0e1220}
+
+/* ---- headings ---- */
+h1{font-size:clamp(26px,7vw,40px);line-height:1.15;margin:0 0 8px;font-weight:800}
+.lead{color:var(--mut);margin:0 0 26px;font-size:15px;max-width:46ch}
+.hint{color:var(--mut);font-size:13px;margin:10px 0 0}
+
+/* ---- store grid ---- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.card{padding:18px;display:flex;flex-direction:column;gap:12px}
+.card .top{display:flex;align-items:center;gap:13px}
+.card img.ico{width:52px;height:52px;border-radius:14px;display:block;object-fit:contain}
+.card h2{font-size:17px;margin:0;font-weight:700}
+.card .tag{color:var(--mut);font-size:13px;margin:0;min-height:2.6em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chip.on{color:var(--fg);border-color:rgba(91,124,250,.55);background:rgba(91,124,250,.16)}
+
+/* ---- buttons ---- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 20px;border-radius:999px;border:1px solid transparent;
+  background:linear-gradient(100deg,var(--c1),var(--c2) 55%,var(--c3));color:#0a1024;
+  font:700 15px "Tajawal",system-ui,sans-serif;cursor:pointer;width:100%;
+}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--bd)}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn:active{transform:scale(.99)}
+/* align-items:flex-start matters once the Download control is a <details>: an open control is tall, and
+   a stretched sibling button beside it turns its 999px radius into a circle the size of the list. */
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.row .btn{width:auto;flex:1 1 160px}
+/* A secondary control is still a control. On a phone the ghost button rendered as transparent text
+   in a hairline box: it read as a caption lying across the instructions rather than as something to
+   press, and it stretched the full width because it was the only thing on its line. It gets a
+   surface, and it hugs its own label instead of filling the row. */
+.row .btn.ghost{background:rgba(255,255,255,.06);flex:0 1 auto;justify-content:center}
+@media(max-width:460px){.row .btn.ghost{flex:1 1 100%}}
+
+/* ---- program page ---- */
+.hero{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.hero img{width:76px;height:76px;border-radius:20px;object-fit:contain}
+.hero h1{margin:0}
+.hero .tag{color:var(--mut);font-size:14px;margin:4px 0 0}
+.panel{padding:18px;margin-bottom:14px}
+.panel h3{font-size:14px;margin:0 0 12px;color:var(--mut);font-weight:600;letter-spacing:.02em}
+/* Arabic carries the hamza under the alef. At 14px in a muted colour that mark is not legible,
+   so a correct الإصدار reads as الأصدار to an Arab reader. One size up fixes the mark; the
+   tracking is not handled here because i18n-dir.v1.js already strips it from any element whose
+   text holds an Arabic letter, and a second copy of that rule is a second thing to keep true.
+   Every other script keeps the rule above. */
+html[lang=ar] .panel h3{font-size:16px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv b{font-weight:600}
+.dlgroup{display:inline-flex;align-items:baseline;gap:10px;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;direction:ltr;unicode-bidi:isolate}
+.steps{margin:0;padding-inline-start:18px;color:var(--mut);font-size:13.5px}
+.steps li{margin:6px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--mut)}
+.badge.ok{color:#7ce3a4;border-color:rgba(124,227,164,.45);background:rgba(124,227,164,.1)}
+.badge.no{color:#ffb27a;border-color:rgba(255,178,122,.45);background:rgba(255,178,122,.1)}
+footer{color:var(--mut);font-size:12px;margin-top:26px;text-align:center}
+footer a{color:var(--c1)}
+
+/* splash keeps its own overlay; nothing here may draw under it */
+[hidden]{display:none!important}
+
+/* Store cards. Each product carries the colour the site gives it, one primary action for
+   the device in hand, and its other platforms as small links underneath. */
+.card{--a:#5b7cfa;position:relative;overflow:hidden}
+/* the product's colour, as a short tick that starts where the text starts: a full-bleed line
+   met the rounded corner and read as a square edge laid over it */
+.card::before{content:"";position:absolute;inset-block-start:13px;inset-inline-start:18px;width:34px;height:3px;border-radius:3px;background:var(--a)}
+.card img.ico{box-shadow:0 0 0 1px rgba(255,255,255,.10),0 8px 20px -10px var(--a)}
+.card h2{color:var(--a)}
+.card .actions{display:flex;gap:8px;margin-top:2px}
+.card .actions .btn{width:100%}
+.card .btn{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 52%,#0b1020));color:#06070d;font-weight:700;border-color:transparent}
+.card .btn.ghost{background:transparent;color:var(--fg);border-color:var(--bd)}
+.sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.sub .link{font-size:12.5px;color:var(--mut);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:1px}
+.sub .link:hover,.sub .link:focus{color:var(--fg);border-bottom-color:var(--bd)}
+/* the details link is a control, not a word at the bottom of a card: it sits on the card's
+   own divider, takes the full width, and carries a chevron pointing the way */
+.det{margin-top:auto;padding-top:10px;border-top:1px solid var(--bd)}
+.card .acct,.pg .acct{margin:6px 0 0;font-size:12.5px;color:var(--mut);border-inline-start:2px solid var(--a);padding-inline-start:8px}
+.det .link{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;
+  font-size:13.5px;font-weight:600;color:var(--fg);text-decoration:none}
+.det .link::after{content:"\203A";font-size:20px;line-height:1;opacity:.55}
+[dir=rtl] .det .link::after{content:"\2039"}
+.det .link:hover,.det .link:focus{color:var(--a)}
+.hero h1{color:var(--a)}
+/* a button whose label can grow with a version must wrap, never clip */
+.card .actions .btn{white-space:normal;text-align:center;line-height:1.3;padding:11px 12px}
+.card .actions .btn .ver{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.card .hint{font-size:12px;color:var(--mut);margin:2px 0 0}
+
+/* The account control keeps its label, the way the site's header shows it. The component shrinks
+   itself to an icon when it measures a narrow row, and the Arabic label is longer, so the hub's
+   header and the site's header disagreed about the same control. */
+.bar .accthost #datumAccountBtn .lbl{display:inline!important}
+.bar .accthost #datumAccountBtn.compact .lbl{display:inline!important}
+.bar .accthost #datumAccountBtn.compact .ini{display:none!important}
+.bar .accthost #datumAccountBtn .ico{display:none!important}
+.bar .accthost #datumAccountBtn.compact .ico{display:none!important}
+
+/* Download shape 8: one card per platform, two columns, in the product's own icon colour.
+   Each card names the platform, the file it hands over, and the number of the file behind it. */
+.dlgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+.dlfoot{display:flex;align-items:center;margin-top:10px}
+/* The platforms a product has no file for. Named rather than left out, so a two-card grid is not
+   read as the whole story; a dashed border reads as absent without borrowing the colour of a
+   failure, because nothing here is broken - the build simply does not exist yet. */
+.dlmiss{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dlmiss .miss{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;
+  border:1px dashed var(--bd);font-size:11px;color:var(--mut);min-width:0}
+.dlmiss .miss b{font-weight:600;color:var(--fg)}
+.dlmiss .dlstate{align-self:center}
+.dlcard{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 13px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--a,#5b7cfa) 42%,var(--bd));
+  background:color-mix(in srgb,var(--a,#5b7cfa) 9%,transparent);text-decoration:none;color:inherit}
+.dlcard.own{border-color:var(--a,#5b7cfa);background:color-mix(in srgb,var(--a,#5b7cfa) 16%,transparent)}
+.dlcard .di{width:20px;height:20px;color:var(--a,#5b7cfa);margin-bottom:6px}
+.dlcard b{font-size:14px;font-weight:600;line-height:1.2}
+.dlcard .fk{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.dlcard .vn{font-size:12px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.dlcard .dl{position:absolute;inset-inline-end:12px;top:12px;font-size:11px;color:var(--a,#5b7cfa)}
+/* The numbers under each card. A card is the thing you tap; the lines under it say which file that
+   tap hands over, how big it is and what its hash is, and the pill says whether those numbers were
+   checked against the served file or withheld because they could not be. */
+.dlcell{display:flex;flex-direction:column;min-width:0}
+/* A phone that is not an Android phone still got two columns, and at 375px the size row could not
+   fit on one line: the value is one unbreakable run by design, so it ran over its own label. One
+   card per row below 460px gives each card the width to state the file, the size and the hash. */
+@media(max-width:460px){.dlgrid{grid-template-columns:1fr}}
+.dlgrid.dl-one{grid-template-columns:1fr}
+.dlgrid.dl-one .dlcell.own .dlcard{padding:16px 16px 14px}
+.dlgrid.dl-one .dlcell.own .dlcard b{font-size:16px}
+.dlcard.off{opacity:.6;border-style:dashed;cursor:default}
+.dlcard.off .dl{display:none}
+.nw{white-space:nowrap}
+.dlmeta{display:flex;flex-direction:column;gap:4px;padding:8px 2px 2px;font-size:11px;color:var(--mut);min-width:0}
+.dlmeta .ml{display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.dlmeta .mk{letter-spacing:.06em;text-transform:uppercase;font-size:9.5px;color:var(--mut);white-space:nowrap}
+.dlmeta .mv{color:var(--fg);text-align:end;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.dlmeta .msha{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px}
+.dlmeta .msha code{font-size:10px;line-height:1.45;word-break:break-all;overflow-wrap:anywhere;color:var(--fg);
+  background:color-mix(in srgb,var(--fg) 7%,transparent);border-radius:6px;padding:4px 6px;
+  user-select:all;-webkit-user-select:all}
+.dlmeta .cpy{font:inherit;font-size:10px;padding:3px 9px;border-radius:8px;border:1px solid var(--bd);
+  background:transparent;color:var(--fg);cursor:pointer}
+.dlmeta .mnote{margin:2px 0 0;font-size:10.5px;line-height:1.45;color:var(--mut)}
+.dlstate{align-self:flex-start;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;padding:2px 8px;
+  border-radius:999px;border:1px solid var(--bd);color:var(--mut);margin-bottom:2px}
+
+/* the same shape on the store cards, so a platform is a card everywhere it can be downloaded */
+.card .sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.card .sub .link{padding:9px 11px;border-radius:12px;text-align:start;
+  border:1px solid color-mix(in srgb,var(--a,#5b7cfa) 40%,var(--bd));
+  background:color-mix(in srgb,var(--a,#5b7cfa) 9%,transparent)}
+
+/* ---- the nav sheet (shape 5 from install/designs/menus) ----
+   The bar keeps its pills and the links come up from the bottom under a grab handle. The sheet is a
+   child of the body, not of .bar: a fixed child of a filtered or transformed ancestor is placed
+   against that ancestor rather than the screen, and .glass and the account control both use
+   backdrop-filter. visibility carries the transition, so a closed sheet is not a translated sheet
+   the keyboard can still reach. */
+.sheet{position:fixed;inset:auto 0 0 0;z-index:80;display:flex;flex-direction:column;gap:2px;
+  padding:6px 12px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg2);
+  border:1px solid var(--bd);border-bottom:0;border-radius:20px 20px 0 0;max-height:82dvh;
+  overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -22px 60px rgba(0,0,0,.6);
+  transform:translateY(102%);visibility:hidden;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.sheet.open{transform:none;visibility:visible}
+.sheet .shgrab{width:44px;height:4px;border-radius:99px;background:rgba(255,255,255,.24);margin:4px auto 8px;flex:0 0 auto}
+[data-theme=light] .sheet .shgrab{background:rgba(14,18,32,.22)}
+.sheet .shhead{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 8px;
+  border-bottom:1px solid var(--bd);margin-bottom:4px;flex:0 0 auto}
+.sheet .shhead b{font-size:13px;font-weight:700}
+.sheet a{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;
+  color:var(--fg);font-weight:600;font-size:14px}
+.sheet a+a{border-top:1px solid rgba(255,255,255,.06)}
+.shback{position:fixed;inset:0;z-index:79;background:rgba(4,6,12,.6);border:0;padding:0;
+  opacity:0;pointer-events:none;transition:opacity .28s}
+.shback.open{opacity:1;pointer-events:auto}
+
+/* ---- the download control: the button is the summary, the systems open under it ---- */
+.dlctl{flex:1 1 160px;min-width:0}
+/* open, the control takes the row to itself, so the systems get the width instead of a 233px column */
+.dlctl[open]{flex:1 1 100%;order:2}
+.dlctl>summary{list-style:none;cursor:pointer;width:100%}
+.dlctl>summary::-webkit-details-marker{display:none}
+.dlctl>summary .ver{font-weight:600;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.dlctl>summary .caret{font-size:11px;line-height:1;transition:transform .18s ease}
+.dlctl[open]>summary .caret{transform:rotate(180deg)}
+.dlctl .ctlbody{margin-top:10px}
+/* one system per line inside the control, so a thumb scrolls a list rather than a grid */
+.dlctl .dlgrid{grid-template-columns:1fr}
+@media (min-width:700px){.dlctl .dlgrid{grid-template-columns:1fr 1fr}}
+
+/* --- phone header, footer and file metadata (2026-12-11) -------------------------------
+   At 360 in Arabic the brand box was 69px wide while the wordmark needs 95px, so the
+   wordmark ran into the Sign in button and read "تسجيل الدخولDATUM". The wordmark keeps
+   its size: the box stops shrinking and the controls give up padding instead. Below 340
+   there is not enough room for both, so the mark stands alone, the same way the home
+   header already behaves at that width. */
+.bar .brand{flex:0 0 auto;white-space:nowrap}
+@media (max-width:420px){
+  .bar{gap:6px}
+  .bar .brand{gap:6px;letter-spacing:.06em}
+  .bar .tools{gap:4px}
+  .bar .tools .ib,.bar .accthost #datumAccountBtn{padding-inline:7px}
+}
+@media (max-width:340px){
+  .bar .brand span{display:none}
+}
+/* Footer links are pressed with a thumb: 12px tall was not a target. Padding, not type. */
+main footer a,footer a{display:inline-flex;align-items:center;min-height:44px}
+/* The file row is the one place on this page somebody reads character by character:
+   the file name, the size and the SHA-256. 9.5px is below what a phone can read. */
+.dlmeta .mnote,.dlmeta .mnote *,.dlmeta .mk,.dlmeta .msha code,.dlstate,.dlcard .fk{font-size:11.5px}
+/* the same floor for the hub cards' file row and the product page's SHA line */
+.card .dlmeta .mnote,.card .dlmeta .mk,.card .dlmeta code,.dlctl .dlmeta .mnote,.dlctl .dlmeta .mk,.dlctl .dlmeta code{font-size:11.5px}
+
+/* Two more thumbs, 2026-12-11: the bar's account button was 26px tall and the Copy button
+   beside each SHA-256 was 41x24. Both are controls a person presses on a phone. Padding
+   and a minimum box, never the type: the Copy button keeps its small look and gains the
+   hit area. */
+.bar .accthost #datumAccountBtn{min-height:44px;display:inline-flex;align-items:center}
+button.cpy{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}

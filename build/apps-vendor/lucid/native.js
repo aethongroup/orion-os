@@ -7,8 +7,8 @@
       Those calls are sent as text/plain, which is a CORS-safelisted content type,
       so the WebView skips the preflight the worker does not answer. The worker
       parses the body with req.json() regardless of content-type.
-   2. Real network state from @capacitor/network, pushed to app.js so an offline
-      message gets queued instead of failing.
+   2. Real network state from @capacitor/network, and from whether a real API call
+      actually failed. Nothing polls a synthetic endpoint.
    3. Sign-in through the in-app browser (Custom Tabs), returning on lucid://auth.
    4. A mirror of the chat store in native Preferences, so local history survives
       a WebView storage reset.
@@ -21,7 +21,18 @@
   var C = window.Capacitor;
   var isNative = !!(C && (C.isNativePlatform ? C.isNativePlatform() : (C.platform && C.platform !== 'web')));
   var API_BASE = 'https://lucid-aethon.pages.dev';
-  var AUTH_SCHEME = 'lucid';
+  /* Two return schemes during the migration, and the host decides which one this build may use.
+     The DATUM handoff refuses lucid:// with bad_return, so no code was ever issued and the app had
+     nothing to exchange - downstream that is indistinguishable from a verifier that was never stored,
+     which is where everyone looked. A build that declares aethonlucid:// asks for it; a build that does
+     not keeps asking for lucid:// and stays exactly as broken as it is today, which is no worse. The
+     build number is the host's own (versionCode, through the App plugin), never a user agent string. */
+  var AUTH_SCHEME_OLD = 'lucid', AUTH_SCHEME_NEW = 'aethonlucid', AUTH_SCHEME_MIN_BUILD = 2;
+  var AUTH_SCHEME = AUTH_SCHEME_OLD;
+  /* The whole decision, as one pure function, so a test can run it without a phone. */
+  function authSchemeFor(build) {
+    return (parseInt(String(build == null ? 0 : build), 10) || 0) >= AUTH_SCHEME_MIN_BUILD ? AUTH_SCHEME_NEW : AUTH_SCHEME_OLD;
+  }
 
   var cache = {};
   function plugin(name) {
@@ -59,15 +70,14 @@
     listen('Network', 'networkStatusChange', function (s) { setOnline(s && s.connected); });
   }
 
-  /* v29: do not trust navigator.onLine alone (Windows/VPN/virtual adapters report false while the net works). While we think we are offline, probe the API every 6s; any HTTP answer means online. */
-  function probeNet() {
-    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} }, 5000);
-    return fetch('/api/ping', { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function () { clearTimeout(tm); return true; }).catch(function () { clearTimeout(tm); return false; });
-  }
-  function recheckNet() { probeNet().then(function (ok) { if (ok) setOnline(true); }); }
-  setTimeout(function () { if (!online) recheckNet(); }, 800);
-  setInterval(function () { if (!online) recheckNet(); }, 6000);
-  window.addEventListener('offline', function () { setTimeout(function () { probeNet().then(function (ok) { if (ok) { try { window.dispatchEvent(new Event('online')); } catch (e) {} } else setOnline(false); }); }, 400); });
+  /* There used to be a synthetic reachability probe here: a fetch of /api/ping every 6 seconds while
+     the app believed it was offline, on the theory that any HTTP answer meant the net was back. Two
+     things were wrong with it. It cost a Worker request every 6 seconds per client, on a shared free
+     allowance that real users need. And /api/ping was never a real endpoint - it answered the app shell
+     with a 200, then after the API routes moved it answered a 404 - so the probe reported "reachable"
+     for a 404 and could only ever confirm what it already assumed.
+     Reachability is now read from the only thing that knows: the call the app was about to make. A
+     response means online; a failed fetch means offline. See the fetch wrapper below. */
 
   /* ---------------- API calls ---------------- */
   function apiUrl(u) {
@@ -98,14 +108,23 @@
         var url = (typeof input === 'string') ? input : (input && input.url) || '';
         var mapped = apiUrl(url);
         if (mapped === url) return origFetch(input, init);
-        if (!online) return Promise.reject(new TypeError('offline'));
         var opts = {};
         var i;
         if (init) for (i in init) if (Object.prototype.hasOwnProperty.call(init, i)) opts[i] = init[i];
         opts.headers = plainHeaders(opts.headers || (input && typeof input === 'object' ? input.headers : null));
         opts.mode = 'cors';
         opts.credentials = 'omit';
-        return origFetch(mapped, opts);
+        /* No pre-check. The call itself is the reachability signal: an HTTP answer of any status means
+           the network is up, a rejected fetch means it is not. Blocking the call while we thought we
+           were offline was how a wrongly-offline WebView stayed offline forever once the probe was
+           the only thing that could clear the flag. */
+        return origFetch(mapped, opts).then(function (r) {
+          if (!online) setOnline(true);
+          return r;
+        }, function (err) {
+          setOnline(false);
+          throw err;
+        });
       };
     }
   }
@@ -116,6 +135,15 @@
   function deliverCode(code) {
     var tries = 0;
     (function attempt() {
+      /* The PKCE client owns the exchange now: same verifier this page made before it left for the
+         provider, and the session lands in the keys the whole app reads. */
+      var O = window.DatumOAuth;
+      if (O && typeof O.finishCode === 'function') {
+        O.finishCode(code).then(function (r) {
+          try { window.dispatchEvent(new CustomEvent('datum-auth', { detail: r && r.ok ? { email: r.email } : null })); } catch (e) {}
+        }).catch(function () {});
+        return;
+      }
       var A = window.AethonAuth;
       if (A && typeof A.finish === 'function') {
         A.finish(code).then(function (ok) {
@@ -127,8 +155,18 @@
     })();
   }
 
+  /* Read the host's build once, at load. Until it answers the scheme is the old one, so a host that
+     cannot answer (an older APK with no App plugin) keeps the old behaviour rather than guessing. */
+  if (isNative) {
+    call('App', 'getInfo').then(function (info) {
+      AUTH_SCHEME = authSchemeFor(info && info.build);
+    }).catch(function () {});
+  }
+
   function onUrl(u) {
-    if (!u || u.indexOf(AUTH_SCHEME + '://') !== 0) return false;
+    /* Both prefixes are accepted for as long as both are declared: an intent can arrive on either one. */
+    var s = String(u || '');
+    if (s.indexOf(AUTH_SCHEME_OLD + '://') !== 0 && s.indexOf(AUTH_SCHEME_NEW + '://') !== 0) return false;
     closeBrowser();
     var m = String(u).match(/([0-9a-fA-F]{64})/);
     if (!m) return false;
@@ -136,7 +174,12 @@
     return true;
   }
 
-  window.AethonAuthNative = {
+  /* Only the app gets this bridge. aethon-auth.js takes its native branch whenever the object exists,
+     and that branch sends sign-in to the lucid:// scheme, which a browser cannot follow: on the live
+     site "Continue with Google" opened datumhq and asked it to return to lucid://auth, so the handoff
+     code never reached the page and the session never arrived. The listeners further down were already
+     guarded; the export was not. */
+  if (isNative) window.AethonAuthNative = {
     scheme: function () { return AUTH_SCHEME; },
     open: function (url) {
       call('Browser', 'open', { url: url, presentationStyle: 'popover', toolbarColor: '#06060d' })

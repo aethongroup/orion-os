@@ -117,7 +117,11 @@
       '<button class="ab-dot ab-min" type="button" aria-label="Minimize" title="Minimize"></button>' +
       '<button class="ab-dot ab-max" type="button" aria-label="Maximize" title="Maximize"></button>' +
       '</span>';
-    bar.innerHTML = dots + '<span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i>';
+    /* The name and the credit sit in the middle of the bar, not beside the traffic lights: on 11 Dec he
+       asked for exactly that, and it is a placement rule only - the dots, their colours and the shape of
+       the bar are untouched. On macOS the native lights are at the left too, so the same centring keeps
+       the title off them. */
+    bar.innerHTML = dots + '<span class="ab-title"><span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i></span>';
     document.body.insertBefore(bar, document.body.firstChild);
     if (desk.platform !== 'darwin') {
       var q = function (s) { return bar.querySelector(s); };
