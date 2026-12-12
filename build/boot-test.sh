@@ -537,8 +537,8 @@ esac
 # no trace anywhere a person would look. OnBootSec=10min, so the proof has to be taken
 # after ten minutes, not at the desktop.
 note "updates: is the timer enabled, and does it actually fire"
-UPD_EN="$(ask ORIONUPDEN 'printf "%s/%s" "$(systemctl is-enabled orion-update.timer 2>&1)" "$(systemctl is-active orion-update.timer 2>&1)"')"
-UPD_NEXT="$(ask ORIONUPDNEXT 'systemctl list-timers --no-legend orion-update.timer 2>/dev/null | head -1 | tr -s " "')"
+UPD_EN="$(ask ORIONUPDEN 'printf "ORIONUPDEN_${TAG}=%s/%s\n" "$(systemctl is-enabled orion-update.timer 2>&1)" "$(systemctl is-active orion-update.timer 2>&1)"')"
+UPD_NEXT="$(ask ORIONUPDNEXT 'printf "ORIONUPDNEXT_${TAG}=%s\n" "$(systemctl list-timers --no-legend orion-update.timer 2>/dev/null | head -1 | tr -s " ")"')"
 echo "update timer: enabled/active=${UPD_EN:-unread} next=${UPD_NEXT:-unread}"
 
 # the serial console: useful for the other tests, not something the session needs
@@ -554,7 +554,7 @@ fi
 # console cannot answer afterwards, so nothing about it survives to be read. The schedule has to be
 # read while the machine is still up. Written out on every run so the next exit has a cause
 # instead of a number.
-SHUT_SCHED="$(ask ORIONSHUT 'printf "TIMERS=%s|" "$(systemctl list-timers --all --no-legend 2>/dev/null | tr -s " " | head -6 | tr "\n" ";")"; printf "AT=%s|" "$(atq 2>&1 | tr "\n" " ")"; printf "CRON=%s|" "$(crontab -l 2>&1 | tr "\n" " ")"; printf "OFFUNITS=%s" "$(grep -rls "poweroff\|shutdown\|reboot" /etc/systemd/system 2>/dev/null | head -6 | tr "\n" " ")"')"
+SHUT_SCHED="$(ask ORIONSHUT 'printf "ORIONSHUT_${TAG}=TIMERS=%s|AT=%s|CRON=%s|OFFUNITS=%s\n" "$(systemctl list-timers --all --no-legend 2>/dev/null | tr -s " " | head -6 | tr "\n" ";")" "$(atq 2>&1 | tr "\n" " ")" "$(crontab -l 2>&1 | tr "\n" " ")" "$(grep -rls "poweroff\|shutdown\|reboot" /etc/systemd/system 2>/dev/null | head -6 | tr "\n" " ")"')"
 echo "shutdown schedule: ${SHUT_SCHED:-unread}"
 # Only the schedule decides the row. The unit-file list is evidence for a person to read: a unit
 # that mentions reboot in its own body (a first-boot unit that reboots when it is done, say) is not
@@ -576,12 +576,12 @@ fi
 # shows real numbers only when it exists. The image is supposed to write it at
 # every boot from what the kernel says, so check the running image, not the plan.
 note "performance: does the booted image write perf.js for the shell's panel"
-PERF_EN="$(ask ORIONPERF_ENABLED 'echo "ORIONPERF_${TAG}=$(systemctl is-enabled orion-performance.service 2>&1)"')"
-PERF_ACT="$(ask ORIONPERF_ACTIVE 'echo "ORIONPERF_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
-PERF_JS="$(ask ORIONPERF_JS 'echo "ORIONPERF_${TAG}=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"')"
-PERF_BYTES="$(ask ORIONPERF_BYTES 'echo "ORIONPERF_${TAG}=$(stat -c%s /usr/share/orion/shell/perf.js 2>/dev/null || echo 0)"')"
-PERF_HEAD="$(ask ORIONPERF_HEAD 'echo "ORIONPERF_${TAG}=$(head -c 200 /usr/share/orion/shell/perf.js 2>/dev/null | tr -d "\n")"' | cut -c1-160)"
-PERF_RC="$(ask ORIONPERF_RC 'orion-perf report >/dev/null 2>&1; echo "ORIONPERF_${TAG}=$?"')"
+PERF_EN="$(ask ORIONPERF_ENABLED 'echo "ORIONPERF_ENABLED_${TAG}=$(systemctl is-enabled orion-performance.service 2>&1)"')"
+PERF_ACT="$(ask ORIONPERF_ACTIVE 'echo "ORIONPERF_ACTIVE_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
+PERF_JS="$(ask ORIONPERF_JS 'echo "ORIONPERF_JS_${TAG}=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"')"
+PERF_BYTES="$(ask ORIONPERF_BYTES 'echo "ORIONPERF_BYTES_${TAG}=$(stat -c%s /usr/share/orion/shell/perf.js 2>/dev/null || echo 0)"')"
+PERF_HEAD="$(ask ORIONPERF_HEAD 'echo "ORIONPERF_HEAD_${TAG}=$(head -c 200 /usr/share/orion/shell/perf.js 2>/dev/null | tr -d "\n")"' | cut -c1-160)"
+PERF_RC="$(ask ORIONPERF_RC 'orion-perf report >/dev/null 2>&1; echo "ORIONPERF_RC_${TAG}=$?"')"
 echo "perf: enabled=${PERF_EN:-?} active=${PERF_ACT:-?} perf.js=${PERF_JS:-?} orion-perf rc=${PERF_RC:-?}"
 echo "perf.js says: ${PERF_HEAD:-nothing}"
 case "${PERF_JS}:${PERF_EN}" in
@@ -607,7 +607,7 @@ esac
 # string in the claim is built here.
 note "languages: does the booted image carry every pack the picker offers"
 LANG_TREE="$(cd "$(dirname "$0")/live/includes.chroot/usr/share/orion/shell/lang" 2>/dev/null && pwd)"
-LANG_COUNT="$(ask ORIONLANG_COUNT 'echo "ORIONLANG_${TAG}=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"')"
+LANG_COUNT="$(ask ORIONLANG_COUNT 'echo "ORIONLANG_COUNT_${TAG}=$(ls /usr/share/orion/shell/lang/*.json 2>/dev/null | wc -l)"')"
 LANG_HOST_PICKER=""
 LANG_HOST_FILES=""
 LANG_HOST_ABSENT="unknown"
@@ -654,8 +654,8 @@ mhprobe(){ # name, extra gtk call
 # probe could not read came out as "the watcher is not running" - a failed claim about a
 # thing nobody had measured. Ask for its binary and its pid instead, so three different
 # facts can be told apart: not in the image, in the image and not running, running.
-MHW_BIN="$(ask MHWATCH_BIN 'echo "MHWATCH_${TAG}=$(command -v orion-minheight || echo none)"')"
-MHW_PID="$(ask MHWATCH_PID 'echo "MHWATCH_${TAG}=$(pgrep -f orion-minheight | head -1)"')"
+MHW_BIN="$(ask MHWATCH_BIN 'echo "MHWATCH_BIN_${TAG}=$(command -v orion-minheight || echo none)"')"
+MHW_PID="$(ask MHWATCH_PID 'echo "MHWATCH_PID_${TAG}=$(pgrep -f orion-minheight | head -1)"')"
 MHW=""
 [ -n "$MHW_BIN" ] && [ "$MHW_BIN" != "none" ] && [ -n "$MHW_PID" ] && MHW="running"
 echo "window floor: watcher binary=${MHW_BIN:-unread} pid=${MHW_PID:-none}"
@@ -919,7 +919,7 @@ fi
 # fires ten minutes after boot, so asking earlier would report "not fired yet" as a
 # failure. Nothing is slept away unless this point is reached early.
 while [ "$SECONDS" -lt 640 ]; do sleep 5; done
-UPD_RAN="$(ask ORIONUPDRAN 'tail -3 /var/log/orion-update.log 2>/dev/null | tr "\n" "|"')"
+UPD_RAN="$(ask ORIONUPDRAN 'printf "ORIONUPDRAN_${TAG}=%s\n" "$(tail -3 /var/log/orion-update.log 2>/dev/null | tr "\n" "|")"')"
 echo "update timer fired? log=${UPD_RAN:-nothing} at ${SECONDS}s"
 if [ "${UPD_EN:-}" = "enabled/active" ] && [ -n "${UPD_RAN:-}" ]; then
   claim "updates-fire" "the update timer is enabled, armed and fires inside the live session (next elapse: ${UPD_NEXT:-unread}; the service wrote: ${UPD_RAN})" "serial.log" "proven"
