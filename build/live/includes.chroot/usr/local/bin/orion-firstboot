@@ -486,9 +486,14 @@ class Installer(threading.Thread):
                     if not ok:
                         log("apt-get update failed: %s" % (out or "").strip()[-300:])
                 if app["kind"] == "apt":
-                    ok, out = ctl("install-apt", *app["pkg"])
+                    ok, out = ctl("install-apt", "--cached", *app["pkg"])
                     if not ok:
                         raise RuntimeError("apt could not install %s" % ",".join(app["pkg"]))
+                    if "install-apt-from-medium" not in (out or ""):
+                        # The card says so instead of looking stuck: this program was not
+                        # on the disc and had to come over the network.
+                        self.on_status(aid, "downloading")
+                        log("%s is not on the medium; fetched it from the network" % name)
                 elif app["kind"] == "tar":
                     # The vendor's own archive: a JDK, a language runtime, an IDE. It is
                     # pinned exactly like a .deb and unpacked by one root helper.
