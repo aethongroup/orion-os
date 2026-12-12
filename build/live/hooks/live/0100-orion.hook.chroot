@@ -247,41 +247,6 @@ find /usr/share/doc -mindepth 2 -maxdepth 2 -type f ! -name copyright -delete 2>
 find /usr/share/doc -mindepth 2 -maxdepth 2 -type d -exec rm -rf {} + 2>/dev/null || true
 rm -rf /usr/share/man/* /usr/share/info/* 2>/dev/null || true
 
-# ---------- part two: the programs the first boot installs travel on the disc ----------
-# The first boot used to download its programs one at a time: the card read "8 of 28,
-# 5.0 GB remaining", and on a phone-class link that is the quarter of an hour. Those
-# programs are part of what this disc ships, so they are downloaded here, at build time,
-# and the first boot installs them from the medium. apt still resolves versions and
-# dependencies - the .debs land in the chroot's own cache, which the image carries - and
-# the control helper refuses to fetch behind the card's back, so a program that is not on
-# the disc is named on the card instead of quietly costing the same download twice.
-if [ -s /usr/share/orion/firstboot/apps.json ]; then
-  PKGS=$(python3 - <<'PYE'
-import json
-try:
-    d = json.load(open('/usr/share/orion/firstboot/apps.json'))
-except Exception:
-    raise SystemExit
-apps = d if isinstance(d, list) else d.get('apps', [])
-out = []
-for a in apps:
-    if a.get('kind') == 'apt':
-        out.extend(a.get('pkg') or [])
-print(' '.join(sorted(set(out))))
-PYE
-)
-  if [ -n "${PKGS:-}" ]; then
-    echo "part two: putting the first-boot programs on the disc: $PKGS"
-    apt-get -qq update >/dev/null 2>&1 || true
-    # shellcheck disable=SC2086
-    if apt-get install -y -qq --no-install-recommends --download-only $PKGS >>/var/log/orion-part-two.log 2>&1; then
-      echo "part two: $(ls /var/cache/apt/archives/*.deb 2>/dev/null | wc -l) packages on the disc, $(du -sh /var/cache/apt/archives 2>/dev/null | cut -f1)"
-    else
-      echo "part two: some programs could not be downloaded onto the disc; the first boot will fetch those and say which"
-    fi
-  fi
-fi
-
 # ---------- clean apt lists to keep the ISO small ----------
 rm -rf /var/lib/apt/lists/*
 
