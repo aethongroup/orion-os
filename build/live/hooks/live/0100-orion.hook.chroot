@@ -247,6 +247,36 @@ find /usr/share/doc -mindepth 2 -maxdepth 2 -type f ! -name copyright -delete 2>
 find /usr/share/doc -mindepth 2 -maxdepth 2 -type d -exec rm -rf {} + 2>/dev/null || true
 rm -rf /usr/share/man/* /usr/share/info/* 2>/dev/null || true
 
+# ---------- measurement only: how big would part two be? ----------
+# Nothing here is kept. The first-boot programs' packages are downloaded into a temporary
+# directory and counted, so the size of part two is a number measured on this image before
+# anybody builds it as a payload. The directory is removed immediately; the image is the
+# same size whether this line is here or not.
+if [ -s /usr/share/orion/firstboot/apps.json ]; then
+  PKGS=$(python3 - <<'PYE'
+import json
+try:
+    d = json.load(open('/usr/share/orion/firstboot/apps.json'))
+except Exception:
+    raise SystemExit
+apps = d if isinstance(d, list) else d.get('apps', [])
+out = []
+for a in apps:
+    if a.get('kind') == 'apt':
+        out.extend(a.get('pkg') or [])
+print(' '.join(sorted(set(out))))
+PYE
+)
+  if [ -n "${PKGS:-}" ]; then
+    T=$(mktemp -d)
+    apt-get -qq update >/dev/null 2>&1 || true
+    # shellcheck disable=SC2086
+    apt-get install -y -qq --no-install-recommends --download-only -o "Dir::Cache::archives=$T" $PKGS >/tmp/part2-measure.log 2>&1 || true
+    echo "PART2_MEASURE debs=$(ls "$T"/*.deb 2>/dev/null | wc -l) mb=$(du -sm "$T" 2>/dev/null | cut -f1)"
+    rm -rf "$T"
+  fi
+fi
+
 # ---------- clean apt lists to keep the ISO small ----------
 rm -rf /var/lib/apt/lists/*
 
