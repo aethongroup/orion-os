@@ -61,8 +61,9 @@ def vendor_files(app_id):
     return files
 
 
-def check(pins, apps, crawl, content_hash, max_age=None, vendor=False):
-    behind = unreadable = 0
+def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=None):
+    refused = refused if refused is not None else {}
+    behind = unreadable = from_pin = 0
     for app_id, origin, _port in apps:
         pin = pins.get(app_id)
         if not pin:
@@ -72,6 +73,25 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False):
             continue
         files = crawl(app_id, origin)
         if not files or "index.html" not in files:
+            code = refused.get(app_id)
+            if code:
+                # The site answered 4xx: it is telling us to go away, not that it is broken.
+                # bundle-apps bakes the pin for this app, so the build is not blocked - but whether
+                # the site has moved is exactly what cannot be known here, and it says so instead of
+                # counting as a pass. The age of the pin is printed for the same reason.
+                baked = vendor_files(app_id)
+                days = age_days(pin.get("pinned_at", ""))
+                age = f"{days:.0f} days ago" if days is not None else f"at {pin.get('pinned_at', 'an unknown date')}"
+                if not baked or "index.html" not in baked:
+                    print(f"COULD-NOT-RUN: {app_id}: the site answered HTTP {code} and build/apps-vendor/"
+                          f"{app_id} holds no page, so nothing can be baked for it")
+                    unreadable += 1
+                    continue
+                from_pin += 1
+                print(f"PINNED: {app_id}: the site answered HTTP {code}, so the image bakes the pin "
+                      f"({pin.get('payload_sha256', 'none')[:12]}, pinned {age}) and whether it is current "
+                      f"is unknown")
+                continue
             print(f"COULD-NOT-RUN: {app_id}: the live site at {origin} could not be read, so whether the "
                   f"pin is current is unknown")
             unreadable += 1
@@ -108,7 +128,8 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False):
               f"UPDATE_PIN=1 python3 build/bundle-apps.py")
         if max_age is not None and days is not None and days > max_age:
             print(f"      and the snapshot is older than {max_age} days")
-    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind, {unreadable} could not be read")
+    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind, {unreadable} could not be read"
+          + (f", {from_pin} baked from the pin because the site answered 4xx" if from_pin else ""))
     if behind:
         return 1
     if unreadable:
@@ -121,7 +142,7 @@ def self_test():
     import io
     n = bad = 0
 
-    def case(name, pins, files_by_app, want_rc, want_text):
+    def case(name, pins, files_by_app, want_rc, want_text, refused=None, vendor=False):
         nonlocal n, bad
         n += 1
 
@@ -133,7 +154,8 @@ def self_test():
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            rc = check(pins, [("prism", "https://example.invalid", 1)], crawl, content_hash)
+            rc = check(pins, [("prism", "https://example.invalid", 1)], crawl, content_hash,
+                       refused=refused, vendor=vendor)
         out = buf.getvalue()
         if rc != want_rc or (want_text and want_text not in out):
             bad += 1
@@ -154,6 +176,9 @@ def self_test():
     case("an unreadable site is could-not-run, not a pass",
          {"prism": {"payload_sha256": "oldhash", "pinned_at": "2026-12-08 12:37 UTC"}},
          {}, 3, "could not be read")
+    case("a site that answers 4xx bakes the pin and says the freshness is unknown",
+         {"prism": {"payload_sha256": "oldhash", "pinned_at": "2026-12-08 12:37 UTC"}},
+         {}, 0, "PINNED: prism: the site answered HTTP 429", refused={"prism": 429})
     if bad:
         print(f"SELF-TEST FAILED: {bad} of {n} cases did not behave")
         return 1
@@ -175,7 +200,7 @@ def main(argv):
         return 3
     pins = json.load(open(PIN))
     m = load_bundler()
-    return check(pins, m.APPS, m.crawl, m.content_hash, max_age, vendor)
+    return check(pins, m.APPS, m.crawl, m.content_hash, max_age, vendor, getattr(m, "APP_4XX", {}))
 
 
 if __name__ == "__main__":
