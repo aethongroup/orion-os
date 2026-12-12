@@ -352,7 +352,21 @@ CONSOLE_STATE="unknown"
 if ensure_shell; then
   echo "console: logged in, the switch below is typed into a shell"
 else
-  echo "WARN: the console is not at a shell prompt (last state '${CONSOLE_STATE}'); the switch will be typed anyway and its row will say what it reached"
+  # Stop here rather than type into nothing. Everything below this line is a question asked of a
+  # shell on that console: the self-test switch, the overlay and installer probes, the update
+  # timer, the shutdown schedule, the clock, and the two-boot kernel comparison. With no shell
+  # they can only answer 'unread', and on 2026-12-12 this step spent another 57 minutes after its
+  # third failed attempt doing exactly that - while the install test waited behind it for 52
+  # minutes and then died at stage 2b on the same missing getty.
+  # The desktop itself did arrive, so it is photographed before the exit: the half that worked
+  # stays on record, and the half that could not be asked is named as could-not-measure (exit 3)
+  # rather than failed. The reason to keep the frame is that the frame is the instrument for
+  # "does it reach a desktop"; the console is only the instrument for "can I ask it anything".
+  shot /tmp/shots/90-desktop.ppm
+  echo "FAIL-FAST: the console never reached a shell prompt after three attempts (last state '${CONSOLE_STATE}', waited ${DESK_WAIT:-0}s for ORION_DESKTOP_READY, which $(grep -qa ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null && echo 'was seen' || echo 'was not seen'))."
+  echo "FAIL-FAST: every claim below this line is typed into that console, so none of them was attempted; the desktop frame is 90-desktop.ppm and the serial log is kept beside it."
+  echo "COULD-NOT-MEASURE: no shell on the serial console, so the shell claims were not measured"
+  exit 3
 fi
 
 for _sw_try in 1 2; do

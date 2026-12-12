@@ -6,6 +6,21 @@ run-name: ORION ISO ${{ inputs.stages || 'all' }}${{ inputs.iso_run && format(' 
 on:
   push:
     branches: [main]
+    # An image build costs 19 minutes of build and two and a half hours of harness, and on
+    # 2026-12-12 a pin bump queued one behind another while the run carrying the fix waited.
+    # So a push only builds when it touched something the image is made of: the build tree
+    # (scripts, the live tree, the hooks, the vendored apps and their pins), the vendored shell
+    # the image ships byte for byte, or the build's own definition. A README, a note, a doc or a
+    # change to another workflow starts no image build.
+    #
+    # A pin bump inside build/ still builds, because it changes what lands on the image; if that
+    # turns out to be churn too, the lever is a "would this image be identical" check, not a
+    # narrower filter that would silently skip a real change.
+    paths:
+      - 'build/**'
+      - 'shell/**'
+      - '.github/workflows/build-iso.yml'
+      - '.github/workflows/publish-from-run.yml'
   workflow_dispatch:
     inputs:
       publish:
@@ -47,6 +62,10 @@ permissions:
 # after it was queued, by a push that had nothing to do with it, and the only trace was a
 # run in the list marked cancelled. The stage is part of the group now, so a push lands in
 # the gate's group and a tail dispatch keeps its place.
+# cancel-in-progress stays false, deliberately and permanently: a queued image build is worth
+# finishing rather than replacing, because the thing it produces - an ISO that booted, installed
+# and was photographed - cannot be recovered from a newer run that replaced it. This is the
+# opposite of the deploy workflows, where the newest tree is the only one worth having.
 concurrency:
   group: iso-${{ github.ref }}-${{ inputs.stages || 'all' }}
   cancel-in-progress: false
@@ -593,3 +612,47 @@ jobs:
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
             --notes-file /tmp/notes.md
           gh release upload "$TAG" screenshots/*.png --repo "$GITHUB_REPOSITORY"
+
+  # Ten minutes to answer the question the whole thing exists for: does this image reach a
+  # desktop. The full boot test below the build job asks that too, but it asks it with a serial
+  # console and then spends an hour asking that console other questions; when the console has no
+  # getty it answers nothing and the run is two and a half hours to learn a frame was never
+  # taken. This job boots the same ISO with a hard wall, waits for the shell's own
+  # ORION_DESKTOP_READY line, photographs the frame, and requires the frame to carry content.
+  # The frame is the artefact a person looks at, and it is published even when the smoke fails.
+  smoke:
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The ISO this run built
+        uses: actions/download-artifact@v4
+        with:
+          pattern: orion-iso-${{ github.run_number }}-*
+          path: /tmp/iso
+
+      - name: QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
+
+      - name: Boot it and photograph the desktop
+        run: |
+          set -euo pipefail
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
+          bash build/smoke-boot.sh "$ISO" /tmp/smoke
+
+      - name: Keep the frame and the serial tail, pass or fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-smoke-frame
+          path: |
+            /tmp/smoke/desktop.png
+            /tmp/serial-smoke.log
+          retention-days: 14
+          if-no-files-found: warn
