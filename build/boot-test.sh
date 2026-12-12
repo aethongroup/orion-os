@@ -460,6 +460,12 @@ shot /tmp/shots/90-desktop.ppm
 # ten seconds of the machine. The guest's own epoch, its timezone and its hardware clock
 # are read here and again before the frames are converted, so the gap between the two
 # readings is the test's own work rather than a sleep added to make a number.
+# Both clock frames are taken at one known mode. Run 49007083096 compared a 1280x800 frame
+# against a 1440x900 one, the crop sizes differed, the comparison said 'unread' - and the claim
+# reported that as "the clock did not change", which is a could-not-measure wearing a product
+# failure's clothes. The two crops, read by eye, say ١٨:٢٣ and ١٨:٤٧: the clock moves.
+ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+sleep 6
 CLOCK_A_HOST="$(date +%s)"
 CLOCK_A="$(ask CLOCKA 'printf "CLOCKA_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
 shot /tmp/shots/96-clock-a.ppm
@@ -868,6 +874,10 @@ else
 fi
 
 
+# The same mode again, for the same reason: the dock and light-theme stages in between move the
+# display, and two frames of different sizes are not a comparison.
+ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+sleep 6
 CLOCK_B_HOST="$(date +%s)"
 CLOCK_B="$(ask CLOCKB 'printf "CLOCKB_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
 shot /tmp/shots/97-clock-b.ppm
@@ -905,6 +915,8 @@ if [ -n "$CLK_A_EPOCH" ] && [ -n "$CLK_B_EPOCH" ] && [ -n "${CLOCK_A_HOST:-}" ] 
   CLK_SKEW=$((CLK_A_EPOCH - CLOCK_A_HOST))
   if [ "$CLK_GUEST_D" -lt $((CLK_HOST_D - 2)) ] || [ "$CLK_GUEST_D" -gt $((CLK_HOST_D + 2)) ]; then
     claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s over the same two readings, so it is not keeping time; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
+  elif [ "$CLOCK_PX" = unread ]; then
+    claim "desktop-clock" "the desktop clock moves with the machine (not measured: the two frames could not be compared, so nothing is known about what the clock shows; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "unproven"
   elif [ "$CLOCK_PX" != changed ]; then
     claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock is right, but the clock on the desktop did not change between the two frames: the session is pinning the time it shows; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
   else
