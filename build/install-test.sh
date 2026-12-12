@@ -667,6 +667,14 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
     STALLED=1
     break
   fi
+  # A heartbeat every minute, because the step's own silence is what a person watching the run sees and
+  # what a watchdog outside this script can act on. Measured 2026-12-12 on a healthy run (48904997804):
+  # this wait printed nothing for 40.6 minutes while the installer worked, so a silence watchdog on the
+  # step could not tell a working install from a hung one. The stall detector above watches the serial
+  # console; this line makes the wait visible without waiting for the console to move.
+  if [ $((elapsed % 60)) -eq 0 ]; then
+    echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, no failed step reported"
+  fi
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
 done
 # the last frame must be taken while the machine is still alive to give one
