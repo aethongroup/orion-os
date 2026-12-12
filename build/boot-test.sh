@@ -25,6 +25,27 @@ cleanup(){ stages_summary; guest_postmortem; kill $QPID 2>/dev/null; }
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
+# The frames are .ppm in /tmp/shots; the artefact uploads $OUT/*.png. That conversion used to run
+# only near the end of this script, so any step that exited early took its frames with it - run
+# 48997371410 fail-fasted with the desktop photographed and the artefact carried no desktop frame
+# at all, which is the one thing a person asks for. Everything that exits early calls this first.
+flush_shots(){
+  python3 - "$OUT" <<'PYF'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PYF
+}
 # A command typed into a console that is still printing is a command the shell may never
 # see. The switch drop below was sent at 320s into a boot whose desktop was still being
 # painted, and the probe sat 91 seconds and got nothing back.
@@ -375,6 +396,7 @@ else
   # rather than failed. The reason to keep the frame is that the frame is the instrument for
   # "does it reach a desktop"; the console is only the instrument for "can I ask it anything".
   shot /tmp/shots/90-desktop.ppm
+  flush_shots
   echo "FAIL-FAST: the console never reached a shell prompt after three attempts (last state '${CONSOLE_STATE}', waited ${DESK_WAIT:-0}s for ORION_DESKTOP_READY, which $(grep -qa ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null && echo 'was seen' || echo 'was not seen'))."
   echo "FAIL-FAST: every claim below this line is typed into that console, so none of them was attempted; the desktop frame is 90-desktop.ppm and the serial log is kept beside it."
   echo "COULD-NOT-MEASURE: no shell on the serial console, so the shell claims were not measured"
@@ -849,23 +871,7 @@ fi
 CLOCK_B_HOST="$(date +%s)"
 CLOCK_B="$(ask CLOCKB 'printf "CLOCKB_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
 shot /tmp/shots/97-clock-b.ppm
-python3 - "$OUT" <<'PY'
-import glob, os, sys
-from PIL import Image
-out = sys.argv[1]
-rows = []
-for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
-    name = os.path.basename(ppm)[:-4] + '.png'
-    try:
-        im = Image.open(ppm).convert('RGB')
-    except Exception as exc:
-        print('cannot read %s: %s' % (ppm, exc)); continue
-    im.save(os.path.join(out, name))
-    px = list(im.resize((200, 120)).getdata())
-    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    rows.append((name, im.size, lit, len(set(px))))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
-PY
+flush_shots
 # What the two readings and the two frames say together. The three answers are different
 # defects and the row names which one it is: the machine's clock moves and the screen's
 # does not (the session pins what it shows), neither moves (nothing is keeping time), or
