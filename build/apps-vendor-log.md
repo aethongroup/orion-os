@@ -45,3 +45,8 @@
 - forge: 4c0e42cb4d64 -> 0ba2ab75c41c (23 files, 723166 bytes)
 - redline: 9cfaa3e6c1ca -> 45fd4ef3dd42 (14 files, 205002 bytes)
 - aethon: 093b2a61496c -> 7556a6e776e7 (62 files, 1681602 bytes)
+
+## Bump 2026-12-12 15:37 UTC
+- lucid: dc5ed3d04853 -> f1ba47074caf (30 files, 1462286 bytes)
+- cortex: d55d0bde6054 -> 8b453703570d (30 files, 2385009 bytes)
+- forge: 0ba2ab75c41c -> ea08b63d1f0b (23 files, 723153 bytes)

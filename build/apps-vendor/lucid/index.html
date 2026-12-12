@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="vcb48c96">
-<meta name="build" content="vcb48c96">
+<meta name="lucid-build" content="v0c0363d">
+<meta name="build" content="v0c0363d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
@@ -94,12 +94,12 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
      stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
      finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
      thing it was meant to help is not a change. -->
-<link rel="stylesheet" href="looks.css?v=cb48c96">
-<link rel="stylesheet" href="styles.css?v=cb48c96">
+<link rel="stylesheet" href="looks.css?v=0c0363d">
+<link rel="stylesheet" href="styles.css?v=0c0363d">
 <link rel="stylesheet" href="theme/palettes.css">
 <link rel="stylesheet" href="theme/accent-row.css">
-<link rel="stylesheet" href="redesign.css?v=cb48c96">
-<script src="arabic-tracking.js?v=cb48c96"></script>
+<link rel="stylesheet" href="redesign.css?v=0c0363d">
+<script src="arabic-tracking.js?v=0c0363d"></script>
 </head>
 <body>
 <!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
@@ -139,19 +139,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      interface stayed English while the pack loaded cleanly. */
   if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="lucid-open.js?v=cb48c96"></script>
+<script src="lucid-open.js?v=0c0363d"></script>
 <script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
    saved, because the Android launch drawable is that same dark frame - a light opening screen
    after a dark native splash would read as two screens. */</script>
 <script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
-<script src="native.js?v=cb48c96"></script>
+<script src="native.js?v=0c0363d"></script>
 <script>window.__datumOAuthAuto = true;</script>
 <script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044" defer></script>
-<script src="looks.js?v=cb48c96"></script>
-<script src="lucid-device.js?v=cb48c96"></script>
-<script src="lucid-control.js?v=cb48c96"></script>
-<script src="lucid-extras.js?v=cb48c96"></script>
-<script src="lucid-union.js?v=cb48c96" defer></script>
+<script src="looks.js?v=0c0363d"></script>
+<script src="lucid-device.js?v=0c0363d"></script>
+<script src="lucid-control.js?v=0c0363d"></script>
+<script src="lucid-extras.js?v=0c0363d"></script>
+<script src="lucid-union.js?v=0c0363d" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -348,9 +348,9 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n/folder-seeds.js?v=cb48c96"></script>
-<script src="i18n.js?v=cb48c96"></script>
-<script src="app.js?v=cb48c96"></script>
+<script src="i18n/folder-seeds.js?v=0c0363d"></script>
+<script src="i18n.js?v=0c0363d"></script>
+<script src="app.js?v=0c0363d"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
   /* The build the app reports to its own updater is the build it actually is. This was a literal
@@ -419,8 +419,13 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
          the only escape was tapping it away. In the bar it is always directly above the composer at
          every height, and the page reserves its height (see the :has rule in the style block) so it
          cannot cover content either. */
+      /* insertBefore with a null reference appends, so an empty composer bar is still the place the
+         card goes. The old branch sent the card to document.body when the bar had no children yet,
+         and the stylesheet makes a card outside the bar static - at the end of the document, below
+         everything a person can see. */
       var wrap=document.querySelector('.composer-wrap');
-      if(wrap&&wrap.firstChild){wrap.insertBefore(node,wrap.firstChild);}else{document.body.appendChild(node);}
+      if(wrap){wrap.insertBefore(node,wrap.firstChild||null);}else{document.body.appendChild(node);}
+      otaNote('inserted',{wrap:!!wrap,inDoc:!!node.isConnected});
     }
     var txt=node.querySelector('.ota-txt');
     var mode=cardMode(state.status);
@@ -444,8 +449,20 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     var x=node.querySelector('.ota-x');x.innerHTML='<svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.setAttribute('aria-label',w.x);
     node.className=err?'up ota-failed':(mode==='unknown'?'up ota-unknown':'up');
     state.visible=true;
+    keep();
   }
   function hide(){if(node)node.className='';state.visible=false}
+  /* The card lives inside the composer bar, which other code may rebuild. A card that was painted and
+     then detached is invisible while the state still says "visible", and nothing paints again until the
+     next state change - so a person sees nothing and the state says the offer is up. This puts it back
+     and records that it had to. */
+  function keep(){
+    if(!node||!state.visible)return;
+    if(node.isConnected)return;
+    var wrap=document.querySelector('.composer-wrap');
+    if(wrap){wrap.insertBefore(node,wrap.firstChild||null);}else{document.body.appendChild(node);}
+    otaNote('reattached',{wrap:!!wrap,inDoc:!!node.isConnected});
+  }
   function show(source,version){
     pending=true;state.source=source||state.source||'service-worker';
     if(version)state.version=String(version);
@@ -488,14 +505,31 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
   /* Desktop: the UI is file://, so no service worker can register and nothing here can update
      itself. The main process does the check against datum-dl; this card only renders that state
      and asks for the download when the user clicks. Same hook, real values on both platforms. */
+  /* What this page actually received on the update channel, in order. The offer not appearing is the
+     kind of fault that leaves no trace anywhere: the shell logs "check: available version 1.10.22",
+     the page shows nothing, and nothing says whether the event arrived, whether a listener was
+     attached, or whether the promise that carries the same state rejected. Both catches below used
+     to be empty, so a rejected bridge read and a bridge that was never there looked identical. Read
+     this with window.__lucidOtaLog - a proof can print it without clicking anything. */
+  var otaLog=(window.__lucidOtaLog=window.__lucidOtaLog||[]);
+  function otaNote(what,extra){
+    try{
+      otaLog.push({at:Date.now(),what:what,extra:(extra===undefined?null:extra)});
+      if(otaLog.length>200)otaLog.shift();
+      if(window.console&&console.info)console.info('[ota] '+what,extra===undefined?'':extra);
+    }catch(e){}
+  }
   var D=window.aethonDesktop&&window.aethonDesktop.update;
+  if(!D){otaNote('bridge-missing',{aethonDesktop:!!window.aethonDesktop,update:!!(window.aethonDesktop&&window.aethonDesktop.update)})}
   if(D){
     state.supported=true;state.source='desktop';
+    otaNote('bridge-present');
     /* whether the failure being reported came from an install the user asked for, or from a
        background check. A check that fails while an update is known stays quiet; an install that
        fails keeps the card up with the reason and a retry. */
     var wasApplying=false, manual=false;
     var adopt=function(s){
+      otaNote('state',s?{status:s.status,version:s.version,current:s.current,errorKind:s.errorKind,error:s.error}:null);
       if(!s)return snap();
       state.current=s.current||state.current;state.error=s.error||null;state.target=s.target||null;state.file=s.file||null;
       if(s.version)state.version=s.version;
@@ -515,10 +549,17 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       else if(s.status==='error'){if(wasApplying&&state.version)paint();else hide()}
       else if(s.status==='current'||s.status==='idle'){wasApplying=false;hide()}
       else {paint()}
+      keep();
       return snap();
     };
     api.adopt=adopt;
     api.check=function(){manual=true;state.checks++;state.lastCheck=Date.now();state.status='checking';return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;state.status='error';return snap()})};
+    /* The bar is rebuilt by other code, and a MutationObserver is the only way to notice without
+       polling. Cheap: it only fires when the document's children change, and keep() returns at once
+       when the card is still where it belongs. */
+    try{
+      new MutationObserver(function(){keep()}).observe(document.documentElement,{childList:true,subtree:true});
+    }catch(e){otaNote('observer-failed',String((e&&e.message)||e))}
     api.apply=function(){
       wasApplying=true;
       /* On "could not check" the button says Try again, so it asks the route again rather than
@@ -526,9 +567,10 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       if(state.status==='unknown'){manual=true;return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;return snap()})}
       if(state.status==='error'){state.status='applying';return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(){state.status='error';return snap()})}
       state.status='applying';return D.download().then(adopt).catch(function(){state.status='error';return snap()})};
-    D.onState(adopt);
-    D.state().then(adopt).catch(function(){});
-    D.check().then(adopt).catch(function(){});
+    D.onState(function(s){otaNote('pushed');adopt(s)});
+    otaNote('listening',{state:typeof D.state,check:typeof D.check});
+    D.state().then(adopt).catch(function(e){otaNote('state-rejected',String((e&&e.message)||e))});
+    D.check().then(adopt).catch(function(e){otaNote('check-rejected',String((e&&e.message)||e))});
     return;
   }
   try{
