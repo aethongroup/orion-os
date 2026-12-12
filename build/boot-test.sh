@@ -278,28 +278,31 @@ SWITCH_RC=""
 # turn its self-test on" answered no to a question nobody had asked. The prompt is read
 # before typing, printed on every run, and the console is logged in when it is at one.
 console_prompt(){  # prints shell | login | password | unknown
-  # The last thing the console said, with escape sequences taken out: the shell paints its
-  # prompt behind a bracketed-paste escape, so raw bytes show "\033[?2004h" where a person
-  # sees "orion@orion:~$ ". Run 48773881375 read 'unknown' three times for exactly that.
-  # The prompt is the LAST thing the console said, not anything it said in the window. A window
-  # match was wrong and cost a run: after the getty arrived (cd8558c), the serial log carries
-  # "orion login: orion (automatic login)" and then, four lines later, a live "orion@orion:~$ ".
-  # Both sat inside the 2000 bytes, the login pattern was tested first, and a shell was read as a
-  # login prompt - so the harness typed "orion" into a working shell three times (run 48981807891
-  # printed "orion: command not found" three times) and the fail-fast stopped a run whose console
-  # was fine. Only the last meaningful line decides now, and the shell pattern is tested first.
-  local recent_
-  recent_="$(tail -c 2000 /tmp/serial.log 2>/dev/null \
-           | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g' \
-           | awk 'NF{r[++n]=$0} END{for(i=(n>3?n-2:1);i<=n;i++) printf "%s|", r[i]}')"
-  case "$recent_" in
-    *'@orion'*'$|'*)          printf 'shell\n' ;;
-    *'@orion'*'#|'*)          printf 'shell\n' ;;
-    *'Password:|'*)           printf 'password\n' ;;
-    *'login: |'*)             printf 'login\n' ;;
-    *'$ |'*)                  printf 'shell\n' ;;
-    *)                        printf 'unknown\n' ;;
-  esac
+  # The prompt is the LAST prompt-shaped thing the console printed, wherever it sits in the log.
+  # Two wrong readings cost two runs, and each one fixed the other into a new failure:
+  #   a window match tested "login: " first, so after the getty arrived a live "orion@orion:~$"
+  #   four lines below "orion login: orion (automatic login)" read as a login prompt (48981807891,
+  #   the harness typed "orion" into a working shell three times);
+  #   a last-line-only match then read 'unknown' when the shell printed its startup lines after
+  #   the prompt - "orion@orion:~$ ORION_SHELL seed ..." is one line, and ORION_SHELL selftest=off
+  #   is the last line of the log (48997371410, a console with a working shell read as nothing).
+  # So every prompt-shaped token is located, and the one that appears latest wins. Escape
+  # sequences are stripped first: the shell paints its prompt behind a bracketed-paste escape, so
+  # raw bytes show "\033[?2004h" where a person sees "orion@orion:~$ ".
+  local clean pos best name pair
+  clean="$(tail -c 4000 /tmp/serial.log 2>/dev/null \
+           | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
+  best=-1; name=unknown
+  for pair in \
+      "$(printf '%s' "$clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1) shell" \
+      "$(printf '%s' "$clean" | grep -abo 'Password:' | tail -1 | cut -d: -f1) password" \
+      "$(printf '%s' "$clean" | grep -abo 'login:' | tail -1 | cut -d: -f1) login" \
+      "$(printf '%s' "$clean" | grep -aboE '[$#] *$' | tail -1 | cut -d: -f1) shell"; do
+    set -- $pair
+    [ -n "${1:-}" ] || continue
+    if [ "$1" -gt "$best" ]; then best="$1"; name="$2"; fi
+  done
+  printf '%s\n' "$name"
 }
 
 wait_for_prompt(){  # up to N seconds for a console that is still booting

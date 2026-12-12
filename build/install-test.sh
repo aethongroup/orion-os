@@ -240,6 +240,24 @@ _probe(){
 ser(){ _probe "$WORK/ser2.sock" "$@"; }
 serlive(){ _probe "$WORK/ser3.sock" "$@"; }
 
+# The live medium logs itself in on ttyS0 now (cd8558c), so waiting for a password prompt is
+# waiting for something that will never come. Stage 2b waited exactly that way and failed in run
+# 48997371410 with "could not log in to the live system over serial" while its own log showed a
+# working "orion@orion:~$" - the console was fine and the assumption was stale. A shell is the
+# thing both routes are trying to reach, so a shell is what is waited for; the password route
+# stays for an image that asks for one.
+live_login(){
+  if serlive --until "login:" --wait "orion@" --timeout 300 >/dev/null 2>&1; then
+    echo "the live console logged itself in (autologin), no password needed"
+    return 0
+  fi
+  if serlive --send "orion" --wait "assword" --timeout 120 >/dev/null 2>&1; then
+    serlive --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
+    return 0
+  fi
+  return 1
+}
+
 # the serial console has to be a shell before anything can be typed into it
 wait_shell(){
   local i
@@ -780,8 +798,7 @@ echo DIAG_DONE
 EOS
 )
   DIAG_B64=$(printf '%s\n' "$DIAG_SH" | base64 -w0)
-  if serlive --until "login:" --send "orion" --wait "assword" --timeout 300 >/dev/null 2>&1; then
-    serlive --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
+  if live_login; then
     if serlive --send "echo $DIAG_B64 | base64 -d > /tmp/diag.sh" \
                 --send "echo live | sudo -S sh /tmp/diag.sh" \
                 --wait "DIAG_DONE" --timeout 300; then
@@ -909,8 +926,7 @@ EOS
 # can write the installed disk. It is 0 or 1 and nothing else reaches this line.
 EDIT_SH="${EDIT_SH//__SKIP_APPS__/$SKIP_FB_APPS}"
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
-if serlive --until "login:" --send "orion" --wait "assword" --timeout 300 >/dev/null 2>&1; then
-  serlive --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
+if live_login; then
   if serlive --send "echo $EDIT_B64 | base64 -d > /tmp/edit.sh" \
               --send "echo live | sudo -S sh /tmp/edit.sh" \
               --wait "EDIT_DONE" --timeout 300; then
