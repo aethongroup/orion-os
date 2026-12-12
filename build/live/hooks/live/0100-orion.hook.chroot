@@ -223,9 +223,15 @@ done
 # The gate is the same: without orion.serial=1 on the kernel command line this unit does
 # nothing, and a machine in someone's hands never has that argument.
 mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
+# On the live medium the console is open: the live session already logs in by itself on
+# tty1, and a serial console that needs a kernel argument nobody passes is a console the
+# tests type into and get nothing back from. That is exactly what happened: the boot harness
+# waited for the desktop (seen), asked for a prompt, and got 'unknown' three times, because
+# no getty was running on ttyS0 at all - the gate I added for the installed machine was
+# copied here, where nothing passes the argument.
+# The installed machine keeps the gated unit (installer/late.sh), so a machine in someone's
+# hands still answers on the serial line only when it was asked to.
 cat > /etc/systemd/system/serial-getty@ttyS0.service.d/orion-gated.conf <<'EOA'
-[Unit]
-ConditionKernelCommandLine=orion.serial=1
 [Service]
 ExecStart=
 ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
