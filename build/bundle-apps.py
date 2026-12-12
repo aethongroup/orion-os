@@ -57,6 +57,12 @@ def local_path(origin, url):
 
 FETCH_ERRORS = []
 REFUSED = []
+# A site that answers 4xx is telling us to go away, not telling us it is broken. That app is baked
+# from its vendored pin instead, and named. A 5xx or a timeout is a site that is broken, and those
+# still stop the build: an image must not ship an app whose live copy we could not read and could
+# not explain.
+APP_4XX = {}
+PINNED_FALLBACKS = []
 
 MAGIC = {
     ".png": [b"\x89PNG"], ".jpg": [b"\xff\xd8"], ".jpeg": [b"\xff\xd8"], ".gif": [b"GIF8"],
@@ -110,7 +116,11 @@ def crawl(app_id, origin):
         level = []
         for key, got, err in sorted(results, key=lambda r: r[0]):
             if err:
-                if not (isinstance(err, urllib.error.HTTPError) and 300 <= err.code < 500):
+                if isinstance(err, urllib.error.HTTPError) and 300 <= err.code < 500:
+                    # Remembered per app, not printed as a fetch error: a 4xx is the case that has a
+                    # fallback, and the fallback names itself where it happens.
+                    APP_4XX.setdefault(app_id, err.code)
+                else:
                     FETCH_ERRORS.append("%s: %s (%s)" % (app_id, key, err))
                 continue
             data, ctype = got
@@ -198,6 +208,22 @@ def main():
     for (app_id, origin, port), files in zip(todo, crawled):
         total = sum(len(v) for v in files.values())
         ok = "index.html" in files and total > 1500
+        fell_back = False
+        if update and not ok and APP_4XX.get(app_id):
+            # The site answered 4xx, so the live copy cannot be read and will not be readable by
+            # trying again. Bake the vendored, pinned bytes instead - the same bytes the last
+            # successful build shipped - and say in the build log and in the image's own manifest
+            # which app came from the pin, its payload hash and when that pin was taken.
+            pin = old_pins.get(app_id, {})
+            files = read_dir(os.path.join(VENDOR, app_id))
+            total = sum(len(v) for v in files.values())
+            ok = "index.html" in files and total > 1500
+            fell_back = ok
+            if not ok:
+                print("ERROR: %s answered HTTP %s and its vendored pin is unusable too (%d files, %d bytes)"
+                      % (app_id, APP_4XX[app_id], len(files), total), file=sys.stderr)
+            else:
+                PINNED_FALLBACKS.append((app_id, APP_4XX[app_id], pin.get("payload_sha256", "none"), pin.get("pinned_at", "unknown")))
         ch = content_hash(files)
         bad = [(r, check_asset(r, d)) for r, d in files.items() if check_asset(r, d)]
         homes = [r for r, d in files.items() if r != "index.html" and r.endswith("index.html") and d == files.get("index.html")]
@@ -205,7 +231,7 @@ def main():
         if bad or homes or deep:
             print("ERROR: %s bundle contains files that are not what their path says: %s" % (app_id, (bad + [(h, "home page copy") for h in homes] + [(d, "runaway path") for d in deep])[:8]), file=sys.stderr)
             sys.exit(5)
-        if update:
+        if update and not fell_back:
             write_dir(os.path.join(VENDOR, app_id), files)
             old = old_pins.get(app_id, {}).get("payload_sha256")
             if old != ch:
@@ -226,6 +252,9 @@ def main():
         new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total, "pinned_at": pinned_at}
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
         meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "pinned_at": pinned_at, "ok": ok})
+        if fell_back:
+            print("PINNED: %s baked from the vendored pin, not from the live site, which answered HTTP %s; pin payload %s pinned %s (%d files, %d bytes)"
+                  % (app_id, APP_4XX[app_id], ch[:12], was.get("pinned_at", "unknown"), len(files), total))
         print("%s: %d files, %d bytes, index=%s, payload %s" % (app_id, len(files), total, "index.html" in files, ch[:12]))
         if not ok:
             failed.append(app_id)
@@ -248,6 +277,10 @@ def main():
         fh.write("The live site may be newer than this copy. Pinned set:\n\n")
         for m in meta:
             fh.write("%-8s payload %s  pinned %s  from %s  (%d files)\n" % (m["id"], m["payload_sha256"][:12], m["pinned_at"], m["live"], m["files"]))
+        for app_id, code, h, at in PINNED_FALLBACKS:
+            fh.write("\n%s was taken from the pin and not from its live site: the site answered HTTP %s when this image was built.\n"
+                     "Its bytes are payload %s, pinned %s. Every other app was read from its site at build time.\n"
+                     % (app_id, code, h[:12], at))
     if failed:
         print("ERROR: bundles missing index or too small: %s" % failed, file=sys.stderr)
         sys.exit(1)
