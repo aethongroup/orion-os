@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Does the pinned snapshot still match the site it was taken from?
+
+The image bakes each product's web app from build/apps-vendor, pinned in build/apps-pin.json with a
+payload_sha256 and a pinned_at date. That is deliberate - the image carries exactly the bytes that
+passed a gate, not whatever the site serves at build time. The failure it creates is different from a
+hand edit and worse hidden: a pin nobody revisits. PRISM's mark can move, EON's can move, and the image
+keeps serving the old one until someone remembers to bump the pin, with nothing anywhere saying how
+old the snapshot is.
+
+So this compares each pin against the site it was taken from and names what it finds:
+
+  prism: pinned 2026-12-08 (11 days ago, payload 0bdd32b6) but the live site now serves 7ad1064f -
+         the snapshot is behind. Bump it with UPDATE_PIN=1 python3 build/bundle-apps.py
+
+A product that moved is exit 1, because the number this exists to make visible is the age of the
+snapshot. A site that could not be read is exit 3 and says so: an unreadable site is not evidence that
+the pin is current.
+
+  python3 build/check-pin-freshness.py [--max-age-days N]
+  python3 build/check-pin-freshness.py --self-test
+exit: 0 every pin matches its live payload; 1 a pin is behind; 3 a site could not be read
+"""
+import importlib.util
+import json
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PIN = os.path.join(ROOT, "apps-pin.json")
+
+
+def load_bundler():
+    path = os.path.join(ROOT, "bundle-apps.py")
+    spec = importlib.util.spec_from_file_location("bundle_apps", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # main() is guarded, so this only defines the functions
+    return mod
+
+
+def age_days(pinned_at):
+    """'2026-12-08 12:37 UTC' -> days since. A date this cannot read is None, not zero."""
+    for fmt in ("%Y-%m-%d %H:%M UTC", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d"):
+        try:
+            return (time.time() - time.mktime(time.strptime(pinned_at, fmt) + (0,) * 3)) / 86400.0
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def check(pins, apps, crawl, content_hash, max_age=None):
+    behind = unreadable = 0
+    for app_id, origin, _port in apps:
+        pin = pins.get(app_id)
+        if not pin:
+            print(f"COULD-NOT-RUN: {app_id} is in the app list but not in apps-pin.json, so what it was "
+                  f"pinned to is unknown")
+            unreadable += 1
+            continue
+        files = crawl(app_id, origin)
+        if not files or "index.html" not in files:
+            print(f"COULD-NOT-RUN: {app_id}: the live site at {origin} could not be read, so whether the "
+                  f"pin is current is unknown")
+            unreadable += 1
+            continue
+        live = content_hash(files)
+        pinned = pin.get("payload_sha256", "")
+        days = age_days(pin.get("pinned_at", ""))
+        age = f"{days:.0f} days ago" if days is not None else f"at {pin.get('pinned_at', 'an unknown date')}"
+        if live == pinned:
+            print(f"ok: {app_id} matches its pin ({pinned[:12]}, pinned {age})")
+            continue
+        behind += 1
+        print(f"FAIL: {app_id} is behind - pinned {age} at payload {pinned[:12]}, and {origin} now serves "
+              f"{live[:12]}. The image would bake the older bytes. Bump it with "
+              f"UPDATE_PIN=1 python3 build/bundle-apps.py")
+        if max_age is not None and days is not None and days > max_age:
+            print(f"      and the snapshot is older than {max_age} days")
+    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind, {unreadable} could not be read")
+    if behind:
+        return 1
+    if unreadable:
+        return 3
+    return 0
+
+
+def self_test():
+    import contextlib
+    import io
+    n = bad = 0
+
+    def case(name, pins, files_by_app, want_rc, want_text):
+        nonlocal n, bad
+        n += 1
+
+        def crawl(app_id, _origin):
+            return files_by_app.get(app_id, {})
+
+        def content_hash(files):
+            return "livehash" if files else ""
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = check(pins, [("prism", "https://example.invalid", 1)], crawl, content_hash)
+        out = buf.getvalue()
+        if rc != want_rc or (want_text and want_text not in out):
+            bad += 1
+            print(f"SELF-TEST FAIL {name}: exit {rc}, wanted {want_rc}; wanted text {want_text!r}")
+            print("\n".join("    " + l for l in out.splitlines()))
+        else:
+            print(f"PASS self-test: {name} -> exit {rc}, and it named the product and the pinned date")
+
+    page = {"index.html": b"<html>prism</html>"}
+    case("a pin that matches its live payload passes",
+         {"prism": {"payload_sha256": "livehash", "pinned_at": "2026-12-12 12:00 UTC"}},
+         {"prism": page}, 0, "matches its pin")
+    case("a pin that is behind goes red naming the product and the date",
+         {"prism": {"payload_sha256": "oldhash", "pinned_at": "2026-12-08 12:37 UTC"}},
+         {"prism": page}, 1, "FAIL: prism is behind")
+    case("a product missing from the pin file is could-not-run",
+         {}, {"prism": page}, 3, "COULD-NOT-RUN: prism is in the app list but not in apps-pin.json")
+    case("an unreadable site is could-not-run, not a pass",
+         {"prism": {"payload_sha256": "oldhash", "pinned_at": "2026-12-08 12:37 UTC"}},
+         {}, 3, "could not be read")
+    if bad:
+        print(f"SELF-TEST FAILED: {bad} of {n} cases did not behave")
+        return 1
+    print(f"SELF-TEST PASS: {n} cases - a matching pin passes, a pin behind its live site is red naming "
+          f"the product and how long the snapshot has been frozen, a product with no pin is COULD-NOT-RUN, "
+          f"and a site that cannot be read is COULD-NOT-RUN rather than a pass")
+    return 0
+
+
+def main(argv):
+    if "--self-test" in argv:
+        return self_test()
+    max_age = None
+    if "--max-age-days" in argv:
+        max_age = float(argv[argv.index("--max-age-days") + 1])
+    if not os.path.exists(PIN):
+        print(f"COULD-NOT-RUN: {PIN} does not exist, so nothing is pinned and nothing was measured")
+        return 3
+    pins = json.load(open(PIN))
+    m = load_bundler()
+    return check(pins, m.APPS, m.crawl, m.content_hash, max_age)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

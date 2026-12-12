@@ -1,0 +1,33 @@
+name: The pinned web apps still match the sites they were taken from
+
+# The image bakes each product's web app from build/apps-vendor, pinned in build/apps-pin.json with a
+# payload_sha256 and a pinned_at date. That is deliberate: the image carries the bytes that passed a
+# gate, not whatever the site serves at build time. The failure it creates is a pin nobody revisits, and
+# nothing else in this repository would say a word about it - on 2026-12-12 every one of the eight pins
+# was four days old while all eight products had moved.
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  # Read-only: this reads the pin file and fetches the products' live payloads. It writes nothing.
+  contents: read
+
+concurrency:
+  group: pin-freshness
+  cancel-in-progress: true
+
+jobs:
+  pins:
+    name: Every pin matches the live payload it was taken from
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: The reader goes red naming a product and a date, and is not fooled by an unreadable site
+        run: python3 build/check-pin-freshness.py --self-test
+      - name: Every pin still matches its live payload
+        run: python3 build/check-pin-freshness.py
