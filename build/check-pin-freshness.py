@@ -68,7 +68,8 @@ def vendor_files(app_id):
     return files
 
 
-def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=None):
+def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=None,
+          probe=None, identity=None):
     refused = refused if refused is not None else {}
     behind = unreadable = from_pin = 0
     for app_id, origin, _port in apps:
@@ -78,6 +79,19 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=N
                   f"pinned to is unknown")
             unreadable += 1
             continue
+        # At build time, the cheap question is enough when it can be answered: does the app the
+        # site serves now say it is the same build as the tree about to be baked? That is one
+        # request instead of a crawl of 4 to 74 files, and a build asks it of eight apps twice.
+        # When the two identities differ - or the app publishes no build stamp, or the site
+        # cannot be read - it falls through to the full crawl below, which is the old proof.
+        if vendor and probe is not None and identity is not None:
+            want = pin.get("build_identity")
+            got = probe(origin)
+            baked = vendor_files(app_id)
+            if want and got and baked and "index.html" in baked and identity(baked) == got:
+                print(f"ok: {app_id} would bake the build {origin} serves now "
+                      f"({got[0]} {got[1][:24]}) - one request, not crawled")
+                continue
         files = crawl(app_id, origin)
         if not files or "index.html" not in files:
             code = refused.get(app_id)
@@ -226,7 +240,10 @@ def main(argv):
         return 3
     pins = json.load(open(PIN))
     m = load_bundler()
-    return check(pins, m.APPS, m.crawl, m.content_hash, max_age, vendor, getattr(m, "APP_4XX", {}))
+    return check(pins, m.APPS, m.crawl, m.content_hash, max_age, vendor,
+                 getattr(m, "APP_4XX", {}),
+                 probe=getattr(m, "probe_identity", None),
+                 identity=getattr(m, "build_identity", None))
 
 
 if __name__ == "__main__":

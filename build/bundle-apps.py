@@ -55,6 +55,38 @@ def local_path(origin, url):
         path += "index.html"
     return path.lstrip("/")
 
+# Which build is this app? The apps publish their own build identity in the served HTML -
+# <meta name="build" content="v5294d61">, or ident-console/e79cb6a/c466cf19116a - and that
+# stamp is what moves when the app is deployed. Reading it costs one request and answers the
+# question the crawler exists to answer; crawling the whole site costs 4 to 74 requests and
+# answers it too. On 2026-12-13 one app's payload moved twice inside two hours, and a build
+# crawls all eight apps twice (once to vendor, once to prove), so the difference is hundreds
+# of requests per build against eight.
+#
+# The shortcut is only as good as the stamp. An app with no meta build tag falls back to the
+# hash of its index.html, which is a weaker signal: it says the HTML did not change, and a
+# deploy that changed only assets would be missed. The pin records which kind each app is on,
+# by name, so that weakness is visible in the record rather than assumed away.
+META_BUILD = re.compile(r'<meta[^>]+name=["\']build["\'][^>]+content=["\']([^"\']+)["\']', re.I)
+
+def build_identity(files):
+    """(kind, value): what this app says about which build it is."""
+    html = files.get("index.html", b"")
+    if isinstance(html, str):
+        html = html.encode("utf-8", "replace")
+    m = META_BUILD.search(html.decode("utf-8", "replace"))
+    if m:
+        return ("meta-build", m.group(1))
+    return ("index-sha256", hashlib.sha256(html).hexdigest())
+
+def probe_identity(origin):
+    """One request: the app's own build identity, or None if it cannot be read."""
+    try:
+        data, _ctype = fetch(origin + "/")
+        return build_identity({"index.html": data})
+    except Exception:
+        return None
+
 FETCH_ERRORS = []
 REFUSED = []
 # A site that answers 4xx is telling us to go away, not telling us it is broken. That app is baked
@@ -195,10 +227,23 @@ def main():
     new_pins, meta, failed, log = {}, [], [], []
     only = os.environ.get("ONLY")
     todo = [a for a in APPS if not only or a[0] in only.split(",")]
+    reused = {}
     if update:
         from concurrent.futures import ThreadPoolExecutor
+        # One request per app decides whether to crawl it at all.
+        to_crawl = []
+        for (app_id, origin, port) in todo:
+            want = (old_pins.get(app_id) or {}).get("build_identity")
+            got = probe_identity(origin)
+            if want and got and want == got and os.path.isdir(os.path.join(VENDOR, app_id)):
+                reused[app_id] = got
+            else:
+                to_crawl.append((app_id, origin, port))
         with ThreadPoolExecutor(8) as ex:
-            crawled = list(ex.map(lambda a: crawl(a[0], a[1]), todo))
+            crawled = list(ex.map(lambda a: crawl(a[0], a[1]), to_crawl))
+        by_id = {a[0]: f for a, f in zip(to_crawl, crawled)}
+        # todo order is the bake order; reused apps come from the vendored copy unchanged.
+        crawled = [by_id[a[0]] if a[0] in by_id else read_dir(os.path.join(VENDOR, a[0])) for a in todo]
         if FETCH_ERRORS:
             for e in FETCH_ERRORS[:20]:
                 print("ERROR: unreadable bundle file: " + e, file=sys.stderr)
@@ -231,11 +276,15 @@ def main():
         if bad or homes or deep:
             print("ERROR: %s bundle contains files that are not what their path says: %s" % (app_id, (bad + [(h, "home page copy") for h in homes] + [(d, "runaway path") for d in deep])[:8]), file=sys.stderr)
             sys.exit(5)
-        if update and not fell_back:
+        ident = build_identity(files)
+        if update and not fell_back and app_id not in reused:
             write_dir(os.path.join(VENDOR, app_id), files)
             old = old_pins.get(app_id, {}).get("payload_sha256")
             if old != ch:
                 log.append("- %s: %s -> %s (%d files, %d bytes)" % (app_id, (old or "new")[:12], ch[:12], len(files), total))
+        elif update and app_id in reused:
+            log.append("- %s: unchanged (%s %s) - one request, not crawled"
+                       % (app_id, ident[0], ident[1][:24]))
         elif old_pins.get(app_id, {}).get("payload_sha256") != ch:
             print("ERROR: vendored %s does not match its pin (pinned=%s actual=%s)" % (app_id, old_pins.get(app_id, {}).get("payload_sha256", "none")[:16], ch[:16]), file=sys.stderr)
             sys.exit(2)
@@ -249,7 +298,8 @@ def main():
         pinned_at = was.get("pinned_at", "unknown")
         if update and was.get("payload_sha256") != ch:
             pinned_at = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-        new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total, "pinned_at": pinned_at}
+        new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total,
+                            "pinned_at": pinned_at, "build_identity": {"kind": ident[0], "value": ident[1]}}
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
         meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "pinned_at": pinned_at, "ok": ok})
         if fell_back:
