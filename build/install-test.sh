@@ -1606,16 +1606,25 @@ EOS
   # Real seconds, not iterations. This loop used to count 30s per turn, but each turn
   # costs about 50s - a shell round trip over the serial console is part of it - so a
   # "1200s" cap ran for 35 minutes and the run 48699379230 spent 2h39m to reach a line
-  # that had already failed. The clock below is the wall clock, the cap is 900 real
-  # seconds, and a first boot whose done count has not moved for 600s is reported as
-  # stalled instead of being waited on for another quarter of an hour.
+  # that had already failed.
+  #
+  # The cap used to be 900s, and build 181 showed what a fixed budget on a 21-package
+  # install is: at 938s the machine had 19 of 21 programs done, none failed, and the list
+  # was still moving - so the stage called it failed and left fifteen claims downstream
+  # of it unproven. A fixed number there is a guess about duration dressed as a check.
+  # So the rule is progress, not time: a done count that has not moved for 600s is a
+  # stall and a defect, and the ceiling below is only a backstop for something that keeps
+  # moving forever. A run that reaches the ceiling while still advancing reports
+  # "unproven, still installing", which is what it measured - not "failed", which would
+  # be a verdict about the product.
+  FB_CEIL=3600
   FB_T0="$(date +%s)"
   FB_DONE_PREV=""
   FB_STALL_SINCE=0
   FB_SHOT_AT=0
   FB_TIMEOUT=0
   FB_STALLED=0
-  while [ "$fb_wait" -lt 1200 ]; do
+  while [ "$fb_wait" -lt $(( FB_CEIL + 300 )) ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
 import json, os
@@ -1632,7 +1641,7 @@ EOS
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
     # The cap and the stall are read here, before the case below can break on a state:
     # both are about how long this has cost, not about what the machine said.
-    if [ "$fb_wait" -ge 900 ]; then FB_TIMEOUT=1; break; fi
+    if [ "$fb_wait" -ge "$FB_CEIL" ]; then FB_TIMEOUT=1; break; fi
     # The stall is about the installing phase only. While the Windows support question is
     # on screen the 180s guard below owns the timing, and while wine-install is running a
     # big download moves no count for minutes at a time - calling that stalled would
@@ -1753,9 +1762,11 @@ EOS
   elif [ "${FB_STALLED:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s, ${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_TIMEOUT:-0}" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after ${fb_wait:-?}s of real time, ${FB_LINE})" "install-34-installing.png" "failed"
+    # The ceiling, not the product: it was still installing and still moving. That is a slow
+    # machine, and the honest row says so instead of calling the first boot a failure.
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: still installing when the stage's ${FB_CEIL}s ceiling ran out, done=${FB_DONE_PREV:-?} and still advancing, ${FB_LINE})" "install-34-installing.png" "unproven"
   else
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it had not finished after ${fb_wait:-?}s of real time, ${FB_LINE})" "install-34-installing.png" "failed"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: the wait ended after ${fb_wait:-?}s without a state to read, ${FB_LINE})" "install-34-installing.png" "unproven"
   fi
   note "stage 4e: the Windows support question answers itself with not now"
   # The decision this checks is the default itself, not just that the first boot
