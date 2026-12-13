@@ -19,6 +19,13 @@ name: Re-vendor the shell
 # build that a person or an agent dispatches carries the fresh pin.
 
 on:
+  # The shell lane's deploy can fire this the moment it ships, so the pin follows the site
+  # in minutes instead of waiting up to three hours for the tick. Nothing here publishes the
+  # update channel: that needs the signing key, and this repository holds no CI secret for
+  # it (`actions/secrets` reports total_count 0), so the channel is published by
+  # build/publish-channel.sh wherever the key lives.
+  repository_dispatch:
+    types: [shell-deployed]
   schedule:
     # every three hours; the shell lane deploys several times a night, so the pin is never more
     # than one interval stale, and a build that starts on a fresh pin is the normal case
