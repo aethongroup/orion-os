@@ -97,18 +97,25 @@ kernel + 0.5 GB to keep the previous one. A fixed 18 GB base (run 49057842440) l
 1417 MB free after its first boot - 82% full - and could not take a kernel at all.
 
 **Where the recipe is computed, and the trap in it.** The arithmetic lives in
-`preseed/early_command`, not in `partman/early_command`, and that is a measurement rather
-than a preference. Run 49074900388 computed the recipe in `partman/early_command`, printed
-the right answer (`one partition: root 24056MB of 24576MB`), and installed a **20000 MB
-root** - the size in the static recipe in the preseed file. `debconf-set` from
-`partman/early_command` arrives after partman-auto has already read
-`partman-auto/expert_recipe`, so it changes a value nobody reads again. The arithmetic
-passed and the plumbing was broken, which is the kind of green that costs a whole run.
+`preseed/early_command`, and the recipe is built there *after* the size is final. Runs
+49074900388 and 49092492398 both printed the right answer (`one partition: root 24056MB of
+24576MB`) and both installed a **20000 MB root** - 4,882,432 blocks, twice - which is why
+the kernel stages kept refusing for want of space.
 
-If this ever has to be changed again: compute it as early as possible, and read the size
-back from the installed machine (`df -Pm /`) in the run's own output rather than inferring
-it from block counts. The install test prints `SPLIT_ROOT_MB` and `SPLIT_FREE_MB` for
-exactly that reason.
+The cause was not where the computation ran. It was in the command: the recipe string was
+assembled from `$ROOT` *before* the branch that raises root to the disk's size, so the
+printed layout and the recipe disagreed and only the print was right. An earlier version of
+this note blamed `debconf-set` from `partman/early_command` landing after partman-auto had
+read the value; that story fit the evidence and was wrong, and moving the computation to
+`preseed/early_command` changed nothing, which is what disproved it.
+
+There is no static `partman-auto/expert_recipe` line in the preseed now: one setting, one
+writer, with the fallback set by the same command for a machine whose disk it cannot read.
+
+If this has to change again: print what you set, not only what you decided, and read the
+size back from the installed machine. The install test prints `SPLIT_ROOT_MB` and
+`SPLIT_FREE_MB` for that, and the fsck line in the serial log states the block count, which
+is the number that cannot be talked around.
 
 `/home`, `/usr/share/orion`, `/etc/orion`, `/var/lib/orion` and `/var/log/orion` are bind
 mounts from ORION-DATA, declared in `/etc/fstab` and by `systemd` unit ordering, so they
