@@ -908,6 +908,7 @@ class Shell:
         "winEls:document.querySelectorAll('[data-win]').length,"
         "dock:document.querySelectorAll('#mdock .mdk').length||document.querySelectorAll('.dk').length,"
         "clock:(document.getElementById('tclk')||{}).textContent||'',"
+        "lang:(document.documentElement.lang||(document.documentElement.dataset.lang)||''),"
         "title:document.title||''});"
         "}catch(e){return JSON.stringify({err:String(e)})}})()"
     )
@@ -1016,6 +1017,45 @@ class Shell:
         self._probe(done)
         return False
 
+    def _st_digits(self):
+        """The digits rule, asserted in both directions.
+
+        The house rule is the user's own: an Arabic surface carries Arabic-Indic numerals, an
+        English one carries Latin ones, and product names stay Latin in either. Nothing asserted
+        it - and the proof that nothing did is the clock incident: the only thing in this whole
+        pipeline that noticed the digits was a comparison that misread ٠٠:٣٥ as the wrong time
+        and called a correct clock a failure. A rule with no check is a preference, and a check
+        that normalises without saying so is a rule with no evidence.
+        """
+        def done(st):
+            txt = str(st.get("clock") or "")
+            lang = str(st.get("lang") or "").strip().lower()
+            arabic_session = lang.startswith("ar")
+            ar_digits = [c for c in txt if 0x0660 <= ord(c) <= 0x0669 or 0x06F0 <= ord(c) <= 0x06F9]
+            ascii_digits = [c for c in txt if "0" <= c <= "9"]
+            if not txt:
+                # nothing to read is not a pass and not a failure of the rule
+                self.steps["digits"] = False
+                self.emit("ORION_SELFTEST digits=unread lang=%r sample=%r why=the clock surface is "
+                          "empty, so no digits were drawn to read" % (lang, txt))
+                self._st_all_start()
+                return
+            if not lang:
+                self.steps["digits"] = False
+                self.emit("ORION_SELFTEST digits=unread lang=%r sample=%r why=the session does not "
+                          "say which language it is in" % (lang, txt))
+                self._st_all_start()
+                return
+            ok = bool(ar_digits) and not ascii_digits if arabic_session else bool(ascii_digits) and not ar_digits
+            self.steps["digits"] = ok
+            self.emit("ORION_SELFTEST digits=%s lang=%r sample=%r arabic=%d latin=%d rule=%s"
+                      % ("ok" if ok else "fail", lang, txt, len(ar_digits), len(ascii_digits),
+                         "arabic session draws arabic-indic" if arabic_session
+                         else "latin session draws latin"))
+            self._st_all_start()
+        self._probe(done)
+        return False
+
     def _st_clock(self):
         """A painted frame would not show the right time: the shell's clock must."""
         def done(st):
@@ -1048,7 +1088,7 @@ class Shell:
             self.steps["clock"] = ok
             self.emit("ORION_SELFTEST clock=%s shell=%r ascii=%r system=%02d:%02d"
                       % ("ok" if ok else "fail", txt, txt_ascii, now.tm_hour, now.tm_min))
-            self._st_all_start()
+            GLib.timeout_add(500, self._st_digits)
         self._probe(done)
         return False
 
@@ -1239,7 +1279,7 @@ class Shell:
         except Exception as exc:
             self.steps["kernel"] = False
             self.emit("ORION_SELFTEST kernel=fail error=%s" % exc)
-        ok = all(self.steps.get(k) for k in ("desktop", "launcher", "window", "app", "clock", "allapps", "rollback", "firmware", "kernel"))
+        ok = all(self.steps.get(k) for k in ("desktop", "launcher", "window", "app", "clock", "digits", "allapps", "rollback", "firmware", "kernel"))
         self.emit("ORION_SELFTEST result=%s (%s)" % ("ok" if ok else "fail",
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
         return False
