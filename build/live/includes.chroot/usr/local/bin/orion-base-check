@@ -46,6 +46,17 @@ if [ "$want_boot" = "$got_boot" ]; then
   echo "ORION base: matches its record (boot $(short "$got_boot"); the package database has moved from $(short "$want_dpkg") to $(short "$got_dpkg"), which is part two being installed, not a different base)"
 else
   echo "ORION base: MISMATCH - the record names boot $(short "$want_boot"), this base has boot $(short "$got_boot"). The boot chain changed since this base was recorded, which is what installing or removing a kernel does; run orion-base-version to record this base if that was on purpose."
+  # Say what changed, not only that something did. Run 49057842440 reported a mismatch
+  # and nothing else, and every explanation of it afterwards was a guess: the record is
+  # written at the very end of the install, no kernel package and no visible initramfs
+  # run appears in any boot log, and the hash still moved. These three lines answer it
+  # next time without another night: what the record says and when it was written, what
+  # is in /boot now with its time and size, and the hash of each file on its own.
+  echo "ORION base: the record was written $(sed -n 's/.*"at": *"\([^"]*\)".*/\1/p' "$REC" | head -1) and names $(sed -n 's/.*"files": *\([0-9]*\).*/\1 files/p' "$REC" | head -1) with $(sed -n 's/.*"kernels": *\([0-9]*\).*/\1 kernel(s)/p' "$REC" | head -1)"
+  for f in /boot/vmlinuz-* /boot/initrd.img-*; do
+    [ -e "$f" ] || continue
+    echo "ORION base: /boot $(basename "$f") $(stat -c '%s bytes %y' "$f" 2>/dev/null) sha $(sha256sum "$f" 2>/dev/null | cut -c1-16)"
+  done
   touch /etc/orion/base-mismatch 2>/dev/null || true
   rc=1
 fi
