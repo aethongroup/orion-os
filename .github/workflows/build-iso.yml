@@ -670,6 +670,61 @@ jobs:
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
           bash build/smoke-boot.sh "$ISO" /tmp/smoke
 
+  # The second disk size. The gate's install test runs on a 24 GB disk, and by the sizing
+  # rule a disk that small gets one partition - a real machine shape, and the row proves it
+  # as one and says what it costs. This job is the other shape: 64 GB, where the rule does
+  # make a data partition. It proves what the partition is for and nothing else - the
+  # changes on a device of their own, and the same file still there after a reboot, read
+  # back from the installed machine. It runs beside the gate and publishes nothing.
+  #
+  # It is not a dependency of the publish step, which runs inside the build job before
+  # this one finishes. So a failure here turns the run red but cannot stop a release that
+  # has already been uploaded; making it a gate is a change to where publishing lives, and
+  # that is a decision for the owner of this repository, not a side effect of adding a job.
+  split:
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The ISO this run built
+        uses: actions/download-artifact@v4
+        with:
+          pattern: orion-iso-${{ github.run_number }}-*
+          path: /tmp/iso
+
+      - name: QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
+          # An install on a runner without KVM does not fit in this budget. Say so here,
+          # where it is one line, instead of letting the step time out and read as a hang.
+          if [ ! -w /dev/kvm ]; then echo "COULD-NOT-MEASURE: this runner has no writable /dev/kvm, so the install cannot be run in the time this job has" >&2; exit 3; fi
+
+      - name: Install onto a 64 GB disk, and prove the marker survives a reboot
+        env:
+          ORION_STAGES: split
+          ORION_DISK: 64G
+        run: |
+          set -euo pipefail
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
+          bash tools/ci/no-silence.sh --minutes 15 -- timeout --signal=TERM 8400 bash build/install-test.sh "$ISO" /tmp/split-shots
+
+      - name: Keep the frames and the serial logs, pass or fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-split-proof
+          path: |
+            /tmp/split-shots/*.png
+            /tmp/orion-install/serial-*.log
+            /tmp/orion-install/orion-firstboot*.log
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Keep the frame and the serial tail, pass or fail
         if: always()
         uses: actions/upload-artifact@v4

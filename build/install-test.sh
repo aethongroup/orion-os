@@ -28,9 +28,16 @@ LOG1=$WORK/serial-install.log
 # serial console, and then goes straight to the kernel stages on that same disk. The
 # stages it did not run are written into the table as not run, so the table is never
 # silently short.
+#
+# ORION_STAGES=split is the second disk size. The release-gate run installs onto a 24 GB
+# disk, and by the sizing rule a disk that small gets one partition: the split-layout row
+# proves the layout the rule asks for and says in its own sentence that a base write
+# would reach the changes there. This mode is the other half - ORION_DISK=64G, where the
+# rule does make a data partition - and it proves the two things a partition is for: the
+# changes are on a device of their own, and they are still there after a reboot.
 STAGES="${ORION_STAGES:-all}"
-case "$STAGES" in all|tail|kernel) ;; *)
-  echo "ERROR: ORION_STAGES=$STAGES is not a mode this script has (all, tail, kernel)" >&2; exit 2 ;;
+case "$STAGES" in all|tail|kernel|split) ;; *)
+  echo "ERROR: ORION_STAGES=$STAGES is not a mode this script has (all, tail, kernel, split)" >&2; exit 2 ;;
 esac
 # A kernel-stages run needs the machine, not the programs. It installs the system,
 # then tells the first boot to bring the desktop up and install nothing, so the kernel
@@ -121,7 +128,12 @@ echo "install test: $ISO (kvm: ${KVM:-no})"
 # update after it could not write its initramfs, leaving the package half-configured.
 # 24G is that arithmetic with room to spare, and the stage before the kernel update now
 # refuses to start on less than 2500 MB free and says how much there is.
-qemu-img create -f qcow2 "$DISK" 24G >/dev/null || exit 1
+# ORION_DISK is the size of the disk the machine is installed onto. 24G is the release
+# gate's disk, and it is the small case on purpose: the sizing rule gives it no data
+# partition, which is a real machine shape and has to be proved as one. 64G is the other
+# shape (ORION_STAGES=split), where the rule makes a data partition.
+qemu-img create -f qcow2 "$DISK" "${ORION_DISK:-24G}" >/dev/null || exit 1
+echo "install test: disk ${ORION_DISK:-24G}"
 
 Q=""
 # A frame is written as a PNG the moment it is taken, by whichever monitor took it.
@@ -1176,6 +1188,94 @@ else
   echo "ERROR: the split stage did not finish"
   claim "split-layout" "the installed system keeps its changes on a second partition (the stage did not finish) - nothing is known about the layout" "install-logs/serial-boot2.log" "unproven"
   claim "split-base-version" "the installed system records which base it is and the boot check agrees with the record (the stage did not finish) - nothing is known" "install-logs/serial-boot2.log" "unproven"
+fi
+
+# ---------------------------------------------------------------- split mode ---
+# The second disk size. Everything above this line has already measured the layout; what
+# this adds is the part a 24 GB machine cannot show: a data partition that exists, the
+# changes sitting on it by device, and the same changes still there after a reboot -
+# which is the claim the partition is for. The marker is written on the installed
+# machine, the machine is rebooted, and the file is read back with the device it is on.
+if [ "$STAGES" = "split" ]; then
+  note "split mode: the changes are on their own device, and they survive a reboot"
+  if run_step splitmark "$STEP_TIMEOUT" <<'EOS'
+(echo orion-split-marker > /home/orion-split-marker && sync) 2>/dev/null
+echo "SMARK_WRITE=$([ -f /home/orion-split-marker ] && echo ok || echo missing)"
+echo "SMARK_HOME_DEV=$(stat -c %d /home 2>/dev/null)"
+echo "SMARK_FILE_DEV=$(stat -c %d /home/orion-split-marker 2>/dev/null)"
+echo "SMARK_DATA_DEV=$(stat -c %d /var/orion/data 2>/dev/null)"
+echo "SMARK_ROOT_DEV=$(stat -c %d / 2>/dev/null)"
+echo "SMARK_PARTS=$(sfdisk -d /dev/vda 2>/dev/null | grep -c '^/dev/vda[0-9]')"
+echo "SMARK_ROOT_MB=$(df -Pm / 2>/dev/null | awk 'NR==2 {print $2}')"
+echo "SMARK_DATA_MB=$(df -Pm /var/orion/data 2>/dev/null | awk 'NR==2 {print $2}')"
+echo "SMARK_LAYOUT=$(grep -o 'ORION_LAYOUT[^|]*' /root/.installer-syslog 2>/dev/null | tail -1)"
+echo ORIONSTEP_splitmark
+EOS
+  then
+    sm(){ grep -o "SMARK_$1=.*" "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r'; }
+    SM_WRITE="$(sm WRITE)"; SM_FILE="$(sm FILE_DEV)"; SM_DATA="$(sm DATA_DEV)"
+    SM_ROOT="$(sm ROOT_DEV)"; SM_PARTS="$(sm PARTS)"; SM_RMB="$(sm ROOT_MB)"
+    SM_DMB="$(sm DATA_MB)"; SM_LAYOUT="$(sm LAYOUT)"
+    echo "split mode: wrote ${SM_WRITE:-unread}; file dev ${SM_FILE:-unread}, data dev ${SM_DATA:-unread}, root dev ${SM_ROOT:-unread}, partitions ${SM_PARTS:-unread}, root ${SM_RMB:-unread} MB, data ${SM_DMB:-unread} MB"
+    echo "split mode: installer said ${SM_LAYOUT:-nothing readable}"
+  else
+    SM_WRITE=""; SM_FILE=""; SM_DATA=""; SM_ROOT=""; SM_PARTS=""; SM_RMB=""; SM_DMB=""; SM_LAYOUT=""
+    echo "ERROR: the marker stage did not finish"
+  fi
+  # The reboot is the test. A bind mount that only exists in the running kernel is a
+  # bind mount that disappears on the next boot, and his files would land on the base.
+  ser --send "echo orion | sudo -S systemctl reboot" --timeout 20 || true
+  w=0
+  while [ "$w" -lt 180 ] && kill -0 "$Q" 2>/dev/null; do sleep 5; w=$((w + 5)); done
+  stopq
+  sleep 2
+  CURLOG=$WORK/serial-boot5.log; : > "$CURLOG"
+  start_installed_vm
+  sleep 8
+  shot2 "$SHOTS/60-split-desktop.ppm"
+  wait_shell || true
+  if run_step splitafter "$STEP_TIMEOUT" <<'EOS'
+echo "SMARK_AFTER=$(cat /home/orion-split-marker 2>/dev/null | tr -d '\n')"
+echo "SMARK_AFTER_DEV=$(stat -c %d /home/orion-split-marker 2>/dev/null)"
+echo "SMARK_AFTER_SRC=$(findmnt -no SOURCE /home 2>/dev/null)"
+echo "SMARK_AFTER_DATA=$(stat -c %d /var/orion/data 2>/dev/null)"
+echo "SMARK_AFTER_ROOT=$(stat -c %d / 2>/dev/null)"
+echo "SMARK_AFTER_BINDS=$(grep -c 'bind' /etc/fstab 2>/dev/null)"
+echo ORIONSTEP_splitafter
+EOS
+  then
+    sa(){ grep -o "SMARK_$1=.*" "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r'; }
+    A_TEXT="$(sa AFTER)"; A_DEV="$(sa AFTER_DEV)"; A_SRC="$(sa AFTER_SRC)"
+    A_DATA="$(sa AFTER_DATA)"; A_ROOT="$(sa AFTER_ROOT)"; A_BINDS="$(sa AFTER_BINDS)"
+    echo "split mode after the reboot: marker '${A_TEXT:-unread}' on device ${A_DEV:-unread} (home from ${A_SRC:-unread}); data dev ${A_DATA:-unread}, root dev ${A_ROOT:-unread}, ${A_BINDS:-unread} bind lines in fstab"
+    if [ "${A_TEXT:-}" = "orion-split-marker" ] && [ -n "${A_DEV:-}" ] && [ -n "${A_DATA:-}" ] && [ "$A_DEV" = "$A_DATA" ] && [ "${A_DEV:-x}" != "${A_ROOT:-y}" ]; then
+      echo "OK: the marker written to /home before the reboot is on the data partition after it"
+      claim "split-persists" "a file written to /home before a reboot is on the data partition after it (device ${A_DEV} against root ${A_ROOT}, /home from ${A_SRC:-unread}, ${A_BINDS:-unread} bind lines in fstab)" "install-60-split-desktop.png" "proven"
+    elif [ "${A_TEXT:-}" = "orion-split-marker" ]; then
+      echo "ERROR: the marker survived but not on a device of its own: file device ${A_DEV:-unread}, data ${A_DATA:-unread}, root ${A_ROOT:-unread}"
+      claim "split-persists" "a file written to /home before a reboot is on the data partition after it (it survived, but on device ${A_DEV:-unread} against data ${A_DATA:-unread} and root ${A_ROOT:-unread})" "install-60-split-desktop.png" "failed"
+    else
+      echo "ERROR: the marker was not there after the reboot: '${A_TEXT:-unread}'"
+      claim "split-persists" "a file written to /home before a reboot is on the data partition after it (the file read '${A_TEXT:-nothing}' after the reboot)" "install-60-split-desktop.png" "failed"
+    fi
+  else
+    echo "ERROR: the stage after the reboot did not finish"
+    claim "split-persists" "a file written to /home before a reboot is on the data partition after it (the stage after the reboot did not finish, so nothing is known)" "" "unproven"
+  fi
+  if [ -n "${SM_PARTS:-}" ] && [ "${SM_PARTS:-0}" -ge 3 ] 2>/dev/null && [ -n "${SM_DATA:-}" ] && [ "${SM_DATA:-x}" != "${SM_ROOT:-y}" ]; then
+    echo "OK: ${SM_PARTS} partitions, root ${SM_RMB:-unread} MB on device ${SM_ROOT}, data ${SM_DMB:-unread} MB on device ${SM_DATA}"
+    claim "split-two-partitions" "a disk this size gets a data partition and the changes are on it (${SM_PARTS} partitions, root ${SM_RMB:-unread} MB device ${SM_ROOT}, data ${SM_DMB:-unread} MB device ${SM_DATA}; installer: ${SM_LAYOUT:-not readable})" "install-60-split-desktop.png" "proven"
+  else
+    echo "ERROR: no data partition on this disk: partitions ${SM_PARTS:-unread}, root dev ${SM_ROOT:-unread}, data dev ${SM_DATA:-unread}"
+    claim "split-two-partitions" "a disk this size gets a data partition and the changes are on it (partitions ${SM_PARTS:-unread}, root device ${SM_ROOT:-unread}, data device ${SM_DATA:-unread})" "install-60-split-desktop.png" "failed"
+  fi
+  convert_shots
+  SUMMARY_WHY="split mode: the 64 GB layout, and the marker after a reboot"
+  print_summary
+  if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
+    exit 1
+  fi
+  exit 0
 fi
 
 note "stage 4: what the installed system says about its own kernel"

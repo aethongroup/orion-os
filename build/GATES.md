@@ -179,3 +179,19 @@ And: 220 minutes is a documented number, not an observed one. No run has needed 
 124 minutes in that step, because none has got that far. The first run that passes 160 is
 the one that will say whether 220 is right. Three places agreeing on a number is not
 evidence that the number is correct.
+
+## Where a layout row is proved, and on which disk
+
+The split is two claims about a disk, and one machine cannot show both. The sizing rule
+makes the base the larger of 20 GB and 20% of the disk capped at 64 GB, and drops the data
+partition entirely when that would leave under 8 GB - so a 24 GB disk is a one-partition
+machine and a 64 GB disk is a two-partition one. Both are real machines, so both are run:
+
+| run | disk | what its rows mean |
+|---|---|---|
+| `ORION_STAGES=all` (the gate) | 24 GB | `split-layout` proves the layout the rule asks for and says in its own sentence that a base written over `/` would reach the changes on this machine. Nothing about isolation is claimed here. |
+| `ORION_STAGES=split` | 64 GB | `split-two-partitions` proves the disk got a data partition and that the changes are on its device; `split-persists` writes a file to `/home`, reboots, and reads it back with the device it is on. |
+
+A green `split` job is not a licence to publish: publishing happens inside the build job,
+before this job finishes. It is a proof that runs beside the gate, and a failure in it
+turns the run red without being able to stop an upload that already happened.
