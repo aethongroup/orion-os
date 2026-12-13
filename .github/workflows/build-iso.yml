@@ -267,6 +267,7 @@ jobs:
             output/SHA256SUMS.txt
             output/ISO-SIZE-BYTES.txt
             output/SHELL-BUILD.txt
+            output/EL-TORITO.txt
           retention-days: 30
           compression-level: 0
           if-no-files-found: error

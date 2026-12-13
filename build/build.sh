@@ -248,4 +248,25 @@ echo "SHELL_COMMIT=$SHELL_COMMIT"
 ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
+
+# Whether the image can boot under UEFI is a question about the boot catalog, and it has
+# never been answered on a run: the installer is BIOS-only (grub-install with no --target,
+# no ESP in the recipe) and no VM this project boots uses UEFI firmware, so "does the image
+# carry an EFI entry at all" has only ever been reasoned about from live-build's log. One
+# command answers it on every build from now on, in the same place as the size and the
+# hash, so nobody has to download 2.59 GB to find out. It is read from the image that was
+# just built, so it cannot go stale.
+echo "== the image's boot entries =="
+if xorriso -indev "$OUT/orion-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
+  cat "$OUT/EL-TORITO.txt"
+  if grep -qi 'efi' "$OUT/EL-TORITO.txt"; then
+    echo "EL_TORITO=efi-and-bios"
+  else
+    echo "EL_TORITO=bios-only"
+  fi
+else
+  # Not a build failure: the image exists and boots under BIOS, and a missing report says
+  # the question was not answered rather than that the answer is no.
+  echo "EL_TORITO=unread (xorriso could not read the boot catalog; see $OUT/EL-TORITO.txt)"
+fi
 ls -lh "$OUT"
