@@ -469,6 +469,7 @@ class Installer(threading.Thread):
             self.on_status(aid, "starting")
             cached = None
             retried = ""
+            shims_used = {}
             try:
                 # The lists have to be refreshed before the first install of any kind,
                 # not only before an apt one. A .deb carries Depends, and resolving
@@ -553,12 +554,40 @@ class Installer(threading.Thread):
                                  lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
                     self.on_status(aid, "installing")
                     ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid)
+                    if not ok and app.get("shims"):
+                        # A vendor build made against an older Debian can name a
+                        # dependency this release does not ship under that name, and
+                        # then apt refuses the package for a reason that has nothing to
+                        # do with the package: parsec asks for libgcc1 and libjpeg8,
+                        # Debian 12 calls the first libgcc-s1 and has never had the
+                        # second. The catalogue carries the mapping; the ctl builds an
+                        # empty package with the old name that depends on the real one.
+                        # Only one retry, and only after the shims are in place: a
+                        # second failure is an answer, not a reason to loop.
+                        first = (out or "").strip()[-200:]
+                        for stale, real in sorted(app["shims"].items()):
+                            sok, sout = ctl("shim", stale, real)
+                            if not sok:
+                                raise RuntimeError("the package did not install (%s) and the "
+                                                   "name %s could not be satisfied (%s)"
+                                                   % (first, stale, (sout or "").strip()[-120:]))
+                            shims_used[stale] = real
+                        ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid)
+                        if not ok:
+                            raise RuntimeError("the package did not install even with %s "
+                                               "satisfied (%s)"
+                                               % (", ".join(sorted(shims_used)),
+                                                  (out or "").strip()[-200:]))
                     if not ok:
                         # carry what the ctl said, so the state file names the reason
                         # instead of repeating "did not install" nineteen times
                         raise RuntimeError("the package did not install (%s)"
                                            % (out or "").strip()[-160:])
                 st["apps"][aid] = {"state": "done", "at": int(time.time())}
+                if shims_used:
+                    # What it took to install it, on the record: a machine that needed
+                    # a name satisfied is not the same as one that did not.
+                    st["apps"][aid]["shims"] = dict(shims_used)
                 if retried:
                     # A program that needed a second attempt is installed, and the
                     # state says so in both directions: done, and the reason the first

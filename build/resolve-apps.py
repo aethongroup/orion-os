@@ -176,6 +176,12 @@ def toolkit_specs():
         verdict = row.get("verdict")
         if verdict == "install" and route:
             spec.update(route)
+            # A name-only dependency the vendor package declares and this release does
+            # not ship. It travels with the app because it is a fact about that package,
+            # not about the first boot: the ctl that builds the shim is told nothing
+            # about parsec and the catalogue is told nothing about how a shim is made.
+            if row.get("shims"):
+                spec["shims"] = dict(row["shims"])
         elif verdict in ("web", "vendor-script"):
             # Nothing to install, but the row is not nothing: it opens the owner's own
             # page in a window, and the window says why there is no package.

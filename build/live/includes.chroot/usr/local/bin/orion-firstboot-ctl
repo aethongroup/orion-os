@@ -75,9 +75,50 @@ case "${1:-}" in
     if [ -n "$WANT" ]; then
       [ "$GOT" = "$WANT" ] || die "sha256 mismatch for $ID ($GOT != $WANT)"
     fi
-    apt-get $APT_LOCK install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1 || die "install-deb $ID"
+    # A failure has to carry apt's own words. Run 49057842440 reported only
+    # "the package did not install (ORIONCTL fail install-deb parsec)", which names
+    # the step and not the reason, and the reason was in this log the whole time.
+    if ! apt-get $APT_LOCK install -y -qq --no-install-recommends "$P" >> "$LOG" 2>&1; then
+      APTTAIL="$(tail -n 8 "$LOG" | tr '\n' ' ' | cut -c1-420)"
+      die "install-deb $ID - apt said: $APTTAIL"
+    fi
     rm -f "$P"
     say ok "install-deb $ID"
+    ;;
+  shim)
+    # A name-only package. Some vendor builds are made against an older Debian and
+    # name a dependency that this release does not ship under that name - parsec's
+    # control file asks for libgcc1 and libjpeg8, and Debian 12 renamed the first to
+    # libgcc-s1 and has never carried the second under that name. apt will not install
+    # the package until the name resolves. This builds an empty package that carries
+    # the name and depends on the real one, so the name resolves and nothing else is
+    # claimed: it installs no files and says so in its own description.
+    #
+    # It is only honest where the vendor's own binaries do not use the library. That
+    # was checked for parsec before this was written: parsecd and its bundled
+    # parsecd-150-104a.so link libc, libm, libgcc_s and libstdc++ and nothing else
+    # (readelf -d, 2026-12-13). The catalogue entry carries the mapping, not this file.
+    NAME="${2:-}"; REAL="${3:-}"
+    case "$NAME" in ""|*[!a-z0-9.+-]*) die "bad shim name: $NAME" ;; esac
+    case "$REAL" in ""|*[!a-z0-9.+-]*) die "bad real package: $REAL" ;; esac
+    SHIMDIR="$(mktemp -d /tmp/orion-shim.XXXXXX)" || die "shim dir"
+    mkdir -p "$SHIMDIR/DEBIAN"
+    {
+      printf 'Package: %s\n' "$NAME"
+      printf 'Version: 1:99+orion1\n'
+      printf 'Architecture: all\n'
+      printf 'Maintainer: ORION by DATUM <orion@datum.example>\n'
+      printf 'Depends: %s\n' "$REAL"
+      printf 'Section: misc\nPriority: optional\n'
+      printf 'Description: name-only package for %s (ORION)\n' "$NAME"
+      printf ' A vendor package declares %s, which this release of Debian does not\n' "$NAME"
+      printf ' ship under that name; %s is the package that carries it. This package\n' "$REAL"
+      printf ' installs no files: it exists so that apt can resolve the name.\n'
+    } > "$SHIMDIR/DEBIAN/control"
+    dpkg-deb -b "$SHIMDIR" /tmp/orion-shim.deb >> "$LOG" 2>&1 || { rm -rf "$SHIMDIR"; die "shim build $NAME"; }
+    dpkg -i /tmp/orion-shim.deb >> "$LOG" 2>&1 || { rm -rf "$SHIMDIR" /tmp/orion-shim.deb; die "shim install $NAME"; }
+    rm -rf "$SHIMDIR" /tmp/orion-shim.deb
+    say ok "shim $NAME -> $REAL"
     ;;
   app-register)
     # What the desktop reads to know a program exists: one small file per installed

@@ -314,7 +314,12 @@
    "evidence": [
     "https://support.parsec.app/hc/en-us/articles/32381552552340-Install-Parsec-App-on-Linux"
    ],
-   "role": "app"
+   "role": "app",
+   "shims": {
+    "libgcc1": "libgcc-s1",
+    "libjpeg8": "libjpeg62-turbo"
+   },
+   "shims_note": "parsec's control file was built against an older Debian and names libgcc1 and libjpeg8. Debian 12 renamed the first to libgcc-s1 and does not carry the second under that name, so apt refuses the package before it unpacks it (run 49057842440: 'the package did not install'). The shipped binaries do not use either library - readelf -d on parsecd and its bundled parsecd-150-104a.so lists libc, libm, libgcc_s and libstdc++ only (2026-12-13) - so the names are satisfied by empty packages that depend on the real ones, and nothing is claimed about an ABI."
   },
   {
    "id": "chrome",
