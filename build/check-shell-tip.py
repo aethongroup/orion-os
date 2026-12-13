@@ -14,9 +14,11 @@ things, and only one of them can fail the build:
   FAIL  the tree does not match its own pin: version.json says one build, the provenance
         another, or index.html is not the file the provenance hashed. That is a real
         fault - the image would ship a shell it cannot name.
-  NOTE  the pin is no longer the newest shell. The shell has moved on; this image froze a
-        known one and is stamped with it, and the next ISO carries the next shell. An ISO
-        is a released object, not a mirror of main.
+  FAIL  the pin is no longer the newest shell. This used to be a NOTE, on the reasoning that
+        an ISO is a released object rather than a mirror of main. Build 181 showed the cost of
+        that: the note was printed at minute three and ignored, and forty minutes later the
+        image carried a shell sixteen generations old, so every frame of it was of the wrong
+        shell. A build that means to ship the pinned generation says so with --allow-behind.
 
 An authority that cannot be read is still a refusal, not a shrug: unmeasured is the state
 that let a stale shell ship in the first place. --allow-unknown is the named override for
@@ -73,6 +75,9 @@ def main():
     ap.add_argument("--token", default=os.environ.get("SHELL_TOKEN")
                     or os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
     # Named, deliberate, and it says what it skipped. There is no quiet version of this.
+    ap.add_argument("--allow-behind", action="store_true",
+                    help="ship the pinned shell even though the site carries a newer one: the "
+                         "deliberate 'this ISO carries the pinned generation' build")
     ap.add_argument("--allow-unknown", action="store_true",
                     help="build even though neither authority could be read, printing what was skipped")
     a = ap.parse_args()
@@ -141,9 +146,25 @@ def main():
               % (name, build, where))
         return 0
     if moved:
-        print("shell pin ok: building the pinned %s; the shell has since moved on (%s). "
-              "That is a later ISO, not a failed build." % (vendored, "; ".join(moved)))
-        return 0
+        # A stale pin used to be a note. On 2026-12-13 build 181 printed exactly these lines at
+        # minute three and then spent forty minutes building, booting and installing an image
+        # carrying orion-web-v473 - two days and sixteen generations behind the shell that had
+        # just been pushed - and the frames it produced were of a shell nobody wanted. The
+        # information was there and nothing acted on it. A build that starts with the wrong
+        # shell stops in its first minute now, unless the dispatch says out loud that the pinned
+        # shell is the one it means to ship.
+        if a.allow_behind:
+            print("shell pin ok (behind, on purpose): building the pinned %s; the shell has since "
+                  "moved on (%s). --allow-behind was given, so this build ships the pinned shell "
+                  "and says so here." % (vendored, "; ".join(moved)))
+            return 0
+        print("SHELL PIN BEHIND: this tree carries %s, and %s."
+              % (vendored, "; ".join(moved)))
+        print("  The image would ship a shell older than the one on the site, which is how build "
+              "181 photographed a generation nobody wanted.")
+        print("  Re-vendor first:  python3 build/fetch-shell.py && commit the shell tree.")
+        print("  A build that means to ship this pinned shell says so with --allow-behind.")
+        return 1
     print("SHELL UNMEASURED: neither authority could be read, so nothing checked whether "
           "the vendored %s is current" % vendored)
     for line in tried:

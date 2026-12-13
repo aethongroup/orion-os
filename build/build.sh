@@ -160,6 +160,13 @@ if [ "${ORION_ALLOW_UNMEASURED_SHELL:-}" = "1" ]; then
   SHELL_TIP_ARGS="--allow-unknown"
   echo "NOTE: ORION_ALLOW_UNMEASURED_SHELL=1, so a shell nobody could check will build"
 fi
+# A stale pin is a refusal now, not a note: build 181 carried a shell sixteen generations old
+# and spent forty minutes photographing it. A build that means to ship the pinned generation
+# says so with this, and the line below is the record that it did.
+if [ "${ORION_ALLOW_STALE_SHELL:-}" = "1" ]; then
+  SHELL_TIP_ARGS="$SHELL_TIP_ARGS --allow-behind"
+  echo "NOTE: ORION_ALLOW_STALE_SHELL=1, so this build ships the pinned shell even though the site has moved on"
+fi
 # The output is kept: the live tip it saw goes into SHELL-BUILD.txt, so a person holding
 # the ISO can see how far behind the shell is without going to look.
 python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS > /tmp/shell-tip.out 2>&1

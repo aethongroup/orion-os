@@ -428,6 +428,13 @@ def main():
     # deployment holds; a tree with fewer is a tree whose service worker install can
     # 404, and that failure is silent in the browser.
     ap.add_argument("--expect-build", help="the build id version.json must carry, e.g. orion-web-v472")
+    # The generation this build intends to carry. A build that fetches the live host and hopes
+    # carries whatever the host happens to serve - on 2026-12-13 build 181 did exactly that,
+    # fetched index.html 124787fb (the generation before the one that had just been pushed) and
+    # spent forty minutes booting and installing an image that was already obsolete. The stamp
+    # in the page is the host's own name for what it served, so it is the thing to assert: the
+    # mismatch is known in the first seconds, from the page itself, before a single asset.
+    ap.add_argument("--expect-stamp", help="the generation the page must carry, e.g. orion-web-v544")
     ap.add_argument("--allow-missing-core", action="store_true",
                     help="build even though sw.js names precache entries this image does not have")
     args = ap.parse_args()
@@ -440,6 +447,21 @@ def main():
         sys.exit("index.html is %s, expected %s" % (index_sha, args.expect_index))
     open(os.path.join(SHELL, "index.html"), "wb").write(page)
     print("%-32s %s  %d bytes" % ("index.html", index_sha, len(page)))
+
+    # What generation is this? The page says so itself, in its own stamp. Read it before anything
+    # else is fetched, so a build carrying the wrong shell stops in its first seconds.
+    m = re.search(rb'<meta name="stamp" content="([^"]+)"', page)
+    stamp = m.group(1).decode("utf-8", "replace") if m else ""
+    print("shell generation: %s" % (stamp or "unstated - the page carries no stamp"))
+    if args.expect_stamp:
+        if not stamp:
+            sys.exit("this build must carry %s, but the page it fetched carries no stamp at all"
+                     % args.expect_stamp)
+        if stamp != args.expect_stamp:
+            sys.exit("this build must carry %s; the host served %s. The shell moved on the host "
+                     "(a deploy that has not finished, or a stale edge copy). Nothing was built "
+                     "from it - re-run once the deployment carries the generation this build "
+                     "intends." % (args.expect_stamp, stamp))
 
     changed = refresh(args, page)
 
@@ -519,6 +541,18 @@ def main():
     if manifest:
         print("manifest: deployment %s says %d files; the tree holds %d"
               % (manifest.get("stamp"), manifest.get("files", -1), tree_count))
+        # The page and the deployment's own manifest are two answers from the same host about the
+        # same generation. When they disagree the host served two generations inside one fetch,
+        # which is a stale edge copy, and an image built from it would be a mixture.
+        digest = manifest.get("digest")
+        if digest and digest != index_sha:
+            sys.exit("the page this build fetched is not the page the deployment lists: the tree "
+                     "holds index.html %s, build.json lists %s. That is a stale edge copy or a "
+                     "deploy landing mid-fetch; nothing was built from it." % (index_sha, digest))
+        if stamp and manifest.get("stamp") and stamp != manifest.get("stamp"):
+            sys.exit("the host served two generations in one fetch: the page says %s, build.json "
+                     "says %s. That is a stale edge copy, not a shell to build on."
+                     % (stamp, manifest.get("stamp")))
 
     files = {}
     for name in sorted(os.listdir(SHELL)):
