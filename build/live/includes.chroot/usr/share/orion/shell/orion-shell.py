@@ -6,6 +6,7 @@ A WebKit view pinned to the desktop layer draws the whole ORION desktop
 X11 windows managed by openbox above it.
 """
 import functools
+import glob
 import http.server
 import base64
 import json
@@ -67,6 +68,34 @@ CHROMIUM = [
     "--user-data-dir=/home/orion/.config/orion-chromium",
     "--no-sandbox", "--test-type", "--disable-infobars", "--disable-gpu", "--disable-dev-shm-usage",
 ]
+
+
+def gpu_blurs():
+    """Can this machine's compositor be expected to blur a window's backdrop?
+
+    The desktop is a WebKitGTK view, not chromium - CHROMIUM above only launches the browser app
+    and the web apps - so --disable-gpu has nothing to do with the desktop's glass. What decides
+    it is whether there is a DRM render node for the compositor to use: with one, WebKit can run
+    accelerated compositing and backdrop-filter renders; without one it falls back to software and
+    the filter is ignored, which is the state a booted image was photographed in - a Terminal's
+    text reading crisply through a Settings window.
+
+    The answer goes to the shell as ?gpu=1 on the page URL. It is an expectation, not a proof:
+    a render node does not guarantee WebKit picks accelerated compositing, so a machine that says
+    1 still has to be looked at. The shell treats anything else as 0, and 0 is the fill that does
+    not need a blur (index.html, --gwin).
+
+    The failure direction is deliberate. When this cannot tell, the answer is 0 and the fill falls
+    to the heavier glass - unreadable text is worse than a surface that reads a little solid. A
+    machine is promoted to the design's thin fill only on positive evidence, and it is never left
+    there by default."""
+    try:
+        return bool(glob.glob("/dev/dri/renderD*"))
+    except Exception:
+        return False
+
+
+GPU_BLURS = gpu_blurs()
 APPS_DIR = "/usr/share/orion/apps"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -673,7 +702,7 @@ class Shell:
             self.shell_port = HOST_PORT
             self.emit("ORION_SHELL served http://127.0.0.1:%d/ from %s (host bridge: real filesystem behind /api)"
                       % (HOST_PORT, SHELL_DIR))
-            return "http://127.0.0.1:%d/index.html" % HOST_PORT
+            return "http://127.0.0.1:%d/index.html?gpu=%d" % (HOST_PORT, 1 if GPU_BLURS else 0)
         except Exception as exc:
             self.emit("ORION_SHELL host-bridge-error=%s, falling back to a private server" % exc)
         try:
@@ -683,7 +712,7 @@ class Shell:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             self.shell_port = port
             self.emit("ORION_SHELL served http://127.0.0.1:%d/ from %s" % (port, SHELL_DIR))
-            return "http://127.0.0.1:%d/index.html" % port
+            return "http://127.0.0.1:%d/index.html?gpu=%d" % (port, 1 if GPU_BLURS else 0)
         except Exception as exc:
             self.emit("ORION_SHELL serve-error=%s, falling back to file://" % exc)
             self.shell_port = 0
