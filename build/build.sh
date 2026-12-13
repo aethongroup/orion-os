@@ -169,8 +169,14 @@ if [ "${ORION_ALLOW_STALE_SHELL:-}" = "1" ]; then
 fi
 # The output is kept: the live tip it saw goes into SHELL-BUILD.txt, so a person holding
 # the ISO can see how far behind the shell is without going to look.
-python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS > /tmp/shell-tip.out 2>&1
-TIP_RC=$?
+# `|| TIP_RC=$?` and not a bare call: this script runs under `set -e`, so a non-zero
+# exit from the check killed build.sh at the line above and the `cat` never ran. Run
+# 49124941342 failed here with NO message at all - the header, then "Process completed
+# with exit code 1" - and the reason was sitting in /tmp/shell-tip.out on a runner that
+# no longer exists. A check whose failure swallows its own explanation costs a whole
+# build to learn nothing.
+TIP_RC=0
+python3 "$ROOT/build/check-shell-tip.py" $SHELL_TIP_ARGS > /tmp/shell-tip.out 2>&1 || TIP_RC=$?
 cat /tmp/shell-tip.out
 [ "$TIP_RC" -eq 0 ] || exit "$TIP_RC"
 
