@@ -601,6 +601,13 @@ def main():
             "deployment": args.deployment,
             "build": build,
             "version": version,
+            # The page's own name for its generation, recorded here because nothing compared it
+            # to anything. Build 181 shipped a page stamped orion-web-v527 while this record
+            # said orion-web-v473, and every check passed: version.json was compared with the
+            # record, the page's hash with the record, and the page's stamp with neither. Three
+            # artifacts from different generations with no check between them is the shape of
+            # every defect pulled out of this pipeline, and it was sitting in the ISO.
+            "page_stamp": stamp,
             "fetched_at": now.isoformat(timespec="seconds"),
             "note": NOTE,
             "files": dict(sorted(files.items())),

@@ -1,0 +1,86 @@
+name: Re-vendor the shell
+
+# The image ships a copy of the deployed shell, pinned in the tree, so that an ISO names exactly
+# what it contains and a commit reproduces it. The cost of that property is a chore: after every
+# deploy of the shell, somebody has to re-fetch it and commit the tree, or the pin falls behind.
+#
+# On 2026-12-13 nobody had done it for two days. Build 181 carried orion-web-v473 while the site
+# served v544, printed "NOTE shell has moved on" at minute three, and went on to build, boot and
+# install for forty minutes - so every frame it produced was of a shell nobody wanted. The pin is
+# now a hard failure, which turns that forty minutes into one line, but a gate that fails after
+# every deploy is a gate people learn to override.
+#
+# So the remembering is automated here instead. This re-fetches the deployed shell on a schedule
+# and commits the result, which keeps the pin at most one interval behind and leaves the strict
+# check meaningful: being behind is then genuinely exceptional rather than the normal state.
+#
+# It commits with [skip ci]: the re-vendor is not a product change, and spawning a two-hour ISO
+# build every time the shell moves would spend the queue on images nobody asked for. The next
+# build that a person or an agent dispatches carries the fresh pin.
+
+on:
+  schedule:
+    # every three hours; the shell lane deploys several times a night, so the pin is never more
+    # than one interval stale, and a build that starts on a fresh pin is the normal case
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: revendor-shell
+  cancel-in-progress: true
+
+jobs:
+  revendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: The browser the fetch walks the tree with
+        run: |
+          set -euo pipefail
+          command -v google-chrome || command -v chromium || command -v chromium-browser || {
+            echo "no browser on this runner; the fetch cannot walk the shell's own asset list" >&2
+            exit 3
+          }
+
+      - name: Re-fetch the deployed shell
+        run: |
+          set -euo pipefail
+          python3 build/fetch-shell.py
+
+      - name: Commit it, if the shell moved
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json; then
+            echo "the vendored shell already matches the deployment; nothing to commit"
+            exit 0
+          fi
+          # What moved, in the commit message, so the record of the pin carries its own reason.
+          python3 - <<'PY' > /tmp/revendor.txt
+          import json
+          d = json.load(open("build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json"))
+          print("stamp %s, build %s, fetched %s" % (d.get("page_stamp"), d.get("build"), d.get("fetched_at")))
+          PY
+          git config user.name "ORION CI"
+          git config user.email "ci@aethongroup.example"
+          git add build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json
+          git commit -m "shell: re-vendor the deployed shell ($(cat /tmp/revendor.txt)) [skip ci]"
+          git push origin HEAD:main
+
+      - name: The tree is one generation, or say which check broke
+        run: |
+          set -euo pipefail
+          python3 build/verify-shell.py
+          python3 build/check-shell-tip.py || {
+            rc=$?
+            if [ "$rc" -eq 3 ]; then
+              echo "could not measure: no authority to compare against - not a pass" >&2
+            fi
+            exit "$rc"
+          }

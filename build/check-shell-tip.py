@@ -34,6 +34,7 @@ that prints exactly what it skipped.
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -123,6 +124,36 @@ def main():
         return 1
     print("shell pin: the tree is the shell it was pinned to (index.html %s)"
           % ((want_sha or "unrecorded")[:16]))
+
+    # The page's own stamp, against the record. The page, version.json and the provenance are
+    # three statements about one generation, and until now only two of the three pairs were
+    # compared. Build 181 carried a page stamped orion-web-v527 and a record that said
+    # orion-web-v473, and this gate passed it - the frames it produced were of a generation
+    # nobody had asked for, and no line anywhere said the two disagreed.
+    try:
+        page = open(os.path.join(shell, "index.html"), encoding="utf-8", errors="replace").read(400000)
+    except OSError as exc:
+        print("SHELL PIN BROKEN: cannot read the vendored index.html: %s" % exc)
+        return 1
+    m = re.search(r'<meta name="stamp" content="([^"]+)"', page)
+    page_stamp = m.group(1) if m else ""
+    rec_stamp = prov.get("page_stamp") or ""
+    if not page_stamp:
+        print("SHELL PIN BROKEN: the vendored page carries no stamp, so the image cannot name "
+              "the generation it ships")
+        return 1
+    if rec_stamp and page_stamp != rec_stamp:
+        print("SHELL PIN BROKEN: the page is stamped %s, the provenance recorded %s."
+              % (page_stamp, rec_stamp))
+        print("  The tree carries a page from one generation and a record from another. "
+              "Re-run build/fetch-shell.py; do not hand-edit the shell tree.")
+        return 1
+    if not rec_stamp:
+        print("SHELL PIN: the provenance carries no page stamp (recorded before this check "
+              "existed), so the page's %s is unverified against it. Re-fetch to record it."
+              % page_stamp)
+    else:
+        print("shell pin: the page says %s and the provenance agrees" % page_stamp)
 
     moved = []
     tried = []
