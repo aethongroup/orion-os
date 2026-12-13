@@ -155,10 +155,18 @@ def main():
     else:
         print("shell pin: the page says %s and the provenance agrees" % page_stamp)
 
+    # What ships is the gate; what the repository holds is a warning.
+    #
+    # The tree's vendored shell has to match the DEPLOYED shell, because that is the only
+    # shell a user can have. A commit on the shell repository that no deploy has taken is
+    # not shippable, and blocking an ISO build on it makes this product wait for another
+    # lane's deploy - which is what happened on 2026-12-13: the tree carried the deployed
+    # e1a8f84b12bb, orion-web@main had moved to 39ce87d7c923, and every build refused for
+    # a commit nobody could install. Repository drift is printed, named, and never blocks.
     moved = []
     tried = []
-    for name, fn in (("repository", lambda: build_at_repo_tip(repo, a.token)),
-                     ("deployment", lambda: build_at_site(a.site))):
+    for name, fn in (("deployment", lambda: build_at_site(a.site)),
+                     ("repository", lambda: build_at_repo_tip(repo, a.token))):
         try:
             build, where = fn()
         except Exception as exc:
@@ -168,13 +176,33 @@ def main():
             tried.append("%s: no build id in %s" % (name, where))
             continue
         if build != vendored:
-            # Not a fault. The image froze a shell on purpose and is stamped with it.
+            if name == "repository":
+                # Drift on the repository is information, not a verdict: nothing a user can
+                # install has changed until the deploy happens, and the deploy is what the
+                # check above measures. Say it, do not act on it.
+                print("NOTE the shell repository has moved on: %s says %s, this image carries %s "
+                      "(%s). That is not shippable until a deploy takes it, so it does not block "
+                      "this build." % (name, build, vendored, where))
+                continue
             moved.append("%s says %s" % (name, build))
-            print("NOTE shell has moved on: the %s says %s, this image carries %s (%s)"
+            print("NOTE the deployed shell has moved on: the %s says %s, this image carries %s (%s)"
                   % (name, build, vendored, where))
             continue
         print("shell pin: the %s still says %s, which is what this tree carries (%s)"
               % (name, build, where))
+        if name == "deployment":
+            # The gate has passed. Name any repository drift anyway, because a deploy that
+            # has not happened yet is worth knowing about - it is just not worth stopping a
+            # build over.
+            try:
+                tip, tip_where = build_at_repo_tip(repo, a.token)
+                if tip and tip != vendored:
+                    print("NOTE the shell repository has moved on: %s says %s, this image carries "
+                          "%s (%s). Not shippable until a deploy takes it; it does not block this "
+                          "build." % ("repository", tip, vendored, tip_where))
+            except Exception as exc:
+                print("NOTE the shell repository could not be read (%s), so whether it has moved "
+                      "on is unknown here" % str(exc)[:100])
         return 0
     if moved:
         # A stale pin used to be a note. On 2026-12-13 build 181 printed exactly these lines at
@@ -189,10 +217,10 @@ def main():
                   "moved on (%s). --allow-behind was given, so this build ships the pinned shell "
                   "and says so here." % (vendored, "; ".join(moved)))
             return 0
-        print("SHELL PIN BEHIND: this tree carries %s, and %s."
+        print("SHELL PIN BEHIND: this tree carries %s, and the DEPLOYED shell is %s."
               % (vendored, "; ".join(moved)))
-        print("  The image would ship a shell older than the one on the site, which is how build "
-              "181 photographed a generation nobody wanted.")
+        print("  The image would ship a shell older than the one a user gets from the site, which "
+              "is how build 181 photographed a generation nobody wanted.")
         print("  Re-vendor first:  python3 build/fetch-shell.py && commit the shell tree.")
         print("  A build that means to ship this pinned shell says so with --allow-behind.")
         return 1
