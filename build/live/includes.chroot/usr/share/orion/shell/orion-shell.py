@@ -1021,15 +1021,33 @@ class Shell:
         def done(st):
             txt = str(st.get("clock") or "")
             now = time.localtime()
+            # The shell renders the clock in the session's own digits, so an Arabic desktop
+            # paints ٠٠:٣٥ where this check was looking for 00:35. Build 181 read that as
+            # clock=fail - the only red line in an otherwise green boot self-test - and the
+            # clock was right the whole time; the check could not read it. Compare digits to
+            # digits: both Arabic-Indic blocks fold to ASCII first, and the raw string is
+            # still printed so a person can see what the machine actually drew.
+            def fold(t):
+                out = []
+                for ch in t:
+                    o = ord(ch)
+                    if 0x0660 <= o <= 0x0669:
+                        out.append(chr(ord("0") + o - 0x0660))
+                    elif 0x06F0 <= o <= 0x06F9:
+                        out.append(chr(ord("0") + o - 0x06F0))
+                    else:
+                        out.append(ch)
+                return "".join(out)
+            txt_ascii = fold(txt)
             # the shell's clock and ours can sit either side of a minute boundary
             stamps = ["%02d:%02d" % (now.tm_hour, now.tm_min)]
             for back in (1, -1):
                 t = time.localtime(time.time() + back * 60)
                 stamps.append("%02d:%02d" % (t.tm_hour, t.tm_min))
-            ok = bool(txt) and any(x in txt for x in stamps)
+            ok = bool(txt) and any(x in txt_ascii for x in stamps)
             self.steps["clock"] = ok
-            self.emit("ORION_SELFTEST clock=%s shell=%r system=%02d:%02d"
-                      % ("ok" if ok else "fail", txt, now.tm_hour, now.tm_min))
+            self.emit("ORION_SELFTEST clock=%s shell=%r ascii=%r system=%02d:%02d"
+                      % ("ok" if ok else "fail", txt, txt_ascii, now.tm_hour, now.tm_min))
             self._st_all_start()
         self._probe(done)
         return False
