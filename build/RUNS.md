@@ -4,6 +4,38 @@ Cancelled runs are in the list marked cancelled, and a cancellation has two very
 different meanings: the run was replaced, or it failed to get started. GitHub has no way
 to annotate a run, so the reason goes here, by run id.
 
+## 2026-12-13 - the next run's numbers, written before the run
+
+Build 188 (`f3d1c86`) never reached the install: it stopped at the shell-tip check, so
+the recipe fix, the `/boot` listing, the split job and EL-TORITO are all still unproven.
+This is what the next run should print, worked out from the code and from 185/186/187's
+own numbers, so the run either confirms it or teaches something. A disagreement is the
+finding; do not move these to match.
+
+**Disk 24576 MB, one partition** (`ORION_DISK` default 24G):
+
+| what | expected | why |
+|---|---|---|
+| `ORION_LAYOUT` | `one partition: root 24056MB of 24576MB, swap 512MB, no data partition (4064MB would be left, under the 8192MB floor)` | 24576 - 512 swap - 8 = 24056 |
+| `vda1: clean, ... blocks` | about **5,873,000** blocks | 24056 MB decimal = 24,056,000,000 bytes / 4096. 187's 20000 MB root read 4,882,432 blocks = 19,998,441,472 bytes, so the unit is 10^6 and this is arithmetic, not a guess |
+| `SPLIT_ROOT_MB` | about **22,300-22,950** | `df -Pm` in MiB; 187 read 18601 for a 20,000 MB root, so the same ratio applied to 24056 MB |
+| `SPLIT_FREE_MB` | about **4,800-5,900** | 185/187 used ~18.2 GB after the first boot's 22 programs; 24,056 - 18,200 = 5,856 |
+| kernel stage | **starts and passes**, printing free space over 2500 MB | 187 refused at 1769 MB on a 20,000 MB root; this is 4056 MB more room |
+| `EL_TORITO` | `efi-and-bios`, BIOS `/isolinux/isolinux.bin` and UEFI `/boot/grub/efi.img` | 187's answer; it must not change |
+
+**`SPLIT_BOOT`** - the new line, and the initramfs lead. Expected either
+`SPLIT_BOOT=grub vmlinuz-6.1.0-50-amd64 ` (a kernel and no initramfs, which is what 187's
+diagnostic found: `/boot/vmlinuz-6.1.0-50-amd64` 8,222,656 bytes and no `initrd.img-*`
+match) or a listing that includes an initramfs under a name the record's glob
+(`initrd.img-*`) does not match. Either way the next step for split-base-version follows
+from that line and not from a theory: the record hashes `vmlinuz-*` and `initrd.img-*`
+together, so an initramfs that appears at boot but not under that name explains the
+mismatch completely.
+
+**The 64 GB job** (`ORION_STAGES=split`, now runs even when the build job is red): expect
+`split-two-partitions` and `split-persists`, the second being a file written into `/home`,
+a reboot, and the same file read back on the data device.
+
 ## 2026-12-11
 
 - **48662765388** (run 146, head 1cd6fca, push) - **cancelled on purpose at 01:33 Cairo**,
