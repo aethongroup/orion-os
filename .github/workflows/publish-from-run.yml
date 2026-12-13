@@ -138,3 +138,23 @@ jobs:
              parts/orion-os-0.9-amd64.iso.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
           echo "published $TAG" >> $GITHUB_STEP_SUMMARY
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
+
+      # The release is not finished when the assets are uploaded. Every installed ORION
+      # measures itself against the update channel, and on 2026-12-13 the channel named
+      # orion-web-v432 while the image carried v544: the update path worked and told every
+      # machine there was nothing newer. A path that fails is visible; a path that answers
+      # with the wrong build is not. So the publish is not complete until the channel offers
+      # what this release published, and that is a row here rather than a tool somebody has
+      # to remember to call.
+      - name: the channel offers the build this image carries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The tree of the run being published, not of this workflow's default branch: the
+          # shell the image carries is the shell that run vendored.
+          SHA=$(gh api "repos/${{ github.repository }}/actions/runs/${{ inputs.run_id }}" --jq .head_sha)
+          git init -q /tmp/img && cd /tmp/img
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "$SHA" && git checkout -q FETCH_HEAD
+          python3 build/check-channel-current.py

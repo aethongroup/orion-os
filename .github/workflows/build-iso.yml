@@ -623,6 +623,14 @@ jobs:
             printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
               "$ISO_BYTES" "$N" >> /tmp/notes.md
           fi
+          # Before the release exists, not after: every installed ORION measures itself against
+          # the update channel, and a channel that answers with an older build tells every
+          # machine there is nothing newer - worse than a channel that fails, because a failure
+          # is visible. The channel is built from this tree, so it can be republished first;
+          # this row makes that the order, and it lives here where the release happens rather
+          # than in a tool somebody has to remember to call.
+          echo "== the channel offers the build this image carries =="
+          python3 build/check-channel-current.py
           gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
