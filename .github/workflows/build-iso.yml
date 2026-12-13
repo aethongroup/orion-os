@@ -73,6 +73,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # The publish job needs to know the install test ran and passed, and a job cannot
+    # read another job's step outcomes. This is the one fact it carries across.
+    outputs:
+      installtest: ${{ steps.installtest.outcome }}
     # 350, not 300: the install stage is now allowed 240 minutes of its own so that one
     # run can finish it instead of being cut off mid-install, and the update test still
     # needs its 40 after that. GitHub's own ceiling for a job is 360.
@@ -191,6 +195,10 @@ jobs:
       - name: Every asset the shell references is in the tree
         run: python3 build/check-shell-assets.py
 
+      # This can fail a build, and it did on its first real run: it demanded a
+      # kernel-image udeb for the generation the installer's initrd runs, and a real disc
+      # does not always carry one - live-build downloads the index's generation while the
+      # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: The udeb prune keeps the disc consistent
         run: python3 build/check-prune-udebs.py
 
@@ -497,10 +505,105 @@ jobs:
           python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 
-      # The udeb prune can fail a build, and it did on its first real run: it demanded a
-      # kernel-image udeb for the generation the installer's initrd runs, and a real disc
-      # does not always carry one - live-build downloads the index's generation while the
-      # initrd comes from the live kernel. Fixtures prove the four cases in a second.
+  # Publishing is its own job, and it needs the split job as well as the build.
+  #
+  # It used to be a step at the end of the build job, which meant a check that ran after it
+  # was a report rather than a gate: a 64 GB layout that failed at minute 100 could turn the
+  # run red and change nothing about an ISO that had already been uploaded at minute 95. A
+  # gate that cannot prevent the thing it checks is decoration. So the release decision
+  # lives here, downstream of both the build and the split, and a failure in either one
+  # stops it before anything is uploaded.
+  #
+  # The workspace is rebuilt from the artifacts the run produced, because a job does not
+  # inherit another job's disk: the image from orion-iso-<run>-<sha>, the screenshots and
+  # build log from orion-os-evidence, the installer's transcript and install frames from
+  # orion-os-install-proof. The three refusal facts below are unchanged - they read the same
+  # files at the same paths, which is the point of restoring them at those paths.
+  publish:
+    needs: [build, split]
+    if: |
+      always() &&
+      needs.build.result == 'success' &&
+      needs.split.result == 'success' &&
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.publish == true || inputs.publish == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: The ISO this run built
+        uses: actions/download-artifact@v4
+        with:
+          pattern: orion-iso-${{ github.run_number }}-*
+          path: .
+          merge-multiple: true
+
+      - name: The evidence the run left
+        uses: actions/download-artifact@v4
+        with:
+          name: orion-os-evidence
+          path: .
+
+      - name: The install proof the run left
+        uses: actions/download-artifact@v4
+        with:
+          name: orion-os-install-proof
+          path: .
+
+      # Everything below this line is the release decision, and the most likely way it
+      # breaks is not a bad gate but a path that is right in one job's workspace and wrong
+      # in another's: the files arrive from three artifacts under three names, and a body
+      # that cannot find one of them fails somewhere in the middle of publishing. So each
+      # path the body will read is asserted here, first, with the artifact it was supposed
+      # to come from - a missing file costs one line and one build cycle saved, instead of
+      # a whole cycle spent reading "cannot find the image" out of a publish step.
+      - name: Every file the publish step will read is here
+        run: |
+          set -u
+          missing=0
+          check(){
+            if [ ! -s "$1" ]; then
+              echo "MISSING: $1 - expected from $2" >&2
+              missing=$((missing + 1))
+            else
+              echo "ok: $1 ($(stat -c%s "$1") bytes, from $2)"
+            fi
+          }
+          check output/orion-os-0.9-amd64.iso "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check output/SHA256SUMS.txt "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check install-logs/serial-install.log "artifact orion-os-install-proof"
+          check screenshots/install-30-installed-desktop.png "artifact orion-os-install-proof"
+          check build.log "artifact orion-os-evidence"
+          check build/live/includes.chroot/usr/share/orion/apps/apps.json "the checkout, not an artifact"
+          check build/apps-vendor-log.md "the checkout, not an artifact"
+          check build/RELEASE-NOTES.md "the checkout, not an artifact"
+          check build/check-channel-current.py "the checkout, not an artifact"
+          check tools/release/release-exists.sh "the checkout, not an artifact"
+          # The release uploads screenshots/*.png; an empty glob is a release with no frames.
+          n=$(ls screenshots/*.png 2>/dev/null | wc -l)
+          if [ "$n" -lt 1 ]; then
+            echo "MISSING: screenshots/*.png - expected from artifact orion-os-evidence" >&2
+            missing=$((missing + 1))
+          else
+            echo "ok: $n frames in screenshots/, from artifact orion-os-evidence"
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "REFUSING TO PUBLISH: $missing file(s) the publish step reads are not here, so nothing was published and nothing was attempted" >&2
+            exit 1
+          fi
+          echo "all of the publish step's inputs are present"
+
+      - name: What the publish step needs on the runner
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip jq
+          echo "the image:"; ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt
+          echo "the install proof:"; ls -l install-logs/serial-install.log
+          echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
+
       - name: Publish release
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
         # was one command away from publishing an ISO nobody had booted; the only thing that
@@ -512,7 +615,7 @@ jobs:
         if: |
           github.event_name == 'workflow_dispatch' &&
           (inputs.publish == true || inputs.publish == 'true') &&
-          steps.installtest.outcome == 'success'
+          needs.build.outputs.installtest == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -684,7 +787,10 @@ jobs:
   # that is a decision for the owner of this repository, not a side effect of adding a job.
   split:
     needs: build
-    if: always() && needs.build.result == 'success'
+    # A run that borrows another run's ISO has no artifact of its own to install, so this
+    # job does not run for it - and the publish job needs this job's success, so that mode
+    # publishes nothing, which is the same rule the install test already had.
+    if: always() && needs.build.result == 'success' && inputs.iso_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
