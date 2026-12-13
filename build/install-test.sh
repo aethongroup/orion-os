@@ -1133,10 +1133,16 @@ echo "SPLIT_PARTS=$(sfdisk -d /dev/vda 2>/dev/null | grep -c '^/dev/vda[0-9]')"
 echo "SPLIT_VERSION=$(tr -d '\n' < /etc/orion/base-version.json 2>/dev/null | cut -c1-300)"
 echo "SPLIT_CHECK=$(/usr/local/bin/orion-base-check 2>&1 | tr '\n' '|')"
 echo "SPLIT_FSTAB=$(grep -c 'bind' /etc/fstab 2>/dev/null)"
+echo "SPLIT_ROOT_MB=$(df -Pm / 2>/dev/null | awk 'NR==2 {print $2}')"
+echo "SPLIT_FREE_MB=$(df -Pm / 2>/dev/null | awk 'NR==2 {print $4}')"
 echo ORIONSTEP_split
 EOS
 then
-  sp(){ grep -o "SPLIT_$1=.*" "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-; }
+  # The serial console sends CRLF, so every value arrives with a carriage return on the
+  # end. Run 49074900388 read SPLIT_DEV_DATA as a bare CR, which is not empty to a shell:
+  # the row took the "only some paths moved" branch on a machine that had no data
+  # partition at all, and failed it for the wrong reason.
+  sp(){ grep -o "SPLIT_$1=.*" "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r'; }
   SRC_ROOT="$(sp SRC_ROOT)"; SRC_DATA="$(sp SRC_DATA)"
   DEV_ROOT="$(sp DEV_ROOT)"; DEV_DATA="$(sp DEV_DATA)"
   DEV_HOME="$(sp DEV_HOME)"; DEV_SHARE="$(sp DEV_SHARE)"
@@ -1144,29 +1150,30 @@ then
   DEV_CACHE="$(sp DEV_CACHE)"; DEV_LISTS="$(sp DEV_LISTS)"
   SPLIT_PARTS="$(sp PARTS)"; SPLIT_CHECK="$(sp CHECK)"; SPLIT_VERSION="$(sp VERSION)"
   SPLIT_FSTAB="$(sp FSTAB)"
+  SPLIT_ROOT_MB="$(sp ROOT_MB)"; SPLIT_FREE_MB="$(sp FREE_MB)"
   echo "split: root=${SRC_ROOT:-unread} (dev ${DEV_ROOT:-unread}), data=${SRC_DATA:-unread} (dev ${DEV_DATA:-unread})"
   echo "split: home dev ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, partitions ${SPLIT_PARTS:-unread}, fstab binds ${SPLIT_FSTAB:-unread}"
   echo "split check: ${SPLIT_CHECK:-unread}"
-  if [ -z "${DEV_DATA:-}" ] || [ -z "${DEV_HOME:-}" ] || [ "${DEV_ROOT:-x}" = "x" ]; then
+  if [ -z "${DEV_ROOT:-}" ] || [ -z "${DEV_HOME:-}" ]; then
     echo "ERROR: the split readings did not come back"
     claim "split-layout" "the installed system keeps its changes on a second partition (the readings did not come back: root=${DEV_ROOT:-unread} data=${DEV_DATA:-unread} home=${DEV_HOME:-unread}) - nothing is known about the layout" "install-logs/serial-boot2.log" "unproven"
-  elif [ "$DEV_DATA" = "$DEV_ROOT" ]; then
-    # One partition, and on a disk this size that is the layout rule working, not the
-    # rule being broken: root is the larger of 20 GB and 20% of the disk capped at
-    # 64 GB, and if that leaves under 8 GB there is no second partition at all. A
-    # 24 GB disk gives root 24056 MB and 4064 MB left over, so there is nothing to
-    # split. The row therefore measures what this machine actually has and says the
-    # consequence in its own words - on this disk a base written over / reaches the
-    # changes - instead of failing for doing what it was told, and instead of claiming
-    # an isolation that is not there. Run 49057842440's 18 GB base is what happens when
-    # this is not a rule: it left 1417 MB free and no room for a kernel.
-    if [ "$DEV_HOME" = "$DEV_ROOT" ] && [ "$DEV_SHARE" = "$DEV_ROOT" ] && [ "$DEV_ETC" = "$DEV_ROOT" ] && [ "$DEV_LIB" = "$DEV_ROOT" ]; then
-      echo "OK: one partition by the sizing rule - root, home, share, etc and lib are all device ${DEV_ROOT}; the changes are not isolated on this machine"
-      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition: ${SPLIT_PARTS:-?} partitions on this disk, root ${SRC_ROOT:-?} and home, share, etc and lib all device ${DEV_ROOT}; the disk is under the 28 GB where a data partition exists, so a base written over / would reach the changes here)" "install-logs/serial-boot2.log" "proven"
+  elif [ -z "${DEV_DATA:-}" ]; then
+    # No /var/orion/data at all: this disk got one partition. That is the sizing rule
+    # working on a small disk, and it is a different state from "the mount is missing on a
+    # disk that should have had one" - which is what the equality branch below means.
+    if [ "$DEV_HOME" = "$DEV_ROOT" ] && [ "$DEV_SHARE" = "$DEV_ROOT" ] && [ "$DEV_ETC" = "$DEV_ROOT" ] && [ "$DEV_LIB" = "$DEV_ROOT" ] && [ "$DEV_CACHE" = "$DEV_ROOT" ] && [ "$DEV_LISTS" = "$DEV_ROOT" ]; then
+      echo "OK: one partition by the sizing rule - there is no /var/orion/data, and root, home, share, etc, lib, apt cache and apt lists are all device ${DEV_ROOT} (${SPLIT_PARTS:-unread} partitions)"
+      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition: ${SPLIT_PARTS:-unread} partitions, root ${SRC_ROOT:-?} ${SPLIT_ROOT_MB:-unread} MB with ${SPLIT_FREE_MB:-unread} MB free, and home, share, etc, lib, apt cache and apt lists all device ${DEV_ROOT}, no /var/orion/data; a disk under 28 GB has no data partition, so a base written over / would reach the changes here)" "install-logs/serial-boot2.log" "proven"
     else
-      echo "ERROR: one partition, but the paths are not all on it: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} root=${DEV_ROOT:-unread}"
-      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition, but the paths disagree: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, root ${DEV_ROOT:-unread})" "install-logs/serial-boot2.log" "failed"
+      echo "ERROR: no data partition, but the paths are not all on root: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} cache=${DEV_CACHE:-unread} lists=${DEV_LISTS:-unread} root=${DEV_ROOT:-unread}"
+      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (no data partition, but the paths disagree: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, apt cache ${DEV_CACHE:-unread}, apt lists ${DEV_LISTS:-unread}, root ${DEV_ROOT:-unread})" "install-logs/serial-boot2.log" "failed"
     fi
+  elif [ "$DEV_DATA" = "$DEV_ROOT" ]; then
+    # A /var/orion/data mount that reports the same device as / is not a partition: it is
+    # a bind onto itself, or a mount that never happened. That is a defect whatever the
+    # disk size, and it is not the one-partition layout above.
+    echo "ERROR: /var/orion/data is mounted but on the same device as / (device ${DEV_ROOT}) - it is not a partition"
+    claim "split-layout" "the installed system keeps its changes on a second partition (/var/orion/data is mounted but on the same device as /, ${DEV_ROOT})" "install-logs/serial-boot2.log" "failed"
   elif [ "$DEV_HOME" = "$DEV_DATA" ] && [ "$DEV_SHARE" = "$DEV_DATA" ] && [ "$DEV_ETC" = "$DEV_DATA" ] && [ "$DEV_LIB" = "$DEV_DATA" ] && [ "$DEV_CACHE" = "$DEV_DATA" ] && [ "$DEV_LISTS" = "$DEV_DATA" ]; then
     echo "OK: /home, /usr/share/orion, /etc/orion, /var/lib/orion, /var/cache/apt and /var/lib/apt/lists are all on device ${DEV_DATA}, the base is device ${DEV_ROOT}"
     claim "split-layout" "the installed system keeps its changes on a second partition (root ${SRC_ROOT:-?} device ${DEV_ROOT}; home, share, etc, lib, apt cache and apt lists all device ${DEV_DATA} on ${SRC_DATA:-?})" "install-logs/serial-boot2.log" "proven"
