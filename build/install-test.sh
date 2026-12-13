@@ -1510,9 +1510,17 @@ EOS
   esac
   if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -ge 500 ]; then
     claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (${DESKTOP_WINS} window(s) after ${DESK_AFTER:-?}, the frame has ${C32B} colours)" "install-32b-no-network.png" "proven"
+  elif [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -eq 0 ]; then
+    # Zero colours is not "the desktop is not drawn", it is "there is no picture". Build 181
+    # had two windows listed and a capture with 0 colours in it, and this row called the
+    # desktop failed on the strength of an empty file. A blank capture turned into a red is
+    # the same false verdict as a blank capture turned into a green, so it reports what it
+    # knows: the capture came back blank and the desktop was not measured.
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (not measured: the capture came back blank, 0 colours, so the frame shows nothing either way; the window list had ${DESKTOP_WINS})" "install-32b-no-network.png" "unproven"
   elif [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism"; then
     # A window list is not a picture. Run 48720017785 called this row proven on a frame
-    # with two colours in it: the firmware screen, taken before the desktop existed.
+    # with two colours in it: the firmware screen, taken before the desktop existed. A frame
+    # with a few colours IS a picture of something, and not of a desktop, so this stays red.
     claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (the window list has ${DESKTOP_WINS}, but the frame has only ${C32B:-0} colour(s), so it shows no desktop)" "install-32b-no-network.png" "failed"
   else
     claim "firstboot-usable" "with no network the desktop is still usable (windows ${DESKTOP_WINS:-?}, prism ${PRISM:-?})" "install-32b-no-network.png" "failed"
