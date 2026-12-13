@@ -2,11 +2,18 @@
 """Does the pinned snapshot still match the site it was taken from?
 
 The image bakes each product's web app from build/apps-vendor, pinned in build/apps-pin.json with a
-payload_sha256 and a pinned_at date. That is deliberate - the image carries exactly the bytes that
-passed a gate, not whatever the site serves at build time. The failure it creates is different from a
-hand edit and worse hidden: a pin nobody revisits. PRISM's mark can move, EON's can move, and the image
-keeps serving the old one until someone remembers to bump the pin, with nothing anywhere saying how
-old the snapshot is.
+payload_sha256 and a pinned_at date. That is deliberate - the image carries bytes that passed a gate.
+
+What goes stale is the RECORD, not the image, and the difference matters enough to write down. The build
+does not trust the committed pins: build/build.sh runs `UPDATE_PIN=1 bundle-apps.py` first, taking the
+snapshot from the live sites, and then runs this check with `--vendor`, which compares the tree it is
+about to bake against a fresh crawl. So an ISO built today carries today's bytes whether or not anyone
+bumped a pin.
+
+The pin file is the record of when a human last looked. Left alone it drifts - on 2026-12-12 every one
+of the eight pins was four days old while all eight products had moved - and then every reader of a
+release note quotes a date that is not what the image contains. That is what this check reports: the
+age of the record, in products and dates.
 
 So this compares each pin against the site it was taken from and names what it finds:
 
@@ -128,16 +135,28 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=N
         # longer serves; a pin that is newer would mean the opposite and would be a
         # different problem. Two words that read alike should not be left to be reasoned
         # about from two hashes.
-        print(f"FAIL: {app_id} is behind - the pin is OLDER than the live site: pinned {age} at "
-              f"payload {pinned[:12]}, and {origin} now serves {live[:12]}. An image built from "
-              f"this tree would bake the older bytes, not what the site serves today. Bump it "
+        print(f"FAIL: {app_id} is behind - the committed pin is OLDER than the live site: pinned "
+              f"{age} at payload {pinned[:12]}, and {origin} now serves {live[:12]}. The build "
+              f"re-vendors before it bakes (build.sh runs bundle-apps.py with UPDATE_PIN=1 and then "
+              f"this check with --vendor), so an image built now would carry the live bytes - what "
+              f"is stale is this record, which is what a release note and a reader quote. Bump it "
               f"with UPDATE_PIN=1 python3 build/bundle-apps.py")
         if max_age is not None and days is not None and days > max_age:
             print(f"      and the snapshot is older than {max_age} days")
-    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind (pinned older than live), "
+    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind (the committed record is "
+          f"older than live; the build re-vendors before it bakes), "
           f"{unreadable} could not be read"
           + (f", {from_pin} baked from the pin because the site answered 4xx" if from_pin else ""))
     if behind:
+        # What a red means is not fixed: it depends on whether something else is supposed
+        # to be doing this. With the scheduled re-vendor in place (a three-hourly tick that
+        # bumps the pins and commits with [skip ci]), a red no longer means "an app shipped" -
+        # apps ship constantly and the tick absorbs that. It means the tick itself stopped,
+        # which is a defect in the tick and worth reading as one. Until that tick exists this
+        # line describes what a red will mean, not what it means today.
+        print("what a red means here: with the scheduled re-vendor running, this is not "
+              "'an app shipped' - the tick absorbs that within three hours. It is the tick "
+              "being broken, or the pins not being bumped by it.")
         return 1
     if unreadable:
         return 3
