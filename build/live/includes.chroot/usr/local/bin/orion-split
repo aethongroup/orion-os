@@ -21,7 +21,13 @@ set -eu
 
 DATA=/var/orion/data
 MARK="$DATA/.orion-data-partition"
-PATHS="/home /usr/share/orion /etc/orion /var/lib/orion /var/log/orion"
+# /var/cache/apt and /var/lib/apt/lists are here for the same reason as the rest: they
+# are the bytes apt writes while it works, they are the largest thing on a base that is
+# not the base, and they are the one part of an install that is pure waste on a
+# partition that cannot grow. On run 49057842440 the base was 82% full after a first
+# boot and the apt cache was sitting in the middle of it. They are also the two paths
+# whose loss costs nothing: apt rebuilds both.
+PATHS="/home /usr/share/orion /etc/orion /var/lib/orion /var/log/orion /var/cache/apt /var/lib/apt/lists"
 
 say(){ echo "ORION split: $*"; }
 
@@ -99,5 +105,5 @@ fi
   echo "paths $PATHS"
 } > "$MARK"
 
-say "done: /home, /usr/share/orion, /etc/orion, /var/lib/orion and /var/log/orion are on $DATA"
+say "done: /home, /usr/share/orion, /etc/orion, /var/lib/orion, /var/log/orion, /var/cache/apt and /var/lib/apt/lists are on $DATA"
 exit 0

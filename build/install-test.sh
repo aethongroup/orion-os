@@ -1115,6 +1115,8 @@ echo "SPLIT_DEV_HOME=$(stat -c %d /home 2>/dev/null)"
 echo "SPLIT_DEV_SHARE=$(stat -c %d /usr/share/orion 2>/dev/null)"
 echo "SPLIT_DEV_ETC=$(stat -c %d /etc/orion 2>/dev/null)"
 echo "SPLIT_DEV_LIB=$(stat -c %d /var/lib/orion 2>/dev/null)"
+echo "SPLIT_DEV_CACHE=$(stat -c %d /var/cache/apt 2>/dev/null)"
+echo "SPLIT_DEV_LISTS=$(stat -c %d /var/lib/apt/lists 2>/dev/null)"
 echo "SPLIT_PARTS=$(sfdisk -d /dev/vda 2>/dev/null | grep -c '^/dev/vda[0-9]')"
 echo "SPLIT_VERSION=$(tr -d '\n' < /etc/orion/base-version.json 2>/dev/null | cut -c1-300)"
 echo "SPLIT_CHECK=$(/usr/local/bin/orion-base-check 2>&1 | tr '\n' '|')"
@@ -1127,6 +1129,7 @@ then
   DEV_ROOT="$(sp DEV_ROOT)"; DEV_DATA="$(sp DEV_DATA)"
   DEV_HOME="$(sp DEV_HOME)"; DEV_SHARE="$(sp DEV_SHARE)"
   DEV_ETC="$(sp DEV_ETC)"; DEV_LIB="$(sp DEV_LIB)"
+  DEV_CACHE="$(sp DEV_CACHE)"; DEV_LISTS="$(sp DEV_LISTS)"
   SPLIT_PARTS="$(sp PARTS)"; SPLIT_CHECK="$(sp CHECK)"; SPLIT_VERSION="$(sp VERSION)"
   SPLIT_FSTAB="$(sp FSTAB)"
   echo "split: root=${SRC_ROOT:-unread} (dev ${DEV_ROOT:-unread}), data=${SRC_DATA:-unread} (dev ${DEV_DATA:-unread})"
@@ -1152,12 +1155,12 @@ then
       echo "ERROR: one partition, but the paths are not all on it: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} root=${DEV_ROOT:-unread}"
       claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition, but the paths disagree: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, root ${DEV_ROOT:-unread})" "install-logs/serial-boot2.log" "failed"
     fi
-  elif [ "$DEV_HOME" = "$DEV_DATA" ] && [ "$DEV_SHARE" = "$DEV_DATA" ] && [ "$DEV_ETC" = "$DEV_DATA" ] && [ "$DEV_LIB" = "$DEV_DATA" ]; then
-    echo "OK: /home, /usr/share/orion, /etc/orion and /var/lib/orion are all on device ${DEV_DATA}, the base is device ${DEV_ROOT}"
-    claim "split-layout" "the installed system keeps its changes on a second partition (root ${SRC_ROOT:-?} device ${DEV_ROOT}; home, share, etc and lib all device ${DEV_DATA} on ${SRC_DATA:-?})" "install-logs/serial-boot2.log" "proven"
+  elif [ "$DEV_HOME" = "$DEV_DATA" ] && [ "$DEV_SHARE" = "$DEV_DATA" ] && [ "$DEV_ETC" = "$DEV_DATA" ] && [ "$DEV_LIB" = "$DEV_DATA" ] && [ "$DEV_CACHE" = "$DEV_DATA" ] && [ "$DEV_LISTS" = "$DEV_DATA" ]; then
+    echo "OK: /home, /usr/share/orion, /etc/orion, /var/lib/orion, /var/cache/apt and /var/lib/apt/lists are all on device ${DEV_DATA}, the base is device ${DEV_ROOT}"
+    claim "split-layout" "the installed system keeps its changes on a second partition (root ${SRC_ROOT:-?} device ${DEV_ROOT}; home, share, etc, lib, apt cache and apt lists all device ${DEV_DATA} on ${SRC_DATA:-?})" "install-logs/serial-boot2.log" "proven"
   else
-    echo "ERROR: some paths are not on the data partition: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} data=${DEV_DATA:-unread}"
-    claim "split-layout" "the installed system keeps its changes on a second partition (only some paths moved: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, against data ${DEV_DATA:-unread})" "install-logs/serial-boot2.log" "failed"
+    echo "ERROR: some paths are not on the data partition: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} cache=${DEV_CACHE:-unread} lists=${DEV_LISTS:-unread} data=${DEV_DATA:-unread}"
+    claim "split-layout" "the installed system keeps its changes on a second partition (only some paths moved: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, apt cache ${DEV_CACHE:-unread}, apt lists ${DEV_LISTS:-unread}, against data ${DEV_DATA:-unread})" "install-logs/serial-boot2.log" "failed"
   fi
   if printf '%s' "${SPLIT_CHECK:-}" | grep -q 'matches its record'; then
     echo "OK: the base check agrees with the recorded base"
