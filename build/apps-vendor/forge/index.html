@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- the app translates itself, so the browser must not offer to translate it -->
-<meta name="build" content="vf88cd2d">
+<meta name="build" content="forge-v5283dfd">
 <link rel="canonical" href="https://aethonforge.pages.dev/"><meta name="google" content="notranslate">
 <!-- the first bytes carry the opening screen's own colour, so the very first paint is the splash
      background rather than the browser's white default. Nothing can be painted before this. -->
@@ -306,7 +306,116 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script id="artrack">(function(){var AR=/[\u0600-\u06FF]/,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1,BDI:1},M="data-ar-ls";function untrack(){var b=document.body;if(!b)return;if(!b.querySelector("["+M+"]")&&!AR.test(b.textContent||""))return;var els=b.querySelectorAll("*");for(var i=0;i<els.length;i++){var e=els[i];if(SKIP[e.tagName])continue;var m=e.getAttribute(M);if(AR.test(e.textContent||"")){if(m!==null)continue;var ls=getComputedStyle(e).letterSpacing;if(ls&&ls!=="normal"&&parseFloat(ls)!==0){e.setAttribute(M,e.style.letterSpacing||"");e.style.setProperty("letter-spacing","normal","important")}}else if(m!==null){if(m)e.style.setProperty("letter-spacing",m);else e.style.removeProperty("letter-spacing");e.removeAttribute(M)}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",untrack);else untrack();document.addEventListener("click",untrack,true);document.addEventListener("hashchange",untrack);addEventListener("load",untrack);new MutationObserver(untrack).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["lang","dir"]})})()</script>
-</head>
+<style id="depth-buttons">
+/* FORGE — button depth
+   One recipe, every button variant the app actually has.
+   Adds depth only: no colour, size, radius or layout changes.
+   Dark is the default (:root); light is [data-th=light].
+   !important on box-shadow is deliberate: the app already sets
+   box-shadow:none!important on chip hover and inside .aam, which would
+   otherwise cancel the depth layer on exactly the buttons that need it. */
+
+:root {
+  --btn-dp-hi: inset 0 1px 0 rgba(255, 255, 255, .12);
+  --btn-dp-edge: inset 0 -1px 0 rgba(0, 0, 0, .50);
+  --btn-dp-rest: 0 2px 4px rgba(0, 0, 0, .50), 0 1px 2px rgba(0, 0, 0, .40);
+  --btn-dp-hover: 0 4px 10px rgba(0, 0, 0, .55), 0 2px 4px rgba(0, 0, 0, .40);
+  --btn-dp-press: inset 0 2px 4px rgba(0, 0, 0, .45);
+}
+
+[data-th=light] {
+  --btn-dp-hi: inset 0 1px 0 rgba(255, 255, 255, .55);
+  --btn-dp-edge: inset 0 -1px 0 rgba(0, 0, 0, .12);
+  --btn-dp-rest: 0 2px 4px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .10);
+  --btn-dp-hover: 0 4px 10px rgba(0, 0, 0, .18), 0 2px 4px rgba(0, 0, 0, .12);
+  --btn-dp-press: inset 0 2px 4px rgba(0, 0, 0, .18);
+}
+
+/* every variant the app has: toolbar chips (#cxtop / #cxbar), pill chips,
+   .btn and ghost .btn.gh, plain button, ghost button, icon-only .ic,
+   send (#cxsend), .sw buttons, .aam buttons, and the three that exist only
+   inside the FORGE editor - .fe-tb (the up/down/delete toolbar drawn on each
+   header[id] and section[id] block), .fe-add > button (the "Add section" bar
+   under the block list) and .fe-types button (the section-type list that bar
+   opens, created hidden and shown on click). Nothing here names .keys or .pd:
+   both have a rule in FORGE's own CSS and no element anywhere that carries
+   them, and [role="button"] / [aria-disabled] were in this selector only
+   because I wrote them - nothing in the page sets either. [aria-pressed] stays
+   because the WhatsApp toggle sets it. */
+:is(button, .chip, .btn, .btn.gh, .ic, #cxsend, #cxtop button, #cxtools .chip,
+    #cxbar button, .aam button, .fe-tb button,
+    .fe-add > button, .fe-types button, .sw button) {
+  box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-rest) !important;
+  transition: transform .12s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+:is(button, .chip, .btn, .btn.gh, .ic, #cxsend, #cxtop button, #cxtools .chip,
+    #cxbar button, .aam button, .fe-tb button,
+    .fe-add > button, .fe-types button, .sw button):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-hover) !important;
+}
+
+:is(button, .chip, .btn, .btn.gh, .ic, #cxsend, #cxtop button, #cxtools .chip,
+    #cxbar button, .aam button, .fe-tb button,
+    .fe-add > button, .fe-types button, .sw button):active:not(:disabled),
+:is(button, .chip, .btn, .ic)[aria-pressed="true"] {
+  transform: translateY(1px);
+  box-shadow: var(--btn-dp-press) !important;
+  transition-duration: .04s;
+}
+
+:is(button, .chip, .btn, .btn.gh, .ic, #cxsend, #cxtop button, #cxbar button):disabled {
+  transform: none;
+  box-shadow: none !important;
+}
+
+:is(button, .chip, .btn, .btn.gh, .ic, #cxsend, #cxtop button, #cxbar button):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .chip, .btn, .btn.gh, .ic) { transition: box-shadow .01s linear; }
+  :is(button, .chip, .btn, .btn.gh, .ic):hover:not(:disabled),
+  :is(button, .chip, .btn, .btn.gh, .ic):active:not(:disabled) { transform: none; }
+}
+</style>
+<style id="forgeplacement">/* forge-placement:v2 */
+/* FORGE — button placement, re-cut against the build served on 13 Dec 2026.
+   Measured on https://aethonforge.pages.dev/ before this file, at 390 and 1440:
+
+   row          box                 inset      first child's left edge
+   #cxtop       0..390 / 340..1100   8px        9    / 365  (its own logo margin adds 1 / 17)
+   #cxtools     0..390 / 340..1100   10px       10   / 350
+   #cxlog       0..390 / 340..1100   4px        4    / 344
+   #cxbar       0..390 / 340..1100   8px        9    / 349
+
+   All four rows already share one box at both widths, so this file does not touch the box,
+   the widths or the row heights. Two things differ and only two things are changed:
+   the toolbar and the log do not use the header's 8px inset, and the composer's two controls
+   are 44 and 46 tall.
+
+   Placement only: no colour, radius, type, spacing scale, row height or which-buttons change. */
+
+/* 1. one inset per row: the header's own 8px, on the two rows that do not use it.
+      #cxtools pins its 10px with !important in the app's own CSS, so match it there. */
+#cx #cxtools,
+#cxtools,
+#cx #cxlog,
+#cxlog {
+  padding-inline: 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* 2. one height per row, composer only: attach was 44, send is 46. The smaller takes the
+      larger, which grows a touch target rather than shrinking one. The text field beside them
+      is 58 and is not a control of the same kind, so it is left alone. Width, padding, radius,
+      colour and the icon's centring are untouched. */
+#cxat.chip {
+  min-height: 46px !important;
+  box-sizing: border-box !important;
+}</style></head>
 <body>
 <div class="w">
 <header>
@@ -622,7 +731,7 @@ function css(s){
 function secHtml(sec,s){
  var d=sec.d,e=esc,ic=["◆","●","▲","■","★","✦"],it=function(){return d.items||[]};
  switch(sec.type){
- case "hero":return "<header class='hero "+e(d.layout)+"'><div class='w'><div><h1>"+e(d.title)+"</h1><p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div>"+(d.layout==="split"?(d.img?"<img class='art' alt='' src='"+e(d.img)+"'>":"<div class='art'></div>"):"")+"</div></header>";
+ case "hero":return "<header class='hero "+e(d.layout)+"'><div class='w'><div><h1>"+e(d.title||(s&&s.name)||"")+"</h1><p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div>"+(d.layout==="split"?(d.img?"<img class='art' alt='' src='"+e(d.img)+"'>":"<div class='art'></div>"):"")+"</div></header>";
  case "features":return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+"<div class='g'>"+it().map(function(x,i){return "<div class='c'><i>"+ic[i%6]+"</i><h3>"+e(x[0])+"</h3><p>"+e(x[1])+"</p></div>"}).join("")+"</div></div></section>";
  case "about":return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+"<p style='max-width:680px;opacity:.85;font-size:18px'>"+e(d.text).replace(/\n/g,"<br>")+"</p></div></section>";
  case "steps":return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+it().map(function(x,i){return "<div class='n'><span>"+(i+1)+"</span><div><b>"+e(x[0])+"</b>"+(x[1]?"<p>"+e(x[1])+"</p>":"")+"</div></div>"}).join("")+"</div></section>";
@@ -630,10 +739,10 @@ function secHtml(sec,s){
  case "pricing":return "<section class='pr'><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+"<div class='g'>"+it().map(function(x){return "<div class='c p'><h3>"+e(x[0])+"</h3><div class='big'>"+e(x[1])+"</div><p>"+e(x[2])+"</p></div>"}).join("")+"</div></div></section>";
  case "testimonials":return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+"<div class='g'>"+it().map(function(x){return "<div class='c q'><p>&ldquo;"+e(x[0])+"&rdquo;</p><span>"+e(x[1])+"</span></div>"}).join("")+"</div></div></section>";
  case "faq":return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+it().map(function(x){return "<details><summary>"+e(x[0])+"</summary><p>"+e(x[1])+"</p></details>"}).join("")+"</div></section>";
- case "cta":return "<section><div class='w'><div class='cta'><h2 style='margin-bottom:8px'>"+e(d.title)+"</h2><p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div></div></section>";
+ case "cta":return "<section><div class='w'><div class='cta'>"+(String(d.title||"").trim()?"<h2 style='margin-bottom:8px'>"+e(d.title)+"</h2>":"")+"<p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div></div></section>";
  case "gallery":if(!(d.imgs||[]).length)return "";return "<section><div class='w'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+"<div class='g gal'>"+d.imgs.map(function(u){return "<img alt='' loading='lazy' src='"+e(u)+"'>"}).join("")+"</div></div></section>";
  case "links":if(!it().length)return "";return "<section><div class='w' style='text-align:center'>"+(d.title?"<h2>"+e(d.title)+"</h2>":"")+it().map(function(x){return "<a class='btn' style='margin:4px' href='"+e(href(x[1],s))+"'>"+e(x[0])+"</a>"}).join("")+"</div></section>";
- case "contact":var c=(d.contact||"").trim();return "<section id='contact'><div class='w'><div class='cta'><h2 style='margin-bottom:8px'>"+e(d.title)+"</h2><p>"+e(d.text)+"</p>"+(c?"<p dir='ltr' style='font-size:20px;font-weight:700'>"+e(c)+"</p><a class='btn' href='"+e(href(c,s))+"'>"+e(c.indexOf("@")>0?(s.lang==="ar"?"ابعت إيميل":"Send email"):(s.lang==="ar"?"كلمنا":"Message us"))+"</a>":"")+"</div></div></section>";
+ case "contact":var c=(d.contact||"").trim();return "<section id='contact'><div class='w'><div class='cta'>"+(String(d.title||"").trim()?"<h2 style='margin-bottom:8px'>"+e(d.title)+"</h2>":"")+"<p>"+e(d.text)+"</p>"+(c?"<p dir='ltr' style='font-size:20px;font-weight:700'>"+e(c)+"</p><a class='btn' href='"+e(href(c,s))+"'>"+e(c.indexOf("@")>0?(s.lang==="ar"?"ابعت إيميل":"Send email"):(s.lang==="ar"?"كلمنا":"Message us"))+"</a>":"")+"</div></div></section>";
  }
  return "";
 }
@@ -911,7 +1020,7 @@ var ARTRACK=(function(){var e=document.getElementById("artrack");return e?"<scri
    with the order written out. No network call, no third party, nothing to load. */
 var ORDERJS="<script>if(!window.__xo){window.__xo=1;document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[data-xo]');if(!a)return;ev.preventDefault();var b=a.closest('.xo'),er=b.querySelector('.xe'),g=a.getAttribute('data-t');if(!g){if(er)er.style.display='block';return}var q=function(n){var f=b.querySelector('[name='+n+']');return f?f.value.trim():''},l=a.getAttribute('data-l').split('|'),m=a.getAttribute('data-h')+'\\n'+l[0]+': '+q('n')+'\\n'+l[1]+': '+q('p')+'\\n'+l[2]+': '+q('d'),u=g.indexOf('mailto:')===0?g+'?subject='+encodeURIComponent(a.getAttribute('data-h'))+'&body='+encodeURIComponent(m):g+'?text='+encodeURIComponent(m),k=document.createElement('a');k.href=u;k.target='_blank';k.rel='noopener';document.body.appendChild(k);k.click();k.remove()})}<\/script>";
 var RV="<script>(function(){var r=document.querySelectorAll('.rv');function cnt(el){var m=/^(\\D*)([\\d.,]+)(.*)$/.exec(el.getAttribute('data-v')||'');if(!m)return;var to=parseFloat(m[2].replace(/,/g,''));if(!isFinite(to)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var t0=null,dec=(m[2].split('.')[1]||'').length;function f(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/1300),v=to*(1-Math.pow(1-p,3));el.textContent=m[1]+v.toFixed(dec)+m[3];if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}if(!('IntersectionObserver' in window)){r.forEach(function(e){e.classList.add('in')});return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);e.target.querySelectorAll('.cn').forEach(cnt)}})},{threshold:.1});r.forEach(function(e){io.observe(e)});if(self!==top)setTimeout(function(){r.forEach(function(e){e.classList.add('in')})},600)})()<\/script>";
-function ttl(d,s,t){var w=String(d.title||"").trim().split(/\s+/);if((t.sys==="aurora"||t.sys==="soft")&&w.length>2){var k=Math.min(3,Math.ceil(w.length/3));return esc(w.slice(0,-k).join(" "))+" <span class='gt'>"+esc(w.slice(-k).join(" "))+"</span>"}return esc(d.title)}
+function ttl(d,s,t){var raw=String(d.title||"").trim();if(!raw)raw=String((s&&s.name)||"");var w=raw.split(/\s+/);if((t.sys==="aurora"||t.sys==="soft")&&w.length>2){var k=Math.min(3,Math.ceil(w.length/3));return esc(w.slice(0,-k).join(" "))+" <span class='gt'>"+esc(w.slice(-k).join(" "))+"</span>"}return esc(raw)}
 function secHtml2(sec,s,idx,t,pageSecs){
  var d=sec.d,e=esc,it=function(){return d.items||[]},ar=!!RTL[s.lang],sid="s"+idx,rv=function(i){return "rv' style='--i:"+(i||0)};
  var h2=d.title?"<h2 class='rv'>"+e(d.title)+"</h2>":"";
@@ -930,14 +1039,14 @@ function secHtml2(sec,s,idx,t,pageSecs){
  case "pricing":var n3=it().length===3;return "<section id='"+sid+"'><div class='w'>"+h2+"<div class='pg'>"+it().map(function(x,i){var feat=n3&&i===1,li=(x[2]||"").indexOf(";")>=0;return "<div class='pc "+(feat?"f ":"")+rv(i)+"'><h3>"+e(x[0])+"</h3><div class='pr'>"+e(x[1])+"</div>"+(li?"<ul>"+x[2].split(";").map(function(z){return "<li>"+e(z.trim())+"</li>"}).join("")+"</ul>":"<p>"+e(x[2])+"</p>")+"<a class='btn "+(feat?"":"gh")+"' style='margin-top:auto;justify-content:center' href='"+e(href("",s))+"'>"+(ar?"ابدأ":"Choose")+"</a></div>"}).join("")+"</div></div></section>";
  case "testimonials":return "<section id='"+sid+"'><div class='w'>"+h2+"<div class='tg'>"+it().map(function(x,i){return "<div class='tq "+rv(i)+"'><span class='q'>&ldquo;</span><p>"+e(x[0])+"</p><div class='by'><span class='av'>"+e((x[1]||"?").trim().charAt(0).toUpperCase())+"</span>"+e(x[1])+"</div></div>"}).join("")+"</div></div></section>";
  case "faq":return "<section id='"+sid+"'><div class='w' style='max-width:820px'>"+h2+it().map(function(x,i){return "<details class='"+rv(i)+"'><summary>"+e(x[0])+"</summary><p>"+e(x[1])+"</p></details>"}).join("")+"</div></section>";
- case "cta":if(!String(d.title||"").trim()&&!String(d.sub||"").trim()&&!String(d.cta||"").trim())return "";return "<section id='"+sid+"'><div class='w'><div class='band rv'><h2>"+e(d.title)+"</h2><p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div></div></section>";
+ case "cta":if(!String(d.title||"").trim()&&!String(d.sub||"").trim()&&!String(d.cta||"").trim())return "";return "<section id='"+sid+"'><div class='w'><div class='band rv'>"+(String(d.title||"").trim()?"<h2>"+e(d.title)+"</h2>":"")+"<p>"+e(d.sub)+"</p>"+(d.cta?"<a class='btn' href='"+e(href(d.link,s))+"'>"+e(d.cta)+"</a>":"")+"</div></div></section>";
  case "gallery":if(!(d.imgs||[]).length)return "";return "<section id='"+sid+"'><div class='w'>"+h2+"<div class='gal'>"+d.imgs.map(function(u,i){return "<img class='rv' style='--i:"+i+"' alt='' loading='lazy' src='"+e(u)+"'>"}).join("")+"</div></div></section>";
  case "links":if(!it().length)return "";return "<section id='"+sid+"'><div class='w lk'>"+h2+it().map(function(x){return "<a class='btn gh' href='"+e(href(x[1],s))+"'>"+e(x[0])+"</a>"}).join("")+"</div></section>";
  case "team":return "<section id='"+sid+"'><div class='w'>"+h2+"<div class='xt'>"+it().map(function(x,i){var im=/^data:image\/(?:png|jpe?g|webp|gif);base64,[\w+\/=]+$/.test(String(x[2]||""));return "<div class='xc rv' style='--i:"+i+"'>"+(im?"<img class='xv' src='"+e(x[2])+"' alt=''>":"<span class='xv' style='background:"+e(t.ac)+"'>"+e(String(x[0]||"?").trim().charAt(0).toUpperCase())+"</span>")+"<h3>"+e(x[0]||"")+"</h3><p>"+e(x[1]||"")+"</p></div>"}).join("")+"</div></div></section>";
  case "map":var qm=encodeURIComponent(String(d.text||"")),mp2=(d.link&&/^https?:/i.test(d.link))?d.link:"https://www.google.com/maps/search/?api=1&query="+qm;return "<section id='"+sid+"'><div class='w'>"+h2+"<div class='xm rv'><div><p class='xa'>"+e(d.text||"")+"</p>"+(d.cta?"<a class='btn' target='_blank' rel='noopener' href='"+e(mp2)+"'>"+e(d.cta)+"</a>":"")+"</div><div>"+it().map(function(x){return "<div class='xr'><p>"+e(x[0]||"")+"</p><p>"+e(x[1]||"")+"</p></div>"}).join("")+"</div></div></div></section>";
  case "order":var tg=href(d.contact||s.contact||"",s),ok=/^(https:\/\/wa\.me\/|mailto:)/.test(tg),LB=ar?["الاسم","رقم الموبايل","تفاصيل الطلب","ضيف رقم الواتساب في قسم التواصل الأول."]:["Name","Phone","Order details","Add your WhatsApp number in the Contact section first."];return "<section id='"+sid+"'><div class='w'><div class='xo rv'>"+h2+(d.text?"<p>"+e(d.text)+"</p>":"")+"<div class='xf'><input name='n' placeholder='"+e(LB[0])+"' autocomplete='name'><input name='p' type='tel' placeholder='"+e(LB[1])+"' autocomplete='tel'><textarea name='d' rows='3' placeholder='"+e(LB[2])+"'></textarea></div><a class='btn' href='#' role='button' data-xo data-t='"+e(ok?tg:"")+"' data-h='"+e(d.title||"")+"' data-l='"+e(LB.slice(0,3).join("|"))+"'>"+e(d.cta||"")+"</a><div class='xe'>"+e(LB[3])+"</div>"+ORDERJS+"</div></div></section>";
  case "video":var vid=vidId(d.link),mp4=/^https?:.+\.(mp4|webm)(\?.*)?$/i.test(d.link||"");return "<section id='"+sid+"'><div class='w'>"+h2+(vid?"<div class='xvd rv'><iframe src='https://www.youtube-nocookie.com/embed/"+e(vid)+"' title='"+e(d.title||"video")+"' loading='lazy' allow='encrypted-media; picture-in-picture' allowfullscreen></iframe></div>":mp4?"<div class='xvd rv'><video controls preload='metadata' src='"+e(d.link)+"'></video></div>":"<div class='xph rv'><p>"+(ar?"ضيف رابط فيديو يوتيوب. مثال: <bdi dir='ltr'>https://youtu.be/...</bdi>":"Add a YouTube link, for example <bdi dir='ltr'>https://youtu.be/...</bdi>")+"</p></div>")+"</div></section>";
- case "contact":var c=(d.contact||"").trim();if(!c&&!String(d.text||"").trim())return "";return "<section id='contact'><div class='w'><div class='band rv'><h2>"+e(d.title)+"</h2><p>"+e(d.text)+"</p>"+(c?"<span class='ct' dir='ltr'>"+e(c)+"</span><a class='btn' href='"+e(href(c,s))+"'>"+e(c.indexOf("@")>0?(s.lang==="ar"?"ابعت إيميل":"Send email"):(s.lang==="ar"?"كلمنا":"Message us"))+"</a>":"")+"</div></div></section>";
+ case "contact":var c=(d.contact||"").trim();if(!c&&!String(d.text||"").trim())return "";return "<section id='contact'><div class='w'><div class='band rv'>"+(String(d.title||"").trim()?"<h2>"+e(d.title)+"</h2>":"")+"<p>"+e(d.text)+"</p>"+(c?"<span class='ct' dir='ltr'>"+e(c)+"</span><a class='btn' href='"+e(href(c,s))+"'>"+e(c.indexOf("@")>0?(s.lang==="ar"?"ابعت إيميل":"Send email"):(s.lang==="ar"?"كلمنا":"Message us"))+"</a>":"")+"</div></div></section>";
  }
  return ""}
 function pageHtml(s,pi,prev){
@@ -1005,21 +1114,21 @@ var PH={
  ar:{features:["ميزة","اكتب وصفها هنا."],steps:["خطوة","اكتب ما يحدث هنا."],faq:["سؤال","الإجابة."],testimonials:["كلام العميل","اسم العميل"],pricing:["باقة","السعر","اكتب وصف الباقة."],stats:["0","الوصف"],team:["الاسم","المسمى الوظيفي"],map:["سطر العنوان","تفاصيل"],order:["الاسم","الموبايل"],video:["رابط الفيديو",""]}};
 function blankSec(type,n,items,lang){
  var L=lang==="ar"?"ar":"en",P=PH[L],d;
- var ttl={en:{features:"Features",steps:"Steps",faq:"Questions",testimonials:"Testimonials",pricing:"Pricing",about:"About",contact:"Contact",gallery:"Photos",links:"Links",cta:"Your call to action",hero:"Your title",team:"Our team",map:"Find us",order:"Order now",video:"Watch"},ar:{features:"المميزات",steps:"الخطوات",faq:"أسئلة",testimonials:"آراء العملاء",pricing:"الأسعار",about:"عنّا",contact:"التواصل",gallery:"صور",links:"روابط",cta:"دعوتك للتحرك",hero:"عنوانك هنا",team:"فريقنا",map:"موقعنا ومواعيد العمل",order:"اطلب دلوقتي",video:"شوف الشغل"}}[L];
+ var ttl={en:{features:"Features",steps:"Steps",faq:"Questions",testimonials:"Testimonials",pricing:"Pricing",about:"About",contact:"Contact",gallery:"Photos",links:"Links",cta:"",hero:"",team:"Our team",map:"Find us",order:"Order now",video:"Watch"},ar:{features:"المميزات",steps:"الخطوات",faq:"أسئلة",testimonials:"آراء العملاء",pricing:"الأسعار",about:"عنّا",contact:"التواصل",gallery:"صور",links:"روابط",cta:"",hero:"",team:"فريقنا",map:"موقعنا ومواعيد العمل",order:"اطلب دلوقتي",video:"شوف الشغل"}}[L];
  var ph=0;
  function mkItems(){var out=(items||[]).map(function(x){return itemFrom(x,type)});var N=n||(out.length?0:3);if(type==="stats"&&!n&&!out.length)N=3;
   while(out.length<N){var i=out.length+1,b=P[type];ph++;out.push(type==="pricing"?[b[0]+" "+i,b[1],b[2]]:type==="stats"?[b[0],b[1]]:type==="testimonials"?[b[0],b[1],""]:[b[0]+" "+i,b[1],""]);}
   return out}
  switch(type){
-  case "hero":d={img:"",title:ttl.hero,sub:L==="ar"?"اكتب نصك هنا":"Your text here",cta:"",link:"",layout:"left"};ph=2;break;
-  case "about":d={title:ttl.about,text:L==="ar"?"اكتب عن مشروعك هنا.":"Write about your project here."};ph=1;break;
+  case "hero":d={img:"",title:"",sub:"",cta:"",link:"",layout:"left"};ph=2;break;
+  case "about":d={title:ttl.about,text:""};ph=1;break;
   case "cta":d={title:ttl.cta,sub:"",cta:L==="ar"?"تواصل معنا":"Contact us",link:""};ph=1;break;
   case "contact":d={title:ttl.contact,text:"",contact:site.contact||""};break;
   case "gallery":d={title:ttl.gallery,imgs:[]};break;
   case "links":d={title:ttl.links,items:(items||[]).map(function(x){return itemFrom(x,"links")})};break;
   case "team":d={title:ttl.team,items:mkItems()};ph=6;break;
-  case "map":d={title:ttl.map,text:L==="ar"?"اكتب عنوانك هنا":"Your address here",cta:L==="ar"?"افتح في خرائط جوجل":"Open in Google Maps",link:"",items:[[L==="ar"?"السبت – الخميس":"Mon – Sat",L==="ar"?"٩ ص – ٩ م":"9 am – 9 pm"],[L==="ar"?"الجمعة":"Sunday",L==="ar"?"مغلق":"Closed"]]};ph=4;break;
-  case "order":d={title:ttl.order,text:L==="ar"?"املا البيانات وهنفتحلك واتساب برسالة جاهزة":"Fill this in and WhatsApp opens with your message ready",cta:L==="ar"?"ابعت الطلب على واتساب":"Send on WhatsApp",contact:""};ph=3;break;
+  case "map":d={title:ttl.map,text:"",cta:L==="ar"?"افتح في خرائط جوجل":"Open in Google Maps",link:"",items:[[L==="ar"?"السبت – الخميس":"Mon – Sat",L==="ar"?"٩ ص – ٩ م":"9 am – 9 pm"],[L==="ar"?"الجمعة":"Sunday",L==="ar"?"مغلق":"Closed"]]};ph=4;break;
+  case "order":d={title:ttl.order,text:"",cta:L==="ar"?"ابعت الطلب على واتساب":"Send on WhatsApp",contact:""};ph=3;break;
   case "video":d={title:ttl.video,link:"",text:""};ph=1;break;
   default:d={title:type==="stats"?"":(ttl[type]||ttl.features),items:mkItems()};
  }
@@ -2230,6 +2339,7 @@ function recAsk(){var c=card();
  r.appendChild(btn(tx("Cancel","إلغاء"),close));c.appendChild(r)}
 function collect(){return siteFiles(site).map(function(x){if(x.asset){var a=String(x.asset);var k=a.indexOf("base64,");return {path:x.path,b64:k>=0?a.slice(k+7):a}}return {path:x.path,text:String(x.content==null?"":x.content)}})}
 function pubLink(){var id=site&&site.pubId;return id?base()+"/s/"+id+"/":""}
+window.forgePubLink=function(){try{return pubLink()}catch(e){return ""}};
 function isPub(){return !!(site&&site.pubId&&keys()[site.pubId])}
 function pubCard(){var url=pubLink(),c=card();
  c.appendChild((function(){var h=head("");h.innerHTML=ICON.check;var s2=document.createElement("span");s2.textContent=fx("Published","منشور");h.appendChild(s2);return h})());
@@ -2258,7 +2368,7 @@ function doPublishNow(){
  if(!site){var c0=card();c0.appendChild(el("div","",tx("Build something first.","ابني حاجة الأول.")));var r0=row();r0.appendChild(btn(tx("Close","إغلاق"),close));c0.appendChild(r0);return}
  var b=base();if(!b)return needServer(doPublish);
  var c=card();c.appendChild(head(tx("Publishing...","بنشر...")));
- var id=site.pubId||null,key=id?keys()[id]:null,body={name:site.name,files:collect()};if(id&&key){body.id=id;body.key=key}
+ var id=site.pubId||null,key=id?keys()[id]:null,body={name:site.name,files:collect()};var PLACE=["Your title","Your text here","Write about your project here.","Your address here","عنوانك هنا","اكتب نصك هنا","اكتب عن مشروعك هنا.","اكتب عنوانك هنا"];var hits=[];Object.keys(body.files).forEach(function(fn){var t=String(body.files[fn]||"");PLACE.forEach(function(ph){if(t.indexOf(ph)>=0)hits.push(fn+": "+ph)})});var EH=/<h1[^>]*>\s*<\/h1>/i;Object.keys(body.files).forEach(function(fn){if(EH.test(String(body.files[fn]||"")))hits.push(fn+": an empty headline")});if(hits.length){var c1=card();c1.appendChild(el("div","",tx("This page still has the words of its own fields in it, so it is not published:","الصفحة لسه فيها كلام الحقول نفسها، فمش هتنشر:")));var ul=document.createElement("div");ul.style.cssText="margin:10px 0;font-size:12.5px;line-height:1.7";ul.textContent=hits.join(" · ");c1.appendChild(ul);var r1=row();r1.appendChild(btn(tx("Close","إغلاق"),close));c1.appendChild(r1);return}if(id&&key){body.id=id;body.key=key}
  fetch(b+"/publish",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {ok:false,error:"bad response"}}).then(function(j){return {r:r,j:j}})}).then(function(o){
   var j=o.j;if(!j.ok){if(j.code==="key"){delete site.pubId;return doPublish()}return err(j.error||("HTTP "+o.r.status))}
   site.pubId=j.id;if(j.key){var m=keys();m[j.id]=j.key;lsPut(K_KEYS,JSON.stringify(m))}persist();done(j.url,j.recovery)
@@ -2399,10 +2509,98 @@ var _s0=start;start=function(s){_s0(s);onBuilt()};
 var _o0=openSite;openSite=function(p){_o0(p);onBuilt()};
 if(typeof clearAll==="function"){var _ck=clearAll;clearAll=function(){_ck();onBuilt()}}
 /* desktop split preview: mirror the preview iframe into a side pane */
-var pane=document.createElement("aside");pane.id="sidepv";pane.innerHTML="<div id='sidepvbar'><span id='sidepvurl' translate='no'>forge://preview</span><span id='sidepvdot'></span></div><iframe id='sidepvfr' title='preview'></iframe>";
+var pane=document.createElement("aside");pane.id="sidepv";pane.innerHTML="<div id='sidepvbar'><span id='sidepvurl' translate='no'></span><span id='sidepvdot'></span></div><iframe id='sidepvfr' title='preview'></iframe>";
 document.getElementById("cx").appendChild(pane);
 function sync(){var a=document.querySelector("#ovpv iframe"),b2=document.getElementById("sidepvfr");if(a&&b2&&(a.srcdoc||"")!==(b2.srcdoc||""))b2.srcdoc=a.srcdoc||""}
 var _p0=preview;preview=function(){_p0();setTimeout(sync,30)};
+/* State hooks the phone layout binds to. built is already set above from !!site; these are the other
+   three: empty (no page in the pane yet), building (a build was asked for and the log has not settled),
+   failed (asked, the ceiling passed, still no page) with a way to try again. The message elements do not
+   exist in the shipped pane, so they are added here rather than assumed. */
+(function(){
+ var lastBtn=null;
+ function pane(){return document.getElementById("sidepv")}
+ function fr(){return document.getElementById("sidepvfr")}
+ function page(){var b=fr();return !!(b&&b.srcdoc)}
+ function em(){return document.getElementById("sidepvnote")}
+ function ensure(){
+  var p=pane();if(!p)return null;
+  if(!document.getElementById("sidepvnote")){
+   var bar=document.getElementById("sidepvbar");
+   var m=document.createElement("div");m.id="sidepvnote";
+   if(bar&&bar.parentNode===p)p.insertBefore(m,bar.nextSibling);else p.insertBefore(m,p.firstChild);
+  }
+  if(!document.getElementById("sidepvretry")){
+   var r=document.createElement("button");r.id="sidepvretry";r.type="button";
+   r.textContent=T2("Try again","حاول تاني");
+   r.onclick=function(){var p2=pane();if(p2)p2.removeAttribute("data-state");st();if(lastBtn)lastBtn.click();else{var g=document.getElementById("gen");if(g)g.click()}};
+   p.appendChild(r);
+  }
+  return p;
+ }
+ function label(){
+  var u=document.getElementById("sidepvurl");if(!u)return;
+  var url="";
+  /* pubLink is defined in a later script, out of reach here; the app exposes it as window.forgePubLink */
+  try{var f=(typeof pubLink==="function")?pubLink:window.forgePubLink;if(typeof site!=="undefined"&&site&&site.pubId&&typeof f==="function")url=String(f()||"")}catch(e){}
+  u.textContent=url||T2("Preview","معاينة");
+  if(url)u.setAttribute("title",url);else u.removeAttribute("title");
+ }
+ function st(){
+  var p=ensure();if(!p)return;
+  label();
+  p.setAttribute("data-empty",page()?"0":"1");
+  if(page()&&p.getAttribute("data-state")==="failed")p.removeAttribute("data-state");
+  var r=document.getElementById("sidepvretry");
+  if(r)r.style.display=(p.getAttribute("data-state")==="failed")?"":"none";
+  /* the one copy of both sentences */
+  var m=em();
+  if(m)m.textContent=(p.getAttribute("data-state")==="failed")?T2("The build did not finish.","البناء ما خلصش."):T2("Your page appears here when Forge builds it.","صفحتك هتظهر هنا أول ما Forge يبنيها.");
+ }
+ function fail(){
+  var p=ensure(),d=document.body;d.classList.remove("building");
+  if(!p||page()){if(p)p.removeAttribute("data-state");return}
+  p.setAttribute("data-state","failed");
+  st();
+ }
+ var css=
+  "#sidepvnote{display:none;padding:0 14px}"+
+  "#sidepv[data-state=\"failed\"]{display:flex;flex-direction:column;margin:6px 10px 10px;border:1px solid rgba(248,113,113,.4);border-radius:18px;overflow:hidden;background:var(--glass,rgba(18,20,19,.82))}"+
+  "#sidepv[data-state=\"failed\"] #sidepvnote{display:block;color:#f87171;font-size:13px;line-height:1.5;padding:12px 14px 0}"+
+  "#sidepv[data-state=\"failed\"] #sidepvfr{display:none}"+
+  "#sidepv[data-empty=\"1\"]:not([data-state=\"failed\"]) #sidepvnote{display:block;color:var(--mut);font-size:12.5px;line-height:1.5;padding:12px 14px 0}"+
+  /* the well is on screen whenever nothing is built, at every width: the caption is what tells him
+     where his page will appear, and a dead screen with no pane is the one he keeps rejecting */
+  "#sidepv[data-empty=\"1\"]{display:flex;flex-direction:column;max-width:760px;width:calc(100% - 20px);margin:6px auto 10px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--glass,rgba(18,20,19,.82));flex:0 0 auto}"+
+  "#sidepv[data-empty=\"1\"] #sidepvfr{display:none}"+
+  /* one centre: the composer and the tool row share the column the log and the hero are centred in */
+  /* body-boosted: the shell appends its own stylesheet after this one, so an id alone loses on order */
+  "body #cxbar,body #cxtop,body #cxtools{max-width:760px;width:100%;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}"+
+  /* the log is the only thing that gives: without min-height:0 the well below it overflows the viewport */
+  "body #cxlog{min-height:0!important;flex:1 1 0%!important}"+
+  "@media(min-width:900px){body #cxlog .cm{display:none}body #sidepv[data-empty=\"1\"]{min-height:180px}body #cxapps>*:nth-child(n+12){display:none!important}}"+
+  /* shorter desktops have less room above the composer: fewer chips, a shorter well, nothing sliced */
+  "@media(min-width:900px) and (max-height:860px){body #cxapps>*:nth-child(n+6){display:none!important}body #sidepv[data-empty=\"1\"]{min-height:120px}}"+
+  /* #sidepvretry styling is the 390 sheet's: values copied from it verbatim, to be deleted here when the sheet lands */
+  "#sidepvretry{flex:0 0 auto;margin:0 12px 12px;min-height:44px;width:calc(100% - 24px);padding:0 20px;border-radius:999px!important;border:1px solid var(--acc);background:var(--acc);color:#10140a;font:inherit;font-weight:700;font-size:13.5px;box-shadow:0 2px 0 rgba(0,0,0,.35)}"+
+  "#sidepvretry:active{transform:translateY(1px)}"+
+  "#sidepvretry:focus-visible{outline:2px solid var(--acc);outline-offset:2px}";
+ var style=document.createElement("style");style.id="forge-bench-state";style.textContent=css;document.head.appendChild(style);
+ var _p1=preview;preview=function(){_p1();setTimeout(st,60)};
+ document.addEventListener("click",function(e){
+  var t=e.target,n=0;
+  while(t&&n++<6){if(t.id==="chatsend"||t.id==="gen"){lastBtn=t;break}t=t.parentNode}
+  if(!t||n>6)return;
+  var d=document.body;d.classList.add("building");
+  var p=ensure();if(p)p.removeAttribute("data-state");
+  var tm=setTimeout(fail,12000),mo=null;
+  var log=document.getElementById("cxlog");
+  if(log&&window.MutationObserver){mo=new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){if(mo)mo.disconnect();if(page()){d.classList.remove("building");st()}else fail()},900)});mo.observe(log,{childList:true,subtree:true,characterData:true})}
+ },true);
+ setTimeout(function(){ensure();st()},800);
+
+
+})();
 var css=`
 /* ===== Forge UX2 shell ===== */
 :root{--r:14px;--glass:rgba(18,20,19,.82)}

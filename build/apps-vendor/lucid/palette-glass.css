@@ -1,0 +1,132 @@
+/* LUCID - colour layer "Glass" (PRISM look 18, read onto LUCID).
+ *
+ * This file owns colour and nothing else. It is deliberately separate from looks-bento.css so the colour
+ * direction can be swapped without touching the shape: delete this file and the bento shape stands on its
+ * own in the app's own violet. It ships as a palette, because in this app a look owns shape, type and
+ * motion, and the theme plus the palette row own colour.
+ *
+ * What Glass means here: colour lives behind the surfaces, not on them. The rail, the tiles, the orb tile
+ * and the composer are translucent panes over the app's own field, the field's glow reads through them,
+ * saturation survives only on the small state chips, and the coral accent appears on the working control.
+ */
+
+/* ---------- the palette ---------- */
+[data-pal="glass"]{
+  --accent:#FF6A4D;            /* coral: the working control, and only that */
+  --accent2:#FF3D7F;           /* magenta: the glow behind the panes */
+  --accent3:#C43F2A;
+  --bg:#08070c; --bg2:#0d0b12;
+  --panel:rgba(255,255,255,.055); --panel2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.11); --line2:rgba(255,255,255,.34);
+  --txt:#F2EFF6; --muted:#A29BAA;
+  --btn1:#D8503A; --btn2:#A33422; --link:#FF9E7A;
+  --shadow:0 20px 60px rgba(14,4,10,.62);
+}
+/* Day keeps one colour on a light surface, the way the app's own palettes do. */
+html[data-theme="light"][data-pal="glass"]{ --accent:#C2402B; --accent2:#B02A55; --link:#9C2E1E; }
+
+/* ---------- the field: magenta to coral, read from behind ---------- */
+[data-pal="glass"] .main::before{
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent2) 55%,transparent),transparent 68%) !important;
+}
+[data-pal="glass"] .main::after{
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 42%,transparent),transparent 68%) !important;
+}
+html[data-theme="light"][data-pal="glass"] .main::before,
+html[data-theme="light"][data-pal="glass"] .main::after{opacity:.5}
+
+/* ---------- the panes: translucent, so the field reads through ---------- */
+[data-pal="glass"] .sidebar{
+  background:color-mix(in srgb,var(--bg2) 55%,transparent) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.35); backdrop-filter:blur(26px) saturate(1.35);
+  border-inline-end:1px solid rgba(255,255,255,.10);
+}
+html[data-theme="light"][data-pal="glass"] .sidebar{
+  background:color-mix(in srgb,#FFFFFF 62%,transparent) !important;
+  border-inline-end:1px solid rgba(18,20,26,.10);
+}
+[data-pal="glass"] .welcome .sug,
+[data-pal="glass"] .composer{
+  background:rgba(255,255,255,.075) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.4); backdrop-filter:blur(22px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.15) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+/* the orb has no card: no fill, no edge, no pane behind it. It sits on the field on its own,
+   and the ball keeps the app's own painting. */
+[data-pal="glass"] .welcome .orb-hero{
+  background-color:transparent !important;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+  border:0 !important;
+}
+html[data-theme="light"][data-pal="glass"] .welcome .sug,
+html[data-theme="light"][data-pal="glass"] .composer{
+  background:rgba(255,255,255,.62) !important;
+  border:1px solid rgba(18,20,26,.09) !important;
+  box-shadow:0 10px 30px rgba(24,18,58,.07),inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+html[data-theme="light"][data-pal="glass"] .welcome .orb-hero{
+  background-color:transparent !important;
+  border:0 !important;
+}
+[data-pal="glass"] .welcome .sug:hover{
+  background:rgba(255,255,255,.085) !important;
+  border-color:color-mix(in srgb,var(--accent) 45%,rgba(255,255,255,.13)) !important;
+}
+
+/* ---------- the working control carries the coral ---------- */
+[data-pal="glass"] .new-chat{
+  background:linear-gradient(135deg,var(--btn1),var(--btn2)) !important;
+  box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 34%,transparent) !important;
+}
+[data-pal="glass"] .send-btn,
+[data-pal="glass"] .call-btn{
+  background:linear-gradient(140deg,var(--accent2),var(--accent)) !important;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent) !important;
+}
+[data-pal="glass"] .composer:focus-within{
+  border-color:color-mix(in srgb,var(--accent) 60%,transparent) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+[data-pal="glass"] .welcome .orb-hero::after{
+  box-shadow:none;
+}
+[data-pal="glass"] #attachBtn,
+[data-pal="glass"] .composer .icon-btn{color:var(--muted) !important}
+
+/* ---------- saturation survives only on the small chips ---------- */
+[data-pal="glass"] .welcome .hero-state .pill{
+  background:color-mix(in srgb,var(--accent) 12%,rgba(255,255,255,.04)) !important;
+  border:1px solid color-mix(in srgb,var(--accent) 26%,rgba(255,255,255,.10)) !important;
+  color:color-mix(in srgb,var(--accent2) 70%,var(--txt)) !important;
+}
+[data-pal="glass"] .topbar .top-on i{background:var(--accent) !important}
+
+/* The heading stays ink, not accent: the brief is a quiet base with colour only where it works. */
+[data-pal="glass"] .welcome h1{
+  background:none !important; -webkit-background-clip:border-box !important; background-clip:border-box !important;
+  -webkit-text-fill-color:currentColor !important; color:var(--txt) !important;
+}
+
+/* ---------- the opening screen's bloom ----------
+ * The launch overlay is built at runtime by lucid-open.js, and its bloom is an inline gradient of the
+ * product's violet (rgba(124,92,255)) painted straight onto a div, so it ignores every palette and stayed
+ * violet under this one. It is matched here by that inline value rather than by position, so reordering the
+ * overlay's children cannot silently detach the rule. The cyan rim beside it is left alone: that is the
+ * mark's own light, not the palette's colour. */
+[data-pal="glass"] #lucidopen > div[style*="124,92,255"],
+[data-pal="glass"] #lucidopen > div[style*="124, 92, 255"]{
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent2) 42%,transparent),transparent 68%) !important;
+}
+
+/* ---------- the one control the slot is showing ----------
+ * redesign.css paints the send button with a literal violet under .composer.has-text, and that selector is
+ * more specific than this palette's own .send-btn rule, so the moment there is text the single control a
+ * person presses was the only thing on the screen still wearing the product's violet while the call button
+ * beside it was coral. Restated here at the same specificity, so the control in the slot is the palette's
+ * accent in both themes and call and send are the same colour as each other. The recording state keeps its
+ * danger red: that is a state, not the palette. */
+[data-pal="glass"] .composer.has-text .send-btn{
+  background:linear-gradient(140deg,var(--accent2),var(--accent)) !important;
+  color:#fff !important;
+}

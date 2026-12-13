@@ -3,7 +3,8 @@
   var LOOKS = [
     { id: 'aurora', ar: 'شفق', en: 'Aurora' },
     { id: 'neon', ar: 'نيون', en: 'Neon' },
-    { id: 'slate', ar: 'سليت', en: 'Slate' }
+    { id: 'slate', ar: 'سليت', en: 'Slate' },
+    { id: 'bento', ar: 'بينتو', en: 'Bento' }
   ];
   var KEY = 'lucid.look';
   var qs = new URLSearchParams(location.search);

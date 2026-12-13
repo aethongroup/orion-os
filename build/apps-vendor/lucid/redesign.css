@@ -190,6 +190,12 @@ html[data-theme="light"] .composer{
 }
 .composer textarea{font-size:15.5px;padding:9px 8px;min-height:40px;color:var(--doc)}
 .composer textarea::placeholder{color:var(--doc-muted)}
+/* The field's direction belongs to the language, but what is typed into it does not always: he types English
+   inside an Arabic UI constantly, and with a forced rtl paragraph a Latin sentence put its punctuation at the
+   wrong end - "?How do cells divide", with the question mark stranded where the sentence starts. plaintext
+   takes each paragraph's direction from its own first strong character, so Arabic still runs right to left
+   and an English sentence keeps its question mark where it belongs; text-align still does the alignment. */
+.composer #input{unicode-bidi:plaintext}
 .composer .icon-btn{width:38px;height:38px;border-radius:50%;border-color:transparent !important;background:transparent !important;box-shadow:none !important;color:var(--doc-muted)}
 /* 40px, the same as send: it sits in the same row now, and 38 beside 40 is visible as a step. */
 /* One capsule holding both controls, and the call control is the primary one at rest - he opens this app to
@@ -197,6 +203,27 @@ html[data-theme="light"] .composer{
    group is the container; inside it the call button wears the fill and send is quiet until there is text,
    at which point they swap. Both are always present, both 40px, 3px apart inside one rim. */
 .send-group{display:flex;align-items:center;gap:3px;padding:3px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10)}
+/* One slot, two controls.
+ *
+ * He asked for the call control to sit where send sits and for send to appear in that same place the moment
+ * there is text («عايز زر المكالمة مكان زر الارسال بيظهر قبل الكتابة وبعد الكتابة يظهر الارسال»). So the group
+ * is one button wide and both controls are stacked in its single cell: the one that does not apply is made
+ * invisible rather than removed, which keeps the width, the position and the focus order still, and makes the
+ * swap move nothing on the screen. visibility:hidden also takes the hidden control out of the tab order and
+ * out of the accessibility tree, so there is never a second button a person can reach. */
+.send-group{display:grid}
+.send-group > *{grid-area:1/1}
+.composer:not(.has-text) .send-btn,
+.composer.has-text .call-btn{visibility:hidden;pointer-events:none}
+/* A live call is in progress: the call control owns the slot, whatever the field says, because it is the one
+   that has to stay reachable while it is listening. Send steps aside rather than stacking on top of it - two
+   controls in one cell is the double button this rule exists to prevent. Both halves are inside the support
+   query on purpose: a browser without :has() drops the pair together and keeps the plain swap, so the slot
+   can never end up holding two visible buttons. */
+@supports selector(:has(*)){
+  .composer .call-btn.live{visibility:visible !important;pointer-events:auto !important}
+  .composer:has(.call-btn.live) .send-btn{visibility:hidden !important;pointer-events:none !important}
+}
 .composer .call-btn{width:40px;height:40px;border-radius:50%;border:0 !important;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
 .composer.has-text .call-btn{background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
 /* Recording is still red: the fill above is !important, so the live state needs the same weight or the
@@ -329,18 +356,32 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
 
 /* ---------- phone: each symbol in its proper place ----------
    «حطكل رمز في مكانه المناسب». The convention is the one every chat app he uses has: attach and the web
-   toggle at the start of the row, send and the voice control at the end. In Arabic the row mirrors, which
-   had put send and the voice circle on the LEFT and the pen and globe on the right - every one of them in
-   the wrong half. So the row's own direction is pinned to ltr and only the text inside the field keeps the
-   language's direction, which is what stops the mirror from moving the controls back. */
+   toggle at the start of the row, send and the voice control at the end. The row's direction used to be
+   pinned to ltr here so the mirror could not move those controls, which left the phone composer the one
+   part of an Arabic page that read left to right while everything around it read right to left - the
+   desktop composer above 480 was already mirroring, so the phone was also the odd one out against itself.
+   The row now follows the document's direction and the order values below do the work: they name the
+   start and the end, so in Arabic attach and the web toggle sit at the right edge and the slot at the
+   left, and the field keeps the language's direction on its own line below. Nothing is pinned. */
 @media (max-width:480px){
-  .composer{direction:ltr}
-  .composer #attachBtn{order:1}
-  .composer #webChip{order:2}
-  .composer #input{order:3}
-  .composer .send-group{order:4}
   .send-group #micBtn{order:1}
   .send-group #sendBtn{order:2}
-  html[dir="rtl"] .composer #input{direction:rtl;text-align:right}
-  html[dir="ltr"] .composer #input{direction:ltr;text-align:left}
 }
+
+/* The field's alignment follows the page, at every width. These two rules were phone-only as well, so at 1440
+   in Arabic a sentence started at the left edge of the field while the same sentence on the phone started at
+   the right - the same one-control-two-places problem as the row order, one layer in. Arabic UI, Arabic
+   alignment, whatever the sentence is written in; that is what the field on the phone already did. */
+html[dir="rtl"] .composer #input{direction:rtl;text-align:right}
+html[dir="ltr"] .composer #input{direction:ltr;text-align:left}
+
+/* The row's order, at every width and not only on the phone: attach, the web toggle, the field, the slot.
+   Those four values used to live inside the 480px query, so the desktop row kept the document's order -
+   the globe outside the pen - and the same two controls sat in two different orders at two widths of the
+   same app. Button placement is a standing rule across every program now, and a control in two places on
+   two widths is the first thing that rule is about. The values name the start and the end of the row, so
+   they mirror with the document in Arabic without a pin. */
+.composer #attachBtn{order:1}
+.composer #webChip{order:2}
+.composer #input{order:3}
+.composer .send-group{order:4}

@@ -100,7 +100,7 @@ function syncLangUrl(c){
     history.replaceState(history.state,'',u.pathname+(s?'?'+s:'')+u.hash);
   }catch(e){}
 }
-function loadLang(c,cb){if(c==='en'||(window.EONTR&&window.EONTR[c])){cb();return}var e=document.createElement('script');e.src='i18n/'+c+'.js?v='+VER;e.onload=cb;e.onerror=cb;document.head.appendChild(e)}
+function loadLang(c,cb){if(c==='en'||(window.EONTR&&window.EONTR[c])){cb();return}var e=document.createElement('script');e.src='i18n/'+c+'.js?v='+((document.querySelector('meta[name=packs]')||{}).content||VER);e.onload=cb;e.onerror=cb;document.head.appendChild(e)}
 function openLangs(){if(document.getElementById('lgdlg'))return;var o=document.createElement('div');o.id='lgdlg';o.className='xo lo';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
  var LG=window.EONLANGS||[['en','English',0],['ar','العربية',1]];
  o.innerHTML='<div class="xs ls"><h3 aria-level="2">'+L('Language')+'</h3><p>'+provNote()+'</p><input id="lgq" type="search" placeholder="'+L('Search languages')+'" aria-label="'+L('Search languages')+'"><div class="ll" id="lgl"></div><div class="xb"><button class="xg" data-x="cancel">'+L('Cancel')+'</button></div></div>';
@@ -136,7 +136,7 @@ function cnt(n,key){var f=String(L(key)).split('|');if(f.length===4)return f[arF
 function AT(t){var s=String(t);for(var i=0;i<ATRULES.length;i++){var m=s.match(ATRULES[i][0]);if(m){var v=T(ATRULES[i][1]);if(v!==ATRULES[i][1]){v=v.replace(/\{n(\d):([A-Za-z .'-]+)\}/g,function(_,g,k){return cnt(m[+g],k)});for(var j=1;j<m.length;j++)v=v.split('{'+(j-1)+'}').join(m[j]);return v}}}return s}
 function audit(eid,kind,text){DB.audit.unshift({ts:Date.now(),e:eid,k:kind,t:text});if(DB.audit.length>400)DB.audit.length=400}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
-function ago(ts){var sp=(lang==='ar'?' ':''),s=(Date.now()-ts)/1000;if(s<60)return L('now');if(s<3600)return Math.floor(s/60)+sp+L('m');if(s<86400)return Math.floor(s/3600)+sp+L('h');return Math.floor(s/86400)+sp+L('d')}
+function ago(ts){var sp=(lang==='ar'?' ':''),s=(Date.now()-ts)/1000;if(s<60)return L('now');if(s<3600)return N(Math.floor(s/60))+sp+L('m');if(s<86400)return N(Math.floor(s/3600))+sp+L('h');return N(Math.floor(s/86400))+sp+L('d')}
 
 /* ---------- account + sync ---------- */
 function tok(){
@@ -334,8 +334,10 @@ async function createEntity(g,parent){
     perms:{read_data:true,modify_data:false,external_actions:false},limits:{daily_calls:30},usage:{day:'',n:0},
     lifecycle:'DRAFT',autonomy:'bounded',mem:[],chat:[],proposals:[],parent:parent||null,created:Date.now()};
   DB.entities[id]=e;audit(id,'genesis',parent?'derived from '+parent:'created');
+  audit(id,'security','identity key created, '+idn.alg+' '+String(idn.fp).slice(0,12));
   setState(e,'INITIALIZED','identity '+idn.alg+' '+idn.fp);
   addMem(e,'semantic','My purpose: '+e.purpose);
+  audit(id,'memory','purpose stored in memory');
   runValidation(e);return e
 }
 function list(){return Object.keys(DB.entities).map(function(k){return DB.entities[k]}).sort(function(a,b){return b.created-a.created})}
@@ -379,7 +381,7 @@ function shell(inner,route){
   var auth=window.AethonAuth;
   var nav=[['#/','home',L('Home')],['#/entities','eon',L('Entities')],['#/new','plus',L('Create')],['#/net','net',L('Network')],['#/about','info',L('About')]];
   return '<div class="sft" aria-hidden="true"></div><div class="wrap" data-r="'+route+'"><header class="top"><div class="logo"></div><div class="brand"><b>EON</b><small><i class="dmk" aria-hidden="true"></i>'+'by DATUM'+'</small></div><div class="sp"></div><span class="dacc" data-datum-account></span>'+
-   '<button class="ib" id="bT" title="'+L('Theme')+'">'+(theme()==='light'?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.9 6.9 0 0 0 11 11z"/></svg>')+'</button><button class="ib'+(langChip().length>2?' s3':'')+'" id="bL" aria-label="'+L('Language')+'">'+langChip()+'</button></header><main class="pg" id="main">'+(/<h1[\s>]/.test(inner)?'':'<h1 class="sr">EON</h1>')+inner+'</main>'
+   '<button class="ib" id="bT" title="'+L('Theme')+'" aria-label="'+esc(theme()==='light'?L('Switch to dark'):L('Switch to light'))+'">'+(theme()==='light'?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.9 6.9 0 0 0 11 11z"/></svg>')+'</button><button class="ib'+(langChip().length>2?' s3':'')+'" id="bL" aria-label="'+L('Language')+'">'+langChip()+'</button></header><main class="pg" id="main">'+(/<h1[\s>]/.test(inner)?'':'<h1 class="sr">EON</h1>')+inner+'</main>'
    +'<footer class="ft"><span data-datum-legal="eon"></span></footer>'
    +'</div>'+
    '<nav class="nav" aria-label="'+L('Main navigation')+'">'+nav.map(function(n){return '<a href="'+n[0]+'" class="'+(route===n[0]?'on':'')+'"'+(route===n[0]?' aria-current="page"':'')+'>'+ic(n[1])+n[2]+'</a>'}).join('')+'</nav>'
@@ -429,11 +431,24 @@ function lkData(){
     cap+=(e.limits&&e.limits.daily_calls)||0;
   });
   Object.keys(DB.squads||{}).forEach(function(k){var q=DB.squads[k];if(!q)return;sq++;if(q.mission&&!(q.runs&&q.runs.length))tasks++});
-  return {es:es,n:es.length,act:act,wait:wait,tasks:tasks,sq:sq,load:cap?Math.round(used/cap*100):0};
+  var today=0,dayStart=Date.now()-864e5;
+  DB.audit.forEach(function(a){if(a.ts>=dayStart)today++});
+  return {es:es,n:es.length,act:act,wait:wait,tasks:tasks,sq:sq,load:cap?Math.round(used/cap*100):0,today:today};
 }
 /* One entity's share of its own daily brain budget, which is what its bar and its ring draw. */
 function lkLoad(e){budget(e);var cap=(e.limits&&e.limits.daily_calls)||0,use=(e.usage&&e.usage.n)||0;return cap?Math.max(0,Math.min(100,Math.round(use/cap*100))):0}
-function lkPct(v){return v+(lang==='ar'?'\u066a':'%')}
+/* A name longer than the ring can hold is cut with an ellipsis: the label stays inside the drawing
+   instead of running under the next node or off the edge of the card. */
+/* Labels are measured, not guessed: the canvas measures the name in the drawing's own font at the
+   drawing's own size, and it is only shortened when the space on its own side of the node cannot hold
+   it. At six entities nothing is shortened; at twenty only the names that truly do not fit are. */
+var _mc=null,_ff='';
+function textW(s,px){if(!_mc)_mc=document.createElement('canvas').getContext('2d');if(!_ff)_ff=getComputedStyle(document.body).fontFamily||'sans-serif';_mc.font=px+'px '+_ff;return _mc.measureText(s).width}
+function fitName(s,px,avail){s=String(s||'');if(textW(s,px)<=avail)return s;var t=s;while(t.length>1&&textW(t+'\u2026',px)>avail)t=t.slice(0,-1);return t.replace(/\s+$/,'')+'\u2026'}
+function clip(s,n){s=String(s||'');return s.length>n?s.slice(0,n-1).trim()+'\u2026':s}
+function N(x){var s=String(x);return lang==='ar'?s.replace(/[0-9]/g,function(c){return '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.charAt(+c)}):s}
+/* Digits follow the frame: an Arabic screen reads \u0663\u0666, not 36, so every number on it goes through N(). */
+function lkPct(v){return N(v)+(lang==='ar'?'\u066a':'%')}
 /* A ring's arc is that reading's own fraction of its own whole. A count has no whole of its own, so it
    is drawn against the entities it is drawn beside rather than as a full ring, which would read as
    100% of something that was never measured. */
@@ -448,7 +463,14 @@ function lkRing(v,whole,big,label,ac){
    offline says غير متصل, which is the state the brain calls fail in. */
 function lkLive(){return '<div class="lk-top"><span class="lklive'+(navigator.onLine?'':' off')+'"><i></i>'+L(navigator.onLine?'LIVE':'OFFLINE')+'</span></div>'}
 function lkFeed(n){
-  var rows=DB.audit.slice(0,n).map(function(a){
+  /* One row per entity and per kind first, so the feed shows what actually happened across the account
+     instead of the last few events of whichever entity was touched last. Then fill with anything left. */
+  var seenE={},seenK={},picked=[],i,a;
+  for(i=0;i<DB.audit.length&&picked.length<n;i++){a=DB.audit[i];if(seenE[a.e]||seenK[a.k])continue;seenE[a.e]=1;seenK[a.k]=1;picked.push(a)}
+  for(i=0;i<DB.audit.length&&picked.length<n;i++){a=DB.audit[i];if(seenE[a.e])continue;seenE[a.e]=1;picked.push(a)}
+  for(i=0;i<DB.audit.length&&picked.length<n;i++){a=DB.audit[i];if(picked.indexOf(a)<0)picked.push(a)}
+  picked.sort(function(x,y){return y.ts-x.ts});
+  var rows=picked.slice(0,n).map(function(a){
     var e=DB.entities[a.e];
     return '<div class="lfi"><b style="color:'+(e?accent(e.id):'var(--mu)')+'">'+esc(e?e.name:'-')+'</b><span class="mu sm">'+esc(AK(a.k))+'</span><em class="mu sm">'+ago(a.ts)+'</em></div>'
   }).join('');
@@ -475,33 +497,52 @@ function lkOne(d){
       '<span class="lkbar"><i style="width:'+p+'%;background:'+ac+'"></i></span><em>'+lkPct(p)+'</em></a>'
   }).join('')||'<div class="mu sm">'+L('No entities yet. Create the first one.')+'</div>';
   return lkLive()+
-    '<div class="lk-rings">'+lkRing(d.load,100,lkPct(d.load),L('Neural load'))+lkRing(d.act,d.n,d.act,L('Active entities'))+lkRing(d.tasks,d.sq,d.tasks,L('Running tasks'))+'</div>'+
+    '<div class="lk-rings">'+lkRing(d.load,100,lkPct(d.load),L('Neural load'))+lkRing(d.act,d.n,N(d.act),L('Active entities'))+lkRing(d.tasks,d.sq,N(d.tasks),L('Running tasks'))+'</div>'+
     '<div class="lk-card"><h3 aria-level="2">'+L('Entities')+'</h3><div class="lkes">'+rows+'</div></div>'+
     lkFeed(3)+lkBottom(d)
 }
 /* Look ٢, الميكس, and the default: the readings as three chips, the graph in the middle with each node
    carrying its own load bar and percentage inside the circle, one line under it, two events. */
 function lkTwo(d){
-  var es=d.es.slice(0,4),n=es.length,cx=160,cy=130,R=n>1?92:0,edge='',nodes='',i;
+  /* Every entity the line under this graph counts is drawn in it, and every node carries its name.
+     One ring holds up to 8; past that an outer ring of 8 and an inner ring of 12 hold 20; past 20 the
+     count line names the rest rather than the graph dropping them without saying so. Labels sit on each
+     node's own outward radius, so the bottom node's name is inside the drawing instead of below it. */
+  var CAP=20,shown=d.es.slice(0,CAP),n=shown.length,cx=200,cy=160,W=400,H=320,edge='',nodes='',i;
+  var outer=n<=8?n:8,inner=n-outer;
   for(i=0;i<n;i++){
-    var a=(-90+i*(360/Math.max(n,1)))*Math.PI/180,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),p=lkLoad(es[i]),ac=accent(es[i].id);
-    var X=x.toFixed(1),Y=y.toFixed(1),barw=(36*p/100).toFixed(1);
+    var onOuter=i<outer,k=onOuter?i:i-outer,cnt=onOuter?outer:inner,
+        R=onOuter?90:52,rr=onOuter?24:9,fs=onOuter?13:10,lab=onOuter?9.5:8.5,off=onOuter?42:30,bar=onOuter?34:24;
+    var a=(-90+k*(360/Math.max(cnt,1)))*Math.PI/180,
+        ca=Math.cos(a),sa=Math.sin(a),
+        x=cx+R*ca,y=cy+R*sa,
+        p=lkLoad(shown[i]),ac=accent(shown[i].id);
+    /* The name starts at the edge of its own circle and runs away from the hub, so it cannot sit on
+       the node it names or on the next one. Left and right nodes anchor by their outer edge, top and
+       bottom ones centre above and below. */
+    var anch=ca>0.35?'start':(ca<-0.35?'end':'middle'),
+        lx=cx+(R+rr+4)*ca,ly=cy+(R+rr+8)*sa+3.4;
+    var X=x.toFixed(1),Y=y.toFixed(1),barw=(bar*p/100).toFixed(1);
     edge+='<line x1="'+cx+'" y1="'+cy+'" x2="'+X+'" y2="'+Y+'" stroke="var(--line)" stroke-width="1"/>';
-    nodes+='<a href="#/e/'+es[i].id+'" aria-label="'+esc(es[i].name)+' '+lkPct(p)+'"><circle cx="'+X+'" cy="'+Y+'" r="34" fill="var(--bg2)" stroke="'+ac+'" stroke-width="1.5"/>'+
-      '<text x="'+X+'" y="'+(y-2).toFixed(1)+'" text-anchor="middle" fill="'+ac+'" font-size="13" font-weight="700">'+lkPct(p)+'</text>'+
-      '<rect x="'+(x-18).toFixed(1)+'" y="'+(y+6).toFixed(1)+'" width="36" height="3.5" rx="1.75" fill="var(--line)"/>'+
-      '<rect x="'+(x-18).toFixed(1)+'" y="'+(y+6).toFixed(1)+'" width="'+barw+'" height="3.5" rx="1.75" fill="'+ac+'"/>'+
-      '<text x="'+X+'" y="'+(y+56).toFixed(1)+'" text-anchor="middle" fill="var(--tx)" font-size="10">'+esc(es[i].name)+'</text></a>';
+    /* Past eight entities the outer ring is the eight that are named; the rest are drawn as dots on an
+       inner ring, so the graph holds every entity it counts without stacking names on top of each other.
+       The line under it says how many are named. */
+    nodes+='<a href="#/e/'+shown[i].id+'" aria-label="'+esc(shown[i].name)+' '+lkPct(p)+'"><circle cx="'+X+'" cy="'+Y+'" r="'+rr+'" fill="var(--bg2)" stroke="'+ac+'" stroke-width="1.5"/>'+
+      (onOuter?('<text x="'+X+'" y="'+(y-1).toFixed(1)+'" text-anchor="middle" fill="'+ac+'" font-size="'+fs+'" font-weight="700">'+lkPct(p)+'</text>'+
+      '<rect x="'+(x-bar/2).toFixed(1)+'" y="'+(y+5).toFixed(1)+'" width="'+bar+'" height="3.5" rx="1.75" fill="var(--line)"/>'+
+      '<rect x="'+(x-bar/2).toFixed(1)+'" y="'+(y+5).toFixed(1)+'" width="'+barw+'" height="3.5" rx="1.75" fill="'+ac+'"/>'+
+      '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anch+'" direction="ltr" fill="var(--tx)" font-size="'+lab+'">'+esc(fitName(shown[i].name,lab,anch==='start'?(W-2-lx):(anch==='end'?(lx-2):(2*Math.min(lx,W-lx)-4))))+'</text>'):'')+'</a>';
   }
   var hub='<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="none" stroke="var(--c1)" stroke-width="1.5"/><text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" fill="var(--c1)" font-size="11" letter-spacing="2">EON</text>';
-  var line=L('Entities')+' '+d.n+' · '+L('Swarm tasks')+' '+d.tasks+' · '+L('Neural load')+' '+lkPct(d.load);
-  var chips=[['Neural load',lkPct(d.load)],['Running tasks',d.tasks],['Waiting for you',d.wait]].map(function(c){
+  var line=L('Entities')+' '+N(d.n)+' · '+L('Swarm tasks')+' '+N(d.tasks)+' · '+L('Neural load')+' '+lkPct(d.load);
+  var chips=[['Neural load',lkPct(d.load)],['Events today',N(d.today)],['Running tasks',N(d.tasks)],['Waiting for you',N(d.wait)]].map(function(c){
     return '<div class="lkc"><span>'+L(c[0])+'</span><b>'+c[1]+'</b></div>'
   }).join('');
+  var badge=inner>0?'<text x="'+(W-6)+'" y="'+(H-10)+'" text-anchor="end" font-size="9.5" fill="var(--mu)">+'+N(inner)+'</text>':'';
   return lkLive()+'<div class="lk-chips">'+chips+'</div>'+
-    '<div class="lk-graph"><svg viewBox="0 0 320 262" width="100%" role="group" aria-label="'+esc(line)+'">'+edge+hub+nodes+'</svg></div>'+
+    '<div class="lk-graph"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="group" aria-label="'+esc(line)+(inner>0?', '+N(inner)+' '+L('not named'):'')+'">'+edge+hub+nodes+badge+'</svg></div>'+
     '<div class="lk-line mu sm">'+esc(line)+'</div>'+
-    lkFeed(2)+lkBottom(d)
+    lkFeed(4)+lkBottom(d)
 }
 function vHome(){
   var d=lkData(),one=look()==='1',firstRun=!d.n;
@@ -515,7 +556,7 @@ function vHome(){
    '<div class="dh-a"><div class="card"><h3 aria-level="2">'+L('Quick commands')+'</h3>'+qc+'</div></div>'+
    '<div class="dh-b"><div class="card"><h3 aria-level="2">'+L('Swarm activity')+'</h3>'+swarm()+'<div class="mu sm" style="margin-top:6px">'+L('Events per day, last 7 days')+'</div></div>'+
    '<div class="card"><h3 aria-level="2">'+L('Mission timeline')+'</h3>'+tl+'</div>'+dlCard()+'</div>'+
-   '<div class="dh-c"><div class="card">'+dlHero()+'<div class="mu sm">'+L('Memories')+': '+mems+' · '+L('EONP messages')+': '+DB.msgs.length+'</div></div>'+acct()+'</div></div>'
+   '<div class="dh-c"><div class="card">'+dlHero()+'<div class="mu sm">'+L('Memories')+': '+N(mems)+' · '+L('EONP messages')+': '+N(DB.msgs.length)+'</div></div>'+acct()+'</div></div>'
 }
 function acct(){
   var si=!!tok();

@@ -1,0 +1,203 @@
+/* PRISM - look 18 "Glass", on its own.
+   Pure CSS overlay on the existing ids. No markup, no script, no behaviour change.
+   Every surface is a translucent pane: the chrome, the timeline, the transport and the panels are
+   frosted glass over the canvas, the colour is the magenta-to-coral glow read through that glass,
+   and the coral appears only on the live control. */
+
+html{
+  --sg-r:14px;
+  --sg-blur:saturate(1.35) blur(24px);
+}
+/* The app writes its own theme tokens inline on <html> when a custom appearance is saved, and an
+   inline value beats a plain stylesheet rule: a light page could then carry the near-white ink of a
+   saved dark appearance, and every glass pane rendered white text on white. These four token blocks
+   are therefore declared !important, so the look always ships a consistent ink/surface pair and a
+   stale saved appearance cannot produce white on white in either theme. */
+html[data-theme=dark]{
+  --bg:#120f18!important;--panel:#120f18!important;--panel2:#120f18!important;--line:rgba(255,255,255,.08)!important;
+  --txt:#f3eff9!important;--dim:#a9a2bd!important;--acc1:#ff3d86!important;--acc2:#ff8a3d!important;
+  --sg-glass:rgba(34,27,46,.55);--sg-glass-2:rgba(44,35,58,.62);
+  --sg-glass-b:rgba(255,255,255,.14);--sg-glass-hi:rgba(255,255,255,.10);
+  --sg-glass-sh:rgba(4,2,10,.55);
+  --sg-well:rgba(10,7,16,.42);--sg-well-b:rgba(255,255,255,.07);
+  --sg-on:#ffb4cf;
+}
+html[data-theme=light]{
+  --bg:#eeeaf3!important;--panel:#eeeaf3!important;--panel2:#eeeaf3!important;--line:rgba(120,110,160,.18)!important;
+  --txt:#2b2639!important;--dim:#5b5470!important;--acc1:#c2156b!important;--acc2:#b84a08!important;
+  --sg-glass:rgba(255,255,255,.52);--sg-glass-2:rgba(255,255,255,.66);
+  --sg-glass-b:rgba(255,255,255,.85);--sg-glass-hi:rgba(255,255,255,.9);
+  --sg-glass-sh:rgba(90,78,140,.22);
+  --sg-well:rgba(255,255,255,.42);--sg-well-b:rgba(120,110,160,.16);
+  --sg-on:#a3115a;
+}
+html,body,#app{background:var(--bg)!important;color:var(--txt)}
+body{font-feature-settings:"tnum"}
+
+/* ---------- the field: magenta to coral, behind everything ---------- */
+#app{position:relative;isolation:isolate}
+#app::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(60vw 45vw at 12% -8%,color-mix(in srgb,var(--acc1) 26%,transparent),transparent 70%),
+    radial-gradient(55vw 40vw at 96% 104%,color-mix(in srgb,var(--acc2) 22%,transparent),transparent 70%);
+}
+
+
+/* ---------- chrome: glass slabs, hairline edges ---------- */
+#topbar,#transport,#panel,#timeline,#tlHead,#tabs,#tabBody,#ruler{
+  background:var(--sg-glass)!important;border-color:transparent!important;
+  -webkit-backdrop-filter:var(--sg-blur);backdrop-filter:var(--sg-blur);
+}
+#topbar{border-bottom:1px solid var(--sg-glass-b)!important;box-shadow:0 10px 30px -14px var(--sg-glass-sh);z-index:6}
+#panel{border-top:1px solid var(--sg-glass-b)!important;border-radius:var(--sg-r) var(--sg-r) 0 0;box-shadow:0 -10px 30px -16px var(--sg-glass-sh);z-index:3}
+#timeline{border-top:1px solid var(--sg-glass-b)!important;box-shadow:0 -10px 30px -16px var(--sg-glass-sh);z-index:4}
+#tabs{background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 12px 6px!important;gap:8px!important}
+
+/* ---------- controls: panes, not extrusions ---------- */
+#topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button{
+  background:var(--sg-glass-2)!important;color:var(--txt)!important;
+  border:1px solid var(--sg-glass-b)!important;border-radius:12px!important;
+  box-shadow:inset 0 1px 0 var(--sg-glass-hi),0 6px 16px -10px var(--sg-glass-sh)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+  transition:background .16s ease,box-shadow .16s ease,transform .12s ease;text-shadow:none!important;
+}
+#topbar button:hover,#transport button:hover,#tlHead button:hover,#tabs button:hover,#tabBody button:hover{
+  background:color-mix(in srgb,var(--sg-glass-2) 78%,#fff 22%)!important;
+}
+#topbar button:active,#transport button:active,#tlHead button:active,#tabs button:active,#tabBody button:active{transform:translateY(1px)}
+/* selected never relies on colour alone: brighter pane, accent ring, bold */
+#tabs button.on,.chips button.on,#tabBody button.on,.pill.on{
+  color:var(--sg-on)!important;font-weight:800!important;
+  background:color-mix(in srgb,var(--sg-glass-2) 84%,#fff 16%)!important;
+  border-color:color-mix(in srgb,var(--acc1) 38%,var(--sg-glass-b))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent),0 6px 18px -14px var(--acc1)!important;
+}
+#tabs button{min-height:34px}
+button:focus-visible,input:focus-visible,select:focus-visible,.clip:focus-visible{outline:2px solid var(--acc1)!important;outline-offset:2px}
+
+/* ---------- the one primary action, and the live control ---------- */
+#btnExport,button.accent{
+  background:linear-gradient(135deg,var(--acc1),var(--acc2))!important;color:#fff!important;font-weight:800!important;
+  border:1px solid color-mix(in srgb,#fff 30%,transparent)!important;
+  box-shadow:0 10px 26px -12px color-mix(in srgb,var(--acc1) 65%,transparent)!important;
+}
+#btnTheme,#btnAbout,#btnUndo,#btnRedo,#btnPlay{border-radius:50%!important}
+#btnPlay{
+  width:44px;height:44px;color:#fff!important;
+  background:linear-gradient(135deg,var(--acc2),var(--acc1))!important;
+  border:1px solid color-mix(in srgb,#fff 34%,transparent)!important;
+  box-shadow:0 10px 28px -10px color-mix(in srgb,var(--acc1) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+#btnDel,#btnXCancel{color:#e0245e!important}
+html[data-theme=dark] #btnDel{color:#ff7aa0!important}
+
+/* ---------- wells: darker panes, so a field reads as a place to type ---------- */
+input[type=text],input[type=search],input[type=number],textarea,select,#topbar select,#tabBody input,#tabBody select,#tabBody textarea,#pmSearch,#capIn{
+  background:var(--sg-well)!important;color:var(--txt)!important;
+  border:1px solid var(--sg-well-b)!important;border-radius:11px!important;
+  box-shadow:inset 0 1px 0 var(--sg-glass-hi)!important;
+}
+input::placeholder,textarea::placeholder{color:var(--dim);opacity:.85}
+input[type=color]{border:1px solid var(--sg-well-b)!important;border-radius:10px!important;background:var(--sg-well)!important;padding:3px!important}
+input[type=range]{accent-color:var(--acc1)}
+label,.row label{color:var(--dim)!important;letter-spacing:.06em}
+.muted{color:var(--dim)!important}
+#topbar .logo{color:var(--txt)!important;-webkit-text-fill-color:var(--txt)!important}
+#topbar .sub{color:var(--acc2)!important}
+html[data-theme=light] #topbar .sub{color:#a8480a!important}
+
+/* ---------- the canvas sits in a well, the frame floats on it ---------- */
+#stage{position:relative;background:var(--sg-well)!important;margin:10px 12px 0;border-radius:20px;
+  border:1px solid var(--sg-well-b);box-shadow:inset 0 1px 0 var(--sg-glass-hi)}
+#preview{border-radius:12px;box-shadow:0 18px 44px -18px var(--sg-glass-sh)}
+
+/* ---------- everything that floats over the canvas is glass ---------- */
+#stageHint,#morePop,#tlOverPop,#photom,#csm,#bcm,#recm,#tplm,#dlOv,#permOv,#pmbox,#xbox,#about,#musicBox,#sfxBox{
+  background:var(--sg-glass-2)!important;
+  -webkit-backdrop-filter:var(--sg-blur);backdrop-filter:var(--sg-blur);
+  border:1px solid var(--sg-glass-b)!important;border-radius:var(--sg-r)!important;
+  box-shadow:0 24px 60px -20px var(--sg-glass-sh),inset 0 1px 0 var(--sg-glass-hi)!important;color:var(--txt)!important;
+}
+#stageHint{position:absolute!important;left:50%;top:10px;bottom:auto!important;right:auto!important;transform:translateX(-50%);
+  border-radius:999px!important;padding:5px 14px!important;color:var(--txt)!important}
+[dir=rtl] #stageHint{left:auto;right:50%;transform:translateX(50%)}
+#dlOv,#permOv{background:rgba(8,5,14,.55)!important}
+
+/* ---------- timeline: glass bed, clips as glass panes, coral only on the playhead ---------- */
+#tlScroll,#tlHead{background:transparent!important}
+#ruler{background:var(--sg-well)!important;border-bottom:1px solid var(--sg-well-b)!important}
+.trow{background:transparent!important}
+.clip{
+  background:var(--sg-glass-2)!important;
+  border:1px solid var(--sg-glass-b)!important;border-radius:10px!important;
+  box-shadow:inset 0 1px 0 var(--sg-glass-hi),0 8px 18px -12px var(--sg-glass-sh)!important;
+}
+.clip.sel,.clip.on,.clip.active{
+  outline:1px solid color-mix(in srgb,var(--acc1) 40%,transparent)!important;outline-offset:1px;
+  border-color:color-mix(in srgb,var(--acc1) 32%,var(--sg-glass-b))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 16%,transparent),0 10px 24px -16px var(--acc1)!important;
+}
+#playhead{background:var(--acc1)!important;box-shadow:0 0 0 1px color-mix(in srgb,#fff 30%,transparent),0 0 18px color-mix(in srgb,var(--acc1) 70%,transparent)!important}
+.tlabel{color:var(--dim)!important}
+
+/* ---------- the sibling studios take the same glass ---------- */
+#modeBar button.on{
+  background:var(--sg-glass-2)!important;background-image:none!important;
+  color:var(--sg-on)!important;font-weight:800!important;
+  border-color:transparent!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent)!important;
+}
+#modeBar button.on::before{background:var(--acc1)!important;background-image:none!important}
+@media (min-width:900px){#modeBar{border-inline-end:1px solid color-mix(in srgb,var(--acc1) 40%,var(--line))!important}}
+#pmlist .pi{background:var(--sg-well)!important;border:1px solid var(--sg-well-b)!important;border-radius:14px!important}
+#pmlist .pi.on,#pmlist .pi.cur,#pmlist .pi.sel{
+  border-color:color-mix(in srgb,var(--acc1) 55%,var(--sg-well-b))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 40%,transparent)!important;
+}
+
+/* ---------- the mode rail: same ink as the top bar ----------
+   The rail sets its own colour (--dim) rather than taking the chrome's ink, so on light it stayed grey
+   next to a top bar that is now properly dark. In light it takes the ink token; in dark the app's own
+   dim already sits at 7.8:1 and is left alone. */
+html[data-theme=light] #modeBar button{color:var(--txt)!important}
+html[data-theme=light] #modeBar button.on{color:var(--sg-on)!important}
+
+/* ---------- light: the glow thins out, the hairlines do the work ---------- */
+html[data-theme=light] #app::before{opacity:.85}
+html[data-theme=light] .clip{background:rgba(255,255,255,.66)!important}
+html[data-theme=light] .clip.sel,html[data-theme=light] .clip.on,html[data-theme=light] .clip.active{border-color:color-mix(in srgb,var(--acc1) 30%,#c9c3dd)!important}
+html[data-theme=light] #tabs button.on,html[data-theme=light] #modeBar button.on{border-color:color-mix(in srgb,var(--acc1) 34%,#c9c3dd)!important}
+html[data-theme=light] #topbar,html[data-theme=light] #panel,html[data-theme=light] #timeline{box-shadow:0 10px 30px -18px var(--sg-glass-sh)}
+
+/* ---------- phones: one scrolling transport row, glass kept ---------- */
+@media (max-width:560px){
+  #transportBtns{overflow-x:auto;scrollbar-width:none}
+  #transportBtns::-webkit-scrollbar{display:none}
+  #stage{margin:8px 8px 0;border-radius:16px}
+}
+
+/* ---------- depth: every button sits on the surface ---------- */
+:root{--sg-dp-1:0 2px 4px rgba(0,0,0,.14);--sg-dp-2:0 1px 2px rgba(0,0,0,.10);
+ --sg-dp-hi:inset 0 1px 0 rgba(255,255,255,.55);--sg-dp-ed:inset 0 -1px 0 rgba(0,0,0,.10);
+ --sg-dp-hover:0 4px 10px rgba(0,0,0,.16),0 2px 4px rgba(0,0,0,.10);--sg-dp-in:inset 0 2px 4px rgba(0,0,0,.18)}
+html[data-theme=dark]{--sg-dp-1:0 2px 4px rgba(0,0,0,.45);--sg-dp-2:0 1px 2px rgba(0,0,0,.35);
+ --sg-dp-hi:inset 0 1px 0 rgba(255,255,255,.12);--sg-dp-ed:inset 0 -1px 0 rgba(0,0,0,.45);
+ --sg-dp-hover:0 4px 10px rgba(0,0,0,.50),0 2px 4px rgba(0,0,0,.35);--sg-dp-in:inset 0 2px 4px rgba(0,0,0,.45)}
+#topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button,#modeBar button,#dlOv button,.chips button,.pill,button{
+ box-shadow:var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important;
+ transition:background .16s ease,box-shadow .16s ease,transform .12s ease!important}
+#tabs button.on,.chips button.on,#tabBody button.on,.pill.on,#modeBar button.on{
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent),var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important}
+#btnExport,button.accent,#btnPlay{
+ box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc1) 55%,transparent),var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important}
+#topbar button:hover,#transport button:hover,#tlHead button:hover,#tabs button:hover,#tabBody button:hover,#modeBar button:hover,.chips button:hover,.pill:hover,button:hover{
+ transform:translateY(-1px)!important;box-shadow:var(--sg-dp-hover),var(--sg-dp-hi),var(--sg-dp-ed)!important}
+#topbar button:active,#transport button:active,#tlHead button:active,#tabs button:active,#tabBody button:active,#modeBar button:active,.chips button:active,.pill:active,button:active{
+ transform:translateY(1px)!important;box-shadow:var(--sg-dp-in)!important}
+button:disabled,button[aria-disabled=true]{box-shadow:none!important;transform:none!important}
+@media (prefers-reduced-motion:reduce){button:hover,button:active{transform:none!important}}
+
+/* ---------- placement: one height per row (no other change) ---------- */
+header#topbar #btnMore,header#topbar #btnRedo,header#topbar #btnUndo{height:40px!important}
+@media (min-width:481px){ #transportBtns #btnTpl,#transportBtns #btnLoop,#transportBtns #btnMark{height:39px!important} }

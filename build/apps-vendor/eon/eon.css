@@ -586,3 +586,77 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
 .seg button{background:transparent;border:0;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
 .seg button.on{background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on)}
 .seg button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+/* EON — button depth
+   One recipe, every button variant the app actually has.
+   Adds depth only: no colour, size, radius or layout changes.
+   Dark is the default (:root); light is [data-theme=light].
+   Recipe: raised surface (2 outer layers), inner top highlight, 1px bottom edge
+   one step darker than the fill; hover lifts 1px; pressed drops 1px and inverts
+   to an inset; disabled is flat; focus-visible is a ring, not a shadow. */
+
+:root {
+  --btn-dp-hi: inset 0 1px 0 rgba(255, 255, 255, .12);
+  --btn-dp-edge: inset 0 -1px 0 rgba(0, 0, 0, .45);
+  --btn-dp-rest: 0 2px 4px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .35);
+  --btn-dp-hover: 0 4px 10px rgba(0, 0, 0, .45), 0 2px 4px rgba(0, 0, 0, .30);
+  --btn-dp-press: inset 0 2px 4px rgba(0, 0, 0, .35);
+  --btn-dp-focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--c1);
+}
+
+[data-theme=light] {
+  --btn-dp-hi: inset 0 1px 0 rgba(255, 255, 255, .55);
+  --btn-dp-edge: inset 0 -1px 0 rgba(0, 0, 0, .14);
+  --btn-dp-rest: 0 2px 4px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .10);
+  --btn-dp-hover: 0 4px 10px rgba(0, 0, 0, .18), 0 2px 4px rgba(0, 0, 0, .12);
+  --btn-dp-press: inset 0 2px 4px rgba(0, 0, 0, .18);
+}
+
+/* every variant: primary .btn, secondary .btn.g, destructive .btn.d, plain
+   button, pill .chip, quick command .qc, icon-only .ic, header icon button .ib
+   (Theme, Language) and tab .tab. .ib and .tab were outside this list, so the two
+   controls a person presses most in the header had no depth at all while the rule
+   said "every button" - measured 2026-12-13. */
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"], input[type="submit"], input[type="button"]) {
+  box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-rest);
+  transition: transform .12s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-hover);
+}
+
+/* The pressed rule has to outrank the hover rule, not just follow it. A real pointer press is also a hover, and
+   :hover:not(:disabled):not([aria-disabled="true"]) carries one more compound than :active:not(:disabled) did -
+   so on a held pointer the browser resolved the HOVER shadow and translateY(-1px), and the pressed state never
+   appeared: measured 2026-12-13 with the pointer down, computed box-shadow was the hover layer. Matching the
+   hover rule's compounds here puts both at the same specificity, and this rule is later in the file, so a press
+   wins. */
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):active:not(:disabled):not([aria-disabled="true"]),
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"])[aria-pressed="true"] {
+  transform: translateY(1px);
+  box-shadow: var(--btn-dp-press);
+  transition-duration: .04s;
+}
+
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):disabled,
+:is(button, .btn, .chip, .qc, .ic, [role="button"])[aria-disabled="true"] {
+  transform: none;
+  box-shadow: none;
+}
+
+:is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+  box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-rest);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]) {
+    transition: box-shadow .01s linear;
+  }
+  :is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):hover:not(:disabled),
+  :is(button, .btn, .btn.g, .btn.d, .chip, .qc, .ic, .ib, .tab, [role="button"]):active:not(:disabled) {
+    transform: none;
+  }
+}

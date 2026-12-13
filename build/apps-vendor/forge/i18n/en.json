@@ -376,5 +376,8 @@
  "That store is down and its published files are gone.": "That store is down and its published files are gone.",
  "Tracking": "Tracking",
  "Facebook pixel ID (optional)": "Facebook pixel ID (optional)",
- "Google Analytics ID (optional)": "Google Analytics ID (optional)"
+ "Google Analytics ID (optional)": "Google Analytics ID (optional)",
+ "Your page appears here when Forge builds it.": "Your page appears here when Forge builds it.",
+ "This page still has the words of its own fields in it, so it is not published:": "This page still has the words of its own fields in it, so it is not published:",
+ "The build did not finish.": "The build did not finish."
 }

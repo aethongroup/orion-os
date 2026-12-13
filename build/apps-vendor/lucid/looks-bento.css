@@ -1,0 +1,197 @@
+/* LUCID - look "Bento" (look 7 of the twenty).
+   Structure only. This look owns shape, rhythm and motion; it owns no colour at all, so it takes
+   whatever the theme and the palette row are set to and dark and light both keep working.
+   Load it after styles.css, redesign.css and looks.css. */
+
+/* ---------------- the rail (desktop) ---------------- */
+@media (min-width:901px){
+  /* the rail column follows the rail, so opening it pushes the field across instead of
+     landing on top of it: no line of text is ever half covered, and nothing moves when closed. */
+  html[data-look="bento"] .app{grid-template-columns:auto minmax(0,1fr)}
+
+  html[data-look="bento"] .sidebar{
+    position:relative; z-index:45; width:88px; min-width:0;
+    padding:16px 12px calc(14px + var(--sab));
+    gap:10px; overflow:hidden; border-radius:0 !important;
+    border-inline-end:1px solid var(--line);
+    transition:width .18s ease;
+  }
+  html[data-look="bento"] .sidebar:hover,
+  html[data-look="bento"] .sidebar:focus-within{width:278px}
+
+  /* the folded rail: brand mark, one square button, the settings gear. Nothing else. */
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .brand-txt,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .search-wrap,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .folders,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .chat-list,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .dl-btn,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .dl-arch,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .lang-quick,
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .new-chat > span:not(.plus){display:none}
+
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .side-top{justify-content:center}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .brand{flex:none;justify-content:center;margin:0}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .side-foot{justify-content:center;border-top:1px solid var(--line);padding-top:12px}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .side-foot .icon-btn{
+    width:44px;height:44px;border-radius:14px;background:transparent !important;border-color:transparent !important;
+  }
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .new-chat{
+    width:52px; height:52px; padding:0; gap:0; margin-inline:auto;
+    border-radius:17px !important; flex:none;
+  }
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .new-chat .plus svg{width:22px;height:22px}
+
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row{padding:4px 0;align-items:center}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row .tool-btn{
+    width:44px;height:44px;min-height:0;padding:0;justify-content:center;gap:0;border-radius:14px;
+    background:transparent !important; border-color:transparent !important;
+  }
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row .tool-btn:hover{
+    background:var(--panel2) !important; border-color:var(--line) !important;
+  }
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row .tool-btn > span:last-child{display:none}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row .tool-btn .un-tool-i{margin:0 !important}
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within) .tool-row .tool-btn svg{width:19px;height:19px}
+
+  /* a quiet handle so the rail reads as something that opens */
+  html[data-look="bento"] .sidebar:not(:hover):not(:focus-within)::after{
+    content:""; position:absolute; inset-block-start:50%; inset-inline-end:7px;
+    width:6px; height:6px; margin-block-start:-3px; opacity:.45;
+    border-inline-end:1.5px solid var(--muted); border-block-start:1.5px solid var(--muted);
+    transform:rotate(45deg);
+  }
+  html[data-dir="rtl"][data-look="bento"] .sidebar:not(:hover):not(:focus-within)::after,
+  html[dir="rtl"][data-look="bento"] .sidebar:not(:hover):not(:focus-within)::after{transform:rotate(-135deg)}
+}
+
+/* ---------------- no bars ---------------- */
+html[data-look="bento"] .topbar{
+  background:transparent !important; border-bottom:0 !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  padding:calc(14px + var(--sat)) clamp(16px,3.2vw,36px) 2px;
+  gap:10px;
+}
+
+/* ---------------- the welcome, as a bento ---------------- */
+html[data-look="bento"] .welcome{
+  display:grid; align-content:center; text-align:start;
+  grid-template-columns:minmax(220px,318px) minmax(0,1fr);
+  grid-template-rows:auto auto auto auto;
+  grid-template-areas:"orb title" "orb sub" "tiles tiles" "chips chips";
+  gap:10px 22px;
+  padding:clamp(14px,2.4vh,26px) clamp(16px,3.2vw,36px) 6px;
+  max-width:1120px; margin-inline:auto; width:100%;
+}
+
+/* the orb sits on the field on its own: no card, no fill, no coloured halo.
+   The grid slot keeps its size, so the heading and the copy do not move. */
+html[data-look="bento"] .welcome .orb-hero{
+  grid-area:orb; width:100% !important; height:100% !important; min-height:196px;
+  margin:0 !important; border-radius:0 !important; border:0 !important;
+  background-color:transparent !important;
+  background-size:0 0 !important;          /* the element paints no ball; ::after draws it */
+  animation:none !important; box-shadow:none !important;
+}
+/* the ball itself: the app's own orb painting, redrawn as a circle on the field */
+html[data-look="bento"] .welcome .orb-hero::after{
+  content:""; position:absolute; inset:0; margin:auto;
+  width:min(62%,176px); aspect-ratio:1; border-radius:50%;
+  background-image:inherit; background-size:cover; background-position:center;
+  box-shadow:none;
+}
+html[data-look="bento"] .welcome.compact .orb-hero,
+html[data-look="bento"] .welcome.tight .orb-hero{display:block !important; width:100% !important; height:100% !important}
+html[data-look="bento"] .welcome.tight .orb-hero{min-height:150px}
+html[data-look="bento"] .welcome.tight .orb-hero::after{width:min(58%,128px)}
+
+html[data-look="bento"] .welcome h1{
+  grid-area:title; align-self:end; margin:0;
+  font-size:clamp(24px,3.1vh,32px); line-height:1.2; max-width:none;
+}
+html[data-look="bento"] .welcome p{
+  grid-area:sub; align-self:start; margin:0; max-width:44ch;
+  font-size:clamp(13px,1.9vh,14.5px); line-height:1.6;
+}
+
+/* five tiles, uneven: the first one takes two columns and the rest fill the rows under it */
+html[data-look="bento"] .welcome .suggest{
+  grid-area:tiles; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px; width:100%; max-width:none; margin-top:6px;
+}
+html[data-look="bento"] .welcome .sug{
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start;
+  gap:7px; min-height:104px; padding:16px;
+  border-radius:20px !important; text-align:start;
+  background:var(--panel) !important; border:1px solid var(--line) !important; box-shadow:none !important;
+}
+html[data-look="bento"] .welcome .sug:first-child{grid-column:span 2}
+html[data-look="bento"] .welcome .sug::after{display:none !important}
+html[data-look="bento"] .welcome .sug:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line)) !important; transform:translateY(-1px)}
+html[data-look="bento"] .welcome .sug .s-ico{
+  position:static !important; inset:auto !important;
+  width:30px;height:30px;border-radius:10px;flex:none;margin:0 0 2px;
+}
+html[data-look="bento"] .welcome .sug b{font-size:14px;font-weight:600;line-height:1.35}
+html[data-look="bento"] .welcome .sug span:not(.s-ico){display:block;font-size:12px;line-height:1.45;color:var(--muted)}
+
+html[data-look="bento"] .welcome .hero-state{grid-area:chips; justify-content:flex-start; margin-top:6px; gap:7px}
+html[data-look="bento"] .welcome .hero-state .pill{font-size:11px;padding:4px 11px}
+
+/* ---------------- the composer, as one pill ---------------- */
+html[data-look="bento"] .composer-wrap{padding:8px clamp(16px,3.2vw,36px) calc(14px + var(--sab))}
+html[data-look="bento"] .composer{
+  max-width:1120px; width:100%; margin-inline:auto;
+  border-radius:22px !important; padding:7px 9px; gap:6px;
+}
+
+/* ---------------- phone and tablet: the rail becomes the drawer it already is ---------------- */
+@media (max-width:900px){
+  html[data-look="bento"] .welcome{
+    grid-template-columns:1fr;
+    grid-template-areas:"orb" "title" "sub" "tiles" "chips";
+    gap:8px; padding:10px 14px 4px;
+  }
+  html[data-look="bento"] .welcome .orb-hero{min-height:112px; border-radius:0 !important}
+  html[data-look="bento"] .welcome .orb-hero::after{width:84px}
+  html[data-look="bento"] .welcome h1{font-size:clamp(22px,6.4vw,28px); max-width:none}
+  html[data-look="bento"] .welcome p{max-width:none}
+  html[data-look="bento"] .welcome .suggest{grid-template-columns:1fr; gap:9px; margin-top:4px}
+  html[data-look="bento"] .welcome .sug{
+    min-height:0; flex-direction:row; align-items:center; gap:10px;
+    padding:12px 14px; border-radius:16px !important;
+  }
+  html[data-look="bento"] .welcome .sug:first-child{grid-column:auto}
+  html[data-look="bento"] .welcome .sug span:not(.s-ico){display:none}
+  html[data-look="bento"] .welcome .sug::after{
+    display:block !important; content:"\203A"; width:auto; height:auto; flex:none;
+    margin-inline-start:auto; opacity:.45; font-size:17px; line-height:1;
+    border:0 !important; transform:none !important;
+  }
+  html[dir="rtl"][data-look="bento"] .welcome .sug::after{content:"\2039"}
+  html[data-look="bento"] .composer{border-radius:20px !important}
+}
+
+/* ---------- depth: every button sits on the surface ---------- */
+:root{--dp-1:0 2px 4px rgba(0,0,0,.35);--dp-2:0 1px 2px rgba(0,0,0,.28);
+ --dp-hi:inset 0 1px 0 rgba(255,255,255,.12);--dp-ed:inset 0 -1px 0 rgba(0,0,0,.45);
+ --dp-hover:0 4px 10px rgba(0,0,0,.40),0 2px 4px rgba(0,0,0,.28);--dp-in:inset 0 2px 4px rgba(0,0,0,.45)}
+html[data-theme="light"]{--dp-1:0 2px 4px rgba(0,0,0,.14);--dp-2:0 1px 2px rgba(0,0,0,.10);
+ --dp-hi:inset 0 1px 0 rgba(255,255,255,.55);--dp-ed:inset 0 -1px 0 rgba(0,0,0,.10);
+ --dp-hover:0 4px 10px rgba(0,0,0,.16),0 2px 4px rgba(0,0,0,.10);--dp-in:inset 0 2px 4px rgba(0,0,0,.18)}
+.icon-btn,.new-chat,.dl-btn,.model-chip,.web-chip,.send-btn,.call-btn,.tab,.ghost-btn,.danger-btn,.vc-lang,.ota-go,.ota-x,.folder-chip,.jump-down,.pill,.swatches button{
+ box-shadow:var(--dp-1),var(--dp-2),var(--dp-hi),var(--dp-ed)!important;
+ transition:background .16s ease,box-shadow .16s ease,transform .12s ease!important}
+.icon-btn:hover,.new-chat:hover,.dl-btn:hover,.model-chip:hover,.web-chip:hover,.send-btn:hover,.call-btn:hover,.tab:hover,.ghost-btn:hover,.danger-btn:hover,.vc-lang:hover,.ota-go:hover,.ota-x:hover,.folder-chip:hover,.jump-down:hover,.pill:hover,.swatches button:hover{
+ transform:translateY(-1px)!important;box-shadow:var(--dp-hover),var(--dp-hi),var(--dp-ed)!important}
+.icon-btn:active,.new-chat:active,.dl-btn:active,.model-chip:active,.web-chip:active,.send-btn:active,.call-btn:active,.tab:active,.ghost-btn:active,.danger-btn:active,.vc-lang:active,.ota-go:active,.ota-x:active,.folder-chip:active,.jump-down:active,.pill:active,.swatches button:active{
+ transform:translateY(1px)!important;box-shadow:var(--dp-in)!important}
+.danger-btn{--dp-ed:inset 0 -1px 0 rgba(0,0,0,.18)}
+button:disabled,button[aria-disabled=true],.tab:disabled{box-shadow:none!important;transform:none!important}
+.code-head button,.att button{box-shadow:none!important;transition:background .16s ease,transform .12s ease!important}
+.code-head button:hover,.att button:hover{background:color-mix(in srgb,currentColor 10%,transparent)!important;transform:translateY(-1px)!important}
+.code-head button:active,.att button:active{transform:translateY(1px)!important}
+@media (prefers-reduced-motion:reduce){button:hover,button:active,.icon-btn:hover,.icon-btn:active,.tab:hover,.tab:active,.pill:hover,.pill:active{transform:none!important}}
+
+/* ---------- placement: one height per composer row (no other change) ---------- */
+@media (min-width:481px){ #composer #attachBtn{height:38px!important} }
+@media (max-width:480px){ #composer #webChip{height:34px!important} }
