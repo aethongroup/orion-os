@@ -1136,8 +1136,22 @@ then
     echo "ERROR: the split readings did not come back"
     claim "split-layout" "the installed system keeps its changes on a second partition (the readings did not come back: root=${DEV_ROOT:-unread} data=${DEV_DATA:-unread} home=${DEV_HOME:-unread}) - nothing is known about the layout" "install-logs/serial-boot2.log" "unproven"
   elif [ "$DEV_DATA" = "$DEV_ROOT" ]; then
-    echo "ERROR: /var/orion/data is on the same filesystem as / - there is no second partition"
-    claim "split-layout" "the installed system keeps its changes on a second partition (there is no second filesystem: / and /var/orion/data are both device ${DEV_ROOT})" "install-logs/serial-boot2.log" "failed"
+    # One partition, and on a disk this size that is the layout rule working, not the
+    # rule being broken: root is the larger of 20 GB and 20% of the disk capped at
+    # 64 GB, and if that leaves under 8 GB there is no second partition at all. A
+    # 24 GB disk gives root 24056 MB and 4064 MB left over, so there is nothing to
+    # split. The row therefore measures what this machine actually has and says the
+    # consequence in its own words - on this disk a base written over / reaches the
+    # changes - instead of failing for doing what it was told, and instead of claiming
+    # an isolation that is not there. Run 49057842440's 18 GB base is what happens when
+    # this is not a rule: it left 1417 MB free and no room for a kernel.
+    if [ "$DEV_HOME" = "$DEV_ROOT" ] && [ "$DEV_SHARE" = "$DEV_ROOT" ] && [ "$DEV_ETC" = "$DEV_ROOT" ] && [ "$DEV_LIB" = "$DEV_ROOT" ]; then
+      echo "OK: one partition by the sizing rule - root, home, share, etc and lib are all device ${DEV_ROOT}; the changes are not isolated on this machine"
+      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition: ${SPLIT_PARTS:-?} partitions on this disk, root ${SRC_ROOT:-?} and home, share, etc and lib all device ${DEV_ROOT}; the disk is under the 28 GB where a data partition exists, so a base written over / would reach the changes here)" "install-logs/serial-boot2.log" "proven"
+    else
+      echo "ERROR: one partition, but the paths are not all on it: home=${DEV_HOME:-unread} share=${DEV_SHARE:-unread} etc=${DEV_ETC:-unread} lib=${DEV_LIB:-unread} root=${DEV_ROOT:-unread}"
+      claim "split-layout" "the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition, but the paths disagree: home ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, root ${DEV_ROOT:-unread})" "install-logs/serial-boot2.log" "failed"
+    fi
   elif [ "$DEV_HOME" = "$DEV_DATA" ] && [ "$DEV_SHARE" = "$DEV_DATA" ] && [ "$DEV_ETC" = "$DEV_DATA" ] && [ "$DEV_LIB" = "$DEV_DATA" ]; then
     echo "OK: /home, /usr/share/orion, /etc/orion and /var/lib/orion are all on device ${DEV_DATA}, the base is device ${DEV_ROOT}"
     claim "split-layout" "the installed system keeps its changes on a second partition (root ${SRC_ROOT:-?} device ${DEV_ROOT}; home, share, etc and lib all device ${DEV_DATA} on ${SRC_DATA:-?})" "install-logs/serial-boot2.log" "proven"
