@@ -96,6 +96,20 @@ The 20 GB floor is a measurement: 13.4 GB installed (run 48720017785) + 2.5 GB f
 kernel + 0.5 GB to keep the previous one. A fixed 18 GB base (run 49057842440) left
 1417 MB free after its first boot - 82% full - and could not take a kernel at all.
 
+**Where the recipe is computed, and the trap in it.** The arithmetic lives in
+`preseed/early_command`, not in `partman/early_command`, and that is a measurement rather
+than a preference. Run 49074900388 computed the recipe in `partman/early_command`, printed
+the right answer (`one partition: root 24056MB of 24576MB`), and installed a **20000 MB
+root** - the size in the static recipe in the preseed file. `debconf-set` from
+`partman/early_command` arrives after partman-auto has already read
+`partman-auto/expert_recipe`, so it changes a value nobody reads again. The arithmetic
+passed and the plumbing was broken, which is the kind of green that costs a whole run.
+
+If this ever has to be changed again: compute it as early as possible, and read the size
+back from the installed machine (`df -Pm /`) in the run's own output rather than inferring
+it from block counts. The install test prints `SPLIT_ROOT_MB` and `SPLIT_FREE_MB` for
+exactly that reason.
+
 `/home`, `/usr/share/orion`, `/etc/orion`, `/var/lib/orion` and `/var/log/orion` are bind
 mounts from ORION-DATA, declared in `/etc/fstab` and by `systemd` unit ordering, so they
 are the same paths they are today - nothing in the shell, the first boot, the update

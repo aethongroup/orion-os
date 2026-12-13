@@ -123,12 +123,19 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=N
             print(f"ok: {app_id} matches its pin ({pinned[:12]}, pinned {age})")
             continue
         behind += 1
-        print(f"FAIL: {app_id} is behind - pinned {age} at payload {pinned[:12]}, and {origin} now serves "
-              f"{live[:12]}. The image would bake the older bytes. Bump it with "
-              f"UPDATE_PIN=1 python3 build/bundle-apps.py")
+        # Say the direction in words, not only the word "behind". A pin that is older than
+        # its live site means every image built from this tree ships bytes the site no
+        # longer serves; a pin that is newer would mean the opposite and would be a
+        # different problem. Two words that read alike should not be left to be reasoned
+        # about from two hashes.
+        print(f"FAIL: {app_id} is behind - the pin is OLDER than the live site: pinned {age} at "
+              f"payload {pinned[:12]}, and {origin} now serves {live[:12]}. An image built from "
+              f"this tree would bake the older bytes, not what the site serves today. Bump it "
+              f"with UPDATE_PIN=1 python3 build/bundle-apps.py")
         if max_age is not None and days is not None and days > max_age:
             print(f"      and the snapshot is older than {max_age} days")
-    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind, {unreadable} could not be read"
+    print(f"pin freshness: {len(apps)} app(s) checked, {behind} behind (pinned older than live), "
+          f"{unreadable} could not be read"
           + (f", {from_pin} baked from the pin because the site answered 4xx" if from_pin else ""))
     if behind:
         return 1
