@@ -4,15 +4,15 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "428271e8d057",
+  "build": "e1ab87936f8c",
   "version": "0.3.16",
-  "page_stamp": "orion-web-v551",
-  "fetched_at": "2026-12-13T21:22:25+02:00",
+  "page_stamp": "orion-web-v559",
+  "fetched_at": "2026-12-14T00:20:53+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "accent.js": {
-      "sha256": "42a3b6915a7f30f010df0411a328bd8b6f963679ed048682d13bec138e3299fc",
-      "bytes": 12639
+      "sha256": "47bcaea709939b9a9ed72d954e77b5deed773d42509bbea3481ae902487deca9",
+      "bytes": 16571
     },
     "apple-touch-icon.png": {
       "sha256": "672cf912718d21ed4f6714840e49cdb000d8d6dbf744838ff949c3558773aaf0",
@@ -3043,8 +3043,8 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "e7ebb3af0d4e7f50e0595cbc6ff9dc663111dcaf7d9179d1ef20a7ed513afa17",
-      "bytes": 1500452
+      "sha256": "0fa3172c08425cdbe688604c2b4f3bbd3d0fbbdc24b2088ccd67713fbdb4db9f",
+      "bytes": 1521523
     },
     "lang/af.json": {
       "sha256": "065986181de66f842b80e0b045f04a94af6855cf30762aaf58ec4504afae4107",
@@ -3447,7 +3447,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "c5131dbd40767ca416eea9d1401902b3110fb25ab1ecd6a30667a0ff74de13ba",
+      "sha256": "d54b4e0b2401de7319dc56617ae94d4ee9be17098905140db43e782459a22547",
       "bytes": 5480
     },
     "og.png": {
@@ -3503,11 +3503,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "acaacdc97cdfaaabe7c3319094cc4563c2e6bda46712d56cf42772eb71341ee9",
+      "sha256": "c658b664bcd125b312e38f9d6f8b9c7ba92fd05c9b7635e8622aafaec154e5a3",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "7ca68c8600cc13fa4dee0bead0257ab33542182b0908b89c5ab6f4e956e29858",
+      "sha256": "fdfac6410c2af8a6f594c5b5d01f35d693241fe53429b0a431137dcc504a9ec3",
       "bytes": 65951
     },
     "wall/201-fold-sweep-dark.jpg": {

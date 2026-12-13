@@ -77,7 +77,7 @@
  /* The ids are not a range: the table is the list. A record that names an id the table no longer has is
     not a choice any more, so it falls back to the default instead of painting a colour nobody can see. */
  function has(n){for(var i=0;i<T.length;i++)if(T[i].n===Number(n))return true;return false}
- function choice(){try{var v=parseInt(localStorage.getItem(KEY),10);if(has(v))return v}catch(e){}return DEF}
+ function choice(){return resolved().hex}
  /* Move a colour's lightness in HLS and keep its hue and saturation. Used for the soft partner and for the
     wallpaper orbs, so both are the chosen colour rather than a second palette nobody chose. */
  function shift(hex,dl){
@@ -92,9 +92,65 @@
   return '#'+to(f(0))+to(f(8))+to(f(4));
  }
  function rgbOf(hex){var n=parseInt(String(hex).slice(1),16);return ((n>>16)&255)+','+((n>>8)&255)+','+(n&255)}
+ /* The primary button's fill and label, decided by contrast rather than by the colour's name.
+    The label is whichever of white and near-black clears more against the accent; the two stops are the
+    accent's own hue and saturation with the lightness moved just far enough that the label clears 4.8 on the
+    lighter end and 4.6 on the other. Where white wins the fill goes deeper, where near-black wins it goes
+    lighter, so every accent a person can pick carries a readable label and no hue is invented.
+    Why here: accent.js is the one definition of the accent, and a fill derived anywhere else would be the
+    second copy this file exists to prevent. */
+ function lum(hex){
+  var n=parseInt(String(hex).slice(1),16);
+  var c=[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255].map(function(v){return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2];
+ }
+ function con(a,b){var x=lum(a),y=lum(b),hi=Math.max(x,y),lo=Math.min(x,y);return (hi+0.05)/(lo+0.05)}
+ /* White label first, as the Windows language does it: the accent keeps its hue and saturation and only its
+    lightness goes down, far enough that white clears 4.8 on the lighter end of the gradient. The floor is what
+    stops that from turning a pale yellow into a dark olive - below l=0.40 the colour has stopped being the
+    colour, so an accent that cannot carry white above the floor keeps its own brightness and takes the
+    near-black label instead. Which group a colour lands in is decided by measuring, not by its name. */
+ var FILL_FLOOR=0.40;
+ function lOf(hex){
+  var n=parseInt(String(hex).slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255;
+  return (Math.max(r,g,b)+Math.min(r,g,b))/2;
+ }
+ function fillFor(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(String(hex||'')))hex='#0078d4';
+  var ink='#ffffff', base=hex, ok=false;
+  var l0=lOf(hex), deepest=Math.max(0,Math.min(0.84,l0-FILL_FLOOR));
+  for(var st=0;st<=deepest+1e-9;st+=0.02){
+   var c=shift(hex,-st);
+   if(con('#ffffff',c)>=4.8){base=c;ok=true;break}
+  }
+  if(!ok){
+   ink=con('#ffffff',hex)>=con('#1a1a1a',hex)?'#ffffff':'#1a1a1a';
+   base=hex;
+   if(con(ink,base)<4.8){
+    for(var st2=0.02;st2<=0.84;st2+=0.02){
+     var up=shift(base,st2),dn=shift(base,-st2);
+     if(con(ink,up)>=4.8){base=up;break}
+     if(con(ink,dn)>=4.8){base=dn;break}
+    }
+   }
+  }
+  var other=shift(base,ink==='#ffffff'?-0.12:0.12);
+  if(con(ink,other)<4.6)other=base;
+  return {ink:ink,a:base,b:other,w:Math.round(Math.min(con(ink,base),con(ink,other))*100)/100};
+ }
+ /* The accent in force is the hex in the record, used as given. The 48 rows are a palette of suggestions, not
+    a lookup: a colour a person chose is a value, and resolving it to the nearest row turned #d77bff into
+    #8e8cd8 and made the accent jump when a picker wrote one thing and this file read another. A record that
+    still holds a row number (older installs) is converted once to that row's hex for the current theme. */
  function resolved(){
-  var a=byId(choice()),th=isLight()?'light':'night',hex=th==='light'?a.light:a.night;
-  return {n:a.n,hex:hex,soft:shift(hex,th==='light'?-0.16:0.14),ink:th==='light'?(a.inkL||a.ink):a.ink,theme:th};
+  var th=isLight()?'light':'night',v=null;
+  try{v=localStorage.getItem(KEY)}catch(e){}
+  var hex=null;
+  if(v&&/^[0-9]+$/.test(v)){var r=byId(parseInt(v,10));hex=th==='light'?r.light:r.night;try{localStorage.setItem(KEY,hex)}catch(e){}}
+  else if(v&&/^#[0-9a-f]{6}$/i.test(String(v)))hex=String(v).toLowerCase();
+  if(!hex){var d=byId(DEF);hex=th==='light'?d.light:d.night}
+  var ink=con('#ffffff',hex)>=con('#1a1a1a',hex)?'#ffffff':'#1a1a1a';
+  return {n:nearest(hex).n,hex:hex,soft:shift(hex,th==='light'?-0.16:0.14),ink:ink,theme:th};
  }
  /* A hex that arrives from somewhere else - a look's own accent, the terminal's "accent #rrggbb" - is not a
     new colour and must not become a second source. It resolves to the nearest row in the table, so the
@@ -116,6 +172,7 @@
   var s=d?(l>0.5?d/(2-mx-mn):d/(mx+mn)):0;
   return {s:s,l:l};
  }
+ /* Display only: which row a hex is closest to, for the swatch's selected state. Never the value. */
  function nearest(hex){
   if(!/^#[0-9a-f]{6}$/i.test(String(hex||'')))return null;
   var src=hls(hex),t=String(hex).slice(1),tr=parseInt(t.slice(0,2),16),tg=parseInt(t.slice(2,4),16),tb=parseInt(t.slice(4,6),16);
@@ -135,12 +192,16 @@
   return best||T[0];
  }
  /* set() takes an id or a hex and is the only writer of the record. */
+ /* set() is the one writer of the accent record. A row id stores that row's hex for the current theme; a hex is
+    stored exactly as given, because a colour is a value. Every picker routes through here. */
  function set(v){
-  var row=(typeof v==='number'||/^[0-9]+$/.test(String(v)))?byId(v):nearest(v);
-  if(!row)return null;
-  try{localStorage.setItem(KEY,String(row.n))}catch(e){}
+  var th=isLight()?'light':'night',hex=null,row=null;
+  if(typeof v==='number'||/^[0-9]+$/.test(String(v))){row=byId(v);hex=th==='light'?row.light:row.night}
+  else if(/^#[0-9a-f]{6}$/i.test(String(v||'')))hex=String(v).toLowerCase();
+  if(!hex)return null;
+  try{localStorage.setItem(KEY,hex)}catch(e){}
   apply();
-  return {n:row.n,hex:resolved().hex};
+  return {n:row?row.n:nearest(hex).n,hex:hex};
  }
  function apply(){try{
   var d=document.documentElement,r=resolved();
@@ -149,6 +210,10 @@
   d.style.setProperty('--ac3',r.soft);
   d.style.setProperty('--acRGB',rgbOf(r.hex));
   d.style.setProperty('--ac-ink',r.ink);
+  var pf=fillFor(r.hex);
+  d.style.setProperty('--pri-ink',pf.ink);
+  d.style.setProperty('--pri-a',pf.a);
+  d.style.setProperty('--pri-b',pf.b);
   d.style.setProperty('--o19-accent',r.hex);
   d.style.setProperty('--o19-accent-soft',r.soft);
   d.style.setProperty('--o19-accent-ink',r.ink);
@@ -166,6 +231,8 @@
  window.orionAccentResolved=resolved;
  window.orionAccentShift=shift;
  window.orionAccentApply=apply;
+ window.orionAccentFill=fillFor;
+ window.orionAccentContrast=con;
  window.orionAccentSet=set;
  window.orionAccentNearest=function(h){var r=nearest(h);return r?r.n:null};
  apply();
