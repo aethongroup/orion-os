@@ -156,14 +156,23 @@ stopq(){ [ -n "$Q" ] && kill "$Q" 2>/dev/null; sleep 2; Q=""; }
 # black pixels and 3,537 grey ones - the SeaBIOS screen. A row that says a person saw a
 # desktop has to be judged on the picture, not on the window list beside it.
 frame_colours(){
-  python3 - "$1" <<'PYFC' 2>/dev/null || echo 0
+  # -1 means "could not count", and it is not the same fact as 0. Every run up to build 181
+  # called this on "$SHOTS/32-no-network.png", a file that never exists - the captures are
+  # .ppm here and become install-*.png only when convert_shots runs - so the counter threw,
+  # the throw printed 0, and 0 was read as "the frame shows nothing". Build 181's
+  # firstboot-usable went red on a frame with 19,341 colours in it. A counter that cannot
+  # count has to say so, not answer zero.
+  if [ ! -f "$1" ]; then echo -1; return 0; fi
+  python3 - "$1" <<'PYFC' 2>/dev/null || echo -1
 import sys
 from PIL import Image
 try:
     im = Image.open(sys.argv[1]).convert("RGB")
-    print(len(im.getcolors(maxcolors=1000000) or []))
+    cols = im.getcolors(maxcolors=1000000)
+    # None means "more distinct colours than the cap", which is content by any measure.
+    print(len(cols) if cols is not None else 1000000)
 except Exception:
-    print(0)
+    print(-1)
 PYFC
 }
 cleanup(){ stopq; }
@@ -1447,8 +1456,9 @@ EOS
   NET_STATE="$(grep -o 'NET_STATE=.*' "$CURLOG" | tail -1 | sed 's/NET_STATE=//' | sed 's/[[:space:]]*$//')"
   FB_FRESH="$(grep -o 'FB_FRESH=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   FB_WRITTEN="$(grep -o 'FB_WRITTEN=[0-9]*s_ago' "$CURLOG" | tail -1 | cut -d= -f2)"
-  C32="$(frame_colours "$SHOTS/32-no-network.png")"
-  C32B="$(frame_colours "$SHOTS/32b-no-network.png")"
+  # The .ppm is what shot2 wrote; the .png the claims name is made later by convert_shots.
+  C32="$(frame_colours "$SHOTS/32-no-network.ppm")"
+  C32B="$(frame_colours "$SHOTS/32b-no-network.ppm")"
   PRISM="$(grep -o 'PRISM=.*' "$CURLOG" | tail -1 | sed 's/PRISM=//')"
   DESKTOP_WINS="$(grep -o 'DESKTOP=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   SETUPGEO="$(grep -o 'SETUPGEO=\[.*\]' "$CURLOG" | tail -1 | sed 's/^SETUPGEO=\[//; s/\]$//')"
@@ -1510,6 +1520,9 @@ EOS
   esac
   if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -ge 500 ]; then
     claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (${DESKTOP_WINS} window(s) after ${DESK_AFTER:-?}, the frame has ${C32B} colours)" "install-32b-no-network.png" "proven"
+  elif [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:--1}" -lt 0 ]; then
+    # The frame could not be counted at all, so it is evidence about nothing either way.
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (not measured: the frame could not be read to count its colours, so nothing is known about what it shows; the window list had ${DESKTOP_WINS})" "install-32b-no-network.png" "unproven"
   elif [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -eq 0 ]; then
     # Zero colours is not "the desktop is not drawn", it is "there is no picture". Build 181
     # had two windows listed and a capture with 0 colours in it, and this row called the
