@@ -14,6 +14,7 @@ second part. This is how that becomes true on a disk, and what is proven when.
 | the in-place split of an existing single-partition machine | **described and NOT implemented** |
 | the read-only base with a writable overlay | **described and NOT implemented** |
 | the boot-failure fallback chain | **described and NOT implemented** |
+| **UEFI** | **not implemented, and it is the biggest gap in this document.** See below. |
 
 A paragraph below that describes a mode is a description until a run proves it. The
 sections marked "what is not built" are the authority on which is which; where the prose
@@ -54,6 +55,34 @@ The earlier version of this table said partition 1 was an ESP and partition 2 th
 That is not what the installer does: there is no ESP, the base is partition 1, and the
 second partition is swap. The boot loader goes in the disk's boot record, not in a
 partition of its own.
+
+## UEFI: the installer writes a BIOS boot record, and only a BIOS one
+
+Measured 2026-12-13 from the tree and from run 49057842440's build log:
+
+- the recipe makes three partitions and none of them is an EFI system partition;
+- `late.sh` installs the boot loader with `grub-install --recheck "$BOOTDEV"` and no
+  `--target`. The installer itself booted under BIOS, so grub-install takes its default,
+  `i386-pc`, and writes a BIOS boot record;
+- nothing in `build/` or `.github/workflows/` mentions OVMF or UEFI: **every VM this
+  project has ever booted used QEMU's default BIOS firmware.** So no run has ever
+  installed ORION on a UEFI machine, and the one thing a modern machine would do - hand
+  the stick to a firmware that looks for an EFI boot entry - has never been tested.
+
+What the *ISO* carries is a different question and is not answered here: live-build's
+`binary_grub-efi` stage ran in run 49057842440 and printed "UEFI Secure Boot support
+enabled", installing `shim-signed`, `grub-efi-amd64-signed` and `grub-efi-ia32-bin` into
+the binary tree, which is the stage that creates the EFI image and the ISO's second El
+Torito entry. That is evidence the image has an EFI path; it is not proof, because the
+boot catalog has not been read. The check is one command on the built image:
+`xorriso -indev output/orion-os-0.9-amd64.iso -report_el_torito` (or `7z l` and look for
+`efi.img` / `bootx64.efi`).
+
+The gap that matters: even if the ISO boots under UEFI, **the installer would still write a
+BIOS boot record and no ESP**, so a UEFI machine would be left with a disk it cannot boot.
+Closing it is a real piece of work - an ESP in the recipe, `grub-install
+--target=x86_64-efi --efi-directory=/boot/efi`, `--no-nvram` or NVRAM entries for a
+removable install, and a harness run under OVMF to prove it - and it is not in this cycle.
 
 ## How big the two parts are, and when there is only one
 
