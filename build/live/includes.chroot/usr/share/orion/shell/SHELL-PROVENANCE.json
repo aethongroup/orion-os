@@ -4,12 +4,16 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "e1a8f84b12bb",
+  "build": "39ce87d7c923",
   "version": "0.3.16",
-  "page_stamp": "orion-web-v544",
-  "fetched_at": "2026-12-13T15:35:08+02:00",
+  "page_stamp": "orion-web-v549",
+  "fetched_at": "2026-12-13T18:17:53+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
+    "accent.js": {
+      "sha256": "42a3b6915a7f30f010df0411a328bd8b6f963679ed048682d13bec138e3299fc",
+      "bytes": 12639
+    },
     "apple-touch-icon.png": {
       "sha256": "672cf912718d21ed4f6714840e49cdb000d8d6dbf744838ff949c3558773aaf0",
       "bytes": 36125
@@ -3039,8 +3043,8 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "0af9e802ca1b60570e8dba414f4959805a4e9a4e078e4b683c4be49a92f01e2d",
-      "bytes": 1497065
+      "sha256": "44a7d68952d08787eafb7f8a692b3ee04dc6bc2cb7a91af7da1ce5f4082578c6",
+      "bytes": 1497795
     },
     "lang/af.json": {
       "sha256": "065986181de66f842b80e0b045f04a94af6855cf30762aaf58ec4504afae4107",
@@ -3443,7 +3447,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "d194cc04cad6f92de1fe0167e4249e90c6d23fe2925dd6e450d9994f062ddba9",
+      "sha256": "8dfa6d441dd3392d708103ed056e86a8c9d84465711826f4a2636834e825ba00",
       "bytes": 5480
     },
     "og.png": {
@@ -3499,11 +3503,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "81f9d119a8f1a7f1edc540a4ae3c032a3443e274ec3970d6b1a2b1befe7e3a1c",
+      "sha256": "07dd5b9374bea42f391ce45f7d0a0e9004b589e5a2d8e093eb01bb021f3ccdaf",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "7a9ff63f0f337b9bff15c7bf5c6fa186050efe1f6300ae11535e7c478fc6fdd2",
+      "sha256": "fbecca1a12ba8d9d1d58bd372d70952dc1173c3876938754bbd8f40c951b1d24",
       "bytes": 65951
     },
     "wall/201-fold-sweep-dark.jpg": {
