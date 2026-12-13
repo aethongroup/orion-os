@@ -787,10 +787,15 @@ jobs:
   # that is a decision for the owner of this repository, not a side effect of adding a job.
   split:
     needs: build
+    # This proves a property of the image, not of the run, so a red build must not suppress
+    # it: run 49092492398 skipped this job because the build job was red, and the 64 GB
+    # layout was never measured - a proof silently lost, which is the class of defect this
+    # repository keeps finding. The ISO artifact uploads on failure too, so the job can run.
+    #
     # A run that borrows another run's ISO has no artifact of its own to install, so this
     # job does not run for it - and the publish job needs this job's success, so that mode
     # publishes nothing, which is the same rule the install test already had.
-    if: always() && needs.build.result == 'success' && inputs.iso_run == ''
+    if: always() && needs.build.result != 'cancelled' && inputs.iso_run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -814,8 +819,16 @@ jobs:
         env:
           ORION_STAGES: split
           ORION_DISK: 64G
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
           set -euo pipefail
+          # Say out loud whose artifact this is. A green row here on a red build is a true
+          # statement about the layout and says nothing about the build, and a reader who
+          # sees "split: success" next to a failed run must not read it as a green build.
+          if [ "$BUILD_RESULT" != "success" ]; then
+            echo "NOTE: the build job finished '$BUILD_RESULT', so this run installs THAT run's image."
+            echo "NOTE: a green row below is a statement about the layout of that image, not a statement that the build passed."
+          fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
           bash tools/ci/no-silence.sh --minutes 15 -- timeout --signal=TERM 8400 bash build/install-test.sh "$ISO" /tmp/split-shots

@@ -52,7 +52,10 @@ else
   # run appears in any boot log, and the hash still moved. These three lines answer it
   # next time without another night: what the record says and when it was written, what
   # is in /boot now with its time and size, and the hash of each file on its own.
-  echo "ORION base: the record was written $(sed -n 's/.*"at": *"\([^"]*\)".*/\1/p' "$REC" | head -1) and names $(sed -n 's/.*"files": *\([0-9]*\).*/\1 files/p' "$REC" | head -1) with $(sed -n 's/.*"kernels": *\([0-9]*\).*/\1 kernel(s)/p' "$REC" | head -1)"
+  # The keys are the record's own - recorded_at, kernel_count - read from
+  # orion-base-version rather than guessed. Run 49092492398 printed two empty fields
+  # because this line asked for "at" and "kernels", which the record has never had.
+  echo "ORION base: the record was written $(sed -n 's/.*"recorded_at": *"\([^"]*\)".*/\1/p' "$REC" | head -1) and names $(sed -n 's/.*"files": *\([0-9]*\).*/\1 files/p' "$REC" | head -1) with $(sed -n 's/.*"kernel_count": *\([0-9]*\).*/\1 kernel(s)/p' "$REC" | head -1)"
   for f in /boot/vmlinuz-* /boot/initrd.img-*; do
     [ -e "$f" ] || continue
     echo "ORION base: /boot $(basename "$f") $(stat -c '%s bytes %y' "$f" 2>/dev/null) sha $(sha256sum "$f" 2>/dev/null | cut -c1-16)"
