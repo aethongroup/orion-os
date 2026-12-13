@@ -1134,6 +1134,11 @@ echo "SPLIT_VERSION=$(tr -d '\n' < /etc/orion/base-version.json 2>/dev/null | cu
 echo "SPLIT_CHECK=$(/usr/local/bin/orion-base-check 2>&1 | tr '\n' '|')"
 echo "SPLIT_FSTAB=$(grep -c 'bind' /etc/fstab 2>/dev/null)"
 echo "SPLIT_ROOT_MB=$(df -Pm / 2>/dev/null | awk 'NR==2 {print $2}')"
+# What is actually in /boot, by name. The base record hashes /boot/vmlinuz-* and
+# /boot/initrd.img-* together, and run 49092492398's diagnostic listed a kernel and no
+# initramfs - so either the machine boots without one or it has one under a name the glob
+# does not match. One line answers which, and it costs nothing.
+echo "SPLIT_BOOT=$(ls -1 /boot 2>/dev/null | tr '\n' ' ')"
 echo "SPLIT_FREE_MB=$(df -Pm / 2>/dev/null | awk 'NR==2 {print $4}')"
 echo ORIONSTEP_split
 EOS
@@ -1151,6 +1156,8 @@ then
   SPLIT_PARTS="$(sp PARTS)"; SPLIT_CHECK="$(sp CHECK)"; SPLIT_VERSION="$(sp VERSION)"
   SPLIT_FSTAB="$(sp FSTAB)"
   SPLIT_ROOT_MB="$(sp ROOT_MB)"; SPLIT_FREE_MB="$(sp FREE_MB)"
+  SPLIT_BOOT="$(sp BOOT)"
+  echo "split: /boot holds ${SPLIT_BOOT:-unread}"
   echo "split: root=${SRC_ROOT:-unread} (dev ${DEV_ROOT:-unread}), data=${SRC_DATA:-unread} (dev ${DEV_DATA:-unread})"
   echo "split: home dev ${DEV_HOME:-unread}, share ${DEV_SHARE:-unread}, etc ${DEV_ETC:-unread}, lib ${DEV_LIB:-unread}, partitions ${SPLIT_PARTS:-unread}, fstab binds ${SPLIT_FSTAB:-unread}"
   echo "split check: ${SPLIT_CHECK:-unread}"
