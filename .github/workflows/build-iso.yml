@@ -446,7 +446,13 @@ jobs:
         # is in, is under seven minutes - so fifteen minutes of silence is a hang, and it is named as
         # COULD-NOT-RUN with exit 3 instead of being read as a failed build. The timeout below stays as
         # the backstop it was always meant to be.
-        run: bash tools/ci/no-silence.sh --minutes 15 -- timeout --signal=TERM 13800 bash build/install-test.sh
+        # 45 minutes, not 15. The install test now detects a stall itself, by progress -
+        # a new installer line or a write to the disk image - and breaks in 25 minutes when
+        # neither happens. The watchdog outside it exists for a script that hangs, and it
+        # was killing a working kernel update: run 49215813291 printed nothing for 15
+        # minutes while apt was installing a kernel and the whole step was torn down, so
+        # the kernel rows came out unmeasured rather than measured.
+        run: bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 13800 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse
@@ -831,7 +837,7 @@ jobs:
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
-          bash tools/ci/no-silence.sh --minutes 15 -- timeout --signal=TERM 8400 bash build/install-test.sh "$ISO" /tmp/split-shots
+          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 8400 bash build/install-test.sh "$ISO" /tmp/split-shots
 
       - name: Keep the frames and the serial logs, pass or fail
         if: always()

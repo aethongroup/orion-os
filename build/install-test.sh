@@ -684,9 +684,10 @@ claim "install-start" "the automatic entry starts the Debian installer after the
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
 last_size=0
-last_fp=""
 stalled=0
+why="nothing measured yet"
 STALLED=0
+rm -f "$WORK/stall.state" "$WORK/stall.state.secs"
 while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   kill -0 "$Q" 2>/dev/null || { echo "installer finished after ~${elapsed}s"; break; }
   # a failed step leaves a dialog nobody will answer: stop in minutes, not at the cap
@@ -700,25 +701,18 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   # a hung installer writes nothing and shows a blank screen; say so in ten minutes
   # instead of sitting out the whole cap on a dialog nobody will answer
   size=$(stat -c%s "$LOG1" 2>/dev/null || echo 0)
-  # The console draws a clock in its status bar every minute, so a dead installer still
-  # grows the log and a size comparison says it is alive. That is exactly what run
-  # 49197310497 did: the installer crashed at 03:02 and the log kept growing for 90
-  # minutes while the same "[ 2 shell 3 shell (4*log) ][ Dec 14 3:03 ]" line redrew.
-  # Compare what is left after the escape codes and the status bar are taken out, so only
-  # a real installer line counts as progress.
-  # The whole 90 idle minutes of that run are ONE line in the file: the console moves the
-  # cursor instead of printing newlines, so a line filter cannot see the clock. Take the
-  # clock and the status bar out wherever they appear, then compare what is left.
-  # Tested against that run's own serial log: the file plus 40 more clock redraws has the
-  # same fingerprint as the file (so the clock reads as no progress), and adding one real
-  # line changes it (so real progress still counts).
-  fp=$(tr -d '\000\r' < "$LOG1" 2>/dev/null \
-       | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' \
-       | sed -E 's/\[[^]]*shell[^]]*\]//g; s/\[ *Dec [0-9]+ *[0-9:]+ *\]//g' \
-       | tr -s ' ' | md5sum | cut -d' ' -f1)
-  if [ "$fp" = "$last_fp" ]; then stalled=$((stalled + 30)); else stalled=0; last_fp=$fp; fi
-  if [ "$stalled" -ge 600 ]; then
-    echo "ERROR: the installer said nothing new on the serial console for ${stalled}s; it is stuck"
+  # Progress, not output. Silence is not stall: update-initramfs writes forty megabytes
+  # into /boot without saying a word, and run 49215813291 was failed by a detector that
+  # watched the console alone - it tore the machine down mid-write and left a 0-byte
+  # /boot/initrd.img-....new behind. The detector in build/lib/stall.sh counts a new
+  # installer line OR a change to the disk image as progress, and its own self-test
+  # proves both directions (a clock-only console with no writes is stalled; a silent
+  # console with the image growing is not).
+  read -r verdict stalled why < <(bash "$HERE/lib/stall.sh" "$LOG1" "$DISK" "$WORK/stall.state" 2>/dev/null)
+  [ -n "${verdict:-}" ] || { verdict=still; why="the detector could not read anything"; }
+  if [ "$verdict" = still ] && [ "$stalled" -ge 1500 ]; then
+    echo "ERROR: nothing new on the console and nothing written to the disk for ${stalled}s; it is stuck"
+    echo "last progress: ${why}"
     echo "last line: $(tail -c 300 "$LOG1" | tr -d '\r' | grep -v '^$' | tail -1 | cut -c1-160)"
     STALLED=1
     break
@@ -729,7 +723,7 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   # step could not tell a working install from a hung one. The stall detector above watches the serial
   # console; this line makes the wait visible without waiting for the console to move.
   if [ $((elapsed % 60)) -eq 0 ]; then
-    echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, no failed step reported"
+    echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, last progress: ${why}, no failed step reported"
   fi
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
 done
