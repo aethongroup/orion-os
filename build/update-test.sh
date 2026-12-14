@@ -188,6 +188,11 @@ SH
 )"
 [ "$R" = ok ] && claim "update-same-version" "a channel carrying the installed version and a different build is seen as an update" "serial.log" "proven" \
              || claim "update-same-version" "a channel carrying the installed version and a different build is seen as an update" "serial.log" "failed"
+# Put the 0.9.1 channel back. Run 49243859718's own log shows why: this stage left the
+# channel carrying the installed version, so the next stage's check read 0.3.16 where it
+# expected 0.9.1, update-check failed on a channel that was right, and update-apply then
+# installed this stage's build - three red rows that were one stage's leftovers.
+build_channel 0.9.1 "proof build 0.9.1" || { echo "cannot restore the 0.9.1 channel"; exit 1; }
 
 # 2. it sees the newer build
 R="$(step check 180 <<'SH'
