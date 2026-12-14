@@ -155,7 +155,18 @@ def check(channel=None, quiet=False):
         return {"state": "untrusted"}
     m = read_json(mpath, {})
     cur, build = installed()
-    newer = str(m.get("version") or "") != cur
+    # The version string alone does not tell two builds apart. The shell's version stayed
+    # 0.3.16 across sixteen deploys (v543 to v559) while its build id moved every time, so
+    # an image installed at one of them and a channel offering the next compared equal and
+    # would never have updated. The build id is what moves on every deploy, so either one
+    # differing means there is something to install.
+    #
+    # This can say "different", never "newer": both values are opaque strings with no order.
+    # That is why the previous build is kept and the boot health check undoes a build that
+    # does not reach the desktop, rather than trusting this comparison to point forward.
+    offered_version = str(m.get("version") or "")
+    offered_build = str(m.get("build") or "")
+    newer = (offered_version != cur) or (offered_build != "" and offered_build != build)
     if not quiet:
         log("installed %s (%s); the channel offers %s (%s)"
             % (cur, build, m.get("version"), m.get("build")))
@@ -169,7 +180,7 @@ def stage(channel=None):
         log("no channel configured: nothing to do")
         return 2
     if res["state"] == "current":
-        log("already up to date at %s" % res["installed"])
+        log("already up to date at %s (%s)" % (res["installed"], res["build"]))
         return 0
     if res["state"] != "available":
         log("not staging: %s" % res["state"])

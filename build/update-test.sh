@@ -58,26 +58,27 @@ fi
 
 # the payload is the shipped shell with a new version.json and one marker file
 make_payload(){
-  local ver="$1" marker="$2"
+  local ver="$1" marker="$2" buildid="${3:-}"
   rm -rf "$WORK/payload"
   cp -a "$HERE/live/includes.chroot/usr/share/orion/shell" "$WORK/payload"
   rm -rf "$WORK/payload/__pycache__"
-  python3 - "$WORK/payload/version.json" "$ver" <<'PY'
+  python3 - "$WORK/payload/version.json" "$ver" "${buildid:-update-proof-$ver}" <<'PY'
 import json, sys
-p, ver = sys.argv[1:3]
+p, ver, buildid = sys.argv[1:4]
 d = json.load(open(p))
 d["version"] = ver
-d["build"] = "update-proof-%s" % ver
+d["build"] = buildid
 d["notes"] = [{"en": "proof build %s" % ver, "ar": "نسخة اختبار %s" % ver}]
 json.dump(d, open(p, "w"), indent=1)
 PY
   printf '%s\n' "$marker" > "$WORK/payload/UPDATE-PROOF.txt"
 }
 
-build_channel(){  # version marker
+build_channel(){  # version marker [build id]
+  local ver="$1" marker="$2" buildid="${3:-update-proof-$1}"
   rm -f "$CHAN"/*
-  make_payload "$1" "$2"
-  python3 "$HERE/make-update.py" --version "$1" --build "update-proof-$1" \
+  make_payload "$ver" "$marker" "$buildid"
+  python3 "$HERE/make-update.py" --version "$ver" --build "$buildid" \
     --shell "$WORK/payload" --no-apps --key "$KEY" --out "$CHAN" >/dev/null || return 1
   # a panel that reads the channel must be able to tell the channel apart from
   # the install, so the channel's version.json says something newer than both
@@ -158,6 +159,35 @@ SH
 )"
 [ "$R" = ok ] && claim "update-channel" "the machine can be pointed at a channel and given its public key" "serial.log" "proven" \
              || { claim "update-channel" "the machine can be pointed at a channel" "serial.log" "failed"; }
+
+# 1b. the shape the real channel has: the same version string, a new build id.
+#
+# The shell's version stayed 0.3.16 across sixteen deploys (v543 to v559) while its build
+# id moved every time. A reader that compares only the version therefore says "current"
+# forever and the machine never updates. Every other channel in this test moves the
+# version, which is exactly the thing that does not move in production, so the test could
+# not have caught it. This channel moves only the build, the way the real one does.
+TREE_VER=$(python3 -c "import json;print(json.load(open('$HERE/live/includes.chroot/usr/share/orion/shell/version.json'))['version'])")
+echo "same-version case: channel at $TREE_VER with a new build id"
+build_channel "$TREE_VER" "proof build, same version, new build" "update-proof-same-version" \
+  || { echo "cannot build the same-version channel"; exit 1; }
+R="$(step samever 180 <<'SH'
+python3 - <<'PY'
+import importlib.machinery, importlib.util
+loader = importlib.machinery.SourceFileLoader("orion_update", "/usr/local/bin/orion-update")
+spec = importlib.util.spec_from_loader("orion_update", loader)
+mod = importlib.util.module_from_spec(spec)
+loader.exec_module(mod)
+r = mod.check(None, quiet=True)
+m = r.get("manifest") or {}
+print("state=%s installed=%s (%s) offers=%s (%s)"
+      % (r["state"], r.get("installed"), r.get("build"), m.get("version"), m.get("build")))
+print("ORIONUP_samever=ok" if r["state"] == "available" else "ORIONUP_samever=fail")
+PY
+SH
+)"
+[ "$R" = ok ] && claim "update-same-version" "a channel carrying the installed version and a different build is seen as an update" "serial.log" "proven" \
+             || claim "update-same-version" "a channel carrying the installed version and a different build is seen as an update" "serial.log" "failed"
 
 # 2. it sees the newer build
 R="$(step check 180 <<'SH'
