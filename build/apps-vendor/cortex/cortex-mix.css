@@ -27,7 +27,7 @@
   --line-soft:rgba(186,226,206,.065);
   --text:#edf4f0;
   --muted:#8ea89b;
-  --muted2:#6b8478;
+  --muted2:#81968c;
 
   /* mint, desaturated: the accent, and only for controls */
   --accent:#7fe3b8;
@@ -228,8 +228,8 @@ body[data-theme="frost"]{
   --line:rgba(22,52,38,.14);
   --line-soft:rgba(22,52,38,.075);
   --text:#111f18;
-  --muted:#5b7166;
-  --muted2:#7e9187;
+  --muted:#4c5a7c;
+  --muted2:#54615a;
   --accent:#1c8f61;
   --accent-ink:#ffffff;
   --accent-soft:rgba(28,143,97,.12);

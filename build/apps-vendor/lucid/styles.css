@@ -1048,3 +1048,45 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
 .srcs .src-d{font-size:11px;opacity:.72;white-space:nowrap}
 .srcs .src-d::before{content:"·";margin-inline-end:6px;opacity:.6}
 html[dir="rtl"] .srcs .src{flex-direction:row-reverse;justify-content:flex-end}
+
+/* ---------- notebook ---------- */
+.nb-panel{position:fixed;inset:auto 0 0 0;z-index:100002;max-height:82vh;display:flex;flex-direction:column;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));background:rgba(16,14,26,.97);color:var(--txt,#ECECF1);border-top:1px solid rgba(124,92,255,.28);border-radius:18px 18px 0 0;box-shadow:0 -18px 46px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:auto}
+.nb-panel[hidden]{display:none}
+html[data-theme="light"] .nb-panel{background:rgba(252,251,255,.98);border-top-color:rgba(124,92,255,.26);box-shadow:0 -16px 40px rgba(30,26,60,.16)}
+.nb-head{display:flex;align-items:center;justify-content:space-between}
+.nb-title{font-size:14px;letter-spacing:.04em}
+.nb-x{border:0;background:transparent;color:var(--muted,#9AA0AE);font-size:22px;line-height:1;padding:2px 6px;cursor:pointer}
+.nb-docs{display:flex;flex-direction:column;gap:6px}
+.nb-empty{font-size:12.5px;color:var(--muted,#9AA0AE)}
+.nb-doc{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:7px 10px;border-radius:11px;background:rgba(124,92,255,.10);border:1px solid rgba(124,92,255,.20)}
+.nb-docname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-docmeta{color:var(--muted,#9AA0AE);flex:none}
+.nb-docx{flex:none;background:none;border:0;color:var(--muted,#9AA0AE);font:inherit;font-size:16px;line-height:1;padding:0 2px;cursor:pointer;border-radius:6px}
+.nb-docx:hover,.nb-docx:focus-visible{color:var(--fg,#EDEFF5);background:rgba(124,92,255,.18)}
+.nb-refused{display:flex;flex-direction:column;gap:5px}
+.nb-refused:empty{display:none}
+.nb-refused-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 10px;border-radius:10px;background:rgba(255,120,120,.10);border:1px solid rgba(255,120,120,.28);color:#FFC9C9}
+.nb-refused-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-refused-why{flex:none;color:#FFB4B4}
+.nb-add{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:#CDBFFF;cursor:pointer}
+.nb-add input{position:absolute;width:1px;height:1px;opacity:0}
+.nb-addlabel{border:1px dashed rgba(124,92,255,.45);border-radius:11px;padding:7px 12px}
+.nb-askrow{display:flex;gap:8px}
+.nb-q{flex:1;min-width:0;border:1px solid rgba(124,92,255,.28);background:rgba(255,255,255,.04);color:inherit;border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px}
+.nb-ask{flex:none;border:1px solid rgba(124,92,255,.42);background:rgba(124,92,255,.18);color:#CDBFFF;font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:11px;cursor:pointer}
+.nb-tasks{display:flex;flex-wrap:wrap;gap:8px}
+.nb-task{border:1px solid rgba(124,92,255,.26);background:transparent;color:var(--txt,#ECECF1);font:inherit;font-size:12px;padding:6px 11px;border-radius:10px;cursor:pointer}
+.nb-out{display:flex;flex-direction:column;gap:12px}
+.nb-answer,.nb-point{display:flex;flex-direction:column;gap:7px}
+.nb-sentence{font-size:13.5px;line-height:1.6}
+.nb-cites{display:flex;flex-direction:column;gap:6px}
+.nb-cite{border-inline-start:2px solid rgba(124,92,255,.55);padding:4px 0 4px 10px}
+html[dir="rtl"] .nb-cite{padding:4px 10px 4px 0}
+.nb-citedoc{font-size:11px;letter-spacing:.04em;color:#B9A6FF;text-transform:none}
+.nb-citetext{font-size:12.5px;line-height:1.55;color:var(--muted,#C7CBd6)}
+.nb-section{display:flex;flex-direction:column;gap:9px}
+.nb-heading{font-size:13px;margin:2px 0 0;color:#B9A6FF;font-weight:700}
+.nb-refusal{font-size:13px;line-height:1.6;color:#FFB0B0;border:1px solid rgba(255,120,120,.28);border-radius:12px;padding:10px 12px;background:rgba(255,120,120,.07)}
+.nb-dropped{font-size:11.5px;color:var(--muted,#9AA0AE)}
+.nb-status{font-size:11.5px;color:var(--muted,#9AA0AE);min-height:14px}
+.nb-open{flex:none}

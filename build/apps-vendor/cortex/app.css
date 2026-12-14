@@ -357,7 +357,7 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 :root { --font: "SF Pro Display", Inter, "Segoe UI Variable", system-ui, -apple-system, "Noto Sans", "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Noto Sans TC", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", "Hiragino Sans", "Microsoft YaHei", sans-serif; --glass: rgba(255,255,255,.07); --glass-b: rgba(255,255,255,.14); --blob1: #3b5bff; --blob2: #14c8b4; }
 body { font-family: var(--font); letter-spacing: -.01em; }
 body[data-theme="neon"] { --bg: #05030c; --blob1: #8a2bff; --blob2: #ff2e93; --panel: rgba(20,10,34,.78); --panel-solid: #140a22; --line: rgba(190,120,255,.22); --muted: #b49ad6; }
-body[data-theme="frost"] { --bg: #e9eef8; --text: #0e1730; --muted: #55648a; --panel: rgba(255,255,255,.72); --panel-solid: #fff; --line: rgba(40,60,120,.14); --glass: rgba(255,255,255,.6); --glass-b: rgba(255,255,255,.9); --blob1: #8fb0ff; --blob2: #9ff0e0; }
+body[data-theme="frost"] { --bg: #e9eef8; --text: #0e1730; --muted2: #54615a; --muted: #4c5a7c; --panel: rgba(255,255,255,.72); --panel-solid: #fff; --line: rgba(40,60,120,.14); --glass: rgba(255,255,255,.6); --glass-b: rgba(255,255,255,.9); --blob1: #8fb0ff; --blob2: #9ff0e0; }
 body[data-theme] { background: var(--bg) !important; }
 body::before, body::after { content: ""; position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .5; z-index: 0; pointer-events: none; will-change: transform; transition: opacity .4s ease; }
 body::before { background: var(--blob1); top: -30vmax; right: -25vmax; animation: drift1 26s ease-in-out infinite alternate; }
@@ -703,7 +703,7 @@ body[data-theme="crimson"] { --bg: #12040a; --blob1: #ff2d55; --blob2: #8a0f2b; 
 body[data-theme="gold"] { --bg: #120d02; --blob1: #ffcf4d; --blob2: #8a5a00; --panel: rgba(36,26,6,.84); --panel-solid: #241a06; --line: rgba(255,207,77,.25); --muted: #d8c28a; --tr: 22px; }
 body[data-theme="gold"] .itile { box-shadow: 0 0 0 1.5px rgba(255,207,77,.6), 0 8px 18px -6px rgba(0,0,0,.6); }
 body[data-theme="mint"] { --bg: #03130f; --blob1: #2fe0b4; --blob2: #0b8fd6; --panel: rgba(6,32,28,.8); --line: rgba(120,240,210,.22); --muted: #8fd0c0; --tr: 50%; }
-body[data-theme="lavender"] { --bg: #f1edff; --text: #1d1540; --muted: #62589a; --panel: rgba(255,255,255,.72); --panel-solid: #fff; --line: rgba(80,60,160,.16); --glass: rgba(255,255,255,.62); --glass-b: rgba(255,255,255,.95); --blob1: #b9a2ff; --blob2: #ffc6e6; --tr: 26px; }
+body[data-theme="lavender"] { --bg: #f1edff; --text: #1d1540; --muted2: #4e6058; --muted: #5d5492; --panel: rgba(255,255,255,.72); --panel-solid: #fff; --line: rgba(80,60,160,.16); --glass: rgba(255,255,255,.62); --glass-b: rgba(255,255,255,.95); --blob1: #b9a2ff; --blob2: #ffc6e6; --tr: 26px; }
 body[data-theme="lavender"] .tb-btn, body[data-theme="lavender"] #tb-title { color: var(--text); }
 body[data-theme="graphite"] { --bg: #0d0f14; --blob1: #3a4256; --blob2: #1b1f2a; --panel: rgba(24,28,38,.9); --panel-solid: #181c26; --line: rgba(255,255,255,.12); --muted: #9aa3b8; --tr: 10px; }
 body[data-theme="cyber"] { --bg: #050500; --blob1: #fff200; --blob2: #6a6a00; --panel: rgba(16,16,0,.9); --panel-solid: #101000; --line: rgba(255,242,0,.35); --muted: #c8c060; --tr: 4px; }
@@ -719,7 +719,7 @@ body[data-theme="cyber"] .os-dock .itile { background: transparent; backdrop-fil
    stays the theme's foreground. Measured after: 10.6:1. */
 body[data-theme="cyber"] #screen :is(.home-search, .os-search) input { background: color-mix(in srgb, var(--panel-solid) 82%, transparent); }
 body[data-theme="desert"] { --bg: #1a0f05; --blob1: #e0a85a; --blob2: #8a3a0a; --panel: rgba(44,26,10,.84); --line: rgba(240,180,100,.25); --muted: #d2ae86; --tr: 30%; }
-body[data-theme="arctic"] { --bg: #e8f4ff; --text: #08203a; --muted: #4a6a8a; --panel: rgba(255,255,255,.75); --panel-solid: #fff; --line: rgba(20,80,140,.15); --glass: rgba(255,255,255,.65); --glass-b: rgba(255,255,255,.95); --blob1: #8fd0ff; --blob2: #c9f0ff; --tr: 20px; }
+body[data-theme="arctic"] { --bg: #e8f4ff; --text: #08203a; --muted2: #4f6259; --muted: #43607e; --panel: rgba(255,255,255,.75); --panel-solid: #fff; --line: rgba(20,80,140,.15); --glass: rgba(255,255,255,.65); --glass-b: rgba(255,255,255,.95); --blob1: #8fd0ff; --blob2: #c9f0ff; --tr: 20px; }
 body[data-theme="arctic"] .tb-btn, body[data-theme="arctic"] #tb-title { color: var(--text); }
 .tv-hero.img::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.7), transparent 70%); z-index: 0; }
 
@@ -1901,3 +1901,32 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
    sentence about an update that ends in "…" is a sentence that hides what it is telling him. There the Later
    control goes and the line itself dismisses - the same choice, made on the line rather than beside it. */
 @media (max-width:379px){.home-update .upd-actions .ghost{display:none}}
+
+
+/* THE DOCK FLOATS OVER THE HOME SCREEN, SO THE SCROLLER RESERVES ITS MEASURED HEIGHT.
+   Measured 2026-12-14 at 390x844 on the live site: the scroller (.home.os) computed padding-bottom 0, the
+   dock (.os-dock.sys-dock) was 76px tall with its top edge at 754, and the lowest content on the page - a
+   link reading "Privacy" - ended at 830. A hit test at that link's own bottom edge returned the dock, so the
+   dock was painting over a real, tappable link rather than merely sitting near it.
+   Eight rules in this file set a bottom padding for .home.os and they disagree (160px, 84px plus a var that
+   is unset, 56px, 8px 0 0, 104px); which one wins depends on the order they happen to sit in. So this one is
+   last and takes the number from the dock itself: index.html measures the dock and sets --dock-h, and the
+   fallback below is only what applies before that measurement runs. A hardcoded number here is how the bug
+   was born - it was true on someone else's screen. */
+body[data-ui="phone"] .home.os,
+body[data-ui="phone"] .home.os.pg-mode,
+body[data-ui="phone"] .home.os:not(.pg-mode) {
+  padding-bottom: calc(var(--dock-h, 96px) + 16px) !important;
+}
+
+/* THE DOCK FLOATS OVER A SHEET TOO, SO THE SHEET'S SCROLLER RESERVES THE SAME MEASURED HEIGHT.
+   Measured 2026-12-14 on the emulator (1080x1920 at 420dpi, a 411x731 viewport) from the app's own frames:
+   the dock is drawn from 87% to 96% of the height, and the last control of the Settings sheet - the erase
+   button - lands at 87% to 95%, so its middle sat behind the dock, the words behind the dock were cut
+   mid-line, and a press there goes to the dock. That is the same defect as the home screen's scroller, with
+   our own furniture instead of the system's bars: content drawing under something that is not part of it.
+   Same fix, same measured number, and the fallback is only what applies before index.html's measurement of
+   the dock runs. No look changes: this only lets the last control be scrolled clear of the bar. */
+body[data-ui="phone"] .window.sheet .w-body {
+  padding-bottom: calc(var(--dock-h, 96px) + 16px);
+}

@@ -1,0 +1,185 @@
+/* Design 5 - the departures board.
+   The page as an airport board: a black board with a header strip, column headings, one row per
+   platform, the version in a right-hand column and the boarding row in red. Four bodies so far:
+   rack (1), overlay (2), console (3), setup utility (4). This one is a public information board -
+   the most legible thing in a terminal, and the one surface that stays readable from three metres
+   away, which is what a download list should be on a phone held at arm's length.
+   No cobalt, no cream: the board is black, the letters are warm white, red means this row now. */
+
+:root{
+  --bg:#08090a; --board:#0b0c0d; --row:#0e1012; --row2:#121417;
+  --line:#202326; --line2:#2e3236; --ink:#f2efe9; --dim:#a29c93; --quiet:#7b756d;
+  --red:#ff3b30; --amber:#ff9a2e;
+}
+html{background:var(--bg)}
+body{
+  background:var(--bg); color:var(--ink);
+  font:14.5px/1.55 ui-monospace,"JetBrains Mono",Consolas,Menlo,"Courier New",monospace;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+body:before{
+  content:""; display:block; height:4px;
+  background:repeating-linear-gradient(90deg,var(--red) 0 26px,transparent 26px 52px);
+}
+.w{max-width:940px;margin:0 auto;padding:0 0}
+
+/* ---- board header ---- */
+header{
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 12px;
+  padding:12px 16px; background:var(--board); border-bottom:2px solid var(--line2);
+}
+.logo{
+  font-size:17px; font-weight:800; letter-spacing:.3em; color:var(--ink);
+  display:flex; align-items:center; gap:9px; white-space:nowrap;
+}
+.logo img{width:20px;height:auto}
+.logo small{display:none}
+#lsel{
+  grid-column:2; margin:0; width:auto; max-width:34vw;
+  background:var(--row); color:var(--dim); border:1px solid var(--line2);
+  font:inherit; font-size:10.5px; letter-spacing:.1em; padding:3px 4px;
+}
+header a{
+  grid-column:1; margin:0; color:var(--quiet); border:0; text-decoration:none;
+  font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+}
+header a:hover{color:var(--red)}
+.acct{grid-column:2; margin:0; justify-self:end; flex:none}
+html .datum-account-btn{
+  border-radius:0;border:1px solid var(--line2);background:var(--row);color:var(--dim);
+  font:700 9.5px/1 ui-monospace,"JetBrains Mono",Consolas,Menlo,monospace;
+  text-transform:uppercase;letter-spacing:.16em;
+}
+html .datum-account-btn .dot{background:var(--red)}
+html .datum-account-btn:hover{border-color:var(--red);color:var(--ink)}
+
+/* ---- the board's own title line ---- */
+h1{
+  margin:0; padding:18px 16px 14px; background:var(--board);
+  font-size:clamp(19px,5vw,28px); line-height:1.2; letter-spacing:.02em; font-weight:700;
+  text-transform:uppercase; border-bottom:1px solid var(--line);
+}
+h1:before{
+  content:"DEPARTURES"; display:block; margin-bottom:9px;
+  color:var(--red); font-size:10px; letter-spacing:.42em; font-weight:400;
+}
+h1 b{color:var(--red)}
+
+/* ---- the meter reads as a board's status strip ---- */
+.gauge{grid-template-columns:repeat(24,1fr); gap:2px; height:5px; margin:12px 16px 5px; max-width:none}
+.gauge i{background:#171a1d}
+.gauge i.on{background:var(--ink)}
+.gl{margin:0 16px; font-size:9px; letter-spacing:.26em; color:var(--quiet); text-transform:uppercase}
+p.lead{margin:12px 16px 16px; font-size:13px; line-height:1.6; color:var(--dim); max-width:62ch}
+
+/* ---- the board itself: column headings, then one row per platform ---- */
+.dl{display:block; margin:0; border-top:2px solid var(--line2); background:var(--board)}
+.dl:before{
+  content:"DESTINATION \00B7 PACKAGE";
+  display:block; padding:6px 16px; background:var(--row2); border-bottom:1px solid var(--line);
+  color:var(--quiet); font-size:9px; letter-spacing:.22em; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;
+}
+.dl a{
+  display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:1px 10px;
+  padding:10px 16px; background:var(--row); color:var(--ink); text-transform:none;
+  border:0; border-bottom:1px solid var(--line);
+}
+.dl a:nth-child(odd){background:var(--row2)}
+.dl a:hover{background:#171b1f}
+.dl a.pri{background:var(--red); color:#0d0302}
+.dl a.pri b,.dl a.pri span,.dl a.pri span i{color:#0d0302}
+.dl a.pri em.warn{background:rgba(0,0,0,.2); border-inline-start-color:#0d0302; color:#2a0703}
+.dl b{
+  grid-column:1; font-size:13px; letter-spacing:.12em; text-transform:uppercase; font-weight:700;
+}
+.dl span{
+  grid-column:1; grid-row:2; font-size:10.5px; color:var(--dim); letter-spacing:.1em;
+  text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.dl span i{font-style:normal; color:var(--quiet)}
+.dl a.pri span i{color:#3d0a05}
+/* the version column sits on the first line, right-aligned, so the board reads as three columns */
+.dl span i{grid-column:2; grid-row:1; justify-self:end; font-size:12.5px; letter-spacing:.06em}
+.dl em.warn{
+  grid-column:1/3; display:block; margin-top:7px; padding:5px 8px;
+  border-inline-start:2px solid var(--amber); background:rgba(255,154,46,.08);
+  color:#ffc78a; font-style:normal; font-size:10.5px; line-height:1.45; text-transform:none;
+  letter-spacing:.01em;
+}
+
+p.note{margin:10px 16px; font-size:11px; line-height:1.55; color:var(--quiet); max-width:72ch}
+#ver{margin:10px 16px; color:var(--dim); font-size:11px; letter-spacing:.08em}
+#ver span:first-child{color:var(--quiet); font-size:9px; letter-spacing:.22em; text-transform:uppercase}
+p.sub{margin:10px 16px!important; font-size:10.5px!important; opacity:1!important; color:var(--quiet)}
+.shots{grid-template-columns:1fr; gap:8px; margin:10px 16px}
+.shots img{border:1px solid var(--line2)}
+
+/* ---- sections as board panels ---- */
+h2{
+  margin:24px 0 0; padding:7px 16px; background:var(--row2); border-top:2px solid var(--line2);
+  border-bottom:1px solid var(--line);
+  color:var(--dim); font-size:9.5px; letter-spacing:.28em; text-transform:uppercase;
+}
+h2:before{content:"\25AC "; color:var(--red)}
+.g{display:block; background:var(--board)}
+.c{
+  display:grid; grid-template-columns:minmax(112px,32%) 1fr; gap:2px 12px;
+  padding:9px 16px; background:var(--row); border:0; border-bottom:1px solid var(--line);
+  border-inline-start:0;
+}
+.c:nth-child(odd){background:var(--row2)}
+.c b{font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink); margin:0}
+.c span{font-size:12px; line-height:1.5; color:var(--dim)}
+
+.tw{overflow-x:auto; background:var(--board); border-bottom:1px solid var(--line); -webkit-overflow-scrolling:touch}
+table{min-width:560px; width:100%; border-collapse:collapse; font-size:11.5px}
+th{background:var(--row2); color:var(--quiet); font-size:9px; letter-spacing:.18em; text-transform:uppercase;
+  padding:7px 10px; border-bottom:1px solid var(--line); text-align:start}
+td{padding:7px 10px; border-bottom:1px solid var(--line); color:var(--dim); text-align:start; vertical-align:top}
+td:first-child{color:var(--ink)}
+@media (max-width:640px){
+  .tw{overflow-x:visible}
+  .tw table{min-width:0; width:100%; display:block}
+  .tw tr{display:block; background:var(--row); border-bottom:1px solid var(--line); border-inline-start:0; padding:9px 16px}
+  .tw tr:nth-child(odd){background:var(--row2)}
+  .tw tr:first-child{display:none}
+  .tw td{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border:0; padding:2px 0}
+  .tw td:first-child{display:block; color:var(--ink); text-transform:uppercase; letter-spacing:.1em;
+    font-size:10.5px; border-bottom:1px solid var(--line); padding-bottom:4px; margin-bottom:4px}
+  .tw td[data-l]::before{content:attr(data-l); color:var(--quiet); font-size:9px; letter-spacing:.18em;
+    text-transform:uppercase; flex:0 0 auto}
+  .tw td[data-l]{text-align:end}
+}
+@media (max-width:520px){ .c{grid-template-columns:1fr; gap:2px} }
+
+footer{
+  margin:22px 0 0; padding:12px 16px 18px; background:var(--row2); border-top:2px solid var(--line2);
+  color:var(--quiet); font-size:10.5px; line-height:1.7; text-align:start;
+}
+footer:before{
+  content:"\25CF REDLINE \00B7 ALL RELEASES ON THE DOWNLOAD PAGE"; display:block; margin-bottom:9px;
+  color:var(--dim); font-size:9.5px; letter-spacing:.26em; text-transform:uppercase;
+}
+.credit{font-size:9px!important; letter-spacing:.26em!important; text-transform:uppercase;
+  color:var(--quiet)!important; margin-bottom:6px!important}
+.flinks{justify-content:flex-start; gap:4px 14px}
+.flinks a{color:var(--dim)}
+.flinks a:hover{color:var(--red)}
+
+/* ---- the shared account modal in the board's clothes ---- */
+html .aam{--bg:#08090a;--fg:#f2efe9;--mut:#a29c93;--card:#0e1012;--bd:#2e3236;
+  --c1:#ff3b30;--c2:#ff9a2e;--c3:#ffc78a;--r:0px;--shadow:0 30px 80px -30px #000;
+  font:14.5px/1.6 ui-monospace,"JetBrains Mono",Consolas,Menlo,monospace}
+html .aam .ambk{background:rgba(8,9,10,.88)}
+html .aam .amd{background:#0e1012;border:1px solid #2e3236;border-radius:0}
+html .aam h2{text-transform:uppercase;letter-spacing:.12em;font-size:15px;border:0;background:none;padding:0}
+html .aam h2:before{content:none}
+html .aam input{border-radius:0;background:#08090a;border:1px solid #2e3236}
+html .aam input:focus{outline:2px solid #ff3b30;outline-offset:1px}
+html .aam .btn{border-radius:0;color:#0d0302;background:#ff3b30;box-shadow:none;
+  text-transform:uppercase;letter-spacing:.08em}
+html .aam .btn.ghost{border-radius:0;background:#0e1012;color:#f2efe9;border:1px solid #2e3236}
+html .aam .obtn{border-radius:0;border-color:#2e3236}
+html .aam .lnk{color:#ff9a2e}

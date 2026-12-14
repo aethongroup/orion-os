@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="v5294d61">
-<meta name="build" content="v5294d61">
+<meta name="lucid-build" content="v7152610">
+<meta name="build" content="v7152610">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
@@ -94,14 +94,14 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
      stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
      finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
      thing it was meant to help is not a change. -->
-<link rel="stylesheet" href="looks.css?v=5294d61">
-<link rel="stylesheet" href="styles.css?v=5294d61">
+<link rel="stylesheet" href="looks.css?v=7152610">
+<link rel="stylesheet" href="styles.css?v=7152610">
 <link rel="stylesheet" href="theme/palettes.css">
 <link rel="stylesheet" href="theme/accent-row.css">
-<link rel="stylesheet" href="redesign.css?v=5294d61">
+<link rel="stylesheet" href="redesign.css?v=7152610">
 <link rel="stylesheet" href="looks-bento.css">
 <link rel="stylesheet" href="palette-glass.css">
-<script src="arabic-tracking.js?v=5294d61"></script>
+<script src="arabic-tracking.js?v=7152610"></script>
 </head>
 <body>
 <!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
@@ -141,19 +141,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      interface stayed English while the pack loaded cleanly. */
   if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="lucid-open.js?v=5294d61"></script>
+<script src="lucid-open.js?v=7152610"></script>
 <script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
    saved, because the Android launch drawable is that same dark frame - a light opening screen
    after a dark native splash would read as two screens. */</script>
 <script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
-<script src="native.js?v=5294d61"></script>
+<script src="native.js?v=7152610"></script>
 <script>window.__datumOAuthAuto = true;</script>
 <script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044" defer></script>
-<script src="looks.js?v=5294d61"></script>
-<script src="lucid-device.js?v=5294d61"></script>
-<script src="lucid-control.js?v=5294d61"></script>
-<script src="lucid-extras.js?v=5294d61"></script>
-<script src="lucid-union.js?v=5294d61" defer></script>
+<script src="looks.js?v=7152610"></script>
+<script src="lucid-device.js?v=7152610"></script>
+<script src="lucid-control.js?v=7152610"></script>
+<script src="lucid-extras.js?v=7152610"></script>
+<script src="lucid-union.js?v=7152610" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -178,8 +178,8 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     <div class="folders" id="folders"></div>
     <div class="chat-list" id="chatList"></div>
 
-    <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
-      <div class="dl-arch" data-dl-arch hidden><a href="/dl/mac" data-arch="arm64">Apple silicon</a><a href="/dl/mac-intel" data-arch="x86">Intel</a></div>
+    <a class="dl-btn" data-dl href="https://datum-dl.pages.dev/dl/lucid/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
+      <div class="dl-arch" data-dl-arch hidden><a href="https://datum-dl.pages.dev/dl/lucid/mac" data-arch="arm64">Apple silicon</a><a href="https://datum-dl.pages.dev/dl/lucid/mac-intel" data-arch="x86">Intel</a></div>
     <div class="side-foot">
       <!-- The interface language, on the screen the app opens on. It lived only inside Settings, so a
            person looking at an Arabic page in a language they could not read had to find a word they
@@ -328,8 +328,8 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
           <li data-i18n="Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.">Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.</li>
           <li data-i18n="Accounts: local on this device, not cloud.">Accounts: local on this device, not cloud.</li>
         </ul>
-        <a class="dl-btn" data-dl href="/dl/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
-      <div class="dl-arch" data-dl-arch hidden><a href="/dl/mac" data-arch="arm64">Apple silicon</a><a href="/dl/mac-intel" data-arch="x86">Intel</a></div>
+        <a class="dl-btn" data-dl href="https://datum-dl.pages.dev/dl/lucid/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
+      <div class="dl-arch" data-dl-arch hidden><a href="https://datum-dl.pages.dev/dl/lucid/mac" data-arch="arm64">Apple silicon</a><a href="https://datum-dl.pages.dev/dl/lucid/mac-intel" data-arch="x86">Intel</a></div>
       </div>
     </div>
   </div>
@@ -350,9 +350,9 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n/folder-seeds.js?v=5294d61"></script>
-<script src="i18n.js?v=5294d61"></script>
-<script src="app.js?v=5294d61"></script>
+<script src="i18n/folder-seeds.js?v=7152610"></script>
+<script src="i18n.js?v=7152610"></script>
+<script src="app.js?v=7152610"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
   /* The build the app reports to its own updater is the build it actually is. This was a literal
@@ -635,6 +635,7 @@ underneath. */
   window.addEventListener('resize',run);
   setTimeout(run,400); setTimeout(run,1200);
 })();</script>
+<script type="module" src="notebook.js"></script>
 <script src="theme/accent-row.js" data-key="lucid.pal" data-default="#7C5CFF" data-default-on="#5B3CE0" data-row="[data-accent-row]" data-palettes="violet,silver,emerald,amber,rose,ocean,glass" data-labels='{"en":{"current":"Lucid\u2019s own violet","violet":"Violet","silver":"Silver","emerald":"Emerald","amber":"Amber","rose":"Rose","ocean":"Ocean","glass":"Glass"},"ar":{"current":"لون لوسيد الأساسي","violet":"بنفسجي","silver":"فضي","emerald":"زمردي","amber":"عنبري","rose":"وردي","ocean":"أزرق بحري","glass":"زجاجي"}}'></script>
 </body>
 </html>

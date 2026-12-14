@@ -57,7 +57,8 @@ footer a{color:var(--o)}
 /* A phone has 350px of header to fit a 30px logo, the language picker, the releases link and the account pill, and the
    four of them do not fit on one line. Below 560px the header wraps and the pill takes its own line, right-aligned,
    instead of pushing the page 21px wider than the screen. */
-@media(max-width:560px){header{flex-wrap:wrap;gap:10px}.logo{font-size:24px}.acct{margin-left:auto}}
+@media(max-width:560px){html header{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}html header .logo{grid-column:1;grid-row:1;font-size:22px}html header #lsel{grid-column:2;grid-row:1;margin:0;max-width:44vw}html header a#rel{grid-column:1;grid-row:2;margin:0;justify-self:start}html header .acct{grid-column:2;grid-row:2;margin:0;justify-self:end}/* the phone header is a two-by-two grid on purpose: mark and language on the first row, the releases link and the
+   account control on the second. A flex wrap left the pill alone on a line whenever the first row had room. */}
 /* The shared modal wears REDLINE's face instead of its own blue: charcoal panel, square corners, the mono face, and the
    red/orange pair on the one button that commits. These selectors are deliberately one level more specific than the
    modal's, whose stylesheet is injected after this one, so the theme holds whatever order they arrive in. */
@@ -120,6 +121,7 @@ header{background:rgba(13,13,16,.66);backdrop-filter:blur(22px) saturate(1.35);-
 @media (max-width:640px){.tw tr{background:rgba(20,20,24,.66);backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--o)}}
 @supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){.c,.dl a,header,.tw tr{background:rgba(13,13,16,.95)}}
 </style>
+<link rel="stylesheet" href="design.css?v=dfddbac130">
 </head><body><div class="w">
 <header><div class="logo" style="display:flex;align-items:center;gap:10px;white-space:nowrap"><img src="redline-mark.svg" alt="" width="30" height="23">REDLINE</div><select id="lsel" aria-label="Language" title="Language" style="margin-left:auto;width:auto;max-width:44vw;background:var(--card);color:var(--tx);border:1px solid var(--line);font:inherit;font-size:13px;padding:4px 6px"></select><a href="https://github.com/aethongroup/redline-downloads/releases" id="rel" style="margin-left:10px">All releases</a><span class="acct" data-datum-account></span></header>
 <h1>Know what your machine is really doing.</h1>

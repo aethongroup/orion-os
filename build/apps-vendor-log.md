@@ -59,3 +59,13 @@
 - prism: 348553ef7b0a -> b9813ed3919e (74 files, 2711308 bytes)
 - forge: ea08b63d1f0b -> a82fdbeae2fd (23 files, 735706 bytes)
 - aethon: 7556a6e776e7 -> cacc57dfd02e (62 files, 1682059 bytes)
+
+## Bump 2026-12-14 13:32 UTC
+- lucid: 6413adfbb0eb -> 042f19b6e9fb (39 files, 1574715 bytes)
+- cortex: 6da8b1de52e7 -> 864186c241da (31 files, 2412481 bytes)
+- eon: d12a917bb432 -> 05a94cb0cf0c (18 files, 497551 bytes)
+- sentrix: 1d3532adbfef -> 7016ea79bb19 (4 files, 433222 bytes)
+- prism: b9813ed3919e -> 9bc9e5f9954f (74 files, 2713618 bytes)
+- forge: a82fdbeae2fd -> 73afba6cde2c (24 files, 770886 bytes)
+- redline: 45fd4ef3dd42 -> e496e9faf762 (15 files, 214995 bytes)
+- aethon: cacc57dfd02e -> 85765392591f (65 files, 1735559 bytes)

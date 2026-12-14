@@ -144,7 +144,11 @@ footer a{color:var(--c1)}
 .card img.ico{box-shadow:0 0 0 1px rgba(255,255,255,.10),0 8px 20px -10px var(--a)}
 .card h2{color:var(--a)}
 .card .actions{display:flex;gap:8px;margin-top:2px}
-.card .actions .btn{width:100%}
+/* He asked on 2026-12-13 for the download control to be narrower ("قصر عرض التحميل"). It was the full
+   width of the card, which on a phone read as a banner rather than a button, and it was the last control
+   in the set still doing that: the ghost beside it already hugs its own label. It hugs its label now,
+   with a minimum so the target stays comfortable to hit. */
+.card .actions .btn{width:auto;min-width:172px;max-width:100%}
 .card .btn{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 52%,#0b1020));color:#06070d;font-weight:700;border-color:transparent}
 .card .btn.ghost{background:transparent;color:var(--fg);border-color:var(--bd)}
 .sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}

@@ -35,7 +35,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNicgaGVpZ2h0PScxNicgdmlld0JveD0nMCAwIDI0IDI0JyBmaWxsPSdub25lJyBzdHJva2U9JyNjZmUzZmYnIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJz48Y2lyY2xlIGN4PScxMicgY3k9JzgnIHI9JzMuNicvPjxwYXRoIGQ9J000LjggMjBjMS4zLTMuNiA0LTUuNCA3LjItNS40czUuOSAxLjggNy4yIDUuNCcvPjwvc3ZnPg==")}
 html[data-theme=light] .dacc .datum-account-btn.compact,html[data-theme=light] .dacc .datum-account-btn.compact.on{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxNicgaGVpZ2h0PScxNicgdmlld0JveD0nMCAwIDI0IDI0JyBmaWxsPSdub25lJyBzdHJva2U9JyMxMjE2MmInIHN0cm9rZS13aWR0aD0nMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJz48Y2lyY2xlIGN4PScxMicgY3k9JzgnIHI9JzMuNicvPjxwYXRoIGQ9J000LjggMjBjMS4zLTMuNiA0LTUuNCA3LjItNS40czUuOSAxLjggNy4yIDUuNCcvPjwvc3ZnPg==")}
 .dacc .datum-account-btn.compact .lbl,.dacc .datum-account-btn.compact .dot{display:none}
-.logo{width:34px;height:34px;background:url(arcs-192.png) center/contain no-repeat;filter:drop-shadow(0 0 8px var(--glow))}
+.logo{flex:0 0 auto;width:34px;height:34px;background:url(arcs-192.png) center/contain no-repeat;filter:drop-shadow(0 0 8px var(--glow))}
+/* flex:none above is load-bearing: in the header's flex row the mark had no flex basis, so on a narrow
+   screen the wordmark and the buttons squeezed it to a few pixels and what survived was a speck beside
+   the E - read as a rendering bug. It now keeps its size, and below 380px it leaves the header entirely
+   and the wordmark carries it alone. */
 .brand b{letter-spacing:.14em;font-size:15px}.brand small{display:block;color:var(--mu);font-size:11px;letter-spacing:.04em}
 .sp{flex:1}
 .ib{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:38px;height:38px;padding:0 10px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
@@ -144,7 +148,12 @@ details summary{cursor:pointer}.nh{animation:pulse 3s ease-in-out infinite;trans
  .dh-top .stat{padding:20px}.dh-top .stat b{font-size:38px}
  .dh-a{grid-column:1}.dh-b{grid-column:2}.dh-c{grid-column:3}
  .dh-a .ag{margin-bottom:14px}
- .eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.eg .ag{margin:0}
+ /* The starter gallery is a direct child of .dh, which is a multi-column grid at this width, so without
+    spanning it the gallery was one column of cards in a third of the window with a band of nothing beside
+    every description. min() in the track floor is what lets it collapse: 380px never fits a phone, so the
+    floor becomes the container width there and the grid falls to one column instead of overflowing. */
+ .dh>.sec,.dh>.eg{grid-column:1/-1}
+ .eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px}.eg .ag{margin:0}
  .ng{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;align-items:start}.ng-l .card svg{max-height:640px}
  .ed{display:grid;grid-template-columns:460px 1fr;gap:22px;align-items:start}.ed-l{position:sticky;top:18px}
  .ed-l .tabs{flex-wrap:wrap}.chat{max-height:62vh}
@@ -453,6 +462,12 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
   .wrap{padding-left:calc(10px + var(--sal));padding-right:calc(10px + var(--sar))}
   .dacc{margin-inline-start:0}
   header .ib{padding:0 5px}
+}
+/* Below this the header cannot hold the mark, the wordmark and a sign-in button that still says what it does:
+   giving the mark its size squeezed the button into a blue square. So the mark leaves and the wordmark
+   carries the brand alone, which is the honest choice - a fragment of a logo is not. */
+@media(max-width:430px){
+  .top .logo{display:none}
 }
 @media(max-width:380px){
   .top{gap:6px}

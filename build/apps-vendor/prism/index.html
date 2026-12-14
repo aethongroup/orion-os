@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="v5563ac2">
+<meta name="build" content="vc0ceee6">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -4265,10 +4265,13 @@ $("fileIn").addEventListener("change",e=>{importFiles([...e.target.files]);e.tar
 "use strict";
 /* ---------- Sample clip generator ---------- */
 /* The sample used to be recorded: four seconds of canvas animation through MediaRecorder, so a new
-   project sat empty until the recording finished and the clip existed only after it. It is drawn once
-   instead - the same gradient, the same three glows, the same wordmark - and imported as a still. The
-   clip carries motion "float", so it moves when it plays, and nothing is recorded, so it exists on the
-   next frame rather than four seconds later. */
+   project sat empty until the recording finished and the clip existed only after it. Then it became a
+   drawn still - the same gradient, the same three glows, the same wordmark - which exists on the next
+   frame, but which also meant a new project's preview showed a card that moved by 1.5% of its height for
+   four seconds: honest playback of an asset with no motion in it, and it reads as a frozen editor. The
+   sample is now media/prism-sample.mp4, four seconds of the app's own launch mark turning over the same
+   card, built by tools/release/prism-sample-clip.py from prism-intro.mp4. The still is still here and is
+   still used when the clip cannot be fetched, so a first run with no network keeps working. */
 function sampleCard(){
   const cv=document.createElement("canvas");cv.width=960;cv.height=540;const x=cv.getContext("2d");
   const g=x.createLinearGradient(0,0,960,540);
@@ -4287,9 +4290,20 @@ function sampleCard(){
 }
 async function addSampleClip(){
   try{
-    const blob=await new Promise(r=>sampleCard().toBlob(r,"image/png"));
-    if(!blob)throw new Error("no image");
-    await importFiles([new File([blob],"PRISM Sample.png",{type:"image/png"})]);
+    let file=null;
+    /* The clip first, the drawn still second. A fetch that fails, answers empty or answers something that
+       is not a video leaves the still in charge, so the button does the same thing on a first run with no
+       network as it does online. */
+    try{
+      const res=await fetch("media/prism-sample.mp4",{cache:"force-cache"});
+      if(res.ok){const b=await res.blob();if(b&&b.size>1024&&/^video\//.test(b.type||"video/mp4"))file=new File([b],"PRISM Sample.mp4",{type:"video/mp4"});}
+    }catch(_){}
+    if(!file){
+      const blob=await new Promise(r=>sampleCard().toBlob(r,"image/png"));
+      if(!blob)throw new Error("no image");
+      file=new File([blob],"PRISM Sample.png",{type:"image/png"});
+    }
+    await importFiles([file]);
     const sid=Object.keys(S.media).pop();if(!sid)return;
     /* The seeded sample's label is a display name, not the file's name: a person who never named this
        project should not see "PRISM Sample" in a Hebrew or Arabic rail. The file keeps its own name; the
@@ -8284,6 +8298,15 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
      is not a control. */
   #app>#panel,#panel{max-height:20dvh}
   #tabBody{padding-bottom:12px}
+  /* The sheet's scroll window ended at the viewport's bottom, where the fixed mode bar paints over it.
+     Measured at 390x844 with the sheet at rest: ADD SAMPLE CLIP sat at y 814..844 in an 844-tall viewport,
+     26px of it under a bar whose top edge is 788, and elementFromPoint at the middle of that button
+     returned the BROADCAST tab - a tap aimed at the button opened the tab underneath it. The app column
+     now ends at the bar's top edge instead of the viewport's, and the sheet's own scroll content reserves
+     the bar's height so its last row can be scrolled clear of the edge rather than coming to rest on it.
+     Nothing here changes a control's look: same heights, same labels, same colours. */
+  #app{height:calc(100dvh - 56px - var(--sab))!important;min-height:0!important;padding-bottom:0!important}
+  #tabBody{padding-bottom:calc(12px + 56px + var(--sab))!important}
   /* "the buttons look nicer than this and are not stuck to anything else" - his words, 2026-12-12, the
      half of that pass the sizes did not cover. Nothing about a control changes here: same height, same
      label size, same colours, same cut corner. This is the space around and between them, measured at 390

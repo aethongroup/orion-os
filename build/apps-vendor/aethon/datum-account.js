@@ -59,6 +59,27 @@
   var SRC = 'https://datumhq.pages.dev/auth-modal.v1.js?v=7';
   var ready = null, btn = null, me = null;
 
+  /* Confirmations first: a control asks once, then asks again on itself. Native confirm() draws
+     nothing inside a WebView shell, so the second press on the control is the confirmation. */
+  function armPress(btn, key, question, again) {
+    if (!btn) return false;
+    if (btn.dataset.armKey === key) {
+      clearTimeout(btn._armT); btn.dataset.armKey = '';
+      if (btn.dataset.armLabel) btn.textContent = btn.dataset.armLabel;
+      btn.removeAttribute('aria-pressed'); return true;
+    }
+    if (!btn.dataset.armLabel) btn.dataset.armLabel = btn.textContent;
+    btn.dataset.armKey = key; btn.textContent = again || T('Press again to confirm', 'اضغط تاني للتأكيد');
+    btn.title = question || ''; btn.setAttribute('aria-pressed', 'true');
+    clearTimeout(btn._armT);
+    var done = function () { btn.dataset.armKey = ''; if (btn.dataset.armLabel) btn.textContent = btn.dataset.armLabel; btn.removeAttribute('aria-pressed'); };
+    btn._armT = setTimeout(done, 6000);
+    var off = function (e) { if (!btn.contains(e.target)) { done(); document.removeEventListener('pointerdown', off, true); } };
+    setTimeout(function () { document.addEventListener('pointerdown', off, true); }, 0);
+    return false;
+  }
+
+
   /* The page's language can be set long after this script mounts, and some apps
      switch it without touching <html lang> (they flip dir or a class instead).
      Read every signal the page gives, strongest first. */
@@ -114,11 +135,52 @@
      after mount still gets its words. Unset keys fall through to the existing chain (the page's own
      translator, then its pack, then the built-in English), so a page that sets nothing behaves
      exactly as it did before this existed. */
+  /* DOES THE PAGE SAY WHAT LANGUAGE IT IS IN YET?
+     isAr() treats a page with no language signal as English, which is a fair default for a label that
+     has to say something - but it means the first paint on a page that has not declared its language
+     yet puts the English word on screen, and on an Arabic page that is the same "English beside Arabic"
+     symptom the host strings exist to stop, just brief. So the control paints no word at all until the
+     page says what it is, and the language watcher repaints the moment it does. Absent is honest;
+     English on an Arabic page is not. */
+  function langDeclared() {
+    try {
+      var h = document.documentElement, b = document.body;
+      var l = ((h && h.getAttribute('lang')) || (b && b.getAttribute('lang')) || '').trim();
+      if (l) return true;
+    } catch (e) { return true; }
+    var hs = window.DATUM_ACCOUNT_STRINGS;
+    return !!(hs && typeof hs === 'object' && (hs.signIn || hs.account));
+  }
+
   function S(key, en, ar) {
     var h = window.DATUM_ACCOUNT_STRINGS;
     if (h && typeof h === 'object' && typeof h[key] === 'string' && h[key]) return h[key];
     return T(en, ar);
   }
+
+  /* Contract, for the next reader: a host sets window.DATUM_ACCOUNT_STRINGS = {account, signIn} and this
+     file repaints on the assignment, whenever it happens. LUCID assigns it inside its own language pass,
+     which runs after this file has painted; that ordering is the whole reason the assignment is watched
+     rather than read once. */
+  /* THE HAND-OFF ARRIVES LATE, SO ASSIGNING IT MUST REPAINT.
+     A host cannot set this before the component exists - LUCID assigns it inside its own language pass,
+     which runs after this file has already painted from its own words. Read-at-paint-time is not enough
+     when nothing asks for a second paint: an Arabic LUCID showed the English "Sign in" while the page
+     held "تسجيل الدخول" in this very global, and the Arabic word it also carries sat hidden. So the
+     global is an accessor: whoever assigns it gets a repaint, whenever they assign it. A host that sets
+     it before this file loads is unaffected, and a host that never sets it behaves exactly as before. */
+  try {
+    var handOff = window.DATUM_ACCOUNT_STRINGS;
+    Object.defineProperty(window, 'DATUM_ACCOUNT_STRINGS', {
+      configurable: true,
+      get: function () { return handOff; },
+      set: function (v) {
+        handOff = v;
+        try { if (typeof paint === 'function') paint(); } catch (e) {}
+      }
+    });
+  } catch (e) {}
+
 
   /* The modal renders its own labels, so it needs the page's language code, not just
      "is this Arabic". Read the code the page carries in the same order the rest of this
@@ -340,19 +402,25 @@
       '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c1.3-3.6 4-5.4 7.2-5.4s5.9 1.8 7.2 5.4"/></svg>';
     var on = signedIn(me);
     var addr = (me && me.email) || '';
-    btn.querySelector('.lbl').textContent = !on ? S('signIn', 'Sign in', 'تسجيل الدخول')
-      : addr ? addr.split('@')[0] : S('account', 'DATUM account', 'حساب DATUM');
+    var knowLang = langDeclared();
+    btn.querySelector('.lbl').textContent = !on ? (knowLang ? S('signIn', 'Sign in', 'تسجيل الدخول') : '')
+      : addr ? addr.split('@')[0] : (knowLang ? S('account', 'DATUM account', 'حساب DATUM') : '');
     var shl = btn.querySelector('.shl');
-    if (shl) shl.textContent = on ? '' : S('short', 'In', 'دخول');
+    if (shl) shl.textContent = (on || !knowLang) ? '' : S('short', 'In', 'دخول');
     var ini = btn.querySelector('.ini');
     if (ini) {
       /* never empty while signed in: the address if there is one, else the name, else the subject */
       ini.textContent = on ? (initials(addr || (me && (me.name || me.sub || me.id)) || 'D') || 'D') : '';
       ini.setAttribute('aria-hidden', 'true');
     }
-    btn.title = !on ? S('account', 'DATUM account', 'حساب DATUM')
-      : (addr ? addr : S('account', 'DATUM account', 'حساب DATUM')) + ' - ' + T('tap to sign out', 'دوس للخروج');
-    btn.setAttribute('aria-label', on ? S('account', 'DATUM account', 'حساب DATUM') : S('signIn', 'Sign in', 'تسجيل الدخول'));
+    /* The tooltip is a word too, and it is the one a person reads when they hover to find out what an
+       unlabelled control is. It waits with the label rather than answering in English. */
+    btn.title = !knowLang ? '' : (!on ? S('account', 'DATUM account', 'حساب DATUM')
+      : (addr ? addr : S('account', 'DATUM account', 'حساب DATUM')) + ' - ' + T('tap to sign out', 'دوس للخروج'));
+    /* The accessible name follows the visible one: an unlabelled control announces nothing rather than
+       announcing an English word on a page that has not said it is English. */
+    if (knowLang) btn.setAttribute('aria-label', on ? S('account', 'DATUM account', 'حساب DATUM') : S('signIn', 'Sign in', 'تسجيل الدخول'));
+    else btn.removeAttribute('aria-label');
     fit();
     /* paint can run before the control has been laid out: a pack that comes from memory, or from the
        page itself, resolves in the same task as boot, so fit() measures a row with no width yet,
@@ -663,7 +731,7 @@
     btn.onclick = function () {
       load().then(function (A) {
         if (me) {
-          if (!window.confirm(T('Sign out of your DATUM account on this device?', 'تخرج من حساب DATUM على الجهاز ده؟'))) return;
+          if (!armPress(btn, 'signout', T('Sign out of your DATUM account on this device?', 'تخرج من حساب DATUM على الجهاز ده؟'), T('Press again to sign out', 'اضغط تاني للتخرج'))) return;
           A.signOut(); me = null; paint(); return;
         }
         tellLang();

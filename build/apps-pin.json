@@ -1,58 +1,90 @@
 {
  "aethon": {
-  "bytes": 1682059,
-  "files": 62,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "7a9a82c248c9"
+  },
+  "bytes": 1735559,
+  "files": 65,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "cacc57dfd02e53755a63888c5beef5ec0cd5a30c449c4682ca917dd5ef8b509e",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "85765392591f85ce9b623ee92431fa172c4b9bb6927cfb884120d714c3c632fd",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "cortex": {
-  "bytes": 2408299,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "v7cb3832"
+  },
+  "bytes": 2412481,
   "files": 31,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "6da8b1de52e78eafb6882079d032833271d5c4303cdc9b061e47f2ad6275b5a5",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "864186c241da4b2eb9210219921f388ef6afed75d70b1a7de23626631dd49db8",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "eon": {
-  "bytes": 492977,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "8004eb21"
+  },
+  "bytes": 497551,
   "files": 18,
   "live": "https://aethon-eon.pages.dev",
-  "payload_sha256": "d12a917bb432dca57e148d83007d1d57221f942977f04b13af804684dc7879d1",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "05a94cb0cf0c75d17ae138a74a0d265fdb05e7102b7731d417a3c6af9cac7032",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "forge": {
-  "bytes": 735706,
-  "files": 23,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "forge-vd387304"
+  },
+  "bytes": 770886,
+  "files": 24,
   "live": "https://aethonforge.pages.dev",
-  "payload_sha256": "a82fdbeae2fd11e4568c5f7140b09975abb0d7e183e043ed806b5a5b1de86b74",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "73afba6cde2ca51a29f09b2669d5871b4e0187ff114cc101f2f1863aa7a38eef",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "lucid": {
-  "bytes": 1485195,
-  "files": 32,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "v7152610"
+  },
+  "bytes": 1574715,
+  "files": 39,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "6413adfbb0ebe31d2f4182c0797e15e58448917e029c6215430dffecf282a60f",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "042f19b6e9fbe97d0b2f4960ac0d540a4b31bccfd9b942461e9e47c861f1a474",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "prism": {
-  "bytes": 2711308,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "vc0ceee6"
+  },
+  "bytes": 2713618,
   "files": 74,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "b9813ed3919ea359b547a0143f5a2b62daa99101b50ac7b2070a830cabdbee7e",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "9bc9e5f9954f88d99f8107c4c19cdd6ec45c659e2d24887d7f9df5274a376942",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "redline": {
-  "bytes": 205002,
-  "files": 14,
+  "build_identity": {
+   "kind": "index-sha256",
+   "value": "147289533f84e3b712e5258be34910f2b040c767262c9e0d7b126b3ee1edeb74"
+  },
+  "bytes": 214995,
+  "files": 15,
   "live": "https://redline-monitor.pages.dev",
-  "payload_sha256": "45fd4ef3dd420cbeb80e3bad4379e04991ce75477e3475b3917061037c60738e",
-  "pinned_at": "2026-12-12 13:44 UTC"
+  "payload_sha256": "e496e9faf7628e919c0a4398559d800e0300aa752b1d6e1f3df99df463edad4a",
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "sentrix": {
-  "bytes": 424989,
+  "build_identity": {
+   "kind": "meta-build",
+   "value": "ident-console/e79cb6a/c466cf19116a"
+  },
+  "bytes": 433222,
   "files": 4,
   "live": "https://sentrix.aethongroup.workers.dev",
-  "payload_sha256": "1d3532adbfef0eb47cc9fc3f867635829d65929d42c4bdf038a9acbd375e6174",
-  "pinned_at": "2026-12-13 09:27 UTC"
+  "payload_sha256": "7016ea79bb19fed240ea6ab5737e5958ff14fbc896afdd15cbe2ea0db21e9c20",
+  "pinned_at": "2026-12-14 13:32 UTC"
  }
 }

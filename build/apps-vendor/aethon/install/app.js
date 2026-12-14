@@ -96,6 +96,28 @@
 
   function t(k) { var s = LANG === "ar" ? (AR[k] || EN[k]) : (MAP && MAP[EN[k]]) || EN[k]; return s == null ? EN[k] : s; }
 
+  /* THE SIZE IS SHOWN IN MB, because that is the number a person uses to decide whether to spend their
+     data on the download - the exact byte count rides in the tooltip for anyone who wants it. One
+     decimal, the same format on every card and every platform.
+     IT LIVES HERE, IN THE OUTER SCOPE, AND NOT INSIDE THE PRODUCT PAGE: it was declared inside the
+     product page's renderer and then called from the hub's card, which is a different scope - so on the
+     hub the call threw, the promise's catch fired, and every card said "Version unavailable" while the
+     API was serving the row it had just looked up. A function used by two renderers is declared once,
+     where both can see it. */
+  var sizeText = function (n) {
+    var v = Number(n);
+    /* No word here on purpose: a new string costs 96 translations, and a dash under the label "Size"
+       says the number is not known without borrowing the words of a number that was measured. */
+    if (!isFinite(v) || v <= 0) return "\u2014";
+    if (v < 1024 * 1024) return (v / 1024).toFixed(0) + " KB";
+    return (v / (1024 * 1024)).toFixed(1) + " " + t("mb");
+  };
+  var exact = function (n) {
+    var v = Number(n);
+    return isFinite(v) && v > 0 ? v.toLocaleString("en-US") + " " + t("bytes") : "";
+  };
+  var bytes = function (n) { return sizeText(n); };
+
   function dlKeys(p) {
     var d = p && p.downloads; if (!d) return [];
     return Array.isArray(d) ? d.slice() : Object.keys(d);
@@ -307,7 +329,12 @@
     $("#lnote").hidden = !(LANG !== "en" && LANG !== "ar");
   }
 
-  function bar() {
+  /* ONE HEADER PER PAGE, AND INSIDE A PRODUCT IT CARRIES THE PRODUCT'S NAME.
+     His instruction, 13 December: «المفروض الموقع يكون فيه هيدر واحد بس لكل تطبيق» - one header per app.
+     The product page used to draw the site bar and then its own product header underneath it, so an app
+     page had two. The name moves into the site bar and the product block keeps its icon, its badge and
+     its tagline; nothing else about the page changes shape. */
+  function bar(title) {
     var b = el("div", "bar");
     /* HUB.brand is set on a white-label page only: the product's own name and icon, its own link,
        and no account control - a visitor here is installing someone else's app, and the store's
@@ -318,6 +345,11 @@
     var img = el("img"); img.src = B ? B.icon : "/icons/datum-mark-192.png"; img.alt = B ? B.name : "DATUM";
     brand.appendChild(img);
     brand.appendChild(el("span", null, B ? B.name : "DATUM"));
+    if (title && !B) {
+      var sep = el("span", "sub");
+      sep.textContent = "· " + title;
+      brand.appendChild(sep);
+    }
     b.appendChild(brand);
     b.appendChild(el("div", "sp"));
     /* The same control row the site's own header carries, in the same order: the account
@@ -452,6 +484,7 @@
     } else if (key0) {
       var d0 = el("a", "btn", t("download") + " \u00b7 " + platLabel(key0));
       d0.href = dlUrl(p.slug, key0);
+      d0.setAttribute("data-dl", p.slug + "|" + key0);
       acts.appendChild(d0);
       /* The card carries the same three numbers the product page does, for the one file its button
          hands over. The hub was the only place a person could not check what they got, which is
@@ -460,16 +493,14 @@
       var meta0 = el("div", "dlmeta");
       var chk0 = el("p", "mnote", t("checking"));
       meta0.appendChild(chk0);
-      fetch("/api/install/rows?product=" + encodeURIComponent(p.slug), { cache: "no-store" })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var row = ((d && d.rows) || []).filter(function (x) { return x.platform === key0; })[0];
+      rowFor(p.slug, key0)
+        .then(function (row) {
           /* The button says what it does - "Download \u00b7 Windows" - and the line below it states
              the file, the size and the hash. It used to append the version here, which is how a row
              whose answer had not arrived printed the fallback sentence inside the label and then the
              same words again underneath. */
           if (!row || row.state !== "verified") { chk0.textContent = t("unavailable"); return; }
-          chk0.textContent = t("file") + " " + row.file + " \u00b7 " + t("size") + " " + row.size + " " + t("bytes");
+          chk0.textContent = t("file") + " " + row.file + " \u00b7 " + t("size") + " " + sizeText(row.size);
           var sh = el("span", "msha");
           sh.appendChild(el("span", "mk", t("sha")));
           var code = el("code", null, String(row.sha256).slice(0, 12) + "\u2026" + String(row.sha256).slice(-4)); code.title = row.sha256;
@@ -503,10 +534,16 @@
        while the list under it began at Android. A list that is not the set it claims to be is
        worse than a repeated link. */
     if (!p.soon && dev0 !== "ios" && dev0 !== "other") {
-      var subKeys = dlKeys(p).slice().sort(function (x, y) { return (x === key0 ? -1 : 0) - (y === key0 ? -1 : 0); });
+      /* The platform the big button already hands over is not offered again underneath: the card
+         said "Download · Android" and then listed Android first in the row below it, which reads as a
+         second, different Android build. The button names it, the line under the button names its file
+         and size, and the row carries the rest. When the button is neutral (nothing confident to
+         detect) every platform is in the row, because nothing has been offered yet. */
+      var subKeys = dlKeys(p).slice().filter(function (k) { return k !== key0; });
       subKeys.forEach(function (k) {
         var a2 = el("a", "link", fileLabel(k));
         a2.href = dlUrl(p.slug, k);
+        a2.setAttribute("data-dl", p.slug + "|" + k);
         sub.appendChild(a2);
       });
     }
@@ -554,17 +591,58 @@
      of rules: it follows the next release on its own, and it answers even when the worker's quota
      is spent. The asset map the hub can carry is the stopgap for a resolver outage; with it empty
      every button uses this route. */
+  /* The release feed answers even when the download worker does not: on 2026-12-13 every
+     /dl/<app>/<platform> link returned 429 while the release assets themselves served 206 to a
+     plain client with no token. So a download link is the feed's own url for that row whenever the
+     feed carries one, and the worker route is only what a row the feed does not carry falls back to.
+     The same row carries file, size and sha256, which used to come only from /api/install/rows - a
+     Function that goes down with the account, which is why every card read "unavailable" on a day
+     when every file was downloadable. */
+  var FEEDROW = null;
+  function feedRow(slug, plat) {
+    var row = FEEDROW && FEEDROW[RSLUG[slug] || slug];
+    var hit = row && ((row.platforms && row.platforms[plat]) || row[plat]);
+    return (hit && hit.url) ? hit : null;
+  }
+  function rowFor(slug, plat) {
+    var hit = feedRow(slug, plat);
+    if (hit && hit.file && hit.size) {
+      return Promise.resolve({ platform: plat, file: hit.file, size: hit.size, sha256: hit.sha256, state: "verified" });
+    }
+    return fetch("/api/install/rows?product=" + encodeURIComponent(slug), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return ((d && d.rows) || []).filter(function (x) { return x.platform === plat; })[0] || null; })
+      .catch(function () { return null; });
+  }
+  /* Every anchor that hands over a file is tagged with the product and platform it serves, and
+     repinned the moment the feed arrives - so a link never depends on the worker being up, and a
+     language change cannot leave an old href behind. */
+  function repin(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll("[data-dl]"), function (a) {
+      var parts = String(a.getAttribute("data-dl")).split("|");
+      var hit = feedRow(parts[0], parts[1]);
+      if (hit && hit.url) a.href = hit.url;
+    });
+  }
+  function primeFeed() {
+    readAll().then(function (all) { if (all) { FEEDROW = all; repin(); } }).catch(function () {});
+  }
+
   function dlUrl(slug, plat) {
     var p = HUB.programs.filter(function (x) { return x.slug === slug; })[0];
     var direct = p && p.assets && p.assets[plat];
-    return direct || ("https://datum-dl.pages.dev/dl/" + (RSLUG[slug] || slug) + "/" + plat);
+    /* /latest, not /dl/: /dl/ is answered by the worker's own code and stops the moment its daily
+       allowance is spent, while /latest on this same DATUM host is a static rule that reaches the
+       asset (measured 2026-12-13 23:37: /latest/ferry/android ended at 200, 500,905 bytes). The host
+       stays the DATUM name, because a link he is sent must not say aethon. */
+    return direct || ("https://datum-dl.pages.dev/latest/" + (RSLUG[slug] || slug) + "/" + plat);
   }
 
   function renderProgram(main, slug) {
     var p = HUB.programs.filter(function (x) { return x.slug === slug; })[0];
     if (!p) { location.replace("/install/"); return; }
     var w = el("div", "wrap");
-    w.appendChild(bar());
+    w.appendChild(bar(p.name));
 
     var back = el("a", "ib"); back.href = "/install/"; back.textContent = "← " + t("back");
     back.style.marginBottom = "16px";
@@ -574,7 +652,7 @@
     hero.style.setProperty("--a", p.accent || "#5b7cfa");
     var i = el("img"); i.src = p.icon; i.alt = "";
     var hd = el("div");
-    hd.appendChild(el("h1", null, p.name));
+    /* the name lives in the bar now - one header per app page */
     hd.appendChild(el("p", "tag", (LANG !== "en" && LANG !== "ar" ? tr(p.tagline.en) : (p.tagline[LANG] || p.tagline.en))));
     if (p.needsAccount) hd.appendChild(el("p", "acct", t("acctNote")));
     hero.appendChild(i); hero.appendChild(hd);
@@ -664,7 +742,7 @@
         .then(function (d) {
           var r0 = ((d && d.rows) || []).filter(function (x) { return x.platform === ownKeyF; })[0];
           fileLine.textContent = (r0 && r0.state === "verified")
-            ? t("file") + " " + r0.file + " \u00b7 " + t("size") + " " + r0.size + " " + t("bytes")
+            ? t("file") + " " + r0.file + " \u00b7 " + t("size") + " " + sizeText(r0.size)
             : t("unavailable");
         })
         .catch(function () { fileLine.textContent = t("unavailable"); });
@@ -771,6 +849,7 @@
         var cell = el("div", "dlcell" + (k === own ? " own" : ""));
         var card = el("a", "dlcard" + (k === own ? " own" : ""));
         card.href = dlUrl(p.slug, k);
+        card.setAttribute("data-dl", p.slug + "|" + k);
         card.innerHTML = dlIcon(k) + '<b></b><span class="fk"></span><span class="vn">' + t("checking") + '</span><span class="dl">' + t("download") + '</span>';
         card.querySelector("b").textContent = platLabel(k);
         card.querySelector(".fk").textContent = fileKind(k);
@@ -842,13 +921,6 @@
        itself - the download host sends no CORS headers, so a browser cannot read the size of a
        file it is about to hand you, and a number it could not check is the thing this component
        exists to stop printing. */
-    var bytes = function (n) {
-      if (typeof n !== "number" || !isFinite(n)) return "";
-      var mb = n / (1024 * 1024);
-      /* The units are words a person reads to decide whether their phone can hold the file, so they
-         go through the dictionary like everything else on the page. The digits stay Latin. */
-      return n.toLocaleString("en-US") + " " + t("bytes") + (mb >= 1 ? " (" + mb.toFixed(1) + " " + t("mb") + ")" : "");
-    };
     var line = function (label, value) {
       var d = el("div", "ml");
       d.appendChild(el("span", "mk", label));
@@ -863,6 +935,8 @@
       d.appendChild(el("span", "mk", t("size")));
       var v = el("span", "mv");
       v.setAttribute("dir", "ltr");
+      var ex = exact(n);
+      if (ex) v.title = ex;
       v.appendChild(el("span", "nw", bytes(n)));
       d.appendChild(v);
       return d;
@@ -934,7 +1008,7 @@
         r.meta.appendChild(pill(t("stalePill")));
         r.meta.appendChild(line(t("file"), d.file || ""));
         r.meta.appendChild(line(t("pageRecord"), d.feedVersion || t("unavailable")));
-        if (d.size) r.meta.appendChild(sizeLine(d.size));
+        r.meta.appendChild(sizeLine(d.size));
         r.meta.appendChild(el("p", "mnote", t("staleNote")));
         return;
       }
@@ -1045,6 +1119,9 @@
     if (!q.theme) { try { theme = localStorage.getItem("aethon-t") === "light" ? "light" : "dark"; } catch (e) {} }
     document.documentElement.dataset.theme = theme;
     var started = false;
+    /* The release feed is read once at boot, before the first card is built, so the download links,
+       the sizes and the hashes on the first paint are the feed's and not a worker's answer. */
+    primeFeed();
     var start = function () { if (started) return; started = true; setLang(LANGS.indexOf(saved) >= 0 ? saved : "en"); BOOTED = true; };
     var wait = setTimeout(start, 400);
     detectArch().then(function (a) { ARCH = a; clearTimeout(wait); start(); });

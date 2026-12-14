@@ -1,0 +1,94 @@
+{
+  "sentrix": {
+    "version": "ident-v2.2.46",
+    "downloadTags": {
+      "android": "ident-android-v2.2.45",
+      "windows": "ident-v2.2.46",
+      "linux": "ident-v2.2.46",
+      "linux-deb": "ident-v2.2.46",
+      "mac": "ident-mac-v2.2.43",
+      "mac-intel": "ident-mac-v2.2.43"
+    },
+    "buildStamp": "ident-console/e79cb6a/c466cf19116a",
+    "pwa": true,
+    "downloads": [
+      "android",
+      "windows",
+      "linux",
+      "linux-deb",
+      "mac",
+      "mac-intel"
+    ],
+    "reachable": true,
+    "checkedAt": "2026-12-14T12:57:22.000Z"
+  },
+  "prism": {
+    "version": "prism-desktop-v1.0.127",
+    "downloadTags": {
+      "android": "prism-android-v1.0.127",
+      "windows": "prism-desktop-v1.0.127",
+      "linux": "prism-desktop-v1.0.127",
+      "linux-deb": "prism-desktop-v1.0.127",
+      "mac": "prism-desktop-v1.0.127",
+      "mac-intel": "prism-desktop-v1.0.127"
+    },
+    "buildStamp": "vc0ceee6",
+    "pwa": true,
+    "downloads": [
+      "android",
+      "windows",
+      "linux",
+      "linux-deb",
+      "mac",
+      "mac-intel"
+    ],
+    "reachable": true,
+    "checkedAt": "2026-12-14T12:57:22.000Z"
+  },
+  "lucid": {
+    "version": "lucid-desktop-v1.10.38",
+    "downloadTags": {
+      "android": "lucid-android-v1.10.35",
+      "windows": "lucid-desktop-v1.10.38",
+      "linux": "lucid-desktop-v1.10.38",
+      "linux-deb": "lucid-desktop-v1.10.38",
+      "mac": "lucid-desktop-v1.10.38",
+      "mac-intel": "lucid-desktop-v1.10.38"
+    },
+    "buildStamp": "v7152610",
+    "pwa": true,
+    "downloads": [
+      "android",
+      "windows",
+      "linux",
+      "linux-deb",
+      "mac",
+      "mac-intel"
+    ],
+    "reachable": true,
+    "checkedAt": "2026-12-14T12:57:22.000Z"
+  },
+  "eon": {
+    "version": "eon-desktop-v1.12.23",
+    "downloadTags": {
+      "android": "eon-android-v1.12.23",
+      "windows": "eon-desktop-v1.12.23",
+      "linux": "eon-desktop-v1.12.23",
+      "linux-deb": "eon-desktop-v1.12.23",
+      "mac": "eon-desktop-v1.12.23",
+      "mac-intel": "eon-desktop-v1.12.23"
+    },
+    "buildStamp": "8004eb21",
+    "pwa": true,
+    "downloads": [
+      "android",
+      "windows",
+      "linux",
+      "linux-deb",
+      "mac",
+      "mac-intel"
+    ],
+    "reachable": true,
+    "checkedAt": "2026-12-14T12:57:22.000Z"
+  }
+}

@@ -199,5 +199,10 @@ button:disabled,button[aria-disabled=true]{box-shadow:none!important;transform:n
 @media (prefers-reduced-motion:reduce){button:hover,button:active{transform:none!important}}
 
 /* ---------- placement: one height per row (no other change) ---------- */
-header#topbar #btnMore,header#topbar #btnRedo,header#topbar #btnUndo{height:40px!important}
-@media (min-width:481px){ #transportBtns #btnTpl,#transportBtns #btnLoop,#transportBtns #btnMark{height:39px!important} }
+/* ---- placement only: one height per row, one gap scale, one inset per group.
+   Before this block the topbar row measured 40,40,36,40,36 and the transport row 44,36,36,36,39,39,39
+   at 1440, and 44,30,30,30 at 390 - the row's own height changed from button to button, so the row's
+   controls did not line up. Nothing here touches colour, shadow, radius or which buttons exist. ---- */
+header#topbar>button{height:40px!important;min-height:40px!important;box-sizing:border-box!important}
+#transportBtns>button{height:36px!important;min-height:36px!important;box-sizing:border-box!important}
+@media (max-width:480px){ #transportBtns>button{height:30px!important;min-height:30px!important} }
