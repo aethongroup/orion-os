@@ -749,6 +749,12 @@ SHOTPY
 # rather than a constant: two frames are taken before anything is pressed, and every comparison
 # after that has to beat that noise many times over. A screen that will not sit still is
 # unmeasurable, not a failure.
+#
+# How far apart that floor can be, measured 2026-12-15: two still frames 2.2s apart differ by 0.005
+# in run 192's session, and by 0.34 in the browser harness where the wallpaper's motion is on. On a
+# screen that moves a third of itself between frames, no pixel measure can tell a surface from the
+# wallpaper, which is why the floor is measured where the row runs instead of being assumed - and
+# why a screen above 5% is reported unmeasured rather than judged.
 noisefloor(){ # name -> prints the fraction, or "UNCOMPARABLE <why>"
   local a="/tmp/shots/p5-noise-$1-a.ppm" b="/tmp/shots/p5-noise-$1-b.ppm" r n
   shot "$a"; sleep 2; shot "$b"
