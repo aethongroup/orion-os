@@ -550,6 +550,7 @@ function askText(title, value){
     try{ field.focus(); field.select(); }catch(e){}
   });
 }
+window.lucidAskText = askText;
 
 /* LUCID asks in its own sheet, never with window.confirm.
    On the phone this page runs inside a WebView, and a WebView answers confirm() by returning false without

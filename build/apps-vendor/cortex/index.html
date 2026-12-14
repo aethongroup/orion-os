@@ -2,7 +2,7 @@
 <html lang="en" style="background:#04100b">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#04100b">
 <style>html{background:#04100b}</style>
@@ -14,7 +14,7 @@
      platform splash, then this one doing the work. The overlay paints from an inline 96px mark in its first
      frame, never takes a tap (pointer-events:none for its whole life), and comes down on the app's own first
      paint, with an 8.00s CSS backstop for a page that never paints. -->
-<title>CORTEX by DATUM</title>
+<title>CORTEX</title>
 <meta name="description" content="CORTEX — an integrated digital environment: CORTEX OS, WORLD, NETWORK, IDENTITY, CREATOR, MARKET.">
 <!-- A shared link has to unfurl with a title and a line of description, and an iOS home-screen
      install has to carry the product name rather than whatever the system picks. Both are the
@@ -95,14 +95,12 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
 .os-dock{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(255,255,255,.04)}
 #lang-modal{background:#04100b;color:inherit}
 </style>
-<link rel="stylesheet" href="/app.css?v=5251-fefa0bbd">
-<link rel="stylesheet" href="/cortex-mix.css">
-<link rel="stylesheet" href="/theme/accent-row.css">
-<meta name="build" content="v7cb3832">
+<link rel="stylesheet" href="/app.css?v=5218-02edbfb8">
+<meta name="build" content="20261214185241">
 </head>
 <body>
 
-<script src="/cortex-open.js?v=2" data-open="1"></script>
+<script src="/cortex-open.js?v=1" data-open="1"></script>
 
 <div id="root" hidden>
   <div id="topbar">
@@ -121,26 +119,6 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5243-e42b4035" defer></script>
-<script src="/theme/accent-row.js" defer></script>
-<script>
-/* The dock floats over the home screen, so the scroll container has to reserve the dock's own height. The
-   number is measured here rather than written in the stylesheet: the dock's height changes with the safe-area
-   inset on a real phone, and a fixed number measured on one emulator is what put a link under the dock in the
-   first place. --dock-h is what app.css reads; the stylesheet's fallback only covers the first paint. */
-(function () {
-  function measure() {
-    var dock = document.querySelector('.os-dock') || document.querySelector('[class*="dock"]');
-    if (!dock) { document.documentElement.style.setProperty('--dock-h', '0px'); return; }
-    var h = Math.round(dock.getBoundingClientRect().height);
-    if (h > 0) document.documentElement.style.setProperty('--dock-h', h + 'px');
-  }
-  function go() { measure(); requestAnimationFrame(measure); setTimeout(measure, 120); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  addEventListener('resize', measure);
-  addEventListener('orientationchange', function () { setTimeout(measure, 250); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
-})();
-</script>
+<script src="/app.js?v=5223-15e1a995" defer></script>
 </body>
 </html>

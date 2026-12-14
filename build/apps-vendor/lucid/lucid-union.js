@@ -609,8 +609,13 @@
         var sm = document.createElement('small'); sm.textContent = t('{n} محادثة', '{n} chats').replace('{n}', n);
         box.appendChild(b); box.appendChild(sm);
         var rn = document.createElement('button'); rn.className = 'un-btn'; rn.textContent = t('تسمية', 'Rename');
-        rn.onclick = function () {
-          var v = prompt(t('اسم المشروع', 'Project name'), f.name);
+        rn.onclick = async function () {
+          /* A WebView answers prompt() with null without drawing anything, so naming a project did nothing at
+             all on the phone. The page's own field asks instead - the same one the chat and folder renames
+             use - and this file is a deferred script, so app.js has already put it on the window. */
+          var ask = window.lucidAskText;
+          if (!ask) { toast(t('مش قادر أفتح خانة الاسم هنا', 'This build cannot open a name field here')); return; }
+          var v = await ask(t('اسم المشروع', 'Project name'), f.name);
           if (!v) return;
           var st = state(); (st.folders || []).forEach(function (x) { if (x.id === f.id) x.name = v; });
           lsSet('lucid.v1', st); render();
