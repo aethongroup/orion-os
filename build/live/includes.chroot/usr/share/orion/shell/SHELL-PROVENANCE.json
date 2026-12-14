@@ -4,10 +4,10 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "80f2ba51706d",
+  "build": "ef13c88fdd91",
   "version": "0.3.16",
-  "page_stamp": "orion-web-v563",
-  "fetched_at": "2026-12-14T21:37:26+02:00",
+  "page_stamp": "orion-web-v564",
+  "fetched_at": "2026-12-15T00:20:03+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "accent.js": {
@@ -3043,7 +3043,7 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "48fde5d99a5f2ef835878b7e0d7647d04b70a9d8928040c96ace16fc3bc79fc6",
+      "sha256": "2ceefa2ab084093452fcdac1614d83f56512ac13c77e07ab26cd77d1c5df156a",
       "bytes": 1523141
     },
     "lang/af.json": {
@@ -3447,7 +3447,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "0ef3278ee0cc6ff1b4306b2018626abb02e7bfbc71ee6ca55b354d68c1fea2be",
+      "sha256": "0a9cf3e9044a7324f46fbbf4496042bc2dc8b268780dca45a145fcda1929f6c9",
       "bytes": 5480
     },
     "og.png": {
@@ -3479,8 +3479,8 @@
       "bytes": 624627
     },
     "orion-open.js": {
-      "sha256": "3c1efadb49b307f46d1d9687d2ebd26a385a464f157b78864bc041898f41d8a6",
-      "bytes": 25587
+      "sha256": "af60f21914bedadbf0e6e81ddd99fe10cd6ca9a78c852aabeec721252b5571b5",
+      "bytes": 53033
     },
     "orion-taskbar-orbs-16.png": {
       "sha256": "33a3af49b81e2b17b0688e061bc65efebc9d34b7b457c7499635db3c5bb71f86",
@@ -3503,11 +3503,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "273f8d2ce88bdaecc133aa3f7cb297a5930962301e94bd8b104470ab7089cb43",
+      "sha256": "c7d2643d4522b395285961af6ab4c696b8c77df553326d666e37aa710ef8f19a",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "6092d5d3a07f28f23587c78217246e0f3f432c7499b8613512947997ccfd942e",
+      "sha256": "9889ff8044acf21b16e81adfc44e5cdddd208c05549c7e458bf0f099d1df0940",
       "bytes": 65951
     },
     "wall/201-fold-sweep-dark.jpg": {
