@@ -9,9 +9,9 @@
   "live": "https://aethongroup.pages.dev",
   "payload_sha256": "85765392591f85ce9b623ee92431fa172c4b9bb6927cfb884120d714c3c632fd",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/datumhq",
   "source_commit": "824cc328dca9",
-  "source_commit_note": "HEAD of aethongroup/datumhq when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/datumhq when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/datumhq"
  },
  "cortex": {
   "build_identity": {
@@ -23,9 +23,9 @@
   "live": "https://cortex-datum.pages.dev",
   "payload_sha256": "864186c241da4b2eb9210219921f388ef6afed75d70b1a7de23626631dd49db8",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/cortex",
   "source_commit": "960cf7ff87e1",
-  "source_commit_note": "HEAD of aethongroup/cortex when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/cortex when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/cortex"
  },
  "eon": {
   "build_identity": {
@@ -37,9 +37,9 @@
   "live": "https://aethon-eon.pages.dev",
   "payload_sha256": "05a94cb0cf0c75d17ae138a74a0d265fdb05e7102b7731d417a3c6af9cac7032",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/eon",
   "source_commit": "716bd417e403",
-  "source_commit_note": "HEAD of aethongroup/eon when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/eon when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/eon"
  },
  "forge": {
   "build_identity": {
@@ -51,24 +51,24 @@
   "live": "https://aethonforge.pages.dev",
   "payload_sha256": "73afba6cde2ca51a29f09b2669d5871b4e0187ff114cc101f2f1863aa7a38eef",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/forge",
   "source_commit": "0d54434187fe",
-  "source_commit_note": "HEAD of aethongroup/forge when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/forge when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/forge"
  },
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v7152610"
+   "value": "v11e5624"
   },
-  "bytes": 1574715,
+  "bytes": 1583024,
   "files": 39,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "042f19b6e9fbe97d0b2f4960ac0d540a4b31bccfd9b942461e9e47c861f1a474",
-  "pinned_at": "2026-12-14 13:32 UTC",
+  "payload_sha256": "08af3443f4f02fb82a499456494f282fd70d3137478d5b68d20492db353e8366",
+  "pinned_at": "2026-12-14 18:37 UTC",
   "source_repo": "aethongroup/aethon-desktop",
-  "source_commit": "b1c0e069c53b",
-  "source_commit_note": "CORRECTED 2026-12-14: aethongroup/lucid is not the live source. The deployed https://lucid-aethon.pages.dev/app.js is 194188 bytes, and aethon-desktop lucid-web/app.js is 194188 bytes - that is the source the deployed build comes from. HEAD of aethon-desktop when this was written; the exact source commit the build came from is not recorded anywhere.",
-  "source_path": "lucid-web/app.js"
+  "source_path": "lucid-web/app.js",
+  "source_commit": "315c4d6c1653",
+  "source_commit_note": "HEAD of aethon-desktop when this re-vendor was written (2026-12-14T18:37Z). The deployed build reports version 1.10.43 and its app.js is 198277 bytes, byte-identical to the copy vendored here (cmp equal). The commit that produced the deployed build is not recorded by the deploy, so this is the nearest attributable point."
  },
  "prism": {
   "build_identity": {
@@ -80,9 +80,9 @@
   "live": "https://prism-axd.pages.dev",
   "payload_sha256": "9bc9e5f9954f88d99f8107c4c19cdd6ec45c659e2d24887d7f9df5274a376942",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/prism",
   "source_commit": "00bc3f711426",
-  "source_commit_note": "HEAD of aethongroup/prism when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/prism when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/prism"
  },
  "redline": {
   "build_identity": {
@@ -94,9 +94,9 @@
   "live": "https://redline-monitor.pages.dev",
   "payload_sha256": "e496e9faf7628e919c0a4398559d800e0300aa752b1d6e1f3df99df463edad4a",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": null,
   "source_commit": null,
-  "source_commit_note": "no repository found for this app: aethongroup/redline is 404 and the org listing is empty for this token. Unknown, not unset."
+  "source_commit_note": "no repository found for this app: aethongroup/redline is 404 and the org listing is empty for this token. Unknown, not unset.",
+  "source_repo": null
  },
  "sentrix": {
   "build_identity": {
@@ -108,8 +108,8 @@
   "live": "https://sentrix.aethongroup.workers.dev",
   "payload_sha256": "7016ea79bb19fed240ea6ab5737e5958ff14fbc896afdd15cbe2ea0db21e9c20",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/sentrix",
   "source_commit": "fc1358faef8b",
-  "source_commit_note": "HEAD of aethongroup/sentrix when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "HEAD of aethongroup/sentrix when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
+  "source_repo": "aethongroup/sentrix"
  }
 }

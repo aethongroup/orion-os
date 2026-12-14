@@ -501,7 +501,97 @@ function startTranslator() {
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach(trNode); else if (m.type === 'characterData') trNode(m.target); else trNode(m.target); } })
     .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder'] });
 }
-const askConfirm = (m) => window.confirm(trText(m));
+/* And it types in its own field, never with window.prompt. Same blindness: a WebView blocks prompt() too,
+   so renaming a chat or a folder did nothing at all on the phone. Resolves the text, or null when the person
+   cancels - the same contract prompt() has, so the callers keep their shape. */
+function askText(title, value){
+  return new Promise(function(resolve){
+    var wrap=document.createElement('div');
+    wrap.className='modal';
+    wrap.setAttribute('role','dialog');
+    wrap.setAttribute('aria-modal','true');
+    var card=document.createElement('div');
+    card.className='modal-card';
+    var head=document.createElement('div');
+    head.className='sheet-head';
+    var h=document.createElement('h2');
+    h.textContent=trText(title);
+    head.appendChild(h);
+    var field=document.createElement('input');
+    field.type='text';
+    field.className='confirm-field';
+    field.value=value==null?'':String(value);
+    field.setAttribute('aria-label', trText(title));
+    var row=document.createElement('div');
+    row.className='confirm-row';
+    var no=document.createElement('button');
+    no.type='button'; no.textContent=trText('Cancel');
+    var yes=document.createElement('button');
+    yes.type='button'; yes.className='primary'; yes.textContent=trText('OK');
+    row.appendChild(no); row.appendChild(yes);
+    card.appendChild(head); card.appendChild(field); card.appendChild(row);
+    wrap.appendChild(card);
+    var settled=false;
+    function done(v){
+      if(settled) return; settled=true;
+      document.removeEventListener('keydown',onKey,true);
+      if(wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      resolve(v);
+    }
+    function onKey(e){
+      if(e.key==='Escape'){ e.preventDefault(); done(null); }
+      else if(e.key==='Enter' && e.target===field){ e.preventDefault(); done(field.value); }
+    }
+    no.onclick=function(){ done(null); };
+    yes.onclick=function(){ done(field.value); };
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) done(null); });
+    document.addEventListener('keydown',onKey,true);
+    document.body.appendChild(wrap);
+    try{ field.focus(); field.select(); }catch(e){}
+  });
+}
+
+/* LUCID asks in its own sheet, never with window.confirm.
+   On the phone this page runs inside a WebView, and a WebView answers confirm() by returning false without
+   drawing anything - so three destructive actions (delete a chat, remove everything remembered, erase this
+   device) did nothing at all there, with no message and no reason. The sheet uses the page's own modal
+   classes, so it follows the theme in light and dark and the language of every other sentence. */
+function askConfirm(m){
+  return new Promise(function(resolve){
+    var wrap=document.createElement('div');
+    wrap.className='modal';
+    wrap.setAttribute('role','dialog');
+    wrap.setAttribute('aria-modal','true');
+    var card=document.createElement('div');
+    card.className='modal-card';
+    var msg=document.createElement('p');
+    msg.className='confirm-msg';
+    msg.textContent=trText(m);
+    var row=document.createElement('div');
+    row.className='confirm-row';
+    var no=document.createElement('button');
+    no.type='button'; no.textContent=trText('Cancel');
+    var yes=document.createElement('button');
+    yes.type='button'; yes.className='primary'; yes.textContent=trText('OK');
+    row.appendChild(no); row.appendChild(yes);
+    card.appendChild(msg); card.appendChild(row);
+    wrap.appendChild(card);
+    var settled=false;
+    function done(v){
+      if(settled) return; settled=true;
+      document.removeEventListener('keydown',onKey,true);
+      if(wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      resolve(v);
+    }
+    function onKey(e){ if(e.key==='Escape'){ e.preventDefault(); done(false); } }
+    no.onclick=function(){ done(false); };
+    yes.onclick=function(){ done(true); };
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) done(false); });
+    document.addEventListener('keydown',onKey,true);
+    document.body.appendChild(wrap);
+    try{ yes.focus(); }catch(e){}
+  });
+}
 
 
 /* ---------------- images ---------------- */
@@ -1673,10 +1763,10 @@ async function readFile(f) {
 function openChatMenu(id) {
   const c = S.chats.find(x => x.id === id); if (!c) return;
   const items = [
-    [t('rename'), () => { const v = prompt(t('rename'), c.title); if (v) { c.title = v.slice(0, 80); save(); renderAll(); } }],
+    [t('rename'), async () => { const v = await askText(t('rename'), c.title); if (v) { c.title = v.slice(0, 80); save(); renderAll(); } }],
     [c.pinned ? t('unpin') : t('pin'), () => { c.pinned = !c.pinned; save(); renderAll(); }],
     [t('exportChat'), () => exportChat(c)],
-    [t('del'), () => { if (askConfirm(t('Delete {name}?', { name: c.title }))) delChat(id); }, true],
+    [t('del'), async () => { if (await askConfirm(t('Delete {name}?', { name: c.title }))) delChat(id); }, true],
   ];
   const sheet = el('div', 'sheet');
   sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(c.title)}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="model-list"></div>
@@ -1692,9 +1782,9 @@ function openChatMenu(id) {
   sheet.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { c.folder = b.dataset.f || null; save(); renderAll(); sheet.remove(); });
   /* Renaming keeps the chip's id, so every chat already in it stays in it. A seeded chip loses its seed
      the moment it is renamed: from then on the word is the person's, not the pack's. */
-  sheet.querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
+  sheet.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
     const f = S.folders.find(x => x.id === b.dataset.rn); if (!f) return;
-    const v = prompt(t('rename'), folderLabel(f));
+    const v = await askText(t('rename'), folderLabel(f));
     if (v === null) return;
     const name = v.trim().slice(0, 40);
     if (!name) return;
@@ -2681,14 +2771,14 @@ function wire() {
   }
   const memClearBtn = $('#memClear');
   if (memClearBtn) memClearBtn.onclick = async () => {
-    if (!askConfirm(t('Remove everything LUCID remembers here?'))) return;
+    if (!(await askConfirm(t('Remove everything LUCID remembers here?')))) return;
     try { await memCall({ op: 'clear' }); await renderMemory(); toast(t('Erased')); }
     catch (e) { toast(t('Try again')); }
   };
   window.renderMemory = renderMemory;
   renderMemory();
 
-  $('#wipeAll').onclick = async () => { if (askConfirm(t('This erases all chats and settings from this device. Sure?'))) { localStorage.removeItem(LS); localStorage.removeItem(BAK); legacyRaw = null; legacyBackedUp = true; if (db) { await idb('chats', 'readwrite', o => o.clear()); await idb('blobs', 'readwrite', o => o.clear()); await idb('drafts', 'readwrite', o => o.clear()); } written.clear(); drafts.clear(); S = DEFAULT(); saveNow(); applyTheme(); renderAll(); toast(t('Erased')); } };
+  $('#wipeAll').onclick = async () => { if (await askConfirm(t('This erases all chats and settings from this device. Sure?'))) { localStorage.removeItem(LS); localStorage.removeItem(BAK); legacyRaw = null; legacyBackedUp = true; if (db) { await idb('chats', 'readwrite', o => o.clear()); await idb('blobs', 'readwrite', o => o.clear()); await idb('drafts', 'readwrite', o => o.clear()); } written.clear(); drafts.clear(); S = DEFAULT(); saveNow(); applyTheme(); renderAll(); toast(t('Erased')); } };
 
   document.addEventListener('click', (e) => {
     const chd = e.target.closest('.has-art .code-head'); if (chd && !e.target.closest('button')) chd.parentElement.classList.toggle('open');

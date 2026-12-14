@@ -1090,3 +1090,19 @@ html[dir="rtl"] .nb-cite{padding:4px 10px 4px 0}
 .nb-dropped{font-size:11.5px;color:var(--muted,#9AA0AE)}
 .nb-status{font-size:11.5px;color:var(--muted,#9AA0AE);min-height:14px}
 .nb-open{flex:none}
+
+/* The confirm sheet. window.confirm is answered by silence inside a WebView, so LUCID asks in its own modal;
+   the words come through trText and the colours through the theme variables, so it follows light, dark and
+   the language without a second copy. */
+.confirm-msg{margin:0 0 14px;font-size:15px;line-height:1.45;color:var(--txt)}
+.confirm-row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.confirm-row button{min-width:96px;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--txt);font:inherit;font-size:14px;cursor:pointer}
+.confirm-row button.primary{border-color:transparent;color:#fff;
+  background:linear-gradient(180deg,var(--accent2),var(--accent));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.confirm-row button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media (max-width:480px){.confirm-row button{flex:1 1 auto;min-width:0}}
+.confirm-field{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--txt);font:inherit;font-size:15px;margin:0 0 14px}
+.confirm-field:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
