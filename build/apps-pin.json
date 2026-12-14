@@ -65,9 +65,10 @@
   "live": "https://lucid-aethon.pages.dev",
   "payload_sha256": "042f19b6e9fbe97d0b2f4960ac0d540a4b31bccfd9b942461e9e47c861f1a474",
   "pinned_at": "2026-12-14 13:32 UTC",
-  "source_repo": "aethongroup/lucid",
+  "source_repo": "aethongroup/aethon-desktop",
   "source_commit": "b1c0e069c53b",
-  "source_commit_note": "HEAD of aethongroup/lucid when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it."
+  "source_commit_note": "CORRECTED 2026-12-14: aethongroup/lucid is not the live source. The deployed https://lucid-aethon.pages.dev/app.js is 194188 bytes, and aethon-desktop lucid-web/app.js is 194188 bytes - that is the source the deployed build comes from. HEAD of aethon-desktop when this was written; the exact source commit the build came from is not recorded anywhere.",
+  "source_path": "lucid-web/app.js"
  },
  "prism": {
   "build_identity": {
