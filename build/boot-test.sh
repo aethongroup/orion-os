@@ -877,7 +877,49 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
     *)       claim "launcher-btn-$name" "the launcher opens from its taskbar button at $asked (${bprobe})" "p5-launcher-btn-$name.png" "failed" ;;
   esac
 }
+# ---- does a key reach the page at all? ----
+# orion-shell.py builds its window with set_accept_focus(False), set_keep_below(True) and a DESKTOP
+# type hint, so the window manager is told not to give it keyboard focus. The shell's shortcuts are
+# a document keydown listener, and a key that is never delivered to the window never reaches it -
+# which would make the whole shortcut table dead on an installed machine. This prints what holds
+# input focus and what the same key does before and after a focus call that goes past the window
+# manager, so the conclusion rests on a difference rather than on one run. It emits no claim: it is
+# an instrument, and the frames are the evidence.
+focusprobe(){
+  local sid fid0 nm0 fid1 nm1 nz r f="/tmp/shots"
+  mkdir -p "$f"
+  sid="$(ask FSID 'echo "FSID_${TAG}=$(DISPLAY=:0 xdotool search --class orion-shell 2>/dev/null | head -1)"')"
+  fid0="$(ask FID0 'echo "FID0_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus 2>/dev/null)"')"
+  nm0="$(ask FNM0 'echo "FNM0_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
+  echo "FOCUS-PROBE shell-window=${sid:-none} focused-before=${fid0:-none} name-before=${nm0:-none}"
+  shot "$f/p6-focus-a0.ppm"; sleep 2; shot "$f/p6-focus-a1.ppm"
+  nz="$(same_shot "$f/p6-focus-a0.ppm" "$f/p6-focus-a1.ppm")"; nz="${nz#* }"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f/p6-focus-a2.ppm"
+  r="$(same_shot "$f/p6-focus-a1.ppm" "$f/p6-focus-a2.ppm" "$nz")"
+  echo "FOCUS-PROBE keys-before-focus ctrl+space: ${r#* } (${r%% *}) [p6-focus-a2.png]"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
+  sleep 1
+  if [ -n "${sid:-}" ]; then
+    ser --send "DISPLAY=:0 xdotool windowfocus --sync $sid" --timeout 15 >/dev/null 2>&1
+  else
+    echo "FOCUS-PROBE the shell window was not found, so no focus call was made"
+  fi
+  # the read-back: a focus call that silently did nothing would look exactly like a page that drops
+  # the key, and that is the confusion this probe exists to remove
+  fid1="$(ask FID1 'echo "FID1_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus 2>/dev/null)"')"
+  nm1="$(ask FNM1 'echo "FNM1_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
+  echo "FOCUS-PROBE focused-after=${fid1:-none} name-after=${nm1:-none} (focus call on ${sid:-nothing})"
+  shot "$f/p6-focus-b0.ppm"; sleep 2; shot "$f/p6-focus-b1.ppm"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f/p6-focus-b2.ppm"
+  r="$(same_shot "$f/p6-focus-b1.ppm" "$f/p6-focus-b2.ppm" "$nz")"
+  echo "FOCUS-PROBE keys-after-focus ctrl+space: ${r#* } (${r%% *}) [p6-focus-b2.png]"
+}
 GOT_BIG="$(dockshot big 1440x900)"
+# at 1440x900, and before the small mode is set, because the probe reads what the key does on the
+# screen the row above it just measured
+focusprobe
 GOT_SMALL="$(dockshot small 1440x640)"
 echo "dock shots: 1440x900 -> ${GOT_BIG:-nothing}; 1440x640 -> ${GOT_SMALL:-nothing}"
 dockclaim big 1440x900 "$GOT_BIG"
