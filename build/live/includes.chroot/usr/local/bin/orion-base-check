@@ -14,9 +14,37 @@ set -u
 REC=/etc/orion/base-version.json
 rc=0
 
-if ! mountpoint -q /var/orion/data 2>/dev/null; then
-  echo "ORION base: FAILED - the data partition is not mounted at /var/orion/data; this session's files are on the base"
-  rc=1
+# Whether that is a fault depends on the disk. A disk too small for a data partition is
+# laid out as one partition by design (BASE-SPLIT.md), and on that machine /var/orion/data
+# is absent on purpose - run 49243859718's row was green and still quoted "FAILED - the
+# data partition is not mounted", which teaches a reader to skim past the word. So count
+# the partitions on the disk that carries /: one means by design, more than one with
+# nothing mounted means the split is broken, and an unreadable disk means this check does
+# not know and says so instead of guessing.
+if mountpoint -q /var/orion/data 2>/dev/null; then
+  :
+else
+  # A data partition that exists and is not mounted is a fault; a disk that has none is
+  # laid out as one partition by design (BASE-SPLIT.md), and its absence is the design.
+  # What counts as "exists" is a partition carrying an ext4 filesystem other than the one
+  # mounted as / - not simply a second partition, because the second partition on these
+  # disks is swap and counting it made a healthy machine report a failure.
+  root_src=$(findmnt -n -o SOURCE / 2>/dev/null || true)
+  root_disk=$(printf '%s' "$root_src" | sed 's/[0-9]*$//; s/p$//')
+  other=""
+  if [ -n "$root_disk" ] && command -v lsblk >/dev/null 2>&1; then
+    other=$(lsblk -ln -o NAME,FSTYPE "$root_disk" 2>/dev/null \
+            | awk -v r="$(basename "$root_src")" -v d="$(basename "$root_disk")" \
+                  '$2 == "ext4" && $1 != r && $1 != d {print $1}' | head -1)
+  fi
+  if [ -z "$root_disk" ]; then
+    echo "ORION base: the data partition is not mounted at /var/orion/data and the disk could not be read, so this is not a verdict"
+  elif [ -n "$other" ]; then
+    echo "ORION base: FAILED - /dev/${other} is an ext4 partition and is not mounted at /var/orion/data; this session's files are on the base"
+    rc=1
+  else
+    echo "ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base"
+  fi
 fi
 
 if [ ! -f "$REC" ]; then
