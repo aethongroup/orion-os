@@ -24,10 +24,18 @@ must treat its absence as "the gate did not get far enough", not as "no findings
 gate's own exit code already carries the failure.
 
 Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
-`check-recovery-menu.py`, `check-prune-udebs.py`, `check-lang-census.py`. The older checks
+`check-recovery-menu.py`, `check-prune-udebs.py`, `check-lang-census.py`,
+`check-stack-ghost.py`. The older checks
 in `build/` are being brought in line as they are touched.
 
 ## What a green does not cover
+
+`check-stack-ghost.py` is green when a window in front does not let the window behind it be read
+through its pane: it paints a magenta block inside the lower window's own body, opens the upper
+window over that spot, and reads the pixel. Its `--self-test` makes the upper pane's fill
+transparent and requires the check to fail, because a check that cannot fail proves nothing.
+What it does not cover is placement: a lower window's control sitting beside the upper window's
+edge is a cascade question, not a fill question, and this gate says nothing about it.
 
 `check-latin-chrome.mjs` is green when every English string on a non-English screen is on
 the frozen list and every number agrees with the digits its own surface uses. Its claim is
