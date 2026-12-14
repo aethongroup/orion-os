@@ -885,7 +885,7 @@
 "upd_sub": "A newer ORION is published.",
 "update": "Update",
 "update_and_restart": "Update and restart",
-"update_available_installed": "Update available: {v1} ({v2}). Installed: {v3}.",
+"update_available_installed": "Update available: {v1}, build {v2}. Installed build: {v3}.",
 "update_failed": "Update failed: ",
 "update_now": "Update now",
 "update_orion": "Update ORION?",

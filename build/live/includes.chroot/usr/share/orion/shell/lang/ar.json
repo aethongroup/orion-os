@@ -906,7 +906,7 @@
 "upd_sub": "نُشر إصدار أحدث من ORION.",
 "update": "تحديث",
 "update_and_restart": "تحديث وإعادة تشغيل",
-"update_available_installed": "يتوفر تحديث: {v1} ({v2}). المثبت: {v3}.",
+"update_available_installed": "تحديث متاح: {v1}، نسخة {v2}. النسخة المثبّتة: {v3}.",
 "update_failed": "فشل التحديث: ",
 "update_now": "تحديث الآن",
 "update_orion": "تحديث ORION؟",
