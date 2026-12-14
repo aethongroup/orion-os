@@ -28,6 +28,29 @@ Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
 `check-stack-ghost.py`, `check-app-press.py`. The older checks
 in `build/` are being brought in line as they are touched.
 
+## A gate that claims a press did something
+
+This is the rule for every gate whose claim is "pressing X does Y", from 2026-12-15. Three vendored
+apps had been called done on a press that looked right in a frame, and a press is an event, not an
+outcome: the handler can be bound to nothing, or bound and commit nothing, and the screen is the
+same either way. So a gate of this kind has to carry three things.
+
+1. **It reads the effect out of the app, not the press.** EON's delete is green because the entity
+   left `localStorage` and a tombstone took its place, not because a button was found and clicked.
+2. **It waits until the control is the element under its own centre.** A control that exists and has
+   a box is not a control a person can press: the aethon landing page carries a fixed div at
+   z-index 2147483000 over everything for about two and a half seconds, and the first version of
+   this gate pressed the curtain and then blamed the product for the silence.
+3. **It plants at least two defects and requires the gate to fail on each**, in a throwaway copy of
+   the thing it presses: the control never bound (the press is delivered, no handler exists), and the
+   control bound but committing nothing (the handler runs, the effect never lands). It also requires
+   the unmutated copy to pass in the same run. A self-test that cannot trip is exit 3 - it is not a
+   finding about the product, and it is never a pass.
+
+`check-app-press.py --self-test` is the first to follow this, and both of its defects tripped on the
+day it was written. The pattern is not specific to presses: any gate that claims "the app did the
+thing" owes a planted defect that makes it say the app did not.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read
