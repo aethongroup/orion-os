@@ -19,7 +19,7 @@ finding; do not move these to match.
 | `ORION_LAYOUT` | `one partition: root 24056MB of 24576MB, swap 512MB, no data partition (4064MB would be left, under the 8192MB floor)` | 24576 - 512 swap - 8 = 24056 |
 | `vda1: clean, ... blocks` | about **5,873,000** blocks | 24056 MB decimal = 24,056,000,000 bytes / 4096. 187's 20000 MB root read 4,882,432 blocks = 19,998,441,472 bytes, so the unit is 10^6 and this is arithmetic, not a guess |
 | `SPLIT_ROOT_MB` | about **22,300-22,950** | `df -Pm` in MiB; 187 read 18601 for a 20,000 MB root, so the same ratio applied to 24056 MB |
-| `SPLIT_FREE_MB` | about **4,800-5,900** | 185/187 used ~18.2 GB after the first boot's 22 programs; 24,056 - 18,200 = 5,856 |
+| `SPLIT_FREE_MB` | **about 3,100-3,400** (was predicted 4,800-5,900) | measured in run 49215813291: 22,409 MiB root, 14,338 MiB free at first boot, **3,177 MB free** before the kernel update after the first boot installed 24 programs, so those programs used 19,232 MB. The old prediction assumed 22 programs and ~18.2 GB and was wrong in the benign direction. The floor the kernel stage needs is 2,500 MB, so this is above it - but not by much, and one more program in the list eats the margin. |
 | kernel stage | **starts and passes**, printing free space over 2500 MB | 187 refused at 1769 MB on a 20,000 MB root; this is 4056 MB more room |
 | `EL_TORITO` | `efi-and-bios`, BIOS `/isolinux/isolinux.bin` and UEFI `/boot/grub/efi.img` | 187's answer; it must not change |
 

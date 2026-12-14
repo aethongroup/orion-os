@@ -49,6 +49,14 @@ as `split: root=/dev/vda1, data=/dev/vda3`, 3 partitions):
 |---|-----------|----------|-------|
 | 1 | root, ext4, bootable | the system tree an image ships | `/` |
 | 2 | swap | 512 MB | - |
+
+**The recipe is not a specification of the disk.** In run 49215813291 the two-entry recipe
+(root 24056 MB, swap 512 MB) produced root 22,941 MiB and swap **1,633 MiB**: partman gives
+the last partition in a recipe the remainder, so the disk came out fully allocated with
+three times the swap the recipe names. Harmless there, and worth writing down, because
+anyone reading the recipe as a promise about the layout will be wrong about the second
+partition on every disk. Sizes in a recipe are decimal MB, too: 24056 MB is 22,941 MiB,
+which is why `df` never shows the recipe's number.
 | 3 | data, ext4 | home, orion state, logs, apt's cache and lists | `/var/orion/data`, with bind mounts |
 
 The earlier version of this table said partition 1 was an ESP and partition 2 the base.
