@@ -68,7 +68,8 @@ FAILED=()
 # stale plan cannot silently stop watching something.
 PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
-       dock-1440x900 dock-inside-big launcher-big dock-1440x640 dock-inside-small launcher-small
+       dock-1440x900 dock-inside-big launcher-big launcher-btn-big
+       dock-1440x640 dock-inside-small launcher-small launcher-btn-small
        light-desktop desktop-clock updates-fire programs-wine programs-deb-open programs-deb-install
        stages-summary )
 PLANNED=${#PLAN[@]}
@@ -717,11 +718,14 @@ dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
   # so x came back as the mode string, and the row compared "1440x900" to a number.
   echo "${x:--},${y:--},${w:--},${h:--}"
 }
-same_shot(){ # a, b -> "same <fraction>" or "different <fraction>"
-  python3 - "$1" "$2" <<'SHOTPY'
+same_shot(){ # a, b [noise] -> "same <fraction>" or "different <fraction>"
+  python3 - "$1" "$2" "${3:-}" <<'SHOTPY'
 import sys
 from PIL import Image, ImageChops
 a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
+noise = None
+if len(sys.argv) > 3 and sys.argv[3] not in ("", "-"):
+    noise = float(sys.argv[3])
 if a.size != b.size:
     # Two frames of different sizes are not a comparison. Printing "different" here made a size
     # mismatch read as "the screen changed", which is how a launcher probe could pass on two
@@ -729,18 +733,41 @@ if a.size != b.size:
     print("uncomparable %s vs %s" % (a.size, b.size)); raise SystemExit
 px = list(ImageChops.difference(a, b).getdata())
 n = sum(1 for p in px if sum(p) > 24) / float(len(px))
-print("%s %.3f" % ("different" if n > 0.004 else "same", n))
+# A still screen is not a still picture. The wallpaper animates, and run 192 passed a launcher
+# probe on 0.005 against a 0.004 threshold with nothing open - the difference was the wallpaper's
+# own green glow, not a surface. With a measured noise floor the press has to move the screen many
+# times more than the wallpaper moves it on its own, and never less than 2% of the frame.
+floor = 0.004 if noise is None else max(0.02, 6.0 * noise)
+print("%s %.3f" % ("different" if n > floor else "same", n))
 SHOTPY
 }
 # Opening the launcher is the probe that failed before: it pressed Super, the shot did not
 # change, and the run called that "the launcher is captured". So the probe measures the
 # outcome now - does the screen change at all - and tries both routes the shell documents,
 # because Openbox grabs Super before the page can see it.
-lprobe(){ # name, the dock shot -> "opened by <route> <fraction>" or "nothing opened"
-  local name="$1" dock="$2" f="/tmp/shots/p5-launcher-$1.ppm" r=""
+# The wallpaper moves on its own, so "the screen changed" needs a floor measured on this screen
+# rather than a constant: two frames are taken before anything is pressed, and every comparison
+# after that has to beat that noise many times over. A screen that will not sit still is
+# unmeasurable, not a failure.
+noisefloor(){ # name -> prints the fraction, or "UNCOMPARABLE <why>"
+  local a="/tmp/shots/p5-noise-$1-a.ppm" b="/tmp/shots/p5-noise-$1-b.ppm" r n
+  shot "$a"; sleep 2; shot "$b"
+  r="$(same_shot "$a" "$b")"
+  case "$r" in
+    uncomparable*) echo "UNCOMPARABLE ${r#uncomparable }"; return 0;;
+  esac
+  n="${r#* }"
+  if awk -v n="$n" 'BEGIN{exit !(n > 0.05)}'; then
+    echo "UNCOMPARABLE the screen moves ${n} of itself with nothing pressed"
+    return 0
+  fi
+  echo "$n"
+}
+lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction>" or "nothing opened"
+  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-$1.ppm" r=""
   ser --send "DISPLAY=:0 xdotool search --class orion-shell windowactivate --sync" --timeout 20 >/dev/null 2>&1
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
-  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
+  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
     different*) echo "opened by ctrl+space (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE ctrl+space (${r#uncomparable })"; return 2;;
@@ -748,12 +775,28 @@ lprobe(){ # name, the dock shot -> "opened by <route> <fraction>" or "nothing op
   ser --send "DISPLAY=:0 xdotool keydown Super_L" --timeout 10 >/dev/null 2>&1
   sleep 1
   ser --send "DISPLAY=:0 xdotool keyup Super_L" --timeout 10 >/dev/null 2>&1
-  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f")"
+  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
     different*) echo "opened by Super (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE Super (${r#uncomparable })"; return 2;;
   esac
   echo "nothing opened (ctrl+space and Super both left the desktop unchanged)"
+  return 1
+}
+# The launcher's own route is not a key: the shell binds ctrl+space to its search palette
+# (index.html registers 'search' on Super+Space and Ctrl+Space, and openSearch closes the launcher
+# before it draws), and #launcher is opened by the bar's launcher button. In the browser harness at
+# 1440x900 that button, #tl, has its centre at 50,34 and clicking it puts #launcher on screen; the
+# number is measured there and is the same page and CSS the image runs.
+lbtnprobe(){ # name, the dock shot, the noise floor -> "opened by the launcher button <fraction>"
+  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-btn-$1.ppm" r=""
+  ser --send "DISPLAY=:0 xdotool mousemove 50 34 click 1" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
+  case "$r" in
+    different*) echo "opened by the launcher button (${r#different })"; return 0;;
+    uncomparable*) echo "UNCOMPARABLE the launcher button (${r#uncomparable })"; return 2;;
+  esac
+  echo "nothing opened (the launcher button left the desktop unchanged)"
   return 1
 }
 dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
@@ -766,14 +809,20 @@ dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
   local mode geom probe
   mode="$(ask XRMODE 'echo "XRMODE_${TAG}=$(DISPLAY=:0 xdotool getdisplaygeometry 2>/dev/null | tr " " x)"')"
   geom="$(dockgeom)"
-  probe="$(lprobe "$1" "/tmp/shots/p5-dock-$1.ppm")"
+  local noise bprobe
+  noise="$(noisefloor "$1")"
+  probe="$(lprobe "$1" "/tmp/shots/p5-dock-$1.ppm" "$noise")"
   ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
-  echo "${mode:-}|${geom:-}|${probe:-}"
+  sleep 1
+  bprobe="$(lbtnprobe "$1" "/tmp/shots/p5-dock-$1.ppm" "$noise")"
+  ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
+  echo "${mode:-}|${geom:-}|${probe:-}|${bprobe:-}"
 }
 dockclaim(){ # name, asked, "mode|geometry|probe"
-  local name="$1" asked="$2" got="$3" mode geom probe scrw scrh x y w h over
+  local name="$1" asked="$2" got="$3" mode geom probe bprobe scrw scrh x y w h over
   mode="${got%%|*}"; got="${got#*|}"
-  geom="${got%%|*}"; probe="${got#*|}"
+  geom="${got%%|*}"; got="${got#*|}"
+  probe="${got%%|*}"; bprobe="${got#*|}"
   if [ "$mode" = "$asked" ]; then
     claim "dock-$asked" "the dock is captured at $asked in the booted session" "p5-dock-$name.png" "proven"
   else
@@ -807,11 +856,19 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
           fi ;;
       esac ;;
   esac
+  # Two rows, because these are two routes and two claims. The pixel measure says a surface
+  # appeared; which surface it was is in the frame, not in the fraction.
   case "$probe" in
-    UNCOMPARABLE*) claim "launcher-$name" "a surface opens from the keyboard at $asked (not measured: the dock frame and the probe frame are not the same size, so whether anything opened was not compared - ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
-    opened*) claim "launcher-$name" "a surface opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "proven" ;;
-    "")      claim "launcher-$name" "the launcher opens from the keyboard at $asked (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
-    *)       claim "launcher-$name" "the launcher opens from the keyboard at $asked (${probe})" "p5-launcher-$name.png" "failed" ;;
+    UNCOMPARABLE*) claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (not measured: ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
+    opened*) claim "launcher-$name" "the search palette opens from the keyboard at $asked (ctrl+space; the screen changed by ${probe#opened by ctrl+space (})" "p5-launcher-$name.png" "proven" ;;
+    "")      claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
+    *)       claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (${probe})" "p5-launcher-$name.png" "failed" ;;
+  esac
+  case "$bprobe" in
+    UNCOMPARABLE*) claim "launcher-btn-$name" "pressing the bar's launcher button at $asked changes the screen (not measured: ${bprobe#UNCOMPARABLE })" "p5-launcher-btn-$name.png" "unproven" ;;
+    opened*) claim "launcher-btn-$name" "the launcher opens from its taskbar button at $asked (the screen changed by ${bprobe#opened by the launcher button (})" "p5-launcher-btn-$name.png" "proven" ;;
+    "")      claim "launcher-btn-$name" "pressing the bar's launcher button at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-launcher-btn-$name.png" "unproven" ;;
+    *)       claim "launcher-btn-$name" "the launcher opens from its taskbar button at $asked (${bprobe})" "p5-launcher-btn-$name.png" "failed" ;;
   esac
 }
 GOT_BIG="$(dockshot big 1440x900)"
