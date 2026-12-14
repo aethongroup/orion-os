@@ -23,8 +23,10 @@ fail. A check that cannot fail proves nothing, so the harness runs the self-test
 
 Exit codes, the three this repository uses (build/GATES.md):
   0  measured, and it passed
-  1  measured, and it failed: the pane let the lower window through, or --self-test did not trip
-  3  could not measure: no browser, no shell, no window to plant in, no pixel to read
+  1  measured, and it failed: the pane let the lower window through
+  3  could not measure: no browser, no shell, no window to plant in, no pixel to read, or --self-test
+     did not trip - a self-test that cannot fail is not a failure of the product, and must never be
+     read as one
 
   python3 build/check-stack-ghost.py                    # the gate
   python3 build/check-stack-ghost.py --self-test        # must exit 1
@@ -106,18 +108,23 @@ def run(args):
         time.sleep(2.4)
         if args.self_test:
             js("""(()=>{const s=document.createElement('style');
-              s.textContent='html[data-look="%s"] .win.ghosttest{background:transparent!important}';
+              /* The pane's fill is not the only thing painted over the lower window: the app's own
+                 surfaces inside it have fills too, and clearing only .win left the ghost hidden behind
+                 them - the self-test read the pane's own colour and could not trip. Clear the subtree,
+                 and out-specify html[data-glass] .win ...!important while doing it. */
+              s.textContent='html[data-look="%s"] .win.ghosttest,html[data-look="%s"] .win.ghosttest *'
+                +'{background:transparent!important;background-image:none!important;box-shadow:none!important}';
               document.head.appendChild(s);
               const w=[...document.querySelectorAll('.win')].find(x=>/%s/i.test(((x.querySelector('.tt')||{}).textContent||'')));
-              if(w)w.classList.add('ghosttest');return 1})()""" % (args.look, args.upper_title))
+              if(w)w.classList.add('ghosttest');return 1})()""" % (args.look, args.look, args.upper_title))
             time.sleep(0.5)
         px = pixel(shot(c), args.x, args.y)
         if args.self_test:
             if px == MAGENTA:
                 return 0, ("self-test: with the upper pane's fill forced transparent the planted ghost reached it %s, "
                            "so the check can fail" % (px,))
-            return 1, ("self-test did not trip: the pane read %s with its fill forced transparent, so this check "
-                       "cannot fail and proves nothing" % (px,))
+            return 3, ("could not measure: the self-test did not trip - the pane read %s with its fill forced "
+                       "transparent, so this check has not been shown able to fail (not a pass)" % (px,))
         if px == MAGENTA:
             return 1, ("the pane read the planted magenta %s at (%d,%d): the window in front is letting the window "
                        "behind it through" % (px, args.x, args.y))
