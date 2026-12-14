@@ -17,7 +17,14 @@ OUT=/etc/orion/base-version.json
 DPKG=/var/lib/dpkg/status
 
 dpkg_sha=$(sha256sum "$DPKG" 2>/dev/null | cut -d' ' -f1)
-kernel_sha=$(cat /boot/vmlinuz-* /boot/initrd.img-* 2>/dev/null | sha256sum | cut -d' ' -f1)
+# The kernel, and only the kernel. The initramfs is a generated file: the installer
+# regenerates it after this record is written, and so does any later kernel or driver
+# change, so hashing it makes the record stale by construction - run 49215813291 recorded
+# boot e1d89487 and the booted machine reported 13eca737 forty seconds later, with a
+# 0-byte /boot/initrd.img-....new beside it as the fingerprint of the regeneration. The
+# initramfs is recorded below as information, not as identity.
+kernel_sha=$(cat /boot/vmlinuz-* 2>/dev/null | sha256sum | cut -d' ' -f1)
+initrd_sha=$(cat /boot/initrd.img-* 2>/dev/null | sha256sum | cut -d' ' -f1)
 kernels=$(ls -1 /boot/vmlinuz-* 2>/dev/null | wc -l)
 files=$(find / -xdev -type f 2>/dev/null | wc -l)
 bytes=$(find / -xdev -type f -printf '%s\n' 2>/dev/null | awk '{s+=$1} END {print s+0}')
@@ -33,7 +40,8 @@ cat > "$OUT" <<EOJ
   "files": ${files:-0},
   "bytes": ${bytes:-0},
   "dpkg_status_sha": "${dpkg_sha:-unknown}",
-  "boot_sha": "${kernel_sha:-unknown}"
+  "boot_sha": "${kernel_sha:-unknown}",
+  "initrd_sha": "${initrd_sha:-unknown}"
 }
 EOJ
 echo "ORION base: recorded $(printf '%s' "$source") - ${files:-0} files, ${bytes:-0} bytes, dpkg ${dpkg_sha:-unknown}, boot ${kernel_sha:-unknown}"
