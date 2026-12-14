@@ -903,15 +903,25 @@ try:
     a = Image.open(sys.argv[1]).convert('RGB'); b = Image.open(sys.argv[2]).convert('RGB')
 except Exception:
     print('unread'); raise SystemExit
-def crop(im):
+# Where the clock is depends on the layout, so look at both bottom corners instead of one
+# fixed box. The old box was x 0.25-0.35 of the frame, which on run 49243859718's Arabic
+# desktop is empty wallpaper: the clock widget sits at x 0.01-0.24, reading ١م ٢٣ث and then
+# ١٢م ٤٣ث, and the check called a moving clock "same" because it was photographing nothing.
+# The threshold is pixels, not a fraction: the widget's own text changing is about a hundred
+# pixels, which is 0.25% of that crop and would never clear a 0.5% bar.
+def crop(im, x0, x1):
     w, h = im.size
-    return im.crop((int(w * 0.25), int(h * 0.88), int(w * 0.35), int(h * 0.96)))
-ca, cb = crop(a), crop(b)
-if ca.size != cb.size:
+    return im.crop((int(w * x0), int(h * 0.85), int(w * x1), int(h * 0.98)))
+def changed(ca, cb):
+    if ca.size != cb.size:
+        return -1
+    return sum(1 for p, q in zip(ca.getdata(), cb.getdata()) if p != q)
+left = changed(crop(a, 0.0, 0.25), crop(b, 0.0, 0.25))
+right = changed(crop(a, 0.75, 1.0), crop(b, 0.75, 1.0))
+if left < 0 and right < 0:
     print('unread'); raise SystemExit
-pa, pb = list(ca.getdata()), list(cb.getdata())
-diff = sum(1 for x, y in zip(pa, pb) if x != y) / float(max(1, len(pa)))
-print('changed' if diff > 0.005 else 'same')
+best, where = (left, 'bottom left') if left >= right else (right, 'bottom right')
+print(('changed %d %s' % (best, where)) if best >= 30 else ('same %d %s' % (best, where)))
 PYCLK
 )"
 CLK_A_EPOCH="${CLOCK_A%%|*}"; CLK_B_EPOCH="${CLOCK_B%%|*}"
@@ -927,10 +937,10 @@ if [ -n "$CLK_A_EPOCH" ] && [ -n "$CLK_B_EPOCH" ] && [ -n "${CLOCK_A_HOST:-}" ] 
     claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s over the same two readings, so it is not keeping time; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
   elif [ "$CLOCK_PX" = unread ]; then
     claim "desktop-clock" "the desktop clock moves with the machine (not measured: the two frames could not be compared, so nothing is known about what the clock shows; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "unproven"
-  elif [ "$CLOCK_PX" != changed ]; then
+  elif [ "${CLOCK_PX%% *}" != changed ]; then
     claim "desktop-clock" "the desktop clock moves with the machine (the machine's clock is right, but the clock on the desktop did not change between the two frames: the session is pinning the time it shows; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "failed"
   else
-    claim "desktop-clock" "the desktop clock moves with the machine (the machine advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s, the clock area of the frame changed, and it reads ${CLK_SKEW}s from the host; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "proven"
+    claim "desktop-clock" "the desktop clock moves with the machine (the machine advanced ${CLK_GUEST_D}s while the host advanced ${CLK_HOST_D}s, the clock area changed by ${CLOCK_PX#changed }, and it reads ${CLK_SKEW}s from the host; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "proven"
   fi
 else
   claim "desktop-clock" "the desktop clock moves with the machine (not measured: the machine's epoch was not read twice - first [${CLOCK_A:-nothing}], second [${CLOCK_B:-nothing}]; ${CLK_WHAT})" "96-clock-a.png, 97-clock-b.png" "unproven"
