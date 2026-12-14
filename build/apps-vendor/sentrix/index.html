@@ -552,17 +552,23 @@ html[data-theme=aurora-light] { --bd: oklch(0.540 0.032 calc(var(--h) - 44deg) /
    green through cyan and blue to violet, and comes back: still always moving, never a signal
    colour. Status keeps its fixed hues, so "failed" is the only red on the screen. */
 @property --hA { syntax: '<angle>'; inherits: true; initial-value: 200deg; }
+/* The gunmetal passage. Chroma and lightness of the accent are factors now, not literals,
+   so one narrow window on the accent's own clock can let the hue go without touching the
+   rest of the arc. At 1 and 0 nothing anywhere changes; at the passage the accent keeps its
+   position on the arc but loses its colour, which is what cold metal looks like. */
+@property --kA { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --dA { syntax: '<number>'; inherits: true; initial-value: 0; }
 html[data-theme=aurora], html[data-theme=aurora-light] {
-  --c1: oklch(0.790 0.100 var(--hA));
-  --c2: oklch(0.690 0.105 calc(var(--hA) - 22deg));
-  --chip: oklch(0.880 0.070 var(--hA) / .22);
-  --chipBrd: oklch(0.880 0.095 var(--hA) / .42);
+  --c1: oklch(calc(0.790 + var(--dA)) calc(0.100 * var(--kA)) var(--hA));
+  --c2: oklch(calc(0.690 + var(--dA)) calc(0.105 * var(--kA)) calc(var(--hA) - 22deg));
+  --chip: oklch(0.880 calc(0.070 * var(--kA)) var(--hA) / .22);
+  --chipBrd: oklch(0.880 calc(0.095 * var(--kA)) var(--hA) / .42);
 }
 html[data-theme=aurora-light] {
-  --c1: oklch(0.500 0.095 var(--hA));
-  --c2: oklch(0.440 0.100 calc(var(--hA) - 22deg));
-  --chip: oklch(0.560 0.075 var(--hA) / .16);
-  --chipBrd: oklch(0.560 0.090 var(--hA) / .40);
+  --c1: oklch(calc(0.500 + var(--dA)) calc(0.095 * var(--kA)) var(--hA));
+  --c2: oklch(calc(0.440 + var(--dA)) calc(0.100 * var(--kA)) calc(var(--hA) - 22deg));
+  --chip: oklch(0.560 calc(0.075 * var(--kA)) var(--hA) / .16);
+  --chipBrd: oklch(0.560 calc(0.090 * var(--kA)) var(--hA) / .40);
 }
 html[data-theme=aurora] .tabs button.on {
   background: linear-gradient(110deg, oklch(0.790 0.100 var(--hA)), oklch(0.690 0.105 calc(var(--hA) - 22deg)));
@@ -627,6 +633,21 @@ html[data-theme=aurora-light] .tabs button.on {
    120s), which is what keeps the offset between them moving; a full turn cannot ping-pong,
    so the accent walks linearly instead of easing back. */
 @keyframes aurora-accent { from { --hA: 29deg } to { --hA: 389deg } }
+/* The passage sits between blue and violet: 275deg of the accent's own turn, reached at
+   68.3% of the 300s cycle. It is a state, not a moment: full gunmetal is held from 65.5% to
+   71% (16.5 seconds), and the whole fade in and out spans 62% to 74.5% (37.5 seconds). Blue
+   (61.4%) and violet (75.3%) sit outside that window and keep their full chroma, as does
+   every other stop. The values differ per theme because the same metal has to sit on two
+   grounds: dark at 0.65 lightness with a trace of chroma so the accent controls still read
+   as live, light at 0.56. */
+html[data-theme=aurora] { --kAg: 0.25; --dAg: -0.14; }
+html[data-theme=aurora-light] { --kAg: 0.22; --dAg: 0.06; }
+@keyframes aurora-gunmetal {
+  0%, 62%   { --kA: 1; --dA: 0 }
+  65.5%     { --kA: var(--kAg); --dA: var(--dAg) }
+  71%       { --kA: var(--kAg); --dA: var(--dAg) }
+  74.5%, 100% { --kA: 1; --dA: 0 }
+}
 @media (prefers-reduced-motion: reduce) {
   html[data-theme=aurora], html[data-theme=aurora-light] { animation: none }
 }
@@ -829,7 +850,7 @@ html[data-theme=aurora-light] .wf .mut > * { margin-inline-start: 0 !important; 
    the light's travel is the motion you notice and the colour change is the thing underneath it. Nothing
    else moves: same paths, same full circles, same neutral base, same dark centre, same rims and halos. */
 html[data-theme=aurora], html[data-theme=aurora-light] {
-  animation: aurora-drift 240s linear infinite, aurora-light 240s linear infinite, aurora-accent 300s linear infinite;
+  animation: aurora-drift 240s linear infinite, aurora-light 240s linear infinite, aurora-accent 300s linear infinite, aurora-gunmetal 300s linear infinite;
 }
 
 /* A placeholder that does not fit its box is cut mid-word; end it with an ellipsis instead. */
@@ -1160,7 +1181,7 @@ const when=t=>t?new Date(t).toLocaleString():'';const dur=ms=>ms==null?'':ms<100
 function onDevice(){return typeof window.sxDeviceLabel==='function'}
 function deviceCard(t){
   const d=window.sxDeviceLabel(t)||{text:'',ok:false};
-  const card=el('div',{class:'card'},el('h2',{},t.name||t.id),el('div',{class:'mut'},t.description||''),el('div',{class:'mut',translate:'no'},t.category||''));
+  const card=el('div',{class:'card'},el('h2',{},t.name||t.id),el('div',{class:'mut'},(LANG==='ar'&&t.descriptionAr?t.descriptionAr:t.description)||''),el('div',{class:'mut',translate:'no'},t.category||''));
   card.append(el('div',{class:'mut',style:'font-size:12px;margin-top:6px'},d.text));
   if(d.ok){
     const out=el('div',{class:'mut',style:'font-size:12px'});
@@ -1183,12 +1204,12 @@ function renderLockedTemplates(v,say){
   const cat=window.SXCATALOG||{},ts=cat.templates||[];
   const line=el('div',{class:'mut'},say||'Sign in to save and run your own. These are built in, and they work offline.');
   const grid=el('div',{class:'cards'});
-  for(const t of ts)grid.append(onDevice()?deviceCard(t):el('div',{class:'card'},el('h2',{},t.name||t.id),el('div',{class:'mut'},t.description||''),el('div',{class:'mut',translate:'no'},t.category||'')));
+  for(const t of ts)grid.append(onDevice()?deviceCard(t):el('div',{class:'card'},el('h2',{},t.name||t.id),el('div',{class:'mut'},(LANG==='ar'&&t.descriptionAr?t.descriptionAr:t.description)||''),el('div',{class:'mut',translate:'no'},t.category||'')));
   v.replaceChildren(line,grid);
 }
 const VIEWS={
 async Templates(v){const{templates}=await api('GET','/api/templates');const cats=[...new Set(templates.map(t=>t.category))];
- v.replaceChildren(el('div',{class:'mut'},'Pick one, it is added to your workflows. Then change the placeholders (URLs, chat ids) and add keys as secrets on the server.'),...cats.map(c=>el('div',{},el('h3',{style:'margin-top:14px'},c),el('div',{class:'cards',style:'grid-template-columns:repeat(auto-fill,minmax(250px,1fr))'},...templates.filter(t=>t.category===c).map(t=>el('div',{class:'card'},el('b',{},t.name),el('div',{class:'mut',style:'margin:4px 0'},t.description),el('div',{class:'mut',style:'font-size:12px'},t.nodes+' nodes'+(t.needs.length?' · needs: '+t.needs.join(', '):' · no keys needed')),el('div',{style:'margin-top:8px'},el('button',{onclick:async()=>{try{const w=await api('POST','/api/templates/'+t.id+'/use',{});tab='Workflows';await show();await loadList();open(w.id)}catch(x){alert(x.message)}}},'Use this template'))))))))},
+ v.replaceChildren(el('div',{class:'mut'},'Pick one, it is added to your workflows. Then change the placeholders (URLs, chat ids) and add keys as secrets on the server.'),...cats.map(c=>el('div',{},el('h3',{style:'margin-top:14px'},c),el('div',{class:'cards',style:'grid-template-columns:repeat(auto-fill,minmax(250px,1fr))'},...templates.filter(t=>t.category===c).map(t=>el('div',{class:'card'},el('b',{},t.name),el('div',{class:'mut',style:'margin:4px 0'},(LANG==='ar'&&t.descriptionAr?t.descriptionAr:t.description)),el('div',{class:'mut',style:'font-size:12px'},t.nodes+' nodes'+(t.needs.length?' · needs: '+t.needs.join(', '):' · no keys needed')),el('div',{style:'margin-top:8px'},el('button',{onclick:async()=>{try{const w=await api('POST','/api/templates/'+t.id+'/use',{});tab='Workflows';await show();await loadList();open(w.id)}catch(x){alert(x.message)}}},'Use this template'))))))))},
 async Dashboard(v){const d=await api('GET','/api/stats?days=7');const T=d.totals;const mx=Math.max(1,...d.perDay.map(x=>x.runs));
  v.replaceChildren(el('div',{class:'cards'},...[['Runs (7 days)',T.runs],['Succeeded',T.succeeded],['Failed',T.failed],['Success rate',T.successRate==null?'-':T.successRate+'%'],['Avg time',dur(d.avgDurationMs)],['p95 time',dur(d.p95DurationMs)],['Waiting for approval',d.pendingApprovals],['Alerts failed',d.alertsFailed]].map(([a,b])=>el('div',{class:'card'},el('div',{class:'mut'},a),el('div',{class:'big'},b)))),
  el('h3',{style:'margin-top:14px'},'Runs per day (red = failed)'),el('div',{class:'bars'},...d.perDay.map(x=>{const b=el('div',{title:x.day+': '+x.runs+' runs, '+x.failed+' failed',style:'height:'+Math.round(x.runs/mx*100)+'%'});if(x.failed)b.append(el('i',{style:'height:'+Math.round(x.failed/x.runs*100)+'%'}));return b})),

@@ -112,7 +112,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('l
 function theme(){var t=localStorage.getItem(TK)||'dark';return t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t}
 function applyTheme(){document.documentElement.setAttribute('data-theme',theme());document.documentElement.lang=lang;document.documentElement.dir=RTLS.indexOf(lang)>=0?'rtl':'ltr';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme()==='light'?'#f3f5fb':'#06080f'}
 /* ---------- store ---------- */
-var VER='8004eb21';
+var VER='883b9c89';
 var RELEASE='1.12.24';    /* the release number; the build counter above is not one */
 var DB;
 function load(){try{DB=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}if(!DB||!DB.entities)DB={entities:{},audit:[],msgs:[]};if(!DB.tomb)DB.tomb={};if(!DB.squads)DB.squads={};if(!DB.squpd)DB.squpd=0;DB.sig=DB.sig||{}}
@@ -773,12 +773,21 @@ function vEntity(id){
   var body='';
   if(tab==='chat'){
     var can=e.lifecycle==='ACTIVE';
-    body='<div class="card"><div class="chat" id="chat">'+(e.chat.slice(-30).map(function(m){return '<div class="m '+(m.role==='user'?'u':'e')+'">'+esc(m.text)+'</div>'}).join('')||'<div class="mu sm">'+L('Say hello. It will remember what matters.')+'</div>')+'</div>'+
+    body='<div class="card"><div class="chat" id="chat">'+(e.chat.slice(-30).map(function(m){return '<div class="m '+(m.role==='user'?'u':'e')+'" dir="auto">'+esc(m.text)+'</div>'}).join('')||'<div class="mu sm">'+L('Say hello. It will remember what matters.')+'</div>')+'</div>'+
      (can?'<div class="composer">'+callsLine()+'<div class="row"><input id="cm" placeholder="'+L('Message or task...')+'" style="flex:1"><button class="btn" id="cs">'+L('Send')+'</button></div></div>':'<div class="note">'+L('Entity is not ACTIVE. Activate it in Governance.')+'</div>')+'</div>'
   }
   if(tab==='mem'){
     var order=['semantic','episodic','procedural','working'];
-    body=order.map(function(ty){var ms=e.mem.filter(function(m){return m.type===ty});return '<div class="card"><h3 aria-level="2">'+T(ty)+' ('+ms.length+')</h3>'+(ms.slice(0,12).map(function(m){return '<div class="tg"><span class="sm">'+esc(m.text)+'</span><button class="ib" data-delm="'+m.id+'">✕</button></div>'}).join('')||'<span class="mu sm">-</span>')+'</div>'}).join('')+
+    /* An empty section says what would be here, in one line, instead of a dash. A dash is what a screen shows
+       when nobody decided what the empty state says, and beside Delete all memory it reads as broken data
+       rather than as an empty list. Each line is what the code actually writes into that type: semantic is
+       the entity's own purpose, episodic is what you said and the tasks it finished, procedural is the
+       changes it has made to how it works, and working is what it holds while a task is running. */
+    var none={semantic:L('Nothing kept yet. Facts it is told about itself and its world are kept here.'),
+              episodic:L('Nothing yet. What you say to it and the tasks it finishes are kept here.'),
+              procedural:L('Nothing yet. Changes it has made to how it works are kept here.'),
+              working:L('Nothing held right now. What it keeps in mind while a task runs appears here.')};
+    body=order.map(function(ty){var ms=e.mem.filter(function(m){return m.type===ty});return '<div class="card"><h3 aria-level="2">'+T(ty)+' ('+ms.length+')</h3>'+(ms.slice(0,12).map(function(m){return '<div class="tg"><span class="sm" dir="auto">'+esc(m.text)+'</span><button class="ib" data-delm="'+m.id+'">✕</button></div>'}).join('')||'<div class="mu sm">'+none[ty]+'</div>')+'</div>'}).join('')+
      '<div class="row"><button class="btn g" id="mx">'+L('Export memory')+'</button><button class="btn d" id="mw">'+L('Delete all memory')+'</button></div>'
   }
   if(tab==='gen'){

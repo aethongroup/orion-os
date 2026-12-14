@@ -1,13 +1,13 @@
 {
   "sentrix": {
-    "version": "ident-v2.2.46",
+    "version": "ident-v2.2.47",
     "downloadTags": {
-      "android": "ident-android-v2.2.45",
-      "windows": "ident-v2.2.46",
-      "linux": "ident-v2.2.46",
-      "linux-deb": "ident-v2.2.46",
-      "mac": "ident-mac-v2.2.43",
-      "mac-intel": "ident-mac-v2.2.43"
+      "android": "ident-android-v2.2.47",
+      "windows": "ident-v2.2.47",
+      "linux": "ident-v2.2.47",
+      "linux-deb": "ident-v2.2.47",
+      "mac": "ident-mac-v2.2.46",
+      "mac-intel": "ident-mac-v2.2.46"
     },
     "buildStamp": "ident-console/e79cb6a/c466cf19116a",
     "pwa": true,
@@ -32,7 +32,7 @@
       "mac": "prism-desktop-v1.0.127",
       "mac-intel": "prism-desktop-v1.0.127"
     },
-    "buildStamp": "vc0ceee6",
+    "buildStamp": "v8c8fad6",
     "pwa": true,
     "downloads": [
       "android",
@@ -48,14 +48,14 @@
   "lucid": {
     "version": "lucid-desktop-v1.10.38",
     "downloadTags": {
-      "android": "lucid-android-v1.10.35",
+      "android": "lucid-android-v1.10.41",
       "windows": "lucid-desktop-v1.10.38",
       "linux": "lucid-desktop-v1.10.38",
       "linux-deb": "lucid-desktop-v1.10.38",
       "mac": "lucid-desktop-v1.10.38",
       "mac-intel": "lucid-desktop-v1.10.38"
     },
-    "buildStamp": "v7152610",
+    "buildStamp": "v67e95eb",
     "pwa": true,
     "downloads": [
       "android",
@@ -71,14 +71,14 @@
   "eon": {
     "version": "eon-desktop-v1.12.23",
     "downloadTags": {
-      "android": "eon-android-v1.12.23",
+      "android": "eon-android-v1.12.24",
       "windows": "eon-desktop-v1.12.23",
       "linux": "eon-desktop-v1.12.23",
       "linux-deb": "eon-desktop-v1.12.23",
       "mac": "eon-desktop-v1.12.23",
       "mac-intel": "eon-desktop-v1.12.23"
     },
-    "buildStamp": "8004eb21",
+    "buildStamp": "883b9c89",
     "pwa": true,
     "downloads": [
       "android",
