@@ -25,7 +25,7 @@ gate's own exit code already carries the failure.
 
 Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
 `check-recovery-menu.py`, `check-prune-udebs.py`, `check-lang-census.py`,
-`check-stack-ghost.py`. The older checks
+`check-stack-ghost.py`, `check-app-press.py`. The older checks
 in `build/` are being brought in line as they are touched.
 
 ## What a green does not cover
@@ -56,6 +56,23 @@ limits sit under that sentence:
 goes green, that file is how you find out whether it looked at the thing you care about.
 A green that cannot be interrogated is how the digits rule was blind to the one string its
 ledger was seeded with.
+
+`check-app-press.py` is green when two presses reach the app and change what the app itself
+recorded: EON's delete control removes the entity from `localStorage` (arming on the first press,
+committing on the second, leaving a tombstone), and aethon's Sign in control opens the account
+modal with a password field and no signed-in identity. Two limits sit under that sentence:
+
+- It measures two products of eight. The other six are printed as `NOT MEASURED` with the reason,
+  one line each, because an absent row reads as covered and a named row reads as true. Moving one
+  up means choosing a control whose effect can be read out of the app, not a control that looks
+  right in a frame.
+- It measures the vendored tree under `build/apps-vendor/`, which is what the image bundles, not
+  the copy running inside a booted ISO. A green here is a claim about these bytes in a browser,
+  and the machine is the VM lane's claim to make.
+
+The self-test plants two defects in a throwaway copy of the EON tree - the delete control never
+bound, and bound but committing nothing - and requires the check to fail on each. Both tripped on
+2026-12-15, which is the only reason the two greens above mean anything.
 
 ## On v472 a green covers the chrome, not the windows - and the reason is a line of this gate
 
