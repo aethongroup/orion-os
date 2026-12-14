@@ -1,11 +1,11 @@
 {
   "sentrix": {
-    "version": "ident-v2.2.47",
+    "version": "ident-v2.2.48",
     "downloadTags": {
-      "android": "ident-android-v2.2.47",
-      "windows": "ident-v2.2.47",
-      "linux": "ident-v2.2.47",
-      "linux-deb": "ident-v2.2.47",
+      "android": "ident-android-v2.2.49",
+      "windows": "ident-v2.2.48",
+      "linux": "ident-v2.2.48",
+      "linux-deb": "ident-v2.2.48",
       "mac": "ident-mac-v2.2.46",
       "mac-intel": "ident-mac-v2.2.46"
     },
@@ -23,16 +23,16 @@
     "checkedAt": "2026-12-14T12:57:22.000Z"
   },
   "prism": {
-    "version": "prism-desktop-v1.0.127",
+    "version": "prism-desktop-v1.0.130",
     "downloadTags": {
-      "android": "prism-android-v1.0.127",
-      "windows": "prism-desktop-v1.0.127",
-      "linux": "prism-desktop-v1.0.127",
-      "linux-deb": "prism-desktop-v1.0.127",
-      "mac": "prism-desktop-v1.0.127",
-      "mac-intel": "prism-desktop-v1.0.127"
+      "android": "prism-android-v1.0.130",
+      "windows": "prism-desktop-v1.0.130",
+      "linux": "prism-desktop-v1.0.130",
+      "linux-deb": "prism-desktop-v1.0.130",
+      "mac": "prism-desktop-v1.0.130",
+      "mac-intel": "prism-desktop-v1.0.130"
     },
-    "buildStamp": "v8c8fad6",
+    "buildStamp": "vc29e58d",
     "pwa": true,
     "downloads": [
       "android",
@@ -48,14 +48,14 @@
   "lucid": {
     "version": "lucid-desktop-v1.10.38",
     "downloadTags": {
-      "android": "lucid-android-v1.10.41",
+      "android": "lucid-android-v1.10.46",
       "windows": "lucid-desktop-v1.10.38",
       "linux": "lucid-desktop-v1.10.38",
       "linux-deb": "lucid-desktop-v1.10.38",
       "mac": "lucid-desktop-v1.10.38",
       "mac-intel": "lucid-desktop-v1.10.38"
     },
-    "buildStamp": "v67e95eb",
+    "buildStamp": "v9fde3df",
     "pwa": true,
     "downloads": [
       "android",
@@ -69,16 +69,16 @@
     "checkedAt": "2026-12-14T12:57:22.000Z"
   },
   "eon": {
-    "version": "eon-desktop-v1.12.23",
+    "version": "eon-desktop-v1.12.24",
     "downloadTags": {
-      "android": "eon-android-v1.12.24",
-      "windows": "eon-desktop-v1.12.23",
-      "linux": "eon-desktop-v1.12.23",
-      "linux-deb": "eon-desktop-v1.12.23",
+      "android": "eon-android-v1.12.25",
+      "windows": "eon-desktop-v1.12.24",
+      "linux": "eon-desktop-v1.12.24",
+      "linux-deb": "eon-desktop-v1.12.24",
       "mac": "eon-desktop-v1.12.23",
       "mac-intel": "eon-desktop-v1.12.23"
     },
-    "buildStamp": "883b9c89",
+    "buildStamp": "187f824b",
     "pwa": true,
     "downloads": [
       "android",

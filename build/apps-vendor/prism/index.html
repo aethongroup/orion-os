@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="vc0ceee6">
+<meta name="build" content="vc29e58d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -2147,6 +2147,86 @@ let XT=null;
    token: per-token isolation lets the bidi algorithm order the pieces right-to-left and the
    sentence reads backwards, and a trailing full stop drifts to the wrong edge. Substitution
    happens AFTER this (subst()), which matches through the marks. */
+/* Two helpers for the two dialogs a WebView refuses to draw.
+   confirm() and prompt() are blocked inside the app's own window: confirm returns false, so a control that
+   asks for one looks dead, and prompt returns null, so a rename or a new folder is read as "the person
+   cancelled" with no way to type anything. Both are replaced here, in the page, with no new colour and no
+   new surface: a control that asks twice on itself, and a small input sheet that reuses the app's own
+   classes. */
+function armPress(btn,key,label,run){
+  if(!btn)return false;
+  if(btn.dataset.armKey===key){clearTimeout(btn._armT);btn.dataset.armKey="";if(btn.dataset.armLabel)btn.textContent=btn.dataset.armLabel;btn.removeAttribute("aria-pressed");run&&run();return true;}
+  if(!btn.dataset.armLabel)btn.dataset.armLabel=btn.textContent;
+  btn.dataset.armKey=key;btn.textContent=label;btn.setAttribute("aria-pressed","true");
+  clearTimeout(btn._armT);
+  var done=function(){btn.dataset.armKey="";if(btn.dataset.armLabel)btn.textContent=btn.dataset.armLabel;btn.removeAttribute("aria-pressed");};
+  btn._armT=setTimeout(done,6000);
+  var off=function(e){if(!btn.contains(e.target)){done();document.removeEventListener("pointerdown",off,true);}};
+  setTimeout(function(){document.addEventListener("pointerdown",off,true);},0);
+  return false;
+}
+function askText(title,value){
+  return new Promise(function(resolve){
+    var wrap=document.createElement("div");
+    wrap.className="sheet";
+    wrap.setAttribute("role","dialog");
+    wrap.style.cssText="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:9999";
+    var box=document.createElement("div");
+    box.className="card";
+    box.style.cssText="max-width:min(92vw,420px);width:100%;padding:16px;border-radius:14px;background:var(--card,#16181c);color:inherit";
+    var h=document.createElement("div");
+    h.textContent=title||"";
+    h.style.cssText="font-weight:600;margin-bottom:10px";
+    var input=document.createElement("input");
+    input.type="text";input.value=value==null?"":String(value);
+    input.style.cssText="width:100%;padding:10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit";
+    var row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:12px";
+    var cancel=document.createElement("button");cancel.textContent=T("cancel")||"Cancel";
+    var ok=document.createElement("button");ok.textContent=T("save")||"Save";ok.className="danger";
+    row.appendChild(cancel);row.appendChild(ok);
+    box.appendChild(h);box.appendChild(input);box.appendChild(row);wrap.appendChild(box);
+    document.body.appendChild(wrap);
+    var finish=function(v){document.removeEventListener("keydown",key,true);wrap.remove();resolve(v);};
+    var key=function(e){if(e.key==="Escape")finish(null);if(e.key==="Enter")finish(input.value);};
+    document.addEventListener("keydown",key,true);
+    cancel.onclick=function(){finish(null);};
+    ok.onclick=function(){finish(input.value);};
+    wrap.onclick=function(e){if(e.target===wrap)finish(null);};
+    setTimeout(function(){input.focus();input.select();},0);
+  });
+}
+function askConfirm(title,body,okLabel){
+  return new Promise(function(resolve){
+    var wrap=document.createElement("div");
+    wrap.className="sheet";
+    wrap.setAttribute("role","dialog");
+    wrap.style.cssText="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:9999;padding:16px";
+    var box=document.createElement("div");
+    box.className="card";
+    box.style.cssText="max-width:min(92vw,420px);width:100%;padding:16px;border-radius:14px;background:var(--card,#16181c);color:inherit";
+    var h=document.createElement("div");
+    h.textContent=title||"";
+    h.style.cssText="font-weight:600;margin-bottom:8px";
+    var b=document.createElement("div");
+    b.textContent=body||"";
+    b.style.cssText="font-size:14px;line-height:1.45;opacity:.9;white-space:pre-wrap";
+    var row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap";
+    var cancel=document.createElement("button");cancel.textContent=T("cancel")||"Cancel";
+    var ok=document.createElement("button");ok.textContent=okLabel||T("continue")||"Continue";ok.className="danger";
+    row.appendChild(cancel);row.appendChild(ok);
+    box.appendChild(h);box.appendChild(b);box.appendChild(row);wrap.appendChild(box);
+    document.body.appendChild(wrap);
+    var finish=function(v){document.removeEventListener("keydown",key,true);wrap.remove();resolve(v);};
+    var key=function(e){if(e.key==="Escape")finish(false);};
+    document.addEventListener("keydown",key,true);
+    cancel.onclick=function(){finish(false);};
+    ok.onclick=function(){finish(true);};
+    wrap.onclick=function(e){if(e.target===wrap)finish(false);};
+    setTimeout(function(){try{ok.focus();}catch(e){}},0);
+  });
+}
 const T=k=>{
   const en=I18N.en[k];
   if(XT){
@@ -5273,8 +5353,8 @@ function pmRender(){
     const info=document.createElement("div");info.className="pinfo";
     const nm=document.createElement("div");nm.className="pname";nm.textContent=(e.name||T("untitled"))+(e.dupN?" "+T("dup"):"");
     nm.style.cursor="text";nm.title=T("projectName");
-    nm.onclick=()=>{
-      const nn=prompt(T("projectName"),e.name||"");
+    nm.onclick=async()=>{
+      const nn=await askText(T("projectName"),e.name||"");
       if(nn==null||!nn.trim())return;
       e.name=nn.trim();
       try{
@@ -5299,7 +5379,7 @@ function pmRender(){
     row.appendChild(bd);
     if(ix.length>1){
       const bx=document.createElement("button");bx.textContent=T("deleteP");bx.className="danger";
-      bx.onclick=()=>{if(confirm(T("confirmDelP"))){delProject(e.pid);pmRender();}};
+      bx.onclick=()=>{if(armPress(bx,"del-"+e.pid,T("confirmDelP"),()=>{delProject(e.pid);pmRender();}))return;};
       row.appendChild(bx);
     }
     list.appendChild(row);
@@ -5456,7 +5536,10 @@ const tb=document.createElement("button");tb.id="btnTpl";tb.textContent="Aa+";tb
 $("transportBtns").appendChild(tb);
 /* long export guard + keep screen awake */
 const wrap=n=>{const o=window[n];if(typeof o!=="function")return;window[n]=async function(end){
-  if(end>120&&!confirm("This export is "+Math.round(end/60*10)/10+" min long and may take several minutes. Keep PRISM open and the screen on. Continue?"))return;
+  /* The guard used to be a confirm(), which a WebView answers false without drawing anything - so Export,
+     the most important control in the app, did nothing at all on the phone for any project over two
+     minutes. It now asks in the page and waits for the answer: false cancels, true continues. */
+  if(end>120&&!(await askConfirm(T("export"),"This export is "+Math.round(end/60*10)/10+" min long and may take several minutes. Keep PRISM open and the screen on. Continue?")))return;
   let wl=null;try{wl=await navigator.wakeLock.request("screen");}catch(e){}
   try{window.PrismNative&&window.PrismNative.keepAwake(true);}catch(e){}
   try{return await o.apply(this,arguments);}finally{try{wl&&wl.release();}catch(e){}try{window.PrismNative&&window.PrismNative.keepAwake(false);}catch(e){}}};};
@@ -8193,8 +8276,8 @@ if(typeof _sl==="function")window.setLang=async function(c){const r=await _sl.ap
     w.appendChild(b); w.appendChild(t); ov._body.appendChild(w);
     try{ console.warn("drive-failed: "+((e&&e.message)||"unknown")); }catch(e2){}
   }
-  function promptFolder(){
-    var name=window.prompt(L("drvNewFolder"),"PRISM "+new Date().toISOString().slice(0,10));
+  async function promptFolder(){
+    var name=await askText(L("drvNewFolder"),"PRISM "+new Date().toISOString().slice(0,10));
     if(!name) return;
     newFolder(name).then(function(){ render(); }).catch(function(e){ showErr(e); });
   }

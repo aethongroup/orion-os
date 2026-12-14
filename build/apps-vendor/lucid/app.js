@@ -551,6 +551,8 @@ function askText(title, value){
   });
 }
 window.lucidAskText = askText;
+// The page says its own "updated" line when the system notice cannot be posted; see index.html.
+window.toast = toast;
 
 /* LUCID asks in its own sheet, never with window.confirm.
    On the phone this page runs inside a WebView, and a WebView answers confirm() by returning false without

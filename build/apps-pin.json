@@ -2,46 +2,35 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "71fc5e74e3b0"
+   "value": "9ea86b76d502"
   },
-  "bytes": 1735837,
+  "bytes": 1735857,
   "files": 65,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "e7075d0ea8a47e3fb1cb86f94d430344a60718aafd91122aab77beb94fc9d1d0",
-  "pinned_at": "2026-12-14 18:52 UTC",
-  "source_commit": "e00815fb9f05",
-  "source_commit_note": "HEAD of aethongroup/datumhq at pin time. The vendored account script (45957 bytes, the module the site serves at its root for sign-in) is identical to the site's own copy and carries armPress twice.",
-  "source_repo": "aethongroup/datumhq"
+  "payload_sha256": "30605e083a5d7544ad152e90e9644324db19a26e69263177d066ec1674cc92c2",
+  "pinned_at": "2026-12-14 23:29 UTC"
  },
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "20261214185241"
+   "value": "v86bb507"
   },
-  "bytes": 2018923,
-  "files": 23,
+  "bytes": 2426673,
+  "files": 31,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "066d857e3db5d5c2448c77fa37c438d13b440d9565ca5da10d7fb189a0385906",
-  "pinned_at": "2026-12-14 18:54 UTC",
-  "source_repo": "aethongroup/cortex",
-  "source_path": "public/app.js",
-  "source_commit": "358e43dad5db",
-  "source_commit_note": "HEAD of aethongroup/cortex at pin time. The vendored app.js is 918938 bytes and identical to https://cortex-datum.pages.dev/app.js, which exports armPress with 0 confirm and 0 alert. FOUR real window.prompt calls remain and are being fixed, so cortex needs a SECOND re-vendor when that lands."
+  "payload_sha256": "d622008a0575b3f5542080be6d21131a72f0994cbc996372e1ff08d1831c4ebc",
+  "pinned_at": "2026-12-14 23:29 UTC"
  },
  "eon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "883b9c89"
+   "value": "187f824b"
   },
   "bytes": 498523,
   "files": 18,
   "live": "https://aethon-eon.pages.dev",
-  "payload_sha256": "a858cc332afd0ecd82a1a28672aea70b4bae62d9e2fd1e793913183a093144ac",
-  "pinned_at": "2026-12-14 18:52 UTC",
-  "source_commit": "716bd417e403",
-  "source_commit_note": "HEAD of aethongroup/eon at pin time (2026-12-14T18:52Z). The re-vendored eon.js is 188002 bytes and cmp says it is identical to https://aethon-eon.pages.dev/eon.js, which carries armPress 7 times.",
-  "source_path": "web/public/eon.js",
-  "source_repo": "aethongroup/eon"
+  "payload_sha256": "6c878310d1c6a123539ddce356644c5df9a4d1f07f081ace8c5d0ad50b8029f4",
+  "pinned_at": "2026-12-14 23:29 UTC"
  },
  "forge": {
   "build_identity": {
@@ -52,37 +41,29 @@
   "files": 24,
   "live": "https://aethonforge.pages.dev",
   "payload_sha256": "73afba6cde2ca51a29f09b2669d5871b4e0187ff114cc101f2f1863aa7a38eef",
-  "pinned_at": "2026-12-14 13:32 UTC",
-  "source_commit": "0d54434187fe",
-  "source_commit_note": "HEAD of aethongroup/forge when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
-  "source_repo": "aethongroup/forge"
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v798141e"
+   "value": "v9fde3df"
   },
-  "bytes": 1583565,
+  "bytes": 1584622,
   "files": 39,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "9973b45d5543a82729eaf14a152289da8980da930cb6976426d278f87075948f",
-  "pinned_at": "2026-12-14 18:54 UTC",
-  "source_commit": "dfc202f1b5b2",
-  "source_commit_note": "HEAD of aethon-desktop at pin time; the deployed build is 1.10.44 / v798141e. app.js is 198308 bytes and lucid-union.js 50302 bytes, both identical to the served files, and no shipped file has a real confirm, alert or prompt call."
+  "payload_sha256": "be57e236ecff2e92eb3623ef23dbcae49a0670363b12d8d585a49149c3c88375",
+  "pinned_at": "2026-12-14 23:29 UTC"
  },
  "prism": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "vc0ceee6"
+   "value": "vc29e58d"
   },
-  "bytes": 2713618,
+  "bytes": 2719028,
   "files": 74,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "9bc9e5f9954f88d99f8107c4c19cdd6ec45c659e2d24887d7f9df5274a376942",
-  "pinned_at": "2026-12-14 13:32 UTC",
-  "source_commit": "00bc3f711426",
-  "source_commit_note": "HEAD of aethongroup/prism when this was written (2026-12-14). The vendored bytes are a deployed build; the exact source commit that build came from is not recorded anywhere, so this is the nearest attributable point, not a claim that the build equals it.",
-  "source_repo": "aethongroup/prism"
+  "payload_sha256": "a7412e2547d2401d4148fbbdf02211f1e0251c1ebcad9c4a0aa79d7beee98385",
+  "pinned_at": "2026-12-14 23:29 UTC"
  },
  "redline": {
   "build_identity": {
@@ -93,10 +74,7 @@
   "files": 15,
   "live": "https://redline-monitor.pages.dev",
   "payload_sha256": "e496e9faf7628e919c0a4398559d800e0300aa752b1d6e1f3df99df463edad4a",
-  "pinned_at": "2026-12-14 13:32 UTC",
-  "source_commit": null,
-  "source_commit_note": "no repository found for this app: aethongroup/redline is 404 and the org listing is empty for this token. Unknown, not unset.",
-  "source_repo": null
+  "pinned_at": "2026-12-14 13:32 UTC"
  },
  "sentrix": {
   "build_identity": {
@@ -107,10 +85,6 @@
   "files": 4,
   "live": "https://sentrix.aethongroup.workers.dev",
   "payload_sha256": "da8e852da3bd107484cfb5630557fc405b2bb641a22f201ba8839a0967a2e3eb",
-  "pinned_at": "2026-12-14 18:52 UTC",
-  "source_commit": "a0ac69d616",
-  "source_commit_note": "The IDENT console is ident-console in aethon-desktop, not the aethongroup/sentrix repository. Latest commit touching it at pin time: a0ac69d616 'the record says whether the host served the declared page'. The re-vendored index.html is identical to https://sentrix.aethongroup.workers.dev/ and carries armPress 8 times.",
-  "source_path": "ident-console/",
-  "source_repo": "aethongroup/aethon-desktop"
+  "pinned_at": "2026-12-14 18:52 UTC"
  }
 }

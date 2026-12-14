@@ -29,7 +29,7 @@
       var glowC=o.glow||'rgba(130,140,255,.45)';
       root=document.createElement('div');
       root.setAttribute('aria-hidden','true');
-      root.style.cssText='position:fixed;inset:0;z-index:2147483000;background:'+bg+';overflow:hidden;touch-action:manipulation;transition:opacity .4s ease';
+      root.style.cssText='position:fixed;inset:0;z-index:2147483000;background:'+bg+';overflow:hidden;touch-action:manipulation;pointer-events:none;transition:opacity .4s ease';
       var m=Math.min(innerWidth,innerHeight);
       var S=Math.round(m*.40);
       var glow=document.createElement('div');
