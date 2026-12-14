@@ -684,6 +684,7 @@ claim "install-start" "the automatic entry starts the Debian installer after the
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
 last_size=0
+last_fp=""
 stalled=0
 STALLED=0
 while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
@@ -699,9 +700,25 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   # a hung installer writes nothing and shows a blank screen; say so in ten minutes
   # instead of sitting out the whole cap on a dialog nobody will answer
   size=$(stat -c%s "$LOG1" 2>/dev/null || echo 0)
-  if [ "$size" -eq "$last_size" ]; then stalled=$((stalled + 30)); else stalled=0; last_size=$size; fi
+  # The console draws a clock in its status bar every minute, so a dead installer still
+  # grows the log and a size comparison says it is alive. That is exactly what run
+  # 49197310497 did: the installer crashed at 03:02 and the log kept growing for 90
+  # minutes while the same "[ 2 shell 3 shell (4*log) ][ Dec 14 3:03 ]" line redrew.
+  # Compare what is left after the escape codes and the status bar are taken out, so only
+  # a real installer line counts as progress.
+  # The whole 90 idle minutes of that run are ONE line in the file: the console moves the
+  # cursor instead of printing newlines, so a line filter cannot see the clock. Take the
+  # clock and the status bar out wherever they appear, then compare what is left.
+  # Tested against that run's own serial log: the file plus 40 more clock redraws has the
+  # same fingerprint as the file (so the clock reads as no progress), and adding one real
+  # line changes it (so real progress still counts).
+  fp=$(tr -d '\000\r' < "$LOG1" 2>/dev/null \
+       | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' \
+       | sed -E 's/\[[^]]*shell[^]]*\]//g; s/\[ *Dec [0-9]+ *[0-9:]+ *\]//g' \
+       | tr -s ' ' | md5sum | cut -d' ' -f1)
+  if [ "$fp" = "$last_fp" ]; then stalled=$((stalled + 30)); else stalled=0; last_fp=$fp; fi
   if [ "$stalled" -ge 600 ]; then
-    echo "ERROR: the installer wrote nothing to the serial console for ${stalled}s; it is stuck"
+    echo "ERROR: the installer said nothing new on the serial console for ${stalled}s; it is stuck"
     echo "last line: $(tail -c 300 "$LOG1" | tr -d '\r' | grep -v '^$' | tail -1 | cut -c1-160)"
     STALLED=1
     break
