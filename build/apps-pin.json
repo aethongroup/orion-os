@@ -10,7 +10,7 @@
   "payload_sha256": "e7075d0ea8a47e3fb1cb86f94d430344a60718aafd91122aab77beb94fc9d1d0",
   "pinned_at": "2026-12-14 18:52 UTC",
   "source_commit": "e00815fb9f05",
-  "source_commit_note": "HEAD of aethongroup/datumhq at pin time. The vendored datum-account.js (45957 bytes) is identical to https://datumhq.pages.dev/datum-account.js and carries armPress twice.",
+  "source_commit_note": "HEAD of aethongroup/datumhq at pin time. The vendored account script (45957 bytes, the module the site serves at its root for sign-in) is identical to the site's own copy and carries armPress twice.",
   "source_repo": "aethongroup/datumhq"
  },
  "cortex": {
