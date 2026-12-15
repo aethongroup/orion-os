@@ -123,6 +123,41 @@ except Exception:  # a shell with no record still asks; it just cannot remember 
 HOST_PORT = 8770
 
 
+# The shell's language, for the windows the shell itself draws. One value, set at load and
+# changed live by the page, which is the only thing that knows what language was chosen.
+# Arabic first because that is the language this system is for; 'en' is here because the
+# pack exists, and a value neither of these is falls back to Arabic rather than to nothing.
+LANG_DEFAULT = "ar"
+LANG_WORDS = {
+    "perm_title": {"ar": "الإذن", "en": "Permission"},
+    "perm_asking": {"ar": "{name} يسأل", "en": "{name} is asking"},
+    "perm_what": {"ar": "هذه الصفحة تطلب {what}.", "en": "This page is asking for {what}."},
+    "perm_note": {"ar": "هذا سؤال {name} لا سؤال النظام.", "en": "This is {name} asking, not the system's own dialog."},
+    "perm_allow": {"ar": "السماح", "en": "Allow"},
+    "perm_deny": {"ar": "عدم السماح", "en": "Don't allow"},
+    "perm_remember": {"ar": "يُحفظ هذا الجواب لهذه الصفحة.", "en": "This answer is remembered for this page."},
+}
+
+
+def lang_words(key, lang, **fmt):
+    row = LANG_WORDS.get(key, {})
+    text = row.get(lang) or row.get(LANG_DEFAULT) or key
+    try:
+        return text.format(**fmt)
+    except (KeyError, IndexError):
+        return text
+
+
+def perm_what_words(kind, lang):
+    """What is being asked for, in one language: the kind's own words, never both."""
+    row = None
+    if orion_permissions:
+        row = orion_permissions.KINDS.get(kind)
+    if not row:
+        return ""
+    return row[0] if lang == "ar" else row[1]
+
+
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     """Static files for the shell, with no access log on the serial console."""
 
@@ -408,6 +443,7 @@ class Shell:
         self.win.stick()
         Gdk.set_program_class("orion-shell")
 
+        self.lang = LANG_DEFAULT
         self.ucm = WebKit2.UserContentManager()
         self.ucm.register_script_message_handler("orion")
         self.ucm.connect("script-message-received::orion", self.on_message)
@@ -858,11 +894,19 @@ class Shell:
             return "%s (%s)" % (brand_name(), origin)
         return origin
 
-    def permission_ask(self, origin, words):
-        """Show ORION's window and return True only if the person allowed it."""
-        ar, en = words
+    def permission_ask(self, origin, kind):
+        """Show ORION's window and return True only if the person allowed it.
+
+        One language, the shell's: a frame with two languages in it is a frame written for
+        nobody. The language comes from the page, which owns the choice.
+        """
+        lang = self.lang
+        name = brand_name()
+        what = perm_what_words(kind, lang)
+        if not what:
+            return False
         win = Gtk.Window()
-        win.set_title("%s — الإذن · Permission" % brand_name())
+        win.set_title("%s — %s" % (name, lang_words("perm_title", lang)))
         win.set_default_size(430, -1)
         win.set_resizable(False)
         win.set_modal(True)
@@ -875,15 +919,14 @@ class Shell:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_border_width(18)
         head = Gtk.Label()
-        head.set_markup("<b>%s يسأل</b>\n<span size='small'>ORION is asking</span>" % brand_name())
+        head.set_markup("<b>%s</b>" % lang_words("perm_asking", lang, name=name))
         head.set_justify(Gtk.Justification.CENTER)
         box.pack_start(head, False, False, 0)
-        what = Gtk.Label()
-        what.set_markup("‏هذه الصفحة تطلب %s.\n<span size='small'>This page is asking for %s.</span>"
-                        % (ar, en))
-        what.set_line_wrap(True)
-        what.set_justify(Gtk.Justification.CENTER)
-        box.pack_start(what, False, False, 0)
+        ask = Gtk.Label()
+        ask.set_text(lang_words("perm_what", lang, what=what))
+        ask.set_line_wrap(True)
+        ask.set_justify(Gtk.Justification.CENTER)
+        box.pack_start(ask, False, False, 0)
         where = Gtk.Label()
         where.set_text(self.permission_label(origin))
         where.set_selectable(True)
@@ -891,8 +934,7 @@ class Shell:
         box.pack_start(where, False, False, 0)
         # the sentence that keeps this honest: it is ours, not the system's
         note = Gtk.Label()
-        note.set_markup("<span size='small'>‏هذا سؤال ORION لا سؤال النظام."
-                        "\nThis is %s asking, not the system's own dialog.</span>" % brand_name())
+        note.set_markup("<span size='small'>%s</span>" % lang_words("perm_note", lang, name=name))
         note.set_line_wrap(True)
         note.set_justify(Gtk.Justification.CENTER)
         # the theme's own dim label rather than a colour picked here: this window has to read
@@ -904,8 +946,8 @@ class Shell:
         box.pack_start(note, False, False, 0)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         row.set_homogeneous(True)
-        deny = Gtk.Button(label="عدم السماح · Don't allow")
-        allow = Gtk.Button(label="السماح · Allow")
+        deny = Gtk.Button(label=lang_words("perm_deny", lang))
+        allow = Gtk.Button(label=lang_words("perm_allow", lang))
         row.pack_start(deny, True, True, 0)
         row.pack_start(allow, True, True, 0)
         box.pack_start(row, False, False, 4)
@@ -958,7 +1000,7 @@ class Shell:
                 self.emit("ORION_PERM deny-remembered kind=%s origin=%s" % (kind, origin))
                 request.deny()
                 return True
-            allowed = self.permission_ask(origin, words)
+            allowed = self.permission_ask(origin, kind)
             if orion_permissions:
                 orion_permissions.record(origin, kind,
                                          orion_permissions.ALLOW if allowed else orion_permissions.DENY)
@@ -994,6 +1036,13 @@ class Shell:
             action = data.get("action", "poweroff")
             if action in ("poweroff", "reboot", "suspend"):
                 run(["sudo", "-n", "systemctl", action])
+        elif cmd == "lang":
+            # the page is the only thing that knows what language was chosen, so it says so
+            # here and the shell's own windows read this value rather than a second copy
+            value = str(data.get("lang") or "")
+            if value and value != self.lang:
+                self.lang = value if value in ("ar", "en") else LANG_DEFAULT
+                self.emit("ORION_LANG %s" % self.lang)
         elif cmd == "quit":
             Gtk.main_quit()
 
