@@ -101,24 +101,28 @@ ask(){
 # there, and ended with no evidence at all. It is a function so the no-desktop path can call
 # it too, and every read inside it has its own timeout so it cannot become the next hang.
 capture_shell_log(){
+  # serial-run.py refuses a wait string that appears in the text it sends, because the echo
+  # of the command would satisfy the wait and prove nothing. The markers below are therefore
+  # built from a nonce inside the machine: the text carries "SL_${N}_END", the wait asks for
+  # "SL_x9_END", and only a command that really ran can print the second.
   say "== the shell host's own log =="
-  ser --send "echo SHELLLOG_BEGIN; tail -c 4000 /var/log/orion-shell.log 2>/dev/null || echo '(no /var/log/orion-shell.log)'; echo SHELLLOG_END; echo XSESS_BEGIN; tail -c 2000 /home/orion/.xsession-errors 2>/dev/null || echo '(no .xsession-errors)'; echo XSESS_END" --wait "XSESS_END" --timeout 90 >/dev/null 2>&1
+  ser --send "N=x9; echo SL_\${N}_BEGIN; ls -ld /var/log 2>&1; ls -l /var/log/orion-shell.log 2>&1; test -w /var/log && echo var-log-writable-by-orion || echo var-log-NOT-writable-by-orion; test -w /var/log/orion-shell.log 2>/dev/null && echo file-writable || echo file-not-writable-or-missing; tail -c 4000 /var/log/orion-shell.log 2>&1 | head -40; echo SL_\${N}_END; echo XS_\${N}_BEGIN; tail -c 2000 /home/orion/.xsession-errors 2>/dev/null || echo no-xsess; echo XS_\${N}_END" --wait "XS_x9_END" --timeout 90 >/dev/null 2>&1
   sleep 2
   python3 - "$LOG" "$OUT" <<'PYL'
 import re, sys
 log = open(sys.argv[1], 'rb').read().decode('utf-8', 'replace')
-def block(name):
-    a = log.rfind(name + '_BEGIN'); b = log.rfind(name + '_END')
+def block(tag):
+    a = log.rfind(tag + '_BEGIN'); b = log.rfind(tag + '_END')
     if a < 0 or b < a:
         return '(not captured)'
-    body = log[a + len(name) + 6:b]
+    body = log[a + len(tag) + 6:b]
     body = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', body)
     body = re.sub(r'\r\n', '\n', body).replace('\r', '\n')
     lines = body.split('\n')
-    if lines and ('echo ' + name + '_BEGIN') in lines[0]:
+    if lines and 'echo ' + tag + '_' in lines[0]:
         lines = lines[1:]
     return '\n'.join(lines).strip('\n')
-out = '### /var/log/orion-shell.log\n' + block('SHELLLOG') + '\n\n### ~/.xsession-errors\n' + block('XSESS') + '\n'
+out = ('### /var/log/orion-shell.log\n' + block('SL_x9') + '\n\n### ~/.xsession-errors\n' + block('XS_x9') + '\n')
 open(sys.argv[2] + '/SHELL-HOST-LOG.txt', 'w').write(out)
 print(out[:3000])
 PYL
@@ -225,21 +229,23 @@ PYO
 capture_shell_log
 
 # ---- the probe's own files, out of the machine ----
-# A picture the probe took of its own window is not something the QEMU framebuffer can give
-# back, and base64 over a 115200 serial line is a hundred times too slow for a PNG. So the
-# guest gets a 9p share on the host and copies its files into it. If the guest's kernel has
-# no 9p, the mount fails and says so - that is a limit to report, not a silent empty folder.
+# A picture the probe takes of its own window cannot come back through the QEMU framebuffer,
+# and base64 over a 115200 serial line is far too slow for a PNG. So the guest gets a 9p
+# share on the host and copies its files into it. Every step is bounded with timeout and
+# every marker is built from a nonce, because on 2026-12-15 this block hung the whole run:
+# its wait strings appeared in the text being sent, so serial-run.py refused them, the mount
+# never happened, and the run ended with no report and no shell log.
 say "== taking the probe's own files out of the machine =="
-ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; echo MNT_RC_\$?" --wait "MNT_RC_" --timeout 60 >/dev/null 2>&1
-MNT="$(grep -a -o 'MNT_RC_[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d_ -f3)"
+ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; N=y9; echo MNT_\${N}_RC=\$?" --wait "MNT_y9_RC=" --timeout 60 >/dev/null 2>&1
+MNT="$(grep -a -o 'MNT_y9_RC=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 MNT_ERR="$(ask MNTERR 'echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"')"
 if [ "${MNT:-1}" = "0" ]; then
-  ser --send "echo live | sudo -S timeout 30 sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync' ; echo CP_RC_\$?" --wait "CP_RC_" --timeout 60 >/dev/null 2>&1
-  ser --send "echo live | sudo -S timeout 20 umount /mnt/probeout; echo UM_RC_\$?" --wait "UM_RC_" --timeout 45 >/dev/null 2>&1
-  echo "the probe's files copied out: $(ls -l "$OUT/from-guest" 2>/dev/null | tail -n +2 | wc -l) file(s)"
+  ser --send "echo live | sudo -S timeout 30 sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync'; N=y8; echo CP_\${N}_RC=\$?" --wait "CP_y8_RC=" --timeout 60 >/dev/null 2>&1
+  ser --send "echo live | sudo -S timeout 20 umount /mnt/probeout; N=y7; echo UM_\${N}_RC=\$?" --wait "UM_y7_RC=" --timeout 45 >/dev/null 2>&1
+  echo "the probe's files copied out: $(ls -1 "$OUT/from-guest" 2>/dev/null | wc -l) file(s)"
   ls -l "$OUT/from-guest" 2>/dev/null || true
 else
-  echo "COULD-NOT-EXTRACT: the guest could not mount the share (mount exit ${MNT:-no answer}: ${MNT_ERR:-no message}), so any picture the probe took of its own window stayed in the machine. The session frame above is a framebuffer capture and is unaffected."
+  echo "COULD-NOT-EXTRACT: the guest could not mount the share (mount exit ${MNT:-no answer}: ${MNT_ERR:-no message}), so any picture the probe took of its own window stayed in the machine. The session frames are framebuffer captures and are unaffected."
   printf 'the guest could not mount the 9p share: exit %s, %s\n' "${MNT:-?}" "${MNT_ERR:-no message}" > "$OUT/from-guest/EXTRACT-FAILED.txt"
 fi
 
