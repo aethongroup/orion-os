@@ -61,6 +61,12 @@ jobs:
           ls -l build/live/includes.chroot/usr/share/orion/samples/7z-x64.exe
 
       - name: Build the ISO
+        env:
+          # The shell tree this branch carries is the one main carries, and the deployed site
+          # has moved past it. That is a fact about the shell lane, not about Wine: this run
+          # answers "can the disc run a Windows program", so it builds the pinned shell and
+          # says so in its log, instead of re-vendoring the shell under a Wine proof.
+          ORION_ALLOW_STALE_SHELL: 1
         run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
