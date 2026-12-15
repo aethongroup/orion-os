@@ -1291,6 +1291,10 @@ class Shell:
     # the FIFO accepted input and discarded it, two openbox keybindings did nothing, and the ISO lane spent
     # an hour guessing coordinates on a VM. Every command now names the control it presses and returns a
     # verdict, so a command that does not work says so in the log instead of looking like it worked.
+    # Name a control by id, never by position. Under RTL the top bar mirrors: the launcher sits at the
+    # right end and the power orb at the left (measured in the Arabic session, 2026-12-15). Anything that
+    # assumed the launcher was the leftmost thing in the bar would press the wrong control in Arabic and
+    # look right in English.
     COMMANDS = {
         # W-d / W-space: the top bar's launcher button, which the page wires to toggleLauncher itself.
         "launcher": (
