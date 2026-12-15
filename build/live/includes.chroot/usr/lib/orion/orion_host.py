@@ -14,16 +14,22 @@ The shell talks to it over 127.0.0.1 only:
     POST /api/apps  {"cmd":"launch","app":"<id>"}   -> {"ok":true,"app":"<id>"}
 Anything else is served as a static file from --www (the ORION shell tree).
 
-There is no filesystem API here, and that is deliberate. /api/fs/list, /api/fs/read and
-/api/open used to answer on 127.0.0.1:8770 for any path under / with no token and no
-per-app limit, and nothing in the shell ever called them: they were a whole-filesystem
-read - and, through xdg-open, a whole-filesystem open - that any page or any local process
-could use, granted to nobody in particular. They are gone. When a feature needs the real
-filesystem, it comes back scoped to that app and to roots the person granted, with a token
-minted per app; the launcher below is the shape to copy, because it already refuses
-anything that is not a program this image ships.
+The filesystem API is here and it is scoped, and both halves of that were once wrong.
+/api/fs/list, /api/fs/read and /api/open used to answer for any path under / with no token
+and no limit: a whole-filesystem read, and through xdg-open a whole-filesystem open, that
+any page or any local process could use. They are still needed - the image claims that a
+file opened from Files lands in gdebi, and the boot test proves it through these routes -
+so they answer only for a token from /api/session, and only inside the roots that token
+carries (the person's home, the samples the image ships, removable media). Nothing outside
+those roots is listed, read or opened, with or without a token.
+
+What this does not do yet: tell one app on this machine from another. Every token carries
+the same roots because the shell is the only caller, and a local process can mint one for
+itself. The scope is the protection today; per-app roots arrive with the app that needs
+them, and the launcher below is the shape to copy, because it already refuses anything
+that is not a program this image ships.
 """
-import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.parse
+import argparse, json, mimetypes, os, secrets, shutil, subprocess, sys, time, urllib.parse
 
 try:
     import orion_permissions
@@ -33,6 +39,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 WWW = "/opt/orion/www"
 FS_ROOT = "/"
+MAX_READ = 4 * 1024 * 1024
 APPS_D = "/usr/share/orion/apps.d"
 TOOLS_D = "/usr/share/orion/tools.d"
 
@@ -46,6 +53,75 @@ def safe(path):
     if p != root and not p.startswith(root.rstrip("/") + "/"):
         return None
     return p
+
+
+# What a token from /api/session may reach. The shell's Files app opens a document and
+# hands it to the system, so it needs the person's home and the samples the image ships;
+# removable media is there because a photograph on a card is a file a person expects to
+# open. Everything else on the machine is outside this list and stays outside it.
+SCOPE_ROOTS = ("~/", "/usr/share/orion/samples", "/media", "/run/media")
+SESSIONS = {}
+SESSION_TTL = 12 * 3600
+
+
+def scope_roots():
+    out = []
+    for r in SCOPE_ROOTS:
+        p = os.path.realpath(os.path.expanduser(r))
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def mint_session():
+    """A token for this shell, and the roots it carries. Not per app yet: see the docstring."""
+    tok = secrets.token_hex(16)
+    SESSIONS[tok] = {"roots": scope_roots(), "at": time.time()}
+    return tok
+
+
+def in_scope(token, path):
+    """The real path, when the token covers it. None when it does not, and None is a refusal."""
+    row = SESSIONS.get(token or "")
+    if not row:
+        return None
+    if time.time() - row["at"] > SESSION_TTL:
+        SESSIONS.pop(token, None)
+        return None
+    real = os.path.realpath(path or "")
+    for root in row["roots"]:
+        if real == root or real.startswith(root.rstrip("/") + "/"):
+            return real
+    return None
+
+
+def listing(path):
+    """One directory, as the Files app draws it. Only ever called for a scoped path."""
+    real = path
+    if not real or not os.path.isdir(real):
+        return None
+    out = []
+    try:
+        with os.scandir(real) as it:
+            for e in it:
+                try:
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                name = e.name
+                if name.startswith("."):
+                    continue
+                out.append({
+                    "name": name,
+                    "type": "dir" if e.is_dir(follow_symlinks=False) else "file",
+                    "size": 0 if e.is_dir(follow_symlinks=False) else st.st_size,
+                    "mtime": int(st.st_mtime),
+                    "ext": os.path.splitext(name)[1].lower().lstrip("."),
+                })
+    except OSError:
+        return None
+    out.sort(key=lambda r: (r["type"] != "dir", r["name"].lower()))
+    return {"path": path, "entries": out}
 
 
 def registry():
@@ -278,6 +354,12 @@ class H(BaseHTTPRequestHandler):
             return self._json(500, {"error": err})
         return self._json(200, {"ok": True, "app": aid})
 
+    def _token(self, q=None):
+        tok = self.headers.get("X-Orion-Token") or ""
+        if not tok and q:
+            tok = (q.get("t") or [""])[0]
+        return tok
+
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
@@ -287,6 +369,35 @@ class H(BaseHTTPRequestHandler):
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.
             return self._json(200, power_state())
+        if u.path == "/api/session":
+            # The token the filesystem routes need. It carries its own roots, so a caller
+            # cannot widen it by asking, and the answer says what it covers rather than
+            # leaving the caller to assume the whole disk.
+            return self._json(200, {"orion_host": 1, "token": mint_session(), "roots": scope_roots()})
+        if u.path == "/api/fs/list":
+            tok = self._token(q)
+            real = in_scope(tok, q.get("path", ["~"])[0])
+            if real is None:
+                return self._json(403, {"error": "outside this token's scope"})
+            r = listing(real)
+            return self._json(200, r) if r else self._json(404, {"error": "not a directory"})
+        if u.path == "/api/fs/read":
+            tok = self._token(q)
+            real = in_scope(tok, q.get("path", [""])[0])
+            if real is None:
+                return self._json(403, {"error": "outside this token's scope"})
+            if not os.path.isfile(real):
+                return self._json(404, {"error": "not a file"})
+            if os.path.getsize(real) > MAX_READ:
+                return self._json(413, {"error": "too large"})
+            with open(real, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(real)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if u.path == "/api/perm":
             # What the shell has been told it may do, from the record the shell itself writes:
             # granted, refused, and - by being absent - never asked. A screen that reads this
@@ -332,7 +443,49 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/apps":
             return self._launch()
+        if path == "/api/open":
+            return self._open()
         return self._json(404, {"error": "not found"})
+
+    def _open(self):
+        """Hand one file to whatever the system says opens it.
+
+        Only a file inside the token's roots, and the token is read from the header or the
+        body: this is the route that starts gdebi or Wine on a path, so a path outside the
+        scope is refused before anything is started.
+        """
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return self._json(400, {"error": "bad json"})
+        tok = self._token() or str(body.get("t") or "")
+        real = in_scope(tok, body.get("path", ""))
+        if real is None:
+            return self._json(403, {"error": "outside this token's scope"})
+        if not os.path.exists(real):
+            return self._json(404, {"error": "no such file"})
+        # xdg-open honours mimeapps.list, so .deb -> gdebi and .exe -> wine come from the system config
+        opener = shutil.which("xdg-open")
+        if not opener:
+            return self._json(500, {"error": "xdg-open missing"})
+        env = dict(os.environ)
+        env.setdefault("DISPLAY", ":0")
+        try:
+            proc = subprocess.Popen([opener, real], env=env, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError as exc:
+            return self._json(500, {"error": str(exc)})
+        handler = os.path.basename(opener)
+        try:
+            q = subprocess.run(["xdg-mime", "query", "default",
+                                mimetypes.guess_type(real)[0] or "application/octet-stream"],
+                               capture_output=True, text=True, timeout=5)
+            if q.stdout.strip():
+                handler = q.stdout.strip()
+        except Exception:
+            pass
+        return self._json(200, {"ok": True, "handler": handler, "pid": proc.pid})
 
 
 def selftest():
@@ -378,15 +531,49 @@ def selftest():
             checks[0] += 1
             if code != 200 or want not in body:
                 fails.append("%s answered %s without %s" % (path, code, want.decode()))
-        for path in ("/api/fs/list?path=/", "/api/fs/read?path=/etc/hostname"):
+        # the filesystem routes exist for the feature the image claims, and only for a token,
+        # and only inside that token's roots
+        for path in ("/api/fs/list?path=/etc", "/api/fs/read?path=/etc/hostname"):
             code, body = ask(path)
             checks[0] += 1
-            if code != 404:
-                fails.append("the filesystem route still answers: %s -> %s" % (path, code))
+            if code != 403:
+                fails.append("a filesystem route answered %s without a token: %s" % (code, path))
         code, body = ask("/api/open", "POST", b'{"path":"/etc/hostname"}')
         checks[0] += 1
-        if code != 404:
-            fails.append("the open route still answers: /api/open -> %s" % code)
+        if code != 403:
+            fails.append("the open route answered %s without a token" % code)
+
+        code, body = ask("/api/session")
+        checks[0] += 1
+        try:
+            tok = json.loads(body.decode())["token"]
+        except Exception:
+            tok = ""
+        if code != 200 or not tok:
+            fails.append("/api/session gave no token (%s)" % code)
+
+        home = os.path.expanduser("~")
+        code, body = ask("/api/fs/list?path=%s&t=%s" % (urllib.parse.quote(home), tok))
+        checks[0] += 1
+        if code != 200:
+            fails.append("a token could not list the person's own home: %s" % code)
+        code, body = ask("/api/fs/list?path=/etc&t=%s" % tok)
+        checks[0] += 1
+        if code != 403:
+            fails.append("a token listed /etc: %s" % code)
+        code, body = ask("/api/fs/read?path=/etc/hostname&t=%s" % tok)
+        checks[0] += 1
+        if code != 403:
+            fails.append("a token read /etc/hostname: %s" % code)
+        code, body = ask("/api/open", "POST",
+                         ('{"path":"/etc/hostname","t":"%s"}' % tok).encode())
+        checks[0] += 1
+        if code != 403:
+            fails.append("a token opened /etc/hostname: %s" % code)
+        code, body = ask("/api/fs/list?path=/etc&t=not-a-token")
+        checks[0] += 1
+        if code != 403:
+            fails.append("a made-up token listed /etc: %s" % code)
         code, body = ask("/api/nothing-here")
         checks[0] += 1
         if code != 404 or b"orion_host" in body:
