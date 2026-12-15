@@ -1,0 +1,219 @@
+#!/bin/bash
+# Run a script inside the built ORION image, on the real session, and keep what it said.
+#
+# This is the harness the shell lane asked for: the image is the only machine in this fleet
+# with a real WebKit2 and a real ORION desktop, and a probe that cannot run here cannot run
+# anywhere. It boots the image, waits for the desktop, logs in on the console, runs the
+# script as the orion user with DISPLAY=:0 - the actual GTK/WebKit host, not a substitute -
+# and captures four things per script:
+#
+#   probe.out      the script's stdout and stderr, verbatim
+#   probe.rc       its exit code
+#   before.png     the session before it started
+#   after.png      the session after it ended
+#
+# Exit codes, the same meaning as every other check in this repo (build/GATES.md):
+#   0  the script ran and exited 0
+#   1  the script ran and exited non-zero, or it is not in the image
+#   3  could not measure: no desktop, no console, or the machine went away - the reason is printed
+#
+# Usage: build/probe-in-image.sh [iso] [outdir]
+#   PROBE_IN_IMAGE  the script's path inside the image (default /usr/share/orion/probe/probe.sh)
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+# The helpers this borrows (qmon-shot.py, serial-run.py) live with the build, not next to
+# this file: it sits in tools/ci on purpose, so that committing it does not match the ISO
+# build's own paths filter and start a full image build nobody asked for.
+HELPERS="$(cd "$HERE/../../build" && pwd)"
+ISO="${1:-$PWD/output/orion-os-0.9-amd64.iso}"
+OUT="${2:-$PWD/screenshots-probe}"
+PROBE_IN_IMAGE="${PROBE_IN_IMAGE:-/usr/share/orion/probe/probe.sh}"
+PROBE_TIMEOUT="${PROBE_TIMEOUT:-180}"
+BOOT_WAIT="${BOOT_WAIT:-1500}"
+
+if [ ! -f "$ISO" ]; then echo "ERROR: no ISO at $ISO" >&2; exit 3; fi
+mkdir -p "$OUT" "$OUT/from-guest" /tmp/shots-probe
+rm -f /tmp/probe-serial.log /tmp/probe-qmon /tmp/probe-ser.sock
+: > /tmp/probe-serial.log
+LOG=/tmp/probe-serial.log
+QMON=/tmp/probe-qmon
+SERSOCK=/tmp/probe-ser.sock
+
+say(){ printf '%s\n' "$*"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+
+KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
+echo "booting $ISO (kvm: ${KVM:-no}), probe $PROBE_IN_IMAGE"
+# 4 GB: a WebKit2 page with a camera or microphone pipeline, a compositor and a desktop in
+# one guest needs more than the 2 GB the boot test gives it.
+qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
+  -cdrom "$ISO" -boot d -vga std -display none \
+  -monitor unix:$QMON,server,nowait \
+  -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
+  -serial chardev:ser0 -no-reboot \
+  -nic none \
+  -virtfs local,path="$OUT/from-guest",mount_tag=probeout,security_model=none,readonly=off &
+QPID=$!
+shot(){ python3 "$HELPERS/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
+flush_shots(){
+  python3 - "$OUT" <<'PYF'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+for ppm in sorted(glob.glob('/tmp/shots-probe/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PYF
+  cp -f "$LOG" "$OUT/serial-probe.log" 2>/dev/null || true
+}
+trap 'flush_shots; kill $QPID 2>/dev/null' EXIT
+
+ser(){ python3 "$HELPERS/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
+ask(){
+  local tag="$1"; shift
+  local n="p$$$RANDOM" v=""
+  ser --send "N=$n; TAG=\${N}; $*" --wait "${tag}_${n}=" --timeout "${ASK_TIMEOUT:-90}" >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    v="$(grep -a -o "${tag}_${n}=.*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+    [ -n "$v" ] && break; sleep 0.5
+  done
+  [ -n "$v" ] && printf '%s\n' "$v"; return 0
+}
+
+say "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
+ready=0; waited=15
+while [ "$waited" -lt "$BOOT_WAIT" ]; do
+  if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
+  if ! kill -0 "$QPID" 2>/dev/null; then break; fi
+  sleep 15; waited=$((waited + 15))
+done
+if [ "$ready" != 1 ]; then
+  say "COULD-NOT-MEASURE: the desktop never reported ready, so the probe was not run"
+  exit 3
+fi
+say "desktop ready after ~${waited}s"
+sleep 15
+
+# The prompt is already on screen by the time we look: decide from the log, never by waiting
+# for a line that arrived before this connection opened.
+tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
+pos_shell="$(printf '%s' "$tail_clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1)"
+pos_login="$(printf '%s' "$tail_clean" | grep -abo 'login:' | tail -1 | cut -d: -f1)"
+if [ -n "${pos_shell:-}" ] && { [ -z "${pos_login:-}" ] || [ "${pos_shell:-0}" -gt "${pos_login:-0}" ]; }; then
+  echo "console: already at a shell"
+else
+  ser --send "orion" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
+  ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
+fi
+WHO="$(ask WHO 'echo "WHO_${TAG}=$(id -un)"')"
+echo "console user: ${WHO:-unread}"
+
+PRESENT="$(ask PRESENT 'echo "PRESENT_${TAG}=$(test -f '"$PROBE_IN_IMAGE"' && echo yes || echo no)"')"
+if [ "${PRESENT:-no}" != "yes" ]; then
+  say "FAILED: the probe script is not in the image at $PROBE_IN_IMAGE, so nothing was measured"
+  exit 1
+fi
+say "probe: $PROBE_IN_IMAGE ($(ask PROBESIZE 'echo "PROBESIZE_${TAG}=$(stat -c%s '"$PROBE_IN_IMAGE"')"') bytes)"
+
+shot /tmp/shots-probe/before.ppm
+say "== running the probe =="
+# The marker is built inside the machine from a nonce, so the echo of the command cannot
+# satisfy the wait (build/serial-run.py refuses that shape).
+ser --send "N=p1; DISPLAY=:0 timeout $PROBE_TIMEOUT bash $PROBE_IN_IMAGE >/tmp/probe.out 2>&1; echo P_RC_\${N}=\$?" \
+    --wait "P_RC_p1=" --timeout "$((PROBE_TIMEOUT + 90))" >/dev/null 2>&1
+RC="$(grep -a -o 'P_RC_p1=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+sleep 3
+shot /tmp/shots-probe/after.ppm
+
+# The script's own words, read back through the console between two markers. This is the
+# evidence: not a summary of what it did.
+say "== the probe's output =="
+ser --send "echo PROBE_OUT_BEGIN; cat /tmp/probe.out 2>/dev/null; echo PROBE_OUT_END" --wait "PROBE_OUT_END" --timeout 120 >/dev/null 2>&1
+sleep 2
+python3 - "$LOG" "$OUT" <<'PYO'
+import re, sys
+log = open(sys.argv[1], 'rb').read().decode('utf-8', 'replace')
+start = log.rfind('PROBE_OUT_BEGIN')
+end = log.rfind('PROBE_OUT_END')
+text = ''
+if start >= 0 and end > start:
+    body = log[start + len('PROBE_OUT_BEGIN'):end]
+    # strip ANSI and the console's carriage returns, keep every other byte the script wrote
+    body = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', body)
+    body = re.sub(r'\r\n', '\n', body).replace('\r', '\n')
+    lines = [l for l in body.split('\n')]
+    # the first line is whatever the console echoed after the marker; drop it if it is the echo
+    if lines and 'cat /tmp/probe.out' in lines[0]:
+        lines = lines[1:]
+    text = '\n'.join(lines).strip('\n')
+open(sys.argv[2] + '/probe.out', 'w').write(text + '\n')
+print(text if text else '(the probe wrote nothing)')
+PYO
+
+# ---- the probe's own files, out of the machine ----
+# A picture the probe took of its own window is not something the QEMU framebuffer can give
+# back, and base64 over a 115200 serial line is a hundred times too slow for a PNG. So the
+# guest gets a 9p share on the host and copies its files into it. If the guest's kernel has
+# no 9p, the mount fails and says so - that is a limit to report, not a silent empty folder.
+say "== taking the probe's own files out of the machine =="
+ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; echo MNT_RC_\$?" --wait "MNT_RC_" --timeout 90 >/dev/null 2>&1
+MNT="$(grep -a -o 'MNT_RC_[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d_ -f3)"
+MNT_ERR="$(ask MNTERR 'echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"')"
+if [ "${MNT:-1}" = "0" ]; then
+  ser --send "echo live | sudo -S sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync' ; echo CP_RC_\$?" --wait "CP_RC_" --timeout 120 >/dev/null 2>&1
+  ser --send "echo live | sudo -S umount /mnt/probeout; echo UM_RC_\$?" --wait "UM_RC_" --timeout 90 >/dev/null 2>&1
+  echo "the probe's files copied out: $(ls -l "$OUT/from-guest" 2>/dev/null | tail -n +2 | wc -l) file(s)"
+  ls -l "$OUT/from-guest" 2>/dev/null || true
+else
+  echo "COULD-NOT-EXTRACT: the guest could not mount the share (mount exit ${MNT:-no answer}: ${MNT_ERR:-no message}), so any picture the probe took of its own window stayed in the machine. The session frame above is a framebuffer capture and is unaffected."
+  printf 'the guest could not mount the 9p share: exit %s, %s\n' "${MNT:-?}" "${MNT_ERR:-no message}" > "$OUT/from-guest/EXTRACT-FAILED.txt"
+fi
+
+# ---- what the machine itself was saying while the probe ran ----
+# A probe that fails has two different reasons: the thing it tested did not happen, or the
+# thing that should have done it never started. Those are told apart by the kernel's own
+# ring buffer and by the session's process table, not by the probe's output.
+say "== the machine's own diagnostics =="
+ser --send "echo PROBE_DIAG_BEGIN; echo '### dmesg'; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null || journalctl -k -b --no-pager 2>/dev/null) | tail -40; echo '### journal'; journalctl -b --no-pager 2>/dev/null | tail -40; echo '### processes'; ps -ef | grep -E 'orion|X|wine|openbox' | grep -v grep; echo '### where the shell host writes'; for p in $(pgrep -f orion-shell.py); do echo "pid $p"; ls -l /proc/$p/fd/1 /proc/$p/fd/2 2>/dev/null; done; echo '### session log'; tail -60 /home/orion/.xsession-errors 2>/dev/null || echo 'no .xsession-errors'; echo PROBE_DIAG_END" --wait "PROBE_DIAG_END" --timeout 150 >/dev/null 2>&1
+sleep 2
+python3 - "$LOG" "$OUT" <<'PYD'
+import re, sys
+log = open(sys.argv[1], 'rb').read().decode('utf-8', 'replace')
+start = log.rfind('PROBE_DIAG_BEGIN'); end = log.rfind('PROBE_DIAG_END')
+text = ''
+if start >= 0 and end > start:
+    body = log[start + len('PROBE_DIAG_BEGIN'):end]
+    body = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', body)
+    body = re.sub(r'\r\n', '\n', body).replace('\r', '\n')
+    lines = body.split('\n')
+    if lines and 'echo PROBE_DIAG_BEGIN' in lines[0]:
+        lines = lines[1:]
+    text = '\n'.join(lines).strip('\n')
+open(sys.argv[2] + '/PROBE-DIAGNOSTICS.txt', 'w').write(text + '\n')
+print(text if text else '(the machine said nothing)')
+PYD
+
+flush_shots
+{
+  printf 'probe      %s\n' "$PROBE_IN_IMAGE"
+  printf 'user       %s\n' "${WHO:-unread}"
+  printf 'exit code  %s\n' "${RC:-no answer}"
+  printf 'timeout    %ss\n' "$PROBE_TIMEOUT"
+  printf 'result     %s\n' "$([ "${RC:-}" = "0" ] && echo 'the probe ran and exited 0' || echo "the probe exited ${RC:-with no answer}")"
+} > "$OUT/PROBE-REPORT.txt"
+printf '%s\n' "${RC:-none}" > "$OUT/probe.rc"
+cat "$OUT/PROBE-REPORT.txt"
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && sed 's/^/    /' "$OUT/PROBE-REPORT.txt" >> "$GITHUB_STEP_SUMMARY"
+
+if [ "${RC:-}" = "0" ]; then exit 0; fi
+if [ -z "${RC:-}" ]; then
+  say "COULD-NOT-MEASURE: the probe never reported an exit code - the console did not answer, or the machine went away"
+  exit 3
+fi
+exit 1
