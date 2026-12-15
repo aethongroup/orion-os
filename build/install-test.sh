@@ -1575,11 +1575,15 @@ echo "FB_LOG=[$(tail -8 /var/log/orion-firstboot.log 2>&1 | tr '\n' '|' | tail -
 echo "FB_DIR=[$(ls /var/lib/orion/ 2>&1 | tr '\n' ' ')]"
 echo "PRISM=$(dpkg -s prism 2>/dev/null | head -2 | tr '\n' ' ' || echo not-installed)"
 echo "DESKTOP=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
-echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -c 'ORION setup' || true)"
+# The card's title is translated (orion-firstboot: t("ORION setup", "إعداد ORION")), and
+# an Arabic desktop is the default here. A matcher that only knows the English string calls
+# the same window absent: run 49587457974 read "no ORION setup window; no geometry" while
+# the window list on that machine said top=[إعداد ORION] and the state said no-network.
+echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -cE 'ORION setup|إعداد ORION' || true)"
 # where the window actually is, not only that it exists: run 48130552235's no-network
 # frame showed the card hanging over the right edge with its text cut while the stage
 # read the state file and called it proven. The geometry is what a person sees.
-echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | grep 'ORION setup' | tr '\n' '|')]"
+echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | grep -E 'ORION setup|إعداد ORION' | tr '\n' '|')]"
 # Which window is on top. Run 48195699850's no-network frame had the card at correct
 # geometry with a blank LUCID window over it: geometry said on screen, the pixels said
 # unreadable. A card a person cannot see is not a card, so the stack is read too.
@@ -1613,13 +1617,13 @@ EOS
   # it is inside the frame: a window whose right or bottom edge is past the screen is a
   # card a person cannot read.
   ONSCREEN="$(printf '%s' "$SETUPGEO" | tr '|' '\n' | awk -v sw="${SCR_W:-0}" -v sh="${SCR_H:-0}" '
-    /ORION setup/ { if ($3 >= 0 && $4 >= 0 && $3 + $5 <= sw && $4 + $6 <= sh) print "on"; else print "off"; exit }')"
+    /ORION setup|إعداد ORION/ { if ($3 >= 0 && $4 >= 0 && $3 + $5 <= sw && $4 + $6 <= sh) print "on"; else print "off"; exit }')"
   echo "no network: state=[${NET_STATE:-?}] prism=[${PRISM:-?}] desktop windows=${DESKTOP_WINS:-?} top=[${ACTIVE_WIN:-?}]"
   # On top is decided by either reading: the window with focus now, or the stack the
   # card itself recorded before it let go of the top. Either one naming the card means
   # the card was the window a person saw; a blank app window named there is the defect.
   ONTOP=no
-  case "${ACTIVE_WIN:-}" in *"ORION setup"*) ONTOP=yes ;; esac
+  case "${ACTIVE_WIN:-}" in *"ORION setup"*|*"إعداد ORION"*) ONTOP=yes ;; esac
   # The card's title is translated: on an Arabic desktop it is "إعداد ORION", and a
   # matcher that only knows the English string calls the same state "not on top". Run
   # 48762790027's log had the Arabic title in TOPLINE and the row still said the card was
@@ -2064,7 +2068,7 @@ EOS
     run_step setupwin 240 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true
 sleep 20
-echo "SETUP_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci 'ORION setup\|ORION is ready\|Windows programs' || true)"
+echo "SETUP_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ciE 'ORION setup|إعداد ORION|ORION is ready|ORION جاهز|Windows programs|برامج ويندوز' || true)"
 echo "SETUP_ENTRY=$(grep -c 'Name=ORION setup' /usr/share/applications/orion-setup.desktop 2>/dev/null || echo 0)"
 su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
 echo ORIONSTEP_setupwin
@@ -2109,11 +2113,15 @@ state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get
 echo "WINEON_BEFORE=$(state)"
 su orion -s /bin/sh -c 'DISPLAY=:0 gtk-launch orion-setup.desktop' >/dev/null 2>&1 &
 sleep 15
-echo "WINEON_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci "ORION setup\|Windows programs" || true)"
+echo "WINEON_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ciE 'ORION setup|إعداد ORION|Windows programs|برامج ويندوز' || true)"
 # The window is focused and the first button, Add Windows support, is taken. The keyboard
 # is used instead of coordinates: a coordinate is a guess about a layout, and this card
 # has been laid out again twice already.
-su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -a "ORION setup" 2>/dev/null || DISPLAY=:0 wmctrl -a "Windows programs" 2>/dev/null || true'
+# Activate by id, not by title: wmctrl -a matches the title, and on an Arabic desktop the
+# title is "إعداد ORION", so the window was never raised and the Tab that followed went to
+# whatever was in front. The id comes from the same union of titles the counts use.
+WID=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -E 'ORION setup|إعداد ORION|Windows programs|برامج ويندوز' | awk '{print $1}' | head -1)
+if [ -n "${WID:-}" ]; then su orion -s /bin/sh -c "DISPLAY=:0 wmctrl -i -a $WID" 2>/dev/null || true; fi
 sleep 2
 su orion -s /bin/sh -c 'DISPLAY=:0 xdotool key --clearmodifiers Tab Return' >/dev/null 2>&1 || true
 sleep 20
