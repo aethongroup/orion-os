@@ -578,6 +578,25 @@ class Shell:
     # (orion-firstboot); this is the bar's half. It is injected the same way the seed is,
     # so the vendored shell tree is not edited, and it reads the same state file the card
     # and the install test read.
+    # The keyboard probe. focus-at-boot passed and typing-at-boot failed with the screen
+    # unchanged, so the key reaches this window and something between the toplevel and the
+    # page drops it. Two sides have to be read at once to tell which: what GTK says about
+    # focus (focus_state below) and whether the page ever sees a keydown. It reports for
+    # ninety seconds after load only, so a person's machine logs nothing while they type.
+    KEYPROBE_JS = """(function(){
+      var until=Date.now()+90000;
+      function post(o){try{window.webkit.messageHandlers.orion.postMessage(JSON.stringify(o))}catch(e){}}
+      function act(){try{var a=document.activeElement;return a?(a.id||a.tagName||'?'):'none'}catch(e){return 'err'}}
+      function hf(){try{return document.hasFocus()?1:0}catch(e){return -1}}
+      addEventListener('keydown',function(e){
+        if(Date.now()>until)return;
+        post({cmd:'keyprobe',ev:'keydown',key:String(e.key||''),active:act(),hasFocus:hf()});
+      },true);
+      function idle(t){if(Date.now()>until)return;post({cmd:'keyprobe',ev:t,key:'',active:act(),hasFocus:hf()});}
+      setTimeout(function(){idle('idle-3s')},3000);
+      setTimeout(function(){idle('idle-6s')},6000);
+    })();"""
+
     FIRSTBOOT_CHIP_JS = """(function(){
       var PATH='/api/fs/read?path=/var/lib/orion/firstboot.json', chip=null, busy=false;
       function ar(){var d=document.documentElement;return (d.getAttribute('dir')||'')==='rtl'||/^ar/i.test(d.lang||'')}
@@ -751,7 +770,7 @@ class Shell:
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
         return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS
+                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -858,6 +877,23 @@ class Shell:
         return False
 
     # -- bridge -----------------------------------------------------------
+    def focus_state(self, where):
+        """One line: what the window and the view say about the keyboard right now.
+
+        The difference the log has to show is between a toplevel that is not active, a
+        toplevel that is active with no focused child, and a view that has focus while the
+        page sees nothing. Those are three different fixes and the log decides which.
+        """
+        try:
+            fw = self.win.get_focus()
+            fwn = fw.get_name() if fw is not None else "none"
+            return ("ORION_FOCUS %s active=%s toplevel=%s win_focus=%s view_is_focus=%s "
+                    "view_has_focus=%s" % (where, self.win.is_active(),
+                                           self.win.has_toplevel_focus(), fwn,
+                                           self.view.is_focus(), self.view.has_focus()))
+        except Exception as exc:
+            return "ORION_FOCUS %s error=%s" % (where, exc)
+
     def on_message(self, _manager, js_value):
         try:
             data = json.loads(js_value.to_string())
@@ -872,6 +908,10 @@ class Shell:
             action = data.get("action", "poweroff")
             if action in ("poweroff", "reboot", "suspend"):
                 run(["sudo", "-n", "systemctl", action])
+        elif cmd == "keyprobe":
+            self.emit(self.focus_state("page:%s key=%r active=%s hasFocus=%s"
+                                       % (data.get("ev"), data.get("key"),
+                                          data.get("active"), data.get("hasFocus"))))
         elif cmd == "quit":
             Gtk.main_quit()
 
@@ -881,6 +921,11 @@ class Shell:
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
             self.mark_ready()
+            # Twice: at load, and two and a half seconds later once the window manager has
+            # had its say, because a focus call that lands after the first frame is exactly
+            # the case this has to catch.
+            self.emit(self.focus_state("load-finished"))
+            GLib.timeout_add(2500, lambda: (self.emit(self.focus_state("2.5s-after-load")), False)[1])
             # Say which it is, so a log shows whether a boot carried the harness instead
             # of leaving "no self-test lines" to be read as a shell that never drew.
             if selftest_wanted():

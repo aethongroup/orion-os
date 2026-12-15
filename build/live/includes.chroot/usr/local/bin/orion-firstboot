@@ -17,10 +17,13 @@ Log:    /var/log/orion-firstboot.log
 import hashlib
 import json
 import os
+import socket
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 APPS_JSON = "/usr/share/orion/firstboot/apps.json"
@@ -91,6 +94,24 @@ def why_of(app):
 # the person declined. The choice stays on the desktop: ORION setup in the menu adds
 # it at any time, and the desktop entry can turn it off again.
 DEFAULT_WINE_SECONDS = int(os.environ.get("ORION_WINE_DEFAULT_SECONDS", "30"))
+
+# A first boot must never look busy while it waits for something that is not coming. Every
+# step that can wait has a bound, and when it gives up the state says what it was waiting
+# for in words a person can read. Run 207 and run 212 both sat at "23 of 28" with
+# "جارٍ تثبيت Flutter SDK" on the card, and nothing on the machine said whether the 1.5 GB
+# was arriving or the link had died. The prefix below is what the card turns into Arabic;
+# the sentence after it is the machine's own words and is never translated.
+NEEDS_NET = "needs-internet:"
+# A link slower than this is not going to finish a first boot, so a download is given
+# enough time for this rate and no more: 256 KB/s plus five minutes of overhead.
+FLOOR_BYTES_PER_S = 256 * 1024
+CEIL_SECONDS = 5400
+
+
+def fetch_budget(app):
+    """How long this program's bytes may take before the machine gives up on them."""
+    size = int(app.get("size") or 0)
+    return min(CEIL_SECONDS, 300 + size // FLOOR_BYTES_PER_S)
 
 os.environ.setdefault("DISPLAY", ":0")
 
@@ -343,30 +364,60 @@ def room_for(dest, need_bytes, what):
         raise RuntimeError("not enough room: %s MB free, %s needs %s MB" % (have, what, need))
 
 
-def download(url, dest, want_sha, progress):
-    """Fetch url to dest, verifying the sha256 the build pinned. Returns dest."""
+def download(url, dest, want_sha, progress, stall=120, total_limit=None):
+    """Fetch url to dest, verifying the sha256 the build pinned. Returns dest.
+
+    Two bounds, because a first boot that waits forever looks exactly like one that is
+    working: no bytes for `stall` seconds, or no end within `total_limit` seconds, and
+    this raises with a reason that names the host and says the machine needs the
+    internet. Both are the machine giving up on a link, not on the program.
+    """
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     part = dest + ".part"
     h = hashlib.sha256()
     got = 0
+    host = urllib.parse.urlparse(url).netloc or url
+    total_limit = total_limit or 2400
+    started = time.time()
+    last = started
     req = urllib.request.Request(url, headers={"User-Agent": "orion-firstboot/1"})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as fh:
+        # The socket timeout is the stall bound: a link that says nothing at all must be
+        # given up on in `stall` seconds, not in the sixty a generic timeout would allow.
+        with urllib.request.urlopen(req, timeout=stall) as r, open(part, "wb") as fh:
             total = int(r.headers.get("Content-Length") or 0)
             while True:
-                chunk = r.read(1 << 18)
+                try:
+                    chunk = r.read(1 << 18)
+                except socket.timeout:
+                    raise RuntimeError("%s nothing arrived from %s for %d seconds (%d of %d bytes)"
+                                       % (NEEDS_NET, host, stall, got, total))
                 if not chunk:
                     break
+                now = time.time()
                 fh.write(chunk)
                 h.update(chunk)
                 got += len(chunk)
+                last = now
                 progress(got, total)
-    except BaseException:
+                if now - started > total_limit:
+                    # Seconds under two minutes, minutes above it: "after 0 minutes" is the
+                    # kind of sentence that makes a person distrust the whole card.
+                    took = ("%d seconds" % total_limit if total_limit < 120
+                            else "%d minutes" % (total_limit // 60))
+                    raise RuntimeError("%s %s had not finished after %s (%d of %d bytes)"
+                                       % (NEEDS_NET, host, took, got, total))
+            if got and time.time() - last > stall:
+                raise RuntimeError("%s nothing arrived from %s for %d seconds (%d bytes)"
+                                   % (NEEDS_NET, host, stall, got))
+    except BaseException as exc:
         # A transfer that dies half way used to leave its .part on the disk for good.
         try:
             os.unlink(part)
         except OSError:
             pass
+        if isinstance(exc, (urllib.error.URLError, OSError)) and NEEDS_NET not in str(exc):
+            raise RuntimeError("%s could not reach %s (%s)" % (NEEDS_NET, host, exc))
         raise
     digest = h.hexdigest()
     if want_sha and digest != want_sha:
@@ -511,10 +562,19 @@ class Installer(threading.Thread):
                         pin = app.get("sha256") or ""
                         want = pin.split(":", 1)[1] if pin.startswith("sha256:") else ""
                         download(app["url"], dest, want,
-                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)),
+                                 total_limit=fetch_budget(app))
                     self.on_status(aid, "installing")
+                    budget = fetch_budget(app)
                     ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
-                                  app.get("bin", ""), name, "cli" if app.get("cli") else "")
+                                  app.get("bin", ""), name, "cli" if app.get("cli") else "",
+                                  timeout=budget)
+                    if not ok and "timed out after" in (out or ""):
+                        # The helper was still unpacking or fetching when its budget ran
+                        # out. That is the machine giving up on a link, and the state says
+                        # so in the words the card translates instead of "timed out".
+                        raise RuntimeError("%s %s had not finished after %d minutes"
+                                           % (NEEDS_NET, name, max(1, int(budget // 60))))
                     if not ok:
                         # The archive is already on the disk and a first attempt can
                         # lose to something that is not the archive: a transfer that
@@ -550,10 +610,15 @@ class Installer(threading.Thread):
                     if not (os.path.exists(dest) and os.path.getsize(dest) == app.get("size")):
                         self.on_status(aid, "downloading")
                         room_for(dest, app.get("size") or 0, name)
-                        download(app["url"], dest, app.get("sha256"), 
-                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                        download(app["url"], dest, app.get("sha256"),
+                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)),
+                                 total_limit=fetch_budget(app))
                     self.on_status(aid, "installing")
-                    ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid)
+                    budget = fetch_budget(app)
+                    ok, out = ctl("install-deb", dest, app.get("sha256", ""), aid, timeout=budget)
+                    if not ok and "timed out after" in (out or ""):
+                        raise RuntimeError("%s %s had not finished after %d minutes"
+                                           % (NEEDS_NET, name, max(1, int(budget // 60))))
                     if not ok and app.get("shims"):
                         # A vendor build made against an older Debian can name a
                         # dependency this release does not ship under that name, and
@@ -945,8 +1010,16 @@ def build_ui(apps, state, installer_ref):
                     shown = t("not added", "لم يُضَف")
                 elif was.startswith("failed"):
                     # the detail after "failed" names the package error; it stays as it
-                    # came, because translating an apt message invents one
-                    shown = t("failed", "فشل") + was[len("failed"):]
+                    # came, because translating an apt message invents one. The one
+                    # exception is the machine's own needs-internet reason: its prefix is
+                    # the card's words and only the sentence after it is the machine's.
+                    detail = was[len("failed"):]
+                    if detail.strip().startswith("needs-internet:"):
+                        shown = (t("failed", "فشل") + " "
+                                 + t("needs the internet:", "يحتاج الإنترنت:")
+                                 + detail.split(":", 1)[1])
+                    else:
+                        shown = t("failed", "فشل") + detail
                 elif was.startswith("downloading"):
                     # The worker's own words for the steps in between. They used to reach
                     # an Arabic screen as English, which is the first thing a person sees

@@ -75,6 +75,16 @@ in a boot run, which this repository cannot do yet. Until it can, these two rows
 not guarded, and they say so here instead of borrowing the press gate's guarantee. A close that
 found no window reports unproven with the reason, never proven.
 
+`check-firstboot-bounds.py` covers the other thing a first boot can do: wait forever. It lifts
+`download()` and `fetch_budget()` out of `orion-firstboot` and runs them against local servers
+that misbehave on purpose - one that sends a chunk and goes silent, one that trickles a byte at
+a time and never ends, one that refuses the connection, and one that serves the bytes - and it
+requires each to give up inside its bound with a reason the card can translate
+(`needs-internet: ...`). Its two planted defects are a download whose socket timeout stops being
+the stall bound, which must then still be running when the check gives up waiting, and a bound
+whose reason loses the prefix, which must then trip. A good transfer and a wrong sha256 are
+measured in the same run so the check cannot pass by breaking the working path.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read

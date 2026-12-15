@@ -415,9 +415,18 @@ bootfocus(){
   sleep 2; shot /tmp/shots/p8-boot-d.ppm
   r="$(same_shot "$c" "/tmp/shots/p8-boot-d.ppm" "$nz")"
   echo "BOOT-FOCUS typing after the palette opened: ${r#* } (${r%% *}) [p8-boot-d.png]"
+  # The two sides of the keyboard question, from the shell's own log. focus-at-boot reads
+  # the window manager; these lines read GTK (is the toplevel active, which widget has
+  # focus, does the view have it) and the page (did a keydown arrive at all). A screen that
+  # did not change plus a keydown that did arrive is a page that got the key and ignored
+  # it; a screen that did not change and no keydown is the key dying before the page.
+  KF="$(grep -a -o 'ORION_FOCUS [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
+  KP="$(grep -a -o 'ORION_FOCUS page:[^|]*' /tmp/serial.log 2>/dev/null | tail -4 | tr '\n' ';')"
+  echo "BOOT-KEYS gtk=${KF:-none}"
+  echo "BOOT-KEYS page=${KP:-none}"
   case "$r" in
-    different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* })" "p8-boot-d.png" "proven" ;;
-    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere)" "p8-boot-d.png" "failed" ;;
+    different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* }; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
+    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }
