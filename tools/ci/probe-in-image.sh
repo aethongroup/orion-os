@@ -106,7 +106,11 @@ capture_shell_log(){
   # built from a nonce inside the machine: the text carries "SL_${N}_END", the wait asks for
   # "SL_x9_END", and only a command that really ran can print the second.
   say "== the shell host's own log =="
-  ser --send "N=x9; echo SL_\${N}_BEGIN; ls -ld /var/log 2>&1; ls -l /var/log/orion-shell.log 2>&1; test -w /var/log && echo var-log-writable-by-orion || echo var-log-NOT-writable-by-orion; test -w /var/log/orion-shell.log 2>/dev/null && echo file-writable || echo file-not-writable-or-missing; tail -c 4000 /var/log/orion-shell.log 2>&1 | head -40; echo SL_\${N}_END; echo XS_\${N}_BEGIN; tail -c 2000 /home/orion/.xsession-errors 2>/dev/null || echo no-xsess; echo XS_\${N}_END" --wait "XS_x9_END" --timeout 90 >/dev/null 2>&1
+  # Both places the image is allowed to put the shell host's stream: /var/log when the hook
+  # created the file, and the user's own state directory when it fell back. A run that reads
+  # only the first reports "(not captured)" for a session that logged perfectly well in the
+  # second, which reads as an absence rather than as a fallback.
+  ser --send "N=x9; echo SL_\${N}_BEGIN; ls -ld /var/log 2>&1; for f in /var/log/orion-shell.log /home/orion/.local/state/orion-shell.log; do echo \"--- \$f\"; ls -l \"\$f\" 2>&1; tail -c 4000 \"\$f\" 2>&1 | head -40; done; echo SL_\${N}_END; echo XS_\${N}_BEGIN; tail -c 2000 /home/orion/.xsession-errors 2>/dev/null || echo no-xsess; echo XS_\${N}_END" --wait "XS_x9_END" --timeout 90 >/dev/null 2>&1
   sleep 2
   python3 - "$LOG" "$OUT" <<'PYL'
 import re, sys
