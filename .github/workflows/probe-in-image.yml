@@ -93,7 +93,7 @@ jobs:
         timeout-minutes: ${{ fromJSON(inputs.build_timeout_minutes) }}
         env:
           PROBE_TIMEOUT: ${{ inputs.probe_timeout }}
-        run: bash build/probe-in-image.sh
+        run: bash tools/ci/probe-in-image.sh
 
       - name: Keep the probe's output and frames where anyone can open them
         if: always()
@@ -107,7 +107,7 @@ jobs:
             echo "nothing to push: the probe wrote no files"
           else
             git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
-            git push origin "HEAD:refs/heads/probe-evidence"
+            git push --force origin "HEAD:refs/heads/probe-evidence"
           fi
 
       - name: Keep the same files as an artifact
