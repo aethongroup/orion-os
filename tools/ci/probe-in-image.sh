@@ -120,6 +120,8 @@ import glob, os, sys
 from PIL import Image, ImageDraw
 out = sys.argv[1]
 label = sys.argv[2] if len(sys.argv) > 2 else ''
+stamped = 0
+missing = []
 for ppm in sorted(glob.glob('/tmp/shots-probe/*.ppm')):
     name = os.path.basename(ppm)[:-4] + '.png'
     try:
@@ -133,11 +135,31 @@ for ppm in sorted(glob.glob('/tmp/shots-probe/*.ppm')):
         band = 26
         d.rectangle([0, im.height - band, im.width, im.height], fill=(0, 0, 0))
         d.text((8, im.height - band + 7), label, fill=(255, 255, 255))
-    im.save(os.path.join(out, name))
+    path = os.path.join(out, name)
+    im.save(path)
+    # Then read the file back and look for the stamp in its pixels. A step that is supposed to
+    # have run is not evidence that it did; the picture is. A run built with the escape refuses
+    # to keep a frame that does not carry the build it was taken on.
+    if label:
+        chk = Image.open(path).convert('RGB')
+        band_px = [chk.getpixel((x, y)) for y in range(chk.height - 24, chk.height - 2)
+                   for x in range(0, chk.width, 4)]
+        white = sum(1 for r, g, b in band_px if r > 180 and g > 180 and b > 180)
+        dark = sum(1 for r, g, b in band_px if r < 40 and g < 40 and b < 40)
+        ok = white >= 20 and dark >= len(band_px) // 2
+        print('%-18s stamp=%s (white=%d dark=%d of %d)' % (name, 'ok' if ok else 'MISSING',
+                                                           white, dark, len(band_px)))
+        if ok:
+            stamped += 1
+        else:
+            missing.append(name)
     px = list(im.resize((200, 120)).getdata())
     lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
     print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+print('STAMPED %d frames, %d without a stamp %s' % (stamped, len(missing), missing))
+sys.exit(1 if missing else 0)
 PYF
+  printf '%s\n' "$?" > /tmp/probe-stamp.status
   cp -f "$LOG" "$OUT/serial-probe.log" 2>/dev/null || true
 }
 trap 'flush_shots; kill $QPID 2>/dev/null' EXIT
@@ -297,7 +319,27 @@ if [ "$SHARE_OK" = 1 ]; then
 fi
 
 flush_shots
+STAMP_RC="$(cat /tmp/probe-stamp.status 2>/dev/null || echo 9)"
 HAVE_OUT="no"; [ -s "$OUT/from-guest/probe.out" ] && HAVE_OUT="yes"
+# The escape exists so a shell deploy cannot block a measurement, and it is only honest while
+# every frame says which build it was taken on. So a run that used the escape refuses to keep a
+# frame the stamp did not land on: the frames are deleted and the run is a could-not-measure.
+case "${ALLOW_BEHIND:-false}" in
+  1|true|True|yes)
+    if [ "$STAMP_RC" != "0" ]; then
+      say "REFUSED: this run was built with the shell pin behind the site (the escape), so every frame must carry the build it was taken on - and the stamp did not land (exit $STAMP_RC). The frames are deleted; nothing unstamped can travel."
+      rm -f "$OUT"/*.png
+      {
+        printf 'probe      %s\n' "$PROBE_IN_IMAGE"
+        printf 'exit code  %s\n' "${RC:-no answer}"
+        printf 'stamp      REFUSED: the stamp did not land on every frame (exit %s)\n' "$STAMP_RC"
+        printf 'result     REFUSED: a run built with the escape kept no stamped frames, so it is not a measurement\n'
+      } > "$OUT/PROBE-REPORT.txt"
+      printf '%s\n' "refused" > "$OUT/probe.rc"
+      exit 3
+    fi
+    ;;
+esac
 # The report is written on every path, including the ones that could not measure. A run that
 # ends without a report tells the next person nothing about why.
 {
@@ -307,7 +349,8 @@ HAVE_OUT="no"; [ -s "$OUT/from-guest/probe.out" ] && HAVE_OUT="yes"
   printf 'health     %s then %s\n' "${HEALTH:-?}" "${HEALTH2:-?}"
   printf 'shell      tree %s, site serves %s%s\n' "${SHELL_TREE_BUILD:-unknown}" "${SHELL_LIVE_BUILD:-unknown}" "$( [ "${SHELL_TREE_BUILD:-}" = "${SHELL_LIVE_BUILD:-}" ] || echo ' - THE FRAMES ARE OF THE PINNED SHELL, NOT THE LIVE ONE' )"
   if [ "$SHARE_OK" = 1 ]; then
-    printf 'share      usable; probe.out in it: %s (copy exit %s)\n' "$HAVE_OUT" "${COPY:-no answer}"
+    printf 'stamp      applied to every frame kept (stamp exit %s, escape %s)\n' "${STAMP_RC:-?}" "${ALLOW_BEHIND:-false}"
+  printf 'share      usable; probe.out in it: %s (copy exit %s)\n' "$HAVE_OUT" "${COPY:-no answer}"
   else
     printf 'share      NOT USABLE: %s\n' "$SHARE_WHY"
   fi
