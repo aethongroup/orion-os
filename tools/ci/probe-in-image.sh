@@ -155,23 +155,37 @@ if [ "$console_up" != 1 ]; then
 fi
 
 say "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
+# The shell writes ORION_DESKTOP_READY to the console as a line of its own, and the console also
+# carries the echo of every command this harness sends. A plain grep for the marker matches that
+# echo: run 49576325309 reported "desktop ready" for a desktop that never announced itself,
+# because the command asking the guest to count the marker contained the marker. So the console
+# test is an exact line, and the shell's own ready file is read as a second, independent signal.
+console_ready(){ sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g' "$LOG" 2>/dev/null | grep -qx 'ORION_DESKTOP_READY'; }
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
-  if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
-  INLOG="$(ask READY 'echo "READY_${TAG}=$(grep -c ORION_DESKTOP_READY /var/log/orion-shell.log 2>/dev/null || echo 0)"')"
+  if console_ready; then ready=1; break; fi
+  INLOG="$(ask READY 'echo "READY_${TAG}=$(grep -c "^ORION_DESKTOP_READY$" /var/log/orion-shell.log 2>/dev/null || echo 0)"')"
   if [ "${INLOG:-0}" != "0" ] && [ -n "${INLOG:-}" ]; then ready=2; break; fi
+  INREADY="$(ask RDYFILE 'echo "RDYFILE_${TAG}=$(test -f /tmp/orion-ready && echo yes || echo no)"')"
+  if [ "${INREADY:-no}" = "yes" ]; then ready=3; break; fi
   if ! kill -0 "$QPID" 2>/dev/null; then break; fi
   sleep 15; waited=$((waited + 15))
 done
-if [ "$ready" != 1 ] && [ "$ready" != 2 ]; then
+if [ "$ready" = 0 ]; then
   say "COULD-NOT-MEASURE: the desktop never reported ready, so the probe was not run"
+  say "checked all three signals: no ORION_DESKTOP_READY line of its own on the console, no such line in /var/log/orion-shell.log, no /tmp/orion-ready"
   say "the shell host's own log is collected below and in SHELL-HOST-LOG.txt; the session frame says what is on screen"
   shot /tmp/shots-probe/nodesktop.ppm
   capture_shell_log
   flush_shots
   exit 3
 fi
-say "desktop ready after ~${waited}s"
+case "$ready" in
+  1) SIGNAL="console line" ;;
+  2) SIGNAL="/var/log/orion-shell.log" ;;
+  *) SIGNAL="/tmp/orion-ready" ;;
+esac
+say "desktop ready after ~${waited}s (signal: $SIGNAL)"
 sleep 15
 
 # The prompt is already on screen by the time we look: decide from the log, never by waiting
@@ -208,16 +222,23 @@ shot /tmp/shots-probe/after.ppm
 # The script's own words, read back through the console between two markers. This is the
 # evidence: not a summary of what it did.
 say "== the probe's output =="
-ser --send "echo PROBE_OUT_BEGIN; cat /tmp/probe.out 2>/dev/null; echo PROBE_OUT_END" --wait "PROBE_OUT_END" --timeout 120 >/dev/null 2>&1
+# serial-run.py refuses a wait string that appears in the text it sends, and this call used fixed
+# markers on both sides: every run was refused with exit 4, its stderr went to /dev/null, and the
+# harness reported an empty probe.out instead of a refused read. The marker is built in the guest
+# from a nonce now, the way capture_shell_log does it, and a refusal is printed rather than lost.
+OUTN="o$$$RANDOM"
+SERERR="$(ser --send "N=$OUTN; echo PROBE_OUT_BEGIN_\${N}; cat /tmp/probe.out 2>/dev/null; echo PROBE_OUT_END_\${N}" --wait "PROBE_OUT_END_$OUTN" --timeout 120 2>&1 >/dev/null)"
+if [ -n "$SERERR" ]; then say "serial: $SERERR"; fi
 sleep 2
-python3 - "$LOG" "$OUT" <<'PYO'
+python3 - "$LOG" "$OUT" "$OUTN" <<'PYO'
 import re, sys
 log = open(sys.argv[1], 'rb').read().decode('utf-8', 'replace')
-start = log.rfind('PROBE_OUT_BEGIN')
-end = log.rfind('PROBE_OUT_END')
+nonce = sys.argv[3]
+start = log.rfind('PROBE_OUT_BEGIN_' + nonce)
+end = log.rfind('PROBE_OUT_END_' + nonce)
 text = ''
 if start >= 0 and end > start:
-    body = log[start + len('PROBE_OUT_BEGIN'):end]
+    body = log[start + len('PROBE_OUT_BEGIN_' + nonce):end]
     # strip ANSI and the console's carriage returns, keep every other byte the script wrote
     body = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', body)
     body = re.sub(r'\r\n', '\n', body).replace('\r', '\n')
@@ -244,7 +265,8 @@ ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | 
 MNT="$(grep -a -o 'MNT_y9_RC=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
 MNT_ERR="$(ask MNTERR 'echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"')"
 if [ "${MNT:-1}" = "0" ]; then
-  ser --send "echo live | sudo -S timeout 30 sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync'; N=y8; echo CP_\${N}_RC=\$?" --wait "CP_y8_RC=" --timeout 60 >/dev/null 2>&1
+  # the probe keeps its own files under /tmp/orion-perm-probe, which none of the globs below reach
+  ser --send "echo live | sudo -S timeout 30 sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; mkdir -p /mnt/probeout/orion-perm-probe; cp -a /tmp/orion-perm-probe/. /mnt/probeout/orion-perm-probe/ 2>/dev/null; sync'; N=y8; echo CP_\${N}_RC=\$?" --wait "CP_y8_RC=" --timeout 60 >/dev/null 2>&1
   ser --send "echo live | sudo -S timeout 20 umount /mnt/probeout; N=y7; echo UM_\${N}_RC=\$?" --wait "UM_y7_RC=" --timeout 45 >/dev/null 2>&1
   echo "the probe's files copied out: $(ls -1 "$OUT/from-guest" 2>/dev/null | wc -l) file(s)"
   ls -l "$OUT/from-guest" 2>/dev/null || true
