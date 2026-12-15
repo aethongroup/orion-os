@@ -16,6 +16,16 @@ name: Probe in the image
 #
 # Exit codes: 0 the probe ran and exited 0, 1 it failed or was not in the image, 3 could not
 # measure (no desktop, no console, the machine went away) with the reason in the log.
+#
+# This workflow builds with the shell pin allowed to be behind the site, and anything that ships
+# does not. The difference is deliberate. The pin gate exists so an ISO cannot ship a shell the
+# site no longer serves - build 181 photographed a generation nobody wanted for forty minutes.
+# A probe is not a ship: its subject is a behaviour inside the image, and the shell lane deploys
+# several times a night, so a gate that races the deploy would turn every measurement into a
+# round trip with the lane. What keeps that honest is the frame, not the gate: the harness stamps
+# every frame with the build it was taken on and refuses the whole run if the stamp does not land
+# on every frame it keeps, so a frame with a stale shell says so in its own pixels. Set
+# allow_behind to false when the measurement is about the shell itself and an exact pin matters.
 on:
   workflow_dispatch:
     inputs:
@@ -34,10 +44,10 @@ on:
         required: true
         default: "60"
       allow_behind:
-        description: "Build even though the tree's shell pin is behind the shell the site serves. This is the build's own escape (ORION_ALLOW_STALE_SHELL=1), for a probe whose subject is not the shell generation: the frames will show the pinned build, not the live one, and the harness stamps every frame with the build it carries."
+        description: "Build even though the tree's shell pin is behind the shell the site serves (the build's own escape, ORION_ALLOW_STALE_SHELL=1). On by default for probe runs: a shell deploy must not block a measurement. The harness stamps every frame with the build it carries and refuses the run if the stamp does not land, so a stale-shell frame says so on the picture. Turn it off when the measurement is about the shell itself."
         type: boolean
         required: true
-        default: false
+        default: true
 
 permissions:
   contents: write
@@ -108,6 +118,9 @@ jobs:
         timeout-minutes: ${{ fromJSON(inputs.build_timeout_minutes) }}
         env:
           PROBE_TIMEOUT: ${{ inputs.probe_timeout }}
+          # The harness refuses to keep an unstamped frame when this is on: with the escape the
+          # picture is the only thing that says which shell the measurement was taken on.
+          ALLOW_BEHIND: ${{ inputs.allow_behind }}
         run: bash tools/ci/probe-in-image.sh
 
       - name: Keep the probe's output and frames where anyone can open them
