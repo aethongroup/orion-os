@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Does this release exist? Three answers, and only one of them may create anything.
 #
+# Existence is not state. This script answers "is the tag there", and a caller that reads that as "it is an
+# unpublished draft I may delete and remake" is wrong the moment a person publishes a draft: the answer was
+# true and the conclusion drawn from it was not. ORION OS deleted a stale draft on the existence answer alone,
+# and a draft somebody had published would have gone with it. Ask for the state you actually need (isDraft,
+# publishedAt) and refuse when it is anything but the one state you can act on.
+#
 # The pattern this replaces, in about forty places across the fleet:
 #
 #   if gh release view "$TAG" >/dev/null 2>&1; then ...; else gh release create "$TAG" ...; fi
