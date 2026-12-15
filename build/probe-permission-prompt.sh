@@ -38,6 +38,16 @@ if [ -z "${DISPLAY:-}" ]; then
   exit 3
 fi
 
+# WebKit asks the machine for a capture device before it ever raises a permission request, and
+# this machine has none: run 49664058221 printed WebKit's own words, "Video capture was requested
+# but no device was found amongst 0 devices", and the shell's handler was never consulted - zero
+# ORION_PERM lines, and a probe that could only say "the page got nothing". WebKit has a documented
+# switch for exactly this: with mock capture devices it hands the page a synthetic camera, so the
+# request reaches the permission handler instead of dying on the hardware. The probe is measuring
+# whether the page is ASKED, not whether a lens exists.
+export WEBKIT_ENABLE_MOCK_CAPTURE_DEVICES=1
+echo "probe: mock capture devices=${WEBKIT_ENABLE_MOCK_CAPTURE_DEVICES:-unset}"
+
 mkdir -p "$OUT" 2>/dev/null || true
 python3 "$PROBE" --out "$OUT" --answer deny
 rc=$?
