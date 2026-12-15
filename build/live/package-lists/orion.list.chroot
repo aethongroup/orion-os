@@ -102,3 +102,13 @@ xdg-utils
 libatspi2.0-0
 libuuid1
 libsecret-1-0
+
+# ---------- Windows programs, runnable from this disc ----------
+# "ORION runs Windows programs" has to be true of the image a person boots, not of a
+# machine that downloaded a gigabyte after the fact. Wine is the layer that opens a .exe;
+# the chroot hook already makes it the default handler for one, and this is the program
+# behind that association. wine64 alone gives /usr/bin/wine64 and no `wine`, which is the
+# name that handler calls, so both are named. The cost is on the disc, and it is measured
+# by the build: ISO-SIZE-BYTES.txt carries the number before and after.
+wine
+wine64
