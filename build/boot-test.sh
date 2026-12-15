@@ -422,11 +422,17 @@ bootfocus(){
   # it; a screen that did not change and no keydown is the key dying before the page.
   KF="$(grep -a -o 'ORION_FOCUS [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
   KP="$(grep -a -o 'ORION_FOCUS page:[^|]*' /tmp/serial.log 2>/dev/null | tail -4 | tr '\n' ';')"
+  # The page's own state, read back by the host rather than posted by the page: the
+  # first probe reported only through the message handler, and run 49587457974 came
+  # back with GTK focused and not one page line, which reads the same as a page that
+  # never ran the script. This line tells those two apart.
+  KPR="$(grep -a -o 'ORION_KEYPAGE [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
   echo "BOOT-KEYS gtk=${KF:-none}"
   echo "BOOT-KEYS page=${KP:-none}"
+  echo "BOOT-KEYS probe=${KPR:-none}"
   case "$r" in
     different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* }; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
-    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
+    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }

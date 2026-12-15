@@ -114,6 +114,17 @@ except Exception:
 HOST_PORT = 8770
 
 
+def _serial(line):
+    """One line to the serial console and the self-test file, from anywhere in this file."""
+    for path in ("/dev/ttyS0", "/tmp/orion-selftest.log"):
+        try:
+            with open(path, "a") as fh:
+                fh.write(line + "\n")
+                fh.flush()
+        except Exception:
+            pass
+
+
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     """Static files for the shell, with no access log on the serial console."""
 
@@ -122,6 +133,14 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 class ShellHandler(orion_host.H if orion_host else QuietHandler):
+    def log_message(self, fmt, *args):
+        try:
+            line = fmt % args
+        except Exception:
+            line = str(fmt)
+        if "kp=" in line:
+            _serial("ORION_KEYPAGE fetch " + line)
+
     """The host bridge, except version.json, which tells the truth about the channel.
 
     The deployed shell checks for updates by fetching version.json from wherever it
@@ -583,18 +602,33 @@ class Shell:
     # page drops it. Two sides have to be read at once to tell which: what GTK says about
     # focus (focus_state below) and whether the page ever sees a keydown. It reports for
     # ninety seconds after load only, so a person's machine logs nothing while they type.
+    # The state is kept on window.__orionKeyProbe and read back by the host at 4s and
+    # 30s (read_keyprobe below), because the first version of this probe reported only
+    # by postMessage and run 49587457974 came back with the GTK side focused and not one
+    # page line - which left "the script never ran" and "the channel is dead" looking
+    # identical. A probe that can only report through a channel that might be broken
+    # measures the channel, not the keyboard.
     KEYPROBE_JS = """(function(){
       var until=Date.now()+90000;
-      function post(o){try{window.webkit.messageHandlers.orion.postMessage(JSON.stringify(o))}catch(e){}}
+      var st={alive:1,at:Date.now(),seen:[],posted:0,postErr:'',fetchErr:'',hasFocus:null,active:null};
+      try{window.__orionKeyProbe=st}catch(e){}
       function act(){try{var a=document.activeElement;return a?(a.id||a.tagName||'?'):'none'}catch(e){return 'err'}}
       function hf(){try{return document.hasFocus()?1:0}catch(e){return -1}}
-      addEventListener('keydown',function(e){
+      function post(o){
+        try{window.webkit.messageHandlers.orion.postMessage(JSON.stringify(o));st.posted++}
+        catch(e){st.postErr=String((e&&e.message)||e)}
+        try{fetch('/api/health?kp='+encodeURIComponent(o.ev+(o.key?(':'+o.key):'')),{cache:'no-store'})}
+        catch(e2){st.fetchErr=String((e2&&e2.message)||e2)}
+      }
+      function rec(ev,key){
         if(Date.now()>until)return;
-        post({cmd:'keyprobe',ev:'keydown',key:String(e.key||''),active:act(),hasFocus:hf()});
-      },true);
-      function idle(t){if(Date.now()>until)return;post({cmd:'keyprobe',ev:t,key:'',active:act(),hasFocus:hf()});}
-      setTimeout(function(){idle('idle-3s')},3000);
-      setTimeout(function(){idle('idle-6s')},6000);
+        st.hasFocus=hf();st.active=act();
+        if(st.seen.length<40)st.seen.push(ev+(key?(':'+key):''));
+        post({cmd:'keyprobe',ev:ev,key:String(key||''),active:st.active,hasFocus:st.hasFocus});
+      }
+      addEventListener('keydown',function(e){rec('keydown',e.key)},true);
+      setTimeout(function(){rec('idle-3s','')},3000);
+      setTimeout(function(){rec('idle-6s','')},6000);
     })();"""
 
     FIRSTBOOT_CHIP_JS = """(function(){
@@ -926,6 +960,12 @@ class Shell:
             # the case this has to catch.
             self.emit(self.focus_state("load-finished"))
             GLib.timeout_add(2500, lambda: (self.emit(self.focus_state("2.5s-after-load")), False)[1])
+            # The page's half of the same question, read back by the host rather than
+            # waited for: at 4s the script has run and the idle lines are past, and at
+            # 30s a key typed by the boot test has had time to arrive.
+            GLib.timeout_add(4000, lambda: (self.read_keyprobe("4s"), False)[1])
+            GLib.timeout_add(30000, lambda: (self.read_keyprobe("30s"), False)[1])
+            GLib.timeout_add(60000, lambda: (self.read_keyprobe("60s"), False)[1])
             # Say which it is, so a log shows whether a boot carried the harness instead
             # of leaving "no self-test lines" to be read as a shell that never drew.
             if selftest_wanted():
@@ -986,13 +1026,15 @@ class Shell:
 
     # -- self test: prove the shell is alive, not just painted ------------
     def emit(self, line):
-        for path in ("/dev/ttyS0", "/tmp/orion-selftest.log"):
-            try:
-                with open(path, "a") as fh:
-                    fh.write(line + "\n")
-                    fh.flush()
-            except Exception:
-                pass
+        _serial(line)
+
+    def read_keyprobe(self, where):
+        """Ask the page what its keyboard probe knows, and say so on the console."""
+        self.js("(()=>{try{var s=window.__orionKeyProbe;"
+                "if(!s)return 'undefined';"
+                "s.now=Date.now();s.orion=!!window.__orion;"
+                "return JSON.stringify(s)}catch(e){return 'err:'+e}})()",
+                lambda out: self.emit("ORION_KEYPAGE %s %s" % (where, out or "empty")))
 
     def js(self, script, cb):
         try:
