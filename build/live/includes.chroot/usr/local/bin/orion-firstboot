@@ -447,6 +447,32 @@ class Installer(threading.Thread):
             save_state(self.state)
             self.on_done("error", str(exc))
 
+
+    def progress_to_state(self, st, aid):
+        """The callback a download reports to: the UI and the state file, both.
+
+        Until now the percentage went to the card only, and the state file learned about a
+        program when it finished or failed. Everything outside the window - the bar's chip,
+        the install test's poll, any later reader - therefore saw a machine that was not
+        moving while it fetched 1.5 GB, and the stall rule read that as a stall for the
+        second run in a row. Written at most once a second, and on every percentage change,
+        so the file is not rewritten per chunk.
+        """
+        last = {"t": 0.0, "pct": -1}
+
+        def cb(got, total):
+            pct = (100 * got // total) if total else 0
+            now = time.time()
+            if pct == last["pct"] and (now - last["t"]) < 1.0:
+                return
+            last["pct"] = pct
+            last["t"] = now
+            self.on_status(aid, "downloading %d%%" % pct)
+            st["apps"][aid] = {"state": "downloading %d%%" % pct,
+                               "bytes": int(got), "total": int(total or 0)}
+            save_state(st)
+        return cb
+
     def _run(self):
         st = self.state
         st["phase"] = "checking"
@@ -518,6 +544,8 @@ class Installer(threading.Thread):
             head = "%d of %d · %s" % (n, len(todo), name)
             self.on_status("__head__", t("Installing %s" % name, "جارٍ تثبيت %s" % name))
             self.on_status(aid, "starting")
+            st["apps"][aid] = {"state": "starting"}
+            save_state(st)
             cached = None
             retried = ""
             shims_used = {}
@@ -562,7 +590,7 @@ class Installer(threading.Thread):
                         pin = app.get("sha256") or ""
                         want = pin.split(":", 1)[1] if pin.startswith("sha256:") else ""
                         download(app["url"], dest, want,
-                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)),
+                                 self.progress_to_state(st, aid),
                                  total_limit=fetch_budget(app))
                     self.on_status(aid, "installing")
                     budget = fetch_budget(app)
@@ -611,7 +639,7 @@ class Installer(threading.Thread):
                         self.on_status(aid, "downloading")
                         room_for(dest, app.get("size") or 0, name)
                         download(app["url"], dest, app.get("sha256"),
-                                 lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)),
+                                 self.progress_to_state(st, aid),
                                  total_limit=fetch_budget(app))
                     self.on_status(aid, "installing")
                     budget = fetch_budget(app)

@@ -1853,8 +1853,10 @@ P="$(pgrep -f '/orion-firstboot$' | head -1)"
 export DISPLAY=:0
 if [ -z "$P" ]; then echo "FBCLOSE=nopid"; else
   W="$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | head -1)"
-  if [ -z "$W" ]; then echo "FBCLOSE=pid $P nowindow"; else
-    echo "FBCLOSE=pid $P window $W"
+  # One token per fact, no spaces inside a value: the harness parses this out of a console
+  # log, and a sentence with spaces lost the pid and the window id when it was read back.
+  if [ -z "$W" ]; then echo "FBCLOSE=pid=$P nowindow"; else
+    echo "FBCLOSE=pid=$P window=$W"
     xdotool windowclose "$W"
     sleep 3
     echo "FBCLOSE_VISIBLE_AFTER=$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | wc -l)"
@@ -1862,9 +1864,10 @@ if [ -z "$P" ]; then echo "FBCLOSE=nopid"; else
 fi
 echo ORIONSTEP_fb_close
 EOS
-          FB_CLOSE_LINE="$(grep -o 'FBCLOSE=[^ ]*\( window [0-9]*\)\?\|FBCLOSE_VISIBLE_AFTER=[0-9]*' "$CURLOG" | tail -2 | tr '\n' ' ')"
+          FB_CLOSE_LINE="$(grep -oE 'FBCLOSE=(nopid|pid=[0-9]+( window=[0-9]+| nowindow))' "$CURLOG" | tail -1)"
+          # " window=" with its own token: "nowindow" contains the word and is the opposite
           case "$FB_CLOSE_LINE" in
-            *window*) FB_CLOSED=1 ;;
+            *" window="*) FB_CLOSED=1 ;;
             *) FB_CLOSED=0; FB_CLOSE_WHY="${FB_CLOSE_LINE:-no answer from the close step}" ;;
           esac
           FB_DONE_AT_CLOSE="${FB_DONE_NOW:-0}"
