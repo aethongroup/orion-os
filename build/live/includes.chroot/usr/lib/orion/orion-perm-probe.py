@@ -201,7 +201,12 @@ def main():
     def run_js(script):
         out = {}
 
-        def done(v, res):
+        # The callback run_javascript hands back takes three arguments - the view, the result,
+        # and the user data passed to the call. This was written with two, so every page-side
+        # answer arrived as a TypeError inside the callback and run_js returned an empty string.
+        # On 2026-12-15 that read as "the page said nothing", five checks failed for the wrong
+        # reason, and the probe's own verdict was right about the failure and wrong about why.
+        def done(v, res, _user_data=None):
             try:
                 out["v"] = v.run_javascript_finish(res).get_js_value().to_string()
             except Exception as exc:  # noqa: BLE001
