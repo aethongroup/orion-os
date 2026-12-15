@@ -33,6 +33,11 @@ on:
         type: string
         required: true
         default: "60"
+      allow_behind:
+        description: "Build even though the tree's shell pin is behind the shell the site serves. This is the build's own escape (ORION_ALLOW_STALE_SHELL=1), for a probe whose subject is not the shell generation: the frames will show the pinned build, not the live one, and the harness stamps every frame with the build it carries."
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -84,6 +89,13 @@ jobs:
           head -5 "$SCRIPT_PATH"
 
       - name: Build the ISO
+        # The shell-pin gate is a refusal, not a note: a tree whose pinned shell is behind the
+        # deployed one does not build. allow_behind is that gate's own escape, and it is here for
+        # one reason - a probe that measures something other than the shell generation should not
+        # be blocked by it. The harness stamps every frame with the build the tree carries, so a
+        # frame from such a run cannot be read as the live shell.
+        env:
+          ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '' }}
         run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
@@ -107,7 +119,11 @@ jobs:
           git config user.email "build@datumhq.pages.dev"
           git add -f screenshots-probe
           if git diff --cached --quiet; then
-            echo "nothing to push: the probe wrote no files"
+            # A green evidence step that kept nothing is not evidence. On 2026-12-15 this step printed
+            # "nothing to push" while the branch stayed where it was, and the run above it had already
+            # died - so the only thing the run left behind was a green that pointed at no bytes.
+            echo "::error::the probe wrote no files, so there is nothing to push: the branch probe-evidence is unchanged and this run's evidence does not exist. This is a could-not-measure, not a pass."
+            exit 1
           else
             git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
             git push --force origin "HEAD:refs/heads/probe-evidence"
