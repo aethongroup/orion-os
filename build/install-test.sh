@@ -1783,10 +1783,18 @@ EOS
   FB_CEIL=3600
   FB_T0="$(date +%s)"
   FB_DONE_PREV=""
+  FB_APP_PREV=""
   FB_STALL_SINCE=0
   FB_SHOT_AT=0
   FB_TIMEOUT=0
   FB_STALLED=0
+  FB_CLOSED=0
+  FB_CLOSE_PROVEN=0
+  FB_DONE_AT_CLOSE=""
+  FB_APP_AT_CLOSE=""
+  FB_CLOSE_LINE=""
+  FB_CLOSE_WHY=""
+  FB_CARD_BACK=""
   while [ "$fb_wait" -lt $(( FB_CEIL + 300 )) ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
@@ -1796,12 +1804,19 @@ d = json.load(open(p)) if os.path.exists(p) else {}
 done = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
 failed = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "failed"]
 print("FB=%s wine=%s by=%s wsec=%s done=%s failed=%s list=%s" % (d.get("phase"), d.get("wine"), d.get("wine_by"), d.get("wine_seconds"), len(done), len(failed), ",".join(sorted(done))))
+# What the one program in flight is doing right now. A single 1.5 GB download moves no
+# done count for as long as it runs, so the done count alone cannot tell a slow transfer
+# from a frozen one. The state carries the percentage, and this prints it.
+busy = [(k, v.get("state")) for k, v in (d.get("apps") or {}).items()
+        if v.get("state") not in ("done", "failed", "skipped")]
+print("FBAPP=%s" % (",".join("%s:%s" % (k, str(s).replace(" ", "")) for k, s in sorted(busy)) or "-"))
 PYFB
 echo ORIONSTEP_fb_poll
 EOS
     FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    FB_APP_LINE="$(grep -o 'FBAPP=[^ ]*' "$CURLOG" | tail -1)"
     fb_wait=$(( $(date +%s) - FB_T0 ))
-    echo "  [${fb_wait}s] ${FB_LINE:-no state yet}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
+    echo "  [${fb_wait}s] ${FB_LINE:-no state yet} ${FB_APP_LINE:-FBAPP=-}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
     # The cap and the stall are read here, before the case below can break on a state:
     # both are about how long this has cost, not about what the machine said.
     if [ "$fb_wait" -ge "$FB_CEIL" ]; then FB_TIMEOUT=1; break; fi
@@ -1813,10 +1828,59 @@ EOS
     case "${FB_LINE:-}" in
       "FB=installing"*)
         FB_DONE_NOW="$(printf '%s' "${FB_LINE:-}" | grep -o 'done=[0-9]*' | cut -d= -f2)"
-        if [ "${FB_DONE_NOW:-none}" != "${FB_DONE_PREV:-unknown}" ]; then
-          FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
+        FB_APP_NOW="$(printf '%s' "${FB_APP_LINE:-}" | sed 's/^FBAPP=//')"
+        # Progress is either a program finishing or the one in flight moving. The done
+        # count cannot move during a single big download: run 207 sat at done=23 while
+        # Flutter SDK's 1.5 GB came down, and the count-only rule called that a stall.
+        # The percentage does move, so it counts as progress here, and a transfer that
+        # really has frozen still fails after the same 600s because neither moves.
+        if [ "${FB_DONE_NOW:-none}" != "${FB_DONE_PREV:-unknown}" ] || \
+           [ "${FB_APP_NOW:-none}" != "${FB_APP_PREV:-unknown}" ]; then
+          FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_APP_PREV="${FB_APP_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
         elif [ $(( fb_wait - FB_STALL_SINCE )) -ge 600 ]; then
           FB_STALLED=1; break
+        fi
+        # The card has to be dismissible, and closing it must not end the installer. Do it
+        # once, mid-install, and require the work to keep moving afterwards: a close that
+        # stops the work looks exactly like a working install for one poll.
+        if [ "${FB_CLOSED:-0}" -eq 0 ] && [ "${FB_DONE_NOW:-0}" -ge 1 ]; then
+          run_step fb_close 90 <<'EOS'
+# The card is a python GTK window; find it by the pid that owns it, never by title,
+# because the shell's own window carries ORION in its title too.
+# Anchored: the heredoc that runs this line has orion-firstboot in its own command
+# line, and an unanchored match would close a window owned by the test instead.
+P="$(pgrep -f '/orion-firstboot$' | head -1)"
+export DISPLAY=:0
+if [ -z "$P" ]; then echo "FBCLOSE=nopid"; else
+  W="$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | head -1)"
+  # One token per fact, no spaces inside a value: the harness parses this out of a console
+  # log, and a sentence with spaces lost the pid and the window id when it was read back.
+  if [ -z "$W" ]; then echo "FBCLOSE=pid=$P nowindow"; else
+    echo "FBCLOSE=pid=$P window=$W"
+    xdotool windowclose "$W"
+    sleep 3
+    echo "FBCLOSE_VISIBLE_AFTER=$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | wc -l)"
+  fi
+fi
+echo ORIONSTEP_fb_close
+EOS
+          FB_CLOSE_LINE="$(grep -oE 'FBCLOSE=(nopid|pid=[0-9]+( window=[0-9]+| nowindow))' "$CURLOG" | tail -1)"
+          # " window=" with its own token: "nowindow" contains the word and is the opposite
+          case "$FB_CLOSE_LINE" in
+            *" window="*) FB_CLOSED=1 ;;
+            *) FB_CLOSED=0; FB_CLOSE_WHY="${FB_CLOSE_LINE:-no answer from the close step}" ;;
+          esac
+          FB_DONE_AT_CLOSE="${FB_DONE_NOW:-0}"
+          FB_APP_AT_CLOSE="${FB_APP_NOW:-}"
+          echo "  close the setup card at done=${FB_DONE_AT_CLOSE}, in flight ${FB_APP_AT_CLOSE:-none}: ${FB_CLOSE_LINE:-no answer}"
+          shot2 "$SHOTS/43-card-closed.ppm"
+        fi
+        if [ "${FB_CLOSED:-0}" -eq 1 ] && [ "${FB_CLOSE_PROVEN:-0}" -eq 0 ]; then
+          if [ "${FB_DONE_NOW:-0}" -gt "${FB_DONE_AT_CLOSE:-0}" ] || \
+             [ "${FB_APP_NOW:-}" != "${FB_APP_AT_CLOSE:-}" ]; then
+            FB_CLOSE_PROVEN=1
+            echo "  the install kept moving after the card was closed: done ${FB_DONE_AT_CLOSE} -> ${FB_DONE_NOW:-?}, in flight ${FB_APP_NOW:-none}"
+          fi
         fi ;;
       *) FB_STALL_SINCE="$fb_wait" ;;
     esac
@@ -1845,6 +1909,21 @@ EOS
         # stage 4f, which only runs once the first boot says it is complete.
         [ -n "$WINE_SINCE" ] || WINE_SINCE="$fb_wait"
         QUESTION_AGE=$((fb_wait - WINE_SINCE))
+        # The card was closed and the machine now needs an answer, so it has to be back on
+        # screen by itself. That is what makes closing it safe, so it is measured once.
+        if [ "${FB_CLOSED:-0}" -eq 1 ] && [ -z "${FB_CARD_BACK:-}" ]; then
+          run_step fb_back 90 <<'EOS'
+P="$(pgrep -f '/orion-firstboot$' | head -1)"
+export DISPLAY=:0
+if [ -z "$P" ]; then echo "FBBACK=nopid"; else
+  echo "FBBACK=$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | wc -l)"
+fi
+echo ORIONSTEP_fb_back
+EOS
+          FB_CARD_BACK="$(grep -o 'FBBACK=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+          echo "  setup card windows on screen when the question appeared: ${FB_CARD_BACK:-?}"
+          shot2 "$SHOTS/44-card-back.ppm"
+        fi
         if [ "$QUESTION_AGE" -ge 180 ]; then FB_STUCK=1; break; fi ;;
       *) WINE_SINCE="" ;;
     esac
@@ -1923,7 +2002,7 @@ EOS
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question after ${QUESTION_AGE:-?}s on screen (${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_STALLED:-0}" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s, ${FB_LINE})" "install-34-installing.png" "failed"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s and the program in flight did not move either, in flight ${FB_APP_PREV:-?}, ${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_TIMEOUT:-0}" -eq 1 ]; then
     # The ceiling, not the product: it was still installing and still moving. That is a slow
     # machine, and the honest row says so instead of calling the first boot a failure.
@@ -1931,6 +2010,23 @@ EOS
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: the wait ended after ${fb_wait:-?}s without a state to read, ${FB_LINE})" "install-34-installing.png" "unproven"
   fi
+  # Closing the card must not end the installer. The chip in the bar is decoration until
+  # this row passes, and a close that stops the work looks like a working install for
+  # exactly one poll, so the row reads the state before and after the close.
+  if [ "${FB_CLOSED:-0}" -eq 0 ]; then
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (not measured: the card was not closed - ${FB_CLOSE_WHY:-no installing poll reached done>=1})" "-" "unproven"
+  elif [ "${FB_CLOSE_PROVEN:-0}" -eq 1 ]; then
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (closed at done=${FB_DONE_AT_CLOSE} with ${FB_APP_AT_CLOSE:-none} in flight; afterwards done=${FB_DONE_NOW:-?} with ${FB_APP_NOW:-none} in flight)" "install-43-card-closed.png" "proven"
+  else
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (nothing moved after the close: done stayed ${FB_DONE_AT_CLOSE} and the program in flight stayed ${FB_APP_AT_CLOSE:-none})" "install-43-card-closed.png" "failed"
+  fi
+  # And the card has to come back by itself when the machine needs an answer, which is
+  # what makes closing it safe at all.
+  case "${FB_CARD_BACK:-}" in
+    "") claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed)" "-" "unproven" ;;
+    0) claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (it did not: no setup window was on screen when the state read wine-choice)" "install-44-card-back.png" "failed" ;;
+    *) claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (${FB_CARD_BACK} setup window on screen when the state read wine-choice)" "install-44-card-back.png" "proven" ;;
+  esac
   note "stage 4e: the Windows support question answers itself with not now"
   # The decision this checks is the default itself, not just that the first boot
   # finished: a boot that spent a gigabyte nobody asked for finishes too. Nobody

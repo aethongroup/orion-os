@@ -625,6 +625,79 @@ class Shell:
       },400);
     })();"""
 
+    # The first boot is not a window a person has to sit and watch. It can be closed, and
+    # what is left then lives in the bar as it moves, so a slow link costs a number in the
+    # corner instead of a screen. The card itself is the native setup window
+    # (orion-firstboot); this is the bar's half. It is injected the same way the seed is,
+    # so the vendored shell tree is not edited, and it reads the same state file the card
+    # and the install test read.
+    # The keyboard probe. focus-at-boot passed and typing-at-boot failed with the screen
+    # unchanged, so the key reaches this window and something between the toplevel and the
+    # page drops it. Two sides have to be read at once to tell which: what GTK says about
+    # focus (focus_state below) and whether the page ever sees a keydown. It reports for
+    # ninety seconds after load only, so a person's machine logs nothing while they type.
+    KEYPROBE_JS = """(function(){
+      var until=Date.now()+90000;
+      function post(o){try{window.webkit.messageHandlers.orion.postMessage(JSON.stringify(o))}catch(e){}}
+      function act(){try{var a=document.activeElement;return a?(a.id||a.tagName||'?'):'none'}catch(e){return 'err'}}
+      function hf(){try{return document.hasFocus()?1:0}catch(e){return -1}}
+      addEventListener('keydown',function(e){
+        if(Date.now()>until)return;
+        post({cmd:'keyprobe',ev:'keydown',key:String(e.key||''),active:act(),hasFocus:hf()});
+      },true);
+      function idle(t){if(Date.now()>until)return;post({cmd:'keyprobe',ev:t,key:'',active:act(),hasFocus:hf()});}
+      setTimeout(function(){idle('idle-3s')},3000);
+      setTimeout(function(){idle('idle-6s')},6000);
+    })();"""
+
+    FIRSTBOOT_CHIP_JS = """(function(){
+      var PATH='/api/firstboot', chip=null, busy=false;
+      function ar(){var d=document.documentElement;return (d.getAttribute('dir')||'')==='rtl'||/^ar/i.test(d.lang||'')}
+      function place(){
+        var r=document.querySelector('#tbar .r');if(!r)return null;
+        if(!chip||!chip.parentNode){
+          chip=document.createElement('span');chip.id='fbc';chip.className='tbtn';
+          chip.style.display='none';r.insertBefore(chip,r.firstChild);
+        }
+        return chip;
+      }
+      function hide(){var c=place();if(c){c.style.display='none';c.textContent=''}}
+      function show(t){var c=place();if(!c)return;if(c.textContent!==t)c.textContent=t;c.style.display=''}
+      function tick(){
+        if(busy)return;busy=true;
+        fetch(PATH,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+          busy=false;
+          if(!t){hide();return}
+          var d=null;try{d=JSON.parse(t)}catch(e){hide();return}
+          var ph=String(d.phase||'');
+          if(!ph||ph==='complete'||ph==='no-network'){hide();return}
+          var apps=d.apps||{},left=0,pct='',k;
+          for(k in apps){if(!Object.prototype.hasOwnProperty.call(apps,k))continue;
+            var s=String((apps[k]||{}).state||'');
+            if(s==='done'||s==='failed'||s==='skipped'||s==='unavailable')continue;
+            left++;
+            var m=s.match(/^downloading\s*(.*)$/);
+            if(m&&m[1])pct=m[1];
+          }
+          if(ph!=='installing'&&!left){hide();return}
+          var a=ar();
+          // Arabic counts its nouns: 1 \u0628\u0631\u0646\u0627\u0645\u062c \u0648\u0627\u062d\u062f, 2 \u0628\u0631\u0646\u0627\u0645\u062c\u0627\u0646, 3-10 \u0628\u0631\u0627\u0645\u062c, 11+ \u0628\u0631\u0646\u0627\u0645\u062c\u064b\u0627.
+          function arCount(n){
+            if(n===1)return '\u0628\u0631\u0646\u0627\u0645\u062c \u0648\u0627\u062d\u062f';
+            if(n===2)return '\u0628\u0631\u0646\u0627\u0645\u062c\u0627\u0646';
+            if(n>=3&&n<=10)return n+' \u0628\u0631\u0627\u0645\u062c';
+            return n+' \u0628\u0631\u0646\u0627\u0645\u062c\u064b\u0627';
+          }
+          var txt=a?('\u064a\u064f\u062c\u0647\u064e\u0651\u0632 \u00b7 '+arCount(left))
+                  :('Setting up \u00b7 '+left+(left===1?' program':' programs'));
+          if(pct)txt+=a?(' \u00b7 \u064a\u064f\u0646\u0632\u064e\u0651\u0644 '+pct):(' \u00b7 downloading '+pct);
+          show(txt);
+        }).catch(function(){busy=false;hide()});
+      }
+      setInterval(tick,4000);
+      setTimeout(tick,1500);
+    })();"""
+
     def machine_facts(self):
         """What the shell needs to describe a real machine: host, root disk, account."""
         host = "orion-pc"
@@ -750,7 +823,7 @@ class Shell:
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
         return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)}
+                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -1022,6 +1095,23 @@ class Shell:
             return True
 
     # -- bridge -----------------------------------------------------------
+    def focus_state(self, where):
+        """One line: what the window and the view say about the keyboard right now.
+
+        The difference the log has to show is between a toplevel that is not active, a
+        toplevel that is active with no focused child, and a view that has focus while the
+        page sees nothing. Those are three different fixes and the log decides which.
+        """
+        try:
+            fw = self.win.get_focus()
+            fwn = fw.get_name() if fw is not None else "none"
+            return ("ORION_FOCUS %s active=%s toplevel=%s win_focus=%s view_is_focus=%s "
+                    "view_has_focus=%s" % (where, self.win.is_active(),
+                                           self.win.has_toplevel_focus(), fwn,
+                                           self.view.is_focus(), self.view.has_focus()))
+        except Exception as exc:
+            return "ORION_FOCUS %s error=%s" % (where, exc)
+
     def on_message(self, _manager, js_value):
         try:
             data = json.loads(js_value.to_string())
@@ -1043,6 +1133,13 @@ class Shell:
             if value and value != self.lang:
                 self.lang = value if value in ("ar", "en") else LANG_DEFAULT
                 self.emit("ORION_LANG %s" % self.lang)
+        elif cmd == "keyprobe":
+            # The keyboard probe (see KEYPROBE_JS): the page's half of "did the key arrive",
+            # beside the GTK half in focus_state. Both branches are kept because they answer
+            # two different questions from the same message channel.
+            self.emit(self.focus_state("page:%s key=%r active=%s hasFocus=%s"
+                                       % (data.get("ev"), data.get("key"),
+                                          data.get("active"), data.get("hasFocus"))))
         elif cmd == "quit":
             Gtk.main_quit()
 
@@ -1052,6 +1149,11 @@ class Shell:
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
             self.mark_ready()
+            # Twice: at load, and two and a half seconds later once the window manager has
+            # had its say, because a focus call that lands after the first frame is exactly
+            # the case this has to catch.
+            self.emit(self.focus_state("load-finished"))
+            GLib.timeout_add(2500, lambda: (self.emit(self.focus_state("2.5s-after-load")), False)[1])
             # Say which it is, so a log shows whether a boot carried the harness instead
             # of leaving "no self-test lines" to be read as a shell that never drew.
             if selftest_wanted():

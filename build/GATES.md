@@ -51,6 +51,40 @@ same either way. So a gate of this kind has to carry three things.
 day it was written. The pattern is not specific to presses: any gate that claims "the app did the
 thing" owes a planted defect that makes it say the app did not.
 
+`check-firstboot-stall.sh` is the same shape for a row instead of a press. It lifts the stall rule
+out of `install-test.sh` - the state poll and the `case` block, as written - and runs them against
+planted state. Its two defects are a frozen percentage and nothing moving at all, and both must
+make it report a stall. The unmutated rule must pass on run 207's shape: the done count stays at
+23 for 600s while one 1.5 GB download moves the percentage, which is a machine that is working.
+A rule that reads only the done count fails that scenario, and that is the defect run 207 reported
+as "it stopped making progress".
+
+`check-firstboot-chip.py` covers the other half of the same stage: the setup card can be closed, so
+the count of what is left has to live in the bar. It lifts `FIRSTBOOT_CHIP_JS` out of
+`orion-shell.py` - the text the shell host actually injects - puts it into the shell page the way
+WebKit does, and reads the chip off the page with a state file behind it: it must appear with the
+percentage, move when the percentage moves, read Arabic when the shell is RTL, and hide when the
+state says complete. Its two planted defects are a chip that never hides and a chip that never
+appears, and both must make it fail.
+
+`firstboot-card-close` and `firstboot-card-return` are boot rows, not gate rows. They close the
+real card mid-install and read the state before and after it, and they read the window list at the
+moment the state needs an answer. Their defect pair is named but not planted - a card whose close
+ends the installer, and a card that does not come back - and planting either means a mutated image
+in a boot run, which this repository cannot do yet. Until it can, these two rows are measured and
+not guarded, and they say so here instead of borrowing the press gate's guarantee. A close that
+found no window reports unproven with the reason, never proven.
+
+`check-firstboot-bounds.py` covers the other thing a first boot can do: wait forever. It lifts
+`download()` and `fetch_budget()` out of `orion-firstboot` and runs them against local servers
+that misbehave on purpose - one that sends a chunk and goes silent, one that trickles a byte at
+a time and never ends, one that refuses the connection, and one that serves the bytes - and it
+requires each to give up inside its bound with a reason the card can translate
+(`needs-internet: ...`). Its two planted defects are a download whose socket timeout stops being
+the stall bound, which must then still be running when the check gives up waiting, and a bound
+whose reason loses the prefix, which must then trip. A good transfer and a wrong sha256 are
+measured in the same run so the check cannot pass by breaking the working path.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read

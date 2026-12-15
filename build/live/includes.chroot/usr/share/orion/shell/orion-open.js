@@ -18,6 +18,12 @@
  * Self-starting from its own script tag (data-mark / data-bg), no inline call needed.
  */
 (function () {
+  /* a language switch reloads the page and is not a boot: the shell sets this before this file
+     runs, and the opening does not play for it */
+  if (window.__orionSkipOpening) {
+    try { var q = document.getElementById('orionopen-static'); if (q) q.remove(); } catch (e) {}
+    return;
+  }
   var STYLE_KEY = 'orion.open.style';
   var CYCLE_KEY = 'orion.open.cycle';
   var FORCE_KEY = 'orion.open.force';   /* dev: pin one entry; the shipped path rotates the picks */

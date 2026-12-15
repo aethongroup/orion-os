@@ -6,6 +6,7 @@ Run on the installed system (or in the live session):
 
 The shell talks to it over 127.0.0.1 only:
     GET  /api/health              -> {"orion_host":1,"root":"/"}
+    GET  /api/firstboot          -> the installer's own state, for the bar's count
     GET  /api/power              -> {"orion_host":1,"present":true,"level":37,"charging":false}
     GET  /api/net                -> {"orion_host":1,"online":true,"kind":"wifi","iface":"wlan0"}
     GET  /api/perm               -> {"orion_host":1,"decisions":[{origin,kind,decision,at}]}
@@ -205,15 +206,20 @@ def issues():
 
 
 def start_program(argv):
-    """Start a program the image ships, detached from this server."""
+    """Start a program the image ships, detached from this server.
+
+    Returns (pid, "") when it started, or (0, why) when it did not. The pid is the
+    one the caller asked for, so a check can name that exact process instead of
+    looking for it by name afterwards.
+    """
     env = dict(os.environ)
     env.setdefault("DISPLAY", ":0")
     try:
-        subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
-        return str(exc)
-    return ""
+        return 0, str(exc)
+    return p.pid, ""
 
 
 POWER_DIR = "/sys/class/power_supply"
@@ -322,6 +328,20 @@ class H(BaseHTTPRequestHandler):
         The id is resolved here against the registry the build wrote, so a page cannot
         name a program of its own or a file of its own. An entry that names a document
         gets that document, and only when it is a file that exists.
+
+        What each code means, so nobody has to derive it again:
+          400  the body was not json, cmd was not "launch", or the id was empty,
+               had a slash in it, or began with a dot
+          404  no registry entry has that id ("not a program this image ships"),
+               or the entry is there but its exec is not on disk ("not on disk")
+          500  the program resolved but would not start
+          200  it started; the body carries the pid of that process
+
+        Both missing cases are 404 on purpose. The page reads only r.ok and r.status,
+        nothing branches on which code came back, and this file already shipped that
+        way. The 15 Dec /api/apps patch answers 409 for the not-on-disk case; that is
+        the shape of a test harness, not this image's answer, so do not apply it over
+        this file.
         """
         n = int(self.headers.get("Content-Length") or 0)
         try:
@@ -349,10 +369,10 @@ class H(BaseHTTPRequestHandler):
             real = safe(doc)
             if real and os.path.isfile(real):
                 argv.append(real)
-        err = start_program(argv)
+        pid, err = start_program(argv)
         if err:
             return self._json(500, {"error": err})
-        return self._json(200, {"ok": True, "app": aid})
+        return self._json(200, {"ok": True, "app": aid, "pid": pid})
 
     def _token(self, q=None):
         tok = self.headers.get("X-Orion-Token") or ""
@@ -365,6 +385,19 @@ class H(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/api/health":
             return self._json(200, {"orion_host": 1, "root": FS_ROOT})
+        if u.path == "/api/firstboot":
+            # The bar's half of the first boot reads this: how many programs are left and
+            # what the installer is doing, so the count stays visible after the card is
+            # closed. It takes no path, so it cannot be pointed at anything else, and it
+            # answers with the installer's own state file - the same numbers the setup card
+            # shows, nothing more. The filesystem routes need a token because they answer
+            # for any path inside a granted root; this answers for one file the machine
+            # wrote itself, and /var/lib/orion is deliberately outside every token's scope.
+            try:
+                with open("/var/lib/orion/firstboot.json", "rb") as f:
+                    return self._json(200, json.loads(f.read(MAX_READ).decode("utf-8", "replace") or "{}"))
+            except Exception:
+                return self._json(404, {"error": "no first-boot state"})
         if u.path == "/api/power":
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.

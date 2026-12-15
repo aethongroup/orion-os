@@ -7,8 +7,8 @@ name: Release token probe
 # aethon-desktop already keeps a probe of its own for the same reason. This one writes nothing, reads
 # nothing, uploads nothing: it prints a verdict and, when the secret is missing, fails by name.
 #
-# The token's value is never printed - only whether it is there and how long it is, because a length
-# is enough to tell an empty secret from a real one and is not a secret.
+# The answer is present or absent. Not the value, and not its length: the question is whether the
+# publish jobs have a release identity, and nothing about the credential beyond that belongs in a log.
 on:
   workflow_dispatch:
 
@@ -28,4 +28,4 @@ jobs:
             echo "RELEASE-TOKEN absent: secrets.RELEASE_TOKEN is empty in this repository, so the publish jobs have no release identity to publish with. Nothing was published, and nothing was read."
             exit 1
           fi
-          echo "RELEASE-TOKEN present: secrets.RELEASE_TOKEN resolves (${#GH_TOKEN} characters). It is not printed."
+          echo "RELEASE-TOKEN present: secrets.RELEASE_TOKEN resolves."
