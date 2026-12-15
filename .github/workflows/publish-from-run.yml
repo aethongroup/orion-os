@@ -31,6 +31,12 @@ permissions:
   contents: write
   actions: read
 
+concurrency:
+  # A publish never cancels its predecessor (tools/ci/concurrency-rule.md, rule 3): a cancelled release that
+  # never re-runs leaves the tag behind its assets. Grouped per tag, since each tag publishes once.
+  group: publish-from-run-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-24.04

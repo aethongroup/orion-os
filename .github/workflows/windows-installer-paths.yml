@@ -43,7 +43,7 @@ on:
 
 concurrency:
   group: installer-paths-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   odd-path:
