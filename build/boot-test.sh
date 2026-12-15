@@ -791,18 +791,27 @@ lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction
 }
 # The launcher's own route is not a key: the shell binds ctrl+space to its search palette
 # (index.html registers 'search' on Super+Space and Ctrl+Space, and openSearch closes the launcher
-# before it draws), and #launcher is opened by the bar's launcher button. In the browser harness at
-# 1440x900 that button, #tl, has its centre at 50,34 and clicking it puts #launcher on screen; the
-# number is measured there and is the same page and CSS the image runs.
+# before it draws), and #launcher is opened by the bar's launcher button.
+#
+# Where that button is depends on the session's direction, and the bar mirrors. Measured in the same
+# page at 1440x900: English (ltr) puts #tl at 50,34; Arabic (rtl) puts it at 1390,34, and clicking
+# there opens #launcher. The image boots into an Arabic session, so 1390,34 is the button there - and
+# 50,34 in that session is the POWER ORB. Run 207 clicked 50,34 and opened the power menu, which is
+# how this was found: a fixed coordinate borrowed from an English harness was measuring the wrong
+# control. If the session language ever changes, this number has to be re-measured, and the frame
+# will show a power menu instead of a launcher if it is wrong.
+LB_X_RTL=1390
+LB_X_LTR=50
+LB_Y=34
 lbtnprobe(){ # name, the dock shot, the noise floor -> "opened by the launcher button <fraction>"
   local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-btn-$1.ppm" r=""
-  ser --send "DISPLAY=:0 xdotool mousemove 50 34 click 1" --timeout 15 >/dev/null 2>&1
+  ser --send "DISPLAY=:0 xdotool mousemove $LB_X_RTL $LB_Y click 1" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
     different*) echo "opened by the launcher button (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE the launcher button (${r#uncomparable })"; return 2;;
   esac
-  echo "nothing opened (the launcher button left the desktop unchanged)"
+  echo "nothing opened (the launcher button at $LB_X_RTL,$LB_Y left the desktop unchanged - if the session is English the bar mirrors and the button is at $LB_X_LTR,$LB_Y)"
   return 1
 }
 dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
@@ -915,6 +924,29 @@ focusprobe(){
   sleep 4; shot "$f/p6-focus-b2.ppm"
   r="$(same_shot "$f/p6-focus-b1.ppm" "$f/p6-focus-b2.ppm" "$nz")"
   echo "FOCUS-PROBE keys-after-focus ctrl+space: ${r#* } (${r%% *}) [p6-focus-b2.png]"
+  # A bare space reaches the page (it activated the focused power button in run 207), so what is in
+  # doubt is the modifier, not the delivery. Two more ctrl combinations with visible effects say
+  # which: the overview (Ctrl+Alt+O) and snap-left (Ctrl+Alt+Left), both documented in the shell's
+  # own shortcut table as the fallbacks for Super.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
+  sleep 1; shot "$f/p6-focus-c0.ppm"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+alt+o" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f/p6-focus-c1.ppm"
+  r="$(same_shot "$f/p6-focus-c0.ppm" "$f/p6-focus-c1.ppm" "$nz")"
+  echo "FOCUS-PROBE keys ctrl+alt+o (overview): ${r#* } (${r%% *}) [p6-focus-c1.png]"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
+  sleep 1; shot "$f/p6-focus-d0.ppm"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+alt+Left" --timeout 15 >/dev/null 2>&1
+  sleep 4; shot "$f/p6-focus-d1.ppm"
+  r="$(same_shot "$f/p6-focus-d0.ppm" "$f/p6-focus-d1.ppm" "$nz")"
+  echo "FOCUS-PROBE keys ctrl+alt+Left (snap): ${r#* } (${r%% *}) [p6-focus-d1.png]"
+  # and a bare space, which is the control: run 207 showed it reaches the page
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
+  sleep 1; shot "$f/p6-focus-e0.ppm"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers space" --timeout 15 >/dev/null 2>&1
+  sleep 3; shot "$f/p6-focus-e1.ppm"
+  r="$(same_shot "$f/p6-focus-e0.ppm" "$f/p6-focus-e1.ppm" "$nz")"
+  echo "FOCUS-PROBE keys space alone (control): ${r#* } (${r%% *}) [p6-focus-e1.png]"
 }
 GOT_BIG="$(dockshot big 1440x900)"
 # at 1440x900, and before the small mode is set, because the probe reads what the key does on the
