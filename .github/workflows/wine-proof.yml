@@ -1,0 +1,100 @@
+name: Wine proof
+# One question, one run: does a real Windows program install from a file and run inside the
+# ORION ISO? Not "is the package in the list" - the program on screen, photographed.
+#
+# Separate from build-iso.yml on purpose. That workflow is the release gate, its job holds a
+# 350-minute budget for the install test, and nothing here should be able to queue behind it
+# or publish anything. This builds the image, boots it with the network off, installs the
+# Windows program that ships in it, photographs it running, and stops.
+run-name: Wine proof - a Windows program installed from a file, on screen inside ORION
+on:
+  workflow_dispatch:
+
+permissions:
+  # write, for one reason: the frames are pushed to a branch so a person can open them
+  # without a GitHub login and without downloading a 3 GB artifact. Nothing else is written,
+  # and no release is touched.
+  contents: write
+
+concurrency:
+  group: wine-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          df -h /
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
+            rsync cpio file xz-utils bzip2 wget apt-utils \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+          wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
+          dpkg -s live-build | grep -E "^(Version|Status)"
+          qemu-system-x86_64 --version | head -1
+
+      # The Windows program this proof installs. It is 7-Zip's own Windows installer: a real
+      # Windows program with a real installer, LGPL, and freely redistributable, which WinRAR
+      # is not (the one he named is installed from an installer the machine fetches, not from
+      # a file baked into a disc). The URL and the sha256 are pinned here, so the proof
+      # installs the same bytes every time and a changed file fails before the build.
+      - name: The Windows program the proof installs, pinned
+        run: |
+          mkdir -p build/live/includes.chroot/usr/share/orion/samples
+          curl -fsSL --retry 3 --max-time 120 -o /tmp/7z-x64.exe https://www.7-zip.org/a/7z2606-x64.exe
+          echo "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec  /tmp/7z-x64.exe" | sha256sum -c -
+          file /tmp/7z-x64.exe
+          cp /tmp/7z-x64.exe build/live/includes.chroot/usr/share/orion/samples/7z-x64.exe
+          ls -l build/live/includes.chroot/usr/share/orion/samples/7z-x64.exe
+
+      - name: Build the ISO
+        run: sudo -E bash build/build.sh
+
+      - name: Inspect ISO
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" output
+          ls -lh output/
+          cat output/ISO-SIZE-BYTES.txt
+          sha256sum output/*.iso
+
+      # The proof itself: boot it, type into its console, photograph the program.
+      - name: Boot it, install a Windows program from a file, photograph it running
+        timeout-minutes: 70
+        run: bash build/wine-proof.sh
+
+      - name: Keep the frames where anyone can open them
+        if: always()
+        run: |
+          mkdir -p screenshots-wine
+          ls -la screenshots-wine || true
+          git config user.name "ORION build"
+          git config user.email "build@datumhq.pages.dev"
+          git add -f screenshots-wine
+          if git diff --cached --quiet; then
+            echo "nothing to push: the proof wrote no frames"
+          else
+            git commit -m "wine proof: frames and console log from run ${GITHUB_RUN_ID}"
+            git push origin "HEAD:refs/heads/wine-proof-evidence"
+          fi
+
+      - name: Keep the same frames as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-proof
+          path: screenshots-wine/*
+          retention-days: 30
+          if-no-files-found: warn
