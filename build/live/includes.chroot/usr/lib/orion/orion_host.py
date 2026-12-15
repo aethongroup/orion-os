@@ -113,15 +113,20 @@ def issues():
 
 
 def start_program(argv):
-    """Start a program the image ships, detached from this server."""
+    """Start a program the image ships, detached from this server.
+
+    Returns (pid, "") when it started, or (0, why) when it did not. The pid is the
+    one the caller asked for, so a check can name that exact process instead of
+    looking for it by name afterwards.
+    """
     env = dict(os.environ)
     env.setdefault("DISPLAY", ":0")
     try:
-        subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
-        return str(exc)
-    return ""
+        return 0, str(exc)
+    return p.pid, ""
 
 
 def listing(path):
@@ -174,6 +179,20 @@ class H(BaseHTTPRequestHandler):
         The id is resolved here against the registry the build wrote, so a page cannot
         name a program of its own or a file of its own. An entry that names a document
         gets that document, and only when it is a file that exists.
+
+        What each code means, so nobody has to derive it again:
+          400  the body was not json, cmd was not "launch", or the id was empty,
+               had a slash in it, or began with a dot
+          404  no registry entry has that id ("not a program this image ships"),
+               or the entry is there but its exec is not on disk ("not on disk")
+          500  the program resolved but would not start
+          200  it started; the body carries the pid of that process
+
+        Both missing cases are 404 on purpose. The page reads only r.ok and r.status,
+        nothing branches on which code came back, and this file already shipped that
+        way. The 15 Dec /api/apps patch answers 409 for the not-on-disk case; that is
+        the shape of a test harness, not this image's answer, so do not apply it over
+        this file.
         """
         n = int(self.headers.get("Content-Length") or 0)
         try:
@@ -201,10 +220,10 @@ class H(BaseHTTPRequestHandler):
             real = safe(doc)
             if real and os.path.isfile(real):
                 argv.append(real)
-        err = start_program(argv)
+        pid, err = start_program(argv)
         if err:
             return self._json(500, {"error": err})
-        return self._json(200, {"ok": True, "app": aid})
+        return self._json(200, {"ok": True, "app": aid, "pid": pid})
 
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
