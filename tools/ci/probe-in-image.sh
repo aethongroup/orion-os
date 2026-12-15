@@ -154,12 +154,19 @@ if [ "$console_up" != 1 ]; then
   exit 3
 fi
 
+# Readiness is asked of the thing that has to be ready: the shell host serves the desktop on
+# 127.0.0.1:8770, and /api/health answers 200 once it is up. The ready marker on stdout is
+# still accepted, but it is no longer the only question - on 2026-12-15 the marker was being
+# written to a file while the desktop was still painting its opening animation, and a probe
+# ran into that window and failed with nothing to say. Health is a fact about the machine at
+# the moment it is asked; a marker is a fact about one line of output.
 say "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
-ready=0; waited=15
+ready=0; waited=0
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
   if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
-  INLOG="$(ask READY 'echo "READY_${TAG}=$(grep -c ORION_DESKTOP_READY /var/log/orion-shell.log 2>/dev/null || echo 0)"')"
-  if [ "${INLOG:-0}" != "0" ] && [ -n "${INLOG:-}" ]; then ready=2; break; fi
+  HEALTH="$(ask HEALTH 'echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"')"
+  echo "at ${waited}s: desktop health=${HEALTH:-no answer}"
+  if [ "${HEALTH:-000}" = "200" ]; then ready=2; break; fi
   if ! kill -0 "$QPID" 2>/dev/null; then break; fi
   sleep 15; waited=$((waited + 15))
 done
@@ -171,6 +178,11 @@ if [ "$ready" != 1 ] && [ "$ready" != 2 ]; then
   flush_shots
   exit 3
 fi
+# The opening animation runs after the host starts serving, so a session that answers health
+# can still be mid-boot. Give it a settling window and confirm again before the probe.
+sleep 45
+HEALTH2="$(ask HEALTH2 'echo "HEALTH2_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"')"
+echo "health after the settle: ${HEALTH2:-no answer}"
 say "desktop ready after ~${waited}s"
 sleep 15
 
@@ -258,7 +270,7 @@ fi
 # thing that should have done it never started. Those are told apart by the kernel's own
 # ring buffer and by the session's process table, not by the probe's output.
 say "== the machine's own diagnostics =="
-ser --send "echo PROBE_DIAG_BEGIN; echo '### dmesg'; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null || journalctl -k -b --no-pager 2>/dev/null) | tail -40; echo '### journal'; journalctl -b --no-pager 2>/dev/null | tail -40; echo '### processes'; ps -ef | grep -E 'orion|X|wine|openbox' | grep -v grep; echo '### where the shell host writes'; for p in $(pgrep -f orion-shell.py); do echo \"pid \$p\"; ls -l /proc/\$p/fd/1 /proc/\$p/fd/2 2>/dev/null; done; echo '### session log'; tail -60 /home/orion/.xsession-errors 2>/dev/null || echo 'no .xsession-errors'; echo PROBE_DIAG_END" --wait "PROBE_DIAG_END" --timeout 150 >/dev/null 2>&1
+ser --send "echo PROBE_DIAG_BEGIN; echo '### dmesg'; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null || journalctl -k -b --no-pager 2>/dev/null) | tail -40; echo '### journal'; journalctl -b --no-pager 2>/dev/null | tail -40; echo '### processes'; ps -ef | grep -E 'orion|X|wine|openbox' | grep -v grep; echo '### where the shell host writes'; for p in $(pgrep -f orion-shell.py); do echo "pid $p"; ls -l /proc/$p/fd/1 /proc/$p/fd/2 2>/dev/null; done; echo '### session log'; tail -60 /home/orion/.xsession-errors 2>/dev/null || echo 'no .xsession-errors'; echo PROBE_DIAG_END" --wait "PROBE_DIAG_END" --timeout 150 >/dev/null 2>&1
 sleep 2
 python3 - "$LOG" "$OUT" <<'PYD'
 import re, sys
