@@ -59,6 +59,14 @@ make it report a stall. The unmutated rule must pass on run 207's shape: the don
 A rule that reads only the done count fails that scenario, and that is the defect run 207 reported
 as "it stopped making progress".
 
+`check-firstboot-chip.py` covers the other half of the same stage: the setup card can be closed, so
+the count of what is left has to live in the bar. It lifts `FIRSTBOOT_CHIP_JS` out of
+`orion-shell.py` - the text the shell host actually injects - puts it into the shell page the way
+WebKit does, and reads the chip off the page with a state file behind it: it must appear with the
+percentage, move when the percentage moves, read Arabic when the shell is RTL, and hide when the
+state says complete. Its two planted defects are a chip that never hides and a chip that never
+appears, and both must make it fail.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read

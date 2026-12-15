@@ -765,6 +765,26 @@ def build_ui(apps, state, installer_ref):
     win.set_default_size(780, 600)
     win.set_position(Gtk.WindowPosition.CENTER)
     win.set_decorated(True)
+
+    # Closing the card must not stop the work. It hides, the count moves to the bar (the
+    # shell's half, FIRSTBOOT_CHIP_JS in orion-shell.py), and the card comes back by
+    # itself when the machine needs an answer - a window whose close button quits the
+    # installer is a window that holds the desktop hostage with one control.
+    def on_close(_w, _e):
+        win.hide()
+        return True
+    win.connect("delete-event", on_close)
+
+    def watch_phase():
+        """Bring the card back when it is the only thing that can answer."""
+        try:
+            if state.get("phase") in ("wine-choice", "no-network", "error") and not win.get_visible():
+                win.show()
+                win.present()
+        except Exception:
+            pass
+        return True
+    GLib.timeout_add_seconds(2, watch_phase)
     outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
     outer.set_margin_top(22)
     outer.set_margin_bottom(18)

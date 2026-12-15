@@ -572,6 +572,60 @@ class Shell:
       },400);
     })();"""
 
+    # The first boot is not a window a person has to sit and watch. It can be closed, and
+    # what is left then lives in the bar as it moves, so a slow link costs a number in the
+    # corner instead of a screen. The card itself is the native setup window
+    # (orion-firstboot); this is the bar's half. It is injected the same way the seed is,
+    # so the vendored shell tree is not edited, and it reads the same state file the card
+    # and the install test read.
+    FIRSTBOOT_CHIP_JS = """(function(){
+      var PATH='/api/fs/read?path=/var/lib/orion/firstboot.json', chip=null, busy=false;
+      function ar(){var d=document.documentElement;return (d.getAttribute('dir')||'')==='rtl'||/^ar/i.test(d.lang||'')}
+      function place(){
+        var r=document.querySelector('#tbar .r');if(!r)return null;
+        if(!chip||!chip.parentNode){
+          chip=document.createElement('span');chip.id='fbc';chip.className='tbtn';
+          chip.style.display='none';r.insertBefore(chip,r.firstChild);
+        }
+        return chip;
+      }
+      function hide(){var c=place();if(c){c.style.display='none';c.textContent=''}}
+      function show(t){var c=place();if(!c)return;if(c.textContent!==t)c.textContent=t;c.style.display=''}
+      function tick(){
+        if(busy)return;busy=true;
+        fetch(PATH,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+          busy=false;
+          if(!t){hide();return}
+          var d=null;try{d=JSON.parse(t)}catch(e){hide();return}
+          var ph=String(d.phase||'');
+          if(!ph||ph==='complete'||ph==='no-network'){hide();return}
+          var apps=d.apps||{},left=0,pct='',k;
+          for(k in apps){if(!Object.prototype.hasOwnProperty.call(apps,k))continue;
+            var s=String((apps[k]||{}).state||'');
+            if(s==='done'||s==='failed'||s==='skipped'||s==='unavailable')continue;
+            left++;
+            var m=s.match(/^downloading\s*(.*)$/);
+            if(m&&m[1])pct=m[1];
+          }
+          if(ph!=='installing'&&!left){hide();return}
+          var a=ar();
+          // Arabic counts its nouns: 1 \u0628\u0631\u0646\u0627\u0645\u062c \u0648\u0627\u062d\u062f, 2 \u0628\u0631\u0646\u0627\u0645\u062c\u0627\u0646, 3-10 \u0628\u0631\u0627\u0645\u062c, 11+ \u0628\u0631\u0646\u0627\u0645\u062c\u064b\u0627.
+          function arCount(n){
+            if(n===1)return '\u0628\u0631\u0646\u0627\u0645\u062c \u0648\u0627\u062d\u062f';
+            if(n===2)return '\u0628\u0631\u0646\u0627\u0645\u062c\u0627\u0646';
+            if(n>=3&&n<=10)return n+' \u0628\u0631\u0627\u0645\u062c';
+            return n+' \u0628\u0631\u0646\u0627\u0645\u062c\u064b\u0627';
+          }
+          var txt=a?('\u064a\u064f\u062c\u0647\u064e\u0651\u0632 \u00b7 '+arCount(left))
+                  :('Setting up \u00b7 '+left+(left===1?' program':' programs'));
+          if(pct)txt+=a?(' \u00b7 \u064a\u064f\u0646\u0632\u064e\u0651\u0644 '+pct):(' \u00b7 downloading '+pct);
+          show(txt);
+        }).catch(function(){busy=false;hide()});
+      }
+      setInterval(tick,4000);
+      setTimeout(tick,1500);
+    })();"""
+
     def machine_facts(self):
         """What the shell needs to describe a real machine: host, root disk, account."""
         host = "orion-pc"
@@ -697,7 +751,7 @@ class Shell:
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
         return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)}
+                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
