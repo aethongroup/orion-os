@@ -68,6 +68,7 @@ FAILED=()
 # stale plan cannot silently stop watching something.
 PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
+       focus-at-boot palette-at-boot typing-at-boot
        dock-1440x900 dock-inside-big launcher-big launcher-btn-big shell-command shell-command-refused
        dock-1440x640 dock-inside-small launcher-small launcher-btn-small
        light-desktop desktop-clock updates-fire upd-feed programs-wine programs-deb-open programs-deb-install
@@ -383,8 +384,47 @@ ensure_shell(){
 }
 
 CONSOLE_STATE="unknown"
+# ---- does the keyboard reach the desktop, before anything is clicked? ----
+# This is the row that matters most on a desktop: a person boots ORION and starts typing. Run 207
+# measured input focus sitting on "Openbox" at 1440x900, so ctrl+space did nothing, while at
+# 1440x640 a mode change had handed the window focus and the same key opened the search palette. The
+# window was built with accept_focus(False) and a DESKTOP type hint, which is exactly "never take the
+# keyboard". orion-shell.py now accepts focus, keeps no DESKTOP hint, and grabs the caret into the
+# page at startup. This asks the machine, with no click before it.
+bootfocus(){
+  local fid nm a=/tmp/shots/p8-boot-a.ppm b=/tmp/shots/p8-boot-b.ppm c=/tmp/shots/p8-boot-c.ppm r nz
+  fid="$(ask BFID 'echo "BFID_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus 2>/dev/null)"')"
+  nm="$(ask BNM 'echo "BNM_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
+  echo "BOOT-FOCUS focused=${fid:-none} name=${nm:-none} (nothing has been clicked)"
+  case "${nm:-}" in
+    "ORION Shell") claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (${nm})" "p8-boot-a.png" "proven" ;;
+    "")            claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window could not be read at all, so nothing is known about it)" "p8-boot-a.png" "unproven" ;;
+    *)             claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window is ${nm:-nothing}, not the shell, so a person typing at the desktop is typing into that)" "p8-boot-a.png" "failed" ;;
+  esac
+  shot "$a"; sleep 2; shot "$b"
+  nz="$(same_shot "$a" "$b")"; nz="${nz#* }"
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  sleep 3; shot "$c"
+  r="$(same_shot "$b" "$c" "$nz")"
+  echo "BOOT-FOCUS ctrl+space with no click before it: ${r#* } (${r%% *}) [p8-boot-c.png]"
+  case "$r" in
+    different*) claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (the screen changed by ${r#* })" "p8-boot-c.png" "proven" ;;
+    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed: the key did not reach the shell)" "p8-boot-c.png" "failed" ;;
+  esac
+  ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
+  sleep 2; shot /tmp/shots/p8-boot-d.ppm
+  r="$(same_shot "$c" "/tmp/shots/p8-boot-d.ppm" "$nz")"
+  echo "BOOT-FOCUS typing after the palette opened: ${r#* } (${r%% *}) [p8-boot-d.png]"
+  case "$r" in
+    different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* })" "p8-boot-d.png" "proven" ;;
+    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere)" "p8-boot-d.png" "failed" ;;
+  esac
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
+}
 if ensure_shell; then
   echo "console: logged in, the switch below is typed into a shell"
+  # before anything is clicked, and before the self-test switch changes the session
+  bootfocus
 else
   # Stop here rather than type into nothing. Everything below this line is a question asked of a
   # shell on that console: the self-test switch, the overlay and installer probes, the update
@@ -826,6 +866,9 @@ dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
   geom="$(dockgeom)"
   local noise bprobe
   noise="$(noisefloor "$1")"
+  # what holds the keyboard at this size, before the row presses anything: "at every size" is part of
+  # the claim about the keyboard, so the size it was read at is on the record
+  echo "DOCK-FOCUS $1: $(ask DKFN 'echo "DKFN_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
   probe="$(lprobe "$1" "/tmp/shots/p5-dock-$1.ppm" "$noise")"
   ser --send "DISPLAY=:0 xdotool key Escape" --timeout 10 >/dev/null 2>&1
   sleep 1

@@ -387,7 +387,15 @@ class Shell:
         self.win.set_title("%s Shell" % brand_name())
         self.win.set_skip_taskbar_hint(True)
         self.win.set_skip_pager_hint(True)
-        self.win.set_accept_focus(False)
+        # The shell is the desktop, and the desktop must hold the keyboard. This was False, with a
+        # DESKTOP type hint set below it, and the pair did exactly what it says: run 207 measured
+        # input focus sitting on "Openbox" at 1440x900, so ctrl+space did nothing and a person who
+        # booted ORION was typing into nothing until something else happened to hand the window
+        # focus; at 1440x640 a mode change had done that, and the same key opened the search
+        # palette. No reason for the old setting was written down anywhere in this tree. What keeps
+        # the shell out of the way is keep_below, the undecorated window and the skip hints - not
+        # refusing the keyboard.
+        self.win.set_accept_focus(True)
         self.win.stick()
         Gdk.set_program_class("orion-shell")
 
@@ -434,11 +442,17 @@ class Shell:
         self.win.move(0, 0)
         self.win.show_all()
         self.win.realize()
-        try:
-            self.win.get_window().set_type_hint(Gdk.WindowTypeHint.DESKTOP)
-        except Exception:
-            pass
+        # No DESKTOP type hint: a window the WM is told is the desktop is a window the WM will not
+        # focus, whatever accept_focus says, and the shell needs the keyboard. keep_below and the
+        # skip hints are what keep it behind everything and out of the taskbar and pager.
         self.win.set_keep_below(True)
+        # Ask for the keyboard now, and put the caret in the page rather than only on the window:
+        # a window focus is not a webview focus, and the shell's shortcuts are a document listener.
+        try:
+            self.win.present()
+            self.view.grab_focus()
+        except Exception as exc:
+            self.emit("ORION_SHELL focus-error=%s" % exc)
         self.win.connect("destroy", Gtk.main_quit)
         self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
