@@ -20,7 +20,8 @@
 (function () {
   var STYLE_KEY = 'orion.open.style';
   var CYCLE_KEY = 'orion.open.cycle';
-  var COUNT = 14;   /* the ten, the variant he chose (orbs, word, ring) as 11, and the three the shell
+  var FORCE_KEY = 'orion.open.force';   /* dev: pin one entry; the shipped path rotates the picks */
+  var COUNT = 16;   /* the ten, the variant he chose (orbs, word, ring) as 11, and the three the shell
                        shipped before the set of ten kept at 12-14 so the set replaces nothing */
   /* Shipped: one fixed opening. Ten exist, and he picks one; until he does, the shell opens on
      DEFAULT_STYLE. The cycle through all ten is a dev switch (localStorage orion.open.cycle=1), and a
@@ -28,7 +29,12 @@
      the layer itself reads - a recording can never show a style the shell would not choose. */
   /* the opening he picked: the mark assembling out of its four orbs, the wordmark set under it, and
      the word becoming the loading ring. Recorded in the openings thread, 2026-12-14 22:43. */
-  var DEFAULT_STYLE = 10;
+  var DEFAULT_STYLE = 15;
+  /* the motions he picked, in his order: the fuse into the small ring, and the fuse into the two rings
+     turning against each other. Declared up here because nextStyle() runs long before the STYLES table
+     below is reached - as a var down there it was still undefined, and the rotation threw instead of
+     advancing. The shell rotates between them on each open, the way CORTEX, EON and FORGE rotate theirs. */
+  var PICKS = [15];
   var AC1 = '#4c8dff';
   var AC2 = '#bf11f3';
 
@@ -41,8 +47,18 @@
       if (v >= 0 && v < COUNT) last = v;
       cycle = localStorage.getItem(CYCLE_KEY) === '1';
     } catch (e) {}
-    if (last >= 0 && !cycle) return last;             /* a forced index, used as given */
-    if (!cycle) return DEFAULT_STYLE;                  /* the shipped opening */
+    /* a pinned style is a dev switch of its own, so the shipped path is free to advance: pinning
+       through STYLE_KEY used to shadow the rotation entirely and the shell opened on one motion forever */
+    var forced = -1;
+    try { forced = parseInt(localStorage.getItem(FORCE_KEY), 10); } catch (e) {}
+    if (forced >= 0 && forced < COUNT) return forced;
+    if (!cycle) {
+      /* rotate through the motions he picked, not through everything the file can draw */
+      var at = PICKS.indexOf(last);
+      var next = PICKS[(at + 1) % PICKS.length];
+      try { localStorage.setItem(STYLE_KEY, String(next)); } catch (e) {}
+      return next;
+    }
     var i = last < 0 ? 0 : (last + 1) % COUNT;
     try { localStorage.setItem(STYLE_KEY, String(i)); } catch (e) {}
     return i;
@@ -397,12 +413,27 @@
       var sdots = [], SDN = 8;
       for (var si = 0; si < SDN; si++) {
         var sd = document.createElement('div');
-        sd.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.round(W0 * 0.125) + 'px;height:' +
-          Math.round(W0 * 0.125) + 'px;border-radius:50%;background:#ffffff;' +
-          'box-shadow:0 0 16px 3px rgba(180,210,255,.65);opacity:0';
+        sd.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.round(W0 * 0.058) + 'px;height:' +
+          Math.round(W0 * 0.058) + 'px;border-radius:50%;background:#ffffff;' +
+          'box-shadow:0 0 6px 1px rgba(180,210,255,.55);opacity:0';
         spinner.appendChild(sd); sdots.push(sd);
       }
       root.appendChild(spinner);
+      /* the second motion he picked: two rings turning against each other while it loads */
+      var twins = [];
+      for (var ti = 0; ti < 2; ti++) {
+        var tw = document.createElement('div');
+        /* two different diameters, or the pair reads as one ring whose gap moves: at the same size the
+           two arcs sit on top of each other and the counter-rotation is invisible */
+        var td = W0 * (ti ? 0.21 : 0.30);
+        tw.style.cssText = 'position:absolute;left:50%;top:calc(50% + ' + Math.round(H0 * 0.62) +
+          'px);width:' + Math.round(td) + 'px;height:' + Math.round(td) + 'px;opacity:0;' +
+          'margin:' + Math.round(-td / 2) + 'px 0 0 ' + Math.round(-td / 2) + 'px;border-radius:50%;' +
+          'border:' + Math.max(1.5, Math.round(W0 * 0.028)) + 'px solid transparent;' +
+          'border-top-color:' + (ti ? '#bf11f3' : '#4c8dff') + ';border-inline-end-color:' + (ti ? '#bf11f3' : '#4c8dff') + ';' +
+          'filter:drop-shadow(0 0 6px ' + (ti ? 'rgba(191,17,243,.55)' : 'rgba(76,141,255,.55)') + ')';
+        root.appendChild(tw); twins.push(tw);
+      }
 
       /* 4 grain: noise that resolves, so the field itself is what moves */
       var grain = document.createElement('canvas');
@@ -483,6 +514,7 @@
         spinner.style.opacity = '0'; spinner.style.transform = '';
         for (var so = 0; so < sdots.length; so++) { sdots[so].style.opacity = '0'; sdots[so].style.transform = ''; }
         for (var oo = 0; oo < orbs.length; oo++) { orbs[oo].style.opacity = '0'; orbs[oo].style.transform = ''; }
+        for (var tt = 0; tt < twins.length; tt++) { twins[tt].style.opacity = '0'; twins[tt].style.transform = ''; }
         ring.setAttribute('opacity', '0');
         glow.style.opacity = '0'; bloom.style.opacity = '0'; gloss.style.opacity = '0';
       }
@@ -678,7 +710,7 @@
           var spin = t * 0.85 * Math.PI * 2;
           spinner.style.opacity = String(sg(t, 1.58, 1.72));
           spinner.style.transform = 'rotate(' + (spin * 57.2958).toFixed(2) + 'deg) scale(' + (0.55 + 0.45 * grow).toFixed(3) + ')';
-          var R = W0 * 0.50, ds = W0 * 0.125;
+          var R = W0 * 0.20, ds = W0 * 0.058;
           for (var j = 0; j < SDN; j++) {
             var ang = Math.PI * 2 * j / SDN;
             var dx = Math.cos(ang) * R - ds / 2, dy = Math.sin(ang) * R - ds / 2;
@@ -719,11 +751,88 @@
           ring.setAttribute('opacity', '0');
           bloom.style.opacity = '0';
           glow.style.opacity = String(0.75 * eo(sg(t, 0.25, 1.20)));
+        },
+        /* 14 - the same fuse, then two rings turning against each other while it loads: the second
+           motion he picked on 2026-12-08 22:30, in his own order - circles fuse, then two turn */
+        function (t) {
+          mk.style.opacity = String(sg(t, 0.45, 0.66));
+          var arrive = eo(sg(t, 0.00, 0.55));
+          for (var i = 0; i < orbs.length; i++) {
+            var ax = (i % 2 ? 1 : -1), ay = (i < 2 ? -1 : 1);
+            var far = 2.9 * (1 - arrive);
+            var tx = ax * W0 * (0.105 + far), ty = ay * W0 * (0.105 + far);
+            orbs[i].style.opacity = String(Math.min(1, sg(t, 0.02, 0.12)) * (1 - sg(t, 0.55, 0.74)));
+            orbs[i].style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' +
+              (0.75 + 0.25 * arrive).toFixed(3) + ')';
+          }
+          var n = Math.min(BRAND.length, Math.floor(sg(t, 0.70, 1.35) * (BRAND.length + 0.001)));
+          typebox.textContent = BRAND.slice(0, n);
+          /* the word clears before the two rings arrive: his motion has the circles fuse and then two
+             turn, and the rings sit where the word sits, so both at once read as a collision */
+          typebox.style.opacity = String(sg(t, 0.66, 0.74) * (1 - sg(t, 1.28, 1.44)));
+          typebox.style.transform = 'scale(1)';
+          typebox.style.letterSpacing = '0.30em';
+          var on = sg(t, 1.42, 1.60);
+          twins[0].style.opacity = String(on);
+          twins[1].style.opacity = String(on);
+          twins[0].style.transform = 'rotate(' + (t * 150).toFixed(1) + 'deg)';
+          twins[1].style.transform = 'rotate(' + (-t * 150).toFixed(1) + 'deg)';
+          spinner.style.opacity = '0';
+          glow.style.opacity = String(0.55 * sg(t, 0.05, 0.50) + 0.25 * sg(t, 1.55, 1.95));
+        },
+        /* 15 - the opening he picked, whole: the four circles fuse into the mark, the mark itself turns
+           while it loads, the name sets under it, the name becomes the small loading ring, and the two
+           rings he chose take over from it and turn against each other to the end. This is the shipped
+           opening; 10 and 14 stay in the file as the two halves it was built from. */
+        function (t) {
+          mk.style.opacity = String(sg(t, 0.45, 0.66));
+          var arrive = eo(sg(t, 0.00, 0.55));
+          for (var i = 0; i < orbs.length; i++) {
+            var ax = (i % 2 ? 1 : -1), ay = (i < 2 ? -1 : 1);
+            var far = 2.9 * (1 - arrive);
+            var tx = ax * W0 * (0.105 + far), ty = ay * W0 * (0.105 + far);
+            orbs[i].style.opacity = String(Math.min(1, sg(t, 0.02, 0.12)) * (1 - sg(t, 0.55, 0.74)));
+            orbs[i].style.transform = 'translate(' + Math.round(tx) + 'px,' + Math.round(ty) + 'px) scale(' +
+              (0.75 + 0.25 * arrive).toFixed(3) + ')';
+          }
+          /* the mark turns while it loads. The wrapper is turned, never the mark element: the wrapper is
+             this file's single deliberate promotion, so the mark keeps transform:none and no second
+             compositor layer is created. A slow steady turn, not a spin. */
+          var turn = sg(t, 0.66, 0.95) * 0.30 * Math.PI * 2 * (t - 0.66);
+          box.style.transform = 'rotate(' + (turn * 57.2958).toFixed(2) + 'deg)';
+          var n = Math.min(BRAND.length, Math.floor(sg(t, 0.75, 1.40) * (BRAND.length + 0.001)));
+          typebox.textContent = BRAND.slice(0, n);
+          var collapse = sg(t, 1.45, 1.70);
+          typebox.style.opacity = String(sg(t, 0.71, 0.79) * (1 - collapse));
+          typebox.style.transform = 'scale(' + (1 - 0.55 * collapse).toFixed(3) + ')';
+          typebox.style.letterSpacing = (0.30 - 0.30 * collapse).toFixed(3) + 'em';
+          /* the word becomes the small loading ring, then the two rings he chose take over from it */
+          var grow = eio(sg(t, 1.62, 1.86));
+          spinner.style.opacity = String(sg(t, 1.58, 1.72) * (1 - sg(t, 1.80, 1.96)));
+          spinner.style.transform = 'rotate(' + (t * 3.2 * 57.2958).toFixed(2) + 'deg) scale(' + (0.55 + 0.45 * grow).toFixed(3) + ')';
+          var R = W0 * 0.20, ds = W0 * 0.058;
+          for (var j = 0; j < SDN; j++) {
+            var ang = Math.PI * 2 * j / SDN;
+            sdots[j].style.transform = 'translate(' + (Math.cos(ang) * R - ds / 2).toFixed(1) + 'px,' + (Math.sin(ang) * R - ds / 2).toFixed(1) + 'px)';
+            sdots[j].style.opacity = String(sg(t, 1.60, 1.78) * (1 - sg(t, 1.80, 1.96)) * (0.34 + 0.66 * Math.pow(j / (SDN - 1), 1.35)));
+          }
+          var on = sg(t, 1.88, 2.06);
+          /* the pair is the loading indicator once the word is gone, so it carries more size here than
+             in entry 14: 0.44 and 0.30 of the mark's width, two clearly different circles */
+          for (var ti2 = 0; ti2 < 2; ti2++) {
+            var td2 = Math.round(W0 * (ti2 ? 0.30 : 0.44));
+            twins[ti2].style.width = td2 + 'px'; twins[ti2].style.height = td2 + 'px';
+            twins[ti2].style.margin = Math.round(-td2 / 2) + 'px 0 0 ' + Math.round(-td2 / 2) + 'px';
+            twins[ti2].style.opacity = String(on);
+          }
+          twins[0].style.transform = 'rotate(' + (t * 150).toFixed(1) + 'deg)';
+          twins[1].style.transform = 'rotate(' + (-t * 150).toFixed(1) + 'deg)';
+          glow.style.opacity = String(0.55 * sg(t, 0.05, 0.50) + 0.25 * sg(t, 1.95, 2.35));
         }
       ];
       /* one opening runs longer than the rest: the ring at the end has to be seen turning, not
          caught on its first frame */
-      var DURS = { 10: 3.0 };
+      var DURS = { 10: 3.0, 14: 2.6, 15: 3.6 };
       var styled = false;
 
       var frames = 0;
@@ -736,7 +845,12 @@
         var grow = eio(sg(t, 0.22, 1.20));
 
         if (STYLES[idx]) STYLES[idx](t);
-        if (t >= (DURS[idx] || DUR)) { return; }
+        if (t >= (DURS[idx] || DUR)) {
+          if (!openDone) { openDur = (DURS[idx] || DUR); openingFinished(); }
+          /* past its own length the layer is a wait, not a motion: the style's phases have all
+             completed, and the spinner carries on turning from its own animation */
+          if (done || HOLD) { return; }
+        }
         raf = requestAnimationFrame(frame);
       };
 
@@ -759,6 +873,9 @@
 
       /* stop the motion and leave the mark at rest: the mark stays, its animation does not */
       function settle() {
+        /* a waiting screen that stops moving reads as broken (his words, 2026-12-08 22:24), so the two
+           styles that end on a turning ring keep their clock: the ring is the wait */
+        if (idx === 10 || idx === 14) { try { glow.style.opacity = '0.85'; } catch (e) {} return; }
         try { cancelAnimationFrame(raf); } catch (e) {}
         try {
           mk.style.transform = 'none';
@@ -770,14 +887,28 @@
         } catch (e) {}
       }
 
+      /* The opening owns its own length (2026-12-14, his rule «عايز الافتتاحية كاملة»): the app being
+         ready never cuts it short. It ends when the motion has finished AND the app has painted - on a
+         fast machine the ring turns for a moment after the motion, on a slow one for as long as it takes,
+         which is the Windows boot behaviour rather than a flash. */
+      var openDur = 0, openDone = false;
+      function openingFinished() {
+        if (openDone) return;
+        openDone = true;
+        maybeFinish();
+      }
+      function maybeFinish() {
+        if (!openDone || !paintedAt) return;
+        if (HOLD) return;
+        finish();
+      }
       /* the app's own paint: the moment its chrome is laid out with real size */
       function painted() {
         if (paintedAt) return;
         paintedAt = nowMs();
         if (paintedAt - START > FREEZE_AT) settle();
-        var wait = Math.max(0, START + FLOOR - paintedAt);
-        setTimeout(finish, wait);
-        setTimeout(function () { if (!done) finish(); }, wait + CEIL);   /* belt: never linger past the ceiling */
+        maybeFinish();
+        setTimeout(function () { if (!done) finish(); }, Math.max(0, openDur * 1000) + BACKSTOP);
       }
 
       /* a screen of the app that is actually laid out */
