@@ -58,6 +58,11 @@ fi
 # with a network it is a window nobody asked for that appears and closes itself. It is
 # off unless a gate asks: build/boot-test.sh drops /etc/orion/selftest once it has a
 # console, and the shell picks it up without a restart.
-python3 /usr/share/orion/shell/orion-shell.py
+# The shell host's own stream goes to a file as well as to this console: a probe that runs
+# inside the image can read a file and cannot read tty1, so without this every ORION_PERM
+# line, every launch failure and every refused path is invisible in an in-image run and a
+# red probe has to be diagnosed from fd listings. Append, so a session that restarts keeps
+# what the last one said, and it changes nothing a person sees.
+python3 /usr/share/orion/shell/orion-shell.py >>/var/log/orion-shell.log 2>&1
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11
