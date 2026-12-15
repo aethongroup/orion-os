@@ -6,6 +6,8 @@ Run on the installed system (or in the live session):
 
 The shell talks to it over 127.0.0.1 only:
     GET  /api/health              -> {"orion_host":1,"root":"/"}
+    GET  /api/power              -> {"orion_host":1,"present":true,"level":37,"charging":false}
+    GET  /api/net                -> {"orion_host":1,"online":true,"kind":"wifi","iface":"wlan0"}
     GET  /api/fs/list?path=/home  -> {"path":..,"entries":[{name,type,size,mtime,ext}]}
     GET  /api/fs/read?path=..     -> file bytes (text, capped)
     POST /api/open  {"path":..}   -> {"ok":true,"handler":"gdebi"}  (xdg-open, so mimeapps.list decides)
@@ -124,6 +126,90 @@ def start_program(argv):
     return ""
 
 
+POWER_DIR = "/sys/class/power_supply"
+NET_DIR = "/sys/class/net"
+
+
+def _read(path):
+    try:
+        with open(path) as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
+def power_state():
+    """What this machine's own battery says, or that it has none.
+
+    Read from /sys/class/power_supply, which is the source upower reads. A desktop has no
+    BAT* entry, and that is `present: false` - not a level of 100 and not an error: the bar
+    says the platform did not report a level rather than drawing a full battery.
+
+    `level` is capacity in percent, an integer, because that is what the kernel reports and
+    rounding it here would invent a digit. `status` is the kernel's own word.
+    """
+    out = {"orion_host": 1, "present": False, "level": None, "charging": None,
+           "status": "", "name": ""}
+    try:
+        names = sorted(os.listdir(POWER_DIR))
+    except OSError:
+        return out
+    for name in names:
+        base = os.path.join(POWER_DIR, name)
+        if _read(os.path.join(base, "type")) != "Battery":
+            continue
+        cap = _read(os.path.join(base, "capacity"))
+        try:
+            level = int(cap)
+        except ValueError:
+            continue
+        status = _read(os.path.join(base, "status"))
+        out.update(present=True, level=level, charging=(status == "Charging"),
+                   status=status, name=name)
+        break
+    return out
+
+
+def net_state():
+    """Whether this machine has a link, and which kind, from /sys/class/net.
+
+    `kind` is only ever what the kernel's own layout says: a wireless directory means
+    wireless, a wwan/ppp/rmnet name means a modem. Anything else is ethernet. When no
+    interface is up the answer is `online: false` with the state of the first real
+    interface kept in `operstate`, so the bar can say offline rather than guess.
+    """
+    out = {"orion_host": 1, "online": False, "kind": "unknown", "iface": "", "operstate": ""}
+    try:
+        names = sorted(os.listdir(NET_DIR))
+    except OSError:
+        return out
+    first = ""
+    for name in names:
+        if name == "lo":
+            continue
+        # /sys/class/net holds a plain file named bonding_masters beside the interfaces, and a
+        # file is not a link: reading its operstate gives nothing and naming it in `iface` would
+        # put a name on screen that no interface has.
+        if not os.path.isdir(os.path.join(NET_DIR, name)):
+            continue
+        state = _read(os.path.join(NET_DIR, name, "operstate"))
+        if not first:
+            first = name
+            out.update(iface=name, operstate=state)
+        if state != "up":
+            continue
+        if name.startswith(("wwan", "ppp", "rmnet")):
+            kind = "cellular"
+        elif os.path.isdir(os.path.join(NET_DIR, name, "wireless")) or \
+                os.path.exists(os.path.join(NET_DIR, name, "phy80211")):
+            kind = "wifi"
+        else:
+            kind = "ethernet"
+        out.update(online=True, kind=kind, iface=name, operstate=state)
+        return out
+    return out
+
+
 def listing(path):
     real = safe(path)
     if real is None or not os.path.isdir(real):
@@ -211,6 +297,13 @@ class H(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/api/health":
             return self._json(200, {"orion_host": 1, "root": FS_ROOT})
+        if u.path == "/api/power":
+            # The bar's battery. The page cannot read a battery in WebKit, and a number the
+            # page made up would be the one thing a battery indicator must never be.
+            return self._json(200, power_state())
+        if u.path == "/api/net":
+            # The bar's link. Same rule: what this machine says, or that it says nothing.
+            return self._json(200, net_state())
         if u.path == "/api/apps":
             # What this image ships, one small file per program, written by the build.
             # The desktop asks here rather than reading the disk from the page, so a
