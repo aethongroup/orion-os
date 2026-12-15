@@ -622,8 +622,13 @@ jobs:
           github.event_name == 'workflow_dispatch' &&
           (inputs.publish == true || inputs.publish == 'true') &&
           needs.build.outputs.installtest == 'success'
+        # The release token, not the default workflow token. Publishing writes a tag and a
+        # release that outlive this run and are seen by everyone; the default token is scoped to
+        # this repository for the length of the job, and every other product publishes with
+        # secrets.RELEASE_TOKEN (aethon-desktop's nur-publish and stash releases both do). A
+        # release published under the wrong identity is not something a later step can undo.
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           # A dry run records what this step would have published and stops before it
@@ -637,6 +642,13 @@ jobs:
             ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
             echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
             exit 0
+          fi
+          # An empty token would make gh fail in its own words, somewhere further down, and the
+          # reason would read like a permissions problem in the release. Say which secret is
+          # missing instead, and publish nothing.
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "REFUSING TO PUBLISH: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published." >&2
+            exit 1
           fi
           # 1. the installer's own transcript, with the line it prints when it has
           #    finished writing the boot chain
