@@ -164,6 +164,7 @@ def main():
     # e1a8f84b12bb, orion-web@main had moved to 39ce87d7c923, and every build refused for
     # a commit nobody could install. Repository drift is printed, named, and never blocks.
     moved = []
+    moved_ids = []
     tried = []
     for name, fn in (("deployment", lambda: build_at_site(a.site)),
                      ("repository", lambda: build_at_repo_tip(repo, a.token))):
@@ -185,6 +186,7 @@ def main():
                       "this build." % (name, build, vendored, where))
                 continue
             moved.append("%s says %s" % (name, build))
+            moved_ids.append(build)
             print("NOTE the deployed shell has moved on: the %s says %s, this image carries %s (%s)"
                   % (name, build, vendored, where))
             continue
@@ -218,10 +220,15 @@ def main():
                   "and says so here." % (vendored, "; ".join(moved)))
             return 0
         print("SHELL PIN BEHIND: this tree carries %s, and the DEPLOYED shell is %s."
-              % (vendored, "; ".join(moved)))
+              % (vendored, ", ".join(moved_ids)))
         print("  The image would ship a shell older than the one a user gets from the site, which "
               "is how build 181 photographed a generation nobody wanted.")
         print("  Re-vendor first:  python3 build/fetch-shell.py && commit the shell tree.")
+        # A refusal a person can act on in one line is not a blocker. This one named the fix and
+        # stopped there, which left the reader to discover that the fix runs by itself.
+        print("  Normally nobody runs that by hand: the re-vendor job runs every three hours and on "
+              "the shell lane's deploy (.github/workflows/revendor-shell.yml). Wait a few minutes and "
+              "dispatch this build again, or run the re-vendor now:  gh workflow run revendor-shell.yml")
         print("  A build that means to ship this pinned shell says so with --allow-behind.")
         return 1
     print("SHELL UNMEASURED: neither authority could be read, so nothing checked whether "
