@@ -47,9 +47,21 @@ jobs:
             exit 1
           fi
 
+      # The release identity, not the default workflow token: this job writes a release and a tag
+      # that outlive it. An empty token has to fail here, by name, rather than letting a later step
+      # publish with whatever the run happened to be given.
+      - name: the release token is there
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "REFUSING: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published." >&2
+            exit 1
+          fi
+
       - name: that run measured what it built
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -69,7 +81,7 @@ jobs:
 
       - name: take that run's ISO
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -86,7 +98,7 @@ jobs:
 
       - name: volumes, notes and the release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           cd /tmp/iso
@@ -148,7 +160,7 @@ jobs:
       # to remember to call.
       - name: the channel offers the build this image carries
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           # The tree of the run being published, not of this workflow's default branch: the
