@@ -113,6 +113,10 @@ jobs:
         if: always()
         run: |
           mkdir -p screenshots-wine
+          # The size of the image this run built, carried with the frames. Without it the
+          # only copy of the number is in a step log, and a step log is the one place a
+          # person cannot open without a GitHub login.
+          cp output/ISO-SIZE-BYTES.txt screenshots-wine/ 2>/dev/null || echo "no ISO size file to carry"
           ls -la screenshots-wine || true
           git config user.name "ORION build"
           git config user.email "build@datumhq.pages.dev"
