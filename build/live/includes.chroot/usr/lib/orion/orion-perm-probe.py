@@ -198,7 +198,8 @@ def main():
         Gtk.main_iteration_do(False)
         time.sleep(0.02)
 
-    def run_js(script):
+    def js(script):
+        """Run a script in the page and return its answer as a string."""
         out = {}
 
         # The callback run_javascript hands back takes three arguments - the view, the result,
@@ -213,16 +214,34 @@ def main():
                 out["v"] = "ERR " + str(exc)
 
         view.run_javascript(script, None, done, None)
-        for _ in range(200):
+        for _ in range(400):
             Gtk.main_iteration_do(False)
             if "v" in out:
                 break
             time.sleep(0.02)
         return out.get("v", "")
 
+    def ask_page():
+        """Ask the page to call getUserMedia, and wait for its answer.
+
+        The page's ask() is async. run_javascript cannot return a Promise - WebKit refuses it
+        with "Unsupported result type (601)" - so the call returns a marker and the answer is
+        read back from a global once it lands. Before this, the first call came back as that
+        error and the second as nothing at all, which read as the page having no opinion.
+        """
+        js("window.__last=null; ask().then(function(v){window.__last=v;}); 'started'")
+        for _ in range(300):
+            v = js("String(window.__last===null?'':window.__last)")
+            if v:
+                return v
+            for _ in range(3):
+                Gtk.main_iteration_do(False)
+                time.sleep(0.02)
+        return ""
+
     fails = []
 
-    first = run_js("ask()")
+    first = ask_page()
     print("first call:", first)
     if a.answer == "deny" and "refused" not in (first or ""):
         fails.append("a refusal did not make the page's own call fail: %r" % (first,))
@@ -232,7 +251,7 @@ def main():
         fails.append("the window never reported itself as asking")
 
     before = len(events)
-    second = run_js("ask()")
+    second = ask_page()
     print("second call:", second)
     if a.answer == "deny":
         if not any("deny-remembered" in e for e in events[before:]):
@@ -243,7 +262,7 @@ def main():
         if row != perms.DENY:
             fails.append("the record does not hold the refusal (it says %r)" % (row,))
     save_window_png(win, os.path.join(a.out, "after-deny.png"))
-    print("page said:", run_js("window.__err||''"))
+    print("page said:", js("String(window.__err||'')"))
 
     for f in fails:
         print("orion-perm-probe: FAIL - " + f)
