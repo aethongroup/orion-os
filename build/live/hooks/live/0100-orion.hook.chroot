@@ -425,6 +425,11 @@ chmod 755 /var/lib/orion /var/cache/orion/firstboot
 touch /var/log/orion-firstboot.log
 chown orion:orion /var/log/orion-firstboot.log
 chmod 644 /var/log/orion-firstboot.log
+# The session's own log. .xinitrc sends the shell host's stream here so a probe inside the
+# image can read it, and a redirect the session cannot open does not fail loudly - it skips
+# the command - so this file existing and being writable is what keeps the desktop starting.
+# Same ownership as the first-boot log above, for the same reason: /var/log is root's.
+install -o orion -g orion -m 0644 /dev/null /var/log/orion-shell.log
 cat > /etc/sudoers.d/013_orion-firstboot <<'EOSU'
 orion ALL=(root) NOPASSWD: /usr/local/bin/orion-firstboot-ctl
 EOSU
