@@ -7,7 +7,7 @@
   "build": "6cdcd9311844",
   "version": "0.3.16",
   "page_stamp": "orion-web-v565",
-  "fetched_at": "2026-12-15T03:51:26+02:00",
+  "fetched_at": "2026-12-15T06:48:07+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "accent.js": {
