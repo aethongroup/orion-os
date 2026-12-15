@@ -693,6 +693,15 @@ jobs:
           # second release carrying one tag appeared in another product tonight.
           bash tools/release/release-exists.sh "$DRAFT" "$GITHUB_REPOSITORY" && rel=0 || rel=$?
           if [ "$rel" = 0 ]; then
+            # Existence is not the same as "an unpublished draft": a person can publish a draft, and a release
+            # that was published is never deleted to retry. Two more reads, and both must hold.
+            D_DRAFT=$(gh release view "$DRAFT" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft|tostring' 2>/dev/null || echo unreadable)
+            D_PUB=$(gh release view "$DRAFT" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq '.publishedAt // "null"' 2>/dev/null || echo unreadable)
+            if [ "$D_DRAFT" != "true" ] || [ "$D_PUB" != "null" ]; then
+              echo "REFUSING TO PUBLISH: $DRAFT exists and is not an unpublished draft (isDraft=$D_DRAFT publishedAt=$D_PUB), and a published release is never deleted to retry. Nothing was deleted and nothing was published." >&2
+              exit 1
+            fi
+            # release-mutation: draft-only - the name is this run's own (run number and commit), release-exists.sh said it exists (0, not 4 or 3), and the two reads above say isDraft true and publishedAt null.
             gh release delete "$DRAFT" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
             echo "removed the draft $DRAFT, its ISO is the one published below"
           elif [ "$rel" != 4 ]; then
