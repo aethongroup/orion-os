@@ -7,8 +7,12 @@ name: Probe in the image
 # script as the orion user with DISPLAY=:0, and keeps its output, its exit code, a frame from
 # before and a frame from after.
 #
-# Dispatch it with the script's path in this repository:
-#   script_path: build/probe/webkit-permission.sh
+# Dispatch it with the script's path in this repository. There is no default on purpose: a default
+# is a path nobody typed, and the one that used to be here - build/probe/webkit-permission.sh - was
+# never committed, so a dispatch without a path failed at "Put the probe script in the image" with a
+# file that had never existed. The path must exist in the tree of the ref you dispatch against; the
+# copy step names the path it could not find.
+#   script_path: build/<the script you mean>.sh
 #
 # Exit codes: 0 the probe ran and exited 0, 1 it failed or was not in the image, 3 could not
 # measure (no desktop, no console, the machine went away) with the reason in the log.
@@ -16,10 +20,9 @@ on:
   workflow_dispatch:
     inputs:
       script_path:
-        description: "Path in this repository of the bash script to run inside the image"
+        description: "Path in this repository of the bash script to run inside the image. It must exist in the tree of the ref you dispatch against; there is no default."
         type: string
         required: true
-        default: "build/probe/webkit-permission.sh"
       probe_timeout:
         description: "Seconds the script is given inside the image"
         type: string
