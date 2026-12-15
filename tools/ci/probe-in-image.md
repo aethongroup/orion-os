@@ -78,6 +78,21 @@ probe whose redirect could not be opened and which never started. Read the statu
 line (`R=$?`) and treat a pass as needing both the exit code and the output file it should have
 produced; the harness now exits 3 when it has the code but not the output.
 
+## The preflight
+
+Before it looks for the ISO, the harness asks the tree whether it carries what the probe measures:
+`build/live/includes.chroot/usr/lib/orion/orion_permissions.py`, and whether
+`build/live/includes.chroot/usr/share/orion/shell/orion-shell.py` mentions `permission_request`.
+Missing either, it prints `REFUSED`, names which one is missing, and exits 3 - nothing is built,
+booted or measured. It reads the probe's own staged copy first, so a probe that needs nothing
+beyond the base image is not held to the permission layer; when the staged copy is absent it says
+so and does not pretend to have checked.
+
+It is a file test, so it costs no run. Two limits are worth knowing. It catches a tree that
+cannot answer the probe at all; it cannot catch a tree that has both files and fails for another
+reason. And if those two paths move, the test passes on a path that no longer means what it says -
+check the paths against the tree the build actually uses when either file moves.
+
 ## Files out of the machine
 
 The QEMU framebuffer can only give back what is on screen, and base64 over a 115200 serial line is
