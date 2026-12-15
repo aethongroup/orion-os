@@ -104,7 +104,11 @@ jobs:
           git config user.email "build@datumhq.pages.dev"
           git add -f screenshots-probe
           if git diff --cached --quiet; then
-            echo "nothing to push: the probe wrote no files"
+            # A green evidence step that kept nothing is not evidence. On 2026-12-15 this step printed
+            # "nothing to push" while the branch stayed where it was, and the run above it had already
+            # died - so the only thing the run left behind was a green that pointed at no bytes.
+            echo "::error::the probe wrote no files, so there is nothing to push: the branch probe-evidence is unchanged and this run's evidence does not exist. This is a could-not-measure, not a pass."
+            exit 1
           else
             git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
             git push --force origin "HEAD:refs/heads/probe-evidence"
