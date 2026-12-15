@@ -1788,6 +1788,13 @@ EOS
   FB_SHOT_AT=0
   FB_TIMEOUT=0
   FB_STALLED=0
+  FB_CLOSED=0
+  FB_CLOSE_PROVEN=0
+  FB_DONE_AT_CLOSE=""
+  FB_APP_AT_CLOSE=""
+  FB_CLOSE_LINE=""
+  FB_CLOSE_WHY=""
+  FB_CARD_BACK=""
   while [ "$fb_wait" -lt $(( FB_CEIL + 300 )) ]; do
     run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
@@ -1832,6 +1839,45 @@ EOS
           FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_APP_PREV="${FB_APP_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
         elif [ $(( fb_wait - FB_STALL_SINCE )) -ge 600 ]; then
           FB_STALLED=1; break
+        fi
+        # The card has to be dismissible, and closing it must not end the installer. Do it
+        # once, mid-install, and require the work to keep moving afterwards: a close that
+        # stops the work looks exactly like a working install for one poll.
+        if [ "${FB_CLOSED:-0}" -eq 0 ] && [ "${FB_DONE_NOW:-0}" -ge 1 ]; then
+          run_step fb_close 90 <<'EOS'
+# The card is a python GTK window; find it by the pid that owns it, never by title,
+# because the shell's own window carries ORION in its title too.
+# Anchored: the heredoc that runs this line has orion-firstboot in its own command
+# line, and an unanchored match would close a window owned by the test instead.
+P="$(pgrep -f '/orion-firstboot$' | head -1)"
+export DISPLAY=:0
+if [ -z "$P" ]; then echo "FBCLOSE=nopid"; else
+  W="$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | head -1)"
+  if [ -z "$W" ]; then echo "FBCLOSE=pid $P nowindow"; else
+    echo "FBCLOSE=pid $P window $W"
+    xdotool windowclose "$W"
+    sleep 3
+    echo "FBCLOSE_VISIBLE_AFTER=$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | wc -l)"
+  fi
+fi
+echo ORIONSTEP_fb_close
+EOS
+          FB_CLOSE_LINE="$(grep -o 'FBCLOSE=[^ ]*\( window [0-9]*\)\?\|FBCLOSE_VISIBLE_AFTER=[0-9]*' "$CURLOG" | tail -2 | tr '\n' ' ')"
+          case "$FB_CLOSE_LINE" in
+            *window*) FB_CLOSED=1 ;;
+            *) FB_CLOSED=0; FB_CLOSE_WHY="${FB_CLOSE_LINE:-no answer from the close step}" ;;
+          esac
+          FB_DONE_AT_CLOSE="${FB_DONE_NOW:-0}"
+          FB_APP_AT_CLOSE="${FB_APP_NOW:-}"
+          echo "  close the setup card at done=${FB_DONE_AT_CLOSE}, in flight ${FB_APP_AT_CLOSE:-none}: ${FB_CLOSE_LINE:-no answer}"
+          shot2 "$SHOTS/43-card-closed.ppm"
+        fi
+        if [ "${FB_CLOSED:-0}" -eq 1 ] && [ "${FB_CLOSE_PROVEN:-0}" -eq 0 ]; then
+          if [ "${FB_DONE_NOW:-0}" -gt "${FB_DONE_AT_CLOSE:-0}" ] || \
+             [ "${FB_APP_NOW:-}" != "${FB_APP_AT_CLOSE:-}" ]; then
+            FB_CLOSE_PROVEN=1
+            echo "  the install kept moving after the card was closed: done ${FB_DONE_AT_CLOSE} -> ${FB_DONE_NOW:-?}, in flight ${FB_APP_NOW:-none}"
+          fi
         fi ;;
       *) FB_STALL_SINCE="$fb_wait" ;;
     esac
@@ -1860,6 +1906,21 @@ EOS
         # stage 4f, which only runs once the first boot says it is complete.
         [ -n "$WINE_SINCE" ] || WINE_SINCE="$fb_wait"
         QUESTION_AGE=$((fb_wait - WINE_SINCE))
+        # The card was closed and the machine now needs an answer, so it has to be back on
+        # screen by itself. That is what makes closing it safe, so it is measured once.
+        if [ "${FB_CLOSED:-0}" -eq 1 ] && [ -z "${FB_CARD_BACK:-}" ]; then
+          run_step fb_back 90 <<'EOS'
+P="$(pgrep -f '/orion-firstboot$' | head -1)"
+export DISPLAY=:0
+if [ -z "$P" ]; then echo "FBBACK=nopid"; else
+  echo "FBBACK=$(xdotool search --pid "$P" --onlyvisible 2>/dev/null | wc -l)"
+fi
+echo ORIONSTEP_fb_back
+EOS
+          FB_CARD_BACK="$(grep -o 'FBBACK=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+          echo "  setup card windows on screen when the question appeared: ${FB_CARD_BACK:-?}"
+          shot2 "$SHOTS/44-card-back.ppm"
+        fi
         if [ "$QUESTION_AGE" -ge 180 ]; then FB_STUCK=1; break; fi ;;
       *) WINE_SINCE="" ;;
     esac
@@ -1946,6 +2007,23 @@ EOS
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: the wait ended after ${fb_wait:-?}s without a state to read, ${FB_LINE})" "install-34-installing.png" "unproven"
   fi
+  # Closing the card must not end the installer. The chip in the bar is decoration until
+  # this row passes, and a close that stops the work looks like a working install for
+  # exactly one poll, so the row reads the state before and after the close.
+  if [ "${FB_CLOSED:-0}" -eq 0 ]; then
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (not measured: the card was not closed - ${FB_CLOSE_WHY:-no installing poll reached done>=1})" "-" "unproven"
+  elif [ "${FB_CLOSE_PROVEN:-0}" -eq 1 ]; then
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (closed at done=${FB_DONE_AT_CLOSE} with ${FB_APP_AT_CLOSE:-none} in flight; afterwards done=${FB_DONE_NOW:-?} with ${FB_APP_NOW:-none} in flight)" "install-43-card-closed.png" "proven"
+  else
+    claim "firstboot-card-close" "closing the setup card leaves the first boot installing (nothing moved after the close: done stayed ${FB_DONE_AT_CLOSE} and the program in flight stayed ${FB_APP_AT_CLOSE:-none})" "install-43-card-closed.png" "failed"
+  fi
+  # And the card has to come back by itself when the machine needs an answer, which is
+  # what makes closing it safe at all.
+  case "${FB_CARD_BACK:-}" in
+    "") claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed)" "-" "unproven" ;;
+    0) claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (it did not: no setup window was on screen when the state read wine-choice)" "install-44-card-back.png" "failed" ;;
+    *) claim "firstboot-card-return" "the setup card comes back by itself when the first boot needs an answer (${FB_CARD_BACK} setup window on screen when the state read wine-choice)" "install-44-card-back.png" "proven" ;;
+  esac
   note "stage 4e: the Windows support question answers itself with not now"
   # The decision this checks is the default itself, not just that the first boot
   # finished: a boot that spent a gigabyte nobody asked for finishes too. Nobody

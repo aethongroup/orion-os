@@ -67,6 +67,14 @@ percentage, move when the percentage moves, read Arabic when the shell is RTL, a
 state says complete. Its two planted defects are a chip that never hides and a chip that never
 appears, and both must make it fail.
 
+`firstboot-card-close` and `firstboot-card-return` are boot rows, not gate rows. They close the
+real card mid-install and read the state before and after it, and they read the window list at the
+moment the state needs an answer. Their defect pair is named but not planted - a card whose close
+ends the installer, and a card that does not come back - and planting either means a mutated image
+in a boot run, which this repository cannot do yet. Until it can, these two rows are measured and
+not guarded, and they say so here instead of borrowing the press gate's guarantee. A close that
+found no window reports unproven with the reason, never proven.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read
