@@ -71,6 +71,28 @@ mkdir -p "$OUT" "$OUT/from-guest" /tmp/shots-probe
 # permission check even with access=any on the mount - run 49612402574 mounted the share and was
 # still refused. chmod inside the guest does nothing: the mount replaces the mountpoint.
 chmod 0777 "$OUT/from-guest"
+
+# ---- which shell is in these frames ----
+# Every frame this harness keeps is stamped with the shell build the tree carries, and with the
+# one the site serves. A frame cannot then be read as the live shell when it is not: on 2026-12-15
+# a build with a pin two generations behind photographed a desktop nobody would be served, and the
+# first question it drew was where the look had gone.
+SHELL_TREE_BUILD="$(python3 - "$REPO/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" <<'PYS' 2>/dev/null || echo unknown
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("build") or "unknown")
+except Exception:
+    print("unknown")
+PYS
+)"
+SHELL_LIVE_BUILD="$(curl -s --max-time 15 https://orion-2t5.pages.dev/version.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("build") or "unknown")' 2>/dev/null || true)"
+SHELL_LIVE_BUILD="${SHELL_LIVE_BUILD:-not read}"
+if [ "$SHELL_TREE_BUILD" = "$SHELL_LIVE_BUILD" ]; then
+  FRAME_LABEL="ORION shell $SHELL_TREE_BUILD (the build the site serves)"
+else
+  FRAME_LABEL="ORION shell $SHELL_TREE_BUILD - PINNED, NOT the live shell ($SHELL_LIVE_BUILD is what the site serves)"
+fi
+echo "shell in these frames: $FRAME_LABEL"
 rm -f /tmp/probe-serial.log /tmp/probe-qmon /tmp/probe-ser.sock
 : > /tmp/probe-serial.log
 LOG=/tmp/probe-serial.log
@@ -93,16 +115,24 @@ qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
 QPID=$!
 shot(){ python3 "$HELPERS/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
 flush_shots(){
-  python3 - "$OUT" <<'PYF'
+  python3 - "$OUT" "$FRAME_LABEL" <<'PYF'
 import glob, os, sys
-from PIL import Image
+from PIL import Image, ImageDraw
 out = sys.argv[1]
+label = sys.argv[2] if len(sys.argv) > 2 else ''
 for ppm in sorted(glob.glob('/tmp/shots-probe/*.ppm')):
     name = os.path.basename(ppm)[:-4] + '.png'
     try:
         im = Image.open(ppm).convert('RGB')
     except Exception as exc:
         print('cannot read %s: %s' % (ppm, exc)); continue
+    if label:
+        # The stamp goes on the picture, not beside it: a frame that travels without its label
+        # is a frame someone will read as the live shell.
+        d = ImageDraw.Draw(im)
+        band = 26
+        d.rectangle([0, im.height - band, im.width, im.height], fill=(0, 0, 0))
+        d.text((8, im.height - band + 7), label, fill=(255, 255, 255))
     im.save(os.path.join(out, name))
     px = list(im.resize((200, 120)).getdata())
     lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
@@ -266,6 +296,7 @@ HAVE_OUT="no"; [ -s "$OUT/from-guest/probe.out" ] && HAVE_OUT="yes"
   printf 'exit code  %s\n' "${RC:-no answer}"
   printf 'timeout    %ss\n' "$PROBE_TIMEOUT"
   printf 'health     %s then %s\n' "${HEALTH:-?}" "${HEALTH2:-?}"
+  printf 'shell      tree %s, site serves %s%s\n' "${SHELL_TREE_BUILD:-unknown}" "${SHELL_LIVE_BUILD:-unknown}" "$( [ "${SHELL_TREE_BUILD:-}" = "${SHELL_LIVE_BUILD:-}" ] || echo ' - THE FRAMES ARE OF THE PINNED SHELL, NOT THE LIVE ONE' )"
   if [ "$SHARE_OK" = 1 ]; then
     printf 'share      usable; probe.out in it: %s (copy exit %s)\n' "$HAVE_OUT" "${COPY:-no answer}"
   else
