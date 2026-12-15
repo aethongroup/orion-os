@@ -221,7 +221,7 @@ jobs:
           if [ -n "${{ inputs.iso_run }}" ]; then
             python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
           else
-            sudo -E bash build/build.sh
+            sudo env GITHUB_TOKEN="$GITHUB_TOKEN" bash build/build.sh
           fi
 
       - name: Inspect ISO

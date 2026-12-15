@@ -233,13 +233,44 @@ def log(*a):
     print(*a, flush=True)
 
 
+class ApiRefused(RuntimeError):
+    """The GitHub API refused this build, so nothing here is a fact about a program.
+
+    A 403 from a spent allowance used to arrive as an ordinary exception, and every
+    row that hit it was written into the list as "unavailable" - which reads as "this
+    program has no Linux build" when the truth is "nobody asked". That is the one kind
+    of wrong answer this file must never produce, so the refusal is its own type and it
+    stops the run instead of being recorded as a fact.
+    """
+
+
 def api(url, token):
     req = urllib.request.Request(url, headers={
         "User-Agent": UA, "Accept": "application/vnd.github+json"})
     if token:
-        req.add_header("Authorization", "token " + token)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as exc:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            pass
+        if exc.code in (403, 429):
+            reset = exc.headers.get("X-RateLimit-Reset") if exc.headers else None
+            when = ""
+            try:
+                if reset:
+                    when = " (the window resets at %s UTC)" % time.strftime(
+                        "%H:%M", time.gmtime(int(reset)))
+            except Exception:
+                when = ""
+            who = "with the build's token" if token else "without a token"
+            raise ApiRefused("the GitHub API refused the request %s: HTTP %d%s %s"
+                             % (who, exc.code, when, body.strip()))
+        raise
 
 
 def head_size(url, magic=None):
@@ -339,12 +370,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="build/live/includes.chroot/usr/share/orion/firstboot/apps.json")
     ap.add_argument("--token", default=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    ap.add_argument("--require-token", action="store_true",
+                    help="refuse to run without a token (the ISO build does this: 60 "
+                         "unauthenticated requests an hour is a shared runner's whole "
+                         "allowance)")
     # --only resolves a subset by id. The toolkit carries a 1.5 GB SDK and a 1.6 GB
     # IDE, and a build that measures every one of them on every push spends more time
     # downloading than building; a scheduled run resolves the whole catalogue.
     ap.add_argument("--only", default="", help="comma-separated ids to resolve")
     a = ap.parse_args()
     only = set(x.strip() for x in a.only.split(",") if x.strip())
+    log("github api: %s" % ("with the build's own token" if a.token
+                            else "WITHOUT A TOKEN (60 requests an hour for the whole runner)"))
+    if a.require_token and not a.token:
+        log("REFUSED: this build asked for a token and the environment has none "
+            "(GITHUB_TOKEN or GH_TOKEN). Unauthenticated, the GitHub API allows 60 "
+            "requests an hour per address, a shared runner has already spent that, and "
+            "every program would be written down as having no Linux build.")
+        sys.exit(4)
 
     apps = []
     for aid, name, prefix, binname in COMPANY:
@@ -353,6 +396,8 @@ def main():
         pref = where["prefix"] if "prefix" in where else prefix
         try:
             rels = api("%s/repos/%s/releases?per_page=100" % (API, repo), a.token)
+        except ApiRefused:
+            raise
         except Exception as exc:
             log("company: cannot read releases from %s: %s" % (repo, exc))
             rels = []
@@ -469,6 +514,9 @@ def main():
                 raise RuntimeError("no sha256 could be established")
             apps.append(app)
             log("%-14s %-34s %10d %s" % (app["id"], app.get("asset", "")[:34], app["size"], app["sha256"][:16]))
+        except ApiRefused:
+            # Not this program's fault and not this program's fact: stop the run.
+            raise
         except Exception as exc:
             app.update({"kind": "unavailable", "why": str(exc)[:200]})
             apps.append(app)
@@ -505,4 +553,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ApiRefused as exc:
+        log("")
+        log("REFUSED: %s" % exc)
+        log("No list was written. A list built while the API was refusing requests would "
+            "say every program has no Linux build, which is a claim about the programs "
+            "made out of a fact about the runner. Give this build a token "
+            "(GITHUB_TOKEN, the workflow's own) and run it again.")
+        sys.exit(4)

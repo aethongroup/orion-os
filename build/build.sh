@@ -25,8 +25,29 @@ python3 "$HERE/check-pin-freshness.py" --vendor
 # The programs an installed machine gets on its first boot. Resolved here, at
 # build time, so the list is what was newest today and every file carries the
 # sha256 this build measured - never a version written down in a commit.
+# A token, not a favour. Unauthenticated the GitHub API allows 60 requests an hour for
+# one address, and a hosted runner's address has usually spent that before this build
+# starts: on 2026-12-15 a run pinned nothing, wrote every program down as "unavailable",
+# and the registry check below refused the image - a five-hour run lost to a shared
+# allowance, with no line anywhere saying so. The token is the workflow's own, it is
+# never printed, and without it this stops here instead.
 echo "== pin the programs the first boot installs =="
-python3 "$HERE/resolve-apps.py" --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json" || echo "WARNING: the first-boot list could not be fully resolved; see above"
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  echo "   the GitHub API is asked with the build's own token"
+else
+  echo "   no GITHUB_TOKEN in this environment: refusing to pin, because 60 unauthenticated"
+  echo "   requests an hour would write every program down as having no Linux build"
+fi
+set +e
+python3 "$HERE/resolve-apps.py" --require-token --token "${GITHUB_TOKEN:-}" \
+  --out "$ROOT/build/live/includes.chroot/usr/share/orion/firstboot/apps.json"
+PIN_RC=$?
+set -e
+if [ "$PIN_RC" -ne 0 ]; then
+  echo "STOP: the first-boot list was not written (resolve-apps exit ${PIN_RC}). The image is"
+  echo "not built from a list that would say every program has no Linux build."
+  exit "$PIN_RC"
+fi
 
 # The desktop can only show what the image can see. The registry it reads is written
 # here, from the same manifest the package list and the chroot hook are held to, so a
