@@ -202,7 +202,10 @@ if [ "$SHARE_OK" = 1 ]; then
 fi
 if [ "$SHARE_OK" = 1 ]; then
   # A mount that succeeded is not a share that can be written. Ask it, in the guest, as orion.
-  WR="$(ask WRITE 'touch /mnt/probeout/.wtest 2>/dev/null; R=$?; rm -f /mnt/probeout/.wtest 2>/dev/null; echo "WRITE_${TAG}=$R"')"
+  # Not touch: on this mount orion can create a file and write it, but not set its times - the
+  # file is owned by the host uid - and touch reports that as a failure. Run 49655205022 was told
+  # the share was unwritable for that reason while orion could write it perfectly well.
+  WR="$(ask WRITE 'printf x > /mnt/probeout/.wtest 2>/dev/null; R=$?; rm -f /mnt/probeout/.wtest 2>/dev/null; echo "WRITE_${TAG}=$R"')"
   if [ "${WR:-1}" != "0" ]; then
     SHARE_OK=0; SHARE_WHY="the share mounted but orion cannot write into it (touch exit ${WR:-no answer})"
   fi
@@ -271,6 +274,12 @@ else
   RC="$(ASK_TIMEOUT=$((PROBE_TIMEOUT + 120)) ask PROBE 'DISPLAY=:0 timeout '"$PROBE_TIMEOUT"' bash '"$PROBE_IN_IMAGE"' 2>&1; R=$?; echo "PROBE_${TAG}=$R"')"
 fi
 echo "probe exit: ${RC:-no answer}"
+if [ "$SHARE_OK" = 1 ]; then
+  # The words also go to the console, a short tail at a time. Run 49655205022 lost its share to a
+  # bad write test and was still readable because the probe ran on the console; a run whose share
+  # works should not be the one that loses its evidence.
+  ask PECHO 'cat /tmp/probe.out 2>/dev/null | tail -c 2000' >/dev/null
+fi
 sleep 3
 shot /tmp/shots-probe/after.ppm
 
