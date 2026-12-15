@@ -68,7 +68,7 @@ FAILED=()
 # stale plan cannot silently stop watching something.
 PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
-       dock-1440x900 dock-inside-big launcher-big launcher-btn-big
+       dock-1440x900 dock-inside-big launcher-big launcher-btn-big shell-command shell-command-refused
        dock-1440x640 dock-inside-small launcher-small launcher-btn-small
        light-desktop desktop-clock updates-fire upd-feed programs-wine programs-deb-open programs-deb-install
        stages-summary )
@@ -903,6 +903,7 @@ focusprobe(){
   echo "FOCUS-PROBE shell-window=${sid:-none} focused-before=${fid0:-none} name-before=${nm0:-none}"
   shot "$f/p6-focus-a0.ppm"; sleep 2; shot "$f/p6-focus-a1.ppm"
   nz="$(same_shot "$f/p6-focus-a0.ppm" "$f/p6-focus-a1.ppm")"; nz="${nz#* }"
+  P6_NOISE="$nz"   # the same screen's noise floor, for the probe that runs next
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f/p6-focus-a2.ppm"
   r="$(same_shot "$f/p6-focus-a1.ppm" "$f/p6-focus-a2.ppm" "$nz")"
@@ -948,10 +949,41 @@ focusprobe(){
   r="$(same_shot "$f/p6-focus-e0.ppm" "$f/p6-focus-e1.ppm" "$nz")"
   echo "FOCUS-PROBE keys space alone (control): ${r#* } (${r%% *}) [p6-focus-e1.png]"
 }
+# ---- can the shell be driven by name? ----
+# /tmp/orion-shell.fifo accepted lines and threw them away for a night: it evaluated
+# window.orionCommand, which the page never had, so the && guard turned every line into a no-op and two
+# openbox keybindings did nothing. The fix makes each command press a control by id and return a
+# verdict. This proves it from outside, three ways at once: the launcher visibly opens, the shell says
+# what it did in its own log, and a name nobody implemented is refused by name rather than swallowed.
+fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
+  local noise="${1:-}" a=/tmp/shots/p7-fifo-a.ppm b=/tmp/shots/p7-fifo-b.ppm c=/tmp/shots/p7-fifo-c.ppm r out1 out2
+  shot "$a"
+  ser --send "printf 'launcher\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+  sleep 3; shot "$b"
+  out1="$(grep -a -o 'ORION_SHELL command=launcher result=[a-z:#]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  r="$(same_shot "$a" "$b" "$noise")"
+  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] [p7-fifo-b.png]"
+  ser --send "printf 'not-a-command\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+  sleep 2; shot "$c"
+  out2="$(grep -a -o 'ORION_SHELL command=not-a-command refused=unknown[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  echo "FIFO-PROBE unknown: log=[${out2:-nothing}] [p7-fifo-c.png]"
+  case "$out1" in
+    *result=opened*) claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1}; the screen changed by ${r#* })" "p7-fifo-b.png" "proven" ;;
+    "")              claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (nothing was written to the shell's log: the command was swallowed, which is the defect this row exists for)" "p7-fifo-b.png" "failed" ;;
+    *)               claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1})" "p7-fifo-b.png" "failed" ;;
+  esac
+  case "$out2" in
+    *refused=unknown*) claim "shell-command-refused" "a command nobody implemented is refused by name in the shell's log (${out2})" "p7-fifo-c.png" "proven" ;;
+    "")                claim "shell-command-refused" "a command nobody implemented is refused by name in the shell's log (the shell said nothing about it, so a stale keybinding would go quiet again)" "p7-fifo-c.png" "failed" ;;
+    *)                 claim "shell-command-refused" "a command nobody implemented is refused by name in the shell's log (${out2})" "p7-fifo-c.png" "failed" ;;
+  esac
+}
 GOT_BIG="$(dockshot big 1440x900)"
 # at 1440x900, and before the small mode is set, because the probe reads what the key does on the
 # screen the row above it just measured
 focusprobe
+# the same screen, driven by name instead of by key or by position
+fifoprobe "${P6_NOISE:-}"
 GOT_SMALL="$(dockshot small 1440x640)"
 echo "dock shots: 1440x900 -> ${GOT_BIG:-nothing}; 1440x640 -> ${GOT_SMALL:-nothing}"
 dockclaim big 1440x900 "$GOT_BIG"
