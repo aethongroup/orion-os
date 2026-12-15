@@ -32,7 +32,7 @@ builds, boots, runs it, and pushes everything to branch `probe-evidence` and the
 Exit codes follow `build/GATES.md`: **0** the script ran and exited 0, **1** it ran and failed or
 was not in the image, **3** could not measure - with the reason printed.
 
-## Three things this harness learned the hard way
+## What this harness learned the hard way
 
 **Markers must be built from a nonce inside the machine.** `build/serial-run.py` refuses a wait
 string that appears in the text it is about to send, because the echo of the command would
@@ -61,6 +61,22 @@ paths to check, not one: `/var/log/orion-shell.log` when the hook created it, an
 `~/.local/state/orion-shell.log` when the image fell back to a directory the user owns. A run that
 reads only the first reports "(not captured)" for a session that logged perfectly well in the
 second.
+
+**A share that mounts is not a share that can be written.** The 9p mount succeeded on
+2026-12-15 and every write into it still came back `Permission denied`: the host directory
+belongs to the runner, the guest user is `orion`, and 9p compares the guest's uid against the
+owner of each file it opens. `access=any` in the mount options is what makes the share usable.
+A `chmod` on `/mnt/probeout` before mounting does nothing, because the mount replaces the
+mountpoint's own permissions. The harness now mounts with `access=any` and then asks the guest
+to `touch` a file in the share before it trusts it, so this fails as a named could-not-measure
+instead of as a probe that mysteriously produced nothing.
+
+**An exit code captured one command late is not the command's exit code.** The probe step was
+written `... >/mnt/probeout/probe.out 2>&1; N=y6; echo RC_${N}_RC=$?`. `$?` there is the exit of
+the assignment `N=y6`, which is always 0, so the run reported "the probe ran and exited 0" for a
+probe whose redirect could not be opened and which never started. Read the status on the same
+line (`R=$?`) and treat a pass as needing both the exit code and the output file it should have
+produced; the harness now exits 3 when it has the code but not the output.
 
 ## Files out of the machine
 
