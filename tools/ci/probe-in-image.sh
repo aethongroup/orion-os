@@ -116,20 +116,30 @@ fi
 
 # ---- the share, before the probe: everything the guest produces goes into it ----
 say "== the share the probe's output will leave by =="
-ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S chmod 777 /mnt/probeout 2>/dev/null; N=y9; echo MNT_\${N}_RC=\$?" --wait "MNT_y9_RC=" --timeout 60 >/dev/null 2>&1
-MNT="$(grep -a -o 'MNT_y9_RC=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+# access=any is load-bearing. The host directory belongs to the runner, the guest user is
+# orion, and 9p checks the guest's uid against the owner of every file it opens - so without
+# access=any each write into the share comes back "Permission denied" even though the mount
+# itself succeeded. A chmod on the mountpoint before mounting does nothing: the mount replaces
+# it. That pair cost run 49598641457, where the probe's redirect could not be opened, the probe
+# never ran, and the report still said exit 0 (see the exit-code note at the probe step).
+MNT="$(ask MNT 'echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; R=$?; echo "MNT_${TAG}=$R"')"
 if [ "${MNT:-1}" != "0" ]; then
-  say "COULD-NOT-MEASURE: /mnt/probeout could not be created in the guest (exit ${MNT:-no answer}), so the probe's output had nowhere to go"
+  say "COULD-NOT-MEASURE: /mnt/probeout could not be created in the guest (exit ${MNT:-no answer})"
   shot /tmp/shots-probe/nodesktop.ppm; flush_shots; exit 3
 fi
-ser --send "echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; N=y8; echo MT_\${N}_RC=\$?" --wait "MT_y8_RC=" --timeout 60 >/dev/null 2>&1
-MT="$(grep -a -o 'MT_y8_RC=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+MT="$(ask MOUNT 'echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L,access=any probeout /mnt/probeout 2>/tmp/mnt.err; R=$?; echo "MOUNT_${TAG}=$R"')"
 MNT_ERR="$(ask MNTERR 'echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"')"
 if [ "${MT:-1}" != "0" ]; then
   say "COULD-NOT-MEASURE: the 9p share would not mount (exit ${MT:-no answer}: ${MNT_ERR:-no message}), so nothing the guest wrote could be read back. The frames below are still real."
   shot /tmp/shots-probe/nodesktop.ppm; flush_shots; exit 3
 fi
-echo "share mounted in the guest at /mnt/probeout"
+# A mount that succeeded is not a share that can be written. Ask it, in the guest, as orion.
+WR="$(ask WRITE 'touch /mnt/probeout/.wtest 2>/dev/null; R=$?; rm -f /mnt/probeout/.wtest 2>/dev/null; echo "WRITE_${TAG}=$R"')"
+if [ "${WR:-1}" != "0" ]; then
+  say "COULD-NOT-MEASURE: the share mounted but orion cannot write into it (touch exit ${WR:-no answer}), so the probe's output would have nowhere to go"
+  shot /tmp/shots-probe/nodesktop.ppm; flush_shots; exit 3
+fi
+echo "share mounted in the guest at /mnt/probeout, and orion can write into it"
 
 # ---- readiness: the machine's own answer, not a line of output ----
 # The shell host serves the desktop on 127.0.0.1:8770 and /api/health answers 200 once it is
@@ -149,7 +159,7 @@ done
 shot /tmp/shots-probe/before.ppm
 if [ "$ready" != 1 ]; then
   say "COULD-NOT-MEASURE: the desktop never answered on 127.0.0.1:8770, so the probe was not run"
-  ser --send "tail -c 3000 /var/log/orion-shell.log > /mnt/probeout/shell.log 2>&1; N=y7; echo SL_\${N}_RC=\$?" --wait "SL_y7_RC=" --timeout 60 >/dev/null 2>&1
+  ask SHELLLOG 'tail -c 3000 /var/log/orion-shell.log > /mnt/probeout/shell.log 2>&1; R=$?; echo "SHELLLOG_${TAG}=$R"' >/dev/null
   flush_shots; exit 3
 fi
 # The opening animation plays after the host starts serving, so a machine that answers health
@@ -165,28 +175,42 @@ if [ "${PRESENT:-no}" != "yes" ]; then
   exit 1
 fi
 
-# ---- the probe, with its output going straight into the share ----
+# ---- the probe: its output goes to the guest's own /tmp first, then into the share ----
+# Two rules learned the hard way, both on 2026-12-15:
+#  - The probe must run even if the share turns out to be unusable. The share is transport,
+#    not the measurement, so nothing about it may sit between the probe and its execution.
+#  - The exit code is read on the same line as the command. `... ; N=y6; echo RC=$?` reports
+#    the exit of the assignment, which is always 0 - that is how run 49598641457 reported
+#    "the probe ran and exited 0" for a probe whose redirect never opened and which never ran.
 say "== running the probe =="
-ser --send "DISPLAY=:0 timeout $PROBE_TIMEOUT bash $PROBE_IN_IMAGE >/mnt/probeout/probe.out 2>&1; N=y6; echo RC_\${N}_RC=\$?" --wait "RC_y6_RC=" --timeout "$((PROBE_TIMEOUT + 120))" >/dev/null 2>&1
-RC="$(grep -a -o 'RC_y6_RC=[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+RC="$(ASK_TIMEOUT=$((PROBE_TIMEOUT + 120)) ask PROBE 'DISPLAY=:0 timeout '"$PROBE_TIMEOUT"' bash '"$PROBE_IN_IMAGE"' >/tmp/probe.out 2>&1; R=$?; echo "PROBE_${TAG}=$R"')"
 echo "probe exit: ${RC:-no answer}"
 sleep 3
 shot /tmp/shots-probe/after.ppm
 
-# ---- the probe's own pictures, and the machine's diagnostics, into the share ----
-ser --send "cp -a /tmp/orion-perm-probe/*.png /mnt/probeout/ 2>/dev/null; cp -a /tmp/*.png /mnt/probeout/ 2>/dev/null; N=y5; echo PICS_\${N}_RC=\$?" --wait "PICS_y5_RC=" --timeout 90 >/dev/null 2>&1
-ser --send "dmesg 2>/dev/null | tail -40 > /mnt/probeout/dmesg.txt; journalctl -b --no-pager 2>/dev/null | tail -40 > /mnt/probeout/journal.txt; N=y4; echo DIAG_\${N}_RC=\$?" --wait "DIAG_y4_RC=" --timeout 90 >/dev/null 2>&1
-ser --send "ps -ef > /mnt/probeout/ps.txt 2>&1; ls -l /var/log/orion-shell.log /home/orion/.local/state/orion-shell.log > /mnt/probeout/shelllog-ls.txt 2>&1; N=y3; echo PS_\${N}_RC=\$?" --wait "PS_y3_RC=" --timeout 90 >/dev/null 2>&1
-ser --send "tail -c 6000 /var/log/orion-shell.log > /mnt/probeout/shell.log 2>&1; N=y2; echo SL2_\${N}_RC=\$?" --wait "SL2_y2_RC=" --timeout 90 >/dev/null 2>&1
-ser --send "echo live | sudo -S umount /mnt/probeout; N=y1; echo UM_\${N}_RC=\$?" --wait "UM_y1_RC=" --timeout 45 >/dev/null 2>&1
+# ---- what the probe said, and the machine's diagnostics, into the share ----
+COPY="$(ask COPY 'cp -f /tmp/probe.out /mnt/probeout/probe.out 2>/dev/null; R=$?; echo "COPY_${TAG}=$R"')"
+ask PICS 'cp -a /tmp/orion-perm-probe/*.png /mnt/probeout/ 2>/dev/null; cp -a /tmp/*.png /mnt/probeout/ 2>/dev/null; echo "PICS_${TAG}=ok"' >/dev/null
+ask DMESG 'dmesg 2>/dev/null | tail -40 > /mnt/probeout/dmesg.txt 2>&1; R=$?; echo "DMESG_${TAG}=$R"' >/dev/null
+ask JRNL 'journalctl -b --no-pager 2>/dev/null | tail -40 > /mnt/probeout/journal.txt 2>&1; R=$?; echo "JRNL_${TAG}=$R"' >/dev/null
+ask PS 'ps -ef > /mnt/probeout/ps.txt 2>&1; R=$?; echo "PS_${TAG}=$R"' >/dev/null
+ask SHELLLS 'ls -l /var/log/orion-shell.log /home/orion/.local/state/orion-shell.log > /mnt/probeout/shelllog-ls.txt 2>&1; R=$?; echo "SHELLLS_${TAG}=$R"' >/dev/null
+ask SHELL2 'tail -c 8000 /var/log/orion-shell.log > /mnt/probeout/shell.log 2>&1; R=$?; echo "SHELL2_${TAG}=$R"' >/dev/null
+ask UM 'echo live | sudo -S umount /mnt/probeout; R=$?; echo "UM_${TAG}=$R"' >/dev/null
 
 flush_shots
+HAVE_OUT="no"; [ -s "$OUT/from-guest/probe.out" ] && HAVE_OUT="yes"
 {
   printf 'probe      %s\n' "$PROBE_IN_IMAGE"
   printf 'exit code  %s\n' "${RC:-no answer}"
   printf 'timeout    %ss\n' "$PROBE_TIMEOUT"
   printf 'health     %s then %s\n' "${HEALTH:-?}" "${HEALTH2:-?}"
-  printf 'result     %s\n' "$([ "${RC:-}" = "0" ] && echo 'the probe ran and exited 0' || echo "the probe exited ${RC:-with no answer}")"
+  printf 'share copy %s (copy exit %s)\n' "$HAVE_OUT" "${COPY:-no answer}"
+  if [ "${RC:-}" = "0" ] && [ "$HAVE_OUT" = yes ]; then
+    printf 'result     the probe ran and exited 0; its output is from-guest/probe.out\n'
+  else
+    printf 'result     NOT MEASURED: exit %s, probe.out in the share: %s\n' "${RC:-no answer}" "$HAVE_OUT"
+  fi
 } > "$OUT/PROBE-REPORT.txt"
 printf '%s\n' "${RC:-none}" > "$OUT/probe.rc"
 echo "== what the guest left in the share =="
@@ -194,9 +218,15 @@ ls -l "$OUT/from-guest" 2>/dev/null || true
 cat "$OUT/PROBE-REPORT.txt"
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && sed 's/^/    /' "$OUT/PROBE-REPORT.txt" >> "$GITHUB_STEP_SUMMARY"
 echo "== the probe's own words =="
-cat "$OUT/from-guest/probe.out" 2>/dev/null | head -60 || echo '(no probe.out in the share)'
+head -80 "$OUT/from-guest/probe.out" 2>/dev/null || echo '(no probe.out in the share)'
 
-if [ "${RC:-}" = "0" ]; then exit 0; fi
+# A pass needs the exit code and the output it produced. Either one alone is not evidence that
+# the probe ran, so exit 0 is only returned when both are in hand.
+if [ "${RC:-}" = "0" ] && [ "$HAVE_OUT" = yes ]; then exit 0; fi
+if [ "${RC:-}" = "0" ]; then
+  say "COULD-NOT-MEASURE: the probe reported exit 0 but its output never reached the share, so nothing can be read from it"
+  exit 3
+fi
 if [ -z "${RC:-}" ]; then
   say "COULD-NOT-MEASURE: the probe never reported an exit code - the console did not answer, or the machine went away"
   exit 3
