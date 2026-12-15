@@ -540,6 +540,20 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      # First, before the dry-run branch and before anything is read: is there a release identity at
+      # all? A dry run exists to prove the gate refuses without risking a release, so it has to be
+      # able to answer this question too - and an empty token must fail by name here rather than
+      # turn into a permissions error inside gh three steps later.
+      - name: the release identity is there
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "REFUSING TO PUBLISH: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published." >&2
+            exit 1
+          fi
+          echo "the release identity is present (secrets.RELEASE_TOKEN resolves)"
+
       - name: The ISO this run built
         uses: actions/download-artifact@v4
         with:
@@ -642,13 +656,6 @@ jobs:
             ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
             echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
             exit 0
-          fi
-          # An empty token would make gh fail in its own words, somewhere further down, and the
-          # reason would read like a permissions problem in the release. Say which secret is
-          # missing instead, and publish nothing.
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "REFUSING TO PUBLISH: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published." >&2
-            exit 1
           fi
           # 1. the installer's own transcript, with the line it prints when it has
           #    finished writing the boot chain
