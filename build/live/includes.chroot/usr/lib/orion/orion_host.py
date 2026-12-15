@@ -393,11 +393,21 @@ class H(BaseHTTPRequestHandler):
             # shows, nothing more. The filesystem routes need a token because they answer
             # for any path inside a granted root; this answers for one file the machine
             # wrote itself, and /var/lib/orion is deliberately outside every token's scope.
+            # Nothing in progress is not an error. A live session has no state file at all,
+            # and answering 404 there made the bar's poll indistinguishable in the log from a
+            # route that is missing - which is the one thing this line has to be able to say.
+            # So: no file means an empty state and 200. A bug in here must not be swallowed
+            # into a quiet answer either, which is why the read and the parse are caught
+            # separately and neither catches everything.
             try:
                 with open("/var/lib/orion/firstboot.json", "rb") as f:
-                    return self._json(200, json.loads(f.read(MAX_READ).decode("utf-8", "replace") or "{}"))
-            except Exception:
-                return self._json(404, {"error": "no first-boot state"})
+                    raw = f.read(MAX_READ)
+            except OSError:
+                return self._json(200, {})
+            try:
+                return self._json(200, json.loads(raw.decode("utf-8", "replace") or "{}"))
+            except ValueError:
+                return self._json(200, {"phase": "", "unreadable": True})
         if u.path == "/api/power":
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.
