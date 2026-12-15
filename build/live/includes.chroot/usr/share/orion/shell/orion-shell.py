@@ -1112,7 +1112,10 @@ class Shell:
 
     # -- self test: prove the shell is alive, not just painted ------------
     def emit(self, line):
-        for path in ("/dev/ttyS0", "/tmp/orion-selftest.log"):
+        # /var/log/orion-shell.log is where .xinitrc sends this process's own stream, and it is
+        # the file an in-image probe can read: ttyS0 is a console, not a file, and a probe that
+        # cannot read what the shell said has to guess at why its run was red.
+        for path in ("/dev/ttyS0", "/tmp/orion-selftest.log", "/var/log/orion-shell.log"):
             try:
                 with open(path, "a") as fh:
                     fh.write(line + "\n")
