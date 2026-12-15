@@ -4,10 +4,10 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "38e8801265c5",
+  "build": "97b62dcc5871",
   "version": "0.5.7",
-  "page_stamp": "orion-web-v571",
-  "fetched_at": "2026-12-15T21:36:35+02:00",
+  "page_stamp": "orion-web-v572",
+  "fetched_at": "2026-12-16T00:28:49+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "accent.js": {
@@ -3043,8 +3043,8 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "970e18e7c9c9b3e5583bca379485cea700722e96ebe3460ed33d0815c758b660",
-      "bytes": 1542397
+      "sha256": "b0341f2d8edd28de71fdfe68d8cbc495b640aaa5842cb92d09fb9c83cbbb657e",
+      "bytes": 1540720
     },
     "lang/af.json": {
       "sha256": "c711eb6fdb9d8fe49587df5622fdc949e2d6340c5b1471dd092a90e827c9e403",
@@ -3447,7 +3447,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "811f5dd081a864a65cd707aff030f8a477db7c4b6bb031242abc8899f50f2b79",
+      "sha256": "9c114cfe9fc95156d17fa0bf4e7da720a39d0f08090486cddf9b229a3191eefa",
       "bytes": 5480
     },
     "og.png": {
@@ -3503,11 +3503,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "b5caf7ca236da36bcc50e6e2ce1bbbe0d50dd537cab1b6486fcddc57b65eddb0",
+      "sha256": "00ecc847b933b15c570585ea0f24a228fe125fc31cdbae4e5f78c3b7728553a1",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "823a47b57cce07a4730e370f4e5e5e10826c55b35415990b2d731d036ad2fff8",
+      "sha256": "d92fc103bbae038007a7a7dc1c2985a52c64594a31b13154e0fe10d13b7df9c8",
       "bytes": 65950
     },
     "wall/201-fold-sweep-dark.jpg": {
@@ -3669,6 +3669,18 @@
     "wall/210-quiet-phone-light.jpg": {
       "sha256": "a6e396932c082b1e4e862309120cc99e22364e6cf2f223bee7515e13152446a4",
       "bytes": 115987
+    },
+    "wall/411-organic-bloom-dark.jpg": {
+      "sha256": "f9ca49f7b0873b8dcc813f62f138f2d2aa9691d76f350946375db1d711a871ca",
+      "bytes": 490016
+    },
+    "wall/walls.gen.css": {
+      "sha256": "2c78d02c4e01c660aa1484994ea8f97f9d0265eedfe3cbc8775b5ea10af49346",
+      "bytes": 7666
+    },
+    "wall/walls.gen.js": {
+      "sha256": "9e27d6f5ef0d817c065f8aee79e82f7ad5e6f73010e069ed277235a7c33937c7",
+      "bytes": 3417
     },
     "wallmotion.js": {
       "sha256": "27b3824611a329357394bcf41bdb2c2798fd51d5b53069e34651a00690a68a44",
