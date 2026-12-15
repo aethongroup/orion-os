@@ -102,10 +102,15 @@ try:
     import orion_appstore
 except Exception:  # never let the version store stop the desktop
     orion_appstore = None
-# The host bridge is the shell's own server: the same tree over http, plus the
-# real filesystem behind it (/api/fs/list, /api/fs/read) and /api/open, which
-# hands a file to whatever the system says opens it - gdebi for a .deb, Wine for
-# a .exe. Files in the shell calls it; nothing else may.
+# The host bridge is the shell's own server: the same tree over http, plus what the
+# machine can say about itself - /api/power and /api/net for the bar, /api/apps and
+# /api/programs/issues for the launcher. It used to carry the real filesystem too
+# (/api/fs/list, /api/fs/read, /api/open), on the strength of this comment: the
+# comment was wrong in both directions. Nothing in the shell ever called those
+# routes, and nothing enforced "nothing else may" - they answered any path under /
+# for any page or any local process that asked. They are gone from orion_host.py,
+# and a filesystem API comes back only scoped to the app that needs it, with a token
+# minted per app and roots the person granted.
 sys.path.insert(0, "/usr/lib/orion")
 try:
     import orion_host

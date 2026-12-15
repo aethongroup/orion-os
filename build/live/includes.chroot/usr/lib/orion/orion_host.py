@@ -8,17 +8,25 @@ The shell talks to it over 127.0.0.1 only:
     GET  /api/health              -> {"orion_host":1,"root":"/"}
     GET  /api/power              -> {"orion_host":1,"present":true,"level":37,"charging":false}
     GET  /api/net                -> {"orion_host":1,"online":true,"kind":"wifi","iface":"wlan0"}
-    GET  /api/fs/list?path=/home  -> {"path":..,"entries":[{name,type,size,mtime,ext}]}
-    GET  /api/fs/read?path=..     -> file bytes (text, capped)
-    POST /api/open  {"path":..}   -> {"ok":true,"handler":"gdebi"}  (xdg-open, so mimeapps.list decides)
+    GET  /api/apps               -> {"apps":[{id,exec,...}]}   the registry this image ships
+    GET  /api/programs/issues    -> programs the launcher was told about and cannot show
+    POST /api/apps  {"cmd":"launch","app":"<id>"}   -> {"ok":true,"app":"<id>"}
 Anything else is served as a static file from --www (the ORION shell tree).
+
+There is no filesystem API here, and that is deliberate. /api/fs/list, /api/fs/read and
+/api/open used to answer on 127.0.0.1:8770 for any path under / with no token and no
+per-app limit, and nothing in the shell ever called them: they were a whole-filesystem
+read - and, through xdg-open, a whole-filesystem open - that any page or any local process
+could use, granted to nobody in particular. They are gone. When a feature needs the real
+filesystem, it comes back scoped to that app and to roots the person granted, with a token
+minted per app; the launcher below is the shape to copy, because it already refuses
+anything that is not a program this image ships.
 """
 import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 WWW = "/opt/orion/www"
 FS_ROOT = "/"
-MAX_READ = 4 * 1024 * 1024
 APPS_D = "/usr/share/orion/apps.d"
 TOOLS_D = "/usr/share/orion/tools.d"
 
@@ -210,34 +218,6 @@ def net_state():
     return out
 
 
-def listing(path):
-    real = safe(path)
-    if real is None or not os.path.isdir(real):
-        return None
-    out = []
-    try:
-        with os.scandir(real) as it:
-            for e in it:
-                try:
-                    st = e.stat(follow_symlinks=False)
-                except OSError:
-                    continue
-                name = e.name
-                if name.startswith("."):
-                    continue
-                out.append({
-                    "name": name,
-                    "type": "dir" if e.is_dir(follow_symlinks=False) else "file",
-                    "size": 0 if e.is_dir(follow_symlinks=False) else st.st_size,
-                    "mtime": int(st.st_mtime),
-                    "ext": os.path.splitext(name)[1].lower().lstrip("."),
-                })
-    except OSError:
-        return None
-    out.sort(key=lambda r: (r["type"] != "dir", r["name"].lower()))
-    return {"path": path, "entries": out}
-
-
 class H(BaseHTTPRequestHandler):
     server_version = "orion-host/1"
 
@@ -316,23 +296,6 @@ class H(BaseHTTPRequestHandler):
             # for themselves, so the machine answers it in words rather than a gap.
             rows = issues()
             return self._json(200, {"count": len(rows), "issues": rows})
-        if u.path == "/api/fs/list":
-            r = listing(q.get("path", [FS_ROOT])[0])
-            return self._json(200, r) if r else self._json(404, {"error": "not a directory"})
-        if u.path == "/api/fs/read":
-            real = safe(q.get("path", [""])[0])
-            if not real or not os.path.isfile(real):
-                return self._json(404, {"error": "not a file"})
-            if os.path.getsize(real) > MAX_READ:
-                return self._json(413, {"error": "too large"})
-            with open(real, "rb") as f:
-                data = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", mimetypes.guess_type(real)[0] or "application/octet-stream")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
         # static shell
         rel = u.path.lstrip("/") or "index.html"
         target = os.path.realpath(os.path.join(WWW, rel))
@@ -356,36 +319,69 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/apps":
             return self._launch()
-        if path != "/api/open":
-            return self._json(404, {"error": "not found"})
-        n = int(self.headers.get("Content-Length") or 0)
+        return self._json(404, {"error": "not found"})
+
+
+def selftest():
+    """Prove the surface: the routes that should answer do, and the filesystem ones are gone.
+
+    A check that cannot fail proves nothing, so this one is run against the file before the
+    routes were removed as well; there it reports the three filesystem answers as failures.
+    """
+    import tempfile, threading
+    import urllib.error
+    import urllib.request
+
+    global WWW, FS_ROOT
+    www = tempfile.mkdtemp(prefix="orion-host-selftest-")
+    with open(os.path.join(www, "index.html"), "w") as fh:
+        fh.write("<html>orion</html>")
+    was = (WWW, FS_ROOT)
+    WWW, FS_ROOT = www, "/"
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % port
+
+    def ask(path, method="GET", body=None):
+        req = urllib.request.Request(base + path, method=method, data=body)
+        if body:
+            req.add_header("Content-Type", "application/json")
         try:
-            body = json.loads(self.rfile.read(n) or b"{}")
-        except Exception:
-            return self._json(400, {"error": "bad json"})
-        real = safe(body.get("path", ""))
-        if not real or not os.path.exists(real):
-            return self._json(404, {"error": "no such file"})
-        # xdg-open honours mimeapps.list, so .deb -> gdebi and .exe -> wine come from the system config
-        opener = shutil.which("xdg-open")
-        if not opener:
-            return self._json(500, {"error": "xdg-open missing"})
-        env = dict(os.environ)
-        env.setdefault("DISPLAY", ":0")
-        try:
-            p = subprocess.Popen([opener, real], env=env, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
-        except OSError as e:
-            return self._json(500, {"error": str(e)})
-        handler = os.path.basename(opener)
-        try:
-            q = subprocess.run(["xdg-mime", "query", "default", mimetypes.guess_type(real)[0] or "application/octet-stream"],
-                               capture_output=True, text=True, timeout=5)
-            if q.stdout.strip():
-                handler = q.stdout.strip()
-        except Exception:
-            pass
-        return self._json(200, {"ok": True, "handler": handler, "pid": p.pid})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.getcode(), r.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read()
+        except Exception as exc:  # noqa: BLE001 - a connection failure is a failure to report
+            return 0, str(exc).encode()
+
+    fails = []
+    try:
+        for path, want in (("/api/health", b"orion_host"), ("/api/power", b"orion_host"),
+                           ("/api/net", b"orion_host"), ("/api/apps", b"apps")):
+            code, body = ask(path)
+            if code != 200 or want not in body:
+                fails.append("%s answered %s without %s" % (path, code, want.decode()))
+        for path in ("/api/fs/list?path=/", "/api/fs/read?path=/etc/hostname"):
+            code, body = ask(path)
+            if code != 404:
+                fails.append("the filesystem route still answers: %s -> %s" % (path, code))
+        code, body = ask("/api/open", "POST", b'{"path":"/etc/hostname"}')
+        if code != 404:
+            fails.append("the open route still answers: /api/open -> %s" % code)
+        code, body = ask("/api/nothing-here")
+        if code != 404 or b"orion_host" in body:
+            fails.append("a route that does not exist answered %s: %r" % (code, body[:80]))
+        code, body = ask("/")
+        if code != 200 or b"orion" not in body:
+            fails.append("the shell itself did not serve: %s" % code)
+    finally:
+        srv.shutdown()
+        WWW, FS_ROOT = was
+    for f in fails:
+        print("orion_host --selftest: FAIL - " + f)
+    print("orion_host --selftest: " + ("FAIL" if fails else "ok") + " (%d checks)" % (6 + len(fails)))
+    return 1 if fails else 0
 
 
 def main():
@@ -395,7 +391,11 @@ def main():
     ap.add_argument("--fs-root", default=FS_ROOT)
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--selftest", action="store_true",
+                    help="prove the route surface in a temporary server and exit")
     a = ap.parse_args()
+    if a.selftest:
+        sys.exit(selftest())
     WWW, FS_ROOT = os.path.realpath(a.www), os.path.realpath(a.fs_root)
     srv = ThreadingHTTPServer((a.host, a.port), H)
     print("orion-host on http://%s:%d www=%s root=%s" % (a.host, a.port, WWW, FS_ROOT), flush=True)
