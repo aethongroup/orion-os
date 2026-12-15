@@ -1,0 +1,120 @@
+name: Probe in the image
+# Run a script inside the built ORION image, on the real session, and keep what it said.
+#
+# The image is the only machine in this fleet with a real WebKit2 and a real ORION desktop, so
+# a probe that needs either can only be answered here. This workflow builds the image, copies
+# the named script into it before the build (no network in the guest), boots it, runs the
+# script as the orion user with DISPLAY=:0, and keeps its output, its exit code, a frame from
+# before and a frame from after.
+#
+# Dispatch it with the script's path in this repository:
+#   script_path: build/probe/webkit-permission.sh
+#
+# Exit codes: 0 the probe ran and exited 0, 1 it failed or was not in the image, 3 could not
+# measure (no desktop, no console, the machine went away) with the reason in the log.
+on:
+  workflow_dispatch:
+    inputs:
+      script_path:
+        description: "Path in this repository of the bash script to run inside the image"
+        type: string
+        required: true
+        default: "build/probe/webkit-permission.sh"
+      probe_timeout:
+        description: "Seconds the script is given inside the image"
+        type: string
+        required: true
+        default: "180"
+      build_timeout_minutes:
+        description: "Minutes for the boot and the probe step"
+        type: string
+        required: true
+        default: "60"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe-in-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          df -h /
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
+            rsync cpio file xz-utils bzip2 wget apt-utils \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+          wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
+          dpkg -s live-build | grep -E "^(Version|Status)"
+
+      # The script goes into the image, not onto the network: the guest boots with no network
+      # at all, so anything the probe needs has to be on the disc before it starts.
+      - name: Put the probe script in the image
+        env:
+          SCRIPT_PATH: ${{ inputs.script_path }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$SCRIPT_PATH" ]; then
+            echo "ERROR: $SCRIPT_PATH is not in this tree. Nothing was built, and nothing was measured." >&2
+            exit 1
+          fi
+          mkdir -p build/live/includes.chroot/usr/share/orion/probe
+          cp "$SCRIPT_PATH" build/live/includes.chroot/usr/share/orion/probe/probe.sh
+          chmod 0755 build/live/includes.chroot/usr/share/orion/probe/probe.sh
+          echo "probe script: $SCRIPT_PATH ($(stat -c%s "$SCRIPT_PATH") bytes)"
+          head -5 "$SCRIPT_PATH"
+
+      - name: Build the ISO
+        run: sudo -E bash build/build.sh
+
+      - name: Inspect ISO
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" output
+          ls -lh output/
+          cat output/ISO-SIZE-BYTES.txt
+
+      - name: Boot it and run the probe on the real session
+        timeout-minutes: ${{ fromJSON(inputs.build_timeout_minutes) }}
+        env:
+          PROBE_TIMEOUT: ${{ inputs.probe_timeout }}
+        run: bash build/probe-in-image.sh
+
+      - name: Keep the probe's output and frames where anyone can open them
+        if: always()
+        run: |
+          mkdir -p screenshots-probe
+          ls -la screenshots-probe || true
+          git config user.name "ORION build"
+          git config user.email "build@datumhq.pages.dev"
+          git add -f screenshots-probe
+          if git diff --cached --quiet; then
+            echo "nothing to push: the probe wrote no files"
+          else
+            git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
+            git push origin "HEAD:refs/heads/probe-evidence"
+          fi
+
+      - name: Keep the same files as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-in-image
+          path: screenshots-probe/*
+          retention-days: 30
+          if-no-files-found: warn
