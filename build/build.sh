@@ -45,6 +45,9 @@ python3 "$HERE/make-app-registry.py"
 echo "== check the palettes and the shell seed =="
 python3 "$HERE/check-palettes.py" --quiet
 python3 "$HERE/check-shell-seed.py"
+# The control FIFO's commands and the keybindings that write them: until 2026-12-15 the shell called
+# window.orionCommand, which the page never had, so W-d and W-space did nothing and said nothing.
+python3 "$HERE/check-shell-commands.py"
 
 # The web apps wear the site's own favicon: a site's favicon is the mark it uses
 # for itself, the same thing a bookmark shows, so nothing is drawn or borrowed.

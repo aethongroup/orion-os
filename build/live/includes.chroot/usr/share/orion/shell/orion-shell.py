@@ -1284,7 +1284,30 @@ class Shell:
                   " ".join("%s=%s" % (k, "ok" if v else "fail") for k, v in sorted(self.steps.items()))))
         return False
 
-    # -- control fifo (used by keybindings: orion-cmd launcher) -----------
+    # -- control fifo (W-d and W-space write "launcher" to it) -----------
+    # The page is the deployed ORION web shell byte for byte, so a command drives the control the page
+    # already has instead of a hook somebody has to add to the site. The first version of this called
+    # window.orionCommand, which the page never had, and the `&&` guard turned every line into a no-op:
+    # the FIFO accepted input and discarded it, two openbox keybindings did nothing, and the ISO lane spent
+    # an hour guessing coordinates on a VM. Every command now names the control it presses and returns a
+    # verdict, so a command that does not work says so in the log instead of looking like it worked.
+    COMMANDS = {
+        # W-d / W-space: the top bar's launcher button, which the page wires to toggleLauncher itself.
+        "launcher": (
+            "(function(){"
+            "var t=document.getElementById('tl');"
+            "if(!t){return 'no:#tl';}"
+            "if(document.getElementById('launcher')){return 'already-open';}"
+            "t.click();"
+            "return document.getElementById('launcher')?'opened':'no:#launcher';"
+            "})()"
+        ),
+    }
+
+    def fifo_command(self, name):
+        """The script a command runs, or None when the name is not one of ours."""
+        return self.COMMANDS.get(name)
+
     def fifo_loop(self):
         while True:
             try:
@@ -1293,12 +1316,21 @@ class Shell:
                 with open(FIFO, "r") as fh:
                     for line in fh:
                         line = line.strip()
-                        if line:
-                            GLib.idle_add(
-                                self.send,
-                                "window.orionCommand && window.orionCommand(%s);" % json.dumps(line),
-                            )
-            except Exception:
+                        if not line:
+                            continue
+                        script = self.fifo_command(line)
+                        if script is None:
+                            # A name nobody implemented is a typo or a stale keybinding. Saying so is the
+                            # whole point: silence is what made this cost an hour.
+                            self.emit("ORION_SHELL command=%s refused=unknown known=%s"
+                                      % (line, ",".join(sorted(self.COMMANDS))))
+                            continue
+
+                        def done(out, name=line):
+                            self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
+                        GLib.idle_add(self.js, script, done)
+            except Exception as exc:
+                self.emit("ORION_SHELL fifo=error %s" % exc)
                 time.sleep(1)
 
 
