@@ -116,6 +116,10 @@ try:
     import orion_host
 except Exception:
     orion_host = None
+try:
+    import orion_permissions
+except Exception:  # a shell with no record still asks; it just cannot remember the answer
+    orion_permissions = None
 HOST_PORT = 8770
 
 
@@ -416,6 +420,14 @@ class Shell:
             self.emit("ORION_SHELL seed-error=%s" % exc)
         self.view = WebKit2.WebView.new_with_user_content_manager(self.ucm)
         self.view.connect("load-changed", self.on_load)
+        # Every request a page makes for the machine arrives here and nowhere else. Without
+        # this connection WebKit answers it with its own default - which on this image means
+        # no prompt at all, nothing on screen, and a page that either gets the device or does
+        # not with nobody asked. This is the moment of need; a setting is not.
+        try:
+            self.view.connect("permission-request", self.on_permission_request)
+        except Exception as exc:
+            self.emit("ORION_PERM signal-error=%s" % exc)
         try:
             self.view.set_background_color(Gdk.RGBA(0.02, 0.03, 0.06, 1.0))
         except Exception:
@@ -807,6 +819,165 @@ class Shell:
                 pass
         self.report_program_issues()
         return False
+
+    # -- permissions ------------------------------------------------------
+    # ORION's own window asks, and says so. The image has no portal and no system dialog
+    # to hand this to, so a window of ours is the only honest route that ships; the one
+    # thing it must never do is present itself as the system's prompt. The sentence in the
+    # window and this comment are the same claim, and both are true: ORION is asking.
+    def permission_kind(self, request):
+        try:
+            name = str(request.get_type())
+        except Exception:
+            return ""
+        kind = orion_permissions.kind_from_signal(name) if orion_permissions else ""
+        if kind == "user-media":
+            # the same request covers a camera, a microphone or both, and the window must
+            # name what is actually being asked for rather than the widest of the three
+            try:
+                audio = bool(request.get_is_for_audio_device())
+                video = bool(request.get_is_for_video_device())
+                if audio and not video:
+                    return "user-media-audio"
+                if video and not audio:
+                    return "user-media-video"
+            except Exception:
+                pass
+        return kind
+
+    def permission_origin(self, request):
+        try:
+            origin = request.get_origin()
+            return (origin.to_string() if origin else "") or "unknown"
+        except Exception:
+            return "unknown"
+
+    def permission_label(self, origin):
+        """The origin as a person should read it, with the shell's own page named."""
+        if "127.0.0.1:%d" % HOST_PORT in origin:
+            return "%s (%s)" % (brand_name(), origin)
+        return origin
+
+    def permission_ask(self, origin, words):
+        """Show ORION's window and return True only if the person allowed it."""
+        ar, en = words
+        win = Gtk.Window()
+        win.set_title("%s — الإذن · Permission" % brand_name())
+        win.set_default_size(430, -1)
+        win.set_resizable(False)
+        win.set_modal(True)
+        win.set_keep_above(True)
+        try:
+            win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+            win.set_position(Gtk.WindowPosition.CENTER)
+        except Exception:
+            pass
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(18)
+        head = Gtk.Label()
+        head.set_markup("<b>%s يسأل</b>\n<span size='small'>ORION is asking</span>" % brand_name())
+        head.set_justify(Gtk.Justification.CENTER)
+        box.pack_start(head, False, False, 0)
+        what = Gtk.Label()
+        what.set_markup("‏هذه الصفحة تطلب %s.\n<span size='small'>This page is asking for %s.</span>"
+                        % (ar, en))
+        what.set_line_wrap(True)
+        what.set_justify(Gtk.Justification.CENTER)
+        box.pack_start(what, False, False, 0)
+        where = Gtk.Label()
+        where.set_text(self.permission_label(origin))
+        where.set_selectable(True)
+        where.set_justify(Gtk.Justification.CENTER)
+        box.pack_start(where, False, False, 0)
+        # the sentence that keeps this honest: it is ours, not the system's
+        note = Gtk.Label()
+        note.set_markup("<span size='small'>‏هذا سؤال ORION لا سؤال النظام."
+                        "\nThis is %s asking, not the system's own dialog.</span>" % brand_name())
+        note.set_line_wrap(True)
+        note.set_justify(Gtk.Justification.CENTER)
+        # the theme's own dim label rather than a colour picked here: this window has to read
+        # in every theme the shell ships, and a hex value is the one thing that cannot
+        try:
+            note.get_style_context().add_class("dim-label")
+        except Exception:
+            pass
+        box.pack_start(note, False, False, 0)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.set_homogeneous(True)
+        deny = Gtk.Button(label="عدم السماح · Don't allow")
+        allow = Gtk.Button(label="السماح · Allow")
+        row.pack_start(deny, True, True, 0)
+        row.pack_start(allow, True, True, 0)
+        box.pack_start(row, False, False, 4)
+        win.add(box)
+        answer = {"allow": False}
+
+        def done(allow_it):
+            answer["allow"] = allow_it
+            win.destroy()
+
+        # the request is answered from the window and nowhere else, so the window runs its
+        # own loop and the handler waits on that loop rather than on the desktop's. Waiting
+        # on the desktop's would leave the device request open until the desktop closed.
+        loop = GLib.MainLoop()
+
+        def finish(allow_it):
+            answer["allow"] = allow_it
+            if win.get_visible():
+                win.destroy()
+
+        allow.connect("clicked", lambda *_: finish(True))
+        deny.connect("clicked", lambda *_: finish(False))
+        # closing the window is a refusal: a prompt that disappears must not leave the
+        # device open, so the default is the safe one
+        win.connect("delete-event", lambda *_: (finish(False), False)[1])
+        win.connect("destroy", lambda *_: loop.quit())
+        win.show_all()
+        self.emit("ORION_PERM asking origin=%s" % origin)
+        loop.run()
+        return answer["allow"]
+
+    def on_permission_request(self, _view, request):
+        """Decide one request: a remembered answer, else ask. A refusal is a refusal."""
+        try:
+            kind = self.permission_kind(request)
+            origin = self.permission_origin(request)
+            words = orion_permissions.KINDS.get(kind) if orion_permissions else None
+            if not words:
+                # a kind this shell has no words for is not one to ask about in a language
+                # nobody chose: it is refused, and said so in the log
+                self.emit("ORION_PERM deny-unworded kind=%s origin=%s" % (kind or "unknown", origin))
+                request.deny()
+                return True
+            remembered = orion_permissions.lookup(origin, kind) if orion_permissions else None
+            if remembered == orion_permissions.ALLOW:
+                self.emit("ORION_PERM allow-remembered kind=%s origin=%s" % (kind, origin))
+                request.allow()
+                return True
+            if remembered == orion_permissions.DENY:
+                self.emit("ORION_PERM deny-remembered kind=%s origin=%s" % (kind, origin))
+                request.deny()
+                return True
+            allowed = self.permission_ask(origin, words)
+            if orion_permissions:
+                orion_permissions.record(origin, kind,
+                                         orion_permissions.ALLOW if allowed else orion_permissions.DENY)
+            if allowed:
+                self.emit("ORION_PERM allow kind=%s origin=%s" % (kind, origin))
+                request.allow()
+            else:
+                self.emit("ORION_PERM deny kind=%s origin=%s" % (kind, origin))
+                request.deny()
+            return True
+        except Exception as exc:
+            # an exception here must not fall through to WebKit's default, which on this
+            # image is to decide with nothing on screen
+            self.emit("ORION_PERM error=%s" % exc)
+            try:
+                request.deny()
+            except Exception:
+                pass
+            return True
 
     # -- bridge -----------------------------------------------------------
     def on_message(self, _manager, js_value):

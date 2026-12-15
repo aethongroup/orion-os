@@ -8,6 +8,7 @@ The shell talks to it over 127.0.0.1 only:
     GET  /api/health              -> {"orion_host":1,"root":"/"}
     GET  /api/power              -> {"orion_host":1,"present":true,"level":37,"charging":false}
     GET  /api/net                -> {"orion_host":1,"online":true,"kind":"wifi","iface":"wlan0"}
+    GET  /api/perm               -> {"orion_host":1,"decisions":[{origin,kind,decision,at}]}
     GET  /api/apps               -> {"apps":[{id,exec,...}]}   the registry this image ships
     GET  /api/programs/issues    -> programs the launcher was told about and cannot show
     POST /api/apps  {"cmd":"launch","app":"<id>"}   -> {"ok":true,"app":"<id>"}
@@ -23,6 +24,11 @@ minted per app; the launcher below is the shape to copy, because it already refu
 anything that is not a program this image ships.
 """
 import argparse, json, mimetypes, os, shutil, subprocess, sys, urllib.parse
+
+try:
+    import orion_permissions
+except Exception:  # the record is the shell's; a host without it still serves the tree
+    orion_permissions = None
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 WWW = "/opt/orion/www"
@@ -281,6 +287,13 @@ class H(BaseHTTPRequestHandler):
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.
             return self._json(200, power_state())
+        if u.path == "/api/perm":
+            # What the shell has been told it may do, from the record the shell itself writes:
+            # granted, refused, and - by being absent - never asked. A screen that reads this
+            # shows the answer the person gave rather than what the page remembers asking.
+            rows = orion_permissions.state() if orion_permissions else []
+            kinds = sorted(orion_permissions.KINDS) if orion_permissions else []
+            return self._json(200, {"orion_host": 1, "decisions": rows, "kinds": kinds})
         if u.path == "/api/net":
             # The bar's link. Same rule: what this machine says, or that it says nothing.
             return self._json(200, net_state())
@@ -356,23 +369,30 @@ def selftest():
             return 0, str(exc).encode()
 
     fails = []
+    checks = [0]
     try:
         for path, want in (("/api/health", b"orion_host"), ("/api/power", b"orion_host"),
-                           ("/api/net", b"orion_host"), ("/api/apps", b"apps")):
+                           ("/api/net", b"orion_host"), ("/api/perm", b"decisions"),
+                           ("/api/apps", b"apps")):
             code, body = ask(path)
+            checks[0] += 1
             if code != 200 or want not in body:
                 fails.append("%s answered %s without %s" % (path, code, want.decode()))
         for path in ("/api/fs/list?path=/", "/api/fs/read?path=/etc/hostname"):
             code, body = ask(path)
+            checks[0] += 1
             if code != 404:
                 fails.append("the filesystem route still answers: %s -> %s" % (path, code))
         code, body = ask("/api/open", "POST", b'{"path":"/etc/hostname"}')
+        checks[0] += 1
         if code != 404:
             fails.append("the open route still answers: /api/open -> %s" % code)
         code, body = ask("/api/nothing-here")
+        checks[0] += 1
         if code != 404 or b"orion_host" in body:
             fails.append("a route that does not exist answered %s: %r" % (code, body[:80]))
         code, body = ask("/")
+        checks[0] += 1
         if code != 200 or b"orion" not in body:
             fails.append("the shell itself did not serve: %s" % code)
     finally:
@@ -380,7 +400,7 @@ def selftest():
         WWW, FS_ROOT = was
     for f in fails:
         print("orion_host --selftest: FAIL - " + f)
-    print("orion_host --selftest: " + ("FAIL" if fails else "ok") + " (%d checks)" % (6 + len(fails)))
+    print("orion_host --selftest: " + ("FAIL" if fails else "ok") + " (%d checks)" % checks[0])
     return 1 if fails else 0
 
 
