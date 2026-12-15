@@ -1783,6 +1783,7 @@ EOS
   FB_CEIL=3600
   FB_T0="$(date +%s)"
   FB_DONE_PREV=""
+  FB_APP_PREV=""
   FB_STALL_SINCE=0
   FB_SHOT_AT=0
   FB_TIMEOUT=0
@@ -1796,12 +1797,19 @@ d = json.load(open(p)) if os.path.exists(p) else {}
 done = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "done"]
 failed = [k for k, v in (d.get("apps") or {}).items() if v.get("state") == "failed"]
 print("FB=%s wine=%s by=%s wsec=%s done=%s failed=%s list=%s" % (d.get("phase"), d.get("wine"), d.get("wine_by"), d.get("wine_seconds"), len(done), len(failed), ",".join(sorted(done))))
+# What the one program in flight is doing right now. A single 1.5 GB download moves no
+# done count for as long as it runs, so the done count alone cannot tell a slow transfer
+# from a frozen one. The state carries the percentage, and this prints it.
+busy = [(k, v.get("state")) for k, v in (d.get("apps") or {}).items()
+        if v.get("state") not in ("done", "failed", "skipped")]
+print("FBAPP=%s" % (",".join("%s:%s" % (k, str(s).replace(" ", "")) for k, s in sorted(busy)) or "-"))
 PYFB
 echo ORIONSTEP_fb_poll
 EOS
     FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+    FB_APP_LINE="$(grep -o 'FBAPP=[^ ]*' "$CURLOG" | tail -1)"
     fb_wait=$(( $(date +%s) - FB_T0 ))
-    echo "  [${fb_wait}s] ${FB_LINE:-no state yet}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
+    echo "  [${fb_wait}s] ${FB_LINE:-no state yet} ${FB_APP_LINE:-FBAPP=-}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
     # The cap and the stall are read here, before the case below can break on a state:
     # both are about how long this has cost, not about what the machine said.
     if [ "$fb_wait" -ge "$FB_CEIL" ]; then FB_TIMEOUT=1; break; fi
@@ -1813,8 +1821,15 @@ EOS
     case "${FB_LINE:-}" in
       "FB=installing"*)
         FB_DONE_NOW="$(printf '%s' "${FB_LINE:-}" | grep -o 'done=[0-9]*' | cut -d= -f2)"
-        if [ "${FB_DONE_NOW:-none}" != "${FB_DONE_PREV:-unknown}" ]; then
-          FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
+        FB_APP_NOW="$(printf '%s' "${FB_APP_LINE:-}" | sed 's/^FBAPP=//')"
+        # Progress is either a program finishing or the one in flight moving. The done
+        # count cannot move during a single big download: run 207 sat at done=23 while
+        # Flutter SDK's 1.5 GB came down, and the count-only rule called that a stall.
+        # The percentage does move, so it counts as progress here, and a transfer that
+        # really has frozen still fails after the same 600s because neither moves.
+        if [ "${FB_DONE_NOW:-none}" != "${FB_DONE_PREV:-unknown}" ] || \
+           [ "${FB_APP_NOW:-none}" != "${FB_APP_PREV:-unknown}" ]; then
+          FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_APP_PREV="${FB_APP_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
         elif [ $(( fb_wait - FB_STALL_SINCE )) -ge 600 ]; then
           FB_STALLED=1; break
         fi ;;
@@ -1923,7 +1938,7 @@ EOS
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question after ${QUESTION_AGE:-?}s on screen (${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_STALLED:-0}" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s, ${FB_LINE})" "install-34-installing.png" "failed"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (it stopped making progress: done=${FB_DONE_PREV:-?} for 600s and the program in flight did not move either, in flight ${FB_APP_PREV:-?}, ${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_TIMEOUT:-0}" -eq 1 ]; then
     # The ceiling, not the product: it was still installing and still moving. That is a slow
     # machine, and the honest row says so instead of calling the first boot a failure.

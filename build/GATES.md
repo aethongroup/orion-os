@@ -51,6 +51,14 @@ same either way. So a gate of this kind has to carry three things.
 day it was written. The pattern is not specific to presses: any gate that claims "the app did the
 thing" owes a planted defect that makes it say the app did not.
 
+`check-firstboot-stall.sh` is the same shape for a row instead of a press. It lifts the stall rule
+out of `install-test.sh` - the state poll and the `case` block, as written - and runs them against
+planted state. Its two defects are a frozen percentage and nothing moving at all, and both must
+make it report a stall. The unmutated rule must pass on run 207's shape: the done count stays at
+23 for 600s while one 1.5 GB download moves the percentage, which is a machine that is working.
+A rule that reads only the done count fails that scenario, and that is the defect run 207 reported
+as "it stopped making progress".
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read
