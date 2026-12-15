@@ -70,7 +70,7 @@ PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
        dock-1440x900 dock-inside-big launcher-big launcher-btn-big
        dock-1440x640 dock-inside-small launcher-small launcher-btn-small
-       light-desktop desktop-clock updates-fire programs-wine programs-deb-open programs-deb-install
+       light-desktop desktop-clock updates-fire upd-feed programs-wine programs-deb-open programs-deb-install
        stages-summary )
 PLANNED=${#PLAN[@]}
 EMITTED=(); MEASURED=0; UNMEASURED=0; LAST_ROW="none"; MACHINE_LOST_AFTER=""
@@ -1109,6 +1109,24 @@ elif [ -z "${UPD_RAN:-}" ]; then
 else
   claim "updates-fire" "the update timer is enabled and fires (enabled and armed, but the service had written nothing to /var/log/orion-update.log by ${SECONDS}s)" "serial.log" "failed"
 fi
+
+# ---- can the machine reach the update feed? ----
+# Run 207's Settings screen said "could not reach the update server: HTTP 502" while every row stayed
+# green: the row above proves a LOCAL channel fires, not that the real feed answers. This asks the
+# feed the way the shell asks it - the shell builds <feed>/version/orion/<os>?t=<ms> - from inside the
+# machine, and records the status and the first bytes. A machine that cannot reach the internet is a
+# finding about the OS, not a reason to skip the row.
+ask UPDFEEDURL 'UPDU=https://aethon-dl.aethongroup.workers.dev/version/orion/linux-deb; printf "UPDFEEDURL_${TAG}=%s\n" "$UPDU"' >/dev/null
+# three short lines, not one long one: the emulated UART mangles long commands
+UPD_CODE="$(ask UPDCODE 'printf "UPDCODE_${TAG}=%s\n" "$(curl -sS -o /tmp/u.json -w %{http_code} --max-time 25 "$UPDU" 2>/tmp/u.err || echo 000)"')"
+UPD_ERR="$(ask UPDERR 'printf "UPDERR_${TAG}=%s\n" "$(head -c 120 /tmp/u.err 2>/dev/null | tr "\n" " ")"')"
+UPD_BODY="$(ask UPDBODY 'printf "UPDBODY_${TAG}=%s\n" "$(head -c 120 /tmp/u.json 2>/dev/null | tr "\n" " ")"')"
+echo "update feed: code=${UPD_CODE:-nothing} err=${UPD_ERR:-none} body=${UPD_BODY:-none}"
+case "${UPD_CODE:-}" in
+  200) claim "upd-feed" "the machine reaches the update feed the shell asks, and it answers 200 (${UPD_BODY:-no body})" "serial.log" "proven" ;;
+  000|"") claim "upd-feed" "the machine can reach the update feed (it could not: ${UPD_ERR:-the request did not complete and said nothing})" "serial.log" "failed" ;;
+  *) claim "upd-feed" "the update feed answers the machine (HTTP ${UPD_CODE}; ${UPD_BODY:-no body})" "serial.log" "failed" ;;
+esac
 
 note "programs: can a person install and run something"
 if ser --send "orion" --wait "assword" --timeout 20 >/dev/null 2>&1; then
