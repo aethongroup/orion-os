@@ -86,10 +86,43 @@ ask(){
   [ -n "$v" ] && printf '%s\n' "$v"; return 0
 }
 
+# The desktop announces itself on the shell host's stdout. That used to be the console, so
+# grepping the serial log was enough - and on 2026-12-15 it stopped being enough, because the
+# permission series sends that stream to /var/log/orion-shell.log. Run 49542897488 waited
+# twenty-five minutes for a marker that was being written, correctly, somewhere else, and
+# reported could-not-measure on a machine whose desktop was up. So the marker is looked for in
+# both places: the console, and the file the host now writes.
+#
+# The console is logged into FIRST, because the file can only be read from a shell, and the
+# login prompt is on screen long before the desktop is.
+say "== waiting for the console (up to 300s) =="
+console_up=0; w=0
+while [ "$w" -lt 300 ]; do
+  tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
+  pos_shell="$(printf '%s' "$tail_clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1)"
+  pos_login="$(printf '%s' "$tail_clean" | grep -abo 'login:' | tail -1 | cut -d: -f1)"
+  if [ -n "${pos_shell:-}" ] && { [ -z "${pos_login:-}" ] || [ "${pos_shell:-0}" -gt "${pos_login:-0}" ]; }; then
+    console_up=1; echo "console: already at a shell"; break
+  fi
+  if [ -n "${pos_login:-}" ]; then
+    echo "console: logging in as orion"
+    ser --send "orion" --wait "assword" --timeout 60 >/dev/null 2>&1 || true
+    ser --send "live" --wait "orion@" --timeout 60 >/dev/null 2>&1 || true
+    console_up=1; break
+  fi
+  sleep 10; w=$((w + 10))
+done
+if [ "$console_up" != 1 ]; then
+  say "COULD-NOT-MEASURE: the console never gave a login prompt or a shell, so the probe could not be run"
+  exit 3
+fi
+
 say "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
   if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
+  INLOG="$(ask READY 'echo "READY_${TAG}=$(grep -c ORION_DESKTOP_READY /var/log/orion-shell.log 2>/dev/null || echo 0)"')"
+  if [ "${INLOG:-0}" != "0" ] && [ -n "${INLOG:-}" ]; then ready=2; break; fi
   if ! kill -0 "$QPID" 2>/dev/null; then break; fi
   sleep 15; waited=$((waited + 15))
 done
