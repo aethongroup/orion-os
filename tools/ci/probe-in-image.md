@@ -99,3 +99,20 @@ The QEMU framebuffer can only give back what is on screen, and base64 over a 115
 far too slow for a PNG. A 9p share (`-virtfs`, mounted in the guest with the image's own sudo) is
 how a probe's own files leave. Every step there is bounded with `timeout`, and a mount that fails
 is reported as could-not-extract with the mount error rather than as an empty folder.
+
+Three things all have to be true, and the harness checks the third before it trusts the share:
+
+- the host directory is `chmod 0777` before QEMU starts, because the guest checks the mode the
+  host reports against the user running the probe;
+- the mount uses `access=any`, because 9p otherwise compares the guest's uid with the owner;
+- the guest proves it can write, with a `touch`, before anything is sent through it.
+
+Two runs were lost learning that. Run 49598641457 mounted the share and had every write refused;
+run 49612402574 added `access=any`, mounted, and still had every write refused until the host
+directory itself was 0777. A `chmod` inside the guest is never the fix: the mount replaces the
+mountpoint's permissions.
+
+A share that still does not work no longer stops the run. The probe runs anyway, with its own
+words going to the console, the diagnostics print the guest's uid, the share's mode, the mount
+line and the raw refusal, and the report says the pictures could not be extracted. A run that
+cannot bring the evidence back should still say what the machine did.
