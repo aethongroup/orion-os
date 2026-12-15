@@ -35,6 +35,36 @@ PROBE_TIMEOUT="${PROBE_TIMEOUT:-180}"
 BOOT_WAIT="${BOOT_WAIT:-1500}"
 
 if [ ! -f "$ISO" ]; then echo "ERROR: no ISO at $ISO" >&2; exit 3; fi
+
+# ---- preflight: does this tree carry what the probe measures? ----
+# A tree without the permission layer builds a perfectly good image and then measures nothing:
+# the probe looks for orion_permissions.py, or for a shell that never asks, and the run spends
+# fifty minutes to say so. Refuse here instead, before anything boots, name what is missing, and
+# exit 3. The check reads the probe's own staged copy, so it asks what THIS probe measures rather
+# than imposing the permission layer on every probe that ever runs here.
+REPO="$(cd "$HERE/../.." && pwd)"
+PROBE_TREE="$REPO/build/live/includes.chroot/usr/share/orion/probe/probe.sh"
+PERMS_SRC="$REPO/build/live/includes.chroot/usr/lib/orion/orion_permissions.py"
+SHELL_SRC="$REPO/build/live/includes.chroot/usr/share/orion/shell/orion-shell.py"
+if [ ! -f "$PROBE_TREE" ]; then
+  echo "preflight: no staged probe at $PROBE_TREE, so this run cannot tell what the probe needs; the layer is not checked"
+elif grep -qi 'orion-perm-probe\|permission_request\|orion_permissions' "$PROBE_TREE"; then
+  MISSING=""
+  [ -f "$PERMS_SRC" ] || MISSING="orion_permissions.py is not in the tree ($PERMS_SRC)"
+  if [ ! -f "$SHELL_SRC" ]; then
+    MISSING="${MISSING:+$MISSING; }the shell source is not in the tree ($SHELL_SRC)"
+  elif ! grep -q 'permission_request' "$SHELL_SRC"; then
+    MISSING="${MISSING:+$MISSING; }orion-shell.py never mentions permission_request, so nothing would ask"
+  fi
+  if [ -n "$MISSING" ]; then
+    say "REFUSED: this tree does not carry what the probe measures - $MISSING"
+    say "nothing was built, booted or measured; dispatch at a ref that carries the permission layer"
+    exit 3
+  fi
+  echo "preflight: $PERMS_SRC is there and $SHELL_SRC asks on permission_request"
+else
+  echo "preflight: the probe asks for nothing outside the base image; no layer check needed"
+fi
 mkdir -p "$OUT" "$OUT/from-guest" /tmp/shots-probe
 rm -f /tmp/probe-serial.log /tmp/probe-qmon /tmp/probe-ser.sock
 : > /tmp/probe-serial.log
