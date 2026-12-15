@@ -10,6 +10,10 @@ run-name: Wine proof - a Windows program installed from a file, on screen inside
 on:
   workflow_dispatch:
     inputs:
+      frames_run:
+        description: "Only fetch the frames from this run id's wine-proof artifact and push them to the evidence branch. For a run whose proof passed but whose push was rejected - it skips the build entirely."
+        type: string
+        default: ""
       wine_on_disc:
         description: "true builds the image with Wine on it (the proof). false is the control: the same commit with only the two wine lines removed, built to measure what Wine costs on the disc. The proof step is skipped in a control build."
         type: boolean
@@ -27,6 +31,7 @@ concurrency:
 
 jobs:
   wine:
+    if: ${{ inputs.frames_run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -116,7 +121,7 @@ jobs:
             echo "nothing to push: the proof wrote no frames"
           else
             git commit -m "wine proof: frames and console log from run ${GITHUB_RUN_ID}"
-            git push origin "HEAD:refs/heads/wine-proof-evidence"
+            git push --force origin "HEAD:refs/heads/wine-proof-evidence"
           fi
 
       - name: Keep the same frames as an artifact
@@ -127,3 +132,36 @@ jobs:
           path: screenshots-wine/*
           retention-days: 30
           if-no-files-found: warn
+
+  # The evidence branch is one branch, rewritten by every run. A plain push is refused the
+  # second time - run 49533042552 made its frames, proved the program and then failed only on
+  # "! [rejected] HEAD -> wine-proof-evidence (fetch first)", which is a defect in this file
+  # and not in the image. This job exists for exactly that case: take the frames out of a
+  # finished run's artifact and put them where a person can open them, without spending
+  # another twenty minutes of image build to re-take a picture that already exists.
+  rescue:
+    if: ${{ inputs.frames_run != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the frames from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: wine-proof
+          path: screenshots-wine
+          run-id: ${{ inputs.frames_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Put them on the evidence branch
+        run: |
+          ls -la screenshots-wine
+          cat screenshots-wine/WINE-PROOF.txt || true
+          git config user.name "ORION build"
+          git config user.email "build@datumhq.pages.dev"
+          git add -f screenshots-wine
+          if git diff --cached --quiet; then
+            echo "nothing to push"
+          else
+            git commit -m "wine proof: frames recovered from run ${{ inputs.frames_run }}"
+            git push --force origin "HEAD:refs/heads/wine-proof-evidence"
+          fi
