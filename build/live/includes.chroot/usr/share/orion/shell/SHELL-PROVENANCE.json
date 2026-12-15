@@ -4,10 +4,10 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "86dd0db56ee8",
-  "version": "0.3.16",
-  "page_stamp": "orion-web-v566",
-  "fetched_at": "2026-12-15T10:05:53+02:00",
+  "build": "adc30013942b",
+  "version": "0.5.7",
+  "page_stamp": "orion-web-v568",
+  "fetched_at": "2026-12-15T10:45:45+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "accent.js": {
@@ -3043,8 +3043,8 @@
       "bytes": 121496
     },
     "index.html": {
-      "sha256": "8382a473417b111f9bdd4ae96df39ff8c67e3725017ad509cb4c8a8e7f2927f4",
-      "bytes": 1525280
+      "sha256": "98753ad642f1feb74bc0853691ce7e524093701d8e5e96a055ba4ccfd866087b",
+      "bytes": 1526159
     },
     "lang/af.json": {
       "sha256": "065986181de66f842b80e0b045f04a94af6855cf30762aaf58ec4504afae4107",
@@ -3447,7 +3447,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "c2fe5b1c49ff10326fba9b2e980abe107cd5a51fcb12120799f2d8517cdf3d46",
+      "sha256": "361f02210a7eba2353ddfb9a3737b7bedafbc8a17aaaca4ee8f3244315d9e74f",
       "bytes": 5480
     },
     "og.png": {
@@ -3503,12 +3503,12 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "19c7cc1291b1d2f34f4aeb964381b2bfcca8b4a60d9281947833d28ac9dd562a",
+      "sha256": "eac86b709badd05d1c34489cf9d5716b47f2bdb48be22a6917d4c68af43b502f",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "f34f927b6f4684e9ba545088e6c1565e48dfbfaf8256cc5a791f77e505a0a07a",
-      "bytes": 65951
+      "sha256": "6b4e3af339179b21a5df8ae0e49f721ab78da229e7afcf31b01f4cfeeaf12249",
+      "bytes": 65950
     },
     "wall/201-fold-sweep-dark.jpg": {
       "sha256": "e30d3e52029cfe7c07d15cc42ba18fb850895d90dda69f18e66db2a19e1dbb6f",
