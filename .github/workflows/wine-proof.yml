@@ -9,6 +9,11 @@ name: Wine proof
 run-name: Wine proof - a Windows program installed from a file, on screen inside ORION
 on:
   workflow_dispatch:
+    inputs:
+      wine_on_disc:
+        description: "true builds the image with Wine on it (the proof). false is the control: the same commit with only the two wine lines removed, built to measure what Wine costs on the disc. The proof step is skipped in a control build."
+        type: boolean
+        default: true
 
 permissions:
   # write, for one reason: the frames are pushed to a branch so a person can open them
@@ -60,6 +65,29 @@ jobs:
           cp /tmp/7z-x64.exe build/live/includes.chroot/usr/share/orion/samples/7z-x64.exe
           ls -l build/live/includes.chroot/usr/share/orion/samples/7z-x64.exe
 
+      # The image main ships is deliberately a small base, with Windows support arriving on
+      # the first boot of an installed machine behind one question. The proof needs the layer
+      # on the disc, so this build puts it there itself: two lines added to the package list
+      # inside this run and never committed. What main ships is untouched either way, and the
+      # control build below is the same tree with those two lines taken back out.
+      - name: Wine on the disc for this build only
+        if: ${{ inputs.wine_on_disc != false }}
+        run: |
+          printf '\nwine\nwine64\n' >> build/live/package-lists/orion.list.chroot
+          echo "wine lines in the package list for this build:"
+          grep -nE '^wine(64)?$' build/live/package-lists/orion.list.chroot
+
+      # The control build: the same commit, the same tree, the two wine lines taken out of
+      # the package list and nothing else. Its ISO size against the proof build's is what Wine
+      # costs a person who downloads the image; an estimate of "a few hundred MB" is not that
+      # number and should not be reported as if it were.
+      - name: Control build - the same tree with the wine lines removed
+        if: ${{ inputs.wine_on_disc == false }}
+        run: |
+          sed -i '/^wine$/d;/^wine64$/d' build/live/package-lists/orion.list.chroot
+          echo "wine lines left in the package list: $(grep -cE '^wine(64)?$' build/live/package-lists/orion.list.chroot || true)"
+          tail -3 build/live/package-lists/orion.list.chroot
+
       - name: Build the ISO
         run: sudo -E bash build/build.sh
 
@@ -72,6 +100,7 @@ jobs:
 
       # The proof itself: boot it, type into its console, photograph the program.
       - name: Boot it, install a Windows program from a file, photograph it running
+        if: ${{ inputs.wine_on_disc != false }}
         timeout-minutes: 70
         run: bash build/wine-proof.sh
 
