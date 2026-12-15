@@ -23,7 +23,7 @@ builds, boots, runs it, and pushes everything to branch `probe-evidence` and the
 | `probe.out` | the script's stdout and stderr, verbatim |
 | `probe.rc` | its exit code |
 | `PROBE-REPORT.txt` | the one-line verdict and the settings it ran with |
-| `SHELL-HOST-LOG.txt` | `/var/log/orion-shell.log` and `~/.xsession-errors`, plus whether `orion` can write them |
+| `SHELL-HOST-LOG.txt` | both shell-log paths (`/var/log/orion-shell.log`, `~/.local/state/orion-shell.log`) and `~/.xsession-errors`, with `ls -ld /var/log` |
 | `PROBE-DIAGNOSTICS.txt` | dmesg tail, journal tail, the session's process table, and where the shell host's fd 1 and 2 point |
 | `before.png`, `after.png` | the session before the script started and after it ended |
 | `serial-probe.log` | the guest console, start to finish |
@@ -46,9 +46,21 @@ that cannot be opened means the command never runs, and `/var/log` is root-owned
 runs as `orion` - so the desktop never started and `.xinitrc` fell through to its fallback xterm.
 When a session shows nothing but an `xterm` titled `orion@orion:~`, that is what happened.
 
+**A redirect check can kill the session it was written to protect.** The first draft of the fix
+pre-checked the log with `{ : >>"$LOG"; } 2>/dev/null` inside an `if`. In dash, a redirection error
+on a compound command exits the shell with status 2, and `: >>file 2>/dev/null` behaves the same
+because `:` is a special built-in - so the guard would have taken the session down in the act of
+checking whether it could log. Opening in a subshell is the form that falls through. The lesson is
+the same as the one above, one level deeper: the old line's failure mode was "command skipped,
+script continues, host never runs", which is silent, not an error anyone can read.
+
 **Do not look for the desktop in one place.** The shell host prints `ORION_DESKTOP_READY` on its
 stdout, and where that stdout goes is a decision the image makes. The harness looks in the console
-*and* in `/var/log/orion-shell.log`, and logs into the console first so the file can be read.
+*and* in the shell log, and logs into the console first so the file can be read. There are two
+paths to check, not one: `/var/log/orion-shell.log` when the hook created it, and
+`~/.local/state/orion-shell.log` when the image fell back to a directory the user owns. A run that
+reads only the first reports "(not captured)" for a session that logged perfectly well in the
+second.
 
 ## Files out of the machine
 
