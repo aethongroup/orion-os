@@ -95,6 +95,35 @@ ask(){
 #
 # The console is logged into FIRST, because the file can only be read from a shell, and the
 # login prompt is on screen long before the desktop is.
+# ---- the session's own log, read before anything else can go wrong ----
+# This is the file that says why a desktop did not appear, and on 2026-12-15 it was the one
+# thing the run did not collect: the harness reached the file-extraction step first, hung
+# there, and ended with no evidence at all. It is a function so the no-desktop path can call
+# it too, and every read inside it has its own timeout so it cannot become the next hang.
+capture_shell_log(){
+  say "== the shell host's own log =="
+  ser --send "echo SHELLLOG_BEGIN; tail -c 4000 /var/log/orion-shell.log 2>/dev/null || echo '(no /var/log/orion-shell.log)'; echo SHELLLOG_END; echo XSESS_BEGIN; tail -c 2000 /home/orion/.xsession-errors 2>/dev/null || echo '(no .xsession-errors)'; echo XSESS_END" --wait "XSESS_END" --timeout 90 >/dev/null 2>&1
+  sleep 2
+  python3 - "$LOG" "$OUT" <<'PYL'
+import re, sys
+log = open(sys.argv[1], 'rb').read().decode('utf-8', 'replace')
+def block(name):
+    a = log.rfind(name + '_BEGIN'); b = log.rfind(name + '_END')
+    if a < 0 or b < a:
+        return '(not captured)'
+    body = log[a + len(name) + 6:b]
+    body = re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]', '', body)
+    body = re.sub(r'\r\n', '\n', body).replace('\r', '\n')
+    lines = body.split('\n')
+    if lines and ('echo ' + name + '_BEGIN') in lines[0]:
+        lines = lines[1:]
+    return '\n'.join(lines).strip('\n')
+out = '### /var/log/orion-shell.log\n' + block('SHELLLOG') + '\n\n### ~/.xsession-errors\n' + block('XSESS') + '\n'
+open(sys.argv[2] + '/SHELL-HOST-LOG.txt', 'w').write(out)
+print(out[:3000])
+PYL
+}
+
 say "== waiting for the console (up to 300s) =="
 console_up=0; w=0
 while [ "$w" -lt 300 ]; do
@@ -126,8 +155,12 @@ while [ "$waited" -lt "$BOOT_WAIT" ]; do
   if ! kill -0 "$QPID" 2>/dev/null; then break; fi
   sleep 15; waited=$((waited + 15))
 done
-if [ "$ready" != 1 ]; then
+if [ "$ready" != 1 ] && [ "$ready" != 2 ]; then
   say "COULD-NOT-MEASURE: the desktop never reported ready, so the probe was not run"
+  say "the shell host's own log is collected below and in SHELL-HOST-LOG.txt; the session frame says what is on screen"
+  shot /tmp/shots-probe/nodesktop.ppm
+  capture_shell_log
+  flush_shots
   exit 3
 fi
 say "desktop ready after ~${waited}s"
@@ -189,18 +222,20 @@ open(sys.argv[2] + '/probe.out', 'w').write(text + '\n')
 print(text if text else '(the probe wrote nothing)')
 PYO
 
+capture_shell_log
+
 # ---- the probe's own files, out of the machine ----
 # A picture the probe took of its own window is not something the QEMU framebuffer can give
 # back, and base64 over a 115200 serial line is a hundred times too slow for a PNG. So the
 # guest gets a 9p share on the host and copies its files into it. If the guest's kernel has
 # no 9p, the mount fails and says so - that is a limit to report, not a silent empty folder.
 say "== taking the probe's own files out of the machine =="
-ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; echo MNT_RC_\$?" --wait "MNT_RC_" --timeout 90 >/dev/null 2>&1
+ser --send "echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L probeout /mnt/probeout 2>/tmp/mnt.err; echo MNT_RC_\$?" --wait "MNT_RC_" --timeout 60 >/dev/null 2>&1
 MNT="$(grep -a -o 'MNT_RC_[0-9]*' "$LOG" 2>/dev/null | tail -1 | cut -d_ -f3)"
 MNT_ERR="$(ask MNTERR 'echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"')"
 if [ "${MNT:-1}" = "0" ]; then
-  ser --send "echo live | sudo -S sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync' ; echo CP_RC_\$?" --wait "CP_RC_" --timeout 120 >/dev/null 2>&1
-  ser --send "echo live | sudo -S umount /mnt/probeout; echo UM_RC_\$?" --wait "UM_RC_" --timeout 90 >/dev/null 2>&1
+  ser --send "echo live | sudo -S timeout 30 sh -c 'cp -a /tmp/*.png /tmp/*.ppm /root/*.png /home/orion/*.png /mnt/probeout/ 2>/dev/null; sync' ; echo CP_RC_\$?" --wait "CP_RC_" --timeout 60 >/dev/null 2>&1
+  ser --send "echo live | sudo -S timeout 20 umount /mnt/probeout; echo UM_RC_\$?" --wait "UM_RC_" --timeout 45 >/dev/null 2>&1
   echo "the probe's files copied out: $(ls -l "$OUT/from-guest" 2>/dev/null | tail -n +2 | wc -l) file(s)"
   ls -l "$OUT/from-guest" 2>/dev/null || true
 else
