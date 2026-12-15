@@ -116,12 +116,17 @@ sleep 20
 shot /tmp/shots-wine/w1-desktop.ppm
 
 # ---- the console in front of us: a shell, or a login prompt? ----
+# The prompt is already on screen by the time we look, so "wait for login: before typing"
+# would wait for a line that arrived before this connection opened and never send anything:
+# the login below has to be decided from the log, not from what arrives next.
 tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
-if printf '%s' "$tail_clean" | grep -q 'orion@orion'; then
+pos_shell="$(printf '%s' "$tail_clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1)"
+pos_login="$(printf '%s' "$tail_clean" | grep -abo 'login:' | tail -1 | cut -d: -f1)"
+if [ -n "${pos_shell:-}" ] && { [ -z "${pos_login:-}" ] || [ "${pos_shell:-0}" -gt "${pos_login:-0}" ]; }; then
   echo "console: already at a shell"
 else
   echo "console: logging in as orion"
-  ser --send "orion" --until "login:" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
+  ser --send "orion" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
   ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
 fi
 PROMPT="$(ask PROMPT 'echo "PROMPT_${TAG}=$(id -un 2>/dev/null)"')"
