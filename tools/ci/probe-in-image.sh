@@ -258,7 +258,7 @@ fi
 # thing that should have done it never started. Those are told apart by the kernel's own
 # ring buffer and by the session's process table, not by the probe's output.
 say "== the machine's own diagnostics =="
-ser --send "echo PROBE_DIAG_BEGIN; echo '### dmesg'; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null || journalctl -k -b --no-pager 2>/dev/null) | tail -40; echo '### journal'; journalctl -b --no-pager 2>/dev/null | tail -40; echo '### processes'; ps -ef | grep -E 'orion|X|wine|openbox' | grep -v grep; echo '### where the shell host writes'; for p in $(pgrep -f orion-shell.py); do echo "pid $p"; ls -l /proc/$p/fd/1 /proc/$p/fd/2 2>/dev/null; done; echo '### session log'; tail -60 /home/orion/.xsession-errors 2>/dev/null || echo 'no .xsession-errors'; echo PROBE_DIAG_END" --wait "PROBE_DIAG_END" --timeout 150 >/dev/null 2>&1
+ser --send "echo PROBE_DIAG_BEGIN; echo '### dmesg'; (dmesg 2>/dev/null || sudo -n dmesg 2>/dev/null || journalctl -k -b --no-pager 2>/dev/null) | tail -40; echo '### journal'; journalctl -b --no-pager 2>/dev/null | tail -40; echo '### processes'; ps -ef | grep -E 'orion|X|wine|openbox' | grep -v grep; echo '### where the shell host writes'; for p in $(pgrep -f orion-shell.py); do echo \"pid \$p\"; ls -l /proc/\$p/fd/1 /proc/\$p/fd/2 2>/dev/null; done; echo '### session log'; tail -60 /home/orion/.xsession-errors 2>/dev/null || echo 'no .xsession-errors'; echo PROBE_DIAG_END" --wait "PROBE_DIAG_END" --timeout 150 >/dev/null 2>&1
 sleep 2
 python3 - "$LOG" "$OUT" <<'PYD'
 import re, sys
