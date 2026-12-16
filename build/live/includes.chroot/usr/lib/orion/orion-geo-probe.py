@@ -277,9 +277,22 @@ def main():
                     except Exception:
                         pass
                     ok, how = save_prompt_png(pick, state["shot"])
+                    tries = 0
+                    first = how
+                    while not ok and tries < 3:
+                        # The deny pass in run 49723986304 caught the dialog with its frame drawn
+                        # and its contents still blank, so the words the report quotes were not in
+                        # the picture. A window that exists is not a window that has painted.
+                        tries += 1
+                        end = time.time() + 0.4
+                        while time.time() < end:
+                            Gtk.main_iteration_do(False)
+                            time.sleep(0.02)
+                        ok, how = save_prompt_png(pick, state["shot"])
                     if not ok:
                         screen_ok, screen_how = save_screen_png(state["shot"])
-                        how = "prompt window gave nothing (%s); screen: %s" % (how, screen_how)
+                        how = ("prompt window gave nothing (%s, after %d retries); screen: %s"
+                               % (first, tries, screen_how))
                         ok = screen_ok
                     state["shot_ok"] = ok
                     state["shot_how"] = how
