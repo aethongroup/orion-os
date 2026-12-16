@@ -174,13 +174,17 @@ def main():
 
     events = []
 
-    class Probe:
+    # Subclass the shell rather than copying a hand-picked list of its methods. The first version
+    # of this probe copied four, and the shell lane's very next commit added permission_kind_name
+    # and called it from permission_kind - which this probe did not have, so the shell's own
+    # handler died on "'Probe' object has no attribute 'permission_kind_name'" and the run measured
+    # the probe instead of the shell. A subclass follows every helper the shell grows. The
+    # constructor is skipped on purpose: Shell.__init__ builds the desktop's window.
+    class Probe(shell.Shell):
         lang = "ar"
-        on_permission_request = shell.Shell.on_permission_request
-        permission_kind = shell.Shell.permission_kind
-        permission_origin = shell.Shell.permission_origin
-        permission_label = shell.Shell.permission_label
-        permission_ask = shell.Shell.permission_ask
+
+        def __init__(self):
+            pass
 
         def emit(self, line):
             events.append(line)
@@ -239,6 +243,10 @@ def main():
     probe.permission_ask = watching_ask
 
     view = WebKit2.WebView()
+    # The shell reads what it can off the request and the rest off its view. Give it the view this
+    # probe is driving, so a method that asks the view for the page's address has an answer
+    # instead of raising into its own except and reporting "unknown".
+    probe.view = view
     # Three ways to reach the same property, because this binding names it differently from one
     # release to the next and a settings-level refusal would look exactly like a prompt that
     # was never drawn. Whichever route answers is the one reported.
