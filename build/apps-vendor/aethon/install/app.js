@@ -453,7 +453,7 @@
     fetch("/install/i18n/" + c + ".json" + q, { cache: "force-cache" })
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return readJson(r); })
       .then(function (d) { if (!acceptPack(d)) throw new Error("not a pack"); MAP = d; paint(); })
-      .catch(function () { MAP = null; LANG = "en"; paint(); alert(EN.langNote); });
+      .catch(function () { MAP = null; LANG = "en"; paint(); langNote(); });
   }
 
   function card(p) {
@@ -585,6 +585,24 @@
   function note() {
     var n = el("p", "hint"); n.id = "lnote"; n.hidden = LANG === "en" || LANG === "ar"; n.textContent = t("langNote");
     return n;
+  }
+
+  /* A WebView answers alert() with nothing, so the notice that a translation pack did not load was
+     drawn into a dialog that never opened and the page fell back to English in silence. The same
+     words go into the note the page already shows for this (#lnote), which is a real element on
+     the page. If the page has not been built yet, the note is built and placed at the top.
+     Measured 2026-12-16 with ?lang=fr and no pack for it: the dialog blocked the renderer and the
+     page never finished painting inside 25 seconds; the note is one line of text and the page
+     renders. A fix with a visible consequence is still a visible change, which is why the commit
+     that carries it names this path. */
+  function langNote() {
+    var n = document.getElementById("lnote");
+    if (!n) {
+      n = note();
+      if (main) main.insertBefore(n, main.firstChild || null); else document.body.appendChild(n);
+    }
+    n.hidden = false;
+    n.textContent = EN.langNote;
   }
 
   /* The button goes at the generated route on the download project, which is a static directory

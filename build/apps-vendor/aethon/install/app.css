@@ -85,16 +85,30 @@ h1{font-size:clamp(26px,7vw,40px);line-height:1.15;margin:0 0 8px;font-weight:80
 .chip{font-size:11.5px;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .chip.on{color:var(--fg);border-color:rgba(91,124,250,.55);background:rgba(91,124,250,.16)}
 
-/* ---- buttons ---- */
+/* ---- buttons: the Lift treatment (16px corner, accent gradient, a shadow that the press gives back) ----
+   One control shape for every handover on this site: a 16px corner, a shadow under the control, a
+   press that drops it 3px and gives most of the shadow back, and a disabled state that keeps the
+   shape and loses the lift. The geometry is fixed here; only the palette comes from the page, which
+   is what --a already carries per product. A button that is not the page's accent (ghost) keeps the
+   shape and the press and carries no shadow, because it is not the primary action. */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:48px;padding:0 20px;border-radius:999px;border:1px solid transparent;
-  background:linear-gradient(100deg,var(--c1),var(--c2) 55%,var(--c3));color:#0a1024;
-  font:700 15px "Tajawal",system-ui,sans-serif;cursor:pointer;width:100%;
+  min-height:48px;padding:0 20px;border-radius:16px;border:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--a,#5b7cfa) 86%,#ffffff),color-mix(in srgb,var(--a,#5b7cfa) 74%,#06140e));
+  color:#06070d;font:800 15px "Tajawal",system-ui,sans-serif;cursor:pointer;width:100%;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--a,#5b7cfa) 45%,transparent);
+  transition:transform .09s ease,box-shadow .09s ease,background .09s ease;
 }
-.btn.ghost{background:transparent;color:var(--fg);border-color:var(--bd)}
-.btn[disabled]{opacity:.5;cursor:default}
-.btn:active{transform:scale(.99)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 6px color-mix(in srgb,var(--a,#5b7cfa) 38%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--a,#5b7cfa) 78%,#ffffff),color-mix(in srgb,var(--a,#5b7cfa) 62%,#06140e))}
+.btn.ghost{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));
+  color:var(--fg);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+.btn.ghost:active{transform:translateY(3px);box-shadow:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.04))}
+/* disabled: the same box, no lift, no shadow. opacity alone made a disabled control look like a
+   faded live one, which is the one thing a disabled control must not look like. */
+.btn[disabled],.btn[aria-disabled="true"]{background:rgba(255,255,255,.06);color:var(--mut);
+  border:1px solid var(--bd);box-shadow:none;transform:none;opacity:1;cursor:default}
 /* align-items:flex-start matters once the Download control is a <details>: an open control is tall, and
    a stretched sibling button beside it turns its 999px radius into a circle the size of the list. */
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
@@ -149,8 +163,9 @@ footer a{color:var(--c1)}
    in the set still doing that: the ghost beside it already hugs its own label. It hugs its label now,
    with a minimum so the target stays comfortable to hit. */
 .card .actions .btn{width:auto;min-width:172px;max-width:100%}
-.card .btn{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 52%,#0b1020));color:#06070d;font-weight:700;border-color:transparent}
-.card .btn.ghost{background:transparent;color:var(--fg);border-color:var(--bd)}
+/* the card sets --a, so the shared Lift rule already paints these in the product's own colour; the
+   card must not paint a second gradient over it. */
+.card .btn{color:#06070d}
 .sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .sub .link{font-size:12.5px;color:var(--mut);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:1px}
 .sub .link:hover,.sub .link:focus{color:var(--fg);border-bottom-color:var(--bd)}
