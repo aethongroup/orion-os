@@ -35,18 +35,37 @@ PAGE = """<!doctype html><meta charset=utf-8><title>permission probe</title>
 <p id=out>not asked yet</p>
 <script>
 window.__err=null;
-async function ask(){
-  document.getElementById('out').textContent='asking';
+async function tryGet(c){
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:true});
+    const s=await navigator.mediaDevices.getUserMedia(c);
     s.getTracks().forEach(t=>t.stop());
-    document.getElementById('out').textContent='granted';
     return 'granted';
   }catch(e){
     window.__err=e.name+': '+e.message;
-    document.getElementById('out').textContent='refused: '+window.__err;
     return 'refused:'+e.name;
   }
+}
+async function ask(){
+  document.getElementById('out').textContent='asking';
+  const r=await tryGet({video:true});
+  document.getElementById('out').textContent = (r==='granted') ? 'granted' : ('refused: '+window.__err);
+  return r;
+}
+async function tryDevice(){
+  const d=await navigator.mediaDevices.enumerateDevices();
+  const v=d.find(x=>x.kind==='videoinput');
+  if(!v) return 'nodevice';
+  return await tryGet({video:{deviceId:{exact:v.deviceId}}});
+}
+async function caps(){
+  const out={};
+  try{
+    const d=await navigator.mediaDevices.enumerateDevices();
+    out.devices=d.map(x=>x.kind+'|'+(x.label||'nolabel'));
+  }catch(e){ out.devices=['ERR '+e.name]; }
+  try{ out.supported=Object.keys(navigator.mediaDevices.getSupportedConstraints()).length; }
+  catch(e){ out.supported='ERR'; }
+  return JSON.stringify(out);
 }
 </script>"""
 
@@ -221,15 +240,16 @@ def main():
             time.sleep(0.02)
         return out.get("v", "")
 
-    def ask_page():
-        """Ask the page to call getUserMedia, and wait for its answer.
+    def call_page(expr):
+        """Start an async expression in the page and read its answer back.
 
-        The page's ask() is async. run_javascript cannot return a Promise - WebKit refuses it
-        with "Unsupported result type (601)" - so the call returns a marker and the answer is
-        read back from a global once it lands. Before this, the first call came back as that
-        error and the second as nothing at all, which read as the page having no opinion.
+        run_javascript cannot return a Promise - WebKit refuses it with "Unsupported result type
+        (601)" - so the call returns a marker and the answer is read from a global once it lands.
+        Before this, the first call came back as that error and the second as nothing at all,
+        which read as the page having no opinion.
         """
-        js("window.__last=null; ask().then(function(v){window.__last=v;}); 'started'")
+        js("window.__last=null; (" + expr + ").then(function(v){window.__last=String(v);},"
+           "function(e){window.__last='ERR '+e;}); 'started'")
         for _ in range(300):
             v = js("String(window.__last===null?'':window.__last)")
             if v:
@@ -239,12 +259,37 @@ def main():
                 time.sleep(0.02)
         return ""
 
+    def ask_page():
+        return call_page("ask()")
+
     fails = []
+
+    # What the machine says it has, before anything is asked of it. On 2026-12-15 a mock capture
+    # device was switched on and WebKit still reported no device at all, so the request died on
+    # hardware with OverconstrainedError - and "refused" in that answer was not the shell
+    # refusing anything. The list is printed so the next reader can tell the two apart.
+    print("page devices:", call_page("caps()"))
 
     first = ask_page()
     print("first call:", first)
-    if a.answer == "deny" and "refused" not in (first or ""):
-        fails.append("a refusal did not make the page's own call fail: %r" % (first,))
+    if first.startswith("refused:") and first != "refused:NotAllowedError":
+        # Not a permission answer: the request never reached a permission handler. Ask for the
+        # other kinds and with no constraints at all, so the log says which shape this machine
+        # could satisfy, and says plainly that the refusal above is a device problem.
+        print("device diagnosis (the refusal above is hardware, not permission):")
+        for label, expr in (("the device it lists", "tryDevice()"),
+                            ("video:true", "tryGet({video:true})"),
+                            ("audio:true", "tryGet({audio:true})"),
+                            ("video+audio", "tryGet({video:true,audio:true})"),
+                            ("no constraints", "tryGet({})")):
+            print("  %-14s -> %s" % (label, call_page(expr)))
+    if a.answer == "deny" and first != "refused:NotAllowedError":
+        # Exactly NotAllowedError: OverconstrainedError and NotFoundError mean the request died on
+        # the device, and a page that fails because there is no camera has not been refused by
+        # anyone. This check used to accept any "refused", which would have scored a missing
+        # camera as a working refusal.
+        fails.append("a refusal did not make the page's own call fail with NotAllowedError: %r"
+                     % (first,))
     if a.answer == "allow" and "granted" not in (first or ""):
         fails.append("an allowance did not give the page a stream: %r" % (first,))
     if not any("asking" in e for e in events):
