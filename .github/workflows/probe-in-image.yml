@@ -111,7 +111,6 @@ jobs:
         # frame from such a run cannot be read as the live shell.
         env:
           ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '' }}
-        env:
           # build.sh refuses to pin without a token: unauthenticated the GitHub API allows 60
           # requests an hour, and a run that cannot pin writes every program down as having no
           # Linux build. This workflow builds the same image, so it hands over the same token.
