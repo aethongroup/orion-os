@@ -91,20 +91,33 @@ def permissions_module(shell):
     return perms
 
 
-def save_window_png(win, path):
+def save_screen_png(path):
+    """The whole screen, because the prompt is on it and the window alone is not enough.
+
+    Grabbing the dialog's own Gdk window produced a 331-byte PNG in run 49714171962: a blank
+    picture that still counted as saved. The root window always has the desktop composited onto
+    it, so the prompt is in the frame with the screen it was drawn over, and the size and colour
+    count are printed so a blank frame cannot pass as a picture.
+    """
     from gi.repository import Gdk
     try:
-        gwin = win.get_window()
-        if not gwin:
-            return False
-        w, h = gwin.get_width(), gwin.get_height()
-        pb = Gdk.pixbuf_get_from_window(gwin, 0, 0, w, h)
+        root = Gdk.get_default_root_window()
+        if root is None:
+            return (False, "no root window")
+        w, h = root.get_width(), root.get_height()
+        pb = Gdk.pixbuf_get_from_window(root, 0, 0, w, h)
         if pb is None:
-            return False
+            return (False, "the root window gave no pixbuf")
         pb.savev(path, "png", [], [])
-        return True
-    except Exception:
-        return False
+        try:
+            small = list(pb.resize(200, 120).get_pixels())
+            colours = len(set(tuple(small[i:i + 3]) for i in range(0, len(small), 3)))
+        except Exception:
+            colours = -1
+        size = os.path.getsize(path) if os.path.exists(path) else 0
+        return (True, "%dx%d, %d bytes, %d colours" % (w, h, size, colours))
+    except Exception as exc:  # noqa: BLE001
+        return (False, "%s: %s" % (exc.__class__.__name__, exc))
 
 
 def texts_of(win):
@@ -221,21 +234,29 @@ def main():
                 return tries["n"] < 20
             state["windows"].append(pick)
             state["words"] = texts_of(pick)
-            if state["shot"]:
-                state["shot_ok"] = save_window_png(pick, state["shot"])
-            want = deny_words if state["answer"] == "deny" else allow_words
-            got = click_button(pick, want)
-            if got:
-                state["clicked"] = got
+
+            def shoot_and_answer():
+                # 300 ms: the window has been shown, but a capture taken the instant the title
+                # exists catches it half-painted. The frame has to show the words this report
+                # quotes, or the two are not the same object.
+                if state["shot"]:
+                    ok, how = save_screen_png(state["shot"])
+                    state["shot_ok"] = ok
+                    state["shot_how"] = how
+                want = deny_words if state["answer"] == "deny" else allow_words
+                got = click_button(pick, want)
+                if got:
+                    state["clicked"] = got
+                else:
+                    state["note"] = ("the prompt was drawn but no %s button was in it; closed it"
+                                     % ("refuse" if state["answer"] == "deny" else "allow"))
+                    try:
+                        pick.destroy()
+                    except Exception:
+                        pass
                 return False
-            # Drawn but unanswerable is a finding of its own, and it is not a hang: the shell
-            # answers a destroyed window as a refusal, which is what a person's close would be.
-            state["note"] = ("the prompt was drawn but no %s button was in it; closed it"
-                             % ("refuse" if state["answer"] == "deny" else "allow"))
-            try:
-                pick.destroy()
-            except Exception:
-                pass
+
+            GLib.timeout_add(300, shoot_and_answer)
             return False
 
         GLib.timeout_add(int(a.click_after * 1000), look)
@@ -307,6 +328,23 @@ def main():
     win.show_all()
     view.load_html(PAGE, ORIGIN)
 
+    def fresh_view():
+        """A new WebView for each pass, because the second pass was refused from a cached answer.
+
+        Run 49714171962: the deny pass drew the prompt and was refused; the allow pass then called
+        getCurrentPosition in the same document and WebKit answered from the decision it already
+        held, so the shell was never consulted and there was no prompt to accept. A new view, a new
+        document and a new permission context is the only way to ask the same question twice and
+        get two independent answers.
+        """
+        v = WebKit2.WebView()
+        try:
+            v.get_settings().set_property("enable-geolocation", True)
+        except Exception:
+            pass
+        v.connect("permission-request", lambda vv, req: watching_on_request(vv, req))
+        return v
+
     def pump(seconds):
         end = time.time() + seconds
         while time.time() < end:
@@ -375,6 +413,20 @@ def main():
         state["shot_ok"] = False
         if os.path.exists(rec):
             os.remove(rec)          # each pass starts with no record, whatever key the shell uses
+        # A fresh view for each pass: see fresh_view() above for why a reload was not enough.
+        try:
+            win.remove(view)
+        except Exception:
+            pass
+        view = fresh_view()
+        win.add(view)
+        view.show_all()
+        probe.view = view
+        view.load_html(PAGE, ORIGIN)
+        for _ in range(200):
+            if js("String(document.readyState)+'|'+String(typeof window.ask)") == "complete|function":
+                break
+            pump(0.05)
         before = len(events)
         got = call_page("ask()")
         asked = [e for e in events[before:] if "asking" in e]
@@ -404,7 +456,8 @@ def main():
         else:
             print("  the prompt said   (nothing captured)")
         print("  the button        %s" % (state.get("clicked") or "(none pressed)"))
-        print("  frame saved       %s" % ("yes" if state["shot_ok"] else "no"))
+        print("  frame saved       %s (%s)" % ("yes" if state["shot_ok"] else "NO",
+                                              state.get("shot_how", "not attempted")))
         if state["note"]:
             print("  note              %s" % state["note"])
         print("  the page itself   asked=%s, its own line reads %r" % (page_asked, out_text))
@@ -422,11 +475,17 @@ def main():
             fails.append("a refusal did not stop the page (answer deny, page got %r)" % (got,))
         if answer == "allow" and got.startswith("refused:PermissionDenied"):
             fails.append("an allowance was refused anyway (page got %r)" % (got,))
-        if answer == "deny" and perms.DENY not in [d.get("decision") for d in record.values()
-                                                  if isinstance(d, dict)]:
+        # origin -> kind -> {decision, at}: run 49714171962 held a refusal and this check called it
+        # missing, because it read "decision" one level too high.
+        decisions = []
+        for kindmap in record.values():
+            if isinstance(kindmap, dict):
+                for row in kindmap.values():
+                    if isinstance(row, dict) and "decision" in row:
+                        decisions.append(row["decision"])
+        if answer == "deny" and perms.DENY not in decisions:
             fails.append("the record holds no refusal (it says %r)" % (record,))
-        if answer == "allow" and perms.ALLOW not in [d.get("decision") for d in record.values()
-                                                    if isinstance(d, dict)]:
+        if answer == "allow" and perms.ALLOW not in decisions:
             fails.append("the record holds no allowance (it says %r)" % (record,))
 
     print("")
