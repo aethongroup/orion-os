@@ -178,7 +178,16 @@ python3 "$ROOT/build/make-brand.py" --check
 # down would be a worse trade than a pin.
 echo "== the shell: fetched from the deployment, not taken on trust from a pin =="
 SHELL_FETCHED=0
-if python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1; then
+SHELL_FETCH_RC=0
+python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1 || SHELL_FETCH_RC=$?
+if [ "$SHELL_FETCH_RC" -eq 4 ]; then
+  # The fetch itself was fine; the language packs are not. A build that has to write 2,612 English
+  # keys into 96 packs to make them complete is a build repairing a gap nobody will see until the
+  # user in Burmese does. It stops here, and it says what it found rather than falling back.
+  echo "REFUSED: the language packs are short of keys the shell carries, so this build stops here"
+  grep -E '^(FINDING|REFUSED|  )' /tmp/shell-fetch.out | head -20
+  exit 4
+elif [ "$SHELL_FETCH_RC" -eq 0 ]; then
   SHELL_FETCHED=1
   tail -6 /tmp/shell-fetch.out
   python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" <<'PYPROV'

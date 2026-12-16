@@ -251,6 +251,17 @@ def site_file(path):
 # What the site served for each pack, so the fill below can be measured rather than assumed.
 SERVED_PACK_KEYS = {}
 
+# How many keys the fill may write before this stops the build.
+# The fill exists so a re-fetch does not regress the language gate, and it was doing that by
+# writing the English string into 2,612 keys across 96 packs in a single fetch - the About panel
+# family (ab_build, ab_cores, ab_engine, ab_host, ab_mem, ab_req...) that the site's packs do not
+# carry. That is a build repairing a gap at build time so nobody sees it, and the person who sees
+# the English is the user in Burmese. A new string landing in the shell a day before the packs
+# carry it is a handful; twenty is generous for that and a hundred and thirty times below what
+# this was doing, so a real gap stops the build and a normal new key does not.
+FILL_LIMIT = 20
+FILL_REFUSED = 4
+
 
 def report_pack_vintages():
     """What each pack carries here, against what the site served.
@@ -608,6 +619,36 @@ def main():
                        capture_output=True, text=True)
     print((r.stdout or r.stderr).strip())
     report_pack_vintages()
+
+    # The fill is a repair. A repair nobody is told about becomes the way the product ships, so
+    # the number is stated as a finding, and past FILL_LIMIT it stops the build instead of being
+    # written into the image. Exit 4 and not a plain failure: build.sh falls back to the pinned
+    # tree when the site cannot be reached, and this is not that - this is a verdict on the packs.
+    filled_n = 0
+    m = re.search(r"filled (\d+) key\(s\) in (\d+) pack", r.stdout or "")
+    if m:
+        filled_n, filled_packs = int(m.group(1)), int(m.group(2))
+        families = {}
+        for code, served_keys in SERVED_PACK_KEYS.items():
+            path = os.path.join(SHELL, "lang", "%s.json" % code)
+            try:
+                have = set(json.load(open(path, encoding="utf-8")))
+            except Exception:  # noqa: BLE001
+                continue
+            for key in have - served_keys:
+                fam = key.split("_")[0]
+                families[fam] = families.get(fam, 0) + 1
+        top = sorted(families.items(), key=lambda kv: -kv[1])[:6]
+        print("FINDING: the fill wrote %d key(s) into %d pack(s) - %s"
+              % (filled_n, filled_packs,
+                 ", ".join("%s (%d)" % (f, n) for f, n in top) or "no family names"))
+        if filled_n > FILL_LIMIT:
+            print("REFUSED: %d keys is more than the %d a build may repair." % (filled_n, FILL_LIMIT))
+            print("  A pack that needs English written into it at fetch time is a pack missing those keys")
+            print("  on the site. The fix belongs in the packs, not in the build: shipping this would put")
+            print("  English on the screen of whoever picked that language, and nobody here would see it.")
+            print("  Nothing was written to the image by this refusal; the tree is the fetched one.")
+            sys.exit(FILL_REFUSED)
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
     shell_manifest = {"source": args.source}
