@@ -1006,6 +1006,7 @@
 /assets/icons5/svg/weather-hover.svg
 /assets/icons5/svg/weather-idle.svg
 /assets/icons5/svg/weather-running.svg
+/assets/media/orion-mark.webm
 /assets/progs/NOTICE.md
 /assets/progs/audacity-d.svg
 /assets/progs/audacity-l.svg
