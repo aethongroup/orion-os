@@ -1,0 +1,160 @@
+name: START ORION.cmd on real Windows
+# The stick's launcher has never been run on Windows. Everything that ships on the stick has been
+# read and reasoned about; this runs it. It builds the stick's root from the tree the image is made
+# of, puts it on a VHD so it is a disk Windows can mount and remove, and then does what a person
+# does: double-click the launcher, watch what opens, and pull the disk out while it is open.
+#
+# A VHD rather than a folder on purpose: removing a folder proves nothing, and the question is what
+# the launcher and the page do when the medium goes away underneath them.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Optional: take the stick's root from this ISO run's artifact instead of the tree"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Take the stick's root from a built ISO, when one is named
+        if: inputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: orion-iso-*
+          path: ${{ runner.temp }}\iso
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unpack the stick's root from the ISO, or use the tree
+        shell: pwsh
+        run: |
+          $root = "$env:RUNNER_TEMP\stick"
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          $iso = Get-ChildItem -Path "$env:RUNNER_TEMP\iso" -Filter *.iso -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($iso) {
+            "SOURCE: the ISO from the artifact - $($iso.FullName) ($($iso.Length) bytes)"
+            $img = Mount-DiskImage -ImagePath $iso.FullName -PassThru
+            $vol = $img | Get-Volume
+            $drive = "$($vol.DriveLetter):"
+            "SOURCE DRIVE: $drive"
+            Copy-Item -Path "$drive\*" -Destination $root -Recurse -Force
+            Dismount-DiskImage -ImagePath $iso.FullName | Out-Null
+          } else {
+            "SOURCE: build/live/includes.binary from the tree (no ISO artifact named or found)"
+            Copy-Item -Path "build/live/includes.binary/*" -Destination $root -Recurse -Force
+            if (Test-Path "build/live/includes.binary/isolinux") { "  the tree carries the isolinux directory" }
+          }
+          "STICK ROOT: $root"
+          Get-ChildItem -Path $root | ForEach-Object { "  {0,-28} {1,10} {2}" -f $_.Name, $(if ($_.PSIsContainer) { "<dir>" } else { $_.Length }), $_.LastWriteTime }
+
+      - name: Put it on a disk Windows can mount and remove
+        shell: pwsh
+        run: |
+          $vhd = "$env:RUNNER_TEMP\stick.vhd"
+          $script = @"
+          create vdisk file="$vhd" maximum=128 type=fixed
+          select vdisk file="$vhd"
+          attach vdisk
+          create partition primary
+          format fs=fat32 quick label=ORION
+          assign
+          "@
+          $script | diskpart | Out-String | Write-Host
+          $disk = Get-Disk | Where-Object { $_.Location -like "*$vhd*" -or $_.FriendlyName -like "*Virtual*" } | Select-Object -First 1
+          $part = Get-Partition -DiskNumber $disk.Number | Where-Object { $_.Type -eq 'Basic' } | Select-Object -First 1
+          $letter = (Get-Volume -Partition $part).DriveLetter
+          "VHD: $vhd on disk $($disk.Number), mounted as ${letter}:"
+          Copy-Item -Path "$env:RUNNER_TEMP\stick\*" -Destination "${letter}:\" -Recurse -Force
+          "COPIED. the stick now holds:"
+          Get-ChildItem -Path "${letter}:\" | ForEach-Object { "  $($_.Name)" }
+          "DRIVE_LETTER=$letter" | Out-File -FilePath "$env:RUNNER_TEMP\drive.txt" -Encoding ascii
+
+      - name: Double-click the launcher
+        shell: pwsh
+        run: |
+          $letter = (Get-Content "$env:RUNNER_TEMP\drive.txt") -replace 'DRIVE_LETTER=', ''
+          $cmd = "${letter}:\Start ORION.cmd"
+          "RUNNING: $cmd"
+          "EXISTS: $(Test-Path -LiteralPath $cmd)"
+          $before = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } | Select-Object -ExpandProperty Id
+          $p = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$cmd`"" -PassThru -Wait
+          "EXIT CODE: $($p.ExitCode)"
+          Start-Sleep -Seconds 12
+          $after = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
+          "BROWSER PROCESSES AFTER: $($after.Count) (before: $($before.Count))"
+          $procs = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*ORION.html*" }
+          if ($procs) {
+            foreach ($q in $procs) { "COMMAND LINE: $($q.CommandLine)" }
+          } else {
+            "NO PROCESS carries ORION.html on its command line"
+          }
+          # What the page is: the menu the stick opens, read from the same file the launcher points at
+          $page = "${letter}:\ORION.html"
+          if (Test-Path -LiteralPath $page) {
+            $html = Get-Content -LiteralPath $page -Raw
+            "PAGE: $($html.Length) bytes, title: " + ([regex]::Match($html, '<title>(.*?)</title>').Groups[1].Value)
+          } else { "PAGE MISSING at $page" }
+          "DRIVE_LETTER=$letter" | Out-File -FilePath "$env:RUNNER_TEMP\drive.txt" -Encoding ascii
+
+      - name: A frame of the desktop, if this runner has one
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $out = "$env:RUNNER_TEMP\desktop.png"
+          $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+          "SCREENSHOT: $out ($((Get-Item $out).Length) bytes, $($b.Width)x$($b.Height))"
+
+      - name: Pull the stick out while the launcher is open
+        shell: pwsh
+        run: |
+          $letter = (Get-Content "$env:RUNNER_TEMP\drive.txt") -replace 'DRIVE_LETTER=', ''
+          $vhd = "$env:RUNNER_TEMP\stick.vhd"
+          "BEFORE REMOVAL: $(Test-Path "${letter}:\ORION.html") is ORION.html present"
+          $before = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
+          "BROWSER PROCESSES BEFORE REMOVAL: $($before.Count)"
+          $script = @"
+          select vdisk file="$vhd"
+          detach vdisk
+          "@
+          $script | diskpart | Out-String | Write-Host
+          Start-Sleep -Seconds 8
+          "AFTER REMOVAL: drive ${letter}: exists = $(Test-Path "${letter}:\")"
+          $after = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
+          "BROWSER PROCESSES AFTER REMOVAL: $($after.Count)"
+          "WHAT THE PAGE DOES WITHOUT ITS MEDIUM is not visible from here: this step records whether the"
+          "browser survived the removal and whether the drive is gone. A reader of the transcript can see"
+          "the rest only from the frame above, if the runner had a desktop to photograph."
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$env:RUNNER_TEMP\desktop-after-removal.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            "SCREENSHOT: $env:RUNNER_TEMP\desktop-after-removal.png"
+          } catch { "SCREENSHOT FAILED: $($_.Exception.Message)" }
+
+      - name: Keep the transcript and the frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-launcher-proof
+          path: |
+            ${{ runner.temp }}/desktop.png
+            ${{ runner.temp }}/desktop-after-removal.png
+          retention-days: 14
+          if-no-files-found: warn
