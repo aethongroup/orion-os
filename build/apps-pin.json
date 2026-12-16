@@ -136,8 +136,9 @@
   "payload_sha256": "f36a34545a1f095511640a64f950ff8be4f1d9bde14133ced73c032be9d03385",
   "pinned_at": "2026-12-16 10:29 UTC",
   "source": {
-   "head": "e879521cbf237a95bfb3072bb1aaca56ee58f95e",
-   "head_at": "2026-12-16T10:29:45Z",
+   "head": "97dbb39a4a87d5fc6bc20f88cec6abbae0c1251f",
+   "head_at": "2026-12-16T09:50:14Z",
+   "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
   }

@@ -109,6 +109,15 @@ SOURCES = {
     "aethon": "aethongroup/site-datum",
 }
 
+# Where inside that repository the app's own files live, when the repository is not the app. This is the
+# scope the drift check reads: aethon-desktop carries the IDENT console beside every tool, workflow and
+# other product in the fleet, so comparing its whole head against the console's copy turned a commit to a
+# lint in tools/ci into "the console drifted" - a false positive on every tooling commit, which is how a
+# gate gets muted. An empty path means the repository is the product.
+SOURCE_PATHS = {
+    "sentrix": "ident-console",
+}
+
 # Products that publish their own deployment record. Only the IDENT console does today: it writes
 # the sha256 the host served and the run that uploaded it, so a pin can quote the product instead
 # of guessing which deploy produced these bytes.
@@ -137,16 +146,26 @@ def gh_api(path):
 
 
 def source_record(app_id):
-    """The source repository and the commit at its head when this pin is written."""
+    """The source repository, the path the app lives at, and the newest commit touching that path.
+
+    The path is what makes the comparison mean something. A repository's head moves for reasons that have
+    nothing to do with the app - a lint, a workflow, another product vendored beside it - and a check that
+    compares the whole head reports drift that never happened. Asking for the newest commit that touched
+    the app's own path is the same question with the right scope: has this app's source moved?
+    """
     repo = SOURCES.get(app_id)
     if not repo:
         return {"repo": None, "head": None,
                 "read": "no source repository in the organisation: this product publishes only its downloads"}
-    data, why = gh_api("repos/%s/commits?per_page=1" % repo)
+    path = SOURCE_PATHS.get(app_id, "")
+    query = "repos/%s/commits?per_page=1" % repo
+    if path:
+        query += "&path=" + urllib.parse.quote(path)
+    data, why = gh_api(query)
     if not isinstance(data, list) or not data:
-        return {"repo": repo, "head": None, "read": "unread: " + (why or "no commit returned")}
+        return {"repo": repo, "path": path, "head": None, "read": "unread: " + (why or "no commit returned")}
     row = data[0]
-    return {"repo": repo, "head": row["sha"],
+    return {"repo": repo, "path": path, "head": row["sha"],
             "head_at": row["commit"]["committer"]["date"], "read": "github api"}
 
 
