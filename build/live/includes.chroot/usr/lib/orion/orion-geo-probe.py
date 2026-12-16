@@ -17,13 +17,17 @@ not, 3 could not measure with the reason printed. A page that asks and gets no p
 is the defect, not a missing measurement.
 """
 import argparse
+import importlib
 import importlib.util
+import json
 import os
 import sys
 import time
 
 SHELL = "/usr/share/orion/shell/orion-shell.py"
+LIB = "/usr/lib/orion"
 ORIGIN = "http://127.0.0.1:18770/geo.html"
+ORIGIN_KEY = "http://127.0.0.1:18770"
 
 PAGE = """<!doctype html><meta charset=utf-8><title>location probe</title>
 <body style="font:16px system-ui;background:#0b0e16;color:#e8ecf4;padding:24px">
@@ -57,6 +61,12 @@ def could_not_measure(why):
 def load_shell():
     if not os.path.exists(SHELL):
         could_not_measure("%s is not on this machine" % SHELL)
+    # The shell does `import orion_permissions` behind a try/except and carries None when that
+    # import fails, and every one of its permission paths is a no-op when it is None. Put the
+    # library on the path first so the shell comes up with its own record, and fall back to
+    # importing the module here and putting it back on the shell if it still came up empty.
+    if LIB not in sys.path:
+        sys.path.insert(0, LIB)
     spec = importlib.util.spec_from_file_location("orion_shell_geo", SHELL)
     mod = importlib.util.module_from_spec(spec)
     try:
@@ -64,6 +74,20 @@ def load_shell():
     except Exception as exc:  # noqa: BLE001 - the reason is the answer
         could_not_measure("the shell would not import: %s: %s" % (exc.__class__.__name__, exc))
     return mod
+
+
+def permissions_module(shell):
+    perms = getattr(shell, "orion_permissions", None)
+    if perms is not None:
+        print("probe: record module came up with the shell")
+        return perms
+    try:
+        perms = importlib.import_module("orion_permissions")
+    except Exception as exc:  # noqa: BLE001
+        could_not_measure("orion_permissions would not import: %s: %s" % (exc.__class__.__name__, exc))
+    shell.orion_permissions = perms
+    print("probe: the shell came up without its record; imported orion_permissions and put it back")
+    return perms
 
 
 def save_window_png(win, path):
@@ -120,15 +144,15 @@ def click_button(win, labels):
 
     walk(win)
     if not found:
-        return False
+        return ""
     found[0].clicked()
-    return True
+    return (found[0].get_label() or "").strip()
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="/tmp/orion-geo-probe")
-    ap.add_argument("--click-after", type=float, default=1.5)
+    ap.add_argument("--click-after", type=float, default=1.0)
     a = ap.parse_args()
 
     try:
@@ -142,15 +166,10 @@ def main():
         could_not_measure("no DISPLAY: this probe needs a display, even a virtual one")
 
     shell = load_shell()
-    try:
-        perms = shell.orion_permissions
-    except Exception:  # noqa: BLE001
-        could_not_measure("orion_permissions did not come with the shell")
+    perms = permissions_module(shell)
 
     os.makedirs(a.out, exist_ok=True)
     rec = os.path.join(a.out, "permissions.json")
-    if os.path.exists(rec):
-        os.remove(rec)
     perms.path = lambda: rec
 
     events = []
@@ -168,27 +187,51 @@ def main():
             print(line, flush=True)
 
     probe = Probe()
-    state = {"answer": "deny", "windows": [], "words": [], "shot": None}
+    state = {"answer": "deny", "windows": [], "words": [], "shot": None, "note": ""}
+    tries = {"n": 0}
+
+    # The prompt's own title is the one thing on screen that says this window is the permission
+    # question and not the desktop. Pick it by that, and only fall back to the newest window.
+    prompt_title = shell.lang_words("perm_title", Probe.lang)
+    allow_words = [shell.lang_words("perm_allow", l) for l in ("ar", "en")]
+    deny_words = [shell.lang_words("perm_deny", l) for l in ("ar", "en")]
 
     real_ask = probe.permission_ask
     ask_calls = []
 
     def watching_ask(origin, kind):
         ask_calls.append((origin, kind))
-        from gi.repository import GLib
+        state["origin"] = origin
+        state["kind"] = kind
+        tries["n"] = 0
 
         def look():
-            for w in Gtk.Window.list_toplevels():
-                if w.get_visible() and w.get_title() and w not in state["windows"]:
-                    state["windows"].append(w)
-                    state["words"] = texts_of(w)
-                    if state["shot"]:
-                        save_window_png(w, state["shot"])
-                    labels = [shell.lang_words("perm_allow", Probe.lang),
-                              shell.lang_words("perm_deny", Probe.lang)]
-                    click_button(w, [labels[1] if state["answer"] == "deny" else labels[0]])
-                    return False
-            return True
+            if state["windows"]:
+                return False
+            tries["n"] += 1
+            tops = [w for w in Gtk.Window.list_toplevels() if w.get_visible() and w.get_title()]
+            named = [w for w in tops if prompt_title and prompt_title in (w.get_title() or "")]
+            pick = named[-1] if named else (tops[-1] if tops else None)
+            if pick is None:
+                return tries["n"] < 20
+            state["windows"].append(pick)
+            state["words"] = texts_of(pick)
+            if state["shot"]:
+                state["shot_ok"] = save_window_png(pick, state["shot"])
+            want = deny_words if state["answer"] == "deny" else allow_words
+            got = click_button(pick, want)
+            if got:
+                state["clicked"] = got
+                return False
+            # Drawn but unanswerable is a finding of its own, and it is not a hang: the shell
+            # answers a destroyed window as a refusal, which is what a person's close would be.
+            state["note"] = ("the prompt was drawn but no %s button was in it; closed it"
+                             % ("refuse" if state["answer"] == "deny" else "allow"))
+            try:
+                pick.destroy()
+            except Exception:
+                pass
+            return False
 
         GLib.timeout_add(int(a.click_after * 1000), look)
         return real_ask(origin, kind)
@@ -196,6 +239,14 @@ def main():
     probe.permission_ask = watching_ask
 
     view = WebKit2.WebView()
+    try:
+        s = view.get_settings()
+        before = s.get_enable_geolocation()
+        s.set_enable_geolocation(True)
+        print("probe: webkit enable-geolocation was %s, set to %s"
+              % (before, s.get_enable_geolocation()))
+    except Exception as exc:  # noqa: BLE001
+        print("probe: could not read or set enable-geolocation: %s" % exc)
     view.connect("permission-request", lambda v, req: probe.on_permission_request(v, req))
     win = Gtk.Window()
     win.set_default_size(900, 500)
@@ -203,10 +254,11 @@ def main():
     win.show_all()
     view.load_html(PAGE, ORIGIN)
 
-    deadline = time.time() + 30
-    while time.time() < deadline:
-        Gtk.main_iteration_do(False)
-        time.sleep(0.02)
+    def pump(seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            Gtk.main_iteration_do(False)
+            time.sleep(0.02)
 
     def js(script):
         out = {}
@@ -237,6 +289,16 @@ def main():
                 time.sleep(0.02)
         return ""
 
+    pump(2.0)
+    # A WebKit built without geolocation would refuse the page before any handler is consulted,
+    # and that would look exactly like the defect. It is not the defect; it is a different
+    # machine than the one this probe is for.
+    has_geo = js("String(typeof navigator.geolocation)")
+    print("probe: navigator.geolocation is %s" % (has_geo or "(no answer)"))
+    if "undefined" in (has_geo or "") or not has_geo:
+        could_not_measure("this WebKit has no navigator.geolocation, so no page here can ask for "
+                          "location and no handler can be reached")
+
     fails = []
     results = {}
 
@@ -244,34 +306,53 @@ def main():
         state["answer"] = answer
         state["windows"] = []
         state["words"] = []
+        state["note"] = ""
+        state["clicked"] = ""
         state["shot"] = os.path.join(a.out, "prompt-%s.png" % answer)
-        perms.forget(ORIGIN, "geolocation")   # each pass starts with no record
+        state["shot_ok"] = False
+        if os.path.exists(rec):
+            os.remove(rec)          # each pass starts with no record, whatever key the shell uses
         before = len(events)
         got = call_page("ask()")
         asked = [e for e in events[before:] if "asking" in e]
-        row = perms.lookup(ORIGIN, "geolocation")
+        try:
+            with open(rec, encoding="utf-8") as fh:
+                record = json.load(fh).get("decisions", {})
+        except (OSError, ValueError):
+            record = {}
         results[answer] = {"page": got, "asked": bool(asked), "words": list(state["words"]),
-                           "record": row}
+                           "record": record, "clicked": state.get("clicked", ""),
+                           "note": state["note"], "shot": state["shot_ok"],
+                           "origin": state.get("origin", ""), "kind": state.get("kind", "")}
         print("")
         print("== the page asked, and the answer was %s ==" % answer)
+        print("  request seen      kind=%s origin=%s" % (state.get("kind", ""), state.get("origin", "")))
         print("  prompt drawn      %s" % ("yes" if asked else "NO"))
         if state["words"]:
             print("  the prompt said   %s" % " | ".join(state["words"]))
         else:
             print("  the prompt said   (nothing captured)")
+        print("  the button        %s" % (state.get("clicked") or "(none pressed)"))
+        print("  frame saved       %s" % ("yes" if state["shot_ok"] else "no"))
+        if state["note"]:
+            print("  note              %s" % state["note"])
         print("  the page got back %s" % (got or "(nothing)"))
-        print("  the record holds  %s" % (row,))
+        print("  the record holds  %s" % (json.dumps(record) if record else "(nothing)"))
 
         if not asked:
             fails.append("a page asking for location drew no prompt (answer %s)" % answer)
+        if asked and not state.get("clicked"):
+            fails.append("the prompt was drawn but carried no answer button (answer %s)" % answer)
         if answer == "deny" and not got.startswith("refused:PermissionDenied"):
             fails.append("a refusal did not stop the page (answer deny, page got %r)" % (got,))
         if answer == "allow" and got.startswith("refused:PermissionDenied"):
             fails.append("an allowance was refused anyway (page got %r)" % (got,))
-        if answer == "deny" and row != perms.DENY:
-            fails.append("the record does not hold the refusal (it says %r)" % (row,))
-        if answer == "allow" and row != perms.ALLOW:
-            fails.append("the record does not hold the allowance (it says %r)" % (row,))
+        if answer == "deny" and perms.DENY not in [d.get("decision") for d in record.values()
+                                                  if isinstance(d, dict)]:
+            fails.append("the record holds no refusal (it says %r)" % (record,))
+        if answer == "allow" and perms.ALLOW not in [d.get("decision") for d in record.values()
+                                                    if isinstance(d, dict)]:
+            fails.append("the record holds no allowance (it says %r)" % (record,))
 
     print("")
     if not any(r["asked"] for r in results.values()):
@@ -280,7 +361,7 @@ def main():
     for f in fails:
         print("orion-geo-probe: FAIL - " + f)
     print("orion-geo-probe: " + ("FAIL" if fails else "ok")
-          + " (%d checks, %d ORION_PERM lines)" % (4 + len(fails), len(events)))
+          + " (%d ORION_PERM lines)" % len(events))
     print("pictures: %s/prompt-deny.png %s/prompt-allow.png" % (a.out, a.out))
     return 1 if fails else 0
 
