@@ -27,9 +27,17 @@ on:
   repository_dispatch:
     types: [shell-deployed]
   schedule:
-    # every three hours; the shell lane deploys several times a night, so the pin is never more
-    # than one interval stale, and a build that starts on a fresh pin is the normal case
-    - cron: "17 */3 * * *"
+    # Every twenty minutes. Three hours was chosen when a stale pin was only noticed by a build
+    # that failed, and GitHub starts a scheduled run 65 to 90 minutes after its slot - so the pin
+    # could be four to five hours behind the site, which is how it came to pin v572 while the site
+    # served v577. The dispatch from orion-web was meant to close that gap and cannot: a workflow's
+    # own token cannot reach another repository, and widening a push token to write another
+    # repository's secrets is worse than the problem. So the interval carries it instead.
+    #
+    # Cheap by design: a run that finds the tree already matching the deployment commits nothing
+    # and takes about a minute, and the fetch itself refuses to write a pin for a build the host
+    # has already replaced. Late is survivable; stale is not.
+    - cron: "*/20 * * * *"
   workflow_dispatch:
 
 permissions:
