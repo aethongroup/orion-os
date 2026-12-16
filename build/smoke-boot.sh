@@ -26,9 +26,12 @@ mkdir -p "$OUT" /tmp/shots
 rm -f /tmp/serial-smoke.log /tmp/qmon-smoke /tmp/ser-smoke.sock
 : > /tmp/serial-smoke.log
 
-KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "smoke: booting $(basename "$ISO") ($(stat -c%s "$ISO") bytes, kvm: ${KVM:-no}, wall ${WALL}s)"
+# Named, not left to qemu's default: a runner with no writable /dev/kvm boots under TCG, 10 to 30
+# times slower, and a line that says only "kvm: no" cannot tell a slow boot from a hung one.
+ACCEL="tcg"; CPU="max"; KVM=""
+if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
+KVM="$KVM -accel $ACCEL -cpu $CPU"
+echo "smoke: booting $(basename "$ISO") ($(stat -c%s "$ISO") bytes, accel: $ACCEL, cpu: $CPU, wall ${WALL}s, started $(date -u +%H:%M:%SZ))"
 START=$(date +%s)
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d -vga std -display none \

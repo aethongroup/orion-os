@@ -67,7 +67,17 @@ permissions:
 # and was photographed - cannot be recovered from a newer run that replaced it. This is the
 # opposite of the deploy workflows, where the newest tree is the only one worth having.
 concurrency:
-  group: iso-${{ github.ref }}-${{ inputs.stages || 'all' }}
+  # One queue for every kind of run of this workflow, so a stage dispatch cannot run beside a full
+  # build in a group of its own and leave two images competing for the same runners.
+  #
+  # cancel-in-progress stays false: a run that is building or booting is never cancelled by a push.
+  # What a push does cancel is the run QUEUED behind it, because GitHub keeps one pending run per
+  # group and replaces it with the newer arrival. That is the property we want - the slot always
+  # holds the newest tree - and it is not the same thing as killing a boot. Measured 2026-12-16 on
+  # runs 49777933712, 49778329666, 49778496383 and 49778638610: each shows "cancelled" and each had
+  # zero jobs, so none of them had started building. The run that was actually building
+  # (49777825423) kept the group for 53 minutes while all four came and went.
+  group: iso-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -802,6 +812,10 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
 
       - name: Boot it and photograph the desktop
+        env:
+          # 600 s is a KVM boot with room to spare. Under TCG the same boot takes 10 to 30 times as
+          # long, and a wall clock that cuts it says nothing about whether the image boots.
+          SMOKE_WALL: "2400"
         run: |
           set -euo pipefail
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
@@ -831,7 +845,11 @@ jobs:
     # publishes nothing, which is the same rule the install test already had.
     if: always() && needs.build.result != 'cancelled' && inputs.iso_run == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # 150 minutes was chosen when an install under TCG was expected to be refused outright. Under
+    # thread=multi TCG it is 10 to 30 times slower than KVM, and the install is the long pole: the
+    # budget is raised so that a slow install finishes or reports where it stopped, instead of the
+    # job being cut with no measurement.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -845,15 +863,25 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
-          # An install on a runner without KVM does not fit in this budget. Say so here,
-          # where it is one line, instead of letting the step time out and read as a hang.
-          if [ ! -w /dev/kvm ]; then echo "COULD-NOT-MEASURE: this runner has no writable /dev/kvm, so the install cannot be run in the time this job has" >&2; exit 3; fi
+          # No hosted runner here has a writable /dev/kvm, and refusing on that cost the whole job
+          # and produced no number at all. The install now runs under TCG with the job's whole
+          # budget: install-test.sh names the accelerator, prints the elapsed time at every step and
+          # prints a heartbeat every minute, so a budget that is too small comes back as a measured
+          # time and the step it reached rather than as a timeout with nothing in it.
+          if [ -w /dev/kvm ]; then
+            echo "KVM: /dev/kvm is writable - the install runs at native speed"
+          else
+            echo "KVM: no writable /dev/kvm - the install runs under TCG (thread=multi, cpu max), 10 to 30 times slower; every step prints its elapsed time"
+          fi
 
       - name: Install onto a 64 GB disk, and prove the marker survives a reboot
         env:
           ORION_STAGES: split
           ORION_DISK: 64G
           BUILD_RESULT: ${{ needs.build.result }}
+          # The installer wait, under TCG. The job has 180 minutes and the step's own timeout below
+          # is 165, so this is the part that can end first and say so with a number.
+          INSTALL_TIMEOUT: "8400"
         run: |
           set -euo pipefail
           # Say out loud whose artifact this is. A green row here on a red build is a true
@@ -865,7 +893,7 @@ jobs:
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
-          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 8400 bash build/install-test.sh "$ISO" /tmp/split-shots
+          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
 
       - name: Keep the frames and the serial logs, pass or fail
         if: always()

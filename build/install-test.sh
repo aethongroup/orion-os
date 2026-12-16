@@ -116,9 +116,15 @@ total_guard(){ # call at every phase boundary: exits when the run has outlived i
   fi
 }
 
-KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "install test: $ISO (kvm: ${KVM:-no})"
+# The accelerator, named rather than left to qemu's default. A hosted runner has no writable
+# /dev/kvm, so this machine runs under TCG, which is 10 to 30 times slower - and the old line said
+# "kvm: no" without saying what it did instead, so a slow install and a broken one read the same.
+# thread=multi gives TCG one host thread per vCPU, which is the difference between an install that
+# nearly fits a budget and one that does not.
+ACCEL="tcg"; CPU="max"; KVM=""
+if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
+KVM="$KVM -accel $ACCEL -cpu $CPU"
+echo "install test: $ISO (accel: $ACCEL, cpu: $CPU, started $(date -u +%H:%M:%SZ))"
 # The disk is sized from what the install actually needs, measured, plus headroom:
 #   4.8 GB  the installer's own write (run 48227255618, 4,790,251,520 bytes)
 #   3.0 GB  the twenty programs the first boot installs
