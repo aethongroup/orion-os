@@ -4,12 +4,16 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "2e95a089f71b",
+  "build": "ae99c0fdafe2",
   "version": "0.5.7",
-  "page_stamp": "orion-web-v577",
-  "fetched_at": "2026-12-16T05:32:59+02:00",
+  "page_stamp": "orion-web-v579",
+  "fetched_at": "2026-12-16T05:52:21+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
+    "404.html": {
+      "sha256": "be29fd3941c242f1e2294b0a2d8f62ee86f8161e76c1a2ed82965f4a74a912b8",
+      "bytes": 762
+    },
     "accent.js": {
       "sha256": "47bcaea709939b9a9ed72d954e77b5deed773d42509bbea3481ae902487deca9",
       "bytes": 16571
@@ -3018,6 +3022,14 @@
       "sha256": "abce3bc70cb72a67a83a7dfc6fa77393e7753321f8dc3b792e683ee2005ebc35",
       "bytes": 1257
     },
+    "boot.html": {
+      "sha256": "bb82c16028a833d61bb7aa38c10197d6f3ce1645b038e93028ef4d5a3a014c68",
+      "bytes": 13151
+    },
+    "build.json": {
+      "sha256": "80fd51655b34c9f04b110d854be6fe0c09337b6c4026cd96e32839ce1a894fed",
+      "bytes": 171
+    },
     "favicon-16.png": {
       "sha256": "d319e64385ca8499a9d7a2d9327bf04359faf02c6e596c58829dc93843b30280",
       "bytes": 771
@@ -3030,25 +3042,61 @@
       "sha256": "7db5ee9d51f4fbe9f12ae9cf5e7c599f4c1edce1698bbc619b37f8baaa14a229",
       "bytes": 473963
     },
+    "icon-128.png": {
+      "sha256": "2d4ac95718cbd2b609181321644456b5b1ef425cb146b66cea804a53d1c05f42",
+      "bytes": 21000
+    },
+    "icon-16.png": {
+      "sha256": "d319e64385ca8499a9d7a2d9327bf04359faf02c6e596c58829dc93843b30280",
+      "bytes": 771
+    },
+    "icon-192.png": {
+      "sha256": "bf1badb43c250a08617d9644aff2f2289663c0e7f41594213448827bc260264f",
+      "bytes": 40208
+    },
+    "icon-24.png": {
+      "sha256": "c0f9dd60a483f0bc4b432034b3b03454102d17accda7d2ca4d7b7e78f7cd8777",
+      "bytes": 1463
+    },
     "icon-256.png": {
       "sha256": "57664a7e5dc0daffe5bd52d1f7b15730ba4a38090cfb0ef109a82be78c8c6835",
       "bytes": 64676
+    },
+    "icon-32.png": {
+      "sha256": "b27c5f70ea92bba43f4ef99d92e153eddd25c95a1bd37eb544800e915987574b",
+      "bytes": 2320
+    },
+    "icon-48.png": {
+      "sha256": "ea1183c39dbabf017057c3e0619405621df6c572247f0ba5fe43f17dbd4134cc",
+      "bytes": 4372
     },
     "icon-512.png": {
       "sha256": "d7d8838a9c6b08c08ad8b022b5dc29ccd9d9d4b8aa5b798f0494159338f4a8e3",
       "bytes": 182629
     },
+    "icon-64.png": {
+      "sha256": "e5d78660e1b562e576d0d2712b862974e0cd98125704dcf297a5c4188c7066cc",
+      "bytes": 6190
+    },
+    "icon-96.png": {
+      "sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55",
+      "bytes": 12303
+    },
     "icon-maskable-512.png": {
       "sha256": "703f61e0a6100f6c3d244ff29874b48d907c47f7e9b698b547db6887e5bac1ea",
       "bytes": 121496
+    },
+    "icon-mono-white-32.png": {
+      "sha256": "7e7b73e84b5b8de3e7e534f8340a235c8b865fd9b45ff4684f2f2bf977325ab7",
+      "bytes": 381
     },
     "icons-mix.js": {
       "sha256": "18f05c7a1f13d69d6cd432e328dcd63b738711fcad55fbb1161de8b106f84d47",
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "e4866f4ac9de7fd875a0c6267b23ead291a9e0f3df5bb63e567b22cc6e2e9d0a",
-      "bytes": 1547251
+      "sha256": "07ac0be28948e4aa2caa4b9c36b4a929e3d446d81db85e0d472fbad524218a5e",
+      "bytes": 1548352
     },
     "lang/af.json": {
       "sha256": "735bc09095476f59042b5c0af9be3de147a871393a44015cff7555280c38dd35",
@@ -3446,17 +3494,25 @@
       "sha256": "2bc3463c8dc0001f038f214a6722628270379c8515d6d79ee1cb167385819a87",
       "bytes": 43723
     },
+    "manifest-files.json": {
+      "sha256": "6d76539ef8f90b6bf649d9b4331697e04732405cbca73f591f7af4ae78cdb86d",
+      "bytes": 91596
+    },
     "manifest.webmanifest": {
       "sha256": "9b02c8707a70e9883c8b971898526649cf80287db152414bdb3215e11ab3ab51",
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "d1ef0706477c2846ef4ee53e7a8dc4ee76c2c3af6a2608a99a501f87f7021862",
+      "sha256": "4ac33acaf701384c4316735122daa8094cb5f85f84f743af310b565171c6f117",
       "bytes": 5480
     },
     "og.png": {
       "sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9",
       "bytes": 155980
+    },
+    "opening.html": {
+      "sha256": "efcbe924cb2774bbef425201a090e5e460ea0a87221552e669804586e0af1cbe",
+      "bytes": 12048
     },
     "orion-bar-glyph-192.png": {
       "sha256": "bf1badb43c250a08617d9644aff2f2289663c0e7f41594213448827bc260264f",
@@ -3474,9 +3530,65 @@
       "sha256": "8546ffb27c1837447cc9dfa83332ae8577927e09971135173b94ada822facf9f",
       "bytes": 6791
     },
+    "orion-mark-1024.png": {
+      "sha256": "7db5ee9d51f4fbe9f12ae9cf5e7c599f4c1edce1698bbc619b37f8baaa14a229",
+      "bytes": 473963
+    },
+    "orion-mark-128.png": {
+      "sha256": "2d4ac95718cbd2b609181321644456b5b1ef425cb146b66cea804a53d1c05f42",
+      "bytes": 21000
+    },
+    "orion-mark-16-full.png": {
+      "sha256": "920c7c3fa42f8f3003738cb78388bd521b58df1bd9773b3c3289a9e300bb346c",
+      "bytes": 967
+    },
+    "orion-mark-16.png": {
+      "sha256": "d319e64385ca8499a9d7a2d9327bf04359faf02c6e596c58829dc93843b30280",
+      "bytes": 771
+    },
+    "orion-mark-192.png": {
+      "sha256": "bf1badb43c250a08617d9644aff2f2289663c0e7f41594213448827bc260264f",
+      "bytes": 40208
+    },
+    "orion-mark-24-full.png": {
+      "sha256": "57341ff9576c13978015936082d24469901c1ee5aad5e4873c4fd51b102f81ba",
+      "bytes": 1854
+    },
+    "orion-mark-24.png": {
+      "sha256": "c0f9dd60a483f0bc4b432034b3b03454102d17accda7d2ca4d7b7e78f7cd8777",
+      "bytes": 1463
+    },
+    "orion-mark-256.png": {
+      "sha256": "57664a7e5dc0daffe5bd52d1f7b15730ba4a38090cfb0ef109a82be78c8c6835",
+      "bytes": 64676
+    },
+    "orion-mark-32-full.png": {
+      "sha256": "a16fc9c14e56ff945d2a7c3b73a2840c234ddbd394594a50c9a281e3a7944d02",
+      "bytes": 3020
+    },
+    "orion-mark-32.png": {
+      "sha256": "b27c5f70ea92bba43f4ef99d92e153eddd25c95a1bd37eb544800e915987574b",
+      "bytes": 2320
+    },
+    "orion-mark-48.png": {
+      "sha256": "ea1183c39dbabf017057c3e0619405621df6c572247f0ba5fe43f17dbd4134cc",
+      "bytes": 4372
+    },
+    "orion-mark-512.png": {
+      "sha256": "d7d8838a9c6b08c08ad8b022b5dc29ccd9d9d4b8aa5b798f0494159338f4a8e3",
+      "bytes": 182629
+    },
+    "orion-mark-64.png": {
+      "sha256": "5bc588cfaadcf930890df735220e1a1378fea77aad8828a5a68915822d6de352",
+      "bytes": 6948
+    },
     "orion-mark-96.png": {
       "sha256": "9c438598b629b8a8514e5a8634aa014cf538825eaf63be6ad7dbf0996623620b",
       "bytes": 13265
+    },
+    "orion-mark-maskable-512.png": {
+      "sha256": "c01254cf92478bcfc684665c27a5e91db09893743d75226e81274b3af80f7fa8",
+      "bytes": 159021
     },
     "orion-mark.png": {
       "sha256": "d028c22a79df2256372d837d230943108275e179586388a7bebfeae66bcfcca5",
@@ -3486,6 +3598,18 @@
       "sha256": "f34ce9c823dd87c650640d3ccfa11a94eee097d9b8f61740568e404cf6cff72b",
       "bytes": 62170
     },
+    "orion-taskbar-24.png": {
+      "sha256": "cc81b48da4f1fb177c9ae517a47c45f782a82747e9856a22b1cea1b45424bc9f",
+      "bytes": 1201
+    },
+    "orion-taskbar-32.png": {
+      "sha256": "d415c66bd56f147e3db7be1547f91d5d2533f0743c70c296b422700724f04be4",
+      "bytes": 1750
+    },
+    "orion-taskbar-48.png": {
+      "sha256": "80c3485d60508d949a1a77b0c800095b6977b86211e49606b6a04432fa682ee6",
+      "bytes": 3037
+    },
     "orion-taskbar-orbs-16.png": {
       "sha256": "33a3af49b81e2b17b0688e061bc65efebc9d34b7b457c7499635db3c5bb71f86",
       "bytes": 910
@@ -3493,6 +3617,10 @@
     "orion-taskbar-orbs-24.png": {
       "sha256": "6d930f4c4fd3cab81a120e577c579cffb382c4baf6f67774547b7da2083f3b29",
       "bytes": 1723
+    },
+    "orion-taskbar-orbs-256.png": {
+      "sha256": "e3cfc9d44975367070432a3413e9fbbfee7a41c85a806b12db8f9cab268d366e",
+      "bytes": 83630
     },
     "orion-taskbar-orbs-32.png": {
       "sha256": "0599349f51909d8caad1f2054e452f08d3ee7ba8bfe1195b56c67332e6ea9d95",
@@ -3502,16 +3630,44 @@
       "sha256": "c79999910b76ce52a7a86cff88f18ea74195c70024d8ca89738572141107b449",
       "bytes": 5282
     },
+    "orion-tile-1024.png": {
+      "sha256": "1106e79a3f443cd10568549337eaa931f0578ed48eb1adf35d8491d1f9e35c3e",
+      "bytes": 524414
+    },
+    "orion-tile-128.png": {
+      "sha256": "25d08bbfe336e0dc707256c6d0bac019ee324e1ef1d3036b8c84e8af2a8e3961",
+      "bytes": 19673
+    },
+    "orion-tile-192.png": {
+      "sha256": "cff67eccc457b29e77d4d01fa3ae02e170b954e697146124adc84312c6c399e3",
+      "bytes": 38308
+    },
+    "orion-tile-256.png": {
+      "sha256": "e50de4c838e45ad20c66bb838c0565100c7438f5bd81dc9e750a2a29f4feab60",
+      "bytes": 59731
+    },
+    "orion-tile-48.png": {
+      "sha256": "4655c15ed34f5721cde3d0b6ae00104eebc6a291d07b924d2987cd870465e23c",
+      "bytes": 3823
+    },
+    "orion-tile-512.png": {
+      "sha256": "251c399095e6eb371d2192fb45ea9e782d88ab808d6947b7e2702a20f6a366d2",
+      "bytes": 172288
+    },
+    "orion-tile-64.png": {
+      "sha256": "e5d78660e1b562e576d0d2712b862974e0cd98125704dcf297a5c4188c7066cc",
+      "bytes": 6190
+    },
     "orion-tile-96.png": {
       "sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55",
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "0aa7c83548959cdf051c416aa956a66ecdaffd596403f36b63c253db44153226",
+      "sha256": "4862d99ebbaf6a2cdde7b53eac0a005810a6fec5decf856ffed13870ec56965c",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "25a997919b000443c5b81a872d348c8c0ecd68385c6869b09dda30bb0315dad2",
+      "sha256": "6cd04889b49bd6992dd7e298e59534c8e2fea7432f55cfea6050cb1c37ba3cf1",
       "bytes": 65950
     },
     "wall/201-fold-sweep-dark.jpg": {
@@ -3722,6 +3878,22 @@
       "sha256": "8b80169e4e07089e5828dcfaa224f91ecd0c3cdf43e41a4e3da604d77b9c31b6",
       "bytes": 253673
     },
+    "wall/404-paper-ink-dark.jpg": {
+      "sha256": "205d465add06582eacf6ee2335658ad4a356426a1b275b41d344a090df3d49f4",
+      "bytes": 890876
+    },
+    "wall/404-paper-ink-light.jpg": {
+      "sha256": "47957a112565fbcc19563eadf5c13a2c8c98dc9d1f69ffd197674fb53d45716d",
+      "bytes": 865367
+    },
+    "wall/404-paper-ink-phone-dark.jpg": {
+      "sha256": "72cb9f611c6cf2b6e2cdc2b594d1eee9573c88f563c8e298bbf1ce7a0c0259bc",
+      "bytes": 382053
+    },
+    "wall/404-paper-ink-phone-light.jpg": {
+      "sha256": "6530962aa48024d6f30d690677ffc9135781c03dc49e27c733c64a904bd140e0",
+      "bytes": 367482
+    },
     "wall/405-sky-dark.jpg": {
       "sha256": "73e609dde597b29088b554d811a9ea378259b5589b029c634b46bde7282e5b3d",
       "bytes": 772928
@@ -3753,6 +3925,22 @@
     "wall/406-metal-phone-light.jpg": {
       "sha256": "df9a31a83e2252af31dbbd7c8597178764f5a61c02708e0f87a3273cb84937d9",
       "bytes": 349679
+    },
+    "wall/407-one-object-dark.jpg": {
+      "sha256": "d9d88fa2ed2b965626a2a1e8971b2843ff387984316797dd2a53139d4dcaddf0",
+      "bytes": 488213
+    },
+    "wall/407-one-object-light.jpg": {
+      "sha256": "e2222647c42f6fa7a527c221265325f3a8ca8cd2ff503a9687e229369cbfeab2",
+      "bytes": 495604
+    },
+    "wall/407-one-object-phone-dark.jpg": {
+      "sha256": "2eb264baaf952056ab14faf3e85d31caf871c1854eabddbbedfc917145f5c769",
+      "bytes": 288971
+    },
+    "wall/407-one-object-phone-light.jpg": {
+      "sha256": "e7b4e07eeee45c04756f32059fd4a9cd60392cca3352306826e864cbdf7b35f3",
+      "bytes": 297239
     },
     "wall/408-depth-blur-dark.jpg": {
       "sha256": "a8f4d6ae177dd699a4b86d8e6ebe51e43daa14d8c017c24fd1066fd9909e5af2",
@@ -3817,6 +4005,10 @@
     "wall/411-organic-bloom-phone-light.jpg": {
       "sha256": "70873fa69dd332ea9e06533ccf28d6e7f494c0bcfa9691234d1c6f5ade8dbae5",
       "bytes": 391241
+    },
+    "wall/excluded.json": {
+      "sha256": "71b1ede3f831239f0ffc1c9628a9d1fda927cb8c47324b72895a81cd1d603f62",
+      "bytes": 941
     },
     "wall/walls.gen.css": {
       "sha256": "2c78d02c4e01c660aa1484994ea8f97f9d0265eedfe3cbc8775b5ea10af49346",

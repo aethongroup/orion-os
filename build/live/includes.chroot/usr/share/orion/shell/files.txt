@@ -769,7 +769,6 @@
 /icon-96.png
 /icon-maskable-512.png
 /icon-mono-white-32.png
-/icons-mix.js
 /icons/art.json
 /index.html
 /lang/af.json
