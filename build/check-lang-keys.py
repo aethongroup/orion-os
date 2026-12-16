@@ -9,6 +9,13 @@ wrong in both directions - it collected SVG paths and identifiers that are not
 strings at all, and it missed keys that are real. A gate built on a list it guessed
 is worse than no gate, so the reference is a file the shell owner ships.
 
+The reference is not every key en.json holds: it is the keys the shell actually draws, from
+tools/asked-for-keys.json, which keys-audit.mjs writes from the shell's own t('literal') calls and
+registration helpers. A key in the dictionary that nothing draws is not a string anybody can see, and
+requiring it in 97 packs is a gate asking for work that no reader would notice. The shell tree carries
+the list, so the reference travels with the thing it describes; a shell without it is UNMEASURED, not
+a pass - falling back to the whole dictionary would silently widen the gate back out.
+
 What this cannot see: keys the shell registers at boot that en.json does not carry.
 That drift is reported by build/check-latin-chrome.mjs, which reads the runtime
 dictionary itself, and it is one key today (ap_wallpaper).
@@ -59,6 +66,22 @@ def main(argv):
               file=sys.stderr)
         print("not a pass: nothing is known about the packs from this run", file=sys.stderr)
         return 3
+    drawn_path = os.path.join(args.dir, "tools", "asked-for-keys.json")
+    drawn = None
+    try:
+        drawn = set(json.load(open(drawn_path, encoding="utf-8"))["keys"])
+    except Exception as exc:  # noqa: BLE001
+        print("UNMEASURED: cannot read the drawn-key list at %s (%s)" % (drawn_path, exc), file=sys.stderr)
+        print("not a pass: the reference would silently fall back to every key the dictionary holds", file=sys.stderr)
+        return 3
+    unheld = sorted(drawn - reference)
+    if unheld:
+        print("FAIL: %d drawn key(s) are not in lang/%s.json: %s"
+              % (len(unheld), REFERENCE, ", ".join(unheld[:12]) + ("" if len(unheld) <= 12 else " ...")))
+        return 1
+    reference = drawn
+    print("reference: %d drawn keys of the %d lang/%s.json holds" % (len(reference), len(table.get(REFERENCE) or ()), REFERENCE))
+
     missing = {}
     for code, have in table.items():
         if code == REFERENCE:
@@ -67,8 +90,8 @@ def main(argv):
         if gap:
             missing[code] = gap
     total = sum(len(v) for v in missing.values())
-    print("%s.json carries %d keys, %d other packs, %d missing entr%s across %d pack(s)"
-          % (REFERENCE, len(reference), len(table) - 1, total, "y" if total == 1 else "ies",
+    print("the drawn reference carries %d keys, %d other packs, %d missing entr%s across %d pack(s)"
+          % (len(reference), len(table) - 1, total, "y" if total == 1 else "ies",
              len(missing)))
 
     rows = [{"locale": code, "key": key} for code, gap in missing.items() for key in gap]
@@ -101,9 +124,9 @@ def main(argv):
         for locale, key in stale[:15]:
             print("   %s %s" % (locale, key))
     if new:
-        print("FAIL: %d key(s) the English pack carries are not in their pack" % len(new))
+        print("FAIL: %d drawn key(s) are not in their pack" % len(new))
         return 1
-    print("PASS: every key the English pack carries is in every pack, or on the frozen list")
+    print("PASS: every drawn key is in every pack, or on the frozen list")
     return 0
 
 
