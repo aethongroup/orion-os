@@ -1,6 +1,6 @@
 {
  "version": "0.5.7",
- "build": "5a262f10aea1",
+ "build": "77a30c4079c9",
  "notes": [
   {
    "en": "The launcher stops cutting a row. Where the grid has more below it, its box is rounded down to the last row that fits whole, so the edge falls in the gap after that row and the scroll hint below it reads as a footer instead of a lid over half a row of labels. Between 561 and 900 px the widget column stays, in a compact form, and the tiles keep the phone launcher's 40 px icons: making the window wider used to remove the widgets and shrink the tiles, which was a step down at the moment the shell calls itself a desktop. Fewer, bigger tiles beside the widgets is the trade.",
@@ -267,9 +267,9 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "ca7511c1af39ecf9089f615d94606c72797c487e79fe0f69b95a6c61bbc441e8",
- "indexBytes": 1593422,
- "stamp": "orion-web-v606",
- "buildDigest": "5a262f10aea1",
+ "indexSha256": "6dfc63c64c29981d7287804c9e82fa78c2aa7ed9c95b3a52cfca38241a1b6111",
+ "indexBytes": 1593640,
+ "stamp": "orion-web-v608",
+ "buildDigest": "77a30c4079c9",
  "updated": "2026-12-09T12:21:00.732Z"
 }
