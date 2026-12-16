@@ -268,9 +268,12 @@ def main():
             state["words"] = texts_of(pick)
 
             def shoot_and_answer():
-                # 300 ms: the window has been shown, but a capture taken the instant the title
-                # exists catches it half-painted. The frame has to show the words this report
-                # quotes, or the two are not the same object.
+                # 1200 ms, not 300: the window has been shown, but a capture taken the instant the
+                # title exists catches it half-painted, and 300 ms was not enough on the deny pass
+                # of run 49719706937 - that frame is a titled window with nothing in it while this
+                # report reads its words. A picture and a reading of the same window that disagree
+                # are not the same object, so the wait is long enough for a paint, and the words are
+                # read again after the frame to say whether the window still had them.
                 if state["shot"]:
                     try:
                         pick.present()   # raise it: my own window is kept below, and this is sure
@@ -283,6 +286,10 @@ def main():
                         ok = screen_ok
                     state["shot_ok"] = ok
                     state["shot_how"] = how
+                    try:
+                        state["words_after"] = texts_of(pick)
+                    except Exception as exc:  # noqa: BLE001
+                        state["words_after"] = ["(could not be read again: %s)" % exc]
                 want = deny_words if state["answer"] == "deny" else allow_words
                 got = click_button(pick, want)
                 if got:
@@ -296,7 +303,7 @@ def main():
                         pass
                 return False
 
-            GLib.timeout_add(300, shoot_and_answer)
+            GLib.timeout_add(1200, shoot_and_answer)
             return False
 
         GLib.timeout_add(int(a.click_after * 1000), look)
@@ -501,6 +508,9 @@ def main():
             print("  the prompt said   %s" % " | ".join(state["words"]))
         else:
             print("  the prompt said   (nothing captured)")
+        after = state.get("words_after")
+        print("  after the frame   %s" % (" | ".join(after) if after else
+                                          "(the window was gone or could not be read again)"))
         print("  the button        %s" % (state.get("clicked") or "(none pressed)"))
         print("  frame saved       %s (%s)" % ("yes" if state["shot_ok"] else "NO",
                                               state.get("shot_how", "not attempted")))
