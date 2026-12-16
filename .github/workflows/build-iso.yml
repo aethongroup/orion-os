@@ -36,6 +36,10 @@ on:
         description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"
         type: string
         default: ""
+      menu_font_test:
+        description: "Build the boot menu with a wider console font, to learn whether this bootloader accepts one. Off by default: it is an experiment, not a setting."
+        type: boolean
+        default: false
       publish_dry_run:
         description: "Run the publish step but upload nothing: it prints the tag, the assets and the notes it would have published, then stops. This can only ever publish less, never more - it exists so a gate can be proved to refuse without risking a release that cannot be taken back."
         type: boolean
@@ -138,7 +142,8 @@ jobs:
             debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             rsync cpio file xz-utils bzip2 wget apt-utils \
-            qemu-system-x86 qemu-utils python3-pil p7zip-full
+            qemu-system-x86 qemu-utils python3-pil p7zip-full \
+            fonts-dejavu-core fonts-noto-core
           # Ubuntu 24.04 ships live-build 3.0~a57 (2012), which cannot assemble a
           # bookworm ISO. Use the Debian bookworm live-build, the same one Debian
           # builds its own live images with.
@@ -227,11 +232,17 @@ jobs:
         id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORION_MENU_FONT: ${{ inputs.menu_font_test && '1' || '0' }}
         run: |
           if [ -n "${{ inputs.iso_run }}" ]; then
             python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
           else
-            sudo env GITHUB_TOKEN="$GITHUB_TOKEN" bash build/build.sh
+            if [ "${ORION_MENU_FONT:-0}" = "1" ]; then
+              python3 build/make-menu-font.py --width 16 --height 32 \
+                --out build/live/includes.binary/isolinux/orion-menu.psf
+              ls -l build/live/includes.binary/isolinux/orion-menu.psf
+            fi
+            sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-0}" bash build/build.sh
           fi
 
       - name: Inspect ISO

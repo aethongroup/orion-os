@@ -252,6 +252,31 @@ PYORD
 }
 order_menu
 
+# ---------- does this bootloader take a font wider than 8 pixels? ----------
+# The entry labels are drawn by the built-in VGA font, which is 8 pixels wide and has no Arabic in
+# it at all. Arabic needs more width than 8 to be readable, so the question that decides whether the
+# BIOS menu can ever be Arabic is whether this bootloader accepts a font with wider cells. That is
+# answered by a boot, not by an argument: with ORION_MENU_FONT=1 and a font in the tree, the menu is
+# told to use it, and the run photographs the menu. Off unless asked for.
+if [ "${ORION_MENU_FONT:-0}" = "1" ]; then
+  if [ -f "$B/isolinux/orion-menu.psf" ]; then
+    python3 - "$B/isolinux/isolinux.cfg" "$LOG" <<'PYFONT'
+import re, sys
+cfg, log = sys.argv[1], sys.argv[2]
+text = open(cfg).read()
+if not re.search(r'^\s*FONT\s+', text, re.M):
+    text = 'FONT orion-menu.psf\n' + text
+    open(cfg, 'w').write(text)
+    open(log, 'a').write('menu font: FONT orion-menu.psf inserted, %d bytes in the tree\n'
+                         % len(open(sys.argv[1].replace('isolinux.cfg', 'orion-menu.psf'), 'rb').read()))
+else:
+    open(log, 'a').write('menu font: the config already carried a FONT line\n')
+PYFONT
+  else
+    echo "menu font: ORION_MENU_FONT=1 but no $B/isolinux/orion-menu.psf in the tree" >> "$LOG"
+  fi
+fi
+
 # The order the menu actually shows, so a test can pick an entry by name instead of
 # counting rows. Includes are expanded: Debian's installer group is its own file and
 # its entries are on the screen too.
