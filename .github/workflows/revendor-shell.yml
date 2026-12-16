@@ -57,6 +57,12 @@ jobs:
           }
 
       - name: Re-fetch the deployed shell
+        env:
+          # The fetch diffs the tree against the deployment's own file list, which lives in
+          # the repository that publishes the site. Without a token that diff cannot be read,
+          # the gap falls back to a count, and a count is what let 94 missing files survive a
+          # night: the line said 1019 against 925 and named nothing.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           python3 build/fetch-shell.py
