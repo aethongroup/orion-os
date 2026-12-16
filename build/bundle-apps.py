@@ -115,7 +115,18 @@ SOURCES = {
 # lint in tools/ci into "the console drifted" - a false positive on every tooling commit, which is how a
 # gate gets muted. An empty path means the repository is the product.
 SOURCE_PATHS = {
-    "sentrix": "ident-console",
+    "sentrix": "ident-console",   # aethon-desktop carries the console beside the whole fleet's tooling
+    "lucid": "lucid-web",         # the web app; lucid-android-src/ and lucid-desk-src/ are other products
+    "cortex": "public",           # the site tree; android/, desk-src/ and functions/ are other products
+    "eon": "web/public",          # the site tree inside web/; android/ and desktop/ are other products
+    "forge": "public",            # the site tree; publish/, functions/ and tools/ are the release machinery
+    # aethon's source of record is the site repo itself: datumhq and aethongroup.pages.dev both serve the
+    # tree at its root, so there is no path inside it to scope to.
+    "aethon": "",
+    # prism is deliberately absent: aethongroup/prism has no web tree at its root (prism/ holds desk-src
+    # only), and nothing under aethon-desktop/prism carries an index.html. Until the prism site's source of
+    # record is identified, its pin records the repository and the comparison is repo-wide - named here
+    # rather than guessed at, because a path that points at another product's files is worse than none.
 }
 
 # Products that publish their own deployment record. Only the IDENT console does today: it writes

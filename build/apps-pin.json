@@ -10,8 +10,9 @@
   "payload_sha256": "6ff4f9c78710ebd9987e2e69e991e779a7e5256d4d4be71c1b3643d88dc21d61",
   "pinned_at": "2026-12-16 10:42 UTC",
   "source": {
-   "head": "3a81a3bdece67e5a17cd4a62fc17d97f75d0d11a",
-   "head_at": "2026-12-16T10:39:59Z",
+   "head": "dae44edd6aae630a86328674a4a5b0380468564e",
+   "head_at": "2026-12-16T10:46:55Z",
+   "path": "",
    "read": "github api",
    "repo": "aethongroup/site-datum"
   }
@@ -29,6 +30,7 @@
   "source": {
    "head": "cf0319750f69ce132afdec93c1cefa3ede36f1e1",
    "head_at": "2026-12-14T19:18:55Z",
+   "path": "public",
    "read": "github api",
    "repo": "aethongroup/cortex"
   }
@@ -44,8 +46,9 @@
   "payload_sha256": "3dc98f7bcc6bc3c063786d57cf3768f2f9313eb61b2af0de9aafcd2cbe67c25d",
   "pinned_at": "2026-12-16 10:43 UTC",
   "source": {
-   "head": "b5803e5fd7f9f269b8ca6d825f869ab1acf4e574",
-   "head_at": "2026-12-15T14:46:15Z",
+   "head": "5ad9602f35b3804b58dc0da502c1e0dd183af251",
+   "head_at": "2026-12-15T14:39:07Z",
+   "path": "web/public",
    "read": "github api",
    "repo": "aethongroup/eon"
   }
@@ -63,6 +66,7 @@
   "source": {
    "head": "f069528d344826ad4044befaef25a05146af30f6",
    "head_at": "2026-12-16T07:50:59Z",
+   "path": "public",
    "read": "github api",
    "repo": "aethongroup/forge"
   }
@@ -80,6 +84,7 @@
   "source": {
    "head": "b1c0e069c53b9a33fe63fad8d58b7608328c98db",
    "head_at": "2026-12-14T12:41:40Z",
+   "path": "lucid-web",
    "read": "github api",
    "repo": "aethongroup/lucid"
   }
@@ -97,6 +102,7 @@
   "source": {
    "head": "5a33cacebe74a83dec302760fd36c71221db7add",
    "head_at": "2026-12-15T15:10:01Z",
+   "path": "",
    "read": "github api",
    "repo": "aethongroup/prism"
   }
@@ -110,7 +116,12 @@
   "files": 15,
   "live": "https://redline-monitor.pages.dev",
   "payload_sha256": "e496e9faf7628e919c0a4398559d800e0300aa752b1d6e1f3df99df463edad4a",
-  "pinned_at": "2026-12-14 13:32 UTC"
+  "pinned_at": "2026-12-14 13:32 UTC",
+  "source": {
+   "head": null,
+   "read": "no source repository in the organisation: this product publishes only its downloads",
+   "repo": null
+  }
  },
  "sentrix": {
   "build_identity": {
