@@ -17,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 
 import gi
 
@@ -284,6 +285,17 @@ class ShellHandler(orion_host.H if orion_host else QuietHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+
+def origin_of_url(url):
+    """scheme://host[:port] for a page URL, which is what a decision is remembered against."""
+    try:
+        u = urllib.parse.urlsplit(url or "")
+    except Exception:
+        return ""
+    if not u.scheme or not u.netloc:
+        return u.scheme + "://" if u.scheme in ("file",) else ""
+    return "%s://%s" % (u.scheme, u.netloc)
 
 
 def app_id_for_url(url):
@@ -992,11 +1004,49 @@ class Shell:
         return kind
 
     def permission_origin(self, request):
+        """Who is asking, read from whatever carries it, and said out loud when nothing does.
+
+        `request.get_origin()` is not on this binding either - the probe caught it in the
+        same run as get_type(): "'GeolocationPermissionRequest' object has no attribute
+        'get_origin'". Defaulting to "unknown" there is worse than a wrong name: every page
+        shares one decision keyed "unknown", so one answer would answer for all of them, and
+        the prompt would say "unknown wants your location". So the origin is read from the
+        request if anything on it carries one, and otherwise from the view, which always
+        knows the page it is showing; when neither works the refusal is recorded and the log
+        names the class and everything that was tried.
+        """
+        tried = []
+        for attr in ("get_origin", "get_security_origin", "get_requesting_origin"):
+            fn = getattr(request, attr, None)
+            if not callable(fn):
+                tried.append("%s=absent" % attr)
+                continue
+            try:
+                got = fn()
+            except Exception as exc:
+                tried.append("%s raised %s: %s" % (attr, type(exc).__name__, exc))
+                continue
+            text = ""
+            conv = getattr(got, "to_string", None) if got is not None else None
+            try:
+                text = str(conv() or "") if callable(conv) else (str(got) if got is not None else "")
+            except Exception as exc:
+                tried.append("%s to_string raised %s: %s" % (attr, type(exc).__name__, exc))
+                continue
+            if text and text != "None":
+                return text
+            tried.append("%s -> %r" % (attr, text))
         try:
-            origin = request.get_origin()
-            return (origin.to_string() if origin else "") or "unknown"
-        except Exception:
-            return "unknown"
+            uri = self.view.get_uri() or ""
+        except Exception as exc:
+            uri = ""
+            tried.append("view.get_uri raised %s: %s" % (type(exc).__name__, exc))
+        origin = origin_of_url(uri) if uri else ""
+        if origin:
+            return origin
+        self.emit("ORION_PERM origin-unreadable class=%s uri=%r tried=%s"
+                  % (type(request).__name__, uri, " | ".join(tried)))
+        return ""
 
     def permission_label(self, origin):
         """The origin as a person should read it, with the shell's own page named."""
@@ -1094,6 +1144,22 @@ class Shell:
         try:
             kind = self.permission_kind(request)
             origin = self.permission_origin(request)
+            if not origin:
+                # No readable origin means no key to remember against: asking would offer a
+                # person "unknown wants your location", and answering would hand that answer
+                # to every page that ever arrives the same way. So it is refused, the refusal
+                # is recorded under a name no page can own, and permission_origin has already
+                # logged the class and everything it tried.
+                if orion_permissions:
+                    try:
+                        orion_permissions.record("no-origin", kind or "unworded",
+                                                 orion_permissions.DENY)
+                    except Exception as exc:
+                        self.emit("ORION_PERM record-failed kind=%s error=%s" % (kind or "unworded", exc))
+                self.emit("ORION_PERM deny-no-origin kind=%s class=%s"
+                          % (kind or "unknown", type(request).__name__))
+                request.deny()
+                return True
             words = orion_permissions.KINDS.get(kind) if orion_permissions else None
             if not words:
                 # A kind this shell has no words for is not one to ask about in a language
