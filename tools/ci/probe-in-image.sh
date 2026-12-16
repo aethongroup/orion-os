@@ -146,18 +146,41 @@ def stamp(path, name):
 
     The band goes on a strip added below the picture, not over it: the frame of a prompt has its
     buttons along the bottom edge, and a stamp that covers what the picture is evidence of is
-    worse than no stamp at all.
+    worse than no stamp at all. The label wraps, because a 430-pixel prompt window cannot hold a
+    sentence written for a 1280-pixel screen, and a stamp cut off mid-word is a stamp nobody can
+    read. An already-stamped picture is left alone: flush_shots runs twice in a run (once on the
+    way out and once from the trap), and run 49723986304 kept frames with the label on them twice.
     """
     if not label:
         return False
+    if verify_quiet(path):
+        print('%-22s already stamped, left as it is' % name)
+        return True
     im = Image.open(path).convert('RGB')
-    tall = Image.new('RGB', (im.width, im.height + BAND), (0, 0, 0))
+    per_line = max(20, (im.width - 16) // 6)      # ~6 px per character at the default font
+    lines = [label[i:i + per_line] for i in range(0, len(label), per_line)] or ['']
+    band = 10 + 14 * len(lines)
+    tall = Image.new('RGB', (im.width, im.height + band), (0, 0, 0))
     tall.paste(im, (0, 0))
     d = ImageDraw.Draw(tall)
-    d.rectangle([0, tall.height - BAND, tall.width, tall.height], fill=(0, 0, 0))
-    d.text((8, tall.height - BAND + 7), label, fill=(255, 255, 255))
+    d.rectangle([0, tall.height - band, tall.width, tall.height], fill=(0, 0, 0))
+    for i, line in enumerate(lines):
+        d.text((8, tall.height - band + 5 + 14 * i), line, fill=(255, 255, 255))
     tall.save(path)
     return verify(path, name)
+
+
+def verify_quiet(path):
+    """verify() without the print, for the idempotence check."""
+    try:
+        chk = Image.open(path).convert('RGB')
+        band_px = [chk.getpixel((x, y)) for y in range(chk.height - 24, chk.height - 2)
+                   for x in range(0, chk.width, 4)]
+        white = sum(1 for r, g, b in band_px if r > 180 and g > 180 and b > 180)
+        dark = sum(1 for r, g, b in band_px if r < 40 and g < 40 and b < 40)
+        return white >= 20 and dark >= len(band_px) // 2
+    except Exception:
+        return False
 
 # The fixture first. A check nobody has ever seen fail is a check that might be decorative, so
 # an unstamped picture is put through the same verify() and must come back MISSING. If it comes
