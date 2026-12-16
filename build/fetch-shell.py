@@ -248,6 +248,44 @@ def site_file(path):
     return site_get("%s%s?v=%d" % (SOURCE, path, int(time.time())))
 
 
+# What the site served for each pack, so the fill below can be measured rather than assumed.
+SERVED_PACK_KEYS = {}
+
+
+def report_pack_vintages():
+    """What each pack carries here, against what the site served.
+
+    The fill writes the English string into a pack the site serves short, so after a re-fetch the
+    vendored file is a merge of the served pack and the fill - and "the tree's French" then means
+    something nobody can name. It showed up as a count that did not add up: the vendored fr.json
+    carried 962 keys, the site served 939, English carries 1090. This prints the merge instead of
+    leaving it to be discovered: every pack whose vendored file holds keys the served one does not
+    is named, with how many and which, so a vendored copy cannot quietly become a third source.
+    """
+    lang = os.path.join(SHELL, "lang")
+    merged = []
+    for code in sorted(SERVED_PACK_KEYS):
+        path = os.path.join(lang, "%s.json" % code)
+        try:
+            have = set(json.load(open(path, encoding="utf-8")))
+        except Exception:  # noqa: BLE001
+            continue
+        extra = have - SERVED_PACK_KEYS[code]
+        if extra:
+            merged.append((code, len(SERVED_PACK_KEYS[code]), len(have), sorted(extra)))
+    if not merged:
+        print("pack vintage: every pack carries exactly the keys the site served")
+        return
+    print("pack vintage: %d pack(s) carry keys the site does not serve - the fill wrote them"
+          % len(merged))
+    for code, served_n, here_n, extra in merged[:12]:
+        print("  %-6s served %4d, here %4d, +%d not served: %s"
+              % (code, served_n, here_n, len(extra),
+                 ", ".join(extra[:6]) + ("" if len(extra) <= 6 else ", ...")))
+    if len(merged) > 12:
+        print("  ... and %d more pack(s)" % (len(merged) - 12))
+
+
 def fetch_packs(args, page):
     """The language packs the crawl never asks for.
 
@@ -273,7 +311,7 @@ def fetch_packs(args, page):
             missing.append(code)
             continue
         try:
-            json.loads(body.decode("utf-8"))
+            SERVED_PACK_KEYS[code] = set(json.loads(body.decode("utf-8")))
         except Exception:  # noqa: BLE001
             missing.append(code)
             continue
@@ -569,6 +607,7 @@ def main():
     r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py")],
                        capture_output=True, text=True)
     print((r.stdout or r.stderr).strip())
+    report_pack_vintages()
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
     shell_manifest = {"source": args.source}
