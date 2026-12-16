@@ -87,6 +87,10 @@ jobs:
     # read another job's step outcomes. This is the one fact it carries across.
     outputs:
       installtest: ${{ steps.installtest.outcome }}
+      # A run whose commit is no longer main steps aside instead of building a tree nobody
+      # wants any more. The downstream jobs read this so a run that stood aside does not
+      # then fail looking for an ISO that was never built.
+      stale: ${{ steps.freshness.outputs.stale }}
     # 350, not 300: the install stage is now allowed 240 minutes of its own so that one
     # run can finish it instead of being cut off mid-install, and the update test still
     # needs its 40 after that. GitHub's own ceiling for a job is 360.
@@ -114,6 +118,35 @@ jobs:
             exit 1
           fi
 
+      # Why this exists, and why it is not cancel-in-progress:
+      # this workflow has ONE concurrency slot and a full run is allowed to spend hours in it
+      # (job 350 minutes, install step 240, the script's own cap 220). A dispatch that lands
+      # while a boot is running therefore waits behind it, and from the outside a blocked run
+      # and a slow queue look identical - on 2026-12-16 four dispatched runs sat "pending" for
+      # hours behind one install that was working, not stuck. cancel-in-progress would fix the
+      # waiting by killing boots mid-flight, which is worse: a boot is the proof the image
+      # works. So a run checks instead whether it is still wanted, and if main has moved past
+      # its commit it stops before the expensive steps and gives the slot back in minutes.
+      - name: this run is still main, or it steps aside
+        id: freshness
+        run: |
+          tip=$(git ls-remote origin refs/heads/main | cut -f1)
+          head=$(git rev-parse HEAD)
+          echo "main is $tip; this run is for $head"
+          if [ -z "$tip" ]; then
+            # Cannot tell is not stale: a network blip must not silently skip a build.
+            echo "UNMEASURED: could not read main's tip from origin, so this run proceeds as if it were current"
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          elif [ "$tip" != "$head" ]; then
+            echo "STALE: main has moved past this run's commit, so this run stands aside."
+            echo "STALE: it builds nothing and gives the concurrency slot back to the newer run."
+            echo "STALE: nothing failed here - the tree it would have built is no longer the tree."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "this run is for the tip of main"
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Cancelled runs are findable in the list, but the log of a cancelled run says
       # nothing about why. This is the one line that does, and it runs only when the run
       # was cancelled.
@@ -126,12 +159,14 @@ jobs:
           echo "tail run, dispatch it again once the queue is clear - it measured nothing."
 
       - name: Free disk space
+        if: steps.freshness.outputs.stale != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
             /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
           df -h /
 
       - name: Install build tools
+        if: steps.freshness.outputs.stale != 'true'
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -225,6 +260,7 @@ jobs:
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
       - name: Build ISO
+        if: steps.freshness.outputs.stale != 'true'
         id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -361,7 +397,7 @@ jobs:
           echo "stages, and its table below says which stages it did not run."
 
       - name: Boot the ISO in QEMU and capture screenshots
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == '' && steps.freshness.outputs.stale != 'true'
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
         timeout-minutes: 75
@@ -819,7 +855,7 @@ jobs:
   # The frame is the artefact a person looks at, and it is published even when the smoke fails.
   smoke:
     needs: build
-    if: always() && needs.build.result == 'success'
+    if: always() && needs.build.result == 'success' && needs.build.outputs.stale != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -868,7 +904,7 @@ jobs:
     # A run that borrows another run's ISO has no artifact of its own to install, so this
     # job does not run for it - and the publish job needs this job's success, so that mode
     # publishes nothing, which is the same rule the install test already had.
-    if: always() && needs.build.result != 'cancelled' && inputs.iso_run == ''
+    if: always() && needs.build.result != 'cancelled' && inputs.iso_run == '' && needs.build.outputs.stale != 'true'
     runs-on: ubuntu-24.04
     # 150 minutes was chosen when an install under TCG was expected to be refused outright. Under
     # thread=multi TCG it is 10 to 30 times slower than KVM, and the install is the long pole: the
