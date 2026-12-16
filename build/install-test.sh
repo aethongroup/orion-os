@@ -64,6 +64,7 @@ rm -f "$LOG1" "$WORK"/serial-boot*.log "$WORK"/ser*.sock "$WORK"/qmon*
 # had just been proven into an unproven one. The window is patience, not a
 # product claim, so it is 55 minutes and the claim still names how long it took.
 INSTALL_TIMEOUT="${INSTALL_TIMEOUT:-5400}"
+BOOT_TIMEOUT_SET="${BOOT_TIMEOUT:+set}"
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
 STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # The cap was 8400s (140 minutes) and it, not the work, ended three runs in a row:
@@ -125,6 +126,15 @@ ACCEL="tcg"; CPU="max"; KVM=""
 if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
 KVM="$KVM -accel $ACCEL -cpu $CPU"
 echo "install test: $ISO (accel: $ACCEL, cpu: $CPU, started $(date -u +%H:%M:%SZ))"
+# Every wait in this script was measured on a machine with KVM. Under TCG the same work takes 10 to
+# 30 times as long, so a wait that expires reports a failure that belongs to the harness and not to
+# the image: run 49796404088's installed-boot claim failed at 913 s, which is the 900 s window plus
+# its eight-second frame, on an install that had just taken 3540 s to write the disk. The windows
+# scale with the accelerator and the log says so, so a timeout under TCG is not read as a defect.
+if [ "$ACCEL" = "tcg" ]; then
+  if [ -z "${BOOT_TIMEOUT_SET:-}" ]; then BOOT_TIMEOUT=3600; fi
+  echo "install test: TCG, so the installed-boot window is ${BOOT_TIMEOUT}s (it is 900s under KVM)"
+fi
 # The disk is sized from what the install actually needs, measured, plus headroom:
 #   4.8 GB  the installer's own write (run 48227255618, 4,790,251,520 bytes)
 #   3.0 GB  the twenty programs the first boot installs
