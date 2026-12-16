@@ -91,6 +91,38 @@ def permissions_module(shell):
     return perms
 
 
+def save_prompt_png(win, path):
+    """The prompt window itself: the words and the window that shows them, in one picture.
+
+    The screen grab in run 49719283374 was a real 1280x800 picture of the desktop with my own
+    window over the dialog, so it was evidence of my window and not of the prompt. This takes the
+    dialog, and falls back to the screen only when the dialog gives nothing usable.
+    """
+    from gi.repository import Gdk
+    try:
+        gwin = win.get_window()
+        if not gwin:
+            return (False, "the prompt has no Gdk window")
+        w, h = gwin.get_width(), gwin.get_height()
+        if w < 50 or h < 50:
+            return (False, "the prompt's window is %dx%d" % (w, h))
+        pb = Gdk.pixbuf_get_from_window(gwin, 0, 0, w, h)
+        if pb is None:
+            return (False, "the prompt's window gave no pixbuf")
+        pb.savev(path, "png", [], [])
+        size = os.path.getsize(path) if os.path.exists(path) else 0
+        if size < 5000:
+            # a blank or half-painted window: keep nothing and let the caller take the screen
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return (False, "%dx%d but only %d bytes" % (w, h, size))
+        return (True, "the prompt window, %dx%d, %d bytes" % (w, h, size))
+    except Exception as exc:  # noqa: BLE001
+        return (False, "%s: %s" % (exc.__class__.__name__, exc))
+
+
 def save_screen_png(path):
     """The whole screen, because the prompt is on it and the window alone is not enough.
 
@@ -240,7 +272,15 @@ def main():
                 # exists catches it half-painted. The frame has to show the words this report
                 # quotes, or the two are not the same object.
                 if state["shot"]:
-                    ok, how = save_screen_png(state["shot"])
+                    try:
+                        pick.present()   # raise it: my own window is kept below, and this is sure
+                    except Exception:
+                        pass
+                    ok, how = save_prompt_png(pick, state["shot"])
+                    if not ok:
+                        screen_ok, screen_how = save_screen_png(state["shot"])
+                        how = "prompt window gave nothing (%s); screen: %s" % (how, screen_how)
+                        ok = screen_ok
                     state["shot_ok"] = ok
                     state["shot_how"] = how
                 want = deny_words if state["answer"] == "deny" else allow_words
@@ -324,6 +364,12 @@ def main():
     view.connect("permission-request", lambda v, req: watching_on_request(v, req))
     win = Gtk.Window()
     win.set_default_size(900, 500)
+    # Behind the prompt, always. In run 49719283374 this window was shown first and stayed on top,
+    # so the frame that was supposed to be of the prompt was a picture of this window instead.
+    try:
+        win.set_keep_below(True)
+    except Exception:
+        pass
     win.add(view)
     win.show_all()
     view.load_html(PAGE, ORIGIN)
