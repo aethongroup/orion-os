@@ -378,6 +378,7 @@
 "m_up": "Uptime",
 "m_ver": "Version",
 "md_none": "No audio or video in Files yet.",
+"md_open_hint": "Open a clip from Files and it plays here.",
 "md_title": "Media player",
 "microphone_permission_was_denied": "Microphone permission was denied.",
 "more": "More",
