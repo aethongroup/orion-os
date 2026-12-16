@@ -92,8 +92,14 @@ jobs:
           "RUNNING: $cmd"
           "EXISTS: $(Test-Path -LiteralPath $cmd)"
           $before = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } | Select-Object -ExpandProperty Id
-          $p = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$cmd`"" -PassThru -Wait
-          "EXIT CODE: $($p.ExitCode)"
+          # Not -Wait: the first attempt waited on cmd for over three minutes, because the browser
+          # the launcher starts stays a child of the cmd that started it and cmd does not return
+          # until it closes. A person double-clicking does not wait either - Windows returns at once.
+          # So the launcher is given a bounded window and its exit is read if it comes.
+          $p = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$cmd`"" -PassThru
+          $waited = 0
+          while (-not $p.HasExited -and $waited -lt 30) { Start-Sleep -Seconds 2; $waited += 2 }
+          if ($p.HasExited) { "EXIT CODE: $($p.ExitCode) after ${waited}s" } else { "STILL RUNNING after ${waited}s: the launcher's cmd has not returned, which is what a double-click does not wait for either" }
           Start-Sleep -Seconds 12
           $after = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
           "BROWSER PROCESSES AFTER: $($after.Count) (before: $($before.Count))"
