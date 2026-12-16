@@ -39,4 +39,30 @@ d.text((192, 92), 'by DATUM', font=F('DejaVuSans.ttf', 20), fill=(190, 185, 255)
 d.text((192, 128), 'Preview build', font=F('DejaVuSans.ttf', 14), fill=(215, 218, 235))
 d.text((192, 150), 'Built on Debian 12 (bookworm), Linux 6.1', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
 d.text((192, 168), 'Live system: runs from this disk, offline', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
+
+# ---------- the same header in Arabic, on the right ----------
+# The stick greets in English and then boots an Arabic desktop, which is the seam a person notices.
+# DejaVu, the font the English is drawn with, carries no Arabic at all, so this needs a font that
+# does - and the shaping, or the letters come out unjoined and the Arabic reads as broken rather
+# than as Arabic. PIL only shapes when libraqm is there, so both are checked and the line says which
+# one was missing instead of quietly drawing English and calling the header bilingual.
+ARABIC_FONTS = (
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Medium.ttf',
+    '/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf',
+)
+arabic_font = next((f for f in ARABIC_FONTS if os.path.exists(f)), None)
+if not arabic_font:
+    print('make-splash: no Arabic font in this build (looked for %s), so the header stays English only'
+          % ', '.join(os.path.basename(f) for f in ARABIC_FONTS))
+elif not ImageFont.core.HAVE_RAQM if hasattr(ImageFont.core, 'HAVE_RAQM') else True:
+    print('make-splash: this PIL has no libraqm, so Arabic would be drawn unjoined; header stays English only')
+else:
+    A = lambda s: ImageFont.truetype(arabic_font, s)
+    # right-aligned against the same margin the English starts from on the left
+    d.text((600, 40), 'أوريون', font=A(30), fill=(255, 255, 255), anchor='ra')
+    d.text((600, 82), 'بقلم داتوم', font=A(15), fill=(190, 185, 255), anchor='ra')
+    d.text((600, 108), 'إصدار معاينة', font=A(13), fill=(215, 218, 235), anchor='ra')
+    d.text((600, 128), 'يعمل من هذا القرص، بلا إنترنت', font=A(13), fill=(150, 155, 185), anchor='ra')
+    print('make-splash: the header carries both languages (%s)' % os.path.basename(arabic_font))
 bg.save('live/includes.binary/isolinux/splash.png')
