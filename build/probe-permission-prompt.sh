@@ -48,6 +48,21 @@ fi
 export WEBKIT_ENABLE_MOCK_CAPTURE_DEVICES=1
 echo "probe: mock capture devices=${WEBKIT_ENABLE_MOCK_CAPTURE_DEVICES:-unset}"
 
+# Does the WebKit on this image even carry the switch? On 2026-12-15 the flag was set and WebKit
+# still reported no capture device at all, so either the mock is not compiled into this build or
+# it does not answer to that name. Looking for the name in the library is a fact; assuming the
+# flag works is not.
+WEBKIT_LIB="$(ls /usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0* 2>/dev/null | head -1)"
+if [ -z "$WEBKIT_LIB" ]; then
+  echo "probe: no libwebkit2gtk-4.1 in the usual place, so the mock switch cannot be checked here"
+elif ! command -v strings >/dev/null 2>&1; then
+  echo "probe: no strings(1) on this image, so the mock switch cannot be checked here"
+elif strings "$WEBKIT_LIB" 2>/dev/null | grep -q "WEBKIT_ENABLE_MOCK_CAPTURE_DEVICES"; then
+  echo "probe: this WebKit knows the mock-capture switch"
+else
+  echo "probe: this WebKit does NOT carry the mock-capture switch, so the flag cannot produce a device"
+fi
+
 mkdir -p "$OUT" 2>/dev/null || true
 python3 "$PROBE" --out "$OUT" --answer deny
 rc=$?
