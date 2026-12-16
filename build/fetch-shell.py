@@ -630,13 +630,19 @@ def main():
             print("manifest: cannot name the gap (no token, or the tree of %s could not be read)"
                   % repo)
             return None
+        # What the deployment is built from is not all served. tools/, tests/, .github/,
+        # functions/ and preview/ are development material; _headers and _redirects are
+        # Cloudflare Pages configuration, consumed by the host at deploy time and answered
+        # 404 by the site itself (measured: both return 404 from orion-2t5.pages.dev). A file
+        # in this list is one the tree is not supposed to hold, so its absence is not a gap.
         skip = {"tools", "tests", ".github", "functions", "preview"}
+        skip_files = {"_headers", "_redirects"}
         served = set()
         for row in data["tree"]:
             if row.get("type") != "blob":
                 continue
             path = row.get("path") or ""
-            if not path or path.split("/")[0] in skip:
+            if not path or path.split("/")[0] in skip or path in skip_files:
                 continue
             served.add(path)
         missing = sorted(served - set(tree_files_now))
