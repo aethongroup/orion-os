@@ -26,6 +26,7 @@ fallback and is never written as a file.
   python3 build/fetch-shell.py --expect-index HASH  # also assert index.html
 """
 import argparse
+import base64
 import datetime
 import concurrent.futures
 import functools
@@ -703,6 +704,38 @@ def main():
     # What the tree holds and the deployment does not is not a gap: this directory is the
     # vendored site plus the shell's own Python and the program marks the crawler fetches
     # from the products' sites. Those are reported and left alone.
+    def bring_the_drawn_list():
+        """The list of keys the shell draws, where the language gate reads it.
+
+        build/check-lang-keys.py and build/fill-lang-keys.py both read
+        <shell>/tools/asked-for-keys.json and refuse to fall back to the whole dictionary, because a gate
+        that widens itself when its reference is missing is not a gate. That file is written by
+        orion-web's tools/keys-audit.mjs and lives under tools/, which is not served, so a fetch that only
+        reads the site can never produce it: on 2026-12-17 the tree had no tools/ directory at all and the
+        ISO's language step could only print UNMEASURED. So it comes from the repository, the same way the
+        other non-served paths do, and a fetch that cannot get it says so by name.
+        """
+        dest = os.path.join(SHELL, "tools", "asked-for-keys.json")
+        if os.path.exists(dest):
+            return True
+        data = api_get("aethongroup/orion-web/contents/tools/asked-for-keys.json?ref=HEAD", args.token)
+        if not data or "content" not in data:
+            print("drawn list: COULD-NOT-RUN - tools/asked-for-keys.json could not be read from "
+                  "aethongroup/orion-web (no token, or the path is gone), so the shell tree carries no "
+                  "list and the language gate will say UNMEASURED rather than pass")
+            return False
+        body = base64.b64decode(data["content"])
+        try:
+            keys = json.loads(body.decode("utf-8"))["keys"]
+        except Exception as exc:  # noqa: BLE001
+            print("drawn list: FAIL - the file in orion-web is not the list this gate reads (%s)" % exc)
+            return False
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(body)
+        print("drawn list: %d key(s) the shell draws, from aethongroup/orion-web tools/asked-for-keys.json"
+              % len(keys))
+        return True
+
     def close_the_gap(tree_files_now):
         repo = "aethongroup/orion-web"
         data = api_get("%s/git/trees/HEAD?recursive=1" % repo, args.token)
@@ -809,7 +842,11 @@ def main():
         print("pin: the host still serves %s (%s) at the end of this fetch"
               % (late_build or build, late_stamp or stamp or "no stamp"))
 
+    drew = bring_the_drawn_list()
     refused = close_the_gap(files)
+    if not drew:
+        print("drawn list: the shell tree carries no drawn-key list, so build/check-lang-keys.py will "
+              "report UNMEASURED rather than a pass. The ISO's language step needs it.")
     if refused:
         sys.exit("the tree is short %d file(s) the deployment serves and this host would not "
                  "serve either, named above. Nothing was committed: a re-vendor that leaves "
