@@ -4,10 +4,10 @@
   "tag": null,
   "commit": null,
   "deployment": null,
-  "build": "45ff366ab88e",
+  "build": "66f82d1f3ec1",
   "version": "0.5.7",
-  "page_stamp": "orion-web-v600",
-  "fetched_at": "2026-12-16T14:24:56+02:00",
+  "page_stamp": "orion-web-v602",
+  "fetched_at": "2026-12-16T15:38:30+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "404.html": {
@@ -4555,11 +4555,11 @@
       "bytes": 1257
     },
     "boot.html": {
-      "sha256": "2b8d2f92628062326310ba410f215db3aa128bb9d835d3777db291111fa3c061",
+      "sha256": "6f64a2774ae1a11f0d9d3ea8d1e62508f6ef21bd0276ac669e3ad6ef93ffc225",
       "bytes": 13151
     },
     "build.json": {
-      "sha256": "d44b642c33d5c4be3264949c08dfeb30e1a6b5fe48225ad54e1f96a45ee6bb91",
+      "sha256": "14e8c2f802839511d06a85470dd23421699b44882203e87d7effeb46e48582d3",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -4627,8 +4627,8 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "13c81a390011ab08b7c03f699ee28bd5ddd09eb43e3d65b45699f7e3b39e03f3",
-      "bytes": 1586301
+      "sha256": "3b7d000384465871c400c6d61fe21eeddf74bca9b79a046840deab5f7ec3488f",
+      "bytes": 1592716
     },
     "lang/af.json": {
       "sha256": "18f2d90ab9c251a5bcf3a7660f296b20dbd806636b4d513144562649f4d5f4c4",
@@ -4779,8 +4779,8 @@
       "bytes": 43168
     },
     "lang/index.json": {
-      "sha256": "d332c6689ee69ba3fa756048dc50191356dc1ff7668e2560ea65a11b48e24499",
-      "bytes": 18249
+      "sha256": "9cec53d8ecbc896d43c44513c6d08617b85165ff981234891da3839eef606e15",
+      "bytes": 31792
     },
     "lang/is.json": {
       "sha256": "d998af0e498b4cb43916f26dacb692111dd935caae719de0a69f8b1948e89ee6",
@@ -5027,7 +5027,7 @@
       "bytes": 44409
     },
     "manifest-files.json": {
-      "sha256": "bcbeda60a2177df0ccab23f2d8ced99ae8671f5eeb76cd84f781e9faf3e8a99d",
+      "sha256": "bb8a649483d798242f98927f56683e48f9f7fb026777e308e3148cd76c387c41",
       "bytes": 130766
     },
     "manifest.webmanifest": {
@@ -5035,7 +5035,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "8c06e9c472741f1cf6590fde2ef2c35b6c93b426b5a0a991e39eeaadc22a9858",
+      "sha256": "c582466d4ab576be1f37a7997b98139b65012e53b656e379e7e9b0860d67d584",
       "bytes": 5480
     },
     "og.png": {
@@ -5043,7 +5043,7 @@
       "bytes": 155980
     },
     "opening.html": {
-      "sha256": "844d3a85833af399459765876dbc4df52c81a6306ef762077c93b857406553c5",
+      "sha256": "fc1c94de7e2e6c945da15e7bff638f0370759018d2be2a490962019f0b6feebf",
       "bytes": 12048
     },
     "orion-bar-glyph-192.png": {
@@ -5195,11 +5195,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "2c9f050b55010d22f4e30b05db653924593ece1b20da7c76b2fec432c28f8cb6",
+      "sha256": "361f95a8929bb8edfd8ebecb74d556b6a5a038e23176e12f338df102ad0c4163",
       "bytes": 5122
     },
     "version.json": {
-      "sha256": "b42fadebc03b585beea8c83fe74e055a5d107d17e89f4ffbd8ecac80d0f1bfcc",
+      "sha256": "a7412bf70bb33abc74352ff195064d270364cc3a568ef40663c2d63e99323c6a",
       "bytes": 65950
     },
     "wall/201-fold-sweep-dark.jpg": {
