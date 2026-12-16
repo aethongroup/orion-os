@@ -44,6 +44,23 @@ mkdir -p "$OUT" 2>/dev/null || true
 python3 "$PROBE" --out "$OUT"
 rc=$?
 echo "probe: exit=$rc pictures=$OUT/prompt-deny.png $OUT/prompt-allow.png"
+
+# The pictures are the deliverable and they were dying inside the guest: run 49708852646 drew the
+# prompt, said so, saved the frame to /tmp, and the evidence branch came back with probe.out only.
+# So put them where the harness already copies from. A frame nobody can open is not a frame.
+SHARE=/mnt/probeout
+if [ -d "$SHARE" ] && [ -w "$SHARE" ]; then
+  for f in "$OUT"/*.png; do
+    [ -f "$f" ] || continue
+    if cp -f "$f" "$SHARE/" 2>/dev/null; then
+      echo "probe: picture $(basename "$f") copied to the share ($(wc -c < "$f" 2>/dev/null) bytes)"
+    else
+      echo "probe: could-not-measure - $(basename "$f") exists but the share would not take it"
+    fi
+  done
+else
+  echo "probe: note - no writable share at $SHARE, so the pictures stay in $OUT"
+fi
 case "$rc" in
   0|1|3) exit "$rc" ;;
   *) echo "orion-geo-probe: could-not-measure - the probe itself stopped with exit $rc"; exit 3 ;;
