@@ -46,16 +46,29 @@ KINDS = {
 # The names WebKit's request type carries, mapped to the kinds this record keeps. A name that
 # matches nothing here is a kind this shell has no words for, and it is refused rather than
 # asked about in a language nobody chose.
-KIND_BY_SIGNAL = (("USER_MEDIA", "user-media"), ("GEOLOCATION", "geolocation"),
-                  ("NOTIFICATION", "notifications"), ("POINTER_LOCK", "pointer-lock"),
-                  ("DEVICE_INFO", "device-info"), ("MEDIA_PLUGIN", "install-media-plugins"))
+KIND_BY_SIGNAL = (("USERMEDIA", "user-media"), ("GEOLOCATION", "geolocation"),
+                  ("NOTIFICATION", "notifications"), ("POINTERLOCK", "pointer-lock"),
+                  ("DEVICEINFO", "device-info"), ("MEDIAPLUGIN", "install-media-plugins"))
+
+
+def _flat(name):
+    """A name with everything that only spelling adds taken out: case, underscores, dashes.
+
+    WebKit's own class names are WebKitUserMediaPermissionRequest and
+    WebKitPointerLockPermissionRequest - no underscores anywhere. The needles used to carry
+    them ("USER_MEDIA", "POINTER_LOCK"), so four of the six kinds could never match: camera,
+    microphone, pointer lock, device info and the media-plugin prompt were unreachable no
+    matter what the request called itself, and a page asking for the camera was refused as
+    "unworded". Found by running the mapping over the real class names, not by reading it.
+    """
+    return "".join(ch for ch in (name or "").upper() if ch.isalnum())
 
 
 def kind_from_signal(name):
     """The kind for a WebKit request type name, or "" when there is no kind for it."""
-    up = (name or "").upper()
+    flat = _flat(name)
     for needle, kind in KIND_BY_SIGNAL:
-        if needle in up:
+        if needle in flat:
             return kind
     return ""
 
