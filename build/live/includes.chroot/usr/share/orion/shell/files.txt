@@ -1137,6 +1137,7 @@
 /auth/index.html
 /boot.html
 /build.json
+/docs/known-problems.md
 /favicon-16.png
 /favicon-32.png
 /icon-1024.png
