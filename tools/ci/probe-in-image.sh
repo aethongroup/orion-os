@@ -87,10 +87,17 @@ PYS
 )"
 SHELL_LIVE_BUILD="$(curl -s --max-time 15 https://orion-2t5.pages.dev/version.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("build") or "unknown")' 2>/dev/null || true)"
 SHELL_LIVE_BUILD="${SHELL_LIVE_BUILD:-not read}"
+# What the probe is measuring goes on the frame too. A camera frame and a location frame answer
+# different questions, and a picture that does not say which is which is a picture someone will
+# quote for the wrong one.
+PROBE_SUBJECT="permission"
+if grep -qi 'orion-geo-probe\|geolocation' "$PROBE_TREE" 2>/dev/null; then
+  PROBE_SUBJECT="geolocation"
+fi
 if [ "$SHELL_TREE_BUILD" = "$SHELL_LIVE_BUILD" ]; then
-  FRAME_LABEL="ORION shell $SHELL_TREE_BUILD (the build the site serves)"
+  FRAME_LABEL="$PROBE_SUBJECT probe - ORION shell $SHELL_TREE_BUILD (the build the site serves)"
 else
-  FRAME_LABEL="ORION shell $SHELL_TREE_BUILD - PINNED, NOT the live shell ($SHELL_LIVE_BUILD is what the site serves)"
+  FRAME_LABEL="$PROBE_SUBJECT probe - ORION shell $SHELL_TREE_BUILD - PINNED, NOT the live shell ($SHELL_LIVE_BUILD is what the site serves)"
 fi
 echo "shell in these frames: $FRAME_LABEL"
 rm -f /tmp/probe-serial.log /tmp/probe-qmon /tmp/probe-ser.sock
@@ -347,6 +354,7 @@ esac
   printf 'exit code  %s\n' "${RC:-no answer}"
   printf 'timeout    %ss\n' "$PROBE_TIMEOUT"
   printf 'health     %s then %s\n' "${HEALTH:-?}" "${HEALTH2:-?}"
+  printf 'subject    %s\n' "${PROBE_SUBJECT:-permission}"
   printf 'shell      tree %s, site serves %s%s\n' "${SHELL_TREE_BUILD:-unknown}" "${SHELL_LIVE_BUILD:-unknown}" "$( [ "${SHELL_TREE_BUILD:-}" = "${SHELL_LIVE_BUILD:-}" ] || echo ' - THE FRAMES ARE OF THE PINNED SHELL, NOT THE LIVE ONE' )"
   if [ "$SHARE_OK" = 1 ]; then
     printf 'stamp      applied to every frame kept (stamp exit %s, escape %s)\n' "${STAMP_RC:-?}" "${ALLOW_BEHIND:-false}"

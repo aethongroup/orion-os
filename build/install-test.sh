@@ -2178,16 +2178,23 @@ fi
 
 note "stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine"
 run_step filesopen 900 <<'EOS'
-echo "FS_LIST=$(curl -s --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples' | head -c 400)"
+# The filesystem routes need a token now, and the token carries the roots it covers. The
+# stage asks for one the way the shell does, and it also records what an unscoped call gets:
+# a 403 is the whole point of the change, so it is measured here rather than assumed.
+TOK=$(curl -s --max-time 10 http://127.0.0.1:8770/api/session | python3 -c 'import sys,json;print(json.load(sys.stdin).get("token",""))' 2>/dev/null)
+echo "FS_TOKEN=${TOK:+yes}"
+echo "FS_LIST=$(curl -s --max-time 10 "http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples&t=$TOK" | head -c 400)"
+echo "FS_UNSCOPED=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/etc')"
+echo "FS_OUTSIDE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:8770/api/fs/read?path=/etc/shadow&t=$TOK")"
 echo "FS_HEALTH=$(curl -s --max-time 10 http://127.0.0.1:8770/api/health)"
-echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
+echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -H "X-Orion-Token: $TOK" -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
 EXE="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
-echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
+echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -H "X-Orion-Token: $TOK" -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
 echo ORIONSTEP_filesopen

@@ -58,6 +58,33 @@ fi
 # with a network it is a window nobody asked for that appears and closes itself. It is
 # off unless a gate asks: build/boot-test.sh drops /etc/orion/selftest once it has a
 # console, and the shell picks it up without a restart.
-python3 /usr/share/orion/shell/orion-shell.py
+# The shell host's own stream goes to a file as well as to this console: a probe that runs
+# inside the image can read a file and cannot read tty1, so without this every ORION_PERM
+# line, every launch failure and every refused path is invisible in an in-image run and a
+# red probe has to be diagnosed from fd listings. Append, so a session that restarts keeps
+# what the last one said, and it changes nothing a person sees.
+#
+# A redirection that cannot be opened does not fail loudly and does not stop the script: the
+# command is skipped, and the session carries on without it. That is how this line, pointing
+# at a root-owned /var/log from a session that is not root, left a bare xterm where the
+# desktop should have been - the shell host never ran and nothing said so. So the log is
+# opened first, and when it cannot be, the stream goes somewhere this session owns. A missing
+# log must cost the log, never the desktop.
+ORION_SHELL_LOG=/var/log/orion-shell.log
+# The open is tried in a subshell on purpose: a redirection error on a compound command, or on
+# a special built-in like ":", is fatal to a non-interactive shell and would end the session
+# here instead of skipping one command. A subshell that cannot open the file only exits
+# non-zero, and this shell goes on to pick a path it can use.
+if ! ( : >>"$ORION_SHELL_LOG" ) 2>/dev/null; then
+  ORION_SHELL_LOG="$HOME/.local/state/orion-shell.log"
+  mkdir -p "$HOME/.local/state" 2>/dev/null || true
+  ( : >>"$ORION_SHELL_LOG" ) 2>/dev/null || ORION_SHELL_LOG=/dev/null
+  # say it where the serial console and the harness can see it: a silent fallback would hide
+  # the reason the log is not where the probe looks for it
+  ( printf 'orion-shell: /var/log/orion-shell.log is not writable; logging to %s\n' "$ORION_SHELL_LOG" >/dev/ttyS0 ) 2>/dev/null || true
+fi
+# Belt and braces on the line itself: if the redirect still fails, the host runs anyway, with
+# its stream on the console. The desktop does not depend on a file being writable.
+( exec python3 /usr/share/orion/shell/orion-shell.py ) >>"$ORION_SHELL_LOG" 2>&1 || python3 /usr/share/orion/shell/orion-shell.py
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11
