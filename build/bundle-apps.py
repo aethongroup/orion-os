@@ -87,6 +87,111 @@ def probe_identity(origin):
     except Exception:
         return None
 
+# Where each product's source lives, so a pin can name the commit the bytes came from.
+#
+# A pin that records only a build stamp cannot answer "did the source move since this copy was taken".
+# On 2026-12-16 the eight stamps were tried against their own repositories and not one of them was a
+# git commit: cortex v86bb507, eon 187f824b, forge d387304, lucid 9fde3df, prism c29e58d, sentrix
+# ident-console/e79cb6a/c466cf19116a and aethon 9ea86b76d502 all came back "no commit found". The
+# stamp is a build hash, not a revision, so the revision is recorded separately here.
+SOURCES = {
+    "lucid": "aethongroup/lucid",
+    "cortex": "aethongroup/cortex",
+    "eon": "aethongroup/eon",
+    # The console ORION ships is the IDENT console, built from ident-console/ in aethon-desktop.
+    "sentrix": "aethongroup/aethon-desktop",
+    "prism": "aethongroup/prism",
+    "forge": "aethongroup/forge",
+    # redline publishes only its release downloads to the org; its source is not there.
+    "redline": None,
+    # aethongroup.pages.dev and datumhq.pages.dev serve byte-identical trees and the deploy is
+    # `sh tools/deploy.sh` from the site repo, so the site's source of record is site-datum.
+    "aethon": "aethongroup/site-datum",
+}
+
+# Products that publish their own deployment record. Only the IDENT console does today: it writes
+# the sha256 the host served and the run that uploaded it, so a pin can quote the product instead
+# of guessing which deploy produced these bytes.
+PROVENANCE = {
+    "sentrix": ("aethongroup/aethon-desktop", "ident-console/provenance.json"),
+}
+
+
+def gh_api(path):
+    """One GitHub API read. Returns (json, None) or (None, why) - never raises, never guesses."""
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not tok:
+        return None, "no GITHUB_TOKEN in this build"
+    req = urllib.request.Request(
+        "https://api.github.com/" + path,
+        headers={"Authorization": "Bearer " + tok,
+                 "Accept": "application/vnd.github+json",
+                 "User-Agent": UA["User-Agent"]})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read()), None
+    except urllib.error.HTTPError as exc:
+        return None, "HTTP %s" % exc.code
+    except Exception as exc:  # noqa: BLE001
+        return None, str(exc)[:80]
+
+
+def source_record(app_id):
+    """The source repository and the commit at its head when this pin is written."""
+    repo = SOURCES.get(app_id)
+    if not repo:
+        return {"repo": None, "head": None,
+                "read": "no source repository in the organisation: this product publishes only its downloads"}
+    data, why = gh_api("repos/%s/commits?per_page=1" % repo)
+    if not isinstance(data, list) or not data:
+        return {"repo": repo, "head": None, "read": "unread: " + (why or "no commit returned")}
+    row = data[0]
+    return {"repo": repo, "head": row["sha"],
+            "head_at": row["commit"]["committer"]["date"], "read": "github api"}
+
+
+def deploy_record(app_id, files):
+    """What the product itself says about the deployment these bytes came from, when it says anything."""
+    where = PROVENANCE.get(app_id)
+    if not where:
+        return None
+    repo, path = where
+    data, why = gh_api("repos/%s/contents/%s" % (repo, path))
+    rec = {"record": "%s:%s" % (repo, path)}
+    if not isinstance(data, dict) or "content" not in data:
+        rec["read"] = "unread: " + (why or "no content returned")
+        return rec
+    try:
+        import base64
+        doc = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        rec["read"] = "unread: not readable as json (%s)" % str(exc)[:60]
+        return rec
+    page = (doc.get("worker") or {}).get("page") or {}
+    hist = doc.get("history") or []
+    last = hist[-1] if hist else {}
+    runs = sorted(set(re.findall(r"run (\d+)", json.dumps(doc))))
+    rec.update({"read": "recorded by the product itself",
+                "page_build": page.get("build"),
+                "page_sha256": page.get("sha256"),
+                "declared_sha256": page.get("declared_sha256"),
+                "runs_latest": runs[-1] if runs else None,
+                "runs_recorded": len(runs),
+                "last": last.get("note"), "last_at": last.get("at")})
+    served = files.get("index.html", b"")
+    if isinstance(served, str):
+        served = served.encode("utf-8", "replace")
+    # The record holds two page hashes: the one it captured by fetching the host, and the one the
+    # deploy declared. Compare against the declared one when it is there, because that is the hash
+    # of the page this pin just fetched; say which one was compared so the number can be checked.
+    target = page.get("declared_sha256") or page.get("sha256")
+    rec["compared_against"] = ("declared_sha256" if page.get("declared_sha256")
+                               else "page_sha256" if page.get("sha256") else "nothing in the record")
+    if target:
+        rec["matches_fetched_index"] = hashlib.sha256(served).hexdigest() == target
+    return rec
+
+
 FETCH_ERRORS = []
 REFUSED = []
 # A site that answers 4xx is telling us to go away, not telling us it is broken. That app is baked
@@ -300,8 +405,26 @@ def main():
             pinned_at = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
         new_pins[app_id] = {"live": origin, "payload_sha256": ch, "files": len(files), "bytes": total,
                             "pinned_at": pinned_at, "build_identity": {"kind": ident[0], "value": ident[1]}}
+        # Where these bytes came from. Read only when this run actually fetched the app: a reused
+        # copy keeps the record written when it was fetched, so the pin never claims a commit the
+        # bytes were not taken from.
+        if update and not fell_back and app_id not in reused:
+            new_pins[app_id]["source"] = source_record(app_id)
+            dep = deploy_record(app_id, files)
+            if dep:
+                new_pins[app_id]["deploy"] = dep
+        else:
+            for carried in ("source", "deploy"):
+                if carried in was:
+                    new_pins[app_id][carried] = was[carried]
+        src = new_pins[app_id].get("source") or {}
+        if src.get("head"):
+            print("%s: source %s at %s" % (app_id, src["repo"], src["head"][:12]))
+        elif update and not fell_back and app_id not in reused:
+            print("%s: source commit not recorded - %s" % (app_id, src.get("read", "unknown")))
         digest = hashlib.sha256("\n".join(sorted("%s:%d" % (k, len(v)) for k, v in files.items())).encode()).hexdigest()
-        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "pinned_at": pinned_at, "ok": ok})
+        meta.append({"id": app_id, "port": port, "live": origin, "files": len(files), "bytes": total, "sha256": digest, "payload_sha256": ch, "pinned_at": pinned_at, "ok": ok,
+                     "source_repo": src.get("repo"), "source_head": src.get("head")})
         if fell_back:
             print("PINNED: %s baked from the vendored pin, not from the live site, which answered HTTP %s; pin payload %s pinned %s (%d files, %d bytes)"
                   % (app_id, APP_4XX[app_id], ch[:12], was.get("pinned_at", "unknown"), len(files), total))
