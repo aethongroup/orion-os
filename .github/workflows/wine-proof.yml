@@ -94,7 +94,12 @@ jobs:
           tail -3 build/live/package-lists/orion.list.chroot
 
       - name: Build the ISO
-        run: sudo -E bash build/build.sh
+        env:
+          # build.sh refuses to pin without a token: unauthenticated the GitHub API allows 60
+          # requests an hour, and a run that cannot pin writes every program down as having no
+          # Linux build. This workflow builds the same image, so it hands over the same token.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sudo env GITHUB_TOKEN="$GITHUB_TOKEN" bash build/build.sh
 
       - name: Inspect ISO
         run: |
