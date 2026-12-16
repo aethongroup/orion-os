@@ -45,17 +45,17 @@ SIL={
 CUT={
  'files':'M6.2 12.4h11.6v2.2H6.2z',
  'notes':'M8.6 11.6h7v2h-7z',
- 'term':'M6.4 9.2 10.4 12l-4 2.8z',
+ 'term':'M6.6 8.4 11.4 12l-4.8 3.6v-2.4L8.6 12 6.6 10.8z M12.8 13.6h5.2v1.8h-5.2z',
  'set':'M12 8.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z',
  'mon':'M6 9.2h2.4l1.8-2.6 2.4 5.8 1.6-2.6h3.4v2h-2.2l-2.7 4.4-2.4-5.8-1 1.2H6z',
  'calc':'M6 5.2h12v3.8H6z M6.2 11.6h4.6v4.2H6.2z M13.2 11.6h4.6v4.2h-4.6z M6.2 17h4.6v3.2H6.2z M13.2 17h4.6v3.2h-4.6z',
  'about':'M12 5.4a4.1 4.1 0 100 8.2 4.1 4.1 0 000-8.2z',
- 'edit':'M8.2 6h2.4v12H8.2z M12.6 9h4.2v2.2h-4.2z',
+ 'edit':'M8 5.8h2v2H8z M11.2 5.8h5v2h-5z M8 9.6h8.2v1.8H8z M8 12.8h8.2v1.8H8z M8 16h5.4v1.8H8z',
  'arc':'M9.6 12.8h4.8v2.6H9.6z',
  'browse':'M15.6 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z',
  'cam':'M12 9.4a4.3 4.3 0 100 8.6 4.3 4.3 0 000-8.6z',
  'clock':'M10.9 6.4h2.2v6.4h-2.2z M10.9 10.8h5.8v2.2h-5.8z',
- 'media':'M7 9.4h2.6v6.6H7z M10.9 6.8h2.6v9.2h-2.6z M14.8 10.8h2.6v5.2h-2.6z',
+ 'media':'M9.6 7.6 16.4 12l-6.8 4.4z',
  'net':'M12 4.4a1.9 1.9 0 100 3.8 1.9 1.9 0 000-3.8z',
  'pdf':'M8.4 8.4h7.2v2.4H8.4z M8.4 12.6h4.6v2.2H8.4z',
  'prod':'M11 7.4h2v4.6l3.9 2.3-1 1.8-3.9-2.3-3.9 2.3-1-1.8 3.9-2.3z',
@@ -121,3 +121,24 @@ def running(a,size):
                '<rect x="5.8" y="21.3" width="12.4" height="2.5" rx="1.25" fill="%s"/>'
                %(y,sil,D,sil,L,face,M,_extra(a),L),size)
 STATE={'idle':idle,'hover':hover,'running':running}
+
+
+# --- writer -----------------------------------------------------------------
+# The masters are 24x24 viewBox SVG at the drawn size; the shell scales them. Nothing here
+# writes a background: the drawing is the shape and its two offset copies, on transparency.
+def write_svg(outdir='svg'):
+    import os
+    os.makedirs(outdir, exist_ok=True)
+    n = 0
+    for a in APPS:
+        for state, fn in STATE.items():
+            body = fn(a, 24)
+            # fn() returns a full <svg> element; keep it as the master verbatim
+            with open(os.path.join(outdir, '%s-%s.svg' % (a, state)), 'w') as f:
+                f.write(body)
+            n += 1
+    return n
+
+
+if __name__ == '__main__':
+    print('orion-appset-gen: wrote %d masters to svg/' % write_svg())
