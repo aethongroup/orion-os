@@ -48,6 +48,11 @@ on:
         type: boolean
         required: true
         default: true
+      evidence_branch:
+        description: "Branch this run pushes its output and frames to. probe-evidence by default, so existing dispatches keep working. A lane with its own subject passes its own branch here: two lanes force-pushing one evidence branch means a later run from the other lane deletes what a picture was of, and then nobody can tell."
+        type: string
+        required: true
+        default: "probe-evidence"
 
 permissions:
   contents: write
@@ -135,11 +140,11 @@ jobs:
             # A green evidence step that kept nothing is not evidence. On 2026-12-15 this step printed
             # "nothing to push" while the branch stayed where it was, and the run above it had already
             # died - so the only thing the run left behind was a green that pointed at no bytes.
-            echo "::error::the probe wrote no files, so there is nothing to push: the branch probe-evidence is unchanged and this run's evidence does not exist. This is a could-not-measure, not a pass."
+            echo "::error::the probe wrote no files, so there is nothing to push: the branch ${{ inputs.evidence_branch }} is unchanged and this run's evidence does not exist. This is a could-not-measure, not a pass."
             exit 1
           else
             git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
-            git push --force origin "HEAD:refs/heads/probe-evidence"
+            git push --force origin "HEAD:refs/heads/${{ inputs.evidence_branch }}"
           fi
 
       - name: Keep the same files as an artifact
