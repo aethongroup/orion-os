@@ -33,8 +33,9 @@ PAGE = """<!doctype html><meta charset=utf-8><title>location probe</title>
 <body style="font:16px system-ui;background:#0b0e16;color:#e8ecf4;padding:24px">
 <p id=out>not asked yet</p>
 <script>
-window.__err=null;
+window.__err=null; window.__asked=0; window.__last=null;
 async function ask(){
+  window.__asked=1;
   document.getElementById('out').textContent='asking';
   return await new Promise(function(res){
     navigator.geolocation.getCurrentPosition(
@@ -332,8 +333,8 @@ def main():
     def call_page(expr):
         js("window.__last=null; (" + expr + ").then(function(v){window.__last=String(v);},"
            "function(e){window.__last='ERR '+e;}); 'started'")
-        for _ in range(400):
-            v = js("String(window.__last===null?'':window.__last)")
+        for _ in range(600):
+            v = js("String(window.__last==null?'':window.__last)")
             if v:
                 return v
             for _ in range(3):
@@ -341,7 +342,17 @@ def main():
                 time.sleep(0.02)
         return ""
 
-    pump(2.0)
+    pump(1.0)
+    ready = ""
+    for _ in range(400):
+        ready = js("String(document.readyState)+'|'+String(typeof window.ask)")
+        if ready == "complete|function":
+            break
+        pump(0.1)
+    print("probe: document %s" % (ready or "(no answer)"))
+    if ready != "complete|function":
+        could_not_measure("the probe's own page never finished loading (readyState=%r), so nothing "
+                          "it asked would be a measurement of the shell" % ready)
     # A WebKit built without geolocation would refuse the page before any handler is consulted,
     # and that would look exactly like the defect. It is not the defect; it is a different
     # machine than the one this probe is for.
@@ -367,12 +378,16 @@ def main():
         before = len(events)
         got = call_page("ask()")
         asked = [e for e in events[before:] if "asking" in e]
+        page_asked = js("String(window.__asked)") == "1"
+        out_text = js("String(document.getElementById('out')?document.getElementById('out')"
+                      ".textContent:'(no #out)')")
         try:
             with open(rec, encoding="utf-8") as fh:
                 record = json.load(fh).get("decisions", {})
         except (OSError, ValueError):
             record = {}
-        results[answer] = {"page": got, "asked": bool(asked), "words": list(state["words"]),
+        results[answer] = {"page": got, "asked": bool(asked), "page_asked": page_asked,
+                           "words": list(state["words"]),
                            "record": record, "clicked": state.get("clicked", ""),
                            "note": state["note"], "shot": state["shot_ok"],
                            "origin": state.get("origin", ""), "kind": state.get("kind", "")}
@@ -392,10 +407,14 @@ def main():
         print("  frame saved       %s" % ("yes" if state["shot_ok"] else "no"))
         if state["note"]:
             print("  note              %s" % state["note"])
+        print("  the page itself   asked=%s, its own line reads %r" % (page_asked, out_text))
         print("  the page got back %s" % (got or "(nothing)"))
         print("  the record holds  %s" % (json.dumps(record) if record else "(nothing)"))
 
-        if not asked:
+        if not page_asked:
+            fails.append("the probe's page never ran its own ask() (answer %s), so this pass "
+                         "measured nothing - the probe, not the shell" % answer)
+        elif not asked:
             fails.append("a page asking for location drew no prompt (answer %s)" % answer)
         if asked and not state.get("clicked"):
             fails.append("the prompt was drawn but carried no answer button (answer %s)" % answer)
