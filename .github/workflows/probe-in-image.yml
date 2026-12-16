@@ -43,16 +43,16 @@ on:
         type: string
         required: true
         default: "60"
-      evidence_branch:
-        description: "Branch the frames and the probe's output are pushed to. Two lanes running this workflow at once write to the same branch and overwrite each other's pictures, so a lane that is proving something different names its own branch here. Default probe-evidence."
-        type: string
-        required: false
-        default: "probe-evidence"
       allow_behind:
         description: "Build even though the tree's shell pin is behind the shell the site serves (the build's own escape, ORION_ALLOW_STALE_SHELL=1). On by default for probe runs: a shell deploy must not block a measurement. The harness stamps every frame with the build it carries and refuses the run if the stamp does not land, so a stale-shell frame says so on the picture. Turn it off when the measurement is about the shell itself."
         type: boolean
         required: true
         default: true
+      evidence_branch:
+        description: "Branch this run pushes its output and frames to. probe-evidence by default, so existing dispatches keep working. A lane with its own subject passes its own branch here: two lanes force-pushing one evidence branch means a later run from the other lane deletes what a picture was of, and then nobody can tell."
+        type: string
+        required: true
+        default: "probe-evidence"
 
 permissions:
   contents: write
@@ -111,11 +111,7 @@ jobs:
         # frame from such a run cannot be read as the live shell.
         env:
           ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '' }}
-          # build.sh refuses to pin without a token: unauthenticated the GitHub API allows 60
-          # requests an hour, and a run that cannot pin writes every program down as having no
-          # Linux build. This workflow builds the same image, so it hands over the same token.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sudo env GITHUB_TOKEN="$GITHUB_TOKEN" bash build/build.sh
+        run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
         run: |
@@ -148,10 +144,6 @@ jobs:
             exit 1
           else
             git commit -m "probe in the image: output and frames from run ${GITHUB_RUN_ID}"
-            # The branch is an input because two lanes proved two different things on the same
-            # night and each run overwrote the other's frames: the evidence for "the branch shell
-            # draws the prompt" and the evidence for "main's shell draws it at all" cannot share
-            # one branch, or the second run deletes the first one's proof.
             git push --force origin "HEAD:refs/heads/${{ inputs.evidence_branch }}"
           fi
 
