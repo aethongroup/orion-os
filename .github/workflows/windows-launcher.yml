@@ -69,9 +69,15 @@ jobs:
           assign
           "@
           $script | diskpart | Out-String | Write-Host
-          $disk = Get-Disk | Where-Object { $_.Location -like "*$vhd*" -or $_.FriendlyName -like "*Virtual*" } | Select-Object -First 1
-          $part = Get-Partition -DiskNumber $disk.Number | Where-Object { $_.Type -eq 'Basic' } | Select-Object -First 1
-          $letter = (Get-Volume -Partition $part).DriveLetter
+          # Ask for the volume by the label diskpart just wrote. Deriving the letter from the disk
+          # number and the partition table failed on the first attempt - the partition came back
+          # null and the step died before anything ran - and the label is the one thing diskpart
+          # guarantees here.
+          $vol = Get-Volume -FileSystemLabel ORION -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $vol) { $vol = Get-Volume | Where-Object { $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'FAT32' } | Select-Object -Last 1 }
+          if (-not $vol) { throw "the VHD was created but no volume came back for it" }
+          $letter = $vol.DriveLetter
+          "VOLUME: label $($vol.FileSystemLabel), $($vol.FileSystem), $([math]::Round($vol.Size/1MB)) MB, letter ${letter}"
           "VHD: $vhd on disk $($disk.Number), mounted as ${letter}:"
           Copy-Item -Path "$env:RUNNER_TEMP\stick\*" -Destination "${letter}:\" -Recurse -Force
           "COPIED. the stick now holds:"
