@@ -1,0 +1,37 @@
+Dec 16 05:36:34 orion systemd[941]: Queued start job for default target default.target.
+Dec 16 05:36:34 orion systemd[941]: Created slice app.slice - User Application Slice.
+Dec 16 05:36:34 orion systemd[941]: Reached target paths.target - Paths.
+Dec 16 05:36:34 orion systemd[941]: Reached target timers.target - Timers.
+Dec 16 05:36:34 orion systemd[941]: Starting dbus.socket - D-Bus User Message Bus Socket...
+Dec 16 05:36:34 orion systemd[941]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+Dec 16 05:36:34 orion systemd[941]: Listening on gcr-ssh-agent.socket - GCR ssh-agent wrapper.
+Dec 16 05:36:34 orion systemd[941]: Listening on gnome-keyring-daemon.socket - GNOME Keyring daemon.
+Dec 16 05:36:34 orion systemd[941]: Listening on gpg-agent-browser.socket - GnuPG cryptographic agent and passphrase cache (access for web browsers).
+Dec 16 05:36:34 orion systemd[941]: Listening on gpg-agent-extra.socket - GnuPG cryptographic agent and passphrase cache (restricted).
+Dec 16 05:36:34 orion systemd[941]: Listening on gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation).
+Dec 16 05:36:34 orion systemd[941]: Listening on gpg-agent.socket - GnuPG cryptographic agent and passphrase cache.
+Dec 16 05:36:35 orion systemd[941]: Listening on dbus.socket - D-Bus User Message Bus Socket.
+Dec 16 05:36:35 orion systemd[941]: Reached target sockets.target - Sockets.
+Dec 16 05:36:35 orion systemd[941]: Reached target basic.target - Basic System.
+Dec 16 05:36:35 orion systemd[941]: Reached target default.target - Main User Target.
+Dec 16 05:36:35 orion systemd[941]: Startup finished in 2.433s.
+Dec 16 05:37:05 orion systemd[941]: Created slice session.slice - User Core Session Slice.
+Dec 16 05:37:05 orion systemd[941]: Starting dbus.service - D-Bus User Message Bus...
+Dec 16 05:37:05 orion systemd[941]: Started dbus.service - D-Bus User Message Bus.
+Dec 16 05:37:06 orion dbus-daemon[1138]: [session uid=1000 pid=1138] Activating via systemd: service name='org.a11y.Bus' unit='at-spi-dbus-bus.service' requested by ':1.1' (uid=1000 pid=1115 comm="python3 /usr/local/bin/orion-welcome")
+Dec 16 05:37:06 orion systemd[941]: Starting at-spi-dbus-bus.service - Accessibility services bus...
+Dec 16 05:37:06 orion dbus-daemon[1138]: [session uid=1000 pid=1138] Successfully activated service 'org.a11y.Bus'
+Dec 16 05:37:06 orion systemd[941]: Started at-spi-dbus-bus.service - Accessibility services bus.
+Dec 16 05:37:06 orion dbus-daemon[1138]: [session uid=1000 pid=1138] Activating via systemd: service name='org.gtk.vfs.Daemon' unit='gvfs-daemon.service' requested by ':1.3' (uid=1000 pid=1115 comm="python3 /usr/local/bin/orion-welcome")
+Dec 16 05:37:06 orion systemd[941]: Starting gvfs-daemon.service - Virtual filesystem service...
+Dec 16 05:37:07 orion dbus-daemon[1138]: [session uid=1000 pid=1138] Successfully activated service 'org.gtk.vfs.Daemon'
+Dec 16 05:37:07 orion systemd[941]: Started gvfs-daemon.service - Virtual filesystem service.
+Dec 16 05:37:33 orion sudo[1270]:    orion : TTY=ttyS0 ; PWD=/home/orion ; USER=root ; COMMAND=/usr/bin/mkdir -p /mnt/probeout
+Dec 16 05:37:33 orion sudo[1270]: pam_unix(sudo:session): session opened for user root(uid=0) by orion(uid=1000)
+Dec 16 05:37:33 orion sudo[1270]: pam_unix(sudo:session): session closed for user root
+Dec 16 05:37:34 orion sudo[1278]:    orion : TTY=ttyS0 ; PWD=/home/orion ; USER=root ; COMMAND=/usr/bin/timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L,access=any probeout /mnt/probeout
+Dec 16 05:37:35 orion sudo[1278]: pam_unix(sudo:session): session opened for user root(uid=0) by orion(uid=1000)
+Dec 16 05:37:35 orion sudo[1278]: pam_unix(sudo:session): session closed for user root
+Dec 16 05:38:09 orion at-spi-bus-launcher[1146]: dbus-daemon[1146]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=1115 comm="python3 /usr/local/bin/orion-welcome")
+Dec 16 05:38:09 orion at-spi-bus-launcher[1146]: dbus-daemon[1146]: Successfully activated service 'org.a11y.atspi.Registry'
+Dec 16 05:38:09 orion at-spi-bus-launcher[1454]: SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry

@@ -1,0 +1,61 @@
+probe: subject=geolocation
+probe: DISPLAY=:0 user=orion
+libEGL warning: DRI2: failed to authenticate
+libEGL warning: pci id for fd 12: 1234:1111, driver (null)
+
+/usr/lib/orion/orion-geo-probe.py:416: DeprecationWarning: WebKit2.WebView.run_javascript is deprecated
+  view.run_javascript(script, None, done, None)
+libEGL warning: pci id for fd 19: 1234:1111, driver (null)
+
+/usr/lib/orion/orion-geo-probe.py:412: DeprecationWarning: WebKit2.WebView.run_javascript_finish is deprecated
+  out["v"] = v.run_javascript_finish(res).get_js_value().to_string()
+libEGL warning: pci id for fd 19: 1234:1111, driver (null)
+
+
+** (WebKitWebProcess:2178): ERROR **: 05:40:04.885: WebProcess didn't exit as expected after the UI process connection was closed
+probe: record module came up with the shell
+probe: could not read or set enable-geolocation: TypeError: object of type `WebKitSettings' does not have property `enable-geolocation'
+probe: document complete|function
+probe: navigator.geolocation is object
+probe: request class=GeolocationPermissionRequest gtype=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_type' gtype_name=None
+probe: kind_from_signal(gtype)='geolocation'  origin=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_origin'
+ORION_PERM asking origin=http://127.0.0.1:18770
+ORION_PERM deny kind=geolocation origin=http://127.0.0.1:18770
+libEGL warning: pci id for fd 21: 1234:1111, driver (null)
+
+
+== the page asked, and the answer was deny ==
+  request seen      kind=geolocation origin=http://127.0.0.1:18770
+  request type      class=GeolocationPermissionRequest gtype=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_type' -> kind_from_signal='geolocation'
+  origin on request RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_origin'
+  prompt drawn      yes
+  the prompt said   ORION يسأل | هذه الصفحة تطلب موقعك. | http://127.0.0.1:18770 | هذا سؤال ORION لا سؤال النظام. | عدم السماح | عدم السماح | السماح | السماح
+  after the frame   ORION يسأل | هذه الصفحة تطلب موقعك. | http://127.0.0.1:18770 | هذا سؤال ORION لا سؤال النظام. | عدم السماح | عدم السماح | السماح | السماح
+  the button        عدم السماح
+  frame saved       yes (the prompt window, 430x189, 9371 bytes)
+  the page itself   asked=True, its own line reads 'refused: 1: User denied Geolocation'
+  the page got back refused:PermissionDenied
+  the record holds  {"http://127.0.0.1:18770": {"geolocation": {"at": 1797399609, "decision": "deny"}}}
+probe: request class=GeolocationPermissionRequest gtype=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_type' gtype_name=None
+probe: kind_from_signal(gtype)='geolocation'  origin=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_origin'
+ORION_PERM asking origin=http://127.0.0.1:18770
+ORION_PERM allow kind=geolocation origin=http://127.0.0.1:18770
+
+== the page asked, and the answer was allow ==
+  request seen      kind=geolocation origin=http://127.0.0.1:18770
+  request type      class=GeolocationPermissionRequest gtype=RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_type' -> kind_from_signal='geolocation'
+  origin on request RAISED AttributeError: 'GeolocationPermissionRequest' object has no attribute 'get_origin'
+  prompt drawn      yes
+  the prompt said   ORION يسأل | هذه الصفحة تطلب موقعك. | http://127.0.0.1:18770 | هذا سؤال ORION لا سؤال النظام. | عدم السماح | عدم السماح | السماح | السماح
+  after the frame   ORION يسأل | هذه الصفحة تطلب موقعك. | http://127.0.0.1:18770 | هذا سؤال ORION لا سؤال النظام. | عدم السماح | عدم السماح | السماح | السماح
+  the button        السماح
+  frame saved       yes (the prompt window, 430x189, 9371 bytes)
+  the page itself   asked=True, its own line reads 'refused: 3: Timeout expired'
+  the page got back refused:code3
+  the record holds  {"http://127.0.0.1:18770": {"geolocation": {"at": 1797399619, "decision": "allow"}}}
+
+orion-geo-probe: ok (4 ORION_PERM lines)
+pictures: /tmp/orion-geo-probe/prompt-deny.png /tmp/orion-geo-probe/prompt-allow.png
+probe: exit=0 pictures=/tmp/orion-geo-probe/prompt-deny.png /tmp/orion-geo-probe/prompt-allow.png
+probe: picture prompt-allow.png copied to the share (9371 bytes)
+probe: picture prompt-deny.png copied to the share (9371 bytes)

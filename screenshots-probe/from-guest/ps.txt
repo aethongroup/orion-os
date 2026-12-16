@@ -1,0 +1,100 @@
+UID          PID    PPID  C STIME TTY          TIME CMD
+root           1       0  4 05:35 ?        00:00:17 /sbin/init components splash
+root           2       0  0 05:35 ?        00:00:00 [kthreadd]
+root           3       2  0 05:35 ?        00:00:00 [rcu_gp]
+root           4       2  0 05:35 ?        00:00:00 [rcu_par_gp]
+root           5       2  0 05:35 ?        00:00:00 [slub_flushwq]
+root           6       2  0 05:35 ?        00:00:00 [netns]
+root           8       2  0 05:35 ?        00:00:00 [kworker/0:0H-events_highpri]
+root          10       2  0 05:35 ?        00:00:00 [mm_percpu_wq]
+root          11       2  0 05:35 ?        00:00:00 [rcu_tasks_kthread]
+root          12       2  0 05:35 ?        00:00:00 [rcu_tasks_rude_kthread]
+root          13       2  0 05:35 ?        00:00:00 [rcu_tasks_trace_kthread]
+root          14       2  0 05:35 ?        00:00:00 [ksoftirqd/0]
+root          15       2  1 05:35 ?        00:00:05 [rcu_preempt]
+root          16       2  0 05:35 ?        00:00:00 [migration/0]
+root          17       2  0 05:35 ?        00:00:00 [kworker/0:1-cgroup_free]
+root          18       2  0 05:35 ?        00:00:00 [cpuhp/0]
+root          19       2  0 05:35 ?        00:00:00 [cpuhp/1]
+root          20       2  0 05:35 ?        00:00:01 [migration/1]
+root          21       2  0 05:35 ?        00:00:00 [ksoftirqd/1]
+root          22       2  0 05:35 ?        00:00:00 [kworker/1:0-cgroup_free]
+root          23       2  0 05:35 ?        00:00:00 [kworker/1:0H-events_highpri]
+root          26       2  0 05:35 ?        00:00:00 [kdevtmpfs]
+root          27       2  0 05:35 ?        00:00:00 [inet_frag_wq]
+root          28       2  0 05:35 ?        00:00:00 [kauditd]
+root          29       2  0 05:35 ?        00:00:00 [khungtaskd]
+root          31       2  0 05:35 ?        00:00:00 [oom_reaper]
+root          32       2  0 05:35 ?        00:00:00 [writeback]
+root          33       2  0 05:35 ?        00:00:00 [kcompactd0]
+root          34       2  0 05:35 ?        00:00:00 [ksmd]
+root          35       2  0 05:35 ?        00:00:00 [kworker/1:1-events]
+root          36       2  0 05:35 ?        00:00:00 [khugepaged]
+root          37       2  0 05:35 ?        00:00:00 [kintegrityd]
+root          38       2  0 05:35 ?        00:00:00 [kblockd]
+root          39       2  0 05:35 ?        00:00:00 [blkcg_punt_bio]
+root          40       2  0 05:35 ?        00:00:00 [tpm_dev_wq]
+root          41       2  0 05:35 ?        00:00:00 [edac-poller]
+root          42       2  0 05:35 ?        00:00:00 [devfreq_wq]
+root          44       2  0 05:35 ?        00:00:00 [kswapd0]
+root          51       2  0 05:35 ?        00:00:00 [kthrotld]
+root          53       2  0 05:35 ?        00:00:00 [acpi_thermal_pm]
+root          55       2  0 05:35 ?        00:00:00 [mld]
+root          56       2  0 05:35 ?        00:00:00 [kworker/0:1H-kblockd]
+root          57       2  0 05:35 ?        00:00:00 [ipv6_addrconf]
+root          62       2  0 05:35 ?        00:00:00 [kstrp]
+root          67       2  0 05:35 ?        00:00:00 [zswap-shrink]
+root          68       2  0 05:35 ?        00:00:00 [kworker/u5:0]
+root         125       2  0 05:35 ?        00:00:00 [kworker/0:2-events]
+root         127       2  0 05:35 ?        00:00:00 [ata_sff]
+root         128       2  0 05:35 ?        00:00:00 [scsi_eh_0]
+root         129       2  0 05:35 ?        00:00:00 [scsi_tmf_0]
+root         130       2  0 05:35 ?        00:00:00 [scsi_eh_1]
+root         131       2  0 05:35 ?        00:00:00 [scsi_tmf_1]
+root         132       2  0 05:35 ?        00:00:00 [scsi_eh_2]
+root         133       2  0 05:35 ?        00:00:00 [scsi_tmf_2]
+root         134       2  0 05:35 ?        00:00:00 [scsi_eh_3]
+root         135       2  0 05:35 ?        00:00:00 [scsi_tmf_3]
+root         136       2  0 05:35 ?        00:00:00 [scsi_eh_4]
+root         137       2  0 05:35 ?        00:00:00 [scsi_tmf_4]
+root         138       2  0 05:35 ?        00:00:00 [scsi_eh_5]
+root         139       2  0 05:35 ?        00:00:00 [scsi_tmf_5]
+root         140       2  0 05:35 ?        00:00:02 [kworker/u4:4-events_unbound]
+root         141       2  0 05:35 ?        00:00:02 [kworker/u4:5-loop0]
+root         335       1  0 05:35 ?        00:00:01 /lib/systemd/systemd-journald
+root         352       1  0 05:35 ?        00:00:01 /lib/systemd/systemd-udevd
+root         424       2  0 05:35 ?        00:00:00 [watchdogd]
+root         428       2  0 05:35 ?        00:00:00 [kworker/1:2H-kblockd]
+avahi        755       1  0 05:36 ?        00:00:00 avahi-daemon: running [orion.local]
+root         756       1  0 05:36 ?        00:00:00 /usr/sbin/cron -f
+message+     757       1  1 05:36 ?        00:00:03 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+polkitd      766       1  0 05:36 ?        00:00:00 /usr/lib/polkit-1/polkitd --no-debug
+root         769       1  0 05:36 ?        00:00:01 /lib/systemd/systemd-logind
+avahi        771     755  0 05:36 ?        00:00:00 avahi-daemon: chroot helper
+root         772       1  0 05:36 ?        00:00:01 /usr/libexec/udisks2/udisksd
+root         784       1  0 05:36 ?        00:00:02 /usr/sbin/NetworkManager --no-daemon
+root         785       1  0 05:36 ?        00:00:00 /sbin/wpa_supplicant -u -s -O DIR=/run/wpa_supplicant GROUP=netdev
+root         806       1  0 05:36 ?        00:00:01 /usr/sbin/ModemManager
+root         857       1  0 05:36 ttyS0    00:00:00 /bin/login -f
+orion        941       1  0 05:36 ?        00:00:01 /lib/systemd/systemd --user
+orion        973     941  0 05:36 ?        00:00:00 (sd-pam)
+orion       1050     857  0 05:36 ttyS0    00:00:00 -bash
+root        1058       1  0 05:36 tty1     00:00:00 /bin/login -f
+orion       1064    1058  0 05:36 tty1     00:00:00 /bin/sh /usr/bin/startx -- -keeptty -nolisten tcp vt1
+orion       1093    1064  0 05:36 tty1     00:00:00 xinit /home/orion/.xinitrc -- /usr/bin/X :0 -keeptty -nolisten tcp vt1 -auth /tmp/serverauth.ZJlYrKB41X
+orion       1094    1093  7 05:36 tty1     00:00:25 /usr/lib/xorg/Xorg :0 -keeptty -nolisten tcp vt1 -auth /tmp/serverauth.ZJlYrKB41X
+orion       1105    1093  0 05:36 tty1     00:00:00 /bin/sh /home/orion/.xinitrc
+orion       1110    1105 17 05:36 tty1     00:00:56 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable
+orion       1112    1105  2 05:36 tty1     00:00:09 python3 /usr/local/bin/orion-minheight
+orion       1138     941  0 05:37 ?        00:00:00 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+orion       1140     941  0 05:37 ?        00:00:00 /usr/libexec/at-spi-bus-launcher
+orion       1146    1140  0 05:37 ?        00:00:00 /usr/bin/dbus-daemon --config-file=/usr/share/defaults/at-spi2/accessibility.conf --nofork --print-address 11 --address=unix:path=/run/user/1000/at-spi/bus
+orion       1149     941  0 05:37 ?        00:00:00 /usr/libexec/gvfsd
+orion       1157     941  0 05:37 ?        00:00:00 /usr/libexec/gvfsd-fuse /run/user/1000/gvfs -f
+orion       1454     941  0 05:38 ?        00:00:00 /usr/libexec/at-spi2-registryd --use-gnome-session
+orion       1612    1105  0 05:38 tty1     00:00:01 python3 /usr/share/orion/shell/orion-appserver.py
+orion       1613    1105 12 05:38 tty1     00:00:28 python3 /usr/share/orion/shell/orion-shell.py
+orion       1681    1613  2 05:38 tty1     00:00:04 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 2 15 17
+orion       1684    1613 88 05:38 tty1     00:03:08 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 17 20
+orion       3224    1112 52 05:42 tty1     00:00:00 xdotool search --onlyvisible --class
+orion       3225    1050 99 05:42 ttyS0    00:00:00 ps -ef
