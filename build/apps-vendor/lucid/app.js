@@ -839,15 +839,54 @@ function toastAction(msg, label, fn, ms) {
   setTimeout(() => { n.style.opacity = '0'; n.style.transition = 'opacity .3s'; setTimeout(() => n.remove(), 320); }, ms || 8000);
 }
 
-/* Creating a folder: one field, one button. A folder holds chats that already exist, so there is nothing
-   else to ask for here. */
+/* A folder can be managed before a chat exists. Keep the same rename path here and in Move to. */
+async function renameFolder(f) {
+  const value = await askText(t('rename'), folderLabel(f));
+  const name = value == null ? '' : value.trim().slice(0, 40);
+  if (!name || !S.folders.includes(f)) return false;
+  // Keep the id and chat memberships. A renamed seed now carries the person's own name.
+  f.name = name; delete f.seed;
+  save(); renderAll();
+  return true;
+}
 function openFolderSheet() {
-  const sheet = el('div', 'sheet');
-  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(t('folder'))}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <label class="row"><input id="folderName" type="text" maxlength="40" autocomplete="off" aria-label="${esc(t('folder'))}" placeholder="${esc(t('folder'))}"></label>
-    <div class="row folder-save"><button class="ghost-btn" id="folderSave">${esc(t('Save'))}</button></div></div>`;
+  const sheet = el('div', 'sheet folder-sheet');
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  sheet.setAttribute('aria-labelledby', 'folderTitle');
+  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2 id="folderTitle">${esc(trText(t('folder')))}</h2><button class="icon-btn" data-x aria-label="${esc(trText('Close'))}"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="row"><input id="folderName" type="text" maxlength="40" autocomplete="off" aria-label="${esc(trText(t('folder')))}" placeholder="${esc(trText(t('folder')))}"></label>
+    <div class="row folder-save"><button class="ghost-btn" id="folderSave">${esc(trText(t('Save')))}</button></div><ul class="folder-manage-list"></ul></div>`;
   const input = sheet.querySelector('#folderName');
-  const close = () => sheet.remove();
+  const close = () => { sheet.remove(); $('.folder-add')?.focus(); };
+  const list = sheet.querySelector('.folder-manage-list');
+  const renderFolders = (focusIndex = -1) => {
+    list.textContent = '';
+    S.folders.forEach((f) => {
+      const label = f.seed ? trText(folderLabel(f)) : folderLabel(f);
+      const row = el('li', 'folder-manage-row');
+      const name = el('bdi', 'folder-manage-name');
+      name.textContent = label;
+      name.dataset.notr = '';
+      row.appendChild(name);
+      const rename = el('button', 'ghost-btn folder-rename');
+      const del = el('button', 'ghost-btn folder-delete');
+      for (const [button, key] of [[rename, 'rename'], [del, 'del']]) {
+        button.type = 'button';
+        button.textContent = trText(t(key));
+        button.setAttribute('aria-label', button.textContent + ' · ' + label);
+        row.appendChild(button);
+      }
+      rename.onclick = async () => {
+        if (await renameFolder(f)) renderFolders(S.folders.indexOf(f));
+        else rename.focus();
+      };
+      del.onclick = () => { deleteFolder(f); close(); };
+      list.appendChild(row);
+    });
+    if (focusIndex >= 0) list.children[focusIndex]?.querySelector('.folder-rename')?.focus();
+  };
+  renderFolders();
   const commit = () => {
     const name = (input.value || '').trim().slice(0, 40);
     if (!name) { input.focus(); return; }
@@ -859,7 +898,9 @@ function openFolderSheet() {
   sheet.querySelector('[data-x]').onclick = close;
   sheet.onclick = (e) => { if (e.target === sheet) close(); };
   document.body.appendChild(sheet);
-  setTimeout(() => input.focus(), 30);
+  sheet.tabIndex = -1;
+  sheet.onkeydown = (e) => { if (e.key === 'Escape') close(); };
+  sheet.focus();
 }
 
 /* Deleting a folder never deletes a chat: its chats go to All, and the whole thing comes back on Undo -
@@ -956,7 +997,8 @@ function chatRow(c) {
      when the conversation last moved, and nothing else. */
   const clock = chatClock(c);
   row.innerHTML = `<span class="row-main"><span class="t">${esc(c.title)}</span>${clock ? `<span class="row-meta">${esc(clock)}</span>` : ''}</span>${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
-  row.onclick = (e) => { if (e.target.classList.contains('more')) { openChatMenu(c.id); } else { setActive(c.id); closeSidebar(); } };
+  row.querySelector('.more').onclick = (e) => { e.stopPropagation(); openChatMenu(c.id); };
+  row.onclick = () => { setActive(c.id); closeSidebar(); };
   return row;
 }
 
@@ -1211,7 +1253,7 @@ function msgNode(m, c) {
 function renderModelChip() {
   S.autoRoute = true;
   $('#modelChipTxt').textContent = 'Lucid';
-  $('#routeNote').textContent = 'Lucid';
+  var rn = $('#routeNote'); if (rn) rn.textContent = 'Lucid';
 }
 
 function renderUsage() {
@@ -1783,15 +1825,9 @@ function openChatMenu(id) {
   sheet.querySelector('[data-x]').onclick = () => sheet.remove();
   sheet.onclick = (e) => { if (e.target === sheet) sheet.remove(); };
   sheet.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { c.folder = b.dataset.f || null; save(); renderAll(); sheet.remove(); });
-  /* Renaming keeps the chip's id, so every chat already in it stays in it. A seeded chip loses its seed
-     the moment it is renamed: from then on the word is the person's, not the pack's. */
   sheet.querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
-    const f = S.folders.find(x => x.id === b.dataset.rn); if (!f) return;
-    const v = await askText(t('rename'), folderLabel(f));
-    if (v === null) return;
-    const name = v.trim().slice(0, 40);
-    if (!name) return;
-    f.name = name; delete f.seed; save(); renderAll(); sheet.remove();
+    const f = S.folders.find(x => x.id === b.dataset.rn);
+    if (f && await renameFolder(f)) sheet.remove();
   });
   sheet.querySelectorAll('[data-df]').forEach(b => b.onclick = () => {
     const f = S.folders.find(x => x.id === b.dataset.df); if (!f) return;
@@ -1904,10 +1940,90 @@ function switchTab(name) {
   $$('#settingsTabs .tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $$('.tab-body').forEach(p => p.hidden = p.dataset.panel !== name);
   if (name === 'appearance') renderAnims();
+  if (name === 'voice') renderVoices();
   /* the panel lives in the settings-init scope, the tab switcher does not: reach it through window,
      otherwise opening the tab shows whatever was true when the page loaded. */
   if (name === 'data' && typeof window.renderMemory === 'function') window.renderMemory();
 }
+/* ---------------- the voice picker ----------------
+   The eight voices LUCID can speak with. The ids are the engine's own names, because a name the engine does
+   not know falls through to the next model and the person would be choosing a label that does nothing. The
+   Arabic and English names and the one-line descriptions are what a person reads in settings, and they are
+   the same words he was shown when he picked "the choice belongs in settings" rather than one voice.
+   The preview line is the line he approved, unchanged, and it is identical for every voice: eight clips of
+   eight different lines cannot be compared, and he is judging the voice, not the sentence. */
+const VOICES = [
+  { id: 'Kore',          ar: 'كوري',    en: 'Kore',          dAr: 'صوت ست واثقة، مباشرة - الصوت الحالي.',        dEn: 'Confident female, direct - the current voice.' },
+  { id: 'Zubenelgenubi', ar: 'زوبين',   en: 'Zubenelgenubi', dAr: 'صوت راجل هادي، زي صاحبك اللي بيرد عليك في التليفون.', dEn: 'Casual male, like a friend answering the phone.' },
+  { id: 'Achird',        ar: 'أتشيرد',  en: 'Achird',        dAr: 'صوت راجل ودود ودافي.',                        dEn: 'Friendly male, warm and approachable.' },
+  { id: 'Fenrir',        ar: 'فينرير',  en: 'Fenrir',        dAr: 'صوت شب سريع ومتحمس.',                          dEn: 'Young male, quick and lively.' },
+  { id: 'Gacrux',        ar: 'جاكروكس', en: 'Gacrux',        dAr: 'صوت راجل كبير، أهدى وأعمق، بيشرح وهو مطمن.',   dEn: 'Mature male, slower and lower.' },
+  { id: 'Aoede',         ar: 'أويدي',   en: 'Aoede',         dAr: 'صوت ست هادية، خفيف ومريح.',                    dEn: 'Relaxed female, light and easy.' },
+  { id: 'Leda',          ar: 'ليدا',    en: 'Leda',          dAr: 'صوت بنت صغيرة، مرح.',                          dEn: 'Young female, playful.' },
+  { id: 'Zephyr',        ar: 'زفير',    en: 'Zephyr',        dAr: 'صوت ست مشرق، فيه طاقة من غير مبالغة.',         dEn: 'Bright female, energetic without being chirpy.' }
+];
+const VOICE_LINE = 'بص يا عبد الرحمن، أنا لوسيد. قولي عايز تعمل ايه وأنا أعمله معاك.';
+function voiceIsAr() { try { return /^ar/i.test(String(document.documentElement.lang || S.lang || '')); } catch (e) { return false; } }
+function voiceChosen() { const v = S.voice; return VOICES.some(x => x.id === v) ? v : ''; }
+/* An unset choice sends nothing, so a build that has never been to settings asks the worker for exactly
+   what it asked for before this screen existed. That is what keeps the current voice the current voice. */
+function voiceParam() { const v = voiceChosen(); return v ? '&voice=' + encodeURIComponent(v) : ''; }
+let voicePreviewEl = null;
+async function previewVoice(id, btn) {
+  const ar = voiceIsAr();
+  const old = btn && btn.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await fetch(apiUrl('/api/tts?lang=ar&text=' + encodeURIComponent(VOICE_LINE) + '&voice=' + encodeURIComponent(id)));
+    if (!r.ok) throw new Error('tts ' + r.status);
+    const blob = await r.blob();
+    if (!/audio/.test(blob.type) || blob.size < 500) throw new Error('not audio');
+    const url = URL.createObjectURL(blob);
+    if (!voicePreviewEl) voicePreviewEl = new Audio();
+    voicePreviewEl.pause();
+    voicePreviewEl.src = url;
+    await voicePreviewEl.play().catch(() => { throw new Error('audio did not start'); });
+  } catch (e) {
+    toast(ar ? 'مش قادر أشغل العينة دلوقتي' : 'Could not play that preview');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+}
+function renderVoices() {
+  const box = $('#voiceList');
+  if (!box) return;
+  const ar = voiceIsAr();
+  const chosen = voiceChosen();
+  box.innerHTML = '';
+  VOICES.forEach((v) => {
+    const row = document.createElement('div');
+    row.className = 'voice-row' + (v.id === chosen ? ' on' : '');
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
+    const name = document.createElement('span'); name.className = 'voice-name';
+    name.textContent = ar ? v.ar : v.en;
+    const desc = document.createElement('span'); desc.className = 'voice-desc';
+    desc.textContent = ar ? v.dAr : v.dEn;
+    const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'voice-pick';
+    pick.textContent = v.id === chosen ? (ar ? 'مختار' : 'Selected') : (ar ? 'اختار' : 'Choose');
+    pick.setAttribute('aria-label', (ar ? 'اختار الصوت ' : 'Choose voice ') + (ar ? v.ar : v.en));
+    pick.onclick = (e) => { e.stopPropagation(); S.voice = v.id; save(); renderVoices(); };
+    const play = document.createElement('button'); play.type = 'button'; play.className = 'voice-play';
+    play.textContent = ar ? 'اسمع' : 'Preview';
+    play.setAttribute('aria-label', (ar ? 'اسمع الصوت ' : 'Preview voice ') + (ar ? v.ar : v.en));
+    play.onclick = (e) => { e.stopPropagation(); previewVoice(v.id, play); };
+    const text = document.createElement('div'); text.className = 'voice-text';
+    text.appendChild(name); text.appendChild(desc);
+    const acts = document.createElement('div'); acts.className = 'voice-acts';
+    acts.appendChild(play); acts.appendChild(pick);
+    row.appendChild(text); row.appendChild(acts);
+    row.onclick = () => { S.voice = v.id; save(); renderVoices(); };
+    row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.voice = v.id; save(); renderVoices(); } };
+    box.appendChild(row);
+  });
+}
+window.renderVoices = renderVoices;
+
 function syncSettings() {
   fillLangSelect();
   $('#setName').value = S.name || '';
@@ -1917,6 +2033,9 @@ function syncSettings() {
      so this only marks the plain swatches if a build still has them. */
   const _acc = $('#accents');
   if (_acc) $$('#accents button').forEach(b => b.classList.toggle('on', b.dataset.accent === S.accent));
+  /* The list is drawn from the saved choice every time settings opens, so it cannot show a voice that
+     was picked on another device or in an earlier session. */
+  renderVoices();
 }
 
 /* The order and the English source only: labels are resolved with t() where they are drawn, because
@@ -2387,7 +2506,7 @@ const ttsCache = new Map();
 function ttsFetch(txt, lang) {
   const k = lang + '\u0000' + txt;
   if (!ttsCache.has(k)) {
-    const p = fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt)))
+    const p = fetch(apiUrl('/api/tts?lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt) + voiceParam()))
       .then((r) => { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); });
     p.catch(() => ttsCache.delete(k));
     ttsCache.set(k, p);
@@ -2431,7 +2550,7 @@ function stopStream() {
 async function playStream(txt, lang, run) {
   const ctx = ttsAudioCtx();
   if (!ctx || !window.fetch) return false;
-  const u = apiUrl('/api/tts?stream=1&lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt));
+  const u = apiUrl('/api/tts?stream=1&lang=' + encodeURIComponent(lang) + '&text=' + encodeURIComponent(txt) + voiceParam());
   const r = await fetch(u);
   if (!r.ok || !r.body || !r.body.getReader) return false;
   const ct = r.headers.get('content-type') || '';
@@ -3469,7 +3588,11 @@ function tmSave() {
   var m = document.querySelector('meta[name=lucid-build]');
   var b = m && m.content ? m.content : '';
   if (!b) return;
-  var keep = 'lucid-' + b;
+  /* The name has to be the one the worker actually uses. The worker names its cache exactly the build
+     id ("v4365761"); this line used to build "lucid-v4365761", so the sweep deleted the worker's cache
+     on every single load and the app spent a year with an empty offline copy while every gate looked
+     green. Keep the worker's name, and keep sweeping the legacy lucid- names and older builds. */
+  var keep = b;
   window.addEventListener('load', function () {
     caches.keys().then(function (ks) {
       ks.filter(function (k) { return k !== keep && /^(lucid-|v[0-9])/.test(k); })
@@ -3483,8 +3606,7 @@ function tmSave() {
    fails to install silently disables offline use and cache eviction, and it did so here for days. */
 (function () {
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('message', function (e) {
-    var d = e.data; if (!d || d.type !== 'precache-failed' || !d.files || !d.files.length) return;
+  function say(text) {
     var host = document.getElementById('aboutCacheWarn');
     if (!host) {
       var about = document.querySelector('[data-panel="about"]');
@@ -3494,9 +3616,31 @@ function tmSave() {
       host.className = 'hint';
       about.insertBefore(host, about.firstChild);
     }
-    var T = window.LUCID_T || function (k, v) { return String(k).replace(/\{(\w+)\}/g, function (m, key) { return v && v[key] != null ? v[key] : m; }); };
-    host.textContent = T('Warning: {n} file(s) could not be cached for offline use.', { n: d.files.length });
+    host.textContent = text;
+  }
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e.data; if (!d || d.type !== 'precache-failed' || !d.files || !d.files.length) return;
+    say('Warning: ' + d.files.length + ' file(s) could not be cached for offline use.');
   });
+  /* The worker's own report is the only thing that used to fill this in, and a worker that stores
+     nothing at all sends nothing - which is how this app told a person nothing while its offline copy
+     was empty. So the page counts the cache itself once the worker says it is ready: the number comes
+     from the cache, not from a flag the worker set. An empty or missing cache is said out loud in
+     About, in the same place the file-level warning goes. */
+  function verify() {
+    if (!('caches' in window)) return;
+    var m = document.querySelector('meta[name=lucid-build]');
+    var name = m && m.content ? m.content : '';
+    if (!name) return;
+    caches.open(name).then(function (c) { return c.keys(); }).then(function (keys) {
+      if (keys.length) return;
+      say('Offline copy not saved: the app stored none of its files, so it needs a connection every time it opens.');
+    }).catch(function () {
+      say('Offline copy not saved: this browser would not let the app store its files, so it needs a connection every time it opens.');
+    });
+  }
+  try { navigator.serviceWorker.ready.then(function () { setTimeout(verify, 3000); }); } catch (e) {}
+  window.addEventListener('pageshow', function () { setTimeout(verify, 9000); });
 })();
 
 /* ---------- running version + build id (read from the served bytes, never hardcoded) ---------- */
@@ -3511,6 +3655,17 @@ function tmSave() {
     if (hit) av = hit[1];
     var plat = (window.aethonDesktop && window.aethonDesktop.platform) ? 'desktop' : (av ? 'app' : 'web');
     el.textContent = [b, av, plat].filter(Boolean).join(' · ');
+    /* About shows the version, from the bytes the site serves rather than from a constant in the page:
+       version.json is what a phone compares against, so it is what this line must say. A failed read
+       leaves the dash, which is a fact about the read and not a version. */
+    var av2 = document.querySelector('[data-ver]');
+    if (av2 && !av2.dataset.asked) {
+      av2.dataset.asked = '1';
+      fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (v) { if (v && v.version) av2.textContent = 'Version ' + v.version; })
+        .catch(function () {});
+    }
   }
   if (document.readyState !== 'loading') verSync();
   else document.addEventListener('DOMContentLoaded', verSync);

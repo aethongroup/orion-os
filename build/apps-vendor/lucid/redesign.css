@@ -220,10 +220,11 @@ html[data-theme="light"] .composer{
    controls in one cell is the double button this rule exists to prevent. Both halves are inside the support
    query on purpose: a browser without :has() drops the pair together and keeps the plain swap, so the slot
    can never end up holding two visible buttons. */
-@supports selector(:has(*)){
-  .composer .call-btn.live{visibility:visible !important;pointer-events:auto !important}
-  .composer:has(.call-btn.live) .send-btn{visibility:hidden !important;pointer-events:none !important}
-}
+/* body[data-call-live] is written by the same script as body[data-overlay]: it is set while a call control
+   is live. Both halves stay together, as they did inside the support query - a slot with two visible buttons
+   is the thing this rule exists to prevent - and they now hold on a WebView that cannot parse :has(). */
+.composer .call-btn.live{visibility:visible !important;pointer-events:auto !important}
+body[data-call-live] .composer .send-btn{visibility:hidden !important;pointer-events:none !important}
 .composer .call-btn{width:40px;height:40px;border-radius:50%;border:0 !important;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
 .composer.has-text .call-btn{background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
 /* Recording is still red: the fill above is !important, so the live state needs the same weight or the
@@ -237,7 +238,10 @@ html[data-theme="light"] .composer.has-text .call-btn{background:#fff !important
 
 /* ---------- the welcome screen ---------- */
 .welcome{gap:12px}
-.welcome .orb-hero{width:104px;height:104px;margin-block-start:6px}
+.welcome .orb-hero{width:120px;height:120px;margin-block-start:6px}
+/* 120 at a phone. 150 is 38% of a 390-wide screen and pushes the five suggestions below the
+   fold on a 667-tall phone, so it is only allowed where there is width for it. */
+@media (min-width:430px){ .welcome .orb-hero{width:150px;height:150px} }
 .welcome h1{font-size:clamp(25px,6.6vw,32px);line-height:1.24;letter-spacing:-.02em;max-width:14ch}
 .welcome p{font-size:14px;line-height:1.65;max-width:36ch;color:var(--doc-muted)}
 .suggest{grid-template-columns:1fr;gap:9px;max-width:520px;margin-top:14px}
@@ -385,3 +389,88 @@ html[dir="ltr"] .composer #input{direction:ltr;text-align:left}
 .composer #webChip{order:2}
 .composer #input{order:3}
 .composer .send-group{order:4}
+
+/* ---- Lift: the button treatment he picked, carried into LUCID's own palette ----
+   A filled gradient, a dark label, a real shadow; pressed it drops 3px and the shadow collapses to a
+   tight one; disabled it is flat and dim with no shadow at all.
+
+   Action buttons only. Nav items, chips, swatches and list rows keep their own look: the geometry and
+   the behaviour travel, the colour does not - LUCID stays violet, Al-Hayat stays mint. Secondary
+   buttons (ghost) stay secondary; making every control a filled button would flatten the hierarchy
+   that tells a person which one commits something. */
+:root{
+  --lift-a:#8B6DFF;
+  --lift-b:#6C4BF0;
+  --lift-ink:#0D0A1A;
+  --lift-1:0 8px 18px rgba(108,75,240,.42), 0 2px 4px rgba(8,6,20,.38);
+  --lift-1-press:0 2px 6px rgba(108,75,240,.30), 0 1px 2px rgba(8,6,20,.30);
+}
+html[data-theme="light"]{
+  --lift-a:#9B80FF;
+  --lift-b:#7350F5;
+  --lift-1:0 8px 18px rgba(115,80,245,.30), 0 2px 4px rgba(30,26,60,.18);
+  --lift-1-press:0 2px 6px rgba(115,80,245,.22), 0 1px 2px rgba(30,26,60,.16);
+}
+.lift,
+.confirm-row button.primary,
+.ota-go,
+#permAllow{
+  background:linear-gradient(180deg,var(--lift-a),var(--lift-b));
+  color:var(--lift-ink);
+  border:0;
+  font-weight:800;
+  box-shadow:var(--lift-1);
+  transform:translateY(0);
+  transition:transform 90ms ease, box-shadow 90ms ease, filter 90ms ease;
+}
+.lift:hover:not(:disabled):not([disabled]),
+.confirm-row button.primary:hover:not(:disabled),
+.ota-go:hover:not(:disabled),
+#permAllow:hover:not(:disabled){ filter:brightness(1.04); }
+.lift:active:not(:disabled):not([disabled]),
+.confirm-row button.primary:active:not(:disabled),
+.ota-go:active:not(:disabled),
+#permAllow:active:not(:disabled){
+  transform:translateY(3px);
+  box-shadow:var(--lift-1-press);
+}
+.lift:disabled,
+.lift[disabled],
+.confirm-row button.primary:disabled,
+.ota-go:disabled,
+#permAllow:disabled{
+  background:var(--panel2,#1b1a24);
+  color:var(--muted,#8b8b9a);
+  border:1px solid var(--line,rgba(255,255,255,.08));
+  box-shadow:none;
+  transform:none;
+  filter:saturate(.25);
+  opacity:.65;
+  cursor:default;
+}
+@media (prefers-reduced-motion:reduce){
+  .lift,.confirm-row button.primary,.ota-go,#permAllow{ transition:none; }
+}
+
+/* ---- Placement: the account pill, the update card's close, the notebook control ----
+   The defect in one line: the account pill was never in the icon row's size class - 34 against a 40px
+   icon base, and 30 against a 34px icon row under 480. The 480 boundary below is this stylesheet's own
+   @media (max-width:480px) condition, copied rather than invented, so the two cannot drift apart.
+
+   min-height rather than height, on purpose: it can only raise a small control to the value its row
+   already holds, and can never shrink one that is already correct. If this is tidied into height, a
+   control that is taller than its row for a good reason will be cut down to it.
+
+   36.63px is Refresh's own measured box, not a round number. Rounding it to 36 is a change to the
+   measurement, not a tidy-up.
+
+   The send/mic slot is excluded by a standing ruling: it is the primary control and does not take this
+   treatment. */
+@media (min-width:481px){
+  #datumAccountBtn.datum-account-btn{ min-height:40px !important; box-sizing:border-box !important }
+}
+@media (max-width:480px){
+  #datumAccountBtn.datum-account-btn{ min-height:34px !important; box-sizing:border-box !important }
+  .composer .nb-open{ min-height:34px !important; box-sizing:border-box !important }
+}
+.ota-x{ min-height:36.63px !important; box-sizing:border-box !important }

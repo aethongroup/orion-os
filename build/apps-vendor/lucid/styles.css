@@ -374,6 +374,11 @@ html[data-theme="light"] .code-block{background:rgba(0,0,0,.045)}
 /* Toasts */
 .toasts{position:fixed;bottom:calc(18px + var(--sab));inset-inline:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:90;pointer-events:none}
 .folder-save{display:flex;justify-content:flex-start}
+.folder-manage-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.folder-manage-list:empty{display:none}
+.folder-manage-row{display:flex;align-items:center;gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.folder-manage-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13.5px}
+.folder-manage-row button{min-height:44px;flex:none;max-width:36%;overflow-wrap:anywhere}
 /* The field's own word, at a contrast that reads as a field waiting for input rather than one that failed
    to load: the default placeholder sat a shade above the sheet. */
 .sheet-card input::placeholder,.modal-card input::placeholder{color:var(--doc-muted);opacity:.85}
@@ -382,7 +387,7 @@ html[data-theme="light"] .code-block{background:rgba(0,0,0,.045)}
 .icon-btn.xs:hover{opacity:1}
 .folder-chip.folder-add{font-weight:700;letter-spacing:.02em}
 .toast-act{display:flex;align-items:center;gap:12px}
-.toast-btn{background:transparent;border:0;color:var(--btn1);font-weight:700;font-size:13px;padding:2px 4px;cursor:pointer}
+.toast-btn{pointer-events:auto;background:transparent;border:0;color:var(--btn1);font-weight:700;font-size:13px;padding:2px 4px;cursor:pointer}
 .toast{background:color-mix(in srgb,var(--bg2) 96%,transparent);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:12.5px;box-shadow:var(--shadow);animation:rise .2s ease both}
 
 [hidden]{display:none !important}
@@ -416,14 +421,20 @@ textarea,input,select{font-size:16px}
 .call-btn{width:42px;height:42px;border-radius:50%;border:0;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 2px 12px rgba(34,197,94,.45);cursor:pointer}
 .call-btn:active{transform:scale(.94)}
 .call-btn.live{background:var(--danger)}
-/* Both controls are in the row from the moment it opens, empty box and all, and neither takes the other's
-   turn. His words: «عايز مكان الارسال قبل ما اكتب حاجة» - he wants to see where send is before he types.
-   So the two old rules that swapped them are gone: .composer.has-text .call-btn{display:none} hid the call
-   control once there was text, and .composer:not(.has-text):not(.gen) .send-btn{display:none} hid send while
-   the box was empty. The call control comes first in the DOM, so it sits immediately before send - to its
-   right in Arabic, since the row is RTL.
-   Send on an empty box is inert rather than dead: submit() returns unless there is text or an attachment,
-   so a tap does nothing and nothing is sent. */
+/* One spot, two controls, and it is the same spot. His words, 12 Dec 21:43 (wamid ...QUM0NkE2NEU1OUQyNTYyNjk0NEE3QkQzOTBGNjZEQUYA), sent with an image:
+   «عايز زر المكالمة مكان زر الارسال بيظهر قبل الكتابة وبعد الكتابة يظهر الارسال» - the call button in the
+   send position, shown before typing, and after typing the send appears. So while the box is empty the call
+   control stands in that spot; the moment there is text, send takes it. Both are always in the row and in the
+   DOM, and the swap is visibility in redesign.css (.composer:not(.has-text) .send-btn,
+   .composer.has-text .call-btn) so nothing reflows when the two change places - which is why the display rules
+   below say both are laid out.
+
+   Two earlier messages, 11 Dec 17:46 «لا انا عايز مكان الارسال قبل ما اكتب حاجة» and 11 Dec 18:11
+   «أما عايز المكالمة مكان الارسال قبل ما اكتب», are the older half of the same conversation: the first asked
+   for the send position to be visible before typing, the second put the call control in it. The 12 Dec message
+   is the one that settles both, because it says what happens after typing as well. A comment that quotes one of
+   two contradictory messages reads as if it settles the question, which is how the older request came to look
+   current here for a day. */
 .composer .call-btn{display:grid}
 .composer .send-btn{display:grid}
 
@@ -947,11 +958,14 @@ html[data-theme="light"] ::selection{background:color-mix(in srgb,var(--accent) 
 /* The update card is an app-level notice and it floats above everything by design (z-index 100001).
    A sheet or a modal is a place the person went to on purpose, so the card steps aside rather than
    sitting on top of it. Guarded: on a browser without :has the card simply behaves as before. */
-@supports selector(body:has(*)){
-  /* animation:none is load-bearing: the card's entrance animation runs with fill-mode both, and a
-     filled animation outranks a normal declaration, so opacity alone would be ignored. */
-  body:has(.sheet:not([hidden]),.modal:not([hidden]),.voice:not([hidden])) #otacard.up{opacity:0;pointer-events:none;animation:none}
-}
+/* The same question, asked in JS and written on the body: body[data-overlay="open"] is set whenever a
+   sheet, a modal or the voice panel is not hidden. It is not :has() because a WebView older than Chrome 105
+   does not merely fail to match :has() - it refuses to parse the selector, and a stylesheet drops a rule it
+   cannot parse, so every :has() rule was silently dead on those devices. CORTEX proved it on a device with
+   "Failed to execute 'querySelector' ... is not a valid selector". */
+/* animation:none is load-bearing: the card's entrance animation runs with fill-mode both, and a
+   filled animation outranks a normal declaration, so opacity alone would be ignored. */
+body[data-overlay="open"] #otacard.up{opacity:0;pointer-events:none;animation:none}
 
 /* Memory panel: the list is what the server holds for this browser's device key. A row wraps its
    text and keeps the delete button on the same line, so a long remembered sentence does not push
@@ -976,7 +990,10 @@ html[data-theme="light"] ::selection{background:color-mix(in srgb,var(--accent) 
   box-shadow:inset 0 -10px 14px -12px rgba(0,0,0,.55);
   pointer-events:none;border-radius:0 0 22px 22px;
 }
-.modal-card:not(:has(*))::after{display:none}
+/* An empty card has nothing to scroll, so it gets no fade. The card says so itself, with data-empty, written
+   by the same script that answers the other two questions - :not(:has(*)) is the third selector an older
+   WebView refuses to parse. */
+.modal-card[data-empty]::after{display:none}
 
 /* the last-five-messages line, above the composer */
 .daily-line{max-width:760px;margin:0 auto 6px;padding:0 16px;font-size:12px;color:var(--muted,#8b8b9a);text-align:center;line-height:1.4}
@@ -1106,3 +1123,71 @@ html[dir="rtl"] .nb-cite{padding:4px 10px 4px 0}
 .confirm-field{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);
   background:var(--panel2);color:var(--txt);font:inherit;font-size:15px;margin:0 0 14px}
 .confirm-field:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* The voice picker in settings. Eight rows, each a name, one line about the voice, and its own preview:
+   the preview is the whole point, because a list of names is choosing blind. The selected row is marked
+   with the app's own accent rather than a checkbox, so the list reads the same on a 360px phone as on a
+   desktop and nothing has to be tapped twice to find out what is chosen. */
+.voice-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.voice-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}
+.voice-row.on{border-color:var(--accent);background:var(--panel2)}
+.voice-text{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.voice-name{font-weight:600;font-size:14px}
+.voice-desc{font-size:12px;color:var(--muted);line-height:1.35}
+.voice-acts{display:flex;gap:6px;flex:none}
+.voice-play,.voice-pick{font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.voice-row.on .voice-pick{border-color:var(--accent);color:var(--accent)}
+.voice-play:disabled{opacity:.5}
+@media(max-width:420px){.voice-acts{flex-direction:column}.voice-play,.voice-pick{padding:5px 8px}}
+
+/* ---- Phone: the settings sheet is the screen ------------------------------------------------
+   It used to float: page visible above and below it, the card 88dvh tall, its last rows cut at the
+   bottom edge with a scrollbar beside them. On a phone that reads as a broken window - he called it an
+   error - so below 600px the sheet takes the whole viewport, pins its head and tabs, scrolls its own
+   body, and stays clear of the status bar and the gesture bar. Desktop keeps the floating card. */
+@media (max-width:600px){
+  #settings{place-items:stretch;padding:0}
+  #settings .modal-card{
+    width:100%;max-width:none;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;box-shadow:none;
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:calc(10px + var(--sat)) calc(14px + var(--sar)) calc(8px + var(--sab)) calc(14px + var(--sal));
+  }
+  #settings .sheet-head,#settings .tabs{flex:0 0 auto}
+  /* The body is the only thing that scrolls, so the head and the tabs never move under a thumb. */
+  #settings .tab-body:not([hidden]){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+  /* The sticky fade belongs to a card that scrolls as one piece; here the body scrolls, and the fade
+     would sit below it as a 38px stripe. */
+  #settings .modal-card::after{display:none}
+}
+/* The privacy and terms line under the composer is gone: he asked twice for it to be hidden, and the
+   pages are in About. The shared account script still writes the row; the page stops showing it. */
+.privacy-row{display:none}
+/* About: one byline, and no dot with nothing in front of it.
+   The meta line is "tokens · route", and the token count is empty until a chat has one - which left a
+   lone middle dot sitting above the product name, reading as a template slot that never filled. */
+#tokenEst:empty{display:none}
+#tokenEst:empty + .sep{display:none}
+/* The byline is plain text now: the DATUM mark moved off it when the duplicate lockup above it went,
+   and a sentence that starts with a logo glyph and no product name reads as a broken string. */
+.about-credit{color:var(--muted);font-size:12px;margin:10px 0 4px;line-height:1.6}
+
+/* The composer's glyph buttons, detached. Inside the pill they sat 6px from the input's text and 6px from
+   each other, all on one surface, so the row read as one glued object and a thumb aimed at Send could land
+   on Attach. They now sit on their own row under the pill, each with its own surface and 10px of air. */
+.composer-tools{
+  max-width:820px;margin:10px auto 0;display:flex;align-items:center;gap:10px;padding:0 4px;
+}
+.composer-tools .icon-btn{
+  width:38px;height:38px;border-radius:12px;
+  background:color-mix(in srgb,var(--bg2) 88%,transparent);
+  border:1px solid var(--line2);
+  box-shadow:0 2px 10px rgba(2,2,20,.28);
+  display:grid;place-items:center;
+}
+.composer-tools .icon-btn:active{transform:scale(.96)}
+.composer-tools .icon-btn.web-chip.on,
+.composer-tools .icon-btn[aria-pressed="true"]{
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--line2));
+  background:color-mix(in srgb,var(--accent) 18%,transparent);
+}

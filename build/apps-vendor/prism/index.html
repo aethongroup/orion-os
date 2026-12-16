@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="vc29e58d">
+<meta name="build" content="v140bd5d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -6302,7 +6302,12 @@ function build(){
     ?L("PRISM asks the system when a feature needs access. Status below is what the device reports right now. The install permission is used for one thing: installing this app's own updates.","PRISM بيطلبها من النظام لما تحتاجها ميزة. إذن التثبيت مستخدم لحاجة واحدة: تثبيت تحديثات البرنامج نفسه. الحالة تحت هي اللي الجهاز بيقولها دلوقتي.")
     :L("PRISM asks when a feature needs access, and your browser remembers your answer.","PRISM بيطلب الإذن وقت الحاجة، والمتصفح بيفتكر إجابتك.");
   const list=document.createElement("div");list.id="permList";
-  (isApp?["cam","mic","scr","store","allfiles","notif","notifa","loc","contacts","overlay","battery","usage"]:["cam","mic","scr","store","notif","loc"]).forEach(k=>list.appendChild(row(k)));
+  /* Only rows the platform can actually answer. The app's list used to carry twelve, and the bridge
+     (PermBridge.permFor) answers for the microphone, the camera and storage below API 29 - so all-files,
+     notification access, location, contacts, display over other apps, battery and usage access rendered N/A
+     on every device. A row that says N/A tells the person there is a permission to manage when there is
+     not, which is decoration in its quietest form. The web list keeps the ones a browser can answer. */
+  (isApp?["cam","mic","store","notif"]:["cam","mic","scr","store","notif","loc"]).forEach(k=>list.appendChild(row(k)));
   const foot=document.createElement("div");foot.className="pfoot";
   const rf=document.createElement("button");rf.textContent=L("Refresh","تحديث");rf.onclick=()=>refresh();
   const cl=document.createElement("button");cl.className="accent";cl.textContent=L("Done","تم");cl.onclick=()=>ov.classList.remove("open");
@@ -6315,6 +6320,11 @@ async function refresh(){
   if(!body)return;
   for(const r of body.querySelectorAll(".prow2")){
     const k=r.dataset.k,s=await getState(k),b=bd(s);
+    /* An N/A row is hidden rather than drawn: what is left is a permission the system can really grant or
+       refuse on this platform. This is the second half of the rule, because "store" is N/A above API 29 and
+       "notif" has no notification permission in this app at all - both are decided at run time, not here. */
+    r.style.display=(s==="unsupported")?"none":"";
+    if(s==="unsupported")continue;
     const pv=r.querySelector(".pv");pv.textContent=b[ar()?1:0];pv.className="pv "+b[2];
     const b1=r.querySelector("button.accent");
     b1.textContent=(s==="granted")?L("Test","اختبار"):L("Allow","اسمح");

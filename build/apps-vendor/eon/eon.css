@@ -201,7 +201,7 @@ svg{stroke-width:1}
 .pill,.sstat,[class*=badge]{border-radius:0!important}
 @media(max-width:899px){.nav a.on{box-shadow:inset 0 2px 0 var(--c1)}}
 .sw{border-radius:99px!important;border:1px solid var(--line)!important}.sw::after{border-radius:50%!important;background:var(--tx)}.sw.on{background:var(--c1)}.sw.on::after{background:var(--on)}
-.tg:has(.sw){font-size:inherit;font-weight:inherit;letter-spacing:inherit;padding:8px 0;border-radius:0;margin:0}
+.tg.has-sw{font-size:inherit;font-weight:inherit;letter-spacing:inherit;padding:8px 0;border-radius:0;margin:0}
 
 .aeth-auth{display:none!important}
 
@@ -331,7 +331,7 @@ svg{stroke-width:1}
 .dacc{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;overflow:visible;margin-inline-start:2px}
 /* The icon-only form is a fixed square: the host may not shrink it, or the square gets clipped into the
    sliver this form exists to replace. */
-.dacc:has(.datum-account-btn.compact){flex:0 0 auto}
+.dacc.has-compact{flex:0 0 auto}
 .top.tight #bT{display:none}
 /* Same shape as the header's own buttons (.ib: 36px, thin line, square corner) so the account control reads as
    part of the bar rather than a pill dropped on top of it. */
@@ -420,18 +420,18 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
    which is why none of these chains adds it again. The keyboard inset is the one term that stays outside
    the measured number, because CSS has to move the stack with it on the frame the keyboard animates, not
    on the next measurement. */
-.pg:has(.composer){padding-bottom:calc(var(--stack) + 10px + var(--kb))}
-.pg:has(.composer)~.ft{position:fixed;left:0;right:0;bottom:calc(var(--stack) - var(--fh) + var(--kb));z-index:7;
+.pg.has-composer{padding-bottom:calc(var(--stack) + 10px + var(--kb))}
+.pg.has-composer~.ft{position:fixed;left:0;right:0;bottom:calc(var(--stack) - var(--fh) + var(--kb));z-index:7;
   margin:0;padding:5px 0 7px;border-top:none;background:var(--bg)}
 /* The conversation is capped against the visible height, not against 46dvh. With the keyboard up the fixed
    composer covers the lower part of the box, so a message's text showed under the input bar. The cap keeps
    the box inside the visible area above the bottom stack, with a floor of one third of the visible height so
    a large inset shortens the conversation instead of collapsing it. Where the visible area cannot hold the
    stack plus the floor, the floor wins and the page scrolls - the floor is the promise, the cap is the fit. */
-.pg:has(.composer) .chat{max-height:clamp(calc((100dvh - var(--kb))/3),46dvh,calc(100dvh - var(--stack) - 10px - var(--kb)))}
+.pg.has-composer .chat{max-height:clamp(calc((100dvh - var(--kb))/3),46dvh,calc(100dvh - var(--stack) - 10px - var(--kb)))}
 /* Belt for the same bug: an anchored or keyboard scroll keeps the last bubble clear of the composer's measured
    height, never a magic number. */
-.pg:has(.composer) .chat{scroll-padding-bottom:calc(var(--ch) + var(--fh) + 8px)}
+.pg.has-composer .chat{scroll-padding-bottom:calc(var(--ch) + var(--fh) + 8px)}
 /* Nothing sits below the message box: the calls line reads above the input, so the composer is the
    last thing on the screen before the tab bar. */
 .composer .cnt{margin:0 0 6px}
@@ -506,7 +506,7 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
 .composer .row>.btn,.composer .row>button{flex:0 0 auto;max-width:42%}
 .composer input{min-width:0}
 /* Same rule, same specificity as the band's own placement rule, so the glass is what actually paints. */
-.pg:has(.composer)~.ft{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.pg.has-composer~.ft{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 
 @media(max-width:899px){.pg{padding-bottom:calc(var(--stack,196px) + 14px)}}
 .stbar .stl{margin-inline-end:2px}
@@ -528,10 +528,10 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
 @media(min-width:1000px){
  .composer{left:230px;right:0;bottom:var(--kb)}
  [dir=rtl] .composer{left:0;right:230px}
- .pg:has(.composer){padding-bottom:calc(var(--ch) + var(--fh) + 24px + var(--kb))}
- .pg:has(.composer)~.ft{left:230px;right:0;bottom:var(--kb)}
- [dir=rtl] .pg:has(.composer)~.ft{left:0;right:230px}
- .pg:has(.composer) .chat{max-height:calc(100dvh - var(--ch) - var(--fh) - 40px - var(--kb))}
+ .pg.has-composer{padding-bottom:calc(var(--ch) + var(--fh) + 24px + var(--kb))}
+ .pg.has-composer~.ft{left:230px;right:0;bottom:var(--kb)}
+ [dir=rtl] .pg.has-composer~.ft{left:0;right:230px}
+ .pg.has-composer .chat{max-height:calc(100dvh - var(--ch) - var(--fh) - 40px - var(--kb))}
  /* 88% of a 1,300px column is a 1,140px line of text: readable width is the thing a transcript needs, so the
     bubbles keep their 88% on a phone and cap at 720px where the column is wider than a reading column. */
  .chat .m{max-width:min(720px,88%)}
@@ -596,7 +596,28 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
 .lk-ghost{flex:0 0 50px;width:50px;height:50px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;
   background:var(--glass);border:1px solid var(--glass-line);color:var(--tx);text-decoration:none;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px -12px rgba(0,0,0,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.lk-main:active,.lk-ghost:active{transform:translateY(1px)}
+/* Lift: the button treatment he picked for Al-Hayat, carried onto EON's primary action.
+   Geometry and press behaviour only - EON keeps its own colours, and nothing else on the page moves.
+   Filled gradient with a dark label and a real drop shadow; pressed drops 3px and the shadow collapses
+   to a tight one; disabled is flat, dimmed and shadowless. Action buttons only: this names .lk-main,
+   the Create an EON action, and leaves every other control as it was. EON's page is near-black, so the
+   drop shadow is seated by a tight dark line under the button as well as the wide glow the face already
+   had - a soft shadow alone falls on nothing there and is the same as absent. Order matters here: the
+   disabled rule sits last because it carries the same specificity as :active, and a disabled button
+   must not keep a pressed transform if a pointer is still down when it goes disabled. */
+.lk-main{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.16),
+  0 10px 22px -10px var(--glow),0 3px 0 -1px rgba(0,0,0,.38),0 8px 18px -8px rgba(0,0,0,.6);
+  transition:transform .07s ease,box-shadow .07s ease}
+[data-theme=light] .lk-main{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.10),
+  0 10px 22px -10px var(--glow),0 2px 6px rgba(8,70,100,.26),0 10px 20px -10px rgba(8,70,100,.34)}
+.lk-ghost:active{transform:translateY(1px)}
+.lk-main:active{transform:translateY(3px);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.26),0 1px 2px rgba(0,0,0,.42)}
+[data-theme=light] .lk-main:active{box-shadow:inset 0 2px 5px rgba(8,70,100,.22),0 1px 2px rgba(8,70,100,.26)}
+.lk-main:focus-visible{outline:2px solid var(--c1);outline-offset:3px}
+.lk-main[aria-disabled=true],.lk-main.is-disabled{transform:none;box-shadow:none;
+  background:color-mix(in srgb,var(--c1) 38%,var(--bg));
+  color:color-mix(in srgb,var(--on) 55%,transparent);pointer-events:none;cursor:default}
 .seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:var(--glass);border:1px solid var(--glass-line)}
 .seg button{background:transparent;border:0;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--mu);cursor:pointer}
 .seg button.on{background:linear-gradient(135deg,var(--c1),var(--c2));color:var(--on)}

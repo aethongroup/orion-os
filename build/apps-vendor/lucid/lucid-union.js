@@ -366,8 +366,7 @@
       folders: s.folders || [],
       chats: s.chats || [],
       codes: savedCodes(),
-      canvas: lsGet('lucid.canvas.v1', null),
-      look: localStorage.getItem('lucid.look') || null
+      canvas: lsGet('lucid.canvas.v1', null)
     };
     saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'lucid-ai-backup.json');
     toast(t('اتصدّر النسخة الكاملة ✓', 'Full backup exported ✓'));
@@ -388,7 +387,6 @@
         lsSet('lucid.v1', s);
         if (d.codes) lsSet(CODES, d.codes);
         if (d.canvas) lsSet('lucid.canvas.v1', d.canvas);
-        if (d.look) localStorage.setItem('lucid.look', d.look);
         toast(t('اتسترجع — بيعيد التحميل', 'Restored — reloading'));
         setTimeout(function () { location.reload(); }, 700);
       };

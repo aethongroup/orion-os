@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="v9fde3df">
-<meta name="build" content="v9fde3df">
+<meta name="lucid-build" content="vc5c7895">
+<meta name="build" content="vc5c7895">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
@@ -30,9 +30,6 @@ html{background:#06060d}</style>
   d.setAttribute('data-theme',th);
   var m=document.querySelector('meta[name=theme-color]');
   if(m)m.setAttribute('content',th==='light'?'#F6F7F9':'#07070c');
-  var look=null;
-  try{look=(new URLSearchParams(location.search)).get('look')||localStorage.getItem('lucid.look')||null}catch(e){}
-  if(look)d.setAttribute('data-look',look);
   var RTL=['ar','ar-SA','fa-IR','he-IL','ur-PK','ps-AF','sd-PK','ug-CN'];
   d.setAttribute('dir',RTL.indexOf(s.lang||'en')>=0?'rtl':'ltr');
   if(s.accent)d.style.setProperty('--accent',s.accent);
@@ -67,7 +64,7 @@ if(d)d.setAttribute('content','LUCID — مساعد ذكاء اصطناعي من
 #otacard{position:fixed;left:50%;z-index:100001;width:420px;width:min(calc(100vw - 28px),420px);margin-left:-210px;margin-left:calc(min(calc(100vw - 28px),420px) / -2);bottom:118px;bottom:calc(118px + env(safe-area-inset-bottom,0px));display:none;-webkit-box-align:center;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(124,92,255,.30);background:rgba(16,14,26,.90);color:var(--txt,#ECECF1);box-shadow:0 18px 46px rgba(0,0,0,.42),0 0 0 1px rgba(124,92,255,.08) inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 html[data-theme="light"] #otacard{background:rgba(252,251,255,.94);border-color:rgba(124,92,255,.28);box-shadow:0 16px 40px rgba(30,26,60,.16)}
 #otacard{position:static;left:auto;bottom:auto;margin:0 0 8px;margin-left:0;width:auto;max-width:none}
-body:has(#otacard.up) .messages,body:has(#otacard.up) .welcome{padding-bottom:84px}
+body[data-otacard-up] .messages,body[data-otacard-up] .welcome{padding-bottom:84px}
 #otacard.up{display:-webkit-box;display:flex;animation:ota-in .42s cubic-bezier(.2,.75,.25,1) both}
 #otacard .ota-mark{position:relative;width:26px;height:26px;flex:none}
 #otacard .ota-mark i{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:center/cover no-repeat url(icon-192.png);box-shadow:0 0 16px rgba(124,92,255,.5)}
@@ -94,14 +91,55 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
      stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
      finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
      thing it was meant to help is not a change. -->
-<link rel="stylesheet" href="looks.css?v=9fde3df">
-<link rel="stylesheet" href="styles.css?v=9fde3df">
+<link rel="stylesheet" href="looks.css?v=c5c7895">
+<link rel="stylesheet" href="styles.css?v=c5c7895">
 <link rel="stylesheet" href="theme/palettes.css">
 <link rel="stylesheet" href="theme/accent-row.css">
-<link rel="stylesheet" href="redesign.css?v=9fde3df">
+<script>/* The three questions the stylesheets used to ask with :has(), answered here and written as attributes.
+   A WebView older than Chrome 105 does not merely fail to match a :has() selector - it refuses to parse it
+   ("Failed to execute 'querySelector' ... is not a valid selector"), and a stylesheet drops any rule it cannot
+   parse. So on those devices every :has() rule was silently dead, with nothing but a console line nobody
+   reads. CORTEX proved that on a device; this is LUCID's version of the fix.
+
+   body[data-overlay="open"]  a sheet, a modal or the voice panel is not hidden  (the OTA card steps aside)
+   body[data-call-live]       a call control is live                              (Send steps aside)
+   body[data-otacard-up]      the update card is showing                          (the messages step aside)
+   [data-empty] on .modal-card  the card has no content                          (no scroll fade)
+
+   Where :has() parses this renders exactly as before; where it does not, the rules now apply instead of
+   disappearing. */
+(function(){
+  function sync(){
+    try{
+      var b=document.body; if(!b) return;
+      if(document.querySelector('.sheet:not([hidden]),.modal:not([hidden]),.voice:not([hidden])')) b.setAttribute('data-overlay','open');
+      else b.removeAttribute('data-overlay');
+      if(document.querySelector('.composer .call-btn.live')) b.setAttribute('data-call-live','1');
+      else b.removeAttribute('data-call-live');
+      if(document.querySelector('#otacard.up')) b.setAttribute('data-otacard-up','1');
+      else b.removeAttribute('data-otacard-up');
+      var cards=document.querySelectorAll('.modal-card');
+      for(var i=0;i<cards.length;i++){
+        if(cards[i].childElementCount===0) cards[i].setAttribute('data-empty','1');
+        else cards[i].removeAttribute('data-empty');
+      }
+    }catch(e){}
+  }
+  function start(){
+    sync();
+    try{ new MutationObserver(sync).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style','aria-hidden']}); }catch(e){}
+    // A state that changes without touching the DOM the observer watches - a class added to a node inside a
+    // shadow-free subtree is covered, but a style recalculated from a JS flag is not - so a slow tick keeps
+    // the attributes honest. It is one querySelector pass a second on a page that is already repainting.
+    setInterval(sync,1000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+  return sync;
+})();</script>
+<link rel="stylesheet" href="redesign.css?v=c5c7895">
 <link rel="stylesheet" href="looks-bento.css">
 <link rel="stylesheet" href="palette-glass.css">
-<script src="arabic-tracking.js?v=9fde3df"></script>
+<script src="arabic-tracking.js?v=c5c7895"></script>
 </head>
 <body>
 <!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
@@ -141,19 +179,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      interface stayed English while the pack loaded cleanly. */
   if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="lucid-open.js?v=9fde3df"></script>
+<script src="lucid-open.js?v=c5c7895"></script>
 <script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
    saved, because the Android launch drawable is that same dark frame - a light opening screen
    after a dark native splash would read as two screens. */</script>
 <script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
-<script src="native.js?v=9fde3df"></script>
+<script src="native.js?v=c5c7895"></script>
 <script>window.__datumOAuthAuto = true;</script>
 <script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044" defer></script>
-<script src="looks.js?v=9fde3df"></script>
-<script src="lucid-device.js?v=9fde3df"></script>
-<script src="lucid-control.js?v=9fde3df"></script>
-<script src="lucid-extras.js?v=9fde3df"></script>
-<script src="lucid-union.js?v=9fde3df" defer></script>
+
+<script src="lucid-device.js?v=c5c7895"></script>
+<script src="lucid-control.js?v=c5c7895"></script>
+<script src="lucid-extras.js?v=c5c7895"></script>
+<script src="lucid-union.js?v=c5c7895" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -234,8 +272,6 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       <div class="daily-line" id="dailyLine" hidden></div>
       <div class="attachments" id="attachments" hidden></div>
       <form class="composer" id="composer">
-        <button type="button" class="icon-btn web-chip" id="webChip" title="Search the web" data-i18n-title="Search the web" aria-label="Search the web" data-i18n-aria="Search the web"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="vh">Web</span></button>
-        <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
         <input type="file" id="fileInput" multiple hidden accept="image/*,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.pdf,.docx,.xlsx">
         <textarea id="input" rows="1" placeholder="Message Lucid…" data-i18n-ph="typeMsg" autocomplete="off"></textarea>
         <!-- One container for the two controls, not two circles with a gap between them: he asked for «الاتنين
@@ -249,6 +285,14 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
         <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
         </div>
       </form>
+      <!-- The glyph buttons live on their own row under the input, not inside it. Inside the pill they sat
+           6px from the text and from each other with nothing between them, so a thumb reached for Send and
+           got Attach. Each one now has its own surface and 10px of air, and the input row holds only what a
+           person types and what sends it. -->
+      <div class="composer-tools">
+        <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
+        <button type="button" class="icon-btn web-chip" id="webChip" title="Search the web" data-i18n-title="Search the web" aria-label="Search the web" data-i18n-aria="Search the web"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="vh">Web</span></button>
+      </div>
       <!-- The privacy and terms row under the composer. The welcome screen is hidden for a returning
            user and the Settings row is inside a modal, so neither is on the surface for everyone. This
            line is under the box a person types in, on the welcome screen and on every chat. The words
@@ -265,15 +309,15 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       <button class="tab active" data-tab="general" data-i18n="General">General</button>
       <button class="tab" data-tab="appearance" data-i18n="Appearance">Appearance</button>
       
+      <button class="tab" data-tab="voice" data-i18n="Voice">Voice</button>
       <button class="tab" data-tab="data" data-i18n="Data">Data</button>
       <button class="tab" data-tab="about" data-i18n="About Lucid">About Lucid</button>
     </div>
 
-    <!-- The legal links sit here, under the tabs and outside every panel, so they are on screen the
-         moment Settings opens. They used to be the only copy, inside the About panel's tab-body, which
-         is hidden until that tab is picked: the links were in the DOM, both pages answered 200 in both
-         languages, and nobody could reach them. -->
-    <div class="legal-row"><span data-datum-legal="lucid"></span></div>
+    <!-- The legal links used to sit here, under the tabs, on the argument that a row inside a hidden
+         panel is a row nobody reaches. He asked for them off this sheet twice, so they are gone from it
+         and live in About instead - a tab a person can see, one tap from here, and the pages are not
+         deleted, only moved. -->
 
     <div class="tab-body" data-panel="general">
       <label class="row"><span data-i18n="Interface language">Interface language</span>
@@ -301,6 +345,15 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     </div>
 
 
+    <!-- THE VOICE PICKER. He asked for the choice to live in settings rather than be made for him, so
+         every voice LUCID can speak with is listed here, each with its own preview: choosing a voice from
+         a list of names is choosing blind, and the same short line through every voice is the only way to
+         compare them. The line is the one he approved, unchanged, and it is the same in every preview. -->
+    <div class="tab-body" data-panel="voice" hidden>
+      <div class="row-hint" data-i18n="Lucid speaks with the voice you pick here, in calls and in spoken replies. Each preview plays the same short line, so you are choosing by ear.">Lucid speaks with the voice you pick here, in calls and in spoken replies. Each preview plays the same short line, so you are choosing by ear.</div>
+      <div class="voice-list" id="voiceList"></div>
+    </div>
+
     <div class="tab-body" data-panel="data" hidden>
       <p class="hint" data-i18n="Everything is stored on your device (your browser). There is no cloud account yet, so chats do not sync between devices.">Everything is stored on your device (your browser). There is no cloud account yet, so chats do not sync between devices.</p>
       <div class="row"><span data-i18n="Version">Version</span><span id="verLine" class="ver-line" data-notr>—</span></div>
@@ -319,10 +372,15 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       <div class="about">
         <div class="orb orb-md"></div>
         <h3>LUCID</h3>
-        <div class="about-meta"><span id="tokenEst">0 tokens</span><span class="sep">·</span><span id="routeNote" data-i18n="Auto routing">Auto routing</span></div>
-        <div class="about-brand"><span class="brand-mini brand-mark">LUCID <span class="credit-mark" data-i18n="by DATUM">by DATUM</span></span></div>
+        <!-- The meta line answers "which one have I got": the version the app is actually running, read from
+             the served version.json, not a name printed twice under a heading that already says LUCID. -->
+        <div class="about-meta"><span id="tokenEst">0 tokens</span><span class="sep">·</span><span id="aboutVer" data-ver data-notr>Version —</span></div>
+        <!-- One byline, not two. The lockup that sat here said "LUCID by DATUM" and the credit line
+             under it said "by DATUM. Web 1.0" - the same words twice, and the second one began with the
+             DATUM mark and no product name, which reads as a broken template rather than as a signature.
+             The product name is the heading above; this is the only byline. -->
+        <p class="about-credit" data-i18n="by DATUM. Web 1.0, built from scratch.">by DATUM. Web 1.0, built from scratch.</p>
         <button type="button" class="dl-btn" id="btnInstall" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 8v6M9 11l3 3 3-3"/></svg><span class="dl-t" data-i18n="Install app">Install app</span></button>
-        <p class="credit-mark" data-i18n="by DATUM. Web 1.0, built from scratch.">by DATUM. Web 1.0, built from scratch.</p>
         <ul class="truth">
           <li data-i18n="Chat, streaming and code: working.">Chat, streaming and code: working.</li>
           <li data-i18n="Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.">Voice: a live call. Your mic goes to our free speech service and the reply is spoken back. Not a phone call.</li>
@@ -330,6 +388,10 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
         </ul>
         <a class="dl-btn" data-dl href="https://datum-dl.pages.dev/dl/lucid/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
       <div class="dl-arch" data-dl-arch hidden><a href="https://datum-dl.pages.dev/dl/lucid/mac" data-arch="arm64">Apple silicon</a><a href="https://datum-dl.pages.dev/dl/lucid/mac-intel" data-arch="x86">Intel</a></div>
+        <!-- Privacy and Terms, moved here from the Settings sheet. The words and the ?lang still come from
+             the shared account script, in the page's own language; this is the same span, in a place he
+             asked for. -->
+        <div class="legal-row about-legal"><span data-datum-legal="lucid"></span></div>
       </div>
     </div>
   </div>
@@ -350,9 +412,9 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n/folder-seeds.js?v=9fde3df"></script>
-<script src="i18n.js?v=9fde3df"></script>
-<script src="app.js?v=9fde3df"></script>
+<script src="i18n/folder-seeds.js?v=c5c7895"></script>
+<script src="i18n.js?v=c5c7895"></script>
+<script src="app.js?v=c5c7895"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
   /* The build the app reports to its own updater is the build it actually is. This was a literal
@@ -360,7 +422,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      an update, and the release workflows that read this value saw a web build 680 releases old. */
   var bm=document.querySelector('meta[name=lucid-build]');
   var BUILD=(bm&&bm.content)?bm.content:"v73";
-  var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false,errorKind:null};
+  var state=window.__lucidOtaState={app:'lucid',build:BUILD,status:'idle',visible:false,dismissed:false,version:null,checks:0,lastCheck:null,source:null,supported:false,errorKind:null,pkg:null};
   window.__aethonOtaState=state;
   var node=null,pending=false,reg=null,auto=null;
   function lang(){var l='en';try{l=(JSON.parse(localStorage.getItem('lucid.v1')||'{}').lang)||'en'}catch(e){}return l}
@@ -386,7 +448,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     /* Update wherever there is a bridge that can actually install - the desktop shell or the phone's
        LucidUpdate plugin - and Refresh where the only path is the service worker. typeof, because the
        card's own gate lifts these functions out of the page and runs them with no bridge variables. */
-    return {go:tr((typeof D!=='undefined'&&D)||(window.aethonDesktop&&window.aethonDesktop.update)?'Update':'Refresh'),x:tr('Close'),again:tr('Try again'),fail:tr('Could not install the update.'),cant:tr('Could not check for updates.')};
+    return {go:tr((typeof D!=='undefined'&&D)||(window.aethonDesktop&&window.aethonDesktop.update)?'Update':'Refresh'),x:tr('Close'),again:tr('Try again'),fail:tr('Could not install the update.'),cant:tr('Could not check for updates.'),get:tr('Download')};
   }
   /* Three card shapes, and the third is the one that was missing. A check nobody could answer is
      not a failed install and it is not "you are up to date": it gets its own sentence and its own
@@ -453,8 +515,12 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     var retry=(err||mode==='unknown');
     var name=err?String(state.target||state.file||'').split(/[\\/]/).pop():'';
     why.textContent=perm?tr('Open settings'):name;why.style.display=(perm||name)?'':'none';
-    go.textContent=perm?tr('Open settings'):(retry?w.again:w.go);
-    go.setAttribute('aria-label',retry?w.again:w.go);
+    /* A package that cannot replace itself does not get a button that says it will. The AppImage, the
+       Windows installer and the Mac dmg install from inside; a .deb cannot without a privilege prompt,
+       so its button says what it actually does - gets the new package - and opens the download. */
+    var deb=(state.pkg==='deb');
+    go.textContent=perm?tr('Open settings'):(deb?w.get:(retry?w.again:w.go));
+    go.setAttribute('aria-label',perm?tr('Open settings'):(deb?w.get:(retry?w.again:w.go)));
     /* nothing to press while the download is running or the installer is starting: a second press
        would download and launch the same artifact again */
     go.style.display=(state.status==='applying')?'none':'';
@@ -543,6 +609,10 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       check:function(){return P.check().then(unwrap)},
       download:function(){return P.download().then(unwrap)},
       openInstallPermission:function(){return P.openInstallPermission()},
+      /* The system's notification sheet, raised from the page at the moment it is needed. The phone
+         build has carried the method since 10b37fa; a build that predates it simply has nothing to
+         call, which is why this is guarded rather than assumed. */
+      askNotifications:function(){return (P.askNotifications?P.askNotifications():Promise.resolve({}))},
       onState:function(cb){try{P.addListener('state',function(e){cb(unwrap(e))})}catch(e){}}};
   }
   var ANDROID=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LucidUpdate)
@@ -559,7 +629,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     var adopt=function(s){
       otaNote('state',s?{status:s.status,version:s.version,current:s.current,errorKind:s.errorKind,error:s.error}:null);
       if(!s)return snap();
-      state.current=s.current||state.current;state.error=s.error||null;state.target=s.target||null;state.file=s.file||null;
+      state.current=s.current||state.current;state.error=s.error||null;state.target=s.target||null;state.file=s.file||null;state.pkg=s.pkg||state.pkg||null;
       if(s.version)state.version=s.version;
       /* handed is terminal: the installer or the new AppImage is already running, so the card goes
          away and its button cannot be pressed a second time */
@@ -602,11 +672,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
            person is still in Settings, and the card would look as if the permission had been granted. */
         return D.openInstallPermission().then(function(){return snap()}).catch(function(){return snap()});
       }
+      /* The one action a .deb can honestly offer: take the person to the new package. Nothing is
+         downloaded here and nothing is installed - a .deb that replaced itself would need a root
+         prompt, and an update that asks for a password is not the update he asked for. */
+      if(state.pkg==='deb'&&D&&D.open){return D.open().then(function(s){return s?adopt(s):snap()}).catch(function(){return snap()})}
       wasApplying=true;
       /* On "could not check" the button says Try again, so it asks the route again rather than
          asking for a download that was never offered. */
       if(state.status==='unknown'){manual=true;return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;return snap()})}
       if(state.status==='error'){state.status='applying';return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(){state.status='error';return snap()})}
+      /* Ask for notifications here, where there is a reason to: the notice this update will post is
+         exactly what the grant is for. Fire-and-forget - the download must not wait on a sheet, and a
+         refusal must not stop the install. */
+      try{ if(D&&D.askNotifications) D.askNotifications().catch(function(){}) }catch(e){}
       state.status='applying';return D.download().then(adopt).catch(function(){state.status='error';return snap()})};
     D.onState(function(s){otaNote('pushed');adopt(s)});
     otaNote('listening',{state:typeof D.state,check:typeof D.check});
@@ -691,6 +769,6 @@ underneath. */
   setTimeout(run,400); setTimeout(run,1200);
 })();</script>
 <script type="module" src="notebook.js"></script>
-<script src="theme/accent-row.js" data-key="lucid.pal" data-default="#7C5CFF" data-default-on="#5B3CE0" data-row="[data-accent-row]" data-palettes="violet,silver,emerald,amber,rose,ocean,glass" data-labels='{"en":{"current":"Lucid\u2019s own violet","violet":"Violet","silver":"Silver","emerald":"Emerald","amber":"Amber","rose":"Rose","ocean":"Ocean","glass":"Glass"},"ar":{"current":"لون لوسيد الأساسي","violet":"بنفسجي","silver":"فضي","emerald":"زمردي","amber":"عنبري","rose":"وردي","ocean":"أزرق بحري","glass":"زجاجي"}}'></script>
+<script src="theme/accent-row.js" data-key="lucid.pal" data-default="#7C5CFF" data-default-on="#5B3CE0" data-row="[data-accent-row]" data-palettes="violet,silver,emerald,amber,rose,ocean,glass" data-labels='{"en":{"current":"Lucid\u2019s own violet","violet":"Violet","silver":"Silver","emerald":"Green","amber":"Amber","rose":"Rose","ocean":"Ocean","glass":"Glass"},"ar":{"current":"لون لوسيد الأساسي","violet":"بنفسجي","silver":"فضي","emerald":"أخضر","amber":"كهرماني","rose":"وردي","ocean":"أزرق","glass":"زجاجي"}}'></script>
 </body>
 </html>

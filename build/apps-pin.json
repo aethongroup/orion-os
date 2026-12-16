@@ -19,57 +19,87 @@
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v86bb507"
+   "value": "v361bbff"
   },
-  "bytes": 2426673,
+  "bytes": 2431832,
   "files": 31,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "d622008a0575b3f5542080be6d21131a72f0994cbc996372e1ff08d1831c4ebc",
-  "pinned_at": "2026-12-14 23:29 UTC"
+  "payload_sha256": "b763ee97640b0959f182752f77af3882ffc2345aee30a7f6b0f7ba6e872e883a",
+  "pinned_at": "2026-12-16 10:43 UTC",
+  "source": {
+   "head": "cf0319750f69ce132afdec93c1cefa3ede36f1e1",
+   "head_at": "2026-12-14T19:18:55Z",
+   "read": "github api",
+   "repo": "aethongroup/cortex"
+  }
  },
  "eon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "187f824b"
+   "value": "ff415f86"
   },
-  "bytes": 498523,
+  "bytes": 502834,
   "files": 18,
   "live": "https://aethon-eon.pages.dev",
-  "payload_sha256": "6c878310d1c6a123539ddce356644c5df9a4d1f07f081ace8c5d0ad50b8029f4",
-  "pinned_at": "2026-12-14 23:29 UTC"
+  "payload_sha256": "3dc98f7bcc6bc3c063786d57cf3768f2f9313eb61b2af0de9aafcd2cbe67c25d",
+  "pinned_at": "2026-12-16 10:43 UTC",
+  "source": {
+   "head": "b5803e5fd7f9f269b8ca6d825f869ab1acf4e574",
+   "head_at": "2026-12-15T14:46:15Z",
+   "read": "github api",
+   "repo": "aethongroup/eon"
+  }
  },
  "forge": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "forge-vd387304"
+   "value": "vc331498"
   },
-  "bytes": 770886,
+  "bytes": 780692,
   "files": 24,
   "live": "https://aethonforge.pages.dev",
-  "payload_sha256": "73afba6cde2ca51a29f09b2669d5871b4e0187ff114cc101f2f1863aa7a38eef",
-  "pinned_at": "2026-12-14 13:32 UTC"
+  "payload_sha256": "2246b658681d88e0b98f8d430ee6b9986b3834fef850d362d521c6e1a88e030c",
+  "pinned_at": "2026-12-16 10:43 UTC",
+  "source": {
+   "head": "f069528d344826ad4044befaef25a05146af30f6",
+   "head_at": "2026-12-16T07:50:59Z",
+   "read": "github api",
+   "repo": "aethongroup/forge"
+  }
  },
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v9fde3df"
+   "value": "vc5c7895"
   },
-  "bytes": 1584622,
-  "files": 39,
+  "bytes": 1611371,
+  "files": 38,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "be57e236ecff2e92eb3623ef23dbcae49a0670363b12d8d585a49149c3c88375",
-  "pinned_at": "2026-12-14 23:29 UTC"
+  "payload_sha256": "b691ae85e8b8b81dcd4b9352785d4b5e530e27840ead280129f605a84982af8d",
+  "pinned_at": "2026-12-16 10:43 UTC",
+  "source": {
+   "head": "b1c0e069c53b9a33fe63fad8d58b7608328c98db",
+   "head_at": "2026-12-14T12:41:40Z",
+   "read": "github api",
+   "repo": "aethongroup/lucid"
+  }
  },
  "prism": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "vc29e58d"
+   "value": "v140bd5d"
   },
-  "bytes": 2719028,
+  "bytes": 2720533,
   "files": 74,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "a7412e2547d2401d4148fbbdf02211f1e0251c1ebcad9c4a0aa79d7beee98385",
-  "pinned_at": "2026-12-14 23:29 UTC"
+  "payload_sha256": "a9c036ef86decad364ada66b063d6a9fa0b44e26eefdff598c5a2301bbe6f2b8",
+  "pinned_at": "2026-12-16 10:43 UTC",
+  "source": {
+   "head": "5a33cacebe74a83dec302760fd36c71221db7add",
+   "head_at": "2026-12-15T15:10:01Z",
+   "read": "github api",
+   "repo": "aethongroup/prism"
+  }
  },
  "redline": {
   "build_identity": {

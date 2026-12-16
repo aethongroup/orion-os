@@ -206,3 +206,10 @@ button:disabled,button[aria-disabled=true]{box-shadow:none!important;transform:n
 header#topbar>button{height:40px!important;min-height:40px!important;box-sizing:border-box!important}
 #transportBtns>button{height:36px!important;min-height:36px!important;box-sizing:border-box!important}
 @media (max-width:480px){ #transportBtns>button{height:30px!important;min-height:30px!important} }
+
+/* The account button is the sixth control in that row and it was the one that did not equalise: the rule
+   above is a direct-child selector, and the account button lives inside span#datumAcctHost, so it was
+   never reached - five controls at 40 and SIGN IN at 36. The same wrapper problem CORTEX had on 12 December.
+   min-height rather than height, so the row's own stretch behaviour is untouched, and desktop-scoped because
+   on a phone the row stretches them anyway and the phone row must stay as it is. */
+@media (min-width:481px){ header#topbar #datumAccountBtn{ min-height:40px !important; box-sizing:border-box !important } }

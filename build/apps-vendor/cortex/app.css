@@ -351,7 +351,12 @@ label input { display: block; width: 100%; margin-top: 6px; padding: 11px 13px; 
 .os-dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 16px; padding: 10px 16px; border-radius: 26px; background: rgba(14,20,40,.72); backdrop-filter: blur(14px); border: 1px solid rgba(140,170,255,.2); z-index: 5; }
 .os-dock .dock-icon { background: none; border: 0; padding: 0; }
 .os-dock .ai-glyph { display: grid; place-items: center; width: 54px; height: 54px; font-size: 27px; border-radius: 15px; background: color-mix(in srgb, var(--accent) 22%, #121a30); }
-#root:has(.window:not(.min)) .os-dock { display: none; }
+/* body[data-win] is written by the window manager (src/windows.js, syncWinState), not by :has(). A WebView
+   older than Chrome 105 drops a rule whose selector it cannot parse, and :has() is one of those: measured
+   2026-12-15, the open-proof emulator's own console said "Failed to execute 'querySelector' on 'Document':
+   '#root:has(.window:not(.min))' is not a valid selector", and on that device the dock was drawn over an
+   open settings sheet while the same build hid it on a newer WebView. One attribute, one writer. */
+body[data-win="open"] .os-dock { display: none; }
 
 /* ===== v1.3 premium redesign ===== */
 :root { --font: "SF Pro Display", Inter, "Segoe UI Variable", system-ui, -apple-system, "Noto Sans", "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Noto Sans TC", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", "Hiragino Sans", "Microsoft YaHei", sans-serif; --glass: rgba(255,255,255,.07); --glass-b: rgba(255,255,255,.14); --blob1: #3b5bff; --blob2: #14c8b4; }
@@ -668,7 +673,7 @@ body.tv .tb-btn, body.tv .btn, body.tv button { min-height: 44px; }
 
 body[data-dock="top"] .os-dock { bottom: auto; top: calc(52px + env(safe-area-inset-top)); }
 body[data-dock="top"] .home.os .os-clock { margin-top: 84px; }
-body[data-dock="top"] #root:has(.window:not(.min)) .os-dock { display: none; }
+body[data-dock="top"][data-win="open"] .os-dock { display: none; }
 
 /* ---- OMNI TV (IPTV) ---- */
 .iptv { display: flex; flex-direction: column; height: 100%; position: relative; }
@@ -1384,7 +1389,7 @@ body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(84px + var(-
 @media (orientation: landscape) and (max-height: 520px) {
   /* the scrolling area ends above the dock strip, so no icon is ever drawn behind the dock.
      When a window is open the dock is hidden, and the screen takes the full height back. */
-  body[data-ui="phone"] #root:not(:has(.window:not(.min))) #screen { bottom: calc(88px + var(--sab, 0px)) !important; }
+  body[data-ui="phone"]:not([data-win="open"]) #screen { bottom: calc(88px + var(--sab, 0px)) !important; }
   #screen { bottom: calc(88px + var(--sab, 0px)); }
   .home.os { max-width: none; padding: 0 18px 10px; }
   .os-status { padding: 2px 2px 0; font-size: 12px; }
@@ -1439,14 +1444,14 @@ body[data-ui="phone"] .window.max { inset: calc(44px + var(--sat, 0px)) var(--sa
    scroller now ends at the dock's top edge, so its overflow clip keeps every row above it, and the
    padding that only existed for the old behaviour is gone. */
 body[data-ui="phone"] #screen { bottom: calc(var(--sab, 0px) + 96px) !important; }
-body[data-ui="phone"] #root:has(.window:not(.min)) #screen { bottom: var(--sab, 0px) !important; }
+body[data-ui="phone"][data-win="open"] #screen { bottom: var(--sab, 0px) !important; }
 body[data-ui="phone"] .home.os { padding-bottom: 56px; }
 /* v5.148 — the scroller's edge is a fade, not a slice. A row cut through its letters reads as broken;
    28px of fade says there is more below without any letter visibly ending. It is a mask on the
    scroller itself, so it can only affect what that box paints and can never reach the dock. The extra
    28px of padding above keeps the last row out of the faded band at max scroll. Windows are exempt:
    a mask would become their containing block. */
-body[data-ui="phone"] #root:not(:has(.window:not(.min))) #screen {
+body[data-ui="phone"]:not([data-win="open"]) #screen {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%); }
 body[data-ui="phone"] .pg-page .os-grid,
@@ -1773,7 +1778,7 @@ body[data-ui="phone"] .window.sheet .titlebar { min-height: 38px; padding: 5px 1
 .w-body{padding-bottom:18px}
 
 /* A window that fills the phone hides the dock on purpose, not because it happens to cover it. */
-@media (max-width:600px){ body:has(.window.sheet) .os-dock{display:none} }
+@media (max-width:600px){ body[data-win="open"] .os-dock{display:none} }
 
 /* --- the rest of the browser's furniture, drawn as the OS's own --------------------------------
    A default checkbox in one app is the same defect as a default switch in another, so the rule covers
@@ -1929,4 +1934,35 @@ body[data-ui="phone"] .home.os:not(.pg-mode) {
    the dock runs. No look changes: this only lets the last control be scrolled clear of the bar. */
 body[data-ui="phone"] .window.sheet .w-body {
   padding-bottom: calc(var(--dock-h, 96px) + 16px);
+}
+
+/* ---- Lift: the button treatment he picked, in CORTEX's own colours -----------------------------
+   Filled gradient, dark label, a real drop shadow; a press drops it 3px and the shadow collapses to a
+   tight line under it; disabled is flat, dimmed, and carries no shadow at all. Action buttons only:
+   .cta is the action button here, and .ghost stays a flat secondary control so the two never read as
+   the same weight.
+   Geometry and press travel from Al-Hayat's treatment 5 (alhayat-room/app/styles.css); the colours are
+   CORTEX's own - the accent emerald deepening toward the product's deep green-black, not Al-Hayat's
+   mint-to-teal. Declared after every other .cta rule so it wins without !important. */
+.cta {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 58%, #04352b));
+  color: #04100b;
+  border: 0;
+  border-radius: 16px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -2px color-mix(in srgb, var(--accent) 42%, transparent);
+  transition: transform .09s ease, box-shadow .09s ease, background .09s ease;
+}
+.cta.small { border-radius: 14px; }
+.cta:active {
+  transform: translateY(3px);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 88%, #000), color-mix(in srgb, var(--accent) 48%, #04352b));
+  box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.cta:disabled, .cta[disabled], .cta[aria-disabled="true"] {
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.42);
+  border: 1px solid rgba(255,255,255,.10);
+  box-shadow: none;
+  transform: none;
 }
