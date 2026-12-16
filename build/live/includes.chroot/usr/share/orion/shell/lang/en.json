@@ -14,6 +14,7 @@
 "a_notes": "Notes",
 "a_pdf": "PDF viewer",
 "a_prod": "Product",
+"prod_none": "This window shows a product. Open one from the Store.",
 "a_set": "Settings",
 "a_shot": "Screenshot",
 "a_store": "Store",
@@ -360,6 +361,8 @@
 "m_charging": "charging",
 "m_cores": "CPU cores",
 "m_cpu": "UI load (event loop delay)",
+"m_ms": "{n} ms",
+"m_ms_max": "max {n} ms",
 "m_disk": "Disk",
 "m_disk_used": "Used by ORION",
 "m_end": "End",
@@ -744,7 +747,7 @@
 "sc_wsn": "Go to workspace 1 to 9",
 "sc_wsnext": "Next workspace",
 "sc_wsprev": "Previous workspace",
-"search": "Search apps",
+"search": "Search",
 "search_or_ask_lucid": "Search or ask LUCID…",
 "search_run_or_ask": "Search, run, or ask…",
 "seed_music": "Audio playback is not part of this build yet.",
@@ -1088,5 +1091,9 @@
 "ab_req_mem": "4 GB RAM, 8 GB recommended",
 "ab_req_disk": "40 GB free disk",
 "ab_req_boot": "UEFI or Legacy BIOS with Secure Boot",
-"ab_build": "Build"
+"ab_build": "Build",
+"s3_dockstyle": "Dock style",
+"s3_runstyle": "Running app marker",
+"seed_week_name": "Week",
+"seed_week_body": "Sunday  - shell and settings\nMonday  - apps\nTuesday - problems register fixes\nWednesday - languages pass\n"
 }
