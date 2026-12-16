@@ -239,15 +239,59 @@ def main():
     probe.permission_ask = watching_ask
 
     view = WebKit2.WebView()
+    # Three ways to reach the same property, because this binding names it differently from one
+    # release to the next and a settings-level refusal would look exactly like a prompt that
+    # was never drawn. Whichever route answers is the one reported.
     try:
         s = view.get_settings()
-        before = s.get_enable_geolocation()
-        s.set_enable_geolocation(True)
-        print("probe: webkit enable-geolocation was %s, set to %s"
-              % (before, s.get_enable_geolocation()))
+        was = None
+        for route in (lambda: s.get_property("enable-geolocation"),
+                      lambda: s.props.enable_geolocation,
+                      lambda: s.get_enable_geolocation()):
+            try:
+                was = route()
+                break
+            except Exception:
+                continue
+        s.set_property("enable-geolocation", True)
+        print("probe: webkit enable-geolocation was %s, now %s"
+              % (was, s.get_property("enable-geolocation")))
     except Exception as exc:  # noqa: BLE001
-        print("probe: could not read or set enable-geolocation: %s" % exc)
-    view.connect("permission-request", lambda v, req: probe.on_permission_request(v, req))
+        print("probe: could not read or set enable-geolocation: %s: %s"
+              % (exc.__class__.__name__, exc))
+
+    # The request itself, in the shell's own terms. "deny-unworded kind=unknown" is the shell
+    # saying it could not name what the page asked for, and the difference between a binding that
+    # hands over a base PermissionRequest and a shell whose mapping is missing a name is the whole
+    # answer the shell lane needs. So print what the request is, not what it should have been.
+    raw = {}
+    real_on_request = probe.on_permission_request
+
+    def watching_on_request(view_, request):
+        raw.clear()
+        raw["class"] = type(request).__name__
+        raw["repr"] = repr(request)[:160]
+        try:
+            gt = request.get_type()
+            raw["gtype"] = str(gt)
+            raw["gtype_name"] = getattr(gt, "name", "?")
+        except Exception as exc:  # noqa: BLE001
+            raw["gtype"] = "RAISED %s: %s" % (exc.__class__.__name__, exc)
+        try:
+            raw["origin_repr"] = repr(request.get_origin())[:120]
+        except Exception as exc:  # noqa: BLE001
+            raw["origin_repr"] = "RAISED %s: %s" % (exc.__class__.__name__, exc)
+        try:
+            raw["kind_from_signal"] = perms.kind_from_signal(raw.get("gtype") or "")
+        except Exception as exc:  # noqa: BLE001
+            raw["kind_from_signal"] = "RAISED %s: %s" % (exc.__class__.__name__, exc)
+        print("probe: request class=%s gtype=%s gtype_name=%s"
+              % (raw["class"], raw.get("gtype"), raw.get("gtype_name")))
+        print("probe: kind_from_signal(gtype)=%r  origin=%s"
+              % (raw.get("kind_from_signal"), raw.get("origin_repr")))
+        return real_on_request(view_, request)
+
+    view.connect("permission-request", lambda v, req: watching_on_request(v, req))
     win = Gtk.Window()
     win.set_default_size(900, 500)
     win.add(view)
@@ -327,6 +371,10 @@ def main():
         print("")
         print("== the page asked, and the answer was %s ==" % answer)
         print("  request seen      kind=%s origin=%s" % (state.get("kind", ""), state.get("origin", "")))
+        print("  request type      class=%s gtype=%s -> kind_from_signal=%r"
+              % (raw.get("class", "(never delivered)"), raw.get("gtype", "-"),
+                 raw.get("kind_from_signal", "-")))
+        print("  origin on request %s" % raw.get("origin_repr", "-"))
         print("  prompt drawn      %s" % ("yes" if asked else "NO"))
         if state["words"]:
             print("  the prompt said   %s" % " | ".join(state["words"]))
