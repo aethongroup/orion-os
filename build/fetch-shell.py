@@ -119,7 +119,7 @@ def render():
 
 
 EXT = (".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".json",
-       ".js", ".css", ".html", ".webmanifest", ".woff2")
+       ".js", ".css", ".html", ".webmanifest", ".woff2", ".txt")
 
 
 def tree_files():
@@ -164,6 +164,65 @@ def refresh(args, page):
     print("refresh: %d of %d file(s) changed, %d not served"
           % (len(changed), len(total), len(gone)))
     return changed
+
+
+def fetch_walls(args, page):
+    """Every wallpaper the deployment's own list names, not only the ones already here.
+
+    `refresh` re-fetches what the tree already holds, and the render pass only hears about
+    files the page itself asked for, so a wallpaper generation the page never opens is
+    invisible to both. That is how the tree came to hold 43 of the 87 wallpapers the
+    deployment serves: 401, 402 and 403 were named by wall/walls.gen.js - byte-identical to
+    the site's - and their images were never fetched, so the re-vendor's manifest line could
+    not balance and nobody could see why from the count alone.
+
+    The list comes from walls.gen.js rather than from any ids written down here, because that
+    file is generated from the site's own wall/ directory by the site's build: the next
+    generation appears in it without this file changing.
+    """
+    js = site_get("%swall/walls.gen.js" % args.source)
+    if not js:
+        print("walls: the site serves no walls.gen.js, so no wallpaper list could be read")
+        return []
+    try:
+        text = js.decode("utf-8", "replace")
+    except Exception:
+        text = ""
+    m = re.search(r"WALLFILES\s*=\s*(\{.*?\})\s*;", text, re.S)
+    if not m:
+        print("walls: walls.gen.js carries no WALLFILES list, so no wallpaper could be named")
+        return []
+    try:
+        table = json.loads(m.group(1))
+    except ValueError as exc:
+        print("walls: walls.gen.js WALLFILES would not parse (%s)" % exc)
+        return []
+    wanted = []
+    for wid, variants in sorted(table.items()):
+        if not isinstance(variants, dict):
+            continue
+        for variant, name in sorted(variants.items()):
+            if isinstance(name, str) and name and "/" not in name and ".." not in name:
+                wanted.append("wall/" + name)
+    added, same, gone = [], 0, []
+    for rel in wanted:
+        dest = os.path.join(SHELL, rel)
+        if os.path.exists(dest):
+            same += 1
+            continue
+        body = site_get("%s%s" % (args.source, rel))
+        if not body or body == page:
+            gone.append(rel)
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        open(dest, "wb").write(body)
+        added.append(rel)
+        print("walls: %-40s added %d bytes" % (rel, len(body)))
+    print("walls: walls.gen.js names %d file(s); %d already here, %d added, %d not served"
+          % (len(wanted), same, len(added), len(gone)))
+    for rel in gone:
+        print("walls: %-40s NOT SERVED, so it is not in the tree" % rel)
+    return added
 
 
 def api_get(path, token):
@@ -464,6 +523,7 @@ def main():
                      "intends." % (args.expect_stamp, stamp))
 
     changed = refresh(args, page)
+    wall_added = fetch_walls(args, page)
 
     handler = functools.partial(Quiet, directory=SHELL)
     global PORT
@@ -554,6 +614,55 @@ def main():
                      "says %s. That is a stale edge copy, not a shell to build on."
                      % (stamp, manifest.get("stamp")))
 
+    # The deployment's own count is not enough to act on: 1019 against a tree of 925 says
+    # something is missing and nothing about what. The repository that publishes the site
+    # lists every file it builds from, so the gap can be named - and then closed, file by
+    # file, from the same host. A gap that is named is a fix; a gap that is counted is a
+    # mystery that survives a night, which is exactly what happened on 16 December.
+    #
+    # What the tree holds and the deployment does not is not a gap: this directory is the
+    # vendored site plus the shell's own Python and the program marks the crawler fetches
+    # from the products' sites. Those are reported and left alone.
+    def close_the_gap(tree_files_now):
+        repo = "aethongroup/orion-web"
+        data = api_get("%s/git/trees/HEAD?recursive=1" % repo, args.token)
+        if not data or "tree" not in data:
+            print("manifest: cannot name the gap (no token, or the tree of %s could not be read)"
+                  % repo)
+            return None
+        skip = {"tools", "tests", ".github", "functions", "preview"}
+        served = set()
+        for row in data["tree"]:
+            if row.get("type") != "blob":
+                continue
+            path = row.get("path") or ""
+            if not path or path.split("/")[0] in skip:
+                continue
+            served.add(path)
+        missing = sorted(served - set(tree_files_now))
+        extra = sorted(set(tree_files_now) - served)
+        print("manifest: %s lists %d file(s); the tree holds %d"
+              % (repo, len(served), len(tree_files_now)))
+        added, refused = [], []
+        for path in missing:
+            dest = os.path.join(SHELL, path)
+            body = site_get("%s%s" % (args.source, path))
+            if not body or body == page:
+                refused.append(path)
+                print("manifest: MISSING and the site would not serve it: %s" % path)
+                continue
+            os.makedirs(os.path.dirname(dest) or SHELL, exist_ok=True)
+            open(dest, "wb").write(body)
+            added.append(path)
+            print("manifest: added %-44s %d bytes (the deployment lists it, the tree lacked it)"
+                  % (path, len(body)))
+        for path in extra:
+            print("manifest: in the tree, not in %s (ours, kept): %s" % (repo, path))
+        if added:
+            print("manifest: closed the gap by name: %d file(s) added" % len(added))
+        return refused
+
+
     files = {}
     for name in sorted(os.listdir(SHELL)):
         path = os.path.join(SHELL, name)
@@ -592,6 +701,12 @@ def main():
         print("pin: tag %s -> commit %s" % (tag, (commit or "unrecorded")[:12]))
     else:
         print("pin: no tag names this build; the pin is the build id and the index hash")
+    refused = close_the_gap(files)
+    if refused:
+        sys.exit("the tree is short %d file(s) the deployment serves and this host would not "
+                 "serve either, named above. Nothing was committed: a re-vendor that leaves "
+                 "files out is how the tree stayed 94 files behind while every count-based "
+                 "line looked plausible." % len(refused))
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
