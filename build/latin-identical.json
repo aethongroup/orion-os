@@ -1,0 +1,17 @@
+{
+ "_note": "Strings whose non-English form is the same word as the English one. This scan compares a rendered surface with the English map, so a shared word looks exactly like an English string nobody translated. Each entry records the judgement: which locale, which string, why it is the same word, and the date a person looked at it. An entry without a reason is refused by the gate. Adding a name here is not how a translation gap gets closed.",
+ "entries": [
+  {
+   "locale": "fr",
+   "text": "Notifications",
+   "reason": "the same word in French - a French screen reads Notifications, so there is nothing to translate",
+   "reviewed": "2026-12-16"
+  },
+  {
+   "locale": "fr",
+   "text": "Capture",
+   "reason": "the same word in French - Capture is the French noun for a screen capture",
+   "reviewed": "2026-12-16"
+  }
+ ]
+}

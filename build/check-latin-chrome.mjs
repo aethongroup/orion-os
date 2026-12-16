@@ -372,6 +372,30 @@ try {
 const frozen = new Set(baselineRows.map((r) => r.locale + "\u0000" + r.text));
 const seenRows = new Set();
 const findings = [];
+
+// Words the two languages share. This scan compares what a surface printed with the English
+// map, so a French word spelled exactly like the English one reads the same as an English word
+// nobody translated: "Notifications" and "Capture" are correct French and were counted as leaks.
+// The judgement is recorded per string - locale, text, why, and the date a person looked at it -
+// in build/latin-identical.json, and a record without a reason does not count: it is printed and
+// refused, because a list of names with no reasons is how a gate stops meaning anything.
+const identicalPath = process.env.ORION_LATIN_IDENTICAL || join(here, "latin-identical.json");
+const identical = new Map();
+try {
+  const doc = JSON.parse(readFileSync(identicalPath, "utf8"));
+  for (const e of doc.entries || []) {
+    if (!e.locale || !e.text || !e.reason || !e.reviewed) {
+      console.log(`latin-identical.json: refusing ${JSON.stringify(e)} - an entry needs locale, text, reason and reviewed`);
+      process.exitCode = 1;
+      continue;
+    }
+    identical.set(e.locale + "\u0000" + e.text, e);
+  }
+} catch (err) {
+  if (err.code !== "ENOENT") throw err;
+  console.log(`no identical-word record at ${identicalPath}: every shared word counts as a leak`);
+}
+const identicalSeen = new Set();
 // every string any locale showed, so the named-gap row below can look for a surface the
 // harness never renders
 const everyText = [];
@@ -543,6 +567,11 @@ for (const lang of langs) {
       if (!/[A-Za-z]/.test(key) || allowed(key) || isFileName(key) || !english.has(key)) continue;
       const id = lang + "\u0000" + key;
       seenRows.add(id);
+      if (identical.has(id)) {
+        // The same word in both languages, recorded with its reason: not a finding.
+        identicalSeen.add(id);
+        continue;
+      }
       const row = { locale: lang, surface: surface.name, text: key, how: surface.how };
       if (!frozen.has(id)) row.isNew = true;
       findings.push(row);
@@ -654,6 +683,18 @@ if (jsonOut) {
   writeFileSync(jsonOut, JSON.stringify({ rows: findings }, null, 1) + "\n");
   console.log(`\n${findings.length} finding(s) written to ${jsonOut}`);
 }
+// The shared words are printed, not swallowed: a judgement that does not appear in the log is
+// indistinguishable from a finding someone deleted, and the next reader has no way to tell.
+for (const id of identicalSeen) {
+  const e = identical.get(id);
+  console.log(`same word in ${e.locale}: "${e.text}" - ${e.reason} (reviewed ${e.reviewed})`);
+}
+for (const [id, e] of identical) {
+  if (!identicalSeen.has(id)) {
+    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" and this run never saw it - the record may be stale`);
+  }
+}
+
 console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule`
                 : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule");
 process.exit(bad ? 1 : 0);
