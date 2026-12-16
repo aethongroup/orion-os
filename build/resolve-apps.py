@@ -25,6 +25,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = "https://api.github.com"
@@ -321,6 +322,45 @@ def rarlab_latest():
     return "https://www.rarlab.com/rar/" + name, name, v
 
 
+# A URL that is replaced in place cannot be pinned by hash. The bytes at
+# google-chrome-stable_current_amd64.deb are whatever Google shipped this hour, so an image
+# built at 20:35 and installed at 23:29 downloads different bytes and the first boot refuses
+# them: run 49640513933 lost Chrome exactly that way (got eba0cc859cf5, expected 5ab9d93f3a84,
+# one program of twenty-six). Google's own repository index names the versioned file, which
+# never changes again, so the pin holds for as long as the image exists.
+GOOGLE_INDEX = "https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages"
+GOOGLE_POOL = "https://dl.google.com/linux/chrome/deb/"
+
+
+def google_chrome_latest():
+    """The newest google-chrome-stable as an immutable pool URL, from Google's own index."""
+    req = urllib.request.Request(GOOGLE_INDEX, headers={"User-Agent": UA})
+    raw = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    best = None
+    for block in raw.split("\n\n"):
+        if not block.strip().startswith("Package: google-chrome-stable"):
+            continue
+        ver = re.search(r"^Version:\s*(\S+)", block, re.M)
+        fn = re.search(r"^Filename:\s*(\S+)", block, re.M)
+        if ver and fn:
+            best = (GOOGLE_POOL + fn.group(1), fn.group(1).rsplit("/", 1)[-1], ver.group(1))
+    if not best:
+        raise RuntimeError("no google-chrome-stable in Google's own repository index")
+    return best
+
+
+# keyed by netloc + path, the part of a URL that decides which file answers
+MOVING_URLS = {
+    "dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb": google_chrome_latest,
+}
+
+
+def moving_url_note(url):
+    """True when this URL is served from a name a vendor replaces, so the pin cannot outlive it."""
+    low = url.lower()
+    return ("_current_" in low or "/latest/" in low or "?platform=" in low)
+
+
 def newest_github_asset(repo, pattern, token):
     rels = api("%s/repos/%s/releases?per_page=30" % (API, repo), token)
     best = None
@@ -507,9 +547,19 @@ def main():
                             "sha256": sha, "version": got["version"],
                             "asset": got["asset"]})
             else:
+                u = urllib.parse.urlparse(app["url"])
+                resolve = MOVING_URLS.get(u.netloc + u.path)
+                if resolve:
+                    app["url"], asset_name, version = resolve()
+                    log("%-14s %s is replaced in place; pinning the versioned file %s instead"
+                        % (app["id"], u.path.rsplit("/", 1)[-1], version))
                 final, size, sha = head_size(app["url"], b"!<arch>")
                 app.update({"kind": "deb", "url": final, "size": size, "sha256": sha,
-                            "version": "", "asset": final.rsplit("/", 1)[-1].split("?")[0]})
+                            "version": version if "version" in dir() else "",
+                            "asset": final.rsplit("/", 1)[-1].split("?")[0]})
+                if moving_url_note(final):
+                    log("%-14s WARNING: %s is a name the vendor replaces, so this pin stops "
+                        "matching when they ship a new build" % (app["id"], final))
             if not app.get("sha256"):
                 raise RuntimeError("no sha256 could be established")
             apps.append(app)
