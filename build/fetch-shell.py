@@ -707,6 +707,28 @@ def main():
         print("pin: tag %s -> commit %s" % (tag, (commit or "unrecorded")[:12]))
     else:
         print("pin: no tag names this build; the pin is the build id and the index hash")
+    # The pin has to be the build the host is serving at the moment it is written. A fetch takes
+    # minutes and a deploy takes seconds, so the page and build.json can agree and both be one
+    # generation behind what a visitor gets a second later: that is how the tree came to pin
+    # 97b62dcc5871 while the site served two newer builds, and how two re-vendors in a row were
+    # overtaken mid-flight. The host is asked once more at the end, and a build it has already
+    # replaced is not written at all.
+    late = site_get("%sbuild.json" % args.source)
+    if late:
+        try:
+            late_doc = json.loads(late.decode("utf-8", "replace"))
+        except ValueError:
+            late_doc = {}
+        late_build = late_doc.get("build")
+        late_stamp = late_doc.get("stamp")
+        if late_build and build and late_build != build:
+            sys.exit("the host moved during this fetch: this run read %s (%s) and the host now "
+                     "serves %s (%s). Nothing was written: a pin to a build nobody can open is "
+                     "worse than a pin one deploy behind, and the next run will take the new one."
+                     % (build, stamp or "no stamp", late_build, late_stamp or "no stamp"))
+        print("pin: the host still serves %s (%s) at the end of this fetch"
+              % (late_build or build, late_stamp or stamp or "no stamp"))
+
     refused = close_the_gap(files)
     if refused:
         sys.exit("the tree is short %d file(s) the deployment serves and this host would not "
