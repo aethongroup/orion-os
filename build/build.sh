@@ -167,6 +167,38 @@ chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 echo "== brand (one file names the product) =="
 python3 "$ROOT/build/make-brand.py" --check
 
+# The pin goes stale on the deployment clock, not the build clock. The shell lane shipped v604,
+# v606, v608 and v609 in one evening; every deploy made a queued build older than the site, and
+# the gate below refused it - correctly - so the build never ran at all. Fetching the deployed
+# shell at the start removes that race instead of widening it: the tree this build ships is the
+# tree the site serves now, and the gate below stops being a routine refusal and becomes what it
+# was meant to be, the assertion that the site did not move while the build was running.
+# A fetch that cannot run does not stop the build. The pinned tree is used, the log says so in
+# the same breath, and the gate is told to allow it: a build that cannot run because a website is
+# down would be a worse trade than a pin.
+echo "== the shell: fetched from the deployment, not taken on trust from a pin =="
+SHELL_FETCHED=0
+if python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1; then
+  SHELL_FETCHED=1
+  tail -6 /tmp/shell-fetch.out
+  python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" <<'PYPROV'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception as exc:
+    print("shell fetched: provenance unreadable (%s)" % exc)
+    raise SystemExit(0)
+files = d.get("files") or {}
+idx = (files.get("index.html") or {}).get("sha256") or "unrecorded"
+print("shell fetched: build %s, page %s, %d files, index.html %s, fetched %s" % (
+    d.get("build") or "unrecorded", d.get("page_stamp") or "unrecorded",
+    len(files), idx[:16], d.get("fetched_at") or "unrecorded"))
+PYPROV
+else
+  echo "NOTE: the deployed shell could not be fetched, so this build ships the pinned tree"
+  tail -20 /tmp/shell-fetch.out
+fi
+
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
 python3 "$ROOT/build/verify-shell.py"
 
@@ -190,6 +222,13 @@ fi
 if [ "${ORION_ALLOW_STALE_SHELL:-}" = "1" ]; then
   SHELL_TIP_ARGS="$SHELL_TIP_ARGS --allow-behind"
   echo "NOTE: ORION_ALLOW_STALE_SHELL=1, so this build ships the pinned shell even though the site has moved on"
+fi
+# The fetch above is the normal path. When it could not run, the tree is the pin and the gate
+# would refuse a build the log has already called a fallback - so it is told, in the same place
+# and with the same words, that this build is knowingly shipping the pinned tree.
+if [ "$SHELL_FETCHED" = "0" ]; then
+  SHELL_TIP_ARGS="$SHELL_TIP_ARGS --allow-behind"
+  echo "NOTE: the shell fetch fell back to the pinned tree, so this build may be behind the site"
 fi
 # The output is kept: the live tip it saw goes into SHELL-BUILD.txt, so a person holding
 # the ISO can see how far behind the shell is without going to look.
