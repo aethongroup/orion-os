@@ -36,6 +36,23 @@ def main():
         print("UNMEASURED: no lang/en.json under %s" % args.dir)
         return 3
     en = json.load(open(en_path, encoding="utf-8"))
+    # The same reference the build gate reads. This step used to iterate every key lang/en.json
+    # defines, which is 1,097 while the shell asks for 685: the two readers disagreed by 412 keys,
+    # so a fetch that was healthy reported thousands of gaps and the fill wrote English into them.
+    # One list, one answer, and the same behaviour when the list is not there: UNMEASURED, exit 3,
+    # never a silent fall back to the whole dictionary.
+    drawn_path = os.path.join(args.dir, "tools", "asked-for-keys.json")
+    try:
+        drawn = set(json.load(open(drawn_path, encoding="utf-8"))["keys"])
+    except Exception as exc:  # noqa: BLE001
+        print("UNMEASURED: cannot read the drawn-key list at %s (%s)" % (drawn_path, exc))
+        print("not a pass: without it this step would measure against every key the dictionary holds")
+        return 3
+    unheld = sorted(drawn - set(en))
+    if unheld:
+        print("FAIL: %d drawn key(s) are not in lang/en.json: %s"
+              % (len(unheld), ", ".join(unheld[:12]) + ("" if len(unheld) <= 12 else " ...")))
+        return 1
     frozen = set()
     if os.path.isfile(BASELINE):
         frozen = {(r["locale"], r["key"]) for r in json.load(open(BASELINE, encoding="utf-8"))["rows"]}
@@ -50,7 +67,7 @@ def main():
             continue
         if not isinstance(pack, dict):
             continue
-        todo = [k for k in en if k not in pack and (code, k) not in frozen]
+        todo = [k for k in drawn if k not in pack and (code, k) not in frozen]
         if not todo:
             continue
         packs += 1
@@ -62,8 +79,8 @@ def main():
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(pack, fh, ensure_ascii=False, separators=(",", ":"))
     verb = "would fill" if args.check else "filled"
-    print("lang: %s %d key(s) in %d pack(s)%s"
-          % (verb, filled, packs,
+    print("lang: %s %d key(s) in %d pack(s) of the %d the shell asks for%s"
+          % (verb, filled, packs, len(drawn),
              "" if not new_keys else ": " + ", ".join(sorted(new_keys)[:12]) +
              ("" if len(new_keys) <= 12 else " and %d more" % (len(new_keys) - 12))))
     return 0
