@@ -24,16 +24,16 @@
 "identical_allowlisted": 2
 },
 "ar": {
-"keys": 1068,
+"keys": 1090,
 "tot": 1090,
-"done": 1068,
-"pending": 22,
-"pending_total": 22,
+"done": 1090,
+"pending": 0,
+"pending_total": 0,
 "cognates": 0,
 "script": "other",
-"blank": 22,
+"blank": 0,
 "placeholder_only": 0,
-"identical_allowlisted": 0
+"identical_allowlisted": 1
 },
 "az": {
 "keys": 992,
