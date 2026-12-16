@@ -22,7 +22,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("WebKit2", "4.1")
-from gi.repository import Gdk, GLib, Gtk, WebKit2  # noqa: E402
+from gi.repository import Gdk, GLib, GObject, Gtk, WebKit2  # noqa: E402
 
 SHELL_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -977,11 +977,48 @@ class Shell:
     # to hand this to, so a window of ours is the only honest route that ships; the one
     # thing it must never do is present itself as the system's prompt. The sentence in the
     # window and this comment are the same claim, and both are true: ORION is asking.
-    def permission_kind(self, request):
+    def permission_kind_name(self, request):
+        """(name, source) for a request: the GType name, the Python class, or a string type.
+
+        In that order, because the GType name is the one WebKit's C headers use
+        ("WebKitGeolocationPermissionRequest") and the Python class follows it. Whatever
+        answers is reported, and when nothing does the reason is reported too, so an
+        unworded request is a named defect rather than a silence.
+        """
+        tries = []
         try:
-            name = str(request.get_type())
-        except Exception:
-            return ""
+            gtype = request.__gtype__
+            tries.append(("gtype", str(GObject.type_name(gtype) or "")))
+        except Exception as exc:
+            tries.append(("gtype", ""))
+            tries.append(("gtype-error", "%s: %s" % (type(exc).__name__, exc)))
+        try:
+            tries.append(("class", type(request).__name__ or ""))
+        except Exception as exc:
+            tries.append(("class-error", "%s: %s" % (type(exc).__name__, exc)))
+        try:
+            fn = getattr(request, "get_type", None)
+            if callable(fn):
+                tries.append(("get_type", str(fn() or "")))
+        except Exception as exc:
+            tries.append(("get_type-error", "%s: %s" % (type(exc).__name__, exc)))
+        for source, name in tries:
+            if name and "error" not in source:
+                return name, source
+        return "", " ".join("%s=%r" % (k, v) for k, v in tries)
+
+    def permission_kind(self, request):
+        """The kind of this request, and the name it was read from.
+
+        `request.get_type()` is the GObject type function, not a string: on a
+        PermissionRequest it is not an instance method at all, so calling it raised, the
+        exception was swallowed, and every request came out unworded - which the shell then
+        refused without drawing anything and without recording it. Run 49696877972 is
+        measuring the same thing from the probe side; this reads every source a request
+        offers and says which one answered, so the next log line names the class instead of
+        the word "unknown".
+        """
+        name, where = self.permission_kind_name(request)
         kind = orion_permissions.kind_from_signal(name) if orion_permissions else ""
         if kind == "user-media":
             # the same request covers a camera, a microphone or both, and the window must
@@ -1102,9 +1139,23 @@ class Shell:
             origin = self.permission_origin(request)
             words = orion_permissions.KINDS.get(kind) if orion_permissions else None
             if not words:
-                # a kind this shell has no words for is not one to ask about in a language
-                # nobody chose: it is refused, and said so in the log
-                self.emit("ORION_PERM deny-unworded kind=%s origin=%s" % (kind or "unknown", origin))
+                # A kind this shell has no words for is not one to ask about in a language
+                # nobody chose, so it is still refused - but never silently. It goes into
+                # the record like any other refusal, and the log carries what the request
+                # said about itself: the class, the GType name, and why the name was empty
+                # when it was. An unworded request is a defect in this mapping, and a defect
+                # that leaves no trace in the record and no words in the log is one nobody
+                # can find - the location probe spent a whole run on exactly that silence.
+                name, source = self.permission_kind_name(request)
+                if orion_permissions:
+                    try:
+                        orion_permissions.record(origin, kind or "unworded",
+                                                 orion_permissions.DENY)
+                    except Exception as exc:
+                        self.emit("ORION_PERM record-failed kind=%s origin=%s error=%s"
+                                  % (kind or "unworded", origin, exc))
+                self.emit("ORION_PERM deny-unworded kind=%s origin=%s class=%s name=%s from=%s"
+                          % (kind or "unknown", origin, type(request).__name__, name or "-", source))
                 request.deny()
                 return True
             remembered = orion_permissions.lookup(origin, kind) if orion_permissions else None
