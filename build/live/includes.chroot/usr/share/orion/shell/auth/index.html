@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>ORION · Sign in</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#07090f;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.12);--tx:#eef1fa;--tx2:#9aa4bd;--ac:#7c8cff}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:radial-gradient(120% 90% at 50% 0%,#141a2c 0%,var(--bg) 60%);color:var(--tx);
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:grid;place-items:center;
+    padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+  .wrap{width:min(420px,100%);text-align:center}
+  .mk{width:64px;height:64px;display:block;margin:0 auto 18px}
+  h1{font-size:20px;font-weight:600;margin:0 0 8px}
+  p{margin:0 0 6px;color:var(--tx2);font-size:14px}
+  .card{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .st{font-size:14px;color:var(--tx);min-height:1.4em}
+  .err{color:#ff9d9d}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;padding:11px 20px;
+    border-radius:999px;border:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:14px}
+  a.btn:hover{border-color:var(--ac)}
+  .spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ac);
+    display:inline-block;vertical-align:-3px;margin-inline-end:8px;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <img class="mk" id="mk" src="/orion-bar-glyph-96.png" alt="" draggable="false">
+  <h1 id="h">Signing in</h1>
+  <p id="sub">ORION</p>
+  <div class="card"><div class="st" id="st"><span class="spin"></span><span id="stt">Finishing the sign-in…</span></div></div>
+  <a class="btn" id="back" href="/" hidden>Back to ORION</a>
+</main>
+<script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044"></script>
+<script>
+/* The callback page for the DATUM authorize flow.
+ *
+ * It has to capture the code before anything else can read the URL, clear it, and exchange it with
+ * the PKCE verifier the browser kept, because a code spent twice fails and a code left in the
+ * address bar leaks into history, screenshots and shared links.
+ *
+ * Three states, each its own sentence in both languages:
+ *   - nothing in progress: a person who opened /auth by hand is not in an error, they just have
+ *     nothing to finish, so they get that and a way back.
+ *   - a failure: a plain sentence and the way back. The provider's code (no_verifier, invalid_grant,
+ *     state_mismatch) is a diagnostic for us, never something a person reads on a screen, so it goes
+ *     to the console.
+ *   - success: who they are, then straight back into ORION.
+ */
+(function(){
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var got = { code:q.get('code')||'', state:q.get('state')||'', error:q.get('error')||'', error_description:q.get('error_description')||'' };
+  if(location.search.length>1){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }
+
+  var H=document.getElementById('h'), ST=document.getElementById('st'), STT=document.getElementById('stt'),
+      SUB=document.getElementById('sub'), BACK=document.getElementById('back');
+
+  var ar = (function(){
+    try{
+      var ql=(q.get('lang')||'').toLowerCase();
+      if(ql) return ql.indexOf('ar')===0;
+      var j=JSON.parse(localStorage.getItem('orion.v1')||'null')||{};
+      var l=String((j.settings&&j.settings.lang)||j.lang||'').toLowerCase();
+      if(l) return l.indexOf('ar')===0;
+    }catch(e){}
+    return /^ar\b/i.test(document.documentElement.lang||'');
+  })();
+  function T(en,arl){ return ar?arl:en }
+
+  if(ar){ document.documentElement.lang='ar'; document.documentElement.dir='rtl'; }
+  BACK.textContent = T('Back to ORION','العودة إلى ORION');
+
+  /* kind: 'ok' | 'info' | 'err'. Only 'err' is red; having nothing to finish is not a failure. */
+  function done(kind, heading, line){
+    var sp=ST.querySelector('.spin'); if(sp) sp.remove();
+    H.textContent = heading;
+    STT.textContent = line;
+    ST.className = 'st' + (kind==='err' ? ' err' : '');
+    BACK.hidden = false;
+    if(kind==='ok') setTimeout(function(){ location.replace('/'); }, 900);
+  }
+  var NOCODE_H = T('Sign in to ORION','تسجيل الدخول إلى ORION'),
+      NOCODE   = T('No sign-in is in progress on this page. Start it from the account button in ORION.',
+                   'لا توجد عملية تسجيل دخول جارية على هذه الصفحة. ابدأها من زر الحساب في ORION.'),
+      FAIL_H   = T('Sign-in did not finish','لم يكتمل تسجيل الدخول'),
+      FAIL     = T('Go back to ORION and start again.','ارجع إلى ORION وابدأ من جديد.'),
+      OK_H     = T('You are signed in','تم تسجيل الدخول'),
+      BUSY     = T('Finishing the sign-in…','إتمام تسجيل الدخول…'),
+      UNREACH  = T('The sign-in service could not be reached. Check the connection and try again.',
+                   'تعذّر الوصول إلى خدمة تسجيل الدخول. تحقّق من الاتصال وحاول مرة أخرى.');
+
+  H.textContent = T('Signing in','جارٍ تسجيل الدخول');
+  STT.textContent = BUSY;
+
+  if(!got.code && !got.error){ done('info', NOCODE_H, NOCODE); return; }
+  if(!window.DATUM_OAUTH || typeof window.DATUM_OAUTH.finish !== 'function'){
+    try{ console.warn('[ORION auth] DATUM_OAUTH did not load'); }catch(e){}
+    done('err', FAIL_H, UNREACH); return;
+  }
+  window.DATUM_OAUTH.finish(got).then(function(r){
+    if(r && r.ok){
+      done('ok', OK_H, T('Signed in as ','تم تسجيل الدخول باسم ')+(r.email||''));
+      return;
+    }
+    var code=(r&&(r.error||r.description))||'unknown';
+    try{ console.warn('[ORION auth] sign-in failed:', code, (r&&r.description)||''); }catch(e){}
+    done('err', FAIL_H, FAIL);
+  }).catch(function(e){
+    try{ console.warn('[ORION auth] sign-in threw:', (e&&e.message)||e); }catch(x){}
+    done('err', FAIL_H, FAIL);
+  });
+})();
+</script>
+</body>
+</html>

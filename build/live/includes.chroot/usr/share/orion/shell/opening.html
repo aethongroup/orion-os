@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ORION opening - ten variants</title>
+<script src="accent.js"></script>
+<style>
+/* Ten candidate openings for the ORION splash. Nothing here is wired into the shell: this page is a
+   preview so the look can be chosen before anything ships. Colour comes from the session accent
+   (--acRGB), each stage carries its own theme, and the wordmark stays Latin in both languages.
+   ?v=N picks one variant, ?sheet=1 shows that variant in all four states (en/ar x light/dark),
+   ?t=0.62&pause=1 freezes every animation at that many seconds so a frame can be graded. */
+:root{
+  --bg:#07090f; --bg2:#0d1119; --tx:#eaf0ff; --tx2:#9aa7c7;
+  /* --acRGB is set by accent.js before this block paints (single source: accent.js). */
+}
+html,body{margin:0;height:100%;background:#000;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;-webkit-font-smoothing:antialiased}
+#sheet{display:flex;gap:14px;padding:14px;align-items:flex-start;width:max-content}
+.stage{position:relative;width:390px;height:844px;overflow:hidden;flex:0 0 auto;border-radius:0;
+  background:radial-gradient(ellipse at 50% 38%,#141a33 0,#07090f 72%);color:var(--tx)}
+.stage.light{background:radial-gradient(ellipse at 50% 38%,#ffffff 0,#eef1f8 72%);color:#0b0d12}
+.stage .tag{position:absolute;top:10px;left:12px;font-size:11px;letter-spacing:.08em;opacity:.55;z-index:9}
+.stage .num{position:absolute;top:10px;right:12px;font-size:11px;letter-spacing:.08em;opacity:.55;z-index:9}
+.core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.mark{width:96px;height:96px;display:block;user-select:none;-webkit-user-drag:none}
+.word{font-size:26px;font-weight:800;letter-spacing:.34em;text-indent:.34em;line-height:1;direction:ltr}
+.sub{font-size:11px;letter-spacing:.22em;text-transform:uppercase;opacity:.6}
+.stage[dir="rtl"] .sub{text-transform:none;letter-spacing:.08em;font-size:12px}
+.glow{position:absolute;width:320px;height:320px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(var(--acRGB),.45) 0,rgba(var(--acRGB),0) 62%);filter:blur(6px)}
+.paused .mark,.paused .word,.paused .sub,.paused .ring,.paused .arc,.paused .bar,.paused .dot,.paused .halves,.paused .wash,.paused .iris,.paused .caret,.paused .glow{
+  animation-play-state:paused !important}
+
+/* 1 rise */
+@keyframes v1mark{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes v1word{from{opacity:0;transform:translateY(14px);letter-spacing:.6em}to{opacity:1;transform:none;letter-spacing:.34em}}
+.v1 .mark{animation:v1mark .85s cubic-bezier(.2,.7,.2,1) both}
+.v1 .word{animation:v1word .9s .18s cubic-bezier(.2,.7,.2,1) both}
+.v1 .sub{animation:v1mark .8s .5s both}
+
+/* 2 ring */
+@keyframes v2ring{from{opacity:.9;transform:scale(.35)}to{opacity:0;transform:scale(1.9)}}
+@keyframes v2mark{from{opacity:0;transform:scale(.72);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
+.v2 .ring{position:absolute;width:150px;height:150px;border-radius:50%;border:2px solid rgba(var(--acRGB),.9);animation:v2ring 1.1s .1s cubic-bezier(.2,.7,.2,1) both}
+.v2 .mark{animation:v2mark .8s cubic-bezier(.2,.7,.2,1) both}
+.v2 .word{animation:v1word .8s .35s both}
+
+/* 3 sweep */
+@keyframes v3sweep{0%{transform:translateX(-160%)}100%{transform:translateX(160%)}}
+@keyframes v3word{from{opacity:.25}to{opacity:1}}
+.v3 .sweepbox{position:relative;overflow:hidden;padding:6px 0}
+.v3 .sweepbox::after{content:"";position:absolute;inset:-20% -10%;background:linear-gradient(105deg,transparent 40%,rgba(var(--acRGB),.85) 50%,transparent 60%);animation:v3sweep 1.1s .35s cubic-bezier(.4,0,.2,1) both}
+.v3 .mark{animation:v2mark .7s both}
+.v3 .word{animation:v3word .9s .2s both}
+
+/* 4 orbit */
+@keyframes v4orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes v4arc{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@keyframes v4mark{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.v4 .orbit{position:absolute;width:170px;height:170px;display:grid;place-items:center;animation:v4orbit 1.25s cubic-bezier(.3,.1,.2,1) both}
+.v4 .arc{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:rgba(var(--acRGB),.95);border-right-color:rgba(var(--acRGB),.35);animation:v4arc 1.25s both}
+.v4 .arc.b{transform:rotate(180deg);border-top-color:rgba(var(--acRGB),.6)}
+.v4 .mark{animation:v4mark .8s .25s both}
+.v4 .word{animation:v1word .8s .55s both}
+
+/* 5 type */
+@keyframes v5clip{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes v5caret{0%,100%{opacity:0}50%{opacity:1}}
+.v5 .word{animation:v5clip .95s .15s steps(24,end) both}
+.v5 .caret{display:inline-block;width:2px;height:22px;background:rgba(var(--acRGB),.95);margin-inline-start:6px;vertical-align:-3px;animation:v5caret .9s steps(1) infinite}
+.v5 .mark{animation:v4mark .7s both}
+.v5 .sub{animation:v1mark .7s .9s both}
+
+/* 6 split */
+@keyframes v6left{from{transform:translateX(-64px) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes v6right{from{transform:translateX(64px) rotate(10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes v6flash{0%{opacity:0}55%{opacity:0}70%{opacity:.9}100%{opacity:0}}
+.v6 .halves{position:relative;width:96px;height:96px}
+.v6 .halves .mark{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.v6 .halves .mark.r{clip-path:inset(0 0 0 50%);animation-name:v6right}
+.v6 .halves .mark.l{animation-name:v6left}
+.v6 .halves .mark{animation-duration:.75s;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
+.v6 .flash{position:absolute;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(var(--acRGB),.75),transparent 62%);animation:v6flash .95s .35s both}
+.v6 .word{animation:v1word .7s .5s both}
+
+/* 7 iris */
+@keyframes v7iris{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(120% at 50% 50%)}}
+@keyframes v7mark{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.v7 .iris{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(var(--acRGB),.22),rgba(var(--acRGB),.05) 55%,transparent 70%);animation:v7iris .95s cubic-bezier(.3,.7,.2,1) both}
+.v7 .mark{animation:v7mark .7s .35s both}
+.v7 .word{animation:v1word .7s .55s both}
+
+/* 8 scanline */
+@keyframes v8line{0%{transform:translateY(-180px);opacity:0}15%{opacity:1}100%{transform:translateY(180px);opacity:0}}
+@keyframes v8reveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.v8 .scan{position:absolute;inset:0;display:grid;place-items:center}
+.v8 .scan .reveal{animation:v8reveal 1s .15s cubic-bezier(.3,.7,.2,1) both}
+.v8 .bar{position:absolute;width:260px;height:2px;background:linear-gradient(90deg,transparent,rgba(var(--acRGB),.95),transparent);box-shadow:0 0 14px rgba(var(--acRGB),.8);animation:v8line 1.05s .1s linear both}
+.v8 .word{animation:v1word .7s .6s both}
+
+/* 9 particles */
+@keyframes v9dot{0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(0,0) scale(.2)}}
+@keyframes v9mark{0%,55%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:none}}
+.v9 .field{position:absolute;width:260px;height:260px;display:grid;place-items:center}
+.v9 .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(var(--acRGB),.9);animation:v9dot 1.05s cubic-bezier(.4,0,.2,1) both}
+.v9 .mark{animation:v9mark 1.1s both}
+.v9 .word{animation:v1word .7s .75s both}
+
+/* 10 bloom */
+@keyframes v10wash{0%{opacity:0;transform:scale(.4)}45%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+@keyframes v10mark{0%{opacity:0;transform:scale(.9);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+.v10 .wash{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(var(--acRGB),.65),rgba(var(--acRGB),.1) 55%,transparent 72%);animation:v10wash 1.15s cubic-bezier(.2,.7,.2,1) both}
+.v10 .mark{animation:v10mark 1s .25s both}
+.v10 .word{animation:v1word .8s .7s both}
+</style>
+</head>
+<body>
+<div id="sheet"></div>
+<script>
+var Q=new URLSearchParams(location.search);
+/* The accent is accent.js's, resolved per theme the same way it resolves for the root: a light card
+   paints the light value, a dark card the night one, both from the one table. Empty ?accent= means
+   "ask accent.js"; a value there is a grading override. */
+var ACCENT=(Q.get('accent')||'');
+/* accent.js holds the accent as a hex and uses it as given, so the sheet paints that same hex on both cards.
+   It used to look the value up as a table row id, which stopped being true when a colour became a value. */
+function accentRgb(theme){
+  if(ACCENT) return ACCENT;
+  var hex=window.orionAccent?window.orionAccent():null;
+  if(!hex||!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  var m=parseInt(String(hex).slice(1),16);
+  return ((m>>16)&255)+','+((m>>8)&255)+','+(m&255);
+}
+var T=Q.get('t'), PAUSE=Q.get('pause')==='1';
+var SUBS={en:'operating system',ar:'نظام التشغيل'};
+var MARK='orion-bar-glyph-96.png?v=577';
+function stage(n,theme,lang,label){
+  var s=document.createElement('div');
+  s.className='stage v'+n+(theme==='light'?' light':'');
+  s.dir=(lang==='ar'?'rtl':'ltr');
+  var rgb=accentRgb(theme); if(rgb) s.style.setProperty('--acRGB',rgb);
+  var num=document.createElement('div'); num.className='num'; num.textContent=label; s.appendChild(num);
+  var core=document.createElement('div'); core.className='core';
+  function mk(cls,html){var d=document.createElement('div');d.className=cls;d.innerHTML=html;return d}
+  if(n===2)core.appendChild(mk('ring',''));
+  if(n===4)core.appendChild(mk('orbit','<i class="arc"></i><i class="arc b"></i>'));
+  if(n===6)core.appendChild(mk('halves','<img class="mark l" src="'+MARK+'" alt=""><img class="mark r" src="'+MARK+'" alt="">'));
+  if(n===6)core.appendChild(mk('flash',''));
+  if(n===9){
+    var f=mk('field',''); var seed=7;
+    for(var i=0;i<26;i++){seed=(seed*73+41)%997;var a=seed/997*Math.PI*2;seed=(seed*31+17)%991;var r=70+(seed/991)*70;
+      var d=document.createElement('i');d.className='dot';
+      d.style.setProperty('--dx',Math.cos(a)*r+'px');d.style.setProperty('--dy',Math.sin(a)*r+'px');
+      d.style.animationDelay=(i*12)+'ms';f.appendChild(d)}
+    core.appendChild(f);
+  }
+  if(n===10)core.appendChild(mk('wash',''));
+  var mark=document.createElement('img'); mark.className='mark'; mark.src=MARK; mark.alt='';
+  if(n===7){var iris=mk('iris','');core.appendChild(iris)}
+  if(n===8){var scan=mk('scan','<div class="reveal"><img class="mark" src="'+MARK+'" alt=""></div><i class="bar"></i>');core.appendChild(scan)}
+  else if(n!==6)core.appendChild(mark);
+  if(n===3){
+    var box=mk('sweepbox',''); var w=document.createElement('div'); w.className='word'; w.textContent='ORION';
+    box.appendChild(w); core.appendChild(box);
+  } else if(n===5){
+    var w2=document.createElement('div'); w2.className='word'; w2.innerHTML='ORION<span class="caret"></span>'; core.appendChild(w2);
+  } else {
+    var w3=document.createElement('div'); w3.className='word'; w3.textContent='ORION'; core.appendChild(w3);
+  }
+  var sub=document.createElement('div'); sub.className='sub'; sub.textContent=SUBS[lang]; core.appendChild(sub);
+  s.appendChild(core);
+  if(T!==null){
+    s.classList.add('paused');
+    [].slice.call(s.querySelectorAll('*')).forEach(function(el){el.style.animationDelay='-'+T+'s';el.style.animationPlayState='paused'});
+  }
+  return s;
+}
+var host=document.getElementById('sheet');
+var v=parseInt(Q.get('v')||'1',10);
+if(Q.get('sheet')==='1'){
+  [['light','en',v+' en light'],['dark','en',v+' en dark'],['light','ar',v+' ar light'],['dark','ar',v+' ar dark']].forEach(function(c){
+    host.appendChild(stage(v,c[0],c[1],c[2]));
+  });
+} else {
+  host.appendChild(stage(v,Q.get('theme')||'dark',Q.get('lang')||'en','v'+v));
+}
+</script>
+</body>
+</html>

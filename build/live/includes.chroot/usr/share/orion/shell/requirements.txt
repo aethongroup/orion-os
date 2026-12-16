@@ -1,0 +1,11 @@
+# What the ship's Python tools import that the base image does not carry.
+#
+# tools/ship.sh runs these from a GitHub runner and from an agent's machine, and the runner image has
+# neither of the two. Run 48581486194 died in tools/check-launcher-scroll.py with
+# "ModuleNotFoundError: No module named 'websocket'" before anything was deployed, which is the cheap
+# version of the same fault: had it been a check after the upload, the ship would have been half done.
+#
+# Read with: python3 -m pip install -r requirements.txt
+# Everything else the tools import is the standard library, plus tools/cdp.py, which is in this tree.
+Pillow
+websocket-client
