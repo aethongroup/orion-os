@@ -524,7 +524,10 @@
       hueShift: hueShift,
       stats: function () { return { fps: fps, q: q, running: running, still: still, visible: visible, theme: theme, w: w, h: h }; },
       setTheme: function (th) { theme = th; p = pal(th); size(); if (still) paint(0.8); },
-      setQuality: function (v) { q = v; }
+      setQuality: function (v) { q = v; },
+      /* the shell's own power saver, on the same path as the battery saver this controller already
+         honours: a single still frame, and back to motion when the mode goes off */
+      setSaver: function (v) { saver = !!v; evaluate(); }
     };
   }
 
