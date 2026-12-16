@@ -123,48 +123,83 @@ QPID=$!
 shot(){ python3 "$HELPERS/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
 flush_shots(){
   python3 - "$OUT" "$FRAME_LABEL" <<'PYF'
-import glob, os, sys
+import glob, os, sys, tempfile
 from PIL import Image, ImageDraw
 out = sys.argv[1]
 label = sys.argv[2] if len(sys.argv) > 2 else ''
+BAND = 26
+
+def verify(path, name):
+    """Is the stamp in this picture's pixels? A step that was supposed to run is not evidence."""
+    chk = Image.open(path).convert('RGB')
+    band_px = [chk.getpixel((x, y)) for y in range(chk.height - 24, chk.height - 2)
+               for x in range(0, chk.width, 4)]
+    white = sum(1 for r, g, b in band_px if r > 180 and g > 180 and b > 180)
+    dark = sum(1 for r, g, b in band_px if r < 40 and g < 40 and b < 40)
+    ok = white >= 20 and dark >= len(band_px) // 2
+    print('%-22s stamp=%s (white=%d dark=%d of %d)' % (name, 'ok' if ok else 'MISSING',
+                                                       white, dark, len(band_px)))
+    return ok
+
+def stamp(path, name):
+    """Put the label on the picture itself, then read it back.
+
+    The band goes on a strip added below the picture, not over it: the frame of a prompt has its
+    buttons along the bottom edge, and a stamp that covers what the picture is evidence of is
+    worse than no stamp at all.
+    """
+    if not label:
+        return False
+    im = Image.open(path).convert('RGB')
+    tall = Image.new('RGB', (im.width, im.height + BAND), (0, 0, 0))
+    tall.paste(im, (0, 0))
+    d = ImageDraw.Draw(tall)
+    d.rectangle([0, tall.height - BAND, tall.width, tall.height], fill=(0, 0, 0))
+    d.text((8, tall.height - BAND + 7), label, fill=(255, 255, 255))
+    tall.save(path)
+    return verify(path, name)
+
+# The fixture first. A check nobody has ever seen fail is a check that might be decorative, so
+# an unstamped picture is put through the same verify() and must come back MISSING. If it comes
+# back stamped, the check is broken and this run is not a measurement.
+fxdir = tempfile.mkdtemp()
+fx = os.path.join(fxdir, 'fixture-unstamped.png')
+Image.new('RGB', (320, 200), (90, 120, 150)).save(fx)
+fixture_ok = not verify(fx, 'fixture-unstamped.png')
+print('fixture: an unstamped picture is %s' % ('DETECTED (good)' if fixture_ok
+                                               else 'NOT DETECTED - THE CHECK IS BROKEN'))
+os.remove(fx); os.rmdir(fxdir)
+
 stamped = 0
 missing = []
-for ppm in sorted(glob.glob('/tmp/shots-probe/*.ppm')):
+# Every frame this run keeps, wherever it was made: the ones the host took, and the ones the
+# probe wrote inside the guest and copied back. The guest's pictures never passed through here
+# before, so run 49719283374 kept two frames with nothing on them saying which build they were of.
+host = sorted(glob.glob('/tmp/shots-probe/*.ppm'))
+guest = sorted(glob.glob(os.path.join(out, 'from-guest', '*.png')))
+for ppm in host:
     name = os.path.basename(ppm)[:-4] + '.png'
     try:
         im = Image.open(ppm).convert('RGB')
     except Exception as exc:
         print('cannot read %s: %s' % (ppm, exc)); continue
-    if label:
-        # The stamp goes on the picture, not beside it: a frame that travels without its label
-        # is a frame someone will read as the live shell.
-        d = ImageDraw.Draw(im)
-        band = 26
-        d.rectangle([0, im.height - band, im.width, im.height], fill=(0, 0, 0))
-        d.text((8, im.height - band + 7), label, fill=(255, 255, 255))
     path = os.path.join(out, name)
     im.save(path)
-    # Then read the file back and look for the stamp in its pixels. A step that is supposed to
-    # have run is not evidence that it did; the picture is. A run built with the escape refuses
-    # to keep a frame that does not carry the build it was taken on.
-    if label:
-        chk = Image.open(path).convert('RGB')
-        band_px = [chk.getpixel((x, y)) for y in range(chk.height - 24, chk.height - 2)
-                   for x in range(0, chk.width, 4)]
-        white = sum(1 for r, g, b in band_px if r > 180 and g > 180 and b > 180)
-        dark = sum(1 for r, g, b in band_px if r < 40 and g < 40 and b < 40)
-        ok = white >= 20 and dark >= len(band_px) // 2
-        print('%-18s stamp=%s (white=%d dark=%d of %d)' % (name, 'ok' if ok else 'MISSING',
-                                                           white, dark, len(band_px)))
-        if ok:
-            stamped += 1
-        else:
-            missing.append(name)
     px = list(im.resize((200, 120)).getdata())
     lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+    print('%-22s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+    if stamp(path, name):
+        stamped += 1
+    else:
+        missing.append(name)
+for path in guest:
+    name = 'from-guest/' + os.path.basename(path)
+    if stamp(path, name):
+        stamped += 1
+    else:
+        missing.append(name)
 print('STAMPED %d frames, %d without a stamp %s' % (stamped, len(missing), missing))
-sys.exit(1 if missing else 0)
+sys.exit(0 if (not missing and fixture_ok) else 1)
 PYF
   printf '%s\n' "$?" > /tmp/probe-stamp.status
   cp -f "$LOG" "$OUT/serial-probe.log" 2>/dev/null || true
