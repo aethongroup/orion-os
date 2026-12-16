@@ -223,6 +223,8 @@
 "f_toobig": "File is too big (limit 1 MB).",
 "f_up": "Up",
 "f_work": "Work",
+"fs_missing": "The filesystem is missing, so there is nothing to show here.",
+"fs_missing_how": "Repair in Settings rebuilds it.",
 "file": "file",
 "files_is_showing_the_image": "Files is showing the image {v1}.",
 "first_run_toast": "This is the live demo. Setup is in the power menu when you want a real install.",

@@ -1,8 +1,8 @@
 {
 "af": {
-"keys": 984,
-"tot": 1065,
-"done": 961,
+"keys": 986,
+"tot": 1067,
+"done": 963,
 "pending": 81,
 "pending_total": 104,
 "cognates": 23,
@@ -16,20 +16,20 @@
 "english-copy": 27,
 "authored": 9,
 "machine": 935,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "am": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -44,9 +44,9 @@
 }
 },
 "ar": {
-"keys": 1065,
-"tot": 1065,
-"done": 1065,
+"keys": 1067,
+"tot": 1067,
+"done": 1067,
 "pending": 0,
 "pending_total": 0,
 "cognates": 0,
@@ -60,20 +60,20 @@
 "english-copy": 4,
 "authored": 1179,
 "machine": 0,
-"agent": 4
+"agent": 6
 },
 "reviewed_person": 0
 }
 },
 "az": {
-"keys": 986,
-"tot": 1065,
-"done": 969,
-"pending": 80,
-"pending_total": 96,
+"keys": 987,
+"tot": 1067,
+"done": 970,
+"pending": 81,
+"pending_total": 97,
 "cognates": 16,
 "script": "latin",
-"blank": 79,
+"blank": 80,
 "placeholder_only": 1,
 "identical_allowlisted": 0,
 "provenance": {
@@ -82,20 +82,20 @@
 "english-copy": 21,
 "authored": 9,
 "machine": 943,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "be": {
-"keys": 985,
-"tot": 1065,
-"done": 985,
-"pending": 80,
-"pending_total": 80,
+"keys": 986,
+"tot": 1067,
+"done": 986,
+"pending": 81,
+"pending_total": 81,
 "cognates": 0,
 "script": "other",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -104,15 +104,15 @@
 "english-copy": 6,
 "authored": 9,
 "machine": 957,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "bg": {
-"keys": 986,
-"tot": 1065,
-"done": 984,
+"keys": 988,
+"tot": 1067,
+"done": 986,
 "pending": 81,
 "pending_total": 81,
 "cognates": 0,
@@ -126,20 +126,20 @@
 "english-copy": 11,
 "authored": 9,
 "machine": 953,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "bn": {
-"keys": 936,
-"tot": 1065,
-"done": 936,
-"pending": 129,
-"pending_total": 129,
+"keys": 937,
+"tot": 1067,
+"done": 937,
+"pending": 130,
+"pending_total": 130,
 "cognates": 0,
 "script": "other",
-"blank": 129,
+"blank": 130,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -148,20 +148,20 @@
 "english-copy": 4,
 "authored": 9,
 "machine": 910,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "bs": {
-"keys": 984,
-"tot": 1065,
-"done": 956,
-"pending": 81,
-"pending_total": 109,
+"keys": 985,
+"tot": 1067,
+"done": 957,
+"pending": 82,
+"pending_total": 110,
 "cognates": 28,
 "script": "latin",
-"blank": 81,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -170,20 +170,20 @@
 "english-copy": 32,
 "authored": 9,
 "machine": 930,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ca": {
-"keys": 985,
-"tot": 1065,
-"done": 969,
-"pending": 80,
-"pending_total": 96,
+"keys": 986,
+"tot": 1067,
+"done": 970,
+"pending": 81,
+"pending_total": 97,
 "cognates": 16,
 "script": "latin",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -192,20 +192,20 @@
 "english-copy": 20,
 "authored": 7,
 "machine": 945,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ceb": {
 "keys": 980,
-"tot": 1065,
+"tot": 1067,
 "done": 825,
-"pending": 85,
-"pending_total": 240,
+"pending": 87,
+"pending_total": 242,
 "cognates": 155,
 "script": "latin",
-"blank": 85,
+"blank": 87,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -220,14 +220,14 @@
 }
 },
 "cs": {
-"keys": 984,
-"tot": 1065,
-"done": 968,
-"pending": 81,
-"pending_total": 97,
+"keys": 985,
+"tot": 1067,
+"done": 969,
+"pending": 82,
+"pending_total": 98,
 "cognates": 16,
 "script": "latin",
-"blank": 81,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -236,20 +236,20 @@
 "english-copy": 20,
 "authored": 9,
 "machine": 942,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "cy": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 962,
-"pending": 82,
-"pending_total": 103,
+"pending": 84,
+"pending_total": 105,
 "cognates": 21,
 "script": "latin",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -264,9 +264,9 @@
 }
 },
 "da": {
-"keys": 985,
-"tot": 1065,
-"done": 943,
+"keys": 987,
+"tot": 1067,
+"done": 945,
 "pending": 80,
 "pending_total": 122,
 "cognates": 42,
@@ -280,15 +280,15 @@
 "english-copy": 47,
 "authored": 9,
 "machine": 916,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "de": {
-"keys": 985,
-"tot": 1065,
-"done": 941,
+"keys": 987,
+"tot": 1067,
+"done": 943,
 "pending": 80,
 "pending_total": 124,
 "cognates": 44,
@@ -302,20 +302,20 @@
 "english-copy": 48,
 "authored": 6,
 "machine": 918,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "el": {
-"keys": 986,
-"tot": 1065,
-"done": 986,
-"pending": 79,
-"pending_total": 79,
+"keys": 987,
+"tot": 1067,
+"done": 987,
+"pending": 80,
+"pending_total": 80,
 "cognates": 0,
 "script": "other",
-"blank": 79,
+"blank": 80,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -324,15 +324,15 @@
 "english-copy": 8,
 "authored": 9,
 "machine": 956,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "eo": {
-"keys": 983,
-"tot": 1065,
-"done": 976,
+"keys": 985,
+"tot": 1067,
+"done": 978,
 "pending": 82,
 "pending_total": 89,
 "cognates": 7,
@@ -346,15 +346,15 @@
 "english-copy": 11,
 "authored": 9,
 "machine": 950,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "es": {
-"keys": 936,
-"tot": 1065,
-"done": 928,
+"keys": 938,
+"tot": 1067,
+"done": 930,
 "pending": 129,
 "pending_total": 137,
 "cognates": 8,
@@ -368,15 +368,15 @@
 "english-copy": 11,
 "authored": 9,
 "machine": 903,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "et": {
-"keys": 986,
-"tot": 1065,
-"done": 976,
+"keys": 988,
+"tot": 1067,
+"done": 978,
 "pending": 79,
 "pending_total": 89,
 "cognates": 10,
@@ -390,20 +390,20 @@
 "english-copy": 14,
 "authored": 9,
 "machine": 950,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "eu": {
-"keys": 986,
-"tot": 1065,
-"done": 979,
-"pending": 79,
-"pending_total": 86,
+"keys": 987,
+"tot": 1067,
+"done": 980,
+"pending": 80,
+"pending_total": 87,
 "cognates": 7,
 "script": "latin",
-"blank": 79,
+"blank": 80,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -412,15 +412,15 @@
 "english-copy": 12,
 "authored": 9,
 "machine": 952,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "fa": {
-"keys": 986,
-"tot": 1065,
-"done": 986,
+"keys": 988,
+"tot": 1067,
+"done": 988,
 "pending": 79,
 "pending_total": 79,
 "cognates": 0,
@@ -434,20 +434,20 @@
 "english-copy": 8,
 "authored": 9,
 "machine": 956,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "fi": {
-"keys": 986,
-"tot": 1065,
-"done": 975,
-"pending": 79,
-"pending_total": 90,
+"keys": 987,
+"tot": 1067,
+"done": 976,
+"pending": 80,
+"pending_total": 91,
 "cognates": 11,
 "script": "latin",
-"blank": 79,
+"blank": 80,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -456,15 +456,15 @@
 "english-copy": 16,
 "authored": 9,
 "machine": 948,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "fr": {
-"keys": 932,
-"tot": 1065,
-"done": 899,
+"keys": 934,
+"tot": 1067,
+"done": 901,
 "pending": 133,
 "pending_total": 166,
 "cognates": 33,
@@ -478,15 +478,15 @@
 "english-copy": 37,
 "authored": 8,
 "machine": 874,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "fy": {
-"keys": 933,
-"tot": 1065,
-"done": 890,
+"keys": 935,
+"tot": 1067,
+"done": 892,
 "pending": 132,
 "pending_total": 175,
 "cognates": 43,
@@ -500,20 +500,20 @@
 "english-copy": 48,
 "authored": 8,
 "machine": 864,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "ga": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 976,
-"pending": 82,
-"pending_total": 89,
+"pending": 84,
+"pending_total": 91,
 "cognates": 7,
 "script": "latin",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -528,9 +528,9 @@
 }
 },
 "gl": {
-"keys": 986,
-"tot": 1065,
-"done": 975,
+"keys": 988,
+"tot": 1067,
+"done": 977,
 "pending": 79,
 "pending_total": 90,
 "cognates": 11,
@@ -544,20 +544,20 @@
 "english-copy": 15,
 "authored": 9,
 "machine": 949,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "gu": {
-"keys": 985,
-"tot": 1065,
-"done": 985,
-"pending": 80,
-"pending_total": 80,
+"keys": 986,
+"tot": 1067,
+"done": 986,
+"pending": 81,
+"pending_total": 81,
 "cognates": 0,
 "script": "other",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -566,20 +566,20 @@
 "english-copy": 4,
 "authored": 9,
 "machine": 959,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ha": {
-"keys": 980,
-"tot": 1065,
-"done": 954,
-"pending": 85,
-"pending_total": 111,
+"keys": 981,
+"tot": 1067,
+"done": 955,
+"pending": 86,
+"pending_total": 112,
 "cognates": 26,
 "script": "latin",
-"blank": 85,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -588,20 +588,20 @@
 "english-copy": 31,
 "authored": 9,
 "machine": 927,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "haw": {
 "keys": 933,
-"tot": 1065,
+"tot": 1067,
 "done": 907,
-"pending": 132,
-"pending_total": 158,
+"pending": 134,
+"pending_total": 160,
 "cognates": 26,
 "script": "latin",
-"blank": 132,
+"blank": 134,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -616,14 +616,14 @@
 }
 },
 "he": {
-"keys": 984,
-"tot": 1065,
-"done": 984,
-"pending": 81,
-"pending_total": 81,
+"keys": 985,
+"tot": 1067,
+"done": 985,
+"pending": 82,
+"pending_total": 82,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -632,15 +632,15 @@
 "english-copy": 5,
 "authored": 9,
 "machine": 965,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "hi": {
-"keys": 985,
-"tot": 1065,
-"done": 985,
+"keys": 987,
+"tot": 1067,
+"done": 987,
 "pending": 80,
 "pending_total": 80,
 "cognates": 0,
@@ -654,20 +654,20 @@
 "english-copy": 4,
 "authored": 9,
 "machine": 959,
-"agent": 13
+"agent": 15
 },
 "reviewed_person": 0
 }
 },
 "hr": {
-"keys": 985,
-"tot": 1065,
-"done": 959,
-"pending": 80,
-"pending_total": 106,
+"keys": 986,
+"tot": 1067,
+"done": 960,
+"pending": 81,
+"pending_total": 107,
 "cognates": 26,
 "script": "latin",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -676,20 +676,20 @@
 "english-copy": 32,
 "authored": 9,
 "machine": 931,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ht": {
-"keys": 934,
-"tot": 1065,
-"done": 916,
-"pending": 131,
-"pending_total": 149,
+"keys": 935,
+"tot": 1067,
+"done": 917,
+"pending": 132,
+"pending_total": 150,
 "cognates": 18,
 "script": "latin",
-"blank": 131,
+"blank": 132,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -698,20 +698,20 @@
 "english-copy": 22,
 "authored": 9,
 "machine": 890,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "hu": {
-"keys": 985,
-"tot": 1065,
-"done": 977,
-"pending": 80,
-"pending_total": 88,
+"keys": 986,
+"tot": 1067,
+"done": 978,
+"pending": 81,
+"pending_total": 89,
 "cognates": 8,
 "script": "latin",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -720,20 +720,20 @@
 "english-copy": 13,
 "authored": 9,
 "machine": 950,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "hy": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -748,14 +748,14 @@
 }
 },
 "id": {
-"keys": 985,
-"tot": 1065,
-"done": 956,
-"pending": 80,
-"pending_total": 109,
+"keys": 986,
+"tot": 1067,
+"done": 957,
+"pending": 81,
+"pending_total": 110,
 "cognates": 29,
 "script": "latin",
-"blank": 80,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -764,20 +764,20 @@
 "english-copy": 33,
 "authored": 8,
 "machine": 931,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ig": {
 "keys": 935,
-"tot": 1065,
+"tot": 1067,
 "done": 914,
-"pending": 130,
-"pending_total": 151,
+"pending": 132,
+"pending_total": 153,
 "cognates": 21,
 "script": "latin",
-"blank": 130,
+"blank": 132,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -793,13 +793,13 @@
 },
 "is": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 980,
-"pending": 80,
-"pending_total": 85,
+"pending": 82,
+"pending_total": 87,
 "cognates": 5,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -815,13 +815,13 @@
 },
 "it": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 948,
-"pending": 80,
-"pending_total": 117,
+"pending": 82,
+"pending_total": 119,
 "cognates": 37,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -836,14 +836,14 @@
 }
 },
 "ja": {
-"keys": 984,
-"tot": 1065,
-"done": 984,
-"pending": 81,
-"pending_total": 81,
+"keys": 985,
+"tot": 1067,
+"done": 985,
+"pending": 82,
+"pending_total": 82,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -852,20 +852,20 @@
 "english-copy": 7,
 "authored": 9,
 "machine": 955,
-"agent": 13
+"agent": 14
 },
 "reviewed_person": 0
 }
 },
 "ka": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -881,13 +881,13 @@
 },
 "kk": {
 "keys": 980,
-"tot": 1065,
+"tot": 1067,
 "done": 980,
-"pending": 85,
-"pending_total": 85,
+"pending": 87,
+"pending_total": 87,
 "cognates": 0,
 "script": "other",
-"blank": 85,
+"blank": 87,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -903,13 +903,13 @@
 },
 "km": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 5,
 "provenance": {
@@ -925,13 +925,13 @@
 },
 "kn": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -947,13 +947,13 @@
 },
 "ko": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 984,
-"pending": 81,
-"pending_total": 81,
+"pending": 83,
+"pending_total": 83,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -969,13 +969,13 @@
 },
 "ku": {
 "keys": 924,
-"tot": 1065,
+"tot": 1067,
 "done": 923,
-"pending": 142,
-"pending_total": 142,
+"pending": 144,
+"pending_total": 144,
 "cognates": 0,
 "script": "other",
-"blank": 141,
+"blank": 143,
 "placeholder_only": 0,
 "identical_allowlisted": 7,
 "provenance": {
@@ -991,13 +991,13 @@
 },
 "ky": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -1013,13 +1013,13 @@
 },
 "la": {
 "keys": 933,
-"tot": 1065,
+"tot": 1067,
 "done": 872,
-"pending": 132,
-"pending_total": 193,
+"pending": 134,
+"pending_total": 195,
 "cognates": 61,
 "script": "latin",
-"blank": 132,
+"blank": 134,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1035,13 +1035,13 @@
 },
 "lb": {
 "keys": 935,
-"tot": 1065,
+"tot": 1067,
 "done": 884,
-"pending": 130,
-"pending_total": 181,
+"pending": 132,
+"pending_total": 183,
 "cognates": 51,
 "script": "latin",
-"blank": 130,
+"blank": 132,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1057,13 +1057,13 @@
 },
 "lo": {
 "keys": 976,
-"tot": 1065,
+"tot": 1067,
 "done": 976,
-"pending": 89,
-"pending_total": 89,
+"pending": 91,
+"pending_total": 91,
 "cognates": 0,
 "script": "other",
-"blank": 89,
+"blank": 91,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -1079,13 +1079,13 @@
 },
 "lt": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 979,
-"pending": 80,
-"pending_total": 86,
+"pending": 82,
+"pending_total": 88,
 "cognates": 6,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1101,13 +1101,13 @@
 },
 "lv": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 979,
-"pending": 80,
-"pending_total": 86,
+"pending": 82,
+"pending_total": 88,
 "cognates": 6,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1123,13 +1123,13 @@
 },
 "mg": {
 "keys": 932,
-"tot": 1065,
+"tot": 1067,
 "done": 909,
-"pending": 133,
-"pending_total": 156,
+"pending": 135,
+"pending_total": 158,
 "cognates": 23,
 "script": "latin",
-"blank": 133,
+"blank": 135,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1145,13 +1145,13 @@
 },
 "mk": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -1167,13 +1167,13 @@
 },
 "ml": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 984,
-"pending": 81,
-"pending_total": 81,
+"pending": 83,
+"pending_total": 83,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1189,13 +1189,13 @@
 },
 "mn": {
 "keys": 979,
-"tot": 1065,
+"tot": 1067,
 "done": 978,
-"pending": 87,
-"pending_total": 87,
+"pending": 89,
+"pending_total": 89,
 "cognates": 0,
 "script": "other",
-"blank": 86,
+"blank": 88,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -1211,13 +1211,13 @@
 },
 "mr": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -1233,13 +1233,13 @@
 },
 "ms": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 968,
-"pending": 80,
-"pending_total": 97,
+"pending": 82,
+"pending_total": 99,
 "cognates": 17,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1255,13 +1255,13 @@
 },
 "mt": {
 "keys": 709,
-"tot": 1065,
+"tot": 1067,
 "done": 655,
-"pending": 356,
-"pending_total": 410,
+"pending": 358,
+"pending_total": 412,
 "cognates": 54,
 "script": "latin",
-"blank": 356,
+"blank": 358,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1277,13 +1277,13 @@
 },
 "my": {
 "keys": 567,
-"tot": 1065,
+"tot": 1067,
 "done": 565,
-"pending": 500,
-"pending_total": 500,
+"pending": 502,
+"pending_total": 502,
 "cognates": 0,
 "script": "other",
-"blank": 498,
+"blank": 500,
 "placeholder_only": 1,
 "identical_allowlisted": 4,
 "provenance": {
@@ -1299,13 +1299,13 @@
 },
 "ne": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1321,13 +1321,13 @@
 },
 "nl": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 934,
-"pending": 81,
-"pending_total": 131,
+"pending": 83,
+"pending_total": 133,
 "cognates": 50,
 "script": "latin",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1343,13 +1343,13 @@
 },
 "no": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 960,
-"pending": 80,
-"pending_total": 105,
+"pending": 82,
+"pending_total": 107,
 "cognates": 25,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1365,13 +1365,13 @@
 },
 "ny": {
 "keys": 973,
-"tot": 1065,
+"tot": 1067,
 "done": 933,
-"pending": 92,
-"pending_total": 132,
+"pending": 94,
+"pending_total": 134,
 "cognates": 40,
 "script": "latin",
-"blank": 92,
+"blank": 94,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1387,13 +1387,13 @@
 },
 "pa": {
 "keys": 982,
-"tot": 1065,
+"tot": 1067,
 "done": 982,
-"pending": 83,
-"pending_total": 83,
+"pending": 85,
+"pending_total": 85,
 "cognates": 0,
 "script": "other",
-"blank": 83,
+"blank": 85,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1409,13 +1409,13 @@
 },
 "pl": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 965,
-"pending": 80,
-"pending_total": 100,
+"pending": 82,
+"pending_total": 102,
 "cognates": 20,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1431,13 +1431,13 @@
 },
 "ps": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1453,13 +1453,13 @@
 },
 "pt": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 971,
-"pending": 80,
-"pending_total": 94,
+"pending": 82,
+"pending_total": 96,
 "cognates": 14,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1475,13 +1475,13 @@
 },
 "ro": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 951,
-"pending": 82,
-"pending_total": 114,
+"pending": 84,
+"pending_total": 116,
 "cognates": 32,
 "script": "latin",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1497,13 +1497,13 @@
 },
 "ru": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -1519,13 +1519,13 @@
 },
 "rw": {
 "keys": 973,
-"tot": 1065,
+"tot": 1067,
 "done": 957,
-"pending": 92,
-"pending_total": 108,
+"pending": 94,
+"pending_total": 110,
 "cognates": 16,
 "script": "latin",
-"blank": 92,
+"blank": 94,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1541,13 +1541,13 @@
 },
 "sd": {
 "keys": 979,
-"tot": 1065,
+"tot": 1067,
 "done": 979,
-"pending": 86,
-"pending_total": 86,
+"pending": 88,
+"pending_total": 88,
 "cognates": 0,
 "script": "other",
-"blank": 86,
+"blank": 88,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1563,13 +1563,13 @@
 },
 "si": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -1585,13 +1585,13 @@
 },
 "sk": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 966,
-"pending": 81,
-"pending_total": 99,
+"pending": 83,
+"pending_total": 101,
 "cognates": 18,
 "script": "latin",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1607,13 +1607,13 @@
 },
 "sl": {
 "keys": 986,
-"tot": 1065,
+"tot": 1067,
 "done": 972,
-"pending": 79,
-"pending_total": 93,
+"pending": 81,
+"pending_total": 95,
 "cognates": 14,
 "script": "latin",
-"blank": 79,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1629,13 +1629,13 @@
 },
 "sm": {
 "keys": 970,
-"tot": 1065,
+"tot": 1067,
 "done": 934,
-"pending": 95,
-"pending_total": 131,
+"pending": 97,
+"pending_total": 133,
 "cognates": 36,
 "script": "latin",
-"blank": 95,
+"blank": 97,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1651,13 +1651,13 @@
 },
 "sn": {
 "keys": 969,
-"tot": 1065,
+"tot": 1067,
 "done": 729,
-"pending": 96,
-"pending_total": 336,
+"pending": 98,
+"pending_total": 338,
 "cognates": 240,
 "script": "latin",
-"blank": 96,
+"blank": 98,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1673,13 +1673,13 @@
 },
 "so": {
 "keys": 969,
-"tot": 1065,
+"tot": 1067,
 "done": 939,
-"pending": 96,
-"pending_total": 126,
+"pending": 98,
+"pending_total": 128,
 "cognates": 30,
 "script": "latin",
-"blank": 96,
+"blank": 98,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1695,13 +1695,13 @@
 },
 "sq": {
 "keys": 972,
-"tot": 1065,
+"tot": 1067,
 "done": 940,
-"pending": 93,
-"pending_total": 125,
+"pending": 95,
+"pending_total": 127,
 "cognates": 32,
 "script": "latin",
-"blank": 93,
+"blank": 95,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1717,13 +1717,13 @@
 },
 "sr": {
 "keys": 986,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 79,
-"pending_total": 84,
+"pending": 81,
+"pending_total": 86,
 "cognates": 5,
 "script": "latin",
-"blank": 79,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1739,13 +1739,13 @@
 },
 "sv": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 955,
-"pending": 80,
-"pending_total": 110,
+"pending": 82,
+"pending_total": 112,
 "cognates": 30,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1761,13 +1761,13 @@
 },
 "sw": {
 "keys": 971,
-"tot": 1065,
+"tot": 1067,
 "done": 957,
-"pending": 94,
-"pending_total": 108,
+"pending": 96,
+"pending_total": 110,
 "cognates": 14,
 "script": "latin",
-"blank": 94,
+"blank": 96,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1783,13 +1783,13 @@
 },
 "ta": {
 "keys": 981,
-"tot": 1065,
+"tot": 1067,
 "done": 981,
-"pending": 84,
-"pending_total": 84,
+"pending": 86,
+"pending_total": 86,
 "cognates": 0,
 "script": "other",
-"blank": 84,
+"blank": 86,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1805,13 +1805,13 @@
 },
 "te": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1827,13 +1827,13 @@
 },
 "tg": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -1849,13 +1849,13 @@
 },
 "th": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 984,
-"pending": 81,
-"pending_total": 81,
+"pending": 83,
+"pending_total": 83,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -1871,13 +1871,13 @@
 },
 "tl": {
 "keys": 968,
-"tot": 1065,
+"tot": 1067,
 "done": 875,
-"pending": 97,
-"pending_total": 190,
+"pending": 99,
+"pending_total": 192,
 "cognates": 93,
 "script": "latin",
-"blank": 97,
+"blank": 99,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1893,13 +1893,13 @@
 },
 "tr": {
 "keys": 986,
-"tot": 1065,
+"tot": 1067,
 "done": 978,
-"pending": 79,
-"pending_total": 87,
+"pending": 81,
+"pending_total": 89,
 "cognates": 8,
 "script": "latin",
-"blank": 79,
+"blank": 81,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1915,13 +1915,13 @@
 },
 "uk": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 4,
 "provenance": {
@@ -1937,13 +1937,13 @@
 },
 "ur": {
 "keys": 984,
-"tot": 1065,
+"tot": 1067,
 "done": 984,
-"pending": 81,
-"pending_total": 81,
+"pending": 83,
+"pending_total": 83,
 "cognates": 0,
 "script": "other",
-"blank": 81,
+"blank": 83,
 "placeholder_only": 0,
 "identical_allowlisted": 3,
 "provenance": {
@@ -1959,13 +1959,13 @@
 },
 "uz": {
 "keys": 972,
-"tot": 1065,
+"tot": 1067,
 "done": 948,
-"pending": 93,
-"pending_total": 117,
+"pending": 95,
+"pending_total": 119,
 "cognates": 24,
 "script": "latin",
-"blank": 93,
+"blank": 95,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -1981,13 +1981,13 @@
 },
 "vi": {
 "keys": 985,
-"tot": 1065,
+"tot": 1067,
 "done": 980,
-"pending": 80,
-"pending_total": 85,
+"pending": 82,
+"pending_total": 87,
 "cognates": 5,
 "script": "latin",
-"blank": 80,
+"blank": 82,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -2003,13 +2003,13 @@
 },
 "xh": {
 "keys": 970,
-"tot": 1065,
+"tot": 1067,
 "done": 959,
-"pending": 95,
-"pending_total": 106,
+"pending": 97,
+"pending_total": 108,
 "cognates": 11,
 "script": "latin",
-"blank": 95,
+"blank": 97,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -2025,13 +2025,13 @@
 },
 "yi": {
 "keys": 979,
-"tot": 1065,
+"tot": 1067,
 "done": 979,
-"pending": 86,
-"pending_total": 86,
+"pending": 88,
+"pending_total": 88,
 "cognates": 0,
 "script": "other",
-"blank": 86,
+"blank": 88,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -2047,13 +2047,13 @@
 },
 "yo": {
 "keys": 968,
-"tot": 1065,
+"tot": 1067,
 "done": 951,
-"pending": 97,
-"pending_total": 114,
+"pending": 99,
+"pending_total": 116,
 "cognates": 17,
 "script": "latin",
-"blank": 97,
+"blank": 99,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -2069,13 +2069,13 @@
 },
 "zh-CN": {
 "keys": 983,
-"tot": 1065,
+"tot": 1067,
 "done": 983,
-"pending": 82,
-"pending_total": 82,
+"pending": 84,
+"pending_total": 84,
 "cognates": 0,
 "script": "other",
-"blank": 82,
+"blank": 84,
 "placeholder_only": 0,
 "identical_allowlisted": 2,
 "provenance": {
@@ -2091,13 +2091,13 @@
 },
 "zh-TW": {
 "keys": 932,
-"tot": 1065,
+"tot": 1067,
 "done": 932,
-"pending": 133,
-"pending_total": 133,
+"pending": 135,
+"pending_total": 135,
 "cognates": 0,
 "script": "other",
-"blank": 133,
+"blank": 135,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -2113,13 +2113,13 @@
 },
 "zu": {
 "keys": 971,
-"tot": 1065,
+"tot": 1067,
 "done": 965,
-"pending": 94,
-"pending_total": 100,
+"pending": 96,
+"pending_total": 102,
 "cognates": 6,
 "script": "latin",
-"blank": 94,
+"blank": 96,
 "placeholder_only": 0,
 "identical_allowlisted": 0,
 "provenance": {
@@ -2134,9 +2134,9 @@
 }
 },
 "en": {
-"keys": 1065,
-"tot": 1065,
-"done": 1065,
+"keys": 1067,
+"tot": 1067,
+"done": 1067,
 "pending": 0,
 "pending_total": 0,
 "cognates": 0,
