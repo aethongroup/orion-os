@@ -694,7 +694,12 @@ def main():
             # fetch was handed the page from an hour earlier and refused a deployment that
             # was, by then, consistent. So ask again by a path the edge cannot have cached
             # and let that answer decide.
-            fresh = site_get("%sindex.html?cb=%d" % (args.source, int(time.time())))
+            # On "/" and not on "/index.html": that path answers 308 with an empty body and
+            # redirects to the root, so a cache-buster on it reads nothing at all - a client
+            # that follows hashes the page at "/" and proves nothing, and one that does not
+            # hashes the empty string. Measured 2026-12-17: /index.html 308 0 bytes,
+            # /index.html?cb=7 308 0 bytes, /?cb=7 200 1708621 bytes.
+            fresh = site_get("%s?cb=%d" % (args.source, int(time.time())))
             fresh_sha = hashlib.sha256(fresh).hexdigest() if fresh else ""
             print("index.html: the page read was %s, a cache-busted re-read is %s, build.json lists %s"
                   % (index_sha[:16], (fresh_sha or "unreadable")[:16], digest[:16]))
@@ -704,7 +709,7 @@ def main():
                 # An edge that served one stale copy can serve another: ask again, a moment
                 # later and by a different path, before calling the deployment inconsistent.
                 time.sleep(5)
-                fresh = site_get("%sindex.html?cb=%d.%d" % (args.source, int(time.time()), attempt))
+                fresh = site_get("%s?cb=%d.%d" % (args.source, int(time.time()), attempt))
                 fresh_sha = hashlib.sha256(fresh).hexdigest() if fresh else ""
                 print("index.html: re-read %d: %s" % (attempt, (fresh_sha or "unreadable")[:16]))
             if fresh and fresh_sha == digest:
