@@ -14,7 +14,9 @@
 //
 //   node build/check-render.mjs              # every palette
 //   ORION_CHROME=/usr/bin/chromium node build/check-render.mjs
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -96,37 +98,9 @@ function serve(dir) {
   return new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv)));
 }
 
-async function freePort() {
-  // Ask the OS for a port nobody is on, instead of picking one out of a hat. The
-  // random 9400-9799 range was a guess: if another browser (an earlier step's, a
-  // leftover) already owns the number, chrome fails to bind and the check talks to
-  // that browser instead of its own - and reads whatever page it happens to show.
-  // That is the shape of the CI failure where all eight palettes read one accent.
-  const srv = createServer();
-  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
-  const p = srv.address().port;
-  await new Promise((ok) => srv.close(ok));
-  return p;
-}
-
 async function readPage(url) {
-  const port = await freePort();
-  const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
-  const chrome = spawn(chromeBin, [
-    "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
-    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-    "--window-size=1600,1000", "about:blank",
-  ], { stdio: "ignore" });
+  const { target, stop } = await launchChrome(chromeBin, ["--window-size=1600,1000"]);
   try {
-    let target = null;
-    for (let i = 0; i < 80 && !target; i++) {
-      await sleep(200);
-      try {
-        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-        target = list.find((t) => t.type === "page");
-      } catch {}
-    }
-    if (!target) throw new Error("no devtools target");
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     let id = 0;
@@ -192,10 +166,15 @@ async function readPage(url) {
     ws.close();
     return got;
   } finally {
-    chrome.kill("SIGKILL");
+    await stop();
   }
 }
 
+console.log(`palette command: ${JSON.stringify([process.execPath, ...process.argv.slice(1)])}`);
+console.log(`palette browser: ${chromeBin} (${browserVersion(chromeBin)}); Node ${process.version}`);
+for (const path of [engine, join(palDir, "palettes.json"), join(shell, "index.html")]) {
+  console.log(`palette input: ${createHash("sha256").update(readFileSync(path)).digest("hex")} ${path}`);
+}
 let bad = 0;
 for (let i = 0; i < palettes.length; i++) {
   const want = palettes[i].dark.ac;
@@ -207,6 +186,12 @@ for (let i = 0; i < palettes.length; i++) {
   let got;
   try {
     got = await readPage(url);
+  } catch (err) {
+    if (!(err instanceof BrowserDown)) throw err;
+    console.error(`UNMEASURED: the palette browser did not start: ${err.message}`);
+    if (err.log) console.error(err.log);
+    process.exitCode = 3;
+    break;
   } finally {
     srv.close();
   }
@@ -245,6 +230,7 @@ for (let i = 0; i < palettes.length; i++) {
   console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ") + ` (the seed it was served said ${seedAccent})`
     : `ok  icons ${got.loaded}/${got.images}  accent ${got.accent}  wallpaper +${got.hueShift.toFixed(0)} deg`}`);
 }
+if (process.exitCode === 3) process.exit(3);
 if (bad) {
   console.log(`\n${bad} palette(s) did not render the desktop the palette asks for.`);
   process.exit(1);

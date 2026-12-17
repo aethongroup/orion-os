@@ -11,8 +11,8 @@
 //   node build/check-latin-chrome.mjs              # Arabic, the language the machine starts in
 //   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
-import { spawn } from "node:child_process";
-import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
@@ -112,16 +112,6 @@ function serve(dir) {
   return new Promise((ok) => srv.listen(0, "127.0.0.1", () => ok(srv)));
 }
 
-async function freePort() {
-  const srv = createServer();
-  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
-  const p = srv.address().port;
-  await new Promise((ok) => srv.close(ok));
-  return p;
-}
-
-// The seed the shell host injects on the real machine, so what renders here is the
-// installed desktop and not the first-run wizard.
 function seedFor(lang) {
   return {
     v: 1, installed: true, lang,
@@ -135,55 +125,11 @@ function seedFor(lang) {
 // clean session, so it gets its own error and its own exit code, and the message carries
 // what the browser itself said on its way out.
 class Unmeasured extends Error {}
-/* A BROWSER THAT NEVER COMES UP IS A RED, NOT AN "UNMEASURED". On 2026-12-16 this job exited 3 three times with
-   "stayed running and never opened a devtools port on 127.0.0.1:46009 - it said: Try 'chrome_crashpad_handler --help'",
-   and a 3 reads as "the thing could not be measured", which sent the search to the shell instead of to the launcher.
-   The shell is fine when Chrome cannot start; the launcher is what is broken, and a broken instrument is a red. So it
-   gets its own class, its own exit code (1) and the browser's own output in the message. */
-class BrowserDown extends Error {}
-
-async function readShell(url, lang, attempt = 1) {
-  const port = await freePort();
-  const profile = mkdtempSync(join(tmpdir(), "orion-chrome-"));
-  const errPath = join(profile, "chrome-stderr.log");
-  const errFd = openSync(errPath, "a");
-  const chrome = spawn(chromeBin, [
-    attempt >= 3 ? "--headless" : "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
-    "--disable-crash-reporter", "--disable-breakpad",
-    "--disable-dev-shm-usage", "--no-first-run", "--no-default-browser-check",
-    `--lang=${lang}`, `--accept-lang=${lang}`,
-    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-    "--window-size=1440,900", "about:blank",
-  ], { stdio: ["ignore", "ignore", errFd] });
+async function readShell(url, lang) {
+  const { target, stop } = await launchChrome(chromeBin, [
+    `--lang=${lang}`, `--accept-lang=${lang}`, "--window-size=1440,900",
+  ]);
   try {
-    let target = null;
-    for (let i = 0; i < 100 && !target; i++) {
-      await sleep(200);
-      if (chrome.exitCode !== null) break;
-      try {
-        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-        target = list.find((t) => t.type === "page");
-      } catch {}
-    }
-    if (!target) {
-      const exited = chrome.exitCode !== null ? `exited ${chrome.exitCode}` : "stayed running";
-      let said = "";
-      try {
-        said = readFileSync(errPath, "utf8").split("\n").map((l) => l.trim()).filter(Boolean).slice(-2).join(" | ");
-      } catch {}
-      if (attempt < 3) {
-        console.log(`   ${lang}: the browser did not come up on attempt ${attempt} (${exited}); trying again`);
-        return await readShell(url, lang, attempt + 1);
-      }
-      let log = "";
-      try { log = readFileSync(errPath, "utf8").split("\n").filter((l) => l.trim()).slice(-40).join("\n"); } catch {}
-      const e = new BrowserDown(`${chromeBin} ${exited} and never opened a devtools port on 127.0.0.1:${port} `
-        + `after ${attempt} attempt(s), on flags: ${attempt >= 3 ? "--headless" : "--headless=new"}`
-        + `${said ? " - it said: " + said.slice(0, 300) : ""}`);
-      e.log = log;
-      e.flags = `${attempt >= 3 ? "--headless" : "--headless=new"}`;
-      throw e;
-    }
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     let id = 0;
@@ -356,8 +302,7 @@ async function readShell(url, lang, attempt = 1) {
     ws.close();
     return { ...got, panels };
   } finally {
-    chrome.kill("SIGKILL");
-    try { closeSync(errFd); } catch {}
+    await stop();
   }
 }
 
@@ -455,15 +400,16 @@ let bad = 0;
 const KNOWN_REFUSALS = [/^no launcher button$/, /^openApp is not global$/, /^threw: /, /^no window/];
 const wasRead = (how) => /^opened\b/.test(String(how == null ? "" : how));
 const knownRefusal = (how) => KNOWN_REFUSALS.some((re) => re.test(String(how == null ? "" : how)));
+console.log(`language browser: ${chromeBin} (${browserVersion(chromeBin)}); Node ${process.version}`);
 let baseline;
 try {
   baseline = await surfacesIn("en");
 } catch (exc) {
   if (exc instanceof BrowserDown) {
-    console.log(`\nBROWSER DID NOT START: ${exc.message}`);
-    if (exc.log) console.log("what the browser said, last 40 lines:\n" + exc.log);
+    console.log(`\nUNMEASURED: browser did not start: ${exc.message}`);
+    if (exc.log) console.log("what the browser said:\n" + exc.log);
     console.log("This is a red against the launcher, not against the shell: nothing about the shell's text was read.");
-    process.exit(1);
+    process.exit(3);
   }
   if (!(exc instanceof Unmeasured)) throw exc;
   console.log(`\nUNMEASURED: no locale was read, because the browser did not start: ${exc.message}`);
@@ -480,10 +426,10 @@ for (const lang of langs) {
     got = lang === "en" ? baseline : await surfacesIn(lang);
   } catch (exc) {
     if (exc instanceof BrowserDown) {
-      console.log(`\nBROWSER DID NOT START on ${lang}: ${exc.message}`);
-      if (exc.log) console.log("what the browser said, last 40 lines:\n" + exc.log);
+      console.log(`\nUNMEASURED: browser did not start on ${lang}: ${exc.message}`);
+      if (exc.log) console.log("what the browser said:\n" + exc.log);
       console.log("This is a red against the launcher, not against the shell.");
-      process.exit(1);
+      process.exit(3);
     }
     if (exc instanceof Unmeasured) {
       console.log(`\nUNMEASURED: ${lang} was not read, because the browser did not start: ${exc.message}`);

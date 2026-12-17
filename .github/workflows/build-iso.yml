@@ -340,7 +340,18 @@ jobs:
       # failure is a gate nobody reads, so it runs here instead, as soon as the tree is final.
       - name: Every palette renders its icons, its accent and its wallpaper
         id: palettes
-        run: node build/check-render.mjs
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/palette-stage.txt
+        run: |
+          . tools/ci/phase.sh
+          mkdir -p screenshots
+          orion_phase "palette: open a browser and compare rendered palettes"
+          set +e
+          node build/check-render.mjs 2>&1 | tee screenshots/palette-render.log
+          statuses=("${PIPESTATUS[@]}")
+          orion_phase "palette render exited ${statuses[0]}; evidence writer exited ${statuses[1]}"
+          if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
+          exit "${statuses[1]}"
 
       - name: Keep the ISO in the run's artifacts, whatever the claims say
         if: always()
