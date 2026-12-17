@@ -561,7 +561,17 @@ if [ "$HARNESS" = on ]; then
   # Say when a wait ran out. A silent loop that expires is how this step spent 42 minutes on 2026-12-17 and
   # left no record of where the time went: the frames taken after it are of a desktop with no app step, and
   # nothing in the log said so.
-  [ "$w" -ge 300 ] && note "the self-test's app line never appeared in 300s; the frames from here are of a desktop with no app step"
+  if [ "$w" -ge 300 ]; then
+    # Two different failures wear the same red here, and telling them apart is one grep: no ORION_SELFTEST
+    # line at all means the harness never spoke, while a result= line with no app= line means it spoke and
+    # the app did not start. The first is the harness and the second is the product, and until now both read
+    # as "the boot test failed".
+    if grep -q "ORION_SELFTEST " /tmp/serial.log 2>/dev/null; then
+      note "the self-test's app line never appeared in 300s, but it did speak ($(grep -o 'ORION_SELFTEST [a-z]*=' /tmp/serial.log | sort -u | tr '\n' ' ')); the app did not start - that is the product"
+    else
+      note "the self-test never spoke at all in 300s - no ORION_SELFTEST line on the console; that is the harness, not the product"
+    fi
+  fi
 fi
 sleep 4
 shot /tmp/shots/91-app-offline.ppm
@@ -572,7 +582,13 @@ if [ "$HARNESS" = on ]; then
   while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do
     sleep 5; w=$((w+5)); orion_phase_tick
   done
-  [ "$w" -ge 900 ] && note "the self-test's result line never appeared in 900s; the step is about to report a desktop it could not measure"
+  if [ "$w" -ge 900 ]; then
+    if grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; then
+      note "the self-test reported its app step but no result in 900s - the app started and did not finish: that is the product"
+    else
+      note "the self-test never spoke in 900s - no ORION_SELFTEST line at all: that is the harness, not the product"
+    fi
+  fi
 fi
 sleep 8; kill $WATCH 2>/dev/null
 shot /tmp/shots/93-desktop.ppm
