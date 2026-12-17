@@ -147,6 +147,12 @@ jobs:
             echo "stale=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # A cancel that lands and a cancel that never lands are different diagnoses. Requesting a cancel
+      # returns 202 immediately whether or not anything is listening; the run then ends at its next step
+      # boundary if the runner is answering, and does not end at all if it is not. On 2026-12-17 a run that
+      # needed the force-cancel, and whose log answered BlobNotFound, was a runner that had stopped
+      # answering - the same fault seen from three sides. So: a slow cancel is a live runner finishing a
+      # step, and a cancel that never lands is a dead one.
       # Cancelled runs are findable in the list, but the log of a cancelled run says
       # nothing about why. This is the one line that does, and it runs only when the run
       # was cancelled.
@@ -159,14 +165,12 @@ jobs:
           echo "tail run, dispatch it again once the queue is clear - it measured nothing."
 
       - name: Free disk space
-        if: steps.freshness.outputs.stale != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
             /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
           df -h /
 
       - name: Install build tools
-        if: steps.freshness.outputs.stale != 'true'
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -273,7 +277,6 @@ jobs:
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
       - name: Build ISO
-        if: steps.freshness.outputs.stale != 'true'
         id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -445,7 +448,7 @@ jobs:
           echo "stages, and its table below says which stages it did not run."
 
       - name: Boot the ISO in QEMU and capture screenshots
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == '' && steps.freshness.outputs.stale != 'true'
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
         timeout-minutes: 75
