@@ -332,6 +332,12 @@ jobs:
       #
       # compression-level 0: an ISO is already compressed, and zipping 2.5 GB to save nothing
       # costs minutes on every run.
+      # The cheapest possible statement of the accent defect: no browser, one second, both values named.
+      # It is RED until the seed and the name table are made to agree, and it is the gate the fix turns green.
+      - name: One colour, one author - the seed and the name table agree
+        if: always()
+        run: python3 build/check-palette-names.py
+
       # This ran as step 21, after the install step, so it failed underneath the installer every time and
       # nobody read it: it had been red since the morning of 17 December. A gate that fails behind another
       # failure is a gate nobody reads, so it runs here instead, as soon as the tree is final.
