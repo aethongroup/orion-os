@@ -14,6 +14,17 @@ the deployed tree while carrying an old file. Every file already in the tree is
 compared against the site and rewritten when it differs.
 
 Why a browser and not a parse of the page: the shell loads sibling scripts and
+
+Before you decide a deploy did not happen, check whether you are reading a cache. On 2026-12-17 the ORION
+site deploy succeeded at 14:31Z and a fetch of a file from it at 14:41Z still returned the previous body,
+cache-buster and all, because a query string does not defeat every cache in the chain. The conclusion drawn
+was "the deploy has not landed" and it was wrong by ten minutes. Two different claims live here and only one
+of them is checkable from a single fetch:
+
+  "what I fetched was stale"          - true of a cache, a CDN edge, a proxy, or a deploy that really has not run
+  "the deploy did not happen"         - a claim about the deploy, which the deploy's own run says, not a fetch
+
+Read the deploy run's result for the second claim. Use a fetch only for the first.
 assets at runtime (orion-icons.js carries the app tile images), so a file list
 read out of index.html is always incomplete. The browser asks for exactly what
 the shell needs, which is the only list that matters.
