@@ -332,6 +332,13 @@ jobs:
       #
       # compression-level 0: an ISO is already compressed, and zipping 2.5 GB to save nothing
       # costs minutes on every run.
+      # This ran as step 21, after the install step, so it failed underneath the installer every time and
+      # nobody read it: it had been red since the morning of 17 December. A gate that fails behind another
+      # failure is a gate nobody reads, so it runs here instead, as soon as the tree is final.
+      - name: Every palette renders its icons, its accent and its wallpaper
+        id: palettes
+        run: node build/check-render.mjs
+
       - name: Keep the ISO in the run's artifacts, whatever the claims say
         if: always()
         uses: actions/upload-artifact@v4
@@ -346,10 +353,6 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
-
-      - name: Every palette renders its icons, its accent and its wallpaper
-        id: palettes
-        run: node build/check-render.mjs
 
       # A stylesheet is not a picture. Adwaita paints a button face with a background
       # image, which covers a background-color, so the first-boot card's buttons came
