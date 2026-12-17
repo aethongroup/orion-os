@@ -83,12 +83,41 @@ def says_what_it_does(script):
     return False, " and ".join(missing)
 
 
+def duplicate_keys():
+    """A mapping key written twice at the same level in a workflow.
+
+    yaml.safe_load does not object: the last one wins, so a file with two env: blocks in one step parses
+    cleanly and the check above reads only the surviving half. GitHub Actions does object - it refuses the
+    whole workflow and the run fails in the same second it was created, with nothing in the log to say why.
+    That happened on 17 December when a stage-file env block was inserted beside an existing one in
+    probe-in-image.yml, and every local check passed.
+    """
+    bad = []
+    for name in sorted(os.listdir(os.path.join(ROOT, ".github/workflows"))):
+        if not name.endswith((".yml", ".yaml")):
+            continue
+        stack = []
+        for i, line in enumerate(open(os.path.join(ROOT, ".github/workflows", name))):
+            text = line.strip()
+            if not text or text.startswith("#"):
+                continue
+            indent = len(line) - len(line.lstrip())
+            m = re.match(r"([A-Za-z0-9_.-]+):(\s|$)", text)
+            if not m:
+                continue
+            stack = [x for x in stack if x[0] < indent]
+            if any(x[0] == indent and x[1] == m.group(1) for x in stack):
+                bad.append("%s:%d has '%s:' twice at the same level" % (name, i + 1, m.group(1)))
+            stack.append((indent, m.group(1)))
+    return bad
+
+
 def main():
     all_steps = steps()
     if not all_steps:
         print("COULD-NOT-RUN: no workflow step was read, so nothing was measured")
         return 3
-    problems = []
+    problems = duplicate_keys()
     covered = set()
 
     for st in all_steps:
