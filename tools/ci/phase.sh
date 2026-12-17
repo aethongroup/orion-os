@@ -64,11 +64,23 @@ orion_phase_push() {
   return 0
 }
 
+# GitHub records these separately from the downloadable log. An annotation
+# establishes only that Actions received it; it does not guarantee delivery.
+orion_phase_annotate() {
+  [ "${GITHUB_ACTIONS:-}" = true ] || return 0
+  local text="$ORION_PHASE_LAST"
+  text="${text//%/%25}"
+  text="${text//$'\r'/%0D}"
+  text="${text//$'\n'/%0A}"
+  printf '::notice title=ORION phase::%s\n' "$text"
+}
+
 # A phase boundary: name it, print it, record it, publish it.
 orion_phase() {
   ORION_PHASE_LAST="$*"
   printf 'PHASE %s +%ss :: %s\n' "$(date -u +%H:%M:%S)" "$(orion_phase_elapsed)" "$*"
   orion_phase_record
+  orion_phase_annotate
   orion_phase_push
   return 0
 }

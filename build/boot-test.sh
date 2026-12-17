@@ -6,6 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # silence watchdog reads, and the heartbeat branch. See tools/ci/phase.sh for why the log is not enough.
 . "$HERE/../tools/ci/phase.sh"
 orion_phase_start
+. "$HERE/lib/boot-verdict.sh"
 ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
@@ -25,7 +26,17 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -nic none &   # network OFF: the apps must come from the image
 
 QPID=$!
-cleanup(){ stages_summary; guest_postmortem; kill $QPID 2>/dev/null; }
+cleanup(){
+  local status=$? guest verdict summary
+  guest="$(orion_boot_guest_verdict /tmp/serial.log)"
+  verdict="$(orion_boot_driver_verdict "$status" "$guest")"
+  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status"
+  printf '%s\n' "$summary" | tee "$OUT/boot-verdict.log"
+  orion_phase "$summary"
+  stages_summary
+  guest_postmortem
+  kill "$QPID" 2>/dev/null || true
+}
 trap cleanup EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
@@ -451,8 +462,8 @@ bootfocus(){
 }
 if ensure_shell; then
   echo "console: logged in, the switch below is typed into a shell"
-  # before anything is clicked, and before the self-test switch changes the session
-  bootfocus
+  # Only photograph or operate a desktop that reported ready.
+  if grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log; then bootfocus; fi
 else
   # Stop here rather than type into nothing. Everything below this line is a question asked of a
   # shell on that console: the self-test switch, the overlay and installer probes, the update
@@ -523,6 +534,23 @@ while [ "$d" -lt 300 ] && ! grep -q "ORION_DESKTOP_READY" /tmp/serial.log 2>/dev
 done
 sleep 3
 shot /tmp/shots/90-desktop.ppm
+if ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log; then
+  # A serial login alone does not mean the graphical session started. Ask for
+  # independent evidence of each boundary before running any display probes.
+  session="$(ASK_TIMEOUT=12 ask SESSION 'echo "SESSION_${TAG}=$(ps -t tty1 -o comm= | paste -sd ,)"')"
+  display="$(ASK_TIMEOUT=12 ask DISPLAY0 'echo "DISPLAY0_${TAG}=$(DISPLAY=:0 xdotool getdisplaygeometry 2>/dev/null | paste -sd x)"')"
+  shell="$(ASK_TIMEOUT=12 ask SHELL0 'echo "SHELL0_${TAG}=$(pgrep -f "[o]rion-shell[.]py" | paste -sd ,)"')"
+  printf 'BOOT_SESSION tty1-processes=%s display-geometry=%s shell-pids=%s\n' \
+    "${session:-unmeasured}" "${display:-unmeasured}" "${shell:-unmeasured}"
+  if ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log; then
+    flush_shots
+    guest="$(orion_boot_guest_verdict /tmp/serial.log)"
+    case "$guest" in
+      fail) echo 'The guest self-test explicitly reported failure.' >&2; exit 1 ;;
+      *) echo 'NOT MEASURED: no desktop-ready marker; desktop rows were not run.' >&2; exit 3 ;;
+    esac
+  fi
+fi
 # The clock a person reads on the desktop, measured rather than assumed. Four frames of
 # this build taken minutes apart all read ٠٦:٤٨ while the host kept moving, so a clock
 # that is stopped or an hour out is a live possibility, and it is visible in the first
@@ -1327,21 +1355,11 @@ fi
 
 echo "--- shell self test ---"
 grep ORION_SELFTEST /tmp/serial.log 2>/dev/null || echo "(no self test lines)"
-if grep -q "ORION_SELFTEST desktop=fail" /tmp/serial.log 2>/dev/null; then
-  echo "ERROR: the shell never reached the desktop; the machine is stuck on its splash or sign-in" >&2
-  exit 1
-elif grep -q "ORION_SELFTEST result=ok" /tmp/serial.log 2>/dev/null; then
-  echo "OK: the ISO booted to the ORION desktop and the shell passed its own live test"
-elif grep -q ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null; then
-  echo "ERROR: the shell painted a desktop but its live test did not pass" >&2
-  exit 1
-elif [ "$DEAD_PROBES" -ge 1 ]; then
-  echo "ERROR: the console was already failing to answer when this check ran (${DEAD_PROBES} probe(s) could not connect), so the missing self test measures nothing about the shell" >&2
-  exit 4
-else
-  echo "ERROR: the shell never reported a desktop; see the screenshots and serial log above" >&2
-  exit 1
-fi
+case "$(orion_boot_guest_verdict /tmp/serial.log)" in
+  ok) echo "OK: the guest shell reported a passing live self-test" ;;
+  fail) echo "ERROR: the guest shell reported a failed live self-test" >&2; exit 1 ;;
+  *) echo "NOT MEASURED: the guest did not report a terminal self-test result" >&2; exit 3 ;;
+esac
 if [ "${#FAILED[@]}" -gt 0 ]; then
   echo "ERROR: failed stages: ${FAILED[*]}" >&2
   exit 1

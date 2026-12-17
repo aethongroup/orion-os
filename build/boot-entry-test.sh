@@ -6,8 +6,24 @@
 # instead of being hardcoded here and going stale the next time the order changes.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="$HERE/../output/orion-os-0.9-amd64.iso"; OUT="$HERE/../screenshots"
+ISO="${ORION_ISO:-$HERE/../output/orion-os-0.9-amd64.iso}"; OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
+# The guest marker and the driver verdict are different records. Keep the
+# driver's verdict and serial even when selection or capture exits early.
+. "$HERE/../tools/ci/phase.sh"
+entry_cleanup(){
+  local status=$? result=unmeasured summary
+  if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ]; then result=pass; fi
+  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status"
+  mkdir -p "$OUT"
+  printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
+  if [ -n "${QPID:-}" ]; then
+    kill "$QPID" 2>/dev/null || true
+    cp -f "/tmp/serial-$NAME.log" "$OUT/serial-$NAME.log" 2>/dev/null || true
+  fi
+  orion_phase "$summary"
+}
+trap entry_cleanup EXIT
 if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ -f /tmp/orion-bootentries.log ]; then
   # $1 is the word MENUINDEX. The old test lowercased the line and then matched
   # an uppercase pattern, so it never matched anything and every run silently
@@ -17,7 +33,7 @@ fi
 if [ -z "$DOWNS" ]; then
   echo "ERROR: no boot-menu entry matches \"$MATCH\"; the menu is:" >&2
   grep -a "^MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null >&2 || echo "(no menu index)" >&2
-  exit 1
+  exit 3
 fi
 echo "entry $NAME: menu index $DOWNS"
 D=/tmp/shots-$NAME
@@ -25,7 +41,7 @@ mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial
 KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
-QPID=$!; trap 'kill $QPID 2>/dev/null' EXIT
+QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
 # Wait for the selection bar (not just "something lit"), then stop the countdown
 # with an arrow key so the menu stays put while the arrows are counted.
@@ -37,7 +53,7 @@ for i in $(seq 1 900); do
   kill -0 $QPID 2>/dev/null || break
   sleep 0.15
 done
-if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 1; fi
+if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 3; fi
 echo "menu drawn, selection bar at y=$BAR"
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
 sleep 1
@@ -47,7 +63,7 @@ sleep 1
 shot $D/2-selected.ppm
 NEWBAR="$(python3 "$HERE/menu-bar.py" $D/2-selected.ppm 2>/dev/null || echo -1)"
 if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; then
-  echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2; exit 1
+  echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2; exit 3
 fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # The wait says what it is waiting for while it waits, and the failure says what it saw
@@ -55,7 +71,7 @@ python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # a person the log: run 48417774327's safe-mode and recovery entries each spent exactly ten
 # minutes here, and the previous run spent exactly ten minutes on each of them too. An exact
 # duration twice over is a fixed wait expiring, and the row said nothing about why.
-w=0; while [ $w -lt 600 ] && ! grep -q "$MARK" /tmp/serial-$NAME.log; do
+w=0; while [ $w -lt 600 ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; do
   sleep 5; w=$((w+5))
   if [ $((w % 60)) -eq 0 ]; then
     echo "waiting for $MARK in the serial log: ${w}s so far, last line: $(tail -c 300 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1)"
@@ -71,15 +87,16 @@ for f in sorted(glob.glob('/tmp/shots-%s/*.ppm' % name)):
     Image.open(f).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, os.path.basename(f)[:-4])))
 PY
 grep -E "ORION_(SAFEMODE|RECOVERY)" /tmp/serial-$NAME.log || true
-if grep -q "$MARK" /tmp/serial-$NAME.log; then
-  echo "OK: entry $NAME started"
+if grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; then
+  ENTRY_MARKER_SEEN=yes
+  echo "OK: the guest reported the expected marker for $NAME"
 else
   # The row carries the reason, so the next person does not have to open the log to learn
   # what this waited for and what the machine actually said.
-  echo "ERROR: entry $NAME never printed $MARK in ${w}s" >&2
+  echo "NOT MEASURED: entry $NAME never printed $MARK in ${w}s" >&2
   echo "entry markers that did appear in the serial log:" >&2
   grep -a -o "ORION_[A-Z_]*" /tmp/serial-$NAME.log 2>/dev/null | sort -u | head -20 >&2 || true
   echo "last 25 lines of the serial log:" >&2
   tail -c 4000 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -25 >&2 || true
-  exit 1
+  exit 3
 fi

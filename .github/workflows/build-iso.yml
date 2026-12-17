@@ -408,6 +408,10 @@ jobs:
         if: always()
         run: python3 build/check-long-steps.py
 
+      - name: An incomplete boot self-test is unmeasured, not a product verdict
+        if: always()
+        run: bash build/check-boot-verdict.sh
+
       # An update channel nobody reads is a channel nobody notices has rotted: a key
       # rotated without re-signing, or a manifest re-uploaded under a different key,
       # leaves every machine silently unable to update and nothing in this build would

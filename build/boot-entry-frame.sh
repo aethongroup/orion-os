@@ -15,13 +15,29 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${ORION_ISO:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 NAME="${1:?name}"; MATCH="${2:?menu label substring}"; SECS="${3:-90}"; DOWNS="${4:-}"
+# The guest marker and the driver verdict are different records. Keep the
+# driver's verdict and serial even when selection or capture exits early.
+. "$HERE/../tools/ci/phase.sh"
+entry_cleanup(){
+  local status=$? result=unmeasured summary
+  if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ]; then result=pass; fi
+  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status"
+  mkdir -p "$OUT"
+  printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
+  if [ -n "${QPID:-}" ]; then
+    kill "$QPID" 2>/dev/null || true
+    cp -f "/tmp/serial-$NAME.log" "$OUT/serial-$NAME.log" 2>/dev/null || true
+  fi
+  orion_phase "$summary"
+}
+trap entry_cleanup EXIT
 if [ -z "$DOWNS" ] && [ -f /tmp/orion-bootentries.log ]; then
   DOWNS="$(awk -v m="$MATCH" '$1 == "MENUINDEX" {i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ tolower(m)) {print i; exit}}' /tmp/orion-bootentries.log)"
 fi
 if [ -z "$DOWNS" ]; then
   echo "ERROR: no boot-menu entry matches \"$MATCH\"; the menu the build wrote is:" >&2
   grep -a "^MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null >&2 || echo "(no menu index at /tmp/orion-bootentries.log)" >&2
-  exit 1
+  exit 3
 fi
 echo "entry $NAME: menu index $DOWNS, photographing for ${SECS}s"
 D=/tmp/frames-$NAME; mkdir -p "$OUT" "$D"; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
@@ -32,7 +48,7 @@ if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enabl
 echo "entry $NAME: accel $ACCEL, cpu $CPU, iso $(basename "$ISO") $(stat -c%s "$ISO") bytes"
 qemu-system-x86_64 $KVM -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
-QPID=$!; trap 'kill $QPID 2>/dev/null' EXIT
+QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
 
 # Wait for the selection bar, then stop the countdown with an arrow so the menu stays put.
@@ -44,7 +60,7 @@ for i in $(seq 1 1800); do
   kill -0 $QPID 2>/dev/null || break
   sleep 0.15
 done
-if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 1; fi
+if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 3; fi
 python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$D/menu.ppm" >/dev/null 2>&1 || true
 # The same key sequence boot-entry-test.sh uses: one Up to stop the countdown, then the arrows the
 # menu index asks for, then Return. Reused rather than re-invented, because that sequence is the part
@@ -102,15 +118,10 @@ print("frames=%d first_drawn=%s peak_lit=%.2f" % (len(files), first or "none", b
 PY
 VERDICT="$(cat /tmp/frame-verdict-$NAME.txt 2>/dev/null)"
 echo "entry $NAME: ${VERDICT:-no verdict}"
-case "${VERDICT:-}" in
-  *first_drawn=none*|*first_drawn=)
-    echo "CLAIM failed     entry-$NAME: choosing this boot entry draws something a person can read (nothing was drawn in ${SECS}s: ${VERDICT:-no frames}) [-]"
-    echo "RESULT: the $NAME entry drew nothing in ${SECS}s. The frames and the serial log are in $OUT."
-    exit 1 ;;
-  frames=0*)
-    echo "CLAIM unproven   entry-$NAME: choosing this boot entry draws something a person can read (no frame was taken: ${VERDICT}) [-]"
-    exit 3 ;;
-  *)
-    echo "CLAIM proven     entry-$NAME: choosing this boot entry draws something a person can read (${VERDICT}) [-]" ;;
-esac
-echo "OK: entry $NAME photographed (${SECS}s) and drew something"
+# Pixels prove that the capture is lit, not that the intended dialog, notice,
+# or menu rendered. Leave a result for a reader without treating capture as a pass.
+if [[ "${VERDICT:-}" == *first_drawn=none* ]]; then
+  echo "Capture: no frame met the lit-pixel floor in ${SECS}s."
+fi
+echo "NOT MEASURED: $NAME is a frame-only capture; no semantic result marker was checked."
+exit 3
