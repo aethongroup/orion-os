@@ -2,6 +2,10 @@
 # Boot the built ISO in QEMU and prove the ORION desktop renders: real screenshots, checked pixel by pixel.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# What this step is doing, in the two places a person can see it while the step runs: the file the
+# silence watchdog reads, and the heartbeat branch. See tools/ci/phase.sh for why the log is not enough.
+. "$HERE/../tools/ci/phase.sh"
+orion_phase_start
 ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
@@ -145,7 +149,7 @@ exec 9>&1
 # Six section headers were written with note() and note() did not exist in this script,
 # so every one of them printed "note: command not found" and the record has no sections
 # (run 886f7ee, line 473). Same shape as the install test's: a line you can find.
-note(){ echo "PHASE at=${SECONDS}s :: $*" >&9; }
+note(){ echo "PHASE at=${SECONDS}s :: $*" >&9; orion_phase "$*" >&9; }
 # Every guest probe goes through here, so a stall names itself: the probe, how long it
 # waited, what it was waiting for and whether it timed out. The line is written to the
 # real stdout (fd 9) because most callers throw the probe's own output away.

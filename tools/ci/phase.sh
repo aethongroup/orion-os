@@ -85,12 +85,18 @@ orion_phase_tick() {
   return 0
 }
 
-if [ "${1:-}" = "--self-test" ]; then
+# Guarded so that sourcing this file from its own self-test cannot re-enter it. `source` passes the
+# caller's positional parameters through, so `source "$0" orion-phase-lib` inside the block below would see --self-test
+# and run the self-test again, recursively: the test then HANGS instead of failing, which looks like work
+# in progress and is worse than a red. Hence the sentinel as well as the argument, and the dummy argument
+# on every source call in the test.
+if [ "${1:-}" = "--self-test" ] && [ -z "${ORION_PHASE_SELF:-}" ]; then
+  ORION_PHASE_SELF=1
   rc=0
   tmp=$(mktemp -d)
   # A phase is written where the watchdog looks, and the file keeps the LAST phase, which is the one a
   # dead step was in.
-  ( ORION_STAGE_FILE="$tmp/stage.txt"; source "$0"; orion_phase_start; orion_phase "first thing"; orion_phase "second thing" )
+  ( ORION_STAGE_FILE="$tmp/stage.txt"; source "$0" orion-phase-lib; orion_phase_start; orion_phase "first thing"; orion_phase "second thing" )
   last=$(tail -1 "$tmp/stage.txt" 2>/dev/null)
   case "$last" in
     *"phase=second thing"*) : ;;
@@ -98,14 +104,14 @@ if [ "${1:-}" = "--self-test" ]; then
   esac
   grep -q "phase=first thing" "$tmp/stage.txt" 2>/dev/null || { echo "SELF-TEST FAIL: the first phase was not recorded, so a file with only the last line cannot show what came before"; rc=1; }
   # A tick inside a long wait prints something and does not invent a phase.
-  out=$( ORION_STAGE_FILE="$tmp/tick.txt"; source "$0"; orion_phase_start; orion_phase "waiting"; ORION_PHASE_LAST_PUSH=0; orion_phase_tick )
+  out=$( ORION_STAGE_FILE="$tmp/tick.txt"; source "$0" orion-phase-lib; orion_phase_start; orion_phase "waiting"; ORION_PHASE_LAST_PUSH=0; orion_phase_tick )
   printf '%s' "$out" | grep -q "still working" || { echo "SELF-TEST FAIL: a tick said nothing, so a long wait is still silent"; rc=1; }
   printf '%s' "$out" | grep -q "phase=waiting" && { echo "SELF-TEST FAIL: a tick invented a phase name"; rc=1; }
   # No stage file set, no heartbeat set: still silent-safe, still exit 0. A step that does not opt in
   # must not be broken by this file existing.
-  ( unset ORION_STAGE_FILE; source "$0"; orion_phase "no file, no heartbeat" >/dev/null ) || { echo "SELF-TEST FAIL: a script with neither variable set returned non-zero"; rc=1; }
+  ( unset ORION_STAGE_FILE; source "$0" orion-phase-lib; orion_phase "no file, no heartbeat" >/dev/null ) || { echo "SELF-TEST FAIL: a script with neither variable set returned non-zero"; rc=1; }
   # The heartbeat push is optional and its absence is a no-op, not an error.
-  ( ORION_STAGE_FILE="$tmp/x.txt"; ORION_HEARTBEAT=1; source "$0"; orion_phase "no token" >/dev/null ) || { echo "SELF-TEST FAIL: a heartbeat with no token returned non-zero"; rc=1; }
+  ( ORION_STAGE_FILE="$tmp/x.txt"; ORION_HEARTBEAT=1; source "$0" orion-phase-lib; orion_phase "no token" >/dev/null ) || { echo "SELF-TEST FAIL: a heartbeat with no token returned non-zero"; rc=1; }
   rm -rf "$tmp"
   [ "$rc" = 0 ] && echo "PASS self-test: a phase is recorded where the watchdog looks, the file keeps every phase and ends on the last one, a tick speaks without inventing a phase, and neither variable being set is an error"
   exit "$rc"

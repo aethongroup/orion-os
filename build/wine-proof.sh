@@ -16,6 +16,8 @@
 # Everything it types is typed over the serial console with the same pacing a person's
 # keystrokes would have, because the emulated UART mangles long writes (build/serial-run.py).
 set -uo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
+orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots-wine}"
@@ -98,7 +100,7 @@ run_rc(){  # <nonce> <command> [timeout]
   grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2
 }
 
-echo "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
+orion_phase "waiting for the ORION desktop (up to ${BOOT_WAIT}s)"
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
   if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
@@ -152,10 +154,10 @@ if [ -z "${INST:-}" ] || [ "${INST:-missing}" = "missing" ]; then
 fi
 
 # ---- 3. Wine's own prefix, then the program installed from that file ----
-echo "== creating Wine's prefix =="
+orion_phase "creating Wine's prefix"
 RC_BOOT="$(run_rc w1 'export DISPLAY=:0 WINEDLLOVERRIDES=mscoree,mshtml= WINEDEBUG=-all; wineboot -u >/tmp/wineboot.log 2>&1' 420)"
 echo "wineboot exit: ${RC_BOOT:-no answer}"
-echo "== installing the Windows program from the file =="
+orion_phase "installing the Windows program from the file"
 RC_INST="$(run_rc w2 "export DISPLAY=:0 WINEDEBUG=-all; wine $APP /S >/tmp/wine-install.log 2>&1" 900)"
 echo "installer exit: ${RC_INST:-no answer}"
 INSTALLED="$(ask WINEINST 'echo "WINEINST_${TAG}=$(find /home/orion/.wine -name '"$APP_EXE"' 2>/dev/null | head -1)"')"
@@ -168,7 +170,7 @@ else
 fi
 
 # ---- 4. start it the way a person would, and photograph it on screen ----
-echo "== starting the program =="
+orion_phase "starting the program"
 ser --send "N=w3; (export DISPLAY=:0 WINEDEBUG=-all; wine \"\$(find /home/orion/.wine -name $APP_EXE | head -1)\" >/tmp/wine-run.log 2>&1 &); echo Z_\${N}_RC=\$?" --wait "Z_w3_RC=" --timeout 120 >/dev/null 2>&1
 WINS=""; WINOK=0; w=0
 while [ "$w" -lt 300 ]; do

@@ -126,7 +126,11 @@ jobs:
           # The harness refuses to keep an unstamped frame when this is on: with the escape the
           # picture is the only thing that says which shell the measurement was taken on.
           ALLOW_BEHIND: ${{ inputs.allow_behind }}
-        run: bash tools/ci/probe-in-image.sh
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          ORION_HEARTBEAT: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/no-silence.sh --minutes 25 -- bash tools/ci/probe-in-image.sh
 
       - name: Keep the probe's output and frames where anyone can open them
         if: always()

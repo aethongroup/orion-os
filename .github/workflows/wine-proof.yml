@@ -112,7 +112,11 @@ jobs:
       - name: Boot it, install a Windows program from a file, photograph it running
         if: ${{ inputs.wine_on_disc != false }}
         timeout-minutes: 70
-        run: bash build/wine-proof.sh
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          ORION_HEARTBEAT: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/wine-proof.sh
 
       - name: Keep the frames where anyone can open them
         if: always()

@@ -23,6 +23,8 @@
 # Usage: tools/ci/probe-in-image.sh [iso] [outdir]
 #   PROBE_IN_IMAGE  the script's path inside the image (default /usr/share/orion/probe/probe.sh)
 set -uo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/phase.sh"
+orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # The helpers this borrows (qmon-shot.py, serial-run.py) live with the build, not next to
 # this file: it sits in tools/ci on purpose, so that committing it does not match the ISO
@@ -244,7 +246,7 @@ ask(){
 }
 
 # ---- the console: logged into first, because everything else needs a shell ----
-say "== waiting for the console (up to 300s) =="
+orion_phase "waiting for the console (up to 300s)"
 console_up=0; w=0
 while [ "$w" -lt 300 ]; do
   tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
@@ -267,7 +269,7 @@ if [ "$console_up" != 1 ]; then
 fi
 
 # ---- the share, before the probe: everything the guest produces goes into it ----
-say "== the share the probe's output will leave by =="
+orion_phase "the share the probe's output will leave by"
 # Three things had to be true for this to work, and each was learned by losing a run:
 #  - the host directory must be 0777 (done above), because the guest checks the mode the host
 #    reports against the user running the probe;
@@ -315,7 +317,7 @@ fi
 # The shell host serves the desktop on 127.0.0.1:8770 and /api/health answers 200 once it is
 # up. A marker on stdout is a fact about one line of output; health is a fact about the
 # machine at the moment it is asked, which is what the probe needs.
-say "== waiting for the ORION desktop (up to ${BOOT_WAIT}s) =="
+orion_phase "waiting for the ORION desktop (up to ${BOOT_WAIT}s)"
 ready=0; waited=0
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
   HEALTH="$(ask HEALTH 'echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"')"
@@ -354,7 +356,7 @@ fi
 #  - The exit code is read on the same line as the command. `... ; N=y6; echo RC=$?` reports the
 #    exit of the assignment, which is always 0 - that is how run 49598641457 reported "the probe
 #    ran and exited 0" for a probe whose redirect never opened and which never ran.
-say "== running the probe =="
+orion_phase "running the probe"
 if [ "$SHARE_OK" = 1 ]; then
   RC="$(ASK_TIMEOUT=$((PROBE_TIMEOUT + 120)) ask PROBE 'DISPLAY=:0 timeout '"$PROBE_TIMEOUT"' bash '"$PROBE_IN_IMAGE"' >/tmp/probe.out 2>&1; R=$?; echo "PROBE_${TAG}=$R"')"
 else

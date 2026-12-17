@@ -14,6 +14,8 @@
 #
 # usage: update-test.sh [iso] [outdir]
 set -uo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
+orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
@@ -141,6 +143,7 @@ echo "desktop up; the shell serves on loopback port ${SPORT:-unknown}"
 # a step runs as root over the serial line and reports one marker line
 step(){
   local name="$1" tmo="$2" b64
+  orion_phase "guest step $name, up to ${tmo}s"
   b64="$(base64 -w0)"
   ser --send "echo $b64 | base64 -d > /tmp/$name.sh" --wait "orion@" --timeout 20 >/dev/null 2>&1
   ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" >/dev/null 2>&1

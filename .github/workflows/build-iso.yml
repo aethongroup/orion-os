@@ -395,6 +395,13 @@ jobs:
         if: always()
         run: python3 build/check-continuations.py
 
+      # The pattern that was learned on one step, asserted for all of them: a step that can run for an hour
+      # says what it is doing while it runs. Fails when a long script is started without the silence
+      # watchdog, without a stage file, or without recording a phase.
+      - name: Every long step says what it is doing while it runs
+        if: always()
+        run: python3 build/check-long-steps.py
+
       # An update channel nobody reads is a channel nobody notices has rotted: a key
       # rotated without re-signing, or a manifest re-uploaded under a different key,
       # leaves every machine silently unable to update and nothing in this build would
@@ -439,7 +446,11 @@ jobs:
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
         timeout-minutes: 75
-        run: bash build/boot-test.sh
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          ORION_HEARTBEAT: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
       # which reads as three product failures when nothing was ever built (run
@@ -594,6 +605,10 @@ jobs:
         # Same watchdog, same reason: a boot, an apply and a refusal can each go quiet, and a quiet step
         # is a step nobody can read. Fifteen minutes is well above the longest silence this step shows in
         # a healthy run.
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          ORION_HEARTBEAT: '1'
+          GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/no-silence.sh --minutes 15 -- bash build/update-test.sh
 
       - name: Install and update test logs
@@ -1001,6 +1016,8 @@ jobs:
           # The installer wait, under TCG. The job has 180 minutes and the step's own timeout below
           # is 165, so this is the part that can end first and say so with a number.
           INSTALL_TIMEOUT: "8400"
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          ORION_HEARTBEAT: '1'
         run: |
           set -euo pipefail
           # Say out loud whose artifact this is. A green row here on a red build is a true
