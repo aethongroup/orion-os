@@ -388,6 +388,13 @@ jobs:
         if: always()
         run: python3 build/check-diskcheck.py
 
+      # A comment in the middle of a backslash-continued command is not a comment: bash joins it into the
+      # argument list. On 17 December that killed a build four minutes in with "line 132: --memtest: command
+      # not found", which names an argument rather than the paragraph that broke it. bash -n cannot see it.
+      - name: No comment sits inside a continued command
+        if: always()
+        run: python3 build/check-continuations.py
+
       # An update channel nobody reads is a channel nobody notices has rotted: a key
       # rotated without re-signing, or a manifest re-uploaded under a different key,
       # leaves every machine silently unable to update and nothing in this build would

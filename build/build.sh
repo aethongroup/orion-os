@@ -117,6 +117,16 @@ for entry, url in (("orion-whatsapp-web", "https://web.whatsapp.com"),
 PYICON
 
 echo "== lb config =="
+# The Utilities menu holds one tool today (the hardware detection tool live-build ships), which reads as
+# unfinished on a screen a person opens when something is wrong. memtest86+ is the one tool that belongs
+# there and needs nothing from the desktop: live-build copies the binary from the chroot and adds its
+# entry, so the package list carries the package and this line stops excluding it.
+#
+# This comment sits ABOVE the command and not inside it. It was inside it first, between two continued
+# lines, and a comment in the middle of a backslash-continued command is not a comment: bash joined the
+# text into the argument list, the continuation broke, and the build died with
+# "build/build.sh: line 132: --memtest: command not found" four minutes in. A comment inside a continued
+# command is a comment that runs.
 lb config noauto \
   --mode debian \
   --distribution bookworm \
@@ -124,11 +134,6 @@ lb config noauto \
   --binary-images iso-hybrid \
   --archive-areas main \
   --security false \
-  # The Utilities menu holds one tool today (the hardware detection tool live-build
-  # ships), which reads as unfinished on a screen a person opens when something is
-  # wrong. memtest86+ is the one tool that belongs there and needs nothing from the
-  # desktop: live-build copies the binary from the chroot and adds its entry, so the
-  # package list carries the package and this line stops excluding it.
   --memtest memtest86+ \
   --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
   --iso-application "ORION by DATUM" \
