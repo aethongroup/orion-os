@@ -746,10 +746,20 @@ def main():
         other non-served paths do, and a fetch that cannot get it says so by name.
         """
         dest = os.path.join(SHELL, "tools", "asked-for-keys.json")
-        if os.path.exists(dest):
-            return True
+        # Read it from the repository EVERY time, not only when the tree has no copy. It used to be
+        # `if os.path.exists(dest): return True`, which made this the one non-served path a re-fetch never
+        # refreshed: the tree kept whatever list it was born with, the shell moved underneath it, and on
+        # 2026-12-17 the list named five keys the shell had stopped asking for and missed thirty-five it had
+        # started asking for. A scheduled job that can silently keep a stale answer is worse than one that
+        # says it could not fetch: the second is visible and gets chased.
         data = api_get("aethongroup/orion-web/contents/tools/asked-for-keys.json?ref=HEAD", args.token)
         if not data or "content" not in data:
+            if os.path.exists(dest):
+                print("drawn list: COULD-NOT-RUN - tools/asked-for-keys.json could not be read from "
+                      "aethongroup/orion-web (no token, or the path is gone), so the tree keeps the copy it "
+                      "already had. That copy may not describe this shell; run tools/check-asked-for-keys.mjs "
+                      "in orion-web to find out")
+                return True
             print("drawn list: COULD-NOT-RUN - tools/asked-for-keys.json could not be read from "
                   "aethongroup/orion-web (no token, or the path is gone), so the shell tree carries no "
                   "list and the language gate will say UNMEASURED rather than pass")
@@ -761,9 +771,21 @@ def main():
             print("drawn list: FAIL - the file in orion-web is not the list this gate reads (%s)" % exc)
             return False
         os.makedirs(os.path.dirname(dest), exist_ok=True)
+        was = None
+        if os.path.exists(dest):
+            try:
+                was = json.load(open(dest, encoding="utf-8")).get("keys")
+            except Exception:  # noqa: BLE001
+                was = None
         open(dest, "wb").write(body)
-        print("drawn list: %d key(s) the shell draws, from aethongroup/orion-web tools/asked-for-keys.json"
-              % len(keys))
+        moved = ""
+        if was is not None and set(was) != set(keys):
+            gone = sorted(set(was) - set(keys))
+            came = sorted(set(keys) - set(was))
+            moved = " (moved: %d gone, %d new; gone %s, new %s)" % (
+                len(gone), len(came), ", ".join(gone[:5]) or "none", ", ".join(came[:5]) or "none")
+        print("drawn list: %d key(s) the shell draws, from aethongroup/orion-web tools/asked-for-keys.json%s"
+              % (len(keys), moved))
         return True
 
     def close_the_gap(tree_files_now):
