@@ -144,12 +144,21 @@ fi
 # update after it could not write its initramfs, leaving the package half-configured.
 # 24G is that arithmetic with room to spare, and the stage before the kernel update now
 # refuses to start on less than 2500 MB free and says how much there is.
-# ORION_DISK is the size of the disk the machine is installed onto. 24G is the release
-# gate's disk, and it is the small case on purpose: the sizing rule gives it no data
-# partition, which is a real machine shape and has to be proved as one. 64G is the other
-# shape (ORION_STAGES=split), where the rule makes a data partition.
-qemu-img create -f qcow2 "$DISK" "${ORION_DISK:-24G}" >/dev/null || exit 1
-echo "install test: disk ${ORION_DISK:-24G}"
+# ORION_DISK is the size of the disk the machine is installed onto. It is the small case on
+# purpose: the sizing rule gives a disk under 28 GB no data partition, which is a real machine
+# shape and has to be proved as one. 64G is the other shape (ORION_STAGES=split), where the
+# rule makes a data partition.
+#
+# 27G, not 24G. The arithmetic above assumed the first boot installs 3.0 GB of programs; on
+# run 49930912399 the installed disk had 1,603 MB free when stage 5 reached the kernel update,
+# which needs about 2,500 MB, so the update was "not attempted" and whichnew, whichold and
+# previous-kernel fell over behind it. The programs are what grew - twenty-six of them now,
+# including android-studio, flutter, netbeans and office2010 - not the kernel. 27G is the
+# largest disk the sizing rule still treats as one partition, and it leaves about 4.6 GB free
+# at the same point: one kernel update, its initramfs, and headroom, without changing which
+# machine shape this gate proves.
+qemu-img create -f qcow2 "$DISK" "${ORION_DISK:-27G}" >/dev/null || exit 1
+echo "install test: disk ${ORION_DISK:-27G}"
 
 Q=""
 # A frame is written as a PNG the moment it is taken, by whichever monitor took it.
