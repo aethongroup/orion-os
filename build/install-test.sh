@@ -408,6 +408,15 @@ PROOF=()
 # this script does not, but nothing here said out loud that the machine had gone, so a stage that
 # lost its guest mid-way could still read as a stage that was measured and failed.
 LAST_STAGE=""
+# A watchdog outside this script can only say "the step was silent". This file is how it says WHICH stage
+# was silent: the script writes its current phase and stage here on every boundary, and tools/ci/no-silence.sh
+# reads the last line when it fires. A watchdog that names the stage turns five hours of nothing into one
+# readable sentence. Unset means the old behaviour, so nothing that does not set it changes.
+STAGE_FILE="${ORION_STAGE_FILE:-}"
+stage_write(){
+  [ -n "$STAGE_FILE" ] || return 0
+  { printf '%s phase=%s stage=%s elapsed=%ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${LAST_PHASE:-none}" "${LAST_STAGE:-none}" "$(( $(date +%s) - START_TS ))"; } >> "$STAGE_FILE" 2>/dev/null || true
+}
 MACHINE_LOST_AFTER=""
 # Set when the image has no newer kernel to install, which takes the whole kernel
 # family of checks off the table. It is a verdict, not a pass.
@@ -503,6 +512,7 @@ note(){
   local elapsed; elapsed=$(( $(date +%s) - START_TS ))
   LAST_PHASE="$*"
   echo "PHASE $(date -u +%H:%M:%S) +${elapsed}s :: $*"
+  stage_write
   total_guard
 }
 
@@ -513,6 +523,7 @@ note(){
 claim(){
   local stage="$1" what="$2" artifact="$3" state="$4" why=""
   LAST_STAGE="$stage"
+  stage_write
   # One place, so no row in a kernel-stages run can be read as a full first boot.
   [ -n "${MODE_NOTE:-}" ] && what="$what$MODE_NOTE"
   # The file is the proof. A stage that says "proven" and names a screenshot nobody
@@ -739,7 +750,8 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
   # step could not tell a working install from a hung one. The stall detector above watches the serial
   # console; this line makes the wait visible without waiting for the console to move.
   if [ $((elapsed % 60)) -eq 0 ]; then
-    echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, last progress: ${why}, no failed step reported"
+    echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, stage ${LAST_PHASE:-${LAST_STAGE:-none}}, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, last progress: ${why}, no failed step reported"
+    stage_write
   fi
   if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
 done

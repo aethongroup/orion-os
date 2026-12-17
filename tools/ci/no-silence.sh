@@ -83,7 +83,14 @@ while kill -0 "$pid" 2>/dev/null; do
   size=$(stat -c%s "$log" 2>/dev/null || echo 0)
   if [ "$size" -gt "$last" ]; then last="$size"; quiet=0; else quiet=$((quiet + 5)); fi
   if [ "$quiet" -ge "$bound" ]; then
-    echo "COULD-NOT-RUN: ${CMD[*]} printed nothing for ${MINUTES} minute(s) (${bound}s), so it was stopped - a step silent that long is stuck, not slow, and this is not a finding about the tree" >&2
+    # WHICH STAGE WAS SILENT, when the command says. A watchdog that reports only "the step was silent" leaves
+    # the next person to guess which of a dozen phases it was in; the child writes its current phase to
+    # $ORION_STAGE_FILE on every boundary, and the last line of that file is the answer.
+    stage_note=""
+    if [ -n "${ORION_STAGE_FILE:-}" ] && [ -s "${ORION_STAGE_FILE}" ]; then
+      stage_note=" - last stage it named: $(tail -n 1 "$ORION_STAGE_FILE")"
+    fi
+    echo "COULD-NOT-RUN: ${CMD[*]} printed nothing for ${MINUTES} minute(s) (${bound}s), so it was stopped - a step silent that long is stuck, not slow, and this is not a finding about the tree${stage_note}" >&2
     pkill -TERM -P "$pid" 2>/dev/null || true
     kill -TERM "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null

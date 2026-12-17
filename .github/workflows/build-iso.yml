@@ -490,6 +490,11 @@ jobs:
         id: installtest
         env:
           ORION_STAGES: ${{ inputs.stages }}
+          # The stage the install is in, written by build/install-test.sh on every phase and stage boundary, read
+          # by tools/ci/no-silence.sh when it fires. Without it a watchdog can only say the step was silent; with
+          # it, the message names the phase that went quiet. On 2026-12-17 step 33 sat for five hours and the run's
+          # own log was not even retrievable while it ran, so the one thing anyone wanted was the phase name.
+          ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
         if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
