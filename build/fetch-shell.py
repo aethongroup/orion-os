@@ -516,6 +516,22 @@ def tag_commit(repo, tag, token):
     return obj.get("sha")
 
 
+def source_index_matches(repo, commit, index_sha, token):
+    """A tag is a candidate, not evidence that its commit supplied this page."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit or ""):
+        return False
+    headers = {"Accept": "application/vnd.github.raw+json", "User-Agent": "orion-os-build/fetch-shell"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(
+        "https://api.github.com/repos/%s/contents/index.html?ref=%s" % (repo, commit), headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return hashlib.sha256(r.read()).hexdigest() == index_sha
+    except (OSError, ValueError):
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
@@ -876,13 +892,17 @@ def main():
     except Exception:
         pass
     tag = args.tag
-    if not tag and build and build.startswith("orion-web-"):
-        tag = build.split("orion-web-", 1)[1]  # "orion-web-v351" -> "v351"
-    commit = args.commit or (tag_commit(args.repo, tag, args.token) if tag else None)
-    if tag:
-        print("pin: tag %s -> commit %s" % (tag, (commit or "unrecorded")[:12]))
+    if not tag and build and re.fullmatch(r"[0-9a-f]{12}", build):
+        tag = "v" + build  # current deploy tags use the content ID, not the sequence number
+    elif not tag and build and build.startswith("orion-web-"):
+        tag = build.split("orion-web-", 1)[1]
+    candidate = args.commit or (tag_commit(args.repo, tag, args.token) if tag else None)
+    commit = candidate if source_index_matches(args.repo, candidate, index_sha, args.token) else None
+    if commit:
+        print("pin: tag %s -> verified source commit %s" % (tag or "unrecorded", commit))
     else:
-        print("pin: no tag names this build; the pin is the build id and the index hash")
+        print("pin: source commit unrecoverable for build %s and index %s; do not publish the ISO"
+              % (build or "unrecorded", index_sha))
     # The pin has to be the build the host is serving at the moment it is written. A fetch takes
     # minutes and a deploy takes seconds, so the page and build.json can agree and both be one
     # generation behind what a visitor gets a second later: that is how the tree came to pin

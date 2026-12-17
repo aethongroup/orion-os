@@ -158,7 +158,6 @@ lb config noauto \
 echo "== install orion config tree =="
 mkdir -p config/package-lists config/includes.chroot config/hooks/live
 cp -a "$ROOT/build/live/package-lists/." config/package-lists/
-cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
 # the stick's own page lists what is on the stick, written from the tree that becomes
 # its root, so "View files" shows ORION's own list instead of the browser's index of
 # a path on the machine that built the ISO
@@ -286,6 +285,11 @@ echo "== Arabic census (how many inline blocks the shipped shell carries) =="
 # a clean census, which is the same shape as a gate that cannot go red.
 python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr/share/orion/shell"
 
+# The refreshed, verified tree must be copied after refresh. Copying before it
+# made the workspace advertise a newer shell than the ISO actually carried.
+cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
+SHELL_EXPECTED_INDEX="$(sha256sum config/includes.chroot/usr/share/orion/shell/index.html | cut -d' ' -f1)"
+
 echo "== lb build =="
 lb build 2>&1 | tee "$ROOT/build.log"
 echo "== boot entries hook log =="; cat /tmp/orion-bootentries.log 2>/dev/null | head -120 || true
@@ -299,54 +303,22 @@ cp "$ISO" "$OUT/orion-os-0.9-amd64.iso"
 cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
-# The shell this ISO froze, written beside it. The image ships a pinned shell, not a
-# mirror of whatever the site serves at build time, so the artifact has to say which one,
-# in terms someone can check without this machine: the build id the tree carries, the
-# tag and the commit they resolve to in the shell's repository, and the hash of the page
-# that was actually copied. A field nobody recorded says so instead of going blank.
-shell_meta() {
-  python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" "$1" <<'PY'
-import json, sys
-p = json.load(open(sys.argv[1]))
-f = (p.get("files") or {}).get("index.html", {})
-print({"build": p.get("build") or "unknown",
-       "tag": p.get("tag") or "unrecorded",
-       "commit": p.get("commit") or "unrecorded",
-       "index": f.get("sha256") or "unknown",
-       "source": p.get("source") or "unknown",
-       "fetched_at": p.get("fetched_at") or "unrecorded"}.get(sys.argv[2], "unknown"))
-PY
-}
-SHELL_BUILD="$(shell_meta build)"
-SHELL_TAG="$(shell_meta tag)"
-SHELL_COMMIT="$(shell_meta commit)"
-SHELL_INDEX="$(shell_meta index)"
-echo "SHELL_BUILD=$SHELL_BUILD"
-echo "SHELL_TAG=$SHELL_TAG"
-echo "SHELL_COMMIT=$SHELL_COMMIT"
+# Read the sealed file, compare it to what we meant to pack, and verify the
+# emitted sidecar against the measured hash from inside the ISO.
+python3 "$HERE/packed-shell-provenance.py" "$OUT/orion-os-0.9-amd64.iso" "$OUT/SHELL-BUILD.txt" \
+  --expected-index "$SHELL_EXPECTED_INDEX"
+SHELL_STAMP="$(awk '$1 == "stamp" {print $2}' "$OUT/SHELL-BUILD.txt")"
+SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
+if [ -z "$SHELL_LIVE" ] && grep -q 'still says orion-web-v[0-9]*, which is what this tree carries' /tmp/shell-tip.out 2>/dev/null; then
+  SHELL_LIVE="$SHELL_STAMP"
+fi
 {
-  printf 'build   %s\n' "$SHELL_BUILD"
-  printf 'tag     %s\n' "$SHELL_TAG"
-  printf 'commit  %s\n' "$SHELL_COMMIT"
-  printf 'index   %s\n' "$SHELL_INDEX"
-  printf 'source  %s\n' "$(shell_meta source)"
-  printf 'pinned_at   %s\n' "$(shell_meta fetched_at)"
   printf 'built_at    %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  # The live tip is optional: check-shell-tip.py prints it only when the shell has moved on,
-  # so a tree that IS the tip has no such line. Under `set -o pipefail` a grep that found
-  # nothing made this assignment exit 1 with no message, and that killed a whole build after
-  # the ISO was already written (run 48695803027, 11 December) on the one case where nothing
-  # was wrong. An absent line is a measurement - the tree is the tip - not a failure.
-  SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
-  if [ -z "$SHELL_LIVE" ] && grep -q 'still says orion-web-v[0-9]*, which is what this tree carries' /tmp/shell-tip.out 2>/dev/null; then
-    SHELL_LIVE="$SHELL_BUILD"
-    printf 'live_tip_source     the shell repository says this tree is the tip\n'
-  fi
   printf 'live_tip_at_build   %s\n' "${SHELL_LIVE:-not measured (the deployment was not read)}"
-  if [ -n "$SHELL_LIVE" ]; then
-    printf 'builds_behind_live  %s\n' "$(( ${SHELL_LIVE##*-v} - ${SHELL_BUILD##*-v} ))"
+  if [[ "$SHELL_LIVE" =~ ^orion-web-v[0-9]+$ && "$SHELL_STAMP" =~ ^orion-web-v[0-9]+$ ]]; then
+    printf 'builds_behind_live  %s\n' "$(( 10#${SHELL_LIVE##*-v} - 10#${SHELL_STAMP##*-v} ))"
   fi
-} > "$OUT/SHELL-BUILD.txt"
+} >> "$OUT/SHELL-BUILD.txt"
 ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"

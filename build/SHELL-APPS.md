@@ -21,12 +21,18 @@ install or if the chroot hook stopped installing the vendor `.deb` files.
 
 ## What the shell does (the vendored shell, byte for byte)
 
-Which build is vendored is recorded in `usr/share/orion/shell/SHELL-PROVENANCE.json`
-(tag, build id, fetch time) and in `SHELL-BUILD.txt` (`pinned_at`, `live_tip_at_build`,
-`builds_behind_live`). This page does not name a version: a version written into prose
-goes stale at the next refresh, and it did - this line said v357 for four refreshes
-after the tree had moved on, and someone reading it concluded the image was four
-hundred builds behind when it was 14.
+The vendored tree records its release tag, verified source commit, and file hashes in
+`usr/share/orion/shell/SHELL-PROVENANCE.json`. The ISO's `SHELL-BUILD.txt` is read
+back from the sealed filesystem, including the hash of the actual `index.html`.
+Build ID labels a deployed payload; a Git commit is a separate field. When the
+content tag cannot be resolved and matched to the page, the ISO can be tested
+but the publication workflows refuse it.
+
+Run 50091003373 exposed the difference: its old sidecar described v654 while
+the sealed image carried v650. The build had copied the chroot before refreshing
+the shell. Commit 85d3dc7 was a separate re-vendor under the same v654 stamp: it
+changed the drawn-key input and provenance timestamp, not the deployed index or
+Arabic pack. Do not use the stamp alone to identify all vendored files.
 
 - It reads `/usr/share/orion/apps.d` **in its own page filesystem**, not from the disk, and
   merges what it finds beside its built-in apps.

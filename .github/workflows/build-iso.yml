@@ -778,6 +778,10 @@ jobs:
           echo "the install proof:"; ls -l install-logs/serial-install.log
           echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
 
+      - name: Verify source provenance of the sealed ISO before release
+        run: |
+          python3 build/packed-shell-provenance.py output/orion-os-0.9-amd64.iso output/SHELL-BUILD.txt --check --require-source
+
       - name: Publish release
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
         # was one command away from publishing an ISO nobody had booted; the only thing that

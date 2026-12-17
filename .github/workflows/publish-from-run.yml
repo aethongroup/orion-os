@@ -102,6 +102,17 @@ jobs:
           cd /tmp/iso
           sha256sum orion-os-0.9-amd64.iso | tee SHA256SUM.iso.txt
 
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Verify source provenance of the sealed ISO before release
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip
+          python3 build/packed-shell-provenance.py /tmp/iso/orion-os-0.9-amd64.iso /tmp/iso/SHELL-BUILD.txt --check --require-source
+
       - name: volumes, notes and the release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
