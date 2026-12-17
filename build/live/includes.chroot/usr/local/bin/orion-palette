@@ -210,6 +210,17 @@ def bootstrap(pal, mode, st):
                                       ones are fixed artwork and cannot follow an
                                       accent - three palettes rendered one
                                       identical wallpaper, which proved it.
+      localStorage['orion.accent']    the key accent.js reads, and the one this seed
+                                      did not write. accent.js calls itself THE
+                                      definition of the accent and paints --ac from
+                                      that key; finding it empty it fell back to its
+                                      default row, and the [data-pal] name table's
+                                      colour survived on screen instead. Seven of
+                                      eight palettes painted a colour that was not
+                                      theirs, and the one that passed did so because
+                                      its two tables happened to agree. Written on a
+                                      new boot only, so an accent chosen during the
+                                      session is not overwritten on a reload.
 
     The accent also goes on the document root and data-pal is set here, so the
     first frame is already the right colour instead of the shell's default.
@@ -225,7 +236,9 @@ def bootstrap(pal, mode, st):
         "if(!st.v)st.v=1;"
         "if(!st.palBoot||st.palBoot!==b){"
         "st.settings=Object.assign({},d,st.settings||{},{accent:a,theme:th,wall:w,pal:p});"
-        "st.pal=p;st.palBoot=b;localStorage.setItem(k,JSON.stringify(st));}"
+        "st.pal=p;st.palBoot=b;localStorage.setItem(k,JSON.stringify(st));"
+        "try{localStorage.setItem('orion.accent',a)}catch(e){}}"
+        
         "try{if(!sessionStorage.getItem('orion.accent'))sessionStorage.setItem('orion.accent',a)}catch(e){}"
         "var r=document.documentElement;r.setAttribute('data-pal',p);"
         "r.style.setProperty('--ac',a);r.style.setProperty('--acRGB',g);"

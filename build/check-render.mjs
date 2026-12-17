@@ -162,6 +162,8 @@ async function readPage(url) {
           canvas: document.querySelectorAll('canvas').length,
           wall: st.wall,
           images: document.images.length,
+          desktop: (() => { const d = document.querySelector('#desktop'); return !!d && getComputedStyle(d).display !== 'none' && d.getBoundingClientRect().height > 100; })(),
+          opening: (() => { const o = document.querySelector('#orionopen'); return !!o && getComputedStyle(o).display !== 'none' && o.getBoundingClientRect().height > 100; })(),
           loaded: [...document.images].filter(i => i.complete && i.naturalWidth > 0).length,
         });
       })()`,
@@ -176,8 +178,13 @@ async function readPage(url) {
       throw new Error(`the browser on port ${port} was showing ${got.href}, not ${url}`);
     }
     for (let i = 0; i < 100; i++) {
+      // The settled condition, named once. The opening screen - four orbs on a dark field - satisfies every
+      // other wait this harness had: it has images, a canvas and a WALLMOTION object. So a check that waited
+      // on those was reading the first thing that painted, not the thing that settles, and a screenshot taken
+      // then is a picture of the opening screen that proves nothing about the desktop. The desktop is up when
+      // #desktop is laid out and the opening screen is not.
       const ready = got.images > 0 && got.loaded === got.images && got.canvas >= 1
-        && typeof got.hueShift === "number";
+        && typeof got.hueShift === "number" && got.desktop && !got.opening;
       if (ready) break;
       await sleep(300);
       got = await read();
