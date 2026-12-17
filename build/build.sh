@@ -206,6 +206,20 @@ PYPROV
 else
   echo "NOTE: the deployed shell could not be fetched, so this build ships the pinned tree"
   tail -20 /tmp/shell-fetch.out
+  # The fetch writes into the tree as it goes, so a fetch that fails halfway leaves a
+  # tree that is neither the pinned shell nor the deployment. On 2026-12-17 that happened:
+  # 81 files were rewritten, the fetch then refused because the deployment was serving a
+  # stale index.html, and this line said "ships the pinned tree" about a tree that was no
+  # longer pinned to anything - the provenance check below then failed with a list of
+  # files whose hashes had moved, which reads as a corrupt image rather than as a
+  # half-written fetch. Putting the tree back to the commit's own shell is what makes the
+  # sentence above true, and it is what the provenance check is entitled to expect.
+  if ( cd "$ROOT" && git checkout -- build/live/includes.chroot/usr/share/orion/shell build/shell-manifest.json ) 2>/tmp/shell-restore.err; then
+    echo "the tree was put back to the commit's own shell: the fetch had already written some of what it fetched"
+  else
+    echo "WARNING: the half-fetched tree could not be put back (git checkout failed):"
+    sed -n '1,3p' /tmp/shell-restore.err
+  fi
 fi
 
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
