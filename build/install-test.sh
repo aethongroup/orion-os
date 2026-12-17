@@ -1890,6 +1890,11 @@ EOS
     # big download moves no count for minutes at a time - calling that stalled would
     # report a working install as a stuck one, which is the defect this file has been
     # fixed for twice already.
+    # The stall decision is a pure reading of what the machine said and how long it has
+    # said it: no console, no window, nothing typed. check-firstboot-stall.sh lifts this
+    # block out of this file and runs it against planted state, and it is a step in the
+    # build now - so anything that needs a guest has to live outside it. The card-close
+    # work is a second case below for exactly that reason.
     case "${FB_LINE:-}" in
       "FB=installing"*)
         FB_DONE_NOW="$(printf '%s' "${FB_LINE:-}" | grep -o 'done=[0-9]*' | cut -d= -f2)"
@@ -1903,8 +1908,13 @@ EOS
            [ "${FB_APP_NOW:-none}" != "${FB_APP_PREV:-unknown}" ]; then
           FB_DONE_PREV="${FB_DONE_NOW:-none}"; FB_APP_PREV="${FB_APP_NOW:-none}"; FB_STALL_SINCE="$fb_wait"
         elif [ $(( fb_wait - FB_STALL_SINCE )) -ge 600 ]; then
-          FB_STALLED=1; break
-        fi
+          FB_STALLED=1
+        fi ;;
+      *) FB_STALL_SINCE="$fb_wait" ;;
+    esac
+    [ "$FB_STALLED" -eq 1 ] && break
+    case "${FB_LINE:-}" in
+      "FB=installing"*)
         # The card has to be dismissible, and closing it must not end the installer. Do it
         # once, mid-install, and require the work to keep moving afterwards: a close that
         # stops the work looks exactly like a working install for one poll.
@@ -1947,7 +1957,6 @@ EOS
             echo "  the install kept moving after the card was closed: done ${FB_DONE_AT_CLOSE} -> ${FB_DONE_NOW:-?}, in flight ${FB_APP_NOW:-none}"
           fi
         fi ;;
-      *) FB_STALL_SINCE="$fb_wait" ;;
     esac
     case "$FB_LINE" in
       "FB=complete"*) FIRSTBOOT_DONE=1; break ;;

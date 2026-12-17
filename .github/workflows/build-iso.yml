@@ -370,6 +370,16 @@ jobs:
         if: always()
         run: python3 build/check-duplicate-defs.py
 
+      # A self-test nobody runs is decoration, and this one guards the rule that decides
+      # whether a first boot is working. That rule has called a working machine stalled
+      # twice (runs 207 and 49967370759), and both times the cost was every claim behind
+      # it coming back unproven. It lifts the stall decision out of install-test.sh and
+      # runs it against planted state, with a frozen machine planted on purpose, so a
+      # rule that stopped failing on a wedged machine fails this step.
+      - name: The first-boot stall rule still fails on a frozen machine
+        if: always()
+        run: bash build/check-firstboot-stall.sh
+
       # An update channel nobody reads is a channel nobody notices has rotted: a key
       # rotated without re-signing, or a manifest re-uploaded under a different key,
       # leaves every machine silently unable to update and nothing in this build would
