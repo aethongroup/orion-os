@@ -47,9 +47,13 @@ def packs(shell):
         if name == "index.json":
             continue
         try:
-            out[name[:-5]] = set(json.load(open(path, encoding="utf-8")))
-        except Exception as exc:  # noqa: BLE001
-            print("  %-8s unreadable: %s" % (name, exc))
+            with open(path, encoding="utf-8") as handle:
+                pack = json.load(handle)
+            if not isinstance(pack, dict):
+                raise ValueError("pack is not a JSON object")
+            out[name[:-5]] = set(pack)
+        except (OSError, ValueError) as exc:
+            raise ValueError("pack %s unreadable: %s" % (name, exc)) from exc
     return out
 
 
@@ -57,9 +61,23 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
     args = ap.parse_args(argv[1:])
 
-    table = packs(args.dir)
+    try:
+        table = packs(args.dir)
+        if args.require_index:
+            with open(os.path.join(args.dir, "lang", "index.json"), encoding="utf-8") as handle:
+                index = json.load(handle)
+            if not isinstance(index, dict) or not index:
+                raise ValueError("pack index is not a nonempty JSON object")
+            missing_packs = sorted(set(index) - set(table))
+            if missing_packs:
+                print("FAIL: offered packs missing: %s" % ", ".join(missing_packs), file=sys.stderr)
+                return 1
+    except (OSError, ValueError) as exc:
+        print("UNMEASURED: could not read all selected packs: %s" % exc, file=sys.stderr)
+        return 3
     reference = table.get(REFERENCE)
     if not reference:
         print("UNMEASURED: cannot look - there is no lang/%s.json in %s" % (REFERENCE, args.dir),

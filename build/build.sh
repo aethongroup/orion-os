@@ -185,21 +185,28 @@ python3 "$ROOT/build/make-brand.py" --check
 # A fetch that cannot run does not stop the build. The pinned tree is used, the log says so in
 # the same breath, and the gate is told to allow it: a build that cannot run because a website is
 # down would be a worse trade than a pin.
-echo "== the shell: fetched from the deployment, not taken on trust from a pin =="
-SHELL_FETCHED=0
-SHELL_FETCH_RC=0
-python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1 || SHELL_FETCH_RC=$?
-if [ "$SHELL_FETCH_RC" -eq 4 ]; then
-  # The fetch itself was fine; the language packs are not. A build that has to write 2,612 English
-  # keys into 96 packs to make them complete is a build repairing a gap nobody will see until the
-  # user in Burmese does. It stops here, and it says what it found rather than falling back.
-  echo "REFUSED: the language packs are short of keys the shell carries, so this build stops here"
-  grep -E '^(FINDING|REFUSED|  )' /tmp/shell-fetch.out | head -20
-  exit 4
-elif [ "$SHELL_FETCH_RC" -eq 0 ]; then
+if [ -n "${ORION_SHELL_KEY_LOCK:-}" ]; then
+  # CI selects the checked-out pin, gates that input before calling this script,
+  # and will not replace it with a fresh network snapshot after the gate passes.
+  bash "$HERE/check-selected-shell-keys.sh" --verify "$ORION_SHELL_KEY_LOCK"
   SHELL_FETCHED=1
-  tail -6 /tmp/shell-fetch.out
-  python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" <<'PYPROV'
+  echo "== packing the selected, preflight-checked shell pin =="
+else
+  echo "== the shell: fetched from the deployment, not taken on trust from a pin =="
+  SHELL_FETCHED=0
+  SHELL_FETCH_RC=0
+  python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1 || SHELL_FETCH_RC=$?
+  if [ "$SHELL_FETCH_RC" -eq 4 ]; then
+    # The fetch itself was fine; the language packs are not. A build that has to write 2,612 English
+    # keys into 96 packs to make them complete is a build repairing a gap nobody will see until the
+    # user in Burmese does. It stops here, and it says what it found rather than falling back.
+    echo "REFUSED: the language packs are short of keys the shell carries, so this build stops here"
+    grep -E '^(FINDING|REFUSED|  )' /tmp/shell-fetch.out | head -20
+    exit 4
+  elif [ "$SHELL_FETCH_RC" -eq 0 ]; then
+    SHELL_FETCHED=1
+    tail -6 /tmp/shell-fetch.out
+    python3 - "$ROOT/build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json" <<'PYPROV'
 import json, sys
 try:
     d = json.load(open(sys.argv[1]))
@@ -212,23 +219,26 @@ print("shell fetched: build %s, page %s, %d files, index.html %s, fetched %s" % 
     d.get("build") or "unrecorded", d.get("page_stamp") or "unrecorded",
     len(files), idx[:16], d.get("fetched_at") or "unrecorded"))
 PYPROV
-else
-  echo "NOTE: the deployed shell could not be fetched, so this build ships the pinned tree"
-  tail -20 /tmp/shell-fetch.out
-  # The fetch writes into the tree as it goes, so a fetch that fails halfway leaves a
-  # tree that is neither the pinned shell nor the deployment. On 2026-12-17 that happened:
-  # 81 files were rewritten, the fetch then refused because the deployment was serving a
-  # stale index.html, and this line said "ships the pinned tree" about a tree that was no
-  # longer pinned to anything - the provenance check below then failed with a list of
-  # files whose hashes had moved, which reads as a corrupt image rather than as a
-  # half-written fetch. Putting the tree back to the commit's own shell is what makes the
-  # sentence above true, and it is what the provenance check is entitled to expect.
-  if ( cd "$ROOT" && git checkout -- build/live/includes.chroot/usr/share/orion/shell build/shell-manifest.json ) 2>/tmp/shell-restore.err; then
-    echo "the tree was put back to the commit's own shell: the fetch had already written some of what it fetched"
   else
-    echo "WARNING: the half-fetched tree could not be put back (git checkout failed):"
-    sed -n '1,3p' /tmp/shell-restore.err
+    echo "NOTE: the deployed shell could not be fetched, so this build ships the pinned tree"
+    tail -20 /tmp/shell-fetch.out
+    # The fetch writes into the tree as it goes, so a fetch that fails halfway leaves a
+    # tree that is neither the pinned shell nor the deployment. On 2026-12-17 that happened:
+    # 81 files were rewritten, the fetch then refused because the deployment was serving a
+    # stale index.html, and this line said "ships the pinned tree" about a tree that was no
+    # longer pinned to anything - the provenance check below then failed with a list of
+    # files whose hashes had moved, which reads as a corrupt image rather than as a
+    # half-written fetch. Putting the tree back to the commit's own shell is what makes the
+    # sentence above true, and it is what the provenance check is entitled to expect.
+    if ( cd "$ROOT" && git checkout -- build/live/includes.chroot/usr/share/orion/shell build/shell-manifest.json ) 2>/tmp/shell-restore.err; then
+      echo "the tree was put back to the commit's own shell: the fetch had already written some of what it fetched"
+    else
+      echo "WARNING: the half-fetched tree could not be put back (git checkout failed):"
+      sed -n '1,3p' /tmp/shell-restore.err
+    fi
   fi
+  ORION_SHELL_KEY_LOCK="$WORK/shell-key-inputs.sha256"
+  bash "$HERE/check-selected-shell-keys.sh" --prepare "$ORION_SHELL_KEY_LOCK"
 fi
 
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
@@ -287,6 +297,7 @@ python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr
 
 # The refreshed, verified tree must be copied after refresh. Copying before it
 # made the workspace advertise a newer shell than the ISO actually carried.
+bash "$HERE/check-selected-shell-keys.sh" --verify "$ORION_SHELL_KEY_LOCK"
 cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
 SHELL_EXPECTED_INDEX="$(sha256sum config/includes.chroot/usr/share/orion/shell/index.html | cut -d' ' -f1)"
 

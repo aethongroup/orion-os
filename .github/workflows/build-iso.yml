@@ -225,8 +225,11 @@ jobs:
       # build/lang-keys-baseline.json is the frozen list of the gaps and it only shrinks -
       # refresh a pack, delete the rows it covered. The count it holds is the gate's own
       # output: run the gate for it, do not read a number out of this comment.
-      - name: Every key the shell can show exists in every language pack
-        run: python3 build/check-lang-keys.py
+      - name: Every key the selected shell can show exists in its language packs
+        if: ${{ inputs.iso_run == '' }}
+        run: |
+          bash build/check-selected-shell-keys.sh --self-test
+          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
 
       # A path in a stylesheet or an <img> is a promise to the person looking at the screen: if
       # the file behind it is not in the tree, the tile is blank and every other gate stays
@@ -291,7 +294,8 @@ jobs:
             python3 build/make-menu-font.py --width 16 --height 32 \
               --out build/live/includes.binary/isolinux/orion-menu.psf
             ls -l build/live/includes.binary/isolinux/orion-menu.psf
-            sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" bash build/build.sh
+            sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" \
+              ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" bash build/build.sh
           fi
 
       - name: Inspect ISO

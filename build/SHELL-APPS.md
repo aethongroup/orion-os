@@ -34,6 +34,13 @@ the shell. Commit 85d3dc7 was a separate re-vendor under the same v654 stamp: it
 changed the drawn-key input and provenance timestamp, not the deployed index or
 Arabic pack. Do not use the stamp alone to identify all vendored files.
 
+The ISO job selects the checked-out shell pin before the build, generates the queried-key
+list from that page and its packs, and records their exact input hashes. The pack gate
+rejects new missing drawn keys, and the build checks those hashes again before copying.
+The scanner is the `tools/keys-audit.mjs` implementation from the web shell (blob
+`5a3598682d43e0f366674e429acd9144f8261552`), kept here so the ISO never fetches a key census
+from a newer web branch than the page subject to the gate.
+
 - It reads `/usr/share/orion/apps.d` **in its own page filesystem**, not from the disk, and
   merges what it finds beside its built-in apps.
 - It skips an entry whose exec is not a file there, whose JSON is broken, whose id collides
