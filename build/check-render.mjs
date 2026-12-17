@@ -230,6 +230,12 @@ for (let i = 0; i < palettes.length; i++) {
   if (got.canvas < 1) problems.push("no wallpaper canvas");
   // 302..311: measured at the bottom (301 stored 0 and mounted no canvas), derived at the top from ten
   // designs starting at 302.
+  //
+  // This range was 301..310 when the bug was found, and that is the part worth keeping. The engine emitted
+  // 301 + (idx % 10), the shell's first real motion wallpaper is 302, and this check accepted 301 - so the
+  // check agreed with the bug, certified the first palette's missing wallpaper as a pass, and would have
+  // rejected the tenth design as a failure. A range that starts where the bug lives cannot catch the bug: it
+  // is not a missing value or a wrong value, it is a bound drawn by the same hand that drew the defect.
   if (!(got.wall >= 302 && got.wall <= 311)) problems.push(`wall ${got.wall} is not a motion wallpaper`);
   const wantShift = wrap(hue(want) - REF);
   if (typeof got.hueShift !== "number" || !near(got.hueShift, wantShift, 2)) {
