@@ -1587,6 +1587,46 @@ EOS
   shot2 "$SHOTS/32-no-network.ppm"
   sleep 5
   shot2 "$SHOTS/32b-no-network.ppm"
+  # Pixels from the machine itself. A qemu screendump that comes back black says nothing
+  # about what the guest is drawing, and the window list beside it says the card is there
+  # with a sane geometry - two different defects produce that same pair of readings (a
+  # guest that paints nothing, or a harness photographing a display the guest is not
+  # drawing to), and only one of them is the product's. Gdk is on the disc for the shell,
+  # so the guest can answer for its own screen without anything being installed.
+  run_step fb_root 180 <<'EOS'
+export DISPLAY=:0
+xrandr --current 2>/dev/null | head -2 | sed 's/^/XRANDR=/'
+xwininfo -root -tree 2>/dev/null | grep -i 'orion' | head -4 | sed 's/^/XWIN=/'
+python3 - <<'PYR' 2>/dev/null || echo "ROOTSHOT=unavailable"
+import os
+import gi
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk
+w = Gdk.get_default_root_window()
+if w is None:
+    print("ROOTSHOT=nowindow")
+    raise SystemExit
+width, height = w.get_width(), w.get_height()
+pb = Gdk.pixbuf_get_from_window(w, 0, 0, width, height)
+if pb is None or width < 1 or height < 1:
+    print("ROOTSHOT=empty %dx%d" % (width, height))
+    raise SystemExit
+pb.savev("/tmp/root.png", "png", [], [])
+px = pb.get_pixels()
+stride = pb.get_rowstride()
+ch = pb.get_n_channels()
+cols = set()
+for i in range(0, width * height, 997):
+    row, col = divmod(i, width)
+    off = row * stride + col * ch
+    cols.add(bytes(px[off:off + 3]))
+print("ROOTSHOT=%dx%d sampled_colours=%d bytes=%d" % (width, height, len(cols), os.path.getsize("/tmp/root.png")))
+PYR
+echo ORIONSTEP_fb_root
+EOS
+  ROOTSHOT="$(grep -oE 'ROOTSHOT=[0-9]+x[0-9]+ sampled_colours=[0-9]+ bytes=[0-9]+|ROOTSHOT=(unavailable|nowindow|empty[^ |]*)' "$CURLOG" | tail -1)"
+  XRANDR_LINE="$(grep -o 'XRANDR=.*' "$CURLOG" | tail -1)"
+  echo "guest screen: ${ROOTSHOT:-no answer}${XRANDR_LINE:+ [$XRANDR_LINE]}"
   run_step fb_nonet 600 <<'EOS'
 # the first boot starts behind the desktop, so wait for it to have written
 # something rather than sampling one moment and reporting that moment as nothing
@@ -1741,7 +1781,7 @@ EOS
     # A window list is not a picture. Run 48720017785 called this row proven on a frame
     # with two colours in it: the firmware screen, taken before the desktop existed. A frame
     # with a few colours IS a picture of something, and not of a desktop, so this stays red.
-    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (the window list has ${DESKTOP_WINS}, but the frame has only ${C32B:-0} colour(s), so it shows no desktop)" "install-32b-no-network.png" "failed"
+    claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (the window list has ${DESKTOP_WINS}, but the frame has only ${C32B:-0} colour(s), so it shows no desktop; the guest's own screen says ${ROOTSHOT:-nothing})" "install-32b-no-network.png" "failed"
   else
     claim "firstboot-usable" "with no network the desktop is still usable (windows ${DESKTOP_WINS:-?}, prism ${PRISM:-?})" "install-32b-no-network.png" "failed"
   fi
