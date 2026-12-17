@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Write one small heartbeat file to a branch nothing watches, so a person can see what a long step is doing
+# while it is doing it.
+#
+# WHY. On 2026-12-17 the ISO's disk install sat inside one step for five hours and nobody could say whether it
+# was working. The run's own log is not retrievable while the job runs (the API answers BlobNotFound), so a
+# heartbeat printed into that log is invisible for exactly the window that matters. The repository is readable
+# while the run runs and it survives the run, so the repository is the surface.
+#
+# THE RULES IT KEEPS
+#   1. Its own branch (default heartbeat/iso), never main. One small file, overwritten each time, so it never
+#      grows and never puts a commit on the branch people read.
+#   2. Best effort by construction: a missing token, a refused push, a network that is not there - each exits 0
+#      with a line saying what did not happen. A heartbeat that can fail an install gets turned off, and then it
+#      reports nothing at all.
+#   3. It reports the stage, not only that something is alive.
+#
+# The decision this makes, and the only one worth testing: whether the write is a CREATE of the branch and the
+# file, or an UPDATE of a file that is already there. --dry-run prints the requests it would make so the test
+# can assert on them instead of on a fake curl.
+#
+# Usage:
+#   GH_TOKEN=... GITHUB_REPOSITORY=aethongroup/orion-os \
+#     bash tools/ci/heartbeat-push.sh --phase "stage 4h: kernel update" --stage kernel --elapsed 3200
+#   bash tools/ci/heartbeat-push.sh --self-test
+set -uo pipefail
+
+BRANCH="${ORION_HEARTBEAT_BRANCH:-heartbeat/iso}"
+FILE="${ORION_HEARTBEAT_FILE:-heartbeat/iso.json}"
+BASE="${ORION_HEARTBEAT_BASE:-main}"
+API="${GITHUB_API_URL:-https://api.github.com}"
+REPO="${GITHUB_REPOSITORY:-}"
+TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+
+PHASE=""; STAGE=""; ELAPSED=""; DRY=0; SELF=0
+ASSUME_REF=""; ASSUME_FILE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --phase) PHASE="${2:-}"; shift 2 ;;
+    --stage) STAGE="${2:-}"; shift 2 ;;
+    --elapsed) ELAPSED="${2:-}"; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    --assume-ref) ASSUME_REF="${2:-}"; shift 2 ;;
+    --assume-file) ASSUME_FILE="${2:-}"; shift 2 ;;
+    --self-test) SELF=1; shift ;;
+    *) echo "heartbeat-push: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+
+say() { printf 'heartbeat: %s\n' "$*"; }
+
+body_json() {
+  printf '{"at":"%s","run":"%s","job":"%s","phase":"%s","stage":"%s","elapsed":%s}' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_RUN_ID:-0}" "${GITHUB_JOB:-unknown}" \
+    "$(printf '%s' "$PHASE" | sed 's/\\/\\\\/g; s/"/\\"/g')" \
+    "$(printf '%s' "$STAGE" | sed 's/\\/\\\\/g; s/"/\\"/g')" "${ELAPSED:-0}"
+}
+
+push_heartbeat() {
+  if [ -z "$TOKEN" ]; then say "no GH_TOKEN in this step, so nothing would be written - the run keeps its own log and that is all"; return 0; fi
+  if [ -z "$REPO" ]; then say "no GITHUB_REPOSITORY, so there is no repository to write a heartbeat into"; return 0; fi
+  local auth="Authorization: Bearer $TOKEN" base_sha file_sha body payload
+  body=$(body_json)
+
+  # 1. Does the branch exist? In a dry run the caller says so; otherwise it is read.
+  local ref_exists=0
+  if [ "$DRY" = "1" ]; then
+    [ "$ASSUME_REF" = "exists" ] && ref_exists=1
+  elif curl -sf -H "$auth" "$API/repos/$REPO/git/ref/heads/$BRANCH" >/dev/null 2>&1; then
+    ref_exists=1
+  fi
+
+  if [ "$ref_exists" = "0" ]; then
+    if [ "$DRY" = "1" ]; then
+      printf 'would POST %s/repos/%s/git/refs ref=refs/heads/%s base=%s\n' "$API" "$REPO" "$BRANCH" "$BASE"
+    else
+      base_sha=$(curl -sf -H "$auth" "$API/repos/$REPO/git/ref/heads/$BASE" 2>/dev/null | sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' | head -1)
+      if [ -z "$base_sha" ]; then say "could not read $BASE, so $BRANCH was not created and nothing was written"; return 0; fi
+      if curl -sf -X POST -H "$auth" -H 'Accept: application/vnd.github+json' \
+           -d "{\"ref\":\"refs/heads/$BRANCH\",\"sha\":\"$base_sha\"}" "$API/repos/$REPO/git/refs" >/dev/null 2>&1; then
+        say "created $BRANCH at ${base_sha:0:12}"
+      else
+        say "could not create $BRANCH, so this heartbeat has nowhere to go"; return 0
+      fi
+    fi
+  fi
+
+  # 2. The file is replaced, never appended. Its sha is what makes the write an update rather than a second file.
+  local file_exists=0
+  if [ "$DRY" = "1" ]; then
+    [ "$ASSUME_FILE" = "exists" ] && file_exists=1
+    file_sha="filesha1234"
+  else
+    file_sha=$(curl -sf -H "$auth" "$API/repos/$REPO/contents/$FILE?ref=$BRANCH" 2>/dev/null | sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([0-9a-f]*\)".*/\1/p' | head -1)
+    [ -n "$file_sha" ] && file_exists=1
+  fi
+
+  payload=$(printf '{"message":"heartbeat %s","branch":"%s","content":"%s"%s}' \
+    "${STAGE:-stage}" "$BRANCH" "$(printf '%s' "$body" | base64 | tr -d '\n')" \
+    "$([ "$file_exists" = "1" ] && printf ',"sha":"%s"' "$file_sha")")
+
+  if [ "$DRY" = "1" ]; then
+    if [ "$file_exists" = "1" ]; then
+      printf 'would PUT %s/repos/%s/contents/%s branch=%s sha=%s\n' "$API" "$REPO" "$FILE" "$BRANCH" "$file_sha"
+    else
+      printf 'would PUT %s/repos/%s/contents/%s branch=%s create\n' "$API" "$REPO" "$FILE" "$BRANCH"
+    fi
+    printf 'would send %s\n' "$body"
+    return 0
+  fi
+
+  if curl -sf -X PUT -H "$auth" -H 'Accept: application/vnd.github+json' -d "$payload" \
+       "$API/repos/$REPO/contents/$FILE" >/dev/null 2>&1; then
+    say "wrote $FILE on $BRANCH: phase '${PHASE:-none}', stage '${STAGE:-none}', ${ELAPSED:-0}s"
+  else
+    say "the write was refused; the run carries on and the log is still the only record"
+  fi
+  return 0
+}
+
+if [ "$SELF" = "1" ]; then
+  rc=0
+  out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref absent --assume-file absent --phase "stage 4h" --stage kernel --elapsed 3200 2>&1)
+  printf '%s\n' "$out" | grep -q 'would POST .*git/refs ref=refs/heads/heartbeat/iso' || { echo "SELF-TEST FAIL: a missing branch is not created"; rc=1; }
+  printf '%s\n' "$out" | grep -q 'would PUT .*contents/heartbeat/iso.json branch=heartbeat/iso create' || { echo "SELF-TEST FAIL: a missing file is not created"; rc=1; }
+  out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --phase "stage 5" --stage boot --elapsed 3400 2>&1)
+  printf '%s\n' "$out" | grep -q 'would POST' && { echo "SELF-TEST FAIL: an existing branch was created again"; rc=1; }
+  printf '%s\n' "$out" | grep -q 'would PUT .*sha=filesha1234' || { echo "SELF-TEST FAIL: an existing file is not updated by sha, so the write would be a second file"; rc=1; }
+  printf '%s\n' "$out" | grep -q '"stage":"boot"' || { echo "SELF-TEST FAIL: the body does not carry the stage"; rc=1; }
+  out=$(env -u GH_TOKEN -u GITHUB_TOKEN GITHUB_REPOSITORY=o/r bash "$0" --dry-run --phase x --stage y --elapsed 1 2>&1); got=$?
+  [ "$got" = "0" ] || { echo "SELF-TEST FAIL: no token exited $got"; rc=1; }
+  printf '%s\n' "$out" | grep -q 'no GH_TOKEN' || { echo "SELF-TEST FAIL: no token does not say so"; rc=1; }
+  if [ "$rc" = "0" ]; then
+    echo "PASS self-test: a missing branch and file are created, an existing one is updated by sha rather than created again, the body carries the stage, and no token is a no-op that says so and exits 0"
+  fi
+  exit "$rc"
+fi
+
+push_heartbeat
+exit 0

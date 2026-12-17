@@ -413,6 +413,14 @@ LAST_STAGE=""
 # reads the last line when it fires. A watchdog that names the stage turns five hours of nothing into one
 # readable sentence. Unset means the old behaviour, so nothing that does not set it changes.
 STAGE_FILE="${ORION_STAGE_FILE:-}"
+# The repository is the only surface readable WHILE this runs: the run's log is not retrievable until the job
+# ends (the API answers BlobNotFound), so a heartbeat printed here is invisible for the window that matters.
+# This pushes one small file to a branch nothing watches, every five minutes, and never fails the install.
+heartbeat_push(){
+  [ -n "${ORION_HEARTBEAT:-}" ] || return 0
+  bash "$(cd "$(dirname "$0")" && pwd)/../tools/ci/heartbeat-push.sh" \
+    --phase "${LAST_PHASE:-none}" --stage "${LAST_STAGE:-none}" --elapsed "$(( $(date +%s) - START_TS ))" >/dev/null 2>&1 || true
+}
 stage_write(){
   [ -n "$STAGE_FILE" ] || return 0
   { printf '%s phase=%s stage=%s elapsed=%ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${LAST_PHASE:-none}" "${LAST_STAGE:-none}" "$(( $(date +%s) - START_TS ))"; } >> "$STAGE_FILE" 2>/dev/null || true
@@ -513,6 +521,7 @@ note(){
   LAST_PHASE="$*"
   echo "PHASE $(date -u +%H:%M:%S) +${elapsed}s :: $*"
   stage_write
+  heartbeat_push
   total_guard
 }
 
@@ -753,7 +762,7 @@ while [ "$elapsed" -lt "$INSTALL_TIMEOUT" ]; do
     echo "installing: ${elapsed}s of up to ${INSTALL_TIMEOUT}s, stage ${LAST_PHASE:-${LAST_STAGE:-none}}, console $(( $(stat -c%s "$LOG1" 2>/dev/null || echo 0) / 1024 )) KiB, last progress: ${why}, no failed step reported"
     stage_write
   fi
-  if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; fi
+  if [ $((elapsed % 300)) -eq 0 ]; then shot "$SHOTS/2$((elapsed / 300))-install.ppm"; heartbeat_push; fi
 done
 # the last frame must be taken while the machine is still alive to give one
 shot "$SHOTS/19-last.ppm"

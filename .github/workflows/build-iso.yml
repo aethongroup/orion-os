@@ -495,6 +495,12 @@ jobs:
           # it, the message names the phase that went quiet. On 2026-12-17 step 33 sat for five hours and the run's
           # own log was not even retrievable while it ran, so the one thing anyone wanted was the phase name.
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
+          # The repository is the surface a person can read WHILE this step runs; the run's own log is not
+          # retrievable until the job ends. One small file on heartbeat/iso, overwritten each time, and nothing
+          # watches that branch. Best effort: a missing token or a refused push is a line in the log, never a
+          # failed install.
+          ORION_HEARTBEAT: '1'
+          GH_TOKEN: ${{ github.token }}
         if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
