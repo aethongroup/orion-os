@@ -1331,6 +1331,53 @@ class Shell:
     def send(self, script):
         self.view.run_javascript(script, None, None, None)
 
+    # The fallback-graphics notice. A person who picked that entry because the normal one
+    # failed has no way to know it worked as intended: the screen looks like a normal boot
+    # with fewer effects, and nothing says why. This says it, once, in the shell's own
+    # notification centre.
+    #
+    # The words come from the language packs under one key, gfx_fallback_note, which the
+    # shell lane owns. The shell's lookup is by key, not by English text: t(k) reads
+    # L[lang][k] and answers "[[k]]" for a key the pack does not carry. So the notice asks
+    # for the key and falls back to the English sentence only when the key is missing -
+    # never the other way round, because a sentence added to 97 packs would have to be added
+    # again for the next string.
+    FALLBACK_KEY = "gfx_fallback_note"
+    FALLBACK_EN = ("Fallback graphics: this session is using a basic display driver because "
+                   "the usual one could not start. Everything works, but animation and "
+                   "transparency may be reduced.")
+
+    def announce_boot_mode(self):
+        """Say it when this session was started in the fallback-graphics entry.
+
+        The entry is Debian's own ("Live system (amd64 fail-safe mode)", renamed), and its
+        kernel arguments come from live-build's templates rather than from our tree, so the
+        only honest way to know is to read what the machine was booted with.
+        """
+        try:
+            with open("/proc/cmdline") as fh:
+                cmdline = fh.read()
+        except OSError:
+            return
+        marker = ""
+        for m in ("xforcevesa", "nomodeset"):
+            if m in cmdline:
+                marker = m
+                break
+        if not marker:
+            self.emit("ORION_SHELL boot-mode=normal")
+            return
+        script = (
+            "(function(){try{var k=%s,en=%s,s=null,how='key';"
+            "if(typeof t==='function'){var v=t(k);if(v&&String(v).indexOf('[[')!==0){s=String(v)}}"
+            "if(!s){s=en;how='english-fallback'}"
+            "if(typeof notify==='function'){notify({app:'sys',title:'ORION',body:s});"
+            "return how+':shown'}"
+            "return how+':none'}catch(e){return 'error:'+e}})()"
+            % (json.dumps(self.FALLBACK_KEY), json.dumps(self.FALLBACK_EN)))
+        self.js(script, lambda r: self.emit(
+            "ORION_SHELL boot-mode=fallback marker=%s notice=%s" % (marker, r)))
+
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
             self.mark_ready()
@@ -1339,6 +1386,10 @@ class Shell:
             # the case this has to catch.
             self.ensure_keyboard("load-finished")
             GLib.timeout_add(2500, lambda: (self.ensure_keyboard("2.5s-after-load"), False)[1])
+            # Six seconds in: past the first frame and the window manager's say, so the
+            # notice lands on a desktop a person is already looking at rather than being
+            # swallowed by the boot animation.
+            GLib.timeout_add(6000, lambda: (self.announce_boot_mode(), False)[1])
             # The page's half of the same question, read back by the host rather than
             # waited for: at 4s the script has run and the idle lines are past, and at
             # 30s a key typed by the boot test has had time to arrive.

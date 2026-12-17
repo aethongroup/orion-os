@@ -451,6 +451,15 @@ jobs:
         if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         run: bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 180
 
+      # The fallback session says why it is the fallback session. The check is on the line
+      # the shell writes, not on the notice appearing: a pack that does not carry the
+      # sentence yet means a notice that is deliberately silent, and silence must not read
+      # as "this boot did not need one". The line names the marker it found and what it did
+      # with it, so the log distinguishes shown, skipped-untranslated and not-needed.
+      - name: Boot menu entry - fail-safe graphics announces itself
+        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        run: bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics"
+
       - name: Boot menu entry - utilities
         if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
