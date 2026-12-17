@@ -358,4 +358,35 @@ with open(log, "a") as fh:
         fh.write("MENUINDEX %d %s\n" % (i, l))
     fh.write("menu index written (%d entries)\n" % len(labels))
 PYIDX
+
+# ---------- a tool in the package list has to be a tool in the menu ----------
+# memtest86+ is in the package list so the Utilities menu stops holding one item. If the
+# package is installed but its binary lands under a name live-build's --memtest does not
+# look for, live-build writes no entry and nothing fails: a Utilities menu with one item,
+# looking unfinished, with no line anywhere saying why. So the build refuses when the disc
+# carries a memtest binary and no menu label names it - and refuses just as loudly when the
+# package list asks for a memory test and no binary reached the disc at all, because both
+# end as the same screen.
+check_utilities_entries() {
+  local f found=""
+  for f in "$B"/boot/memtest* "$B"/isolinux/memtest*; do
+    [ -e "$f" ] && { found="$f"; break; }
+  done
+  if [ -z "$found" ]; then
+    echo "ERROR: the package list carries memtest86+, and no memtest binary reached the disc." >&2
+    echo "  The Utilities menu would hold one tool and nothing would say why. The binary" >&2
+    echo "  name live-build looks for and the one the package installs have to agree." >&2
+    exit 1
+  fi
+  if grep -aqi 'memtest' "$B"/isolinux/*.cfg 2>/dev/null; then
+    echo "utilities: $found is on the disc and the menu names it" >> "$LOG"
+  else
+    echo "ERROR: $(basename "$found") is on the disc and no menu label names it." >&2
+    echo "  A person opening Utilities would see one tool. Either teach live-build the" >&2
+    echo "  binary's name or write the entry in this hook." >&2
+    exit 1
+  fi
+}
+check_utilities_entries
+
 exit 0

@@ -124,7 +124,12 @@ lb config noauto \
   --binary-images iso-hybrid \
   --archive-areas main \
   --security false \
-  --memtest none \
+  # The Utilities menu holds one tool today (the hardware detection tool live-build
+  # ships), which reads as unfinished on a screen a person opens when something is
+  # wrong. memtest86+ is the one tool that belongs there and needs nothing from the
+  # desktop: live-build copies the binary from the chroot and adds its entry, so the
+  # package list carries the package and this line stops excluding it.
+  --memtest memtest86+ \
   --bootappend-live "boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles" \
   --iso-application "ORION by DATUM" \
   --iso-publisher "DATUM" \
