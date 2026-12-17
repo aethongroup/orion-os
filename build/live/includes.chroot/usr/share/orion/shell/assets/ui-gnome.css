@@ -1,0 +1,283 @@
+/* ============================================================================
+   ORION — GNOME interface, faithful chrome.
+
+   Scoped to html[data-ui="linux"], so the other faces are untouched. This is
+   GNOME (Adwaita) on Fedora 41 Workstation, not the Windows face recoloured:
+   the shell's own top bar with Activities at the leading edge and the clock in
+   the middle, Adwaita headerbars with the title centred and a single close
+   button, 12px window corners, no dock on the desktop, and Activities opening
+   a full-screen overview with a search pill and the app grid - which is how
+   GNOME reaches its programs.
+
+   Geometry measured off a stock Fedora 41 capture (GNOME 47, Adwaita, no
+   distro theming) at 1:1.
+
+   Type: Cantarell is GNOME's face; where it is not installed the stack falls
+   through to Noto Sans, which Fedora ships beside it.
+   ========================================================================= */
+
+html[data-ui="linux"]{
+  --gn-font:'Cantarell','Noto Sans','InterVar','NotoAr',system-ui,sans-serif;
+  --gn-bar:#1e1e1e;
+  --gn-radius:12px;
+  --gn-accent:#3584e4;
+}
+
+/* ------------------------------------------------------------------ top bar */
+html[data-ui="linux"] .topbar{
+  position:absolute!important;inset-inline:0!important;top:0!important;
+  height:32px!important;min-height:32px!important;max-height:32px!important;
+  padding:0 6px!important;margin:0!important;
+  display:flex!important;align-items:center!important;
+  background:var(--gn-bar)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  color:#fff!important;
+  font:400 13px/32px var(--gn-font)!important;
+  letter-spacing:0!important;text-shadow:none!important;
+  z-index:9950!important;
+}
+/* GNOME's own top bar stays dark whatever the app theme is */
+/* Activities sits at the leading edge as a word, not a cluster of chips */
+/* GNOME 46+ puts a workspace pill at the leading edge, not the word Activities */
+html[data-ui="linux"] .topbar #tl{
+  width:34px!important;min-width:34px!important;height:24px!important;padding:0!important;margin:0 6px 0 4px!important;
+  border-radius:12px!important;background:rgba(255,255,255,.16)!important;box-shadow:none!important;border:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html[data-ui="linux"] .topbar #tl>span{display:none!important}
+html[data-ui="linux"] .topbar #tl::after{
+  content:''!important;display:block!important;width:15px!important;height:6px!important;
+  background:
+    radial-gradient(circle at 3px 3px,#fff 2.6px,transparent 2.8px) 0 0/8px 6px no-repeat,
+    radial-gradient(circle at 3px 3px,rgba(255,255,255,.5) 2.6px,transparent 2.8px) 7px 0/8px 6px no-repeat;
+}
+html[data-ui="linux"] .topbar #tl:hover{background:rgba(255,255,255,.12)!important}
+html[data-ui="linux"] .topbar #tl:hover{background:rgba(255,255,255,.12)!important}
+/* the clock is centred on the screen and reads "Oct 29 11:10 AM" */
+html[data-ui="linux"] .topbar #tclk,
+html[data-ui="linux"] .topbar .c{
+  position:absolute!important;left:50%!important;transform:translateX(-50%)!important;
+  font:600 13px/32px var(--gn-font)!important;color:inherit!important;letter-spacing:0!important;
+}
+/* status area at the trailing edge: network, volume, battery, then the power menu */
+html[data-ui="linux"] .topbar .r{gap:2px!important}
+html[data-ui="linux"] .topbar .tbtn{
+  width:26px!important;min-width:26px!important;height:26px!important;padding:0!important;margin:0 1px!important;
+  border-radius:6px!important;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;
+}
+html[data-ui="linux"] .topbar .tbtn:hover{background:rgba(255,255,255,.12)!important}
+
+html[data-ui="linux"] .topbar .tbtn svg{width:16px!important;height:16px!important;stroke-width:1.7!important}
+html[data-ui="linux"] .topbar #tbell,
+html[data-ui="linux"] .topbar #ta,
+html[data-ui="linux"] .topbar .wsi,
+html[data-ui="linux"] .topbar #tlang,
+html[data-ui="linux"] .topbar .bname,
+html[data-ui="linux"] .topbar #tsignin,
+html[data-ui="linux"] .topbar .signin{display:none!important;width:0!important;padding:0!important;margin:0!important}
+/* stock GNOME keeps no icons on the desktop at all */
+html[data-ui="linux"] .homegrid{display:none!important}
+/* the sign-in chip belongs to the desktop, not to GNOME's status area */
+html[data-ui="linux"] .topbar [aria-label="Sign in"],
+html[data-ui="linux"] .topbar button[aria-label="Sign in"]{display:none!important}
+
+/* --------------------------------------------------------------- no dock */
+/* Stock GNOME has no dock on the desktop: programs are reached through
+   Activities. The bar shows as GNOME's dash inside the overview only. */
+html[data-ui="linux"] #mdock{display:none!important}
+html[data-ui="linux"] body.smopen #mdock{
+  display:flex!important;
+  position:fixed!important;left:50%!important;transform:translateX(-50%)!important;
+  bottom:14px!important;top:auto!important;
+  width:auto!important;max-width:min(760px,calc(100vw - 40px))!important;
+  padding:6px 10px!important;margin:0!important;
+  background:rgba(0,0,0,.62)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%)!important;backdrop-filter:blur(18px) saturate(150%)!important;
+  border-radius:18px!important;box-shadow:0 6px 22px rgba(0,0,0,.36)!important;border:0!important;
+  gap:4px!important;align-items:center!important;z-index:9990!important;
+}
+html[data-ui="linux"] body.smopen #mdock .mdk{
+  width:48px!important;height:48px!important;min-width:48px!important;border-radius:10px!important;
+  background:none!important;box-shadow:none!important;
+}
+html[data-ui="linux"] body.smopen #mdock .mdk img,
+html[data-ui="linux"] body.smopen #mdock .mdk .ico{width:36px!important;height:36px!important}
+html[data-ui="linux"] body.smopen #mdock .tb-lab,
+html[data-ui="linux"] body.smopen #mdock .macsep,
+html[data-ui="linux"] body.smopen #mdock .mactrash{display:none!important}
+
+/* ------------------------------------------------------------------ windows */
+html[data-ui="linux"] .win{
+  border-radius:var(--gn-radius)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.10)!important;
+  overflow:hidden!important;
+  background:#fafafa!important;
+}
+html:not(.light)[data-ui="linux"] .win{background:#242424!important;box-shadow:0 14px 34px rgba(0,0,0,.46),0 0 0 1px rgba(255,255,255,.08)!important}
+/* the headerbar: 46px, the title centred and bold, one close button at the end */
+html[data-ui="linux"] .win .tb{
+  height:46px!important;min-height:46px!important;
+  padding:0 6px!important;
+  background:#ebebeb!important;background-image:none!important;
+  border:0!important;border-bottom:1px solid rgba(0,0,0,.12)!important;border-radius:0!important;
+  position:relative!important;justify-content:center!important;
+}
+html:not(.light)[data-ui="linux"] .win .tb{background:#303030!important;border-bottom-color:rgba(0,0,0,.45)!important}
+html[data-ui="linux"] .win .tb .tt{
+  position:absolute!important;left:0!important;right:0!important;
+  text-align:center!important;pointer-events:none!important;
+  font:700 15px/46px var(--gn-font)!important;color:#1d1d1d!important;
+}
+html:not(.light)[data-ui="linux"] .win .tb .tt{color:#fff!important}
+html[data-ui="linux"] .win:not(.focus) .tb .tt{color:#8e8e8e!important}
+/* Adwaita headerbars carry the title and one close button, nothing beside them */
+html[data-ui="linux"] .win .tb>*:not(.tt):not(.dots){display:none!important}
+/* GNOME keeps a single round close button, at the trailing edge */
+html[data-ui="linux"] .win .dots{
+  position:absolute!important;inset-inline-end:6px!important;top:7px!important;
+  display:flex!important;gap:0!important;height:32px!important;margin:0!important;
+}
+html[data-ui="linux"] .win .dot.m,
+html[data-ui="linux"] .win .dot.x{display:none!important}
+html[data-ui="linux"] .win .dot.c{
+  width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%!important;
+  background:rgba(0,0,0,.07)!important;box-shadow:none!important;border:0!important;
+  display:grid!important;place-items:center!important;color:#1d1d1d!important;position:relative!important;
+}
+html:not(.light)[data-ui="linux"] .win .dot.c{background:rgba(255,255,255,.12)!important;color:#fff!important}
+html[data-ui="linux"] .win .dot.c::after{
+  content:'\2715'!important;display:grid!important;place-items:center!important;
+  font:400 14px/1 var(--gn-font)!important;color:inherit!important;opacity:1!important;
+  position:static!important;width:auto!important;height:auto!important;background:none!important;
+}
+html[data-ui="linux"] .win .dot.c:hover{background:#e01b24!important;color:#fff!important}
+/* Adwaita's own surfaces */
+html[data-ui="linux"] .win .wb{background:#fafafa!important;color:#1d1d1d!important}
+html:not(.light)[data-ui="linux"] .win .wb{background:#242424!important;color:#f6f6f6!important}
+html[data-ui="linux"] .win .apphdr,
+html[data-ui="linux"] .win .wtools{
+  background:#f2f2f2!important;border-bottom:1px solid rgba(0,0,0,.10)!important;color:inherit!important;
+}
+html:not(.light)[data-ui="linux"] .win .apphdr,
+html:not(.light)[data-ui="linux"] .win .wtools{background:#2d2d2d!important;border-bottom-color:rgba(0,0,0,.4)!important}
+html[data-ui="linux"] .win .btn{
+  background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:6px!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.06)!important;color:#1d1d1d!important;font:400 13px/1 var(--gn-font)!important;
+}
+html[data-ui="linux"] .win .btn:hover{background:#f2f2f2!important}
+html[data-ui="linux"] .win .btn.pri,
+html[data-ui="linux"] .win .btn.primary{background:var(--gn-accent)!important;border-color:transparent!important;color:#fff!important}
+html[data-ui="linux"] .win input,
+html[data-ui="linux"] .win select,
+html[data-ui="linux"] .win textarea{
+  background:#fff!important;border:1px solid rgba(0,0,0,.16)!important;border-radius:6px!important;
+  color:#1d1d1d!important;font:400 13px/1.3 var(--gn-font)!important;
+}
+html[data-ui="linux"] .win .frow{border-radius:6px!important}
+html[data-ui="linux"] .win .frow:hover{background:rgba(0,0,0,.05)!important}
+html[data-ui="linux"] .win .frow.sel,
+html[data-ui="linux"] .win .frow.on{background:var(--gn-accent)!important;color:#fff!important}
+
+/* GNOME's motion: a window fades and scales a little, nothing springs */
+html[data-ui="linux"] .win.opening,
+html[data-ui="linux"] .win.anim{animation:gnopen .17s cubic-bezier(.25,.46,.45,.94) both!important}
+@keyframes gnopen{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+
+/* ------------------------------------------------------- the overview */
+/* Activities opens GNOME's overview, not a start menu: the whole screen dims
+   and blurs, a search pill sits under the top bar, the app grid fills the
+   middle and the dash sits at the bottom. */
+html[data-ui="linux"] #launcher{
+  position:fixed!important;inset:0!important;
+  background:rgba(12,12,14,.72)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(130%)!important;backdrop-filter:blur(30px) saturate(130%)!important;
+  z-index:9800!important;display:flex!important;align-items:stretch!important;justify-content:center!important;
+  padding:0!important;
+}
+html[data-ui="linux"] #launcher .sm{width:100%!important;max-width:none!important;padding:0!important;background:none!important;display:flex!important}
+html[data-ui="linux"] #launcher .smcard{
+  width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+  background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  display:flex!important;flex-direction:column!important;padding:0!important;overflow:hidden!important;
+}
+html[data-ui="linux"] #launcher .smhead{
+  margin:52px auto 0!important;width:min(430px,60vw)!important;height:42px!important;
+  display:flex!important;align-items:center!important;gap:8px!important;padding:0 14px!important;
+  background:rgba(255,255,255,.14)!important;border-radius:21px!important;box-shadow:none!important;border:0!important;
+}
+html[data-ui="linux"] #launcher .smhead .mag{color:#fff!important;opacity:.85!important;display:flex!important}
+html[data-ui="linux"] #launcher .smhead input{
+  flex:1!important;background:none!important;border:0!important;outline:none!important;
+  color:#fff!important;font:400 15px/1 var(--gn-font)!important;
+}
+html[data-ui="linux"] #launcher .smhead input::placeholder{color:rgba(255,255,255,.62)!important}
+html[data-ui="linux"] #launcher .smkbd{display:none!important}
+html[data-ui="linux"] #launcher .smbody{
+  flex:1!important;overflow:auto!important;padding:22px 0 90px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+}
+html[data-ui="linux"] #launcher .smwrap{
+  display:flex!important;flex-direction:column!important;gap:6px!important;align-items:center!important;
+  width:min(1120px,94vw)!important;margin:0 auto!important;background:none!important;
+}
+html[data-ui="linux"] #launcher .smsec{display:none!important}
+/* the workspace strip: real thumbnails of the real desktops, above the grid */
+html[data-ui="linux"] #launcher .gnws{
+  display:flex!important;gap:12px!important;justify-content:center!important;align-items:center!important;
+  margin:0 0 26px!important;flex:0 0 auto!important;
+}
+html[data-ui="linux"] #launcher .gnwst{
+  position:relative!important;width:190px!important;height:107px!important;padding:0!important;
+  border-radius:10px!important;overflow:hidden!important;border:2px solid transparent!important;
+  background:rgba(255,255,255,.10)!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;cursor:pointer!important;
+}
+html[data-ui="linux"] #launcher .gnwst.on{border-color:#fff!important}
+html[data-ui="linux"] #launcher .gnwst .gnwsbg{
+  position:absolute!important;inset:0!important;background-size:cover!important;background-position:center!important;
+  display:block!important;opacity:.96!important;
+}
+html[data-ui="linux"] #launcher .gnwst .gnwsw{position:absolute!important;inset:0!important;display:block!important}
+html[data-ui="linux"] #launcher .gnwst .gnwsw b{
+  position:absolute!important;display:block!important;border-radius:3px!important;
+  background:rgba(246,246,246,.94)!important;box-shadow:0 1px 3px rgba(0,0,0,.35)!important;
+  border:1px solid rgba(0,0,0,.18)!important;
+}
+html[data-ui="linux"] #launcher .smtiles,
+html[data-ui="linux"] #launcher .smlist2{
+  display:grid!important;grid-template-columns:repeat(8,132px)!important;overflow:visible!important;
+  gap:6px 4px!important;justify-content:center!important;width:100%!important;
+}
+html[data-ui="linux"] #launcher .smlist2>*{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;
+  box-shadow:none!important;color:#fff!important;text-align:center!important;font:400 12px/1.25 var(--gn-font)!important;
+  overflow:hidden!important;
+}
+html[data-ui="linux"] #launcher .smlist2>* img,
+html[data-ui="linux"] #launcher .smlist2>* .ico{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important}
+html[data-ui="linux"] #launcher .smlist2>*:hover{background:rgba(255,255,255,.14)!important}
+html[data-ui="linux"] #launcher *{color:#fff!important}
+html[data-ui="linux"] #launcher .lapp{
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;
+  padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;box-shadow:none!important;
+  color:#fff!important;cursor:pointer!important;
+}
+html[data-ui="linux"] #launcher .lapp:hover,
+html[data-ui="linux"] #launcher .lapp:focus-visible{background:rgba(255,255,255,.14)!important}
+html[data-ui="linux"] #launcher .lapp img,
+html[data-ui="linux"] #launcher .lapp .ico,
+html[data-ui="linux"] #launcher .lapp .ico>img{width:64px!important;height:64px!important;max-width:64px!important;max-height:64px!important}
+html[data-ui="linux"] #launcher .lapp span{
+  font:400 12px/1.25 var(--gn-font)!important;color:#fff!important;text-align:center!important;
+  max-width:120px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  text-shadow:none!important;
+}
+html[data-ui="linux"] #launcher .smfoot,
+html[data-ui="linux"] #launcher .smlegal,
+html[data-ui="linux"] #launcher .hgcat{display:none!important}
+
+/* Adwaita's thin overlay scrollbars */
+html[data-ui="linux"] .win ::-webkit-scrollbar{width:8px;height:8px}
+html[data-ui="linux"] .win ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.28);border-radius:4px;border:2px solid transparent;background-clip:content-box}
+html[data-ui="linux"] .win ::-webkit-scrollbar-track{background:transparent}

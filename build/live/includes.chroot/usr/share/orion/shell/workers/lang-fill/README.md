@@ -85,6 +85,13 @@ the file; `tools/fill.mjs` reads the same file.
 The route label is written into every review row and every spend row, because a route change that is
 invisible is what makes a later number unexplainable.
 
+## An allowance is a cell, not a word
+
+`--allow <file>` takes a JSON array of `{lang, key, token, reason}`, and it is honoured only for the cell it
+names: a witness found for "build" in Danish does not excuse "build" in Malay. A bare list of words is
+refused at startup, because a global word list is exactly how a pack ends up full of English that reads as
+translated. An entry with no `lang`/`key` is an error, not a shorthand.
+
 ## The driver
 
 ```sh
@@ -92,6 +99,12 @@ node workers/lang-fill/tools/fill.mjs --path <fill path>            # address re
 node workers/lang-fill/tools/fill.mjs --path <fill path> --plan     # what it would send, sends nothing
 node workers/lang-fill/tools/fill.mjs --path <fill path> --url https://... --keys 'prog_*' --allow lang/allow.json
 ```
+
+The driver executes on import - it is a program, not a library - so do not `import()` it to check that it loads:
+that runs a fill. Three cells were called that way once, which is why this line exists.
+
+`--redo-refused` retries the cells whose latest verdict was a refusal, for a cell refused for a reason that
+has since changed (a loanword that now has a witness). The review keeps both rows: the record is a log.
 
 It refuses rather than guesses: exit 2 when `--path` is missing or is not a hex segment, or when there is
 no address in `--url` and none in `deploy.json` (it never builds one from the worker's name, because a

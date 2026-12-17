@@ -1,0 +1,552 @@
+/* ============================================================================
+   ORION — Windows 11 interface, faithful chrome.
+
+   Scoped to html[data-ui="windows"], so the six other interfaces are untouched.
+   Geometry comes from a real Windows 11 screenshot at 1920x1080 (100% scale,
+   so its pixels are our pixels): taskbar 48px with a 1px hairline on top and a
+   centred 44px button group, 24px icons, the tray pinned to the trailing edge
+   with the clock stacked over the date, window radius 8, title bar 32, caption
+   buttons 46x32 at the trailing edge.
+
+   Type: Segoe UI Variable is not redistributable, so the stack asks for the
+   real thing first and falls back to Selawik, Microsoft's own metric-compatible
+   Segoe UI, which is open source.
+
+   The Start button keeps ORION's mark; everything else here is Windows'.
+   ========================================================================= */
+
+@font-face{font-family:'SelawikVar';font-style:normal;font-weight:300;font-display:swap;
+  src:url('fonts/selawkl.woff2') format('woff2')}
+@font-face{font-family:'SelawikVar';font-style:normal;font-weight:350;font-display:swap;
+  src:url('fonts/selawksl.woff2') format('woff2')}
+@font-face{font-family:'SelawikVar';font-style:normal;font-weight:400;font-display:swap;
+  src:url('fonts/selawk.woff2') format('woff2')}
+@font-face{font-family:'SelawikVar';font-style:normal;font-weight:600;font-display:swap;
+  src:url('fonts/selawksb.woff2') format('woff2')}
+@font-face{font-family:'SelawikVar';font-style:normal;font-weight:700;font-display:swap;
+  src:url('fonts/selawkb.woff2') format('woff2')}
+
+html[data-ui="windows"]{
+  --win-font:'Segoe UI Variable Text','Segoe UI Variable','Segoe UI','SelawikVar','NotoAr','Tahoma',sans-serif;
+  --win-bar:#202020;
+  --win-hair:rgba(255,255,255,.092);
+  --win-fill:rgba(255,255,255,.060);
+  --win-fill-hover:rgba(255,255,255,.083);
+}
+
+/* ------------------------------------------------------------------ type */
+html[data-ui="windows"] body,
+html[data-ui="windows"] .win,
+html[data-ui="windows"] #mdock,
+html[data-ui="windows"] #menu,
+html[data-ui="windows"] .modal,
+html[data-ui="windows"] .dlg{font-family:var(--win-font)!important}
+
+/* --------------------------------------------------------------- taskbar */
+html[data-ui="windows"] #mdock,
+html[data-ui="windows"] #mdock.shell-bar,
+html[data-glass][data-bar][data-ui="windows"] #mdock.shell-bar{
+  position:fixed!important;inset:auto 0 0 0!important;left:0!important;right:0!important;
+  top:auto!important;bottom:0!important;transform:none!important;
+  width:100%!important;max-width:none!important;height:48px!important;min-height:48px!important;
+  padding:0!important;margin:0!important;gap:0!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+  border-radius:0!important;border:0!important;
+  background:#202020!important;background-color:#202020!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:inset 0 1px 0 var(--win-hair)!important;
+  z-index:9500!important;
+}
+/* the button group is centred on the screen, not pushed to one edge */
+html[data-ui="windows"] #mdock .tb-start,
+html[data-ui="windows"] #mdock .tb-pins,
+html[data-ui="windows"] #mdock .tb-tasks{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:0!important}
+html[data-ui="windows"] #mdock .tb-tasks{width:auto!important;min-width:0!important;overflow:visible!important}
+html[data-ui="windows"] #mdock .tb-pins{overflow:visible!important;max-width:none!important}
+html[data-ui="windows"] #mdock .mdk,
+html[data-ui="windows"] #mdock .mdk.tb-pin{
+  width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;
+  border-radius:4px!important;padding:0!important;margin:0!important;
+  display:grid!important;place-items:center!important;
+  background:none!important;box-shadow:none!important;border:0!important;
+  position:relative!important;overflow:visible!important;transform:none!important;
+}
+html[data-ui="windows"] #mdock .mdk:hover{background:var(--win-fill)!important}
+html[data-ui="windows"] #mdock .mdk img,
+html[data-ui="windows"] #mdock .mdk .ico,
+html[data-ui="windows"] #mdock .mdk .ico>img,
+html[data-ui="windows"] #mdock .mdk .omk-img{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;object-fit:contain!important}
+html[data-ui="windows"] #mdock .mdk .tb-lab{display:none!important}
+html[data-ui="windows"] #mdock .tb-start{width:44px!important;height:44px!important}
+html[data-ui="windows"] #mdock .tb-start .omk-img,
+html[data-ui="windows"] #mdock .tb-start .ico,
+html[data-ui="windows"] #mdock .tb-start .ico>img{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important}
+/* a running app carries a short bar under its icon; the focused one is wider */
+html[data-ui="windows"] #mdock .mdk.run::after,
+html[data-ui="windows"] #mdock .mdk.foc::after,
+html[data-ui="windows"] #mdock .mdk.tb-pin.run::after{
+  content:''!important;position:absolute!important;left:50%!important;bottom:3px!important;top:auto!important;
+  width:6px!important;height:3px!important;border-radius:2px!important;
+  background:#9a9a9a!important;transform:translateX(-50%)!important;box-shadow:none!important;
+}
+html[data-ui="windows"] #mdock .mdk.foc::after{width:16px!important;background:#c8c8c8!important}
+
+/* ------------------------------------------------------------------ tray */
+html[data-ui="windows"] #mdock .tbstat{
+  position:absolute!important;inset-inline-end:0!important;right:0!important;top:0!important;
+  height:48px!important;width:auto!important;
+  display:flex!important;align-items:center!important;gap:0!important;
+  padding:0 6px 0 0!important;margin:0!important;
+}
+html[data-ui="windows"] #mdock .tbstat .stt{
+  width:26px!important;height:40px!important;display:grid!important;place-items:center!important;
+  border-radius:4px!important;color:#e9e9e9!important;
+}
+html[data-ui="windows"] #mdock .tbstat .stt:hover{background:var(--win-fill)!important}
+html[data-ui="windows"] #mdock .tbstat .stt svg{width:16px!important;height:16px!important}
+/* the clock is two lines: the time over the date, both 12px, right aligned */
+html[data-ui="windows"] #mdock .tb-clock{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  align-items:flex-end!important;height:48px!important;width:auto!important;
+  padding:0 12px 0 8px!important;margin:0!important;gap:0!important;
+  font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important;letter-spacing:0!important;
+  text-transform:none!important;
+}
+html[data-ui="windows"] #mdock .tb-clock .t1{font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important}
+html[data-ui="windows"] #mdock .tb-clock .t2{font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important}
+/* the ORION account button lives in the Start menu on Windows, not on the bar */
+html[data-ui="windows"] #mdock #daHost{display:none!important;width:0!important;min-width:0!important}
+
+/* --------------------------------------------------------------- windows */
+html[data-ui="windows"] .win{
+  border-radius:8px!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.26),0 2px 6px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.12)!important;
+  overflow:hidden!important;
+}
+html[data-ui="windows"] .win .tb{
+  height:32px!important;min-height:32px!important;
+  padding-inline:12px 0!important;
+  font:400 12px/32px var(--win-font)!important;
+}
+html[data-ui="windows"] .win .tb .tt{font:400 12px/32px var(--win-font)!important;color:var(--tx)!important}
+html[data-ui="windows"] .win .dots{order:99!important;margin-inline-start:auto!important;align-self:stretch!important;display:flex!important;gap:0!important}
+html[data-ui="windows"] .win .dot{
+  position:relative!important;width:46px!important;height:32px!important;min-width:46px!important;
+  border-radius:0!important;background:none!important;box-shadow:none!important;padding:0!important;border:0!important;
+}
+html[data-ui="windows"] .win .dot.c{order:3!important}
+html[data-ui="windows"] .win .dot.m{order:1!important}
+html[data-ui="windows"] .win .dot.x{order:2!important}
+html[data-ui="windows"] .win .dots:hover .dot.x{background:#c42b1c!important}
+html[data-ui="windows"] .win .dots:hover .dot.x::after{color:#fff!important}
+html[data-ui="windows"] .win .dots:hover .dot::after{color:var(--tx)!important}
+
+/* the shell keeps a second, hidden clock for other interfaces; the Windows
+   tray clock is #tclk2, and it is two lines here */
+html[data-ui="windows"] #mdock>.tb-clock{display:none!important;width:0!important}
+html[data-ui="windows"] #mdock .tbstat .tclk2{
+  display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;
+  height:48px!important;padding:0 12px 0 8px!important;margin:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important;white-space:nowrap!important;
+}
+html[data-ui="windows"] #mdock .tbstat .tclk2 span{display:block!important;line-height:14px!important}
+
+/* the tray's network icon is a wifi fan on Windows, not a globe */
+html[data-ui="windows"] #mdock .tbstat .stt[data-stat="net"] svg{display:none!important}
+html[data-ui="windows"] #mdock .tbstat .stt[data-stat="net"]::before{
+  content:'';display:block;width:16px;height:16px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 13.4a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z'/><path d='M2.9 6.3a7.4 7.4 0 0110.2 0L11.8 7.7a5.5 5.5 0 00-7.6 0z'/><path d='M4.9 8.5a4.4 4.4 0 016.2 0l-1.3 1.4a2.6 2.6 0 00-3.6 0z'/></svg>") center/16px 16px no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 13.4a1.3 1.3 0 100-2.6 1.3 1.3 0 000 2.6z'/><path d='M2.9 6.3a7.4 7.4 0 0110.2 0L11.8 7.7a5.5 5.5 0 00-7.6 0z'/><path d='M4.9 8.5a4.4 4.4 0 016.2 0l-1.3 1.4a2.6 2.6 0 00-3.6 0z'/></svg>") center/16px 16px no-repeat;
+}
+
+/* ------------------------------------------------------------ Start menu */
+/* Windows 11 Start is a 640px acrylic panel sitting on the taskbar, centred
+   on the screen, with the search field at the top, the pinned grid, the
+   recommended list and the account/power row at the bottom. */
+html[data-ui="windows"] #launcher{
+  background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:0!important;display:block!important;
+}
+html[data-ui="windows"] #launcher .sm{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
+html[data-ui="windows"] #launcher .smcard{
+  position:absolute!important;left:50%!important;transform:translateX(-50%)!important;
+  bottom:56px!important;top:auto!important;
+  width:640px!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:calc(100vh - 96px)!important;
+  border-radius:8px!important;padding:0!important;margin:0!important;
+  background:rgba(43,43,43,.82)!important;
+  -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.46)!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  font-family:var(--win-font)!important;color:#f2f2f2!important;
+}
+html.light[data-ui="windows"] #launcher .smcard{
+  background:rgba(243,243,243,.86)!important;color:#1b1b1b!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.09),0 24px 60px rgba(0,0,0,.24)!important;
+}
+/* search field */
+html[data-ui="windows"] #launcher .smhead{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  margin:24px 24px 8px!important;padding:0 12px!important;height:32px!important;
+  border-radius:4px!important;background:rgba(255,255,255,.06)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important;
+}
+html.light[data-ui="windows"] #launcher .smhead{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.04)!important}
+html[data-ui="windows"] #launcher .smhead .mag{display:grid!important;place-items:center!important;color:currentColor!important;opacity:.72!important}
+html[data-ui="windows"] #launcher .smhead .mag svg{width:14px!important;height:14px!important}
+html[data-ui="windows"] #launcher #lsb{
+  flex:1 1 auto!important;height:30px!important;border:0!important;background:none!important;box-shadow:none!important;
+  font:400 12px/30px var(--win-font)!important;color:inherit!important;padding:0!important;
+}
+html[data-ui="windows"] #launcher #lsb::placeholder{color:currentColor!important;opacity:.6!important}
+html[data-ui="windows"] #launcher .smkbd{
+  font:400 10px/16px var(--win-font)!important;padding:0 5px!important;border-radius:3px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;opacity:.7!important;
+}
+/* section headers: "Pinned" with All apps on the trailing edge */
+html[data-ui="windows"] #launcher .smbody{padding:0 24px 8px!important;overflow:auto!important;flex:1 1 auto!important}
+html[data-ui="windows"] #launcher .smsec{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  margin:18px 0 8px!important;padding:0!important;font:600 12px/16px var(--win-font)!important;color:inherit!important;
+}
+html[data-ui="windows"] #launcher .smsec b{font:600 12px/16px var(--win-font)!important;color:inherit!important}
+html[data-ui="windows"] #launcher .smsec span{
+  font:400 12px/16px var(--win-font)!important;color:inherit!important;opacity:.9!important;
+  background:rgba(255,255,255,.06)!important;border-radius:4px!important;padding:3px 10px!important;cursor:pointer!important;
+}
+html.light[data-ui="windows"] #launcher .smsec span{background:rgba(0,0,0,.045)!important}
+/* the pinned grid: six across, 96px tiles */
+html[data-ui="windows"] #launcher .smtiles{
+  display:grid!important;grid-template-columns:repeat(6,1fr)!important;gap:0!important;
+  justify-items:center!important;margin:0!important;padding:0!important;
+}
+html[data-ui="windows"] #launcher .lapp{
+  width:88px!important;height:88px!important;border-radius:4px!important;padding:6px 2px 4px!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;
+  background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;cursor:default!important;
+}
+html[data-ui="windows"] #launcher .lapp:hover{background:rgba(255,255,255,.06)!important}
+html.light[data-ui="windows"] #launcher .lapp:hover{background:rgba(0,0,0,.045)!important}
+html[data-ui="windows"] #launcher .lapp img,
+html[data-ui="windows"] #launcher .lapp .ico{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;object-fit:contain!important}
+html[data-ui="windows"] #launcher .lapp .lb{
+  font:400 12px/14px var(--win-font)!important;color:inherit!important;max-width:84px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important;
+}
+/* the account row Windows 11 keeps at the foot of Start */
+html[data-ui="windows"] #launcher .winfoot{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  height:56px!important;min-height:56px!important;padding:0 24px!important;margin-top:8px!important;
+  background:rgba(0,0,0,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+html.light[data-ui="windows"] #launcher .winfoot{background:rgba(0,0,0,.03)!important;box-shadow:inset 0 1px 0 rgba(0,0,0,.07)!important}
+html[data-ui="windows"] #launcher .winfoot #daHost{
+  display:flex!important;align-items:center!important;gap:10px!important;width:auto!important;height:40px!important;
+  order:1!important;margin:0!important;
+}
+html[data-ui="windows"] #launcher .winfoot .wfpwr{
+  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px!important;
+  display:grid!important;place-items:center!important;background:none!important;border:0!important;color:inherit!important;
+}
+html[data-ui="windows"] #launcher .winfoot .wfpwr:hover{background:rgba(255,255,255,.08)!important}
+
+/* the launcher draws ORION's mark as a full-bleed watermark behind the app
+   grid; a Windows Start panel is acrylic with no artwork behind it */
+html[data-ui="windows"] #launcher .smcard>svg{display:none!important}
+html[data-ui="windows"] #launcher .smcard::before{display:none!important;content:none!important}
+/* a Start panel is 700px tall and sits on the taskbar, not a full-height sheet */
+html[data-ui="windows"] #launcher .smcard{height:700px!important;max-height:calc(100vh - 96px)!important}
+
+/* ------------------------------------------- Windows 11 Start panel (ours) */
+html[data-ui="windows"] #launcher{display:none!important}
+html[data-ui="windows"] #winstart{
+  position:fixed!important;inset:0!important;z-index:9600!important;display:none!important;
+  font-family:var(--win-font)!important;
+}
+html[data-ui="windows"] #winstart.on{display:block!important}
+html[data-ui="windows"] #winstart .wscard{
+  position:absolute!important;left:50%!important;transform:translateX(-50%)!important;bottom:56px!important;
+  width:640px!important;height:700px!important;max-height:calc(100vh - 96px)!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  border-radius:8px!important;color:#f2f2f2!important;
+  background:rgba(43,43,43,.86)!important;
+  -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.46)!important;
+}
+html.light[data-ui="windows"] #winstart .wscard{
+  background:rgba(243,243,243,.90)!important;color:#1b1b1b!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.10),0 24px 60px rgba(0,0,0,.22)!important;
+}
+html[data-ui="windows"] #winstart .wshead{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  margin:24px 24px 4px!important;padding:0 12px!important;height:32px!important;min-height:32px!important;
+  border-radius:4px!important;background:rgba(255,255,255,.06)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)!important;color:inherit!important;
+}
+html.light[data-ui="windows"] #winstart .wshead{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.05)!important}
+html[data-ui="windows"] #winstart .wshead svg{opacity:.7;flex:none}
+html[data-ui="windows"] #winstart .wssb{
+  flex:1 1 auto!important;height:30px!important;border:0!important;background:none!important;box-shadow:none!important;
+  font:400 12px/30px var(--win-font)!important;color:inherit!important;padding:0!important;
+}
+html[data-ui="windows"] #winstart .wssb::placeholder{color:currentColor;opacity:.6}
+html[data-ui="windows"] #winstart .wsbody{flex:1 1 auto!important;overflow:auto!important;padding:0 24px 8px!important}
+html[data-ui="windows"] #winstart .wssec{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;margin:18px 0 6px!important;
+}
+html[data-ui="windows"] #winstart .wssec b{font:600 12px/16px var(--win-font)!important;color:inherit!important}
+html[data-ui="windows"] #winstart .wsall{
+  font:400 12px/16px var(--win-font)!important;color:inherit!important;padding:3px 10px!important;border-radius:4px!important;
+  background:rgba(255,255,255,.06)!important;cursor:default!important;
+}
+html.light[data-ui="windows"] #winstart .wsall{background:rgba(0,0,0,.045)!important}
+html[data-ui="windows"] #winstart .wstiles{
+  display:grid!important;grid-template-columns:repeat(6,1fr)!important;gap:0!important;justify-items:center!important;
+}
+html[data-ui="windows"] #winstart .wstile{
+  width:88px!important;height:88px!important;border:0!important;background:none!important;box-shadow:none!important;
+  border-radius:4px!important;padding:8px 2px 4px!important;margin:0!important;cursor:default!important;color:inherit!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;
+}
+html[data-ui="windows"] #winstart .wstile:hover{background:rgba(255,255,255,.06)!important}
+html.light[data-ui="windows"] #winstart .wstile:hover{background:rgba(0,0,0,.045)!important}
+html[data-ui="windows"] #winstart .wstile img,
+html[data-ui="windows"] #winstart .wstile .ico{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;object-fit:contain!important}
+html[data-ui="windows"] #winstart .wstile .lb{
+  font:400 12px/14px var(--win-font)!important;color:inherit!important;max-width:84px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;text-align:center!important;
+}
+html[data-ui="windows"] #winstart .wsfoot{
+  display:flex!important;align-items:center!important;gap:12px!important;height:56px!important;min-height:56px!important;
+  padding:0 24px!important;background:rgba(0,0,0,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+html.light[data-ui="windows"] #winstart .wsfoot{background:rgba(0,0,0,.035)!important;box-shadow:inset 0 1px 0 rgba(0,0,0,.07)!important}
+html[data-ui="windows"] #winstart .wsfoot #daHost{display:flex!important;align-items:center!important;gap:10px!important;width:auto!important;height:40px!important;margin:0!important}
+html[data-ui="windows"] #winstart .wspwr{
+  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px!important;
+  display:grid!important;place-items:center!important;background:none!important;border:0!important;color:inherit!important;cursor:default!important;
+}
+html[data-ui="windows"] #winstart .wspwr:hover{background:rgba(255,255,255,.08)!important}
+html[data-ui="windows"] #winstart .wscard{background:rgba(38,38,38,.92)!important}
+html.light[data-ui="windows"] #winstart .wscard{background:rgba(246,246,246,.95)!important}
+html[data-ui="windows"] #winstart .wsacct{
+  display:flex!important;align-items:center!important;gap:10px!important;height:40px!important;
+  padding:0 8px 0 0!important;margin:0!important;background:none!important;border:0!important;
+  box-shadow:none!important;color:inherit!important;border-radius:4px!important;cursor:default!important;
+}
+html[data-ui="windows"] #winstart .wsacct:hover{background:rgba(255,255,255,.07)!important}
+html.light[data-ui="windows"] #winstart .wsacct:hover{background:rgba(0,0,0,.05)!important}
+html[data-ui="windows"] #winstart .wsacct .av{
+  width:32px!important;height:32px!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  background:#4b6cf5!important;color:#fff!important;font:600 14px/1 var(--win-font)!important;
+}
+html[data-ui="windows"] #winstart .wsacct .nm{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:1px!important}
+html[data-ui="windows"] #winstart .wsacct .nm b{font:400 12px/14px var(--win-font)!important;color:inherit!important}
+html[data-ui="windows"] #winstart .wsacct .nm i{font:400 11px/13px var(--win-font)!important;color:inherit!important;opacity:.7!important;font-style:normal!important}
+html[data-ui="windows"] #winstart .wscard{height:620px!important}
+
+/* ---------------------------------------------- Explorer, the deciding window
+   Windows 11 Explorer is a title bar with the caption buttons, then a 40px tab
+   strip, a 44px command bar and a 40px address row above the file list. The
+   measurements come from a real 2x capture of that window. */
+html[data-ui="windows"] .win .fm.wx-on>.apphdr{display:none!important}
+html[data-ui="windows"] .win .wx{display:flex!important;flex-direction:column!important;min-height:0!important}
+html[data-ui="windows"] .win .wx-tabs{
+  display:flex!important;align-items:flex-end!important;gap:2px!important;height:40px!important;min-height:40px!important;
+  padding:0 4px!important;background:#dbe6f3!important;
+}
+html.light[data-ui="windows"] .win .wx-tabs{background:#dbe6f3!important}
+html:not(.light)[data-ui="windows"] .win .wx-tabs{background:#1f1f1f!important}
+html[data-ui="windows"] .win .wx-tab{
+  display:flex!important;align-items:center!important;gap:8px!important;
+  height:34px!important;min-width:180px!important;max-width:220px!important;padding:0 10px!important;
+  border-radius:8px 8px 0 0!important;background:rgba(255,255,255,.55)!important;
+  font:400 12px/34px var(--win-font)!important;color:#1b1b1b!important;box-shadow:none!important;border:0!important;
+}
+html:not(.light)[data-ui="windows"] .win .wx-tab{background:rgba(255,255,255,.08)!important;color:#f0f0f0!important}
+html[data-ui="windows"] .win .wx-tab.on{background:#f6f6f6!important}
+html:not(.light)[data-ui="windows"] .win .wx-tab.on{background:#2b2b2b!important}
+html[data-ui="windows"] .win .wx-tab img,
+html[data-ui="windows"] .win .wx-tab .ico{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important}
+html[data-ui="windows"] .win .wx-tab .lb{flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html[data-ui="windows"] .win .wx-tab .cl{width:16px!important;height:16px!important;display:grid!important;place-items:center!important;border-radius:3px!important;opacity:.75!important}
+html[data-ui="windows"] .win .wx-tab .cl:hover{background:rgba(0,0,0,.10)!important;opacity:1!important}
+html[data-ui="windows"] .win .wx-newtab{
+  width:28px!important;height:28px!important;margin-bottom:4px!important;border-radius:4px!important;
+  display:grid!important;place-items:center!important;background:none!important;border:0!important;color:#1b1b1b!important;
+}
+html:not(.light)[data-ui="windows"] .win .wx-newtab{color:#f0f0f0!important}
+html[data-ui="windows"] .win .wx-newtab:hover{background:rgba(0,0,0,.07)!important}
+/* command bar */
+html[data-ui="windows"] .win .wx-cmd{
+  display:flex!important;align-items:center!important;gap:2px!important;height:44px!important;min-height:44px!important;
+  padding:0 8px!important;background:#f6f6f6!important;border-bottom:1px solid rgba(0,0,0,.06)!important;
+}
+html:not(.light)[data-ui="windows"] .win .wx-cmd{background:#2b2b2b!important;border-bottom-color:rgba(255,255,255,.07)!important}
+html[data-ui="windows"] .win .wx-cb{
+  display:flex!important;align-items:center!important;gap:6px!important;height:32px!important;padding:0 8px!important;
+  border-radius:4px!important;background:none!important;border:0!important;box-shadow:none!important;
+  font:400 12px/32px var(--win-font)!important;color:inherit!important;
+}
+html[data-ui="windows"] .win .wx-cb:hover{background:rgba(0,0,0,.05)!important}
+html:not(.light)[data-ui="windows"] .win .wx-cb:hover{background:rgba(255,255,255,.07)!important}
+html[data-ui="windows"] .win .wx-cb.ic{width:32px!important;padding:0!important;display:grid!important;place-items:center!important}
+html[data-ui="windows"] .win .wx-cb svg{width:16px!important;height:16px!important;opacity:.9!important}
+html[data-ui="windows"] .win .wx-cb[disabled]{opacity:.35!important}
+html[data-ui="windows"] .win .wx-div{width:1px!important;height:20px!important;margin:0 6px!important;background:rgba(0,0,0,.10)!important}
+html:not(.light)[data-ui="windows"] .win .wx-div{background:rgba(255,255,255,.12)!important}
+html[data-ui="windows"] .win .wx-cb .cr{opacity:.7!important;font-size:9px!important;margin-inline-start:2px!important}
+/* address row */
+html[data-ui="windows"] .win .wx-addr{
+  display:flex!important;align-items:center!important;gap:2px!important;height:40px!important;min-height:40px!important;
+  padding:0 8px!important;background:#f6f6f6!important;border-bottom:1px solid rgba(0,0,0,.06)!important;
+}
+html:not(.light)[data-ui="windows"] .win .wx-addr{background:#2b2b2b!important;border-bottom-color:rgba(255,255,255,.07)!important}
+html[data-ui="windows"] .win .wx-path{
+  display:flex!important;align-items:center!important;gap:2px!important;flex:1 1 auto!important;height:28px!important;
+  padding:0 8px!important;border-radius:4px!important;background:#fff!important;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)!important;font:400 12px/28px var(--win-font)!important;color:#1b1b1b!important;
+  overflow:hidden!important;white-space:nowrap!important;
+}
+html:not(.light)[data-ui="windows"] .win .wx-path{background:#1f1f1f!important;color:#eaeaea!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
+html[data-ui="windows"] .win .wx-path .seg{padding:0 4px!important;border-radius:3px!important}
+html[data-ui="windows"] .win .wx-path .seg:hover{background:rgba(0,0,0,.06)!important}
+html[data-ui="windows"] .win .wx-path .sep{opacity:.5!important;padding:0 1px!important}
+html[data-ui="windows"] .win .wx-path svg{width:14px!important;height:14px!important;margin-inline-end:4px!important}
+/* the file list keeps the shell's rows; only its spacing follows Explorer */
+html[data-ui="windows"] .win .wx .mf-body,
+html[data-ui="windows"] .win .wx #fl{background:transparent!important}
+
+/* the shell's own "Files" menu row belongs to ORION's file app, not Explorer */
+html[data-ui="windows"] .win .wb>.menubar{display:none!important}
+/* Explorer's list is single-line rows, name at the leading edge and size at the
+   trailing edge, not the shell's two-line cards */
+html[data-ui="windows"] .win .wx .frow{height:28px!important;min-height:28px!important;padding:0 8px!important;border-radius:4px!important}
+html[data-ui="windows"] .win .wx .frow .fico svg,
+html[data-ui="windows"] .win .wx .frow img{width:16px!important;height:16px!important}
+html[data-ui="windows"] .win .wx .frow .nm{display:flex!important;align-items:baseline!important;gap:8px!important;font:400 12px/28px var(--win-font)!important}
+html[data-ui="windows"] .win .wx .frow .nm small{font-size:11px!important;opacity:.65!important;margin-inline-start:auto!important}
+html[data-ui="windows"] .win .wx-path .seg{box-shadow:none!important;border:0!important;background:none!important}
+
+/* ------------------------------------------- the light taskbar (stock Win11)
+   Windows 11 out of the box is light mode: a #f3f3f3 bar with dark glyphs and
+   dark text. The dark bar belongs to dark mode. */
+html.light[data-ui="windows"] #mdock,
+html.light[data-ui="windows"] #mdock.shell-bar,
+html.light[data-glass][data-bar][data-ui="windows"] #mdock.shell-bar{
+  background:#f3f3f3!important;background-color:#f3f3f3!important;background-image:none!important;
+  box-shadow:inset 0 1px 0 rgba(0,0,0,.07)!important;
+}
+html.light[data-ui="windows"] #mdock .tbstat .stt{color:#1b1b1b!important}
+html.light[data-ui="windows"] #mdock .tbstat .tclk2{color:#1b1b1b!important}
+html.light[data-ui="windows"] #mdock .mdk:hover,
+html.light[data-ui="windows"] #mdock .tbstat .stt:hover{background:rgba(0,0,0,.06)!important}
+html.light[data-ui="windows"] #mdock .mdk.run::after{background:#8a8a8a!important}
+html.light[data-ui="windows"] #mdock .mdk.foc::after{background:#4a4a4a!important}
+/* the rows carry an id-scoped rule in the shell; match it */
+html[data-ui="windows"] #wins .win .wx .frow,
+html[data-ui="windows"] #wins .win .wx .wx-row{height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 8px!important;border-radius:4px!important;display:flex!important;align-items:center!important;flex-direction:row!important}
+html[data-ui="windows"] #wins .win .wx .frow .fico svg,
+html[data-ui="windows"] #wins .win .wx .frow img,
+html[data-ui="windows"] #wins .win .wx .frow .ico svg{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important}
+html[data-ui="windows"] #wins .win .wx .frow .nm,
+html[data-ui="windows"] #wins .win .wx .frow .nm small{font:400 12px/28px var(--win-font)!important;display:inline!important}
+html[data-ui="windows"] #wins .win .wx .frow .nm small{margin-inline-start:8px!important;opacity:.62!important;font-size:11px!important}
+html[data-ui="windows"] #wins .win .wx .frow .more{opacity:.5!important;font-size:12px!important}
+/* a Windows 11 Explorer title bar carries the caption buttons, not a title */
+html[data-ui="windows"] #wins .win .tb .tt{display:none!important}
+/* the list lives beside the chrome, not inside it: scope to the wrapped window */
+html[data-ui="windows"] #wins .win .fm.wx-on .frow{
+  height:28px!important;min-height:28px!important;max-height:28px!important;
+  padding:0 8px!important;border-radius:4px!important;margin:0!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;
+}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico svg,
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico img{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .nm{
+  display:flex!important;align-items:baseline!important;gap:8px!important;
+  font:400 12px/28px var(--win-font)!important;
+}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .nm small{font:400 11px/28px var(--win-font)!important;opacity:.62!important;margin-inline-start:auto!important}
+/* real tabs measure ~145px at 1x; ours were 180 */
+html[data-ui="windows"] #wins .win .wx-tab{min-width:150px!important;max-width:190px!important}
+
+/* --------------------------------------- Windows' own icon language in Explorer
+   A Windows folder is a filled yellow tabbed folder, not an outline; a file is
+   a white sheet with a folded corner. Drawn here in that language. */
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico{width:16px!important;height:16px!important;display:block!important;background-repeat:no-repeat!important;background-position:center!important;background-size:16px 16px!important}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico svg,
+html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico img{display:none!important}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow.wx-folder .fico{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1.4 3.6a1 1 0 011-1h3.3l1.3 1.5h6.6a1 1 0 011 1v1H1.4z' fill='%23e0a52a'/><path d='M1.4 5.4h13.2a1 1 0 011 1.1l-.8 6a1 1 0 01-1 .9H2.2a1 1 0 01-1-.9l-.8-6a1 1 0 011-1.1z' fill='%23ffcf4d'/><path d='M1.4 5.4h13.2a1 1 0 011 1.1l-.1.7H.5l-.1-.7a1 1 0 011-1.1z' fill='%23ffdb70'/></svg>")!important;
+}
+html[data-ui="windows"] #wins .win .fm.wx-on .frow.wx-file .fico{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3.4 1.6h6.1l3.1 3.1v9.7H3.4z' fill='%23ffffff' stroke='%23b9c0c9' stroke-width='1'/><path d='M9.5 1.6v3.1h3.1' fill='%23eef1f5' stroke='%23b9c0c9' stroke-width='1'/><path d='M5.2 7.4h5.6M5.2 9.4h5.6M5.2 11.4h3.6' stroke='%239aa4b0' stroke-width='.9'/></svg>")!important;
+}
+/* Recommended block in Start: two columns of recent items */
+html[data-ui="windows"] #winstart .wsrec{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 8px!important}
+html[data-ui="windows"] #winstart .wsrec-i{
+  display:flex!important;align-items:center!important;gap:10px!important;height:44px!important;padding:0 8px!important;
+  border-radius:4px!important;background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;
+  font:400 12px/16px var(--win-font)!important;cursor:default!important;text-align:start!important;
+}
+html[data-ui="windows"] #winstart .wsrec-i:hover{background:rgba(255,255,255,.06)!important}
+html.light[data-ui="windows"] #winstart .wsrec-i:hover{background:rgba(0,0,0,.045)!important}
+html[data-ui="windows"] #winstart .wsrec-i .rnm{flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html[data-ui="windows"] #winstart .wsrec-i .rsub{font-size:11px!important;opacity:.6!important}
+/* a Recommended block with nothing in it is worse than no block: hide the
+   header and the list together until ORION has recents to show */
+html[data-ui="windows"] #winstart .wsrec-h.off,
+html[data-ui="windows"] #winstart .wsrec.off{display:none!important}
+
+/* ------------------------------------------------------- snap layouts flyout
+   Hovering the maximise button on Windows 11 opens four layout choices. */
+html[data-ui="windows"] #winsnap{
+  position:fixed!important;z-index:9700!important;display:none!important;
+  width:300px!important;padding:12px!important;border-radius:8px!important;
+  background:rgba(43,43,43,.92)!important;color:#f2f2f2!important;
+  -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 18px 44px rgba(0,0,0,.42)!important;
+  grid-template-columns:1fr 1fr!important;gap:10px!important;
+}
+html.light[data-ui="windows"] #winsnap{background:rgba(249,249,249,.96)!important;color:#1b1b1b!important;box-shadow:0 0 0 1px rgba(0,0,0,.10),0 18px 44px rgba(0,0,0,.22)!important}
+html[data-ui="windows"] #winsnap.on{display:grid!important}
+html[data-ui="windows"] #winsnap .snl{
+  height:74px!important;border-radius:6px!important;padding:5px!important;gap:4px!important;
+  display:grid!important;background:none!important;border:0!important;box-shadow:none!important;
+  outline:1px solid rgba(255,255,255,.12)!important;
+}
+html.light[data-ui="windows"] #winsnap .snl{outline:1px solid rgba(0,0,0,.12)!important}
+html[data-ui="windows"] #winsnap .snl:hover{outline-color:#0a7cff!important;background:rgba(10,124,255,.10)!important}
+html[data-ui="windows"] #winsnap .snl i{background:rgba(255,255,255,.22)!important;border-radius:3px!important;display:block!important}
+html.light[data-ui="windows"] #winsnap .snl i{background:rgba(0,0,0,.16)!important}
+/* tabs are a fixed 150px in the real capture, inactive ones too */
+html[data-ui="windows"] #wins .win .wx-tab{flex:0 0 150px!important;width:150px!important;min-width:150px!important;max-width:150px!important}
+/* the trailing controls on Explorer's address row: refresh, then the search field */
+html[data-ui="windows"] #wins .win .wx-search{
+  display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 190px!important;
+  height:28px!important;padding:0 8px!important;margin-inline-start:6px!important;border-radius:4px!important;
+  background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)!important;color:#5a5a5a!important;
+}
+html:not(.light)[data-ui="windows"] #wins .win .wx-search{background:#1f1f1f!important;color:#c8c8c8!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
+html[data-ui="windows"] #wins .win .wx-search svg{width:14px!important;height:14px!important;flex:none!important;opacity:.8!important}
+html[data-ui="windows"] #wins .win .wx-search input{
+  flex:1 1 auto!important;height:26px!important;border:0!important;background:none!important;box-shadow:none!important;
+  font:400 12px/26px var(--win-font)!important;color:inherit!important;padding:0!important;min-width:0!important;
+}
+/* the panel needs the room a real Start has: three rows of pinned plus the
+   recommended list */
+html[data-ui="windows"] #winstart .wscard{height:700px!important}
+
+/* ---------------------------------------------- the wallpaper is the user's
+   Windows does not repaint the wallpaper when the theme changes: the same
+   image sits behind light and dark, and only the bar, windows and text move.
+   The shell's light theme screens an accent wash over it, which is what turned
+   it to a pale haze, so the wash keeps dark mode's multiply blend here. */
+html.light[data-ui="windows"] #wall,
+html.light[data-ui="windows"] .wall{background-color:transparent!important}
+html.light[data-ui="windows"] #wall>.wacc,
+html.light[data-ui="windows"] .wall>.wacc{mix-blend-mode:multiply!important;opacity:1!important}
+
+/* wallpaper override reverted: it stopped the image painting at all in light
+   mode, which is worse than the wash. The wash itself is still open. */

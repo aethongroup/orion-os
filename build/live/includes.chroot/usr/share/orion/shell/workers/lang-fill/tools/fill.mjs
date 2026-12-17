@@ -20,7 +20,7 @@ import path from 'node:path';
 import { verdict } from './prover.mjs';
 import { resolveRoute, bodyFor, answerFrom, rejectionFrom, spendRow } from './routes.mjs';
 
-const KNOWN = new Set(['--path', '--url', '--keys', '--allow', '--out', '--plan', '--max-cells', '--record', '--help', '--route', '--product', '--budget']);
+const KNOWN = new Set(['--path', '--url', '--keys', '--allow', '--out', '--plan', '--max-cells', '--record', '--help', '--route', '--product', '--budget', '--redo-refused']);
 const argv = process.argv.slice(2);
 const unknown = argv.filter((a) => a.startsWith('--') && !KNOWN.has(a.split('=')[0]));
 if (unknown.length) {
@@ -72,13 +72,20 @@ const OUT = opt('out', path.join('workers', 'lang-fill', 'out'));
 const KEYS = opt('keys', 'prog_no_registry').split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_CELLS = Number(opt('max-cells', '0')) || 0;
 
+/* An allowance is a cell, not a word. The file is a list of {lang, key, token, reason}; a bare token is
+   refused rather than honoured, because a global word list is exactly how "build" and "apps" become
+   "translated" in every language that kept them. */
 let allow = [];
 const allowFile = opt('allow');
 if (allowFile) {
-  try {
-    const raw = JSON.parse(fs.readFileSync(allowFile, 'utf8'));
-    allow = (Array.isArray(raw) ? raw : raw.tokens || raw.loans || []).map((e) => (typeof e === 'string' ? e : e.token)).filter(Boolean);
-  } catch (e) { refuse(`--allow ${allowFile} could not be read: ${e.message}`); }
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(allowFile, 'utf8')); } catch (e) { refuse(`--allow ${allowFile} could not be read: ${e.message}`); }
+  const list = Array.isArray(raw) ? raw : raw.tokens || raw.loans || [];
+  const unscoped = list.filter((e) => typeof e === 'string' || !e || !e.lang || !e.key || !e.token);
+  if (unscoped.length) {
+    refuse(`--allow ${allowFile} has ${unscoped.length} entr${unscoped.length === 1 ? 'y' : 'ies'} with no lang and key. An allowance is a cell, not a word: name the pack and the key the evidence was found in.`);
+  }
+  allow = list.map((e) => ({ lang: e.lang, key: e.key, token: e.token }));
 }
 
 /* ---- which cells: a cell is wholly English when the pack's value is the English value ---- */
@@ -112,12 +119,22 @@ const estimate = cells.length * ROUTE.neuronsPerCall;
 
 fs.mkdirSync(OUT, { recursive: true });
 const reviewPath = path.join(OUT, 'review.jsonl');
+/* Which cells are done. By default any verdict is done: a cell refused once is not retried on every run,
+   because the reason (an unsupported language, a fragment the route will not translate) does not change by
+   asking again. --redo-refused retries the cells whose latest verdict was a refusal, which is how a cell
+   refused for a reason that has since changed - a loanword that now has a witness - gets its second attempt.
+   The review keeps both rows: the record is a log, not a state. */
 const done = new Set();
 if (fs.existsSync(reviewPath)) {
+  const latest = new Map();
   for (const line of fs.readFileSync(reviewPath, 'utf8').split('\n')) {
     if (!line.trim()) continue;
-    try { const row = JSON.parse(line); done.add(row.lang + '|' + row.key); } catch { /* a broken line is not a done cell */ }
+    try {
+      const row = JSON.parse(line);
+      latest.set(row.lang + '|' + row.key, row.verdict);
+    } catch { /* a broken line is not a done cell */ }
   }
+  for (const [cell, v] of latest) if (!(has('redo-refused') && v === 'refused')) done.add(cell);
 }
 let todo = cells.filter((c) => !done.has(c.lang + '|' + c.key));
 if (MAX_CELLS > 0) todo = todo.slice(0, MAX_CELLS);
@@ -189,7 +206,7 @@ for (const cell of todo) {
   }
   const v = routeRejection
     ? { ok: false, reason: `the route rejected it: ${routeRejection}` }
-    : verdict(cell.source, answer, { allow });
+    : verdict(cell.source, answer, { allow, lang: cell.lang, key: cell.key });
   const row = {
     lang: cell.lang, key: cell.key, source: cell.source,
     answer: answer === null ? null : answer,

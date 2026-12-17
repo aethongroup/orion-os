@@ -27,8 +27,16 @@ export function englishTokens(value) {
 
 const LEAD_IN = /^\s*(here\s+is|here's|sure[,:]|the\s+translation|translation\s*:|in\s+[a-z]+\s*:)/i;
 
+/* The allowance is per cell, never per token. A list of bare words would let a witness found for "build" in
+   Danish excuse the same word in Malay, which is the reasoning that fills a pack with English and calls it
+   translated. An entry names lang, key and token, and it excuses that token in that cell only. */
+export function allowKey(lang, key, token) {
+  return String(lang) + '|' + String(key) + '|' + String(token).toLowerCase();
+}
+
 export function verdict(source, answer, opts = {}) {
-  const allow = new Set((opts.allow || []).map((t) => String(t).toLowerCase()));
+  const allow = new Set((opts.allow || []).map((e) => (typeof e === 'string' ? e : allowKey(e.lang, e.key, e.token))));
+  const scoped = (t) => allow.has(allowKey(opts.lang, opts.key, t)) || allow.has(String(t).toLowerCase());
   if (typeof answer !== 'string') return { ok: false, reason: 'the route returned no answer string' };
   const a = answer.trim();
   if (!a) return { ok: false, reason: 'the answer is empty' };
@@ -40,7 +48,7 @@ export function verdict(source, answer, opts = {}) {
   if (want.join('\u0000') !== got.join('\u0000')) {
     return { ok: false, reason: `placeholders changed: source has ${JSON.stringify(want)}, answer has ${JSON.stringify(got)}` };
   }
-  const kept = englishTokens(answer).filter((t) => englishTokens(source).includes(t) && !allow.has(t));
+  const kept = englishTokens(answer).filter((t) => englishTokens(source).includes(t) && !scoped(t));
   if (kept.length) return { ok: false, reason: `keeps English: ${kept.join(', ')}` };
   const cap = Math.max(80, String(source).length * 4);
   if (a.length > cap) return { ok: false, reason: `the answer is ${a.length} characters, over 4x the source (a preamble or an explanation)` };

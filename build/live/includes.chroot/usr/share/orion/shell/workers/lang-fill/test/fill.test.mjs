@@ -157,3 +157,53 @@ test('a cell the route itself refused keeps the reason the route gave, not a gen
   assert.equal(row.verdict, 'refused');
   assert.match(row.reason, /unsupported_language/);
 });
+
+test('an allowance covers the cell it was found for and not the same word in another language', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fill-'));
+  made.push(dir);
+  fs.mkdirSync(path.join(dir, 'lang'));
+  const en = { p_build: 'Program build list' };
+  for (const code of ['ar', 'fr']) fs.writeFileSync(path.join(dir, 'lang', f(code)), JSON.stringify(en));
+  fs.writeFileSync(path.join(dir, 'lang', f('en')), JSON.stringify(en));
+  fs.mkdirSync(path.join(dir, 'workers', 'lang-fill'), { recursive: true });
+  const allowFile = path.join(dir, 'allow' + JSON_EXT);
+  fs.writeFileSync(allowFile, JSON.stringify([{ lang: 'fr', key: 'p_build', token: 'build', reason: 'witness in fr' }]));
+  const stub = await stubWorker({
+    usage: { ok: true },
+    post: () => ({ results: [{ out: 'x' }], translated: 1 }),
+  });
+  // the stub answers per target language, so the same word is kept in both packs
+  const srv = stub.server;
+  srv.removeAllListeners('request');
+  srv.on('request', (req, res) => {
+    if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true })); return; }
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const target = JSON.parse(body).target;
+      const out = target === 'fr' ? 'programme build' : 'برنامج build';
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ results: [{ out }], translated: 1 }));
+    });
+  });
+  const r = await run(dir, ['--route', 'datum-tr', '--url', stub.url, '--keys', 'p_build', '--allow', allowFile]);
+  srv.close();
+  assert.equal(r.code, 0, r.stderr);
+  const rows = fs.readFileSync(path.join(dir, 'workers', 'lang-fill', 'out', 'review.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  const fr = rows.find((x) => x.lang === 'fr');
+  const ar = rows.find((x) => x.lang === 'ar');
+  assert.equal(fr.verdict, 'accepted', 'the cell the witness was found for is covered');
+  assert.equal(ar.verdict, 'refused', 'the same word in another language is not covered by it');
+  assert.match(ar.reason, /keeps English: build/);
+});
+
+test('a bare word allowlist is refused rather than honoured', async () => {
+  const dir = repo();
+  const allowFile = path.join(dir, 'allow-bare' + JSON_EXT);
+  fs.writeFileSync(allowFile, JSON.stringify(['build']));
+  const stub = await stubWorker({ usage: { ok: true }, post: { results: [{ out: 'x' }] } });
+  const r = await run(dir, ['--route', 'datum-tr', '--url', stub.url, '--keys', 'cat_ok', '--allow', allowFile]);
+  stub.server.close();
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /An allowance is a cell, not a word/);
+});

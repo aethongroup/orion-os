@@ -1,7 +1,15 @@
 {
   "assets": [
     "assets/media/orion-mark.webm",
-    "assets/progs/NOTICE.md"
+    "assets/progs/NOTICE.md",
+    "assets/ui-gnome.css",
+    "assets/ui-gnome.js",
+    "assets/ui-macos-icons.js",
+    "assets/ui-macos.css",
+    "assets/ui-macos.js",
+    "assets/ui-win-icons.js",
+    "assets/ui-win.css",
+    "assets/ui-win.js"
   ],
   "ids": [
     "-",
