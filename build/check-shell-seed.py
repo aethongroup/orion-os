@@ -98,9 +98,13 @@ def main():
     wall = re.search(r",w=(\d+)", seed)
     if not wall:
         problems.append("the seed does not choose a wallpaper")
-    elif not (301 <= int(wall.group(1)) <= 310):
+    # 302..311, not 301..310. The bound was one below the shell's first real motion wallpaper, so it
+    # accepted the id that mounts no canvas at all - the first palette's - and would have rejected the tenth
+    # design as fixed artwork. Measured on the same page: w=301 stored wall 0 and mounted nothing, w=302
+    # stored 302 and mounted one. A range that starts where the bug lives cannot catch the bug.
+    elif not (302 <= int(wall.group(1)) <= 311):
         problems.append("the seed picks wallpaper %s, which is fixed artwork: it cannot follow "
-                        "the accent. Motion walls are 301-310" % wall.group(1))
+                        "the accent. Motion walls are 302-311" % wall.group(1))
     # the base palette has to be one the shell actually styles, or data-pal does
     # nothing and the surfaces fall back to the shell's root defaults
     pal = re.search(r",p=\"([a-z]+)\"", seed)

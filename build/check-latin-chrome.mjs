@@ -126,7 +126,7 @@ function seedFor(lang) {
   return {
     v: 1, installed: true, lang,
     user: { name: "abdelrhman", full: "Abdelrhman Kotb", pass: "" },
-    settings: { theme: "dark", accent: "#7c8cff", wall: 301, fs: 16, look: "2", speak: false, pal: "violet" },
+    settings: { theme: "dark", accent: "#7c8cff", wall: 302, fs: 16, look: "2", speak: false, pal: "violet" },
     recents: [], disk: { name: "ORION", size: 32, host: "orion" }, boots: 0, fs: { t: "d", c: {} },
   };
 }
