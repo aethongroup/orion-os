@@ -87,6 +87,17 @@ add_install_iso() {
     grep -a "menu label" "$B/isolinux/install-stock.cfg" >> "$LOG" 2>&1 || true
   fi
   # unquoted heredoc: the label must read "ORION install ...", not "$NAME install ..."
+  #
+  # The console order is not decoration. The kernel makes the LAST console= the one
+  # /dev/console points at, and the Debian installer draws its dialog UI on /dev/console.
+  # Until 2026-12-17 both entries ended with ttyS0, so dialog drew on the serial line and
+  # the screen a person is looking at stayed black for the whole install - and every check
+  # passed, because the checks read the serial console and never the screen. The unattended
+  # entry keeps serial as /dev/console on purpose: nobody is watching it, and the install
+  # test drives it by typing on that line. The guided entry is the opposite case - its whole
+  # point is that a person answers questions on the machine - so tty0 comes last there and
+  # the dialog lands on the screen. The serial line still receives the kernel log, which is
+  # what keeps a failed guided install diagnosable.
   cat > "$B/isolinux/install.cfg" <<EOT
 label orion-install-auto
 	menu label Install $NAME (erases disk 1 - type orion)
@@ -99,7 +110,7 @@ label orion-install-guided
 	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append console=ttyS0,115200 vga=788 --- quiet
+	append console=ttyS0,115200 console=tty0 vga=788 --- quiet
 
 EOT
   echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
@@ -117,9 +128,12 @@ add_install_grub() {
   # No automatic entry here: the syslinux menu can ask for a typed word before it
   # wipes a disk, and this one cannot be relied on to (password support varies
   # between grub builds). Installing from here asks the questions instead.
+  # Same console order as the BIOS entry, for the same reason: this is the entry a person
+  # answers questions on, so /dev/console is tty0 and the dialog lands on the screen. The
+  # serial line still carries the kernel log.
   cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
-	linux	/install/vmlinuz console=ttyS0,115200 vga=788 --- quiet
+	linux	/install/vmlinuz console=ttyS0,115200 console=tty0 vga=788 --- quiet
 	initrd	/install/initrd.gz
 }
 EOT

@@ -73,4 +73,44 @@ PY
 cp /tmp/serial-$NAME.log "$OUT/serial-$NAME.log" 2>/dev/null || true
 echo "entry $NAME: serial tail:"
 tail -5 /tmp/serial-$NAME.log 2>/dev/null | cut -c1-160
-echo "OK: entry $NAME photographed (${SECS}s)"
+
+# This test had no verdict at all: it photographed the entry and printed "OK" whatever the
+# frames showed. On 2026-12-17 the "install, the one that asks" step went green with all
+# 24 of its frames black - a person choosing that entry sees a black screen for two
+# minutes, and the run said the entry was fine. A frame test that cannot fail is the same
+# defect as a rule that cannot trip, so it now says what it measured: the first frame with
+# anything drawn on it, and how much the fullest frame carried. A screen with one colour is
+# a screen with nothing on it.
+python3 - "$D" "$NAME" <<'PY' > /tmp/frame-verdict-$NAME.txt
+import glob, os, sys
+from PIL import Image
+d, name = sys.argv[1], sys.argv[2]
+files = sorted(glob.glob(os.path.join(d, 't*.ppm')))
+# Lit, not colourful. A text screen is black with white and green on it - six colours and a
+# third of the screen - and a colour count would call that blank while a white splash with
+# nothing on it passes. What a person sees is whether anything is lit at all.
+first, best = None, 0.0
+for f in files:
+    im = Image.open(f).convert('RGB')
+    small = im.resize((160, 100))
+    px = list(small.getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    if lit >= 0.02 and first is None:
+        first = os.path.basename(f)[:-4]
+    best = max(best, lit)
+print("frames=%d first_drawn=%s peak_lit=%.2f" % (len(files), first or "none", best))
+PY
+VERDICT="$(cat /tmp/frame-verdict-$NAME.txt 2>/dev/null)"
+echo "entry $NAME: ${VERDICT:-no verdict}"
+case "${VERDICT:-}" in
+  *first_drawn=none*|*first_drawn=)
+    echo "CLAIM failed     entry-$NAME: choosing this boot entry draws something a person can read (nothing was drawn in ${SECS}s: ${VERDICT:-no frames}) [-]"
+    echo "RESULT: the $NAME entry drew nothing in ${SECS}s. The frames and the serial log are in $OUT."
+    exit 1 ;;
+  frames=0*)
+    echo "CLAIM unproven   entry-$NAME: choosing this boot entry draws something a person can read (no frame was taken: ${VERDICT}) [-]"
+    exit 3 ;;
+  *)
+    echo "CLAIM proven     entry-$NAME: choosing this boot entry draws something a person can read (${VERDICT}) [-]" ;;
+esac
+echo "OK: entry $NAME photographed (${SECS}s) and drew something"
