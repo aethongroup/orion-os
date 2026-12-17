@@ -1,0 +1,7 @@
+ISO        /home/runner/work/orion-os/orion-os/build/../output/orion-os-0.9-amd64.iso
+ISO bytes  2600468480
+wine       /usr/bin/wine (wine=8.0~repack-4 wine64=8.0~repack-4 )
+installer  /usr/share/orion/samples/7z-x64.exe (1659704 bytes), exit 0
+installed  /home/orion/.wine/drive_c/Program Files/7-Zip/7zFM.exe
+windows    0x00600002 -1 orion ORION Shell|0x01400001  0 orion 7-Zip|
+result     the program ran on screen

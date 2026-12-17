@@ -1,0 +1,53 @@
+Loading, please wait...
+Starting systemd-udevd version 252.39-1~deb12u2
+Begin: Loading essential drivers ... done.
+Begin: Running /scripts/init-premount ... [[0;32m  OK  [0m] Finished [0;1;39mplymouth-quit-wai…ld until boot process finishes up.
+[[0;32m  OK  [0m] Finished [0;1;39mplymouth-quit.ser… - Terminate Plymouth Boot Screen.
+
+ORION Preview  orion  ttyS0
+
+orion login: orion (automatic login)
+
+Linux orion 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64
+
+  ORION Preview  -  by DATUM
+
+[?2004horion@orion:~$ ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL seed host=orion disk=overlay 2GB user=orion lang=ar programs=47
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=overlay writable=yes disks=0 installer=yes medium=/run/live/medium
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL program-issues=1 forge runs from /opt/FORGE/forge-desktop, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+ORION_DESKTOP_READY
+ORION_FOCUS reassert:load-finished active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
+ORION_FOCUS reassert:2.5s-after-load active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_KEYPAGE 4s {"alive":1,"at":1797511488115,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797511519018,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797511559249,"orion":true}
+N=w18244527150; TAG=${N}; echo "PROMPT_${TAG}=$(id -un 2>/dev/null)"
+[?2004lPROMPT_w18244527150=orion
+[?2004horion@orion:~$ N=w1824455565; TAG=${N}; echo "WINEPATH_${TAG}=$(command -v wine || echo none)"
+[?2004lWINEPATH_w1824455565=/usr/bin/wine
+[?2004horion@orion:~$ N=w18244530442; TAG=${N}; echo "WINEPKG_${TAG}=$(dpkg -l wine wine64 2>/dev/null | awk "/^ii/{printf \"%s=%s \", \$2, \$3}")"
+[?2004lWINEPKG_w18244530442=wine=8.0~repack-4 wine64=8.0~repack-4 
+[?2004horion@orion:~$ ORION_KEYPAGE 30s {"alive":1,"at":1797511488115,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797511519018,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797511585325,"orion":true}
+N=w18244526689; TAG=${N}; echo "INSTFILE_${TAG}=$(test -f /usr/share/orion/samples/7z-x64.exe && stat -c%s /usr/share/orion/samples/7z-x64.exe || echo missing)"
+[?2004lINSTFILE_w18244526689=1659704
+[?2004horion@orion:~$ N=w1; export DISPLAY=:0 WINEDLLOVERRIDES=mscoree,mshtml= WINEDEBUG=-all; wineboot -u >/tmp/wineboot.log 2>&1; echo Z_${N}_RC=$?
+[?2004lORION_KEYPAGE 60s {"alive":1,"at":1797511488115,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797511519018,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797511617363,"orion":true}
+Z_w1_RC=0
+[?2004horion@orion:~$ N=w2; export DISPLAY=:0 WINEDEBUG=-all; wine /usr/share/orion/samples/7z-x64.exe /S >/tmp/wine-install.log 2>&1; echo Z_${N}_RC=$?
+[?2004lZ_w2_RC=0
+[?2004horion@orion:~$ N=w18244530559; TAG=${N}; echo "WINEINST_${TAG}=$(find /home/orion/.wine -name 7zFM.exe 2>/dev/null | head -1)"
+[?2004lWINEINST_w18244530559=/home/orion/.wine/drive_c/Program Files/7-Zip/7zFM.exe
+[?2004horion@orion:~$ N=w18244526258; TAG=${N}; echo "WINEILOG_${TAG}=$(tail -c 200 /tmp/wine-install.log 2>/dev/null | tr "\n" "|")"
+[?2004lWINEILOG_w18244526258=
+[?2004horion@orion:~$ N=w3; (export DISPLAY=:0 WINEDEBUG=-all; wine "$(find /home/orion/.wine -name 7zFM.exe | head -1)" >/tmp/wine-run.log 2>&1 &); echo Z_${N}_RC=$?
+[?2004lZ_w3_RC=0
+[?2004horion@orion:~$ N=w18244512225; TAG=${N}; echo "WINS_${TAG}=$(DISPLAY=:0 wmctrl -l 2>/dev/null | tr "\n" "|")"
+[?2004lWINS_w18244512225=0x00600002 -1 orion ORION Shell|
+[?2004horion@orion:~$ N=w18244511745; TAG=${N}; echo "WINS_${TAG}=$(DISPLAY=:0 wmctrl -l 2>/dev/null | tr "\n" "|")"
+[?2004lWINS_w18244511745=0x00600002 -1 orion ORION Shell|0x01400001  0 orion 7-Zip|
+[?2004horion@orion:~$ 
