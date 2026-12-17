@@ -40,6 +40,12 @@ label orion-diskcheck
 	initrd $INITRD
 	append $APPEND orion.diskcheck=1
 
+label orion-shell
+	menu label $NAME shell (no desktop, a plain terminal)
+	linux $KERNEL
+	initrd $INITRD
+	append $APPEND orion.shell=1
+
 EOT
   # put them right after the default entry so they are one and two keys below it
   awk 'BEGIN{n=0} /^label /{n++; if(n==2){while((getline l < "/tmp/orion-entries.cfg")>0) print l}} {print}' "$F" > "$F.new"
@@ -64,6 +70,10 @@ $INIT
 }
 menuentry "$NAME check the disk (a partition that is not in use)" {
 $LINE orion.diskcheck=1
+$INIT
+}
+menuentry "$NAME shell (no desktop, a plain terminal)" {
+$LINE orion.shell=1
 $INIT
 }
 EOT

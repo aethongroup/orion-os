@@ -1,0 +1,27 @@
+#!/bin/bash
+# ORION plain terminal: what a person gets when they choose "shell (no desktop)".
+#
+# They are here because the desktop is not what they want, or not what they trust. So the
+# screen says three things before it hands over: what this is, how to get the desktop back,
+# and how to reboot. A shell that opens with no words leaves the person guessing at exactly
+# the moment they were already unsure.
+set -u
+NAME="ORION"
+for f in /usr/share/orion/brand/brand.env; do
+  [ -f "$f" ] || continue
+  n="$(sed -n 's/^PRODUCT_NAME=//p' "$f" | head -1 | tr -d '"'"'"'')"
+  [ -n "$n" ] && NAME="$n"
+done
+clear 2>/dev/null || true
+printf '\n  %s  -  plain terminal\n' "$NAME"
+printf '  %s\n\n' "$(printf '=%.0s' $(seq 1 52))"
+printf '  The desktop is not running. This is the machine as a console.\n\n'
+printf '  To start the desktop from here:   startx\n'
+printf '    If it does not come up, reboot and choose "Run %s" in the boot menu.\n' "$NAME"
+printf '  To reboot:                        sudo reboot\n'
+printf '  To shut down:                     sudo poweroff\n\n'
+printf '  Files and settings on this machine are exactly as you left them.\n\n'
+# Say it on the serial line too: a boot test reads the console, and a person reading a log
+# should see the same sentence the screen showed.
+printf 'ORION_SHELL_CONSOLE ready\n' > /dev/ttyS0 2>/dev/null || true
+exec su - orion
