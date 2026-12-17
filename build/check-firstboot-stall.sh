@@ -93,6 +93,15 @@ run_scenario "PLANTED frozen download" stall \
 # Planted defect 2: nothing moves at all, not even a percentage.
 run_scenario "PLANTED nothing moving" stall \
   "23|installing" "23|installing" "23|installing" "23|installing" "23|installing" "23|installing" || rc=1
+# The shape the first boot has when it unpacks a 1.5 GB archive: no percentage of its
+# own, the state naming the phase and how long it has been in it. Moving is working.
+run_scenario "extraction, seconds moving" nostall \
+  "23|extracting 5s" "23|extracting 10s" "23|extracting 15s" "23|extracting 20s" "23|extracting 25s" "23|extracting 30s" || rc=1
+# Planted defect 3: the phase is named and then never moves again - a wedged unpack, or a
+# state that stopped being written. Naming the phase must not buy it a pass; before this
+# scenario existed, the only planted shapes were a frozen percentage and silence.
+run_scenario "PLANTED extraction frozen" stall \
+  "23|extracting 5s" "23|extracting 5s" "23|extracting 5s" "23|extracting 5s" "23|extracting 5s" "23|extracting 5s" || rc=1
 # A program finishing is still progress on its own.
 run_scenario "done count advancing" nostall \
   "23|installing" "24|installing" "24|installing" "25|installing" "25|installing" "26|installing" || rc=1
