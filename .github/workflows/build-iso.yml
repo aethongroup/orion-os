@@ -380,6 +380,14 @@ jobs:
         if: always()
         run: bash build/check-firstboot-stall.sh
 
+      # The one screen in ORION that can damage a disk, checked without a machine: fakes
+      # for lsblk, findmnt and e2fsck, and the real screen run against them. It has to
+      # refuse mounted filesystems, name the device the session booted from, ask when there
+      # is more than one candidate, and run e2fsck only on a typed yes.
+      - name: The disk check refuses before it runs
+        if: always()
+        run: python3 build/check-diskcheck.py
+
       # An update channel nobody reads is a channel nobody notices has rotted: a key
       # rotated without re-signing, or a manifest re-uploaded under a different key,
       # leaves every machine silently unable to update and nothing in this build would

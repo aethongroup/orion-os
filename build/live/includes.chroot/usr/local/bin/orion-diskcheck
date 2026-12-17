@@ -10,6 +10,7 @@ It also refuses to choose. A machine with more than one candidate gets the list 
 question, because "the largest ext4 partition" is a guess, and a guess that picks the wrong
 disk is worse than no tool at all.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -42,21 +43,20 @@ def parts():
     """Every ext4 partition on this machine, with what it is and whether it is in use."""
     out = []
     try:
-        text = subprocess.run(["lsblk", "-rno", "NAME,FSTYPE,SIZE,MOUNTPOINT,TYPE"],
+        text = subprocess.run(["lsblk", "-J", "-o", "NAME,FSTYPE,SIZE,MOUNTPOINT,TYPE"],
                               capture_output=True, text=True, timeout=20).stdout
+        doc = json.loads(text or "{}")
     except Exception:
         return out
-    for line in text.splitlines():
-        f = line.split(None, 4)
-        if len(f) < 4:
-            continue
-        name, fstype, size, mount = f[0], f[1], f[2], f[3]
-        kind = f[4] if len(f) > 4 else ""
-        if kind not in ("part", "disk"):
-            continue
-        if fstype != "ext4":
-            continue
-        out.append({"dev": "/dev/" + name, "size": size, "mount": mount})
+    for dev in doc.get("blockdevices") or []:
+        for part in [dev] + list(dev.get("children") or []):
+            if part.get("fstype") != "ext4":
+                continue
+            if part.get("type") not in ("part", "disk"):
+                continue
+            out.append({"dev": "/dev/" + str(part.get("name")),
+                        "size": str(part.get("size") or "?"),
+                        "mount": str(part.get("mountpoint") or "")})
     return out
 
 
