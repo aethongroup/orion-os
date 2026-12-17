@@ -256,6 +256,19 @@ jobs:
       - name: The recovery screen offers every repair behind a confirmation
         run: python3 build/check-recovery-menu.py
 
+      # The installed system's own host. orion_host.py serves the shell from disk and the routes
+      # a page cannot serve itself: /api/health, /api/apps, /api/browse, and the scoped filesystem
+      # routes. Its --selftest starts that server on a loopback port and drives every one of them
+      # with answers instead of trust - a token that cannot list /etc, a browse that refuses
+      # file:// and javascript:, a stub browser that receives exactly one URL as one argument.
+      # It is the only thing that would notice a route disappearing from the file, and it ran only
+      # when a person remembered to run it. So it runs here, on the runner, against the source
+      # file before anything is built: the stub chromium it puts on PATH belongs on the runner and
+      # not in the image. A red selftest fails this step and the ISO is not built - a check that
+      # warns is decoration.
+      - name: The installed host answers its own routes
+        run: python3 build/live/includes.chroot/usr/lib/orion/orion_host.py --selftest
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.

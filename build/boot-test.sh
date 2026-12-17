@@ -401,6 +401,14 @@ bootfocus(){
     "")            claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window could not be read at all, so nothing is known about it)" "p8-boot-a.png" "unproven" ;;
     *)             claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window is ${nm:-nothing}, not the shell, so a person typing at the desktop is typing into that)" "p8-boot-a.png" "failed" ;;
   esac
+  # The three sides of the keyboard question, read before the key is sent so the claim below can say
+  # what was measured instead of naming a cause. focus-at-boot reads the window manager; ORION_FOCUS
+  # reads GTK (is the toplevel active, which widget has focus, does the view have it); ORION_KEYPAGE is
+  # the page's own state, read back by the host. A still screen is not evidence about which of them
+  # dropped the key, and until this line said so the failure text asserted one.
+  KF="$(grep -a -o 'ORION_FOCUS [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
+  KP="$(grep -a -o 'ORION_FOCUS page:[^|]*' /tmp/serial.log 2>/dev/null | tail -4 | tr '\n' ';')"
+  KPR="$(grep -a -o 'ORION_KEYPAGE [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
   shot "$a"; sleep 2; shot "$b"
   nz="$(same_shot "$a" "$b")"; nz="${nz#* }"
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
@@ -409,7 +417,7 @@ bootfocus(){
   echo "BOOT-FOCUS ctrl+space with no click before it: ${r#* } (${r%% *}) [p8-boot-c.png]"
   case "$r" in
     different*) claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (the screen changed by ${r#* })" "p8-boot-c.png" "proven" ;;
-    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed: the key did not reach the shell)" "p8-boot-c.png" "failed" ;;
+    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed, and a still screen does not say which layer dropped the key; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-c.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
   sleep 2; shot /tmp/shots/p8-boot-d.ppm
@@ -420,6 +428,7 @@ bootfocus(){
   # focus, does the view have it) and the page (did a keydown arrive at all). A screen that
   # did not change plus a keydown that did arrive is a page that got the key and ignored
   # it; a screen that did not change and no keydown is the key dying before the page.
+  # Re-read after the typing: the palette's key and the typed characters are two different moments.
   KF="$(grep -a -o 'ORION_FOCUS [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
   KP="$(grep -a -o 'ORION_FOCUS page:[^|]*' /tmp/serial.log 2>/dev/null | tail -4 | tr '\n' ';')"
   # The page's own state, read back by the host rather than posted by the page: the
@@ -432,7 +441,7 @@ bootfocus(){
   echo "BOOT-KEYS probe=${KPR:-none}"
   case "$r" in
     different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* }; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
-    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed: the typing went nowhere; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-d.png" "failed" ;;
+    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }

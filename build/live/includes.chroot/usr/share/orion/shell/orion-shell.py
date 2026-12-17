@@ -546,6 +546,13 @@ class Shell:
             self.view.grab_focus()
         except Exception as exc:
             self.emit("ORION_SHELL focus-error=%s" % exc)
+        # The WM can hand this window the keyboard at any time (a mode change, another window
+        # closing, the console switching back). That is a moment the page can lose the caret, and it
+        # is the moment a person starts typing.
+        try:
+            self.win.connect("focus-in-event", lambda *_a: (self.ensure_keyboard("window-focus-in"), False)[1])
+        except Exception as exc:
+            self.emit("ORION_SHELL focus-signal-error=%s" % exc)
         self.win.connect("destroy", Gtk.main_quit)
         self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
@@ -683,8 +690,12 @@ class Shell:
     # identical. A probe that can only report through a channel that might be broken
     # measures the channel, not the keyboard.
     KEYPROBE_JS = """(function(){
-      var until=Date.now()+90000;
-      var st={alive:1,at:Date.now(),seen:[],posted:0,postErr:'',fetchErr:'',hasFocus:null,active:null};
+      /* No time window. The first version stopped recording ninety seconds after load, and the boot
+         test types well after that on a slow boot - so "probe unread" and "no key ever arrived" printed
+         the same thing, which is the one answer an instrument must never give. It records for as long as
+         the page lives, keeps the first forty events in order, and always keeps the count and the last
+         one, so a log says both what arrived and when it stopped. */
+      var st={alive:1,at:Date.now(),seen:[],count:0,last:null,posted:0,postErr:'',fetchErr:'',hasFocus:null,active:null};
       try{window.__orionKeyProbe=st}catch(e){}
       function act(){try{var a=document.activeElement;return a?(a.id||a.tagName||'?'):'none'}catch(e){return 'err'}}
       function hf(){try{return document.hasFocus()?1:0}catch(e){return -1}}
@@ -695,8 +706,9 @@ class Shell:
         catch(e2){st.fetchErr=String((e2&&e2.message)||e2)}
       }
       function rec(ev,key){
-        if(Date.now()>until)return;
         st.hasFocus=hf();st.active=act();
+        st.count++;
+        st.last={ev:ev,key:String(key||''),at:Date.now(),active:st.active,hasFocus:st.hasFocus};
         if(st.seen.length<40)st.seen.push(ev+(key?(':'+key):''));
         post({cmd:'keyprobe',ev:ev,key:String(key||''),active:st.active,hasFocus:st.hasFocus});
       }
@@ -1272,6 +1284,22 @@ class Shell:
         except Exception as exc:
             return "ORION_FOCUS %s error=%s" % (where, exc)
 
+    def ensure_keyboard(self, where):
+        """Put the caret back in the page, and say what the window says afterwards.
+
+        A window focus is not a webview focus, and the one grab in __init__ happens before load_uri:
+        the document that arrives afterwards is a different one. So the grab is repeated where the
+        keyboard can be lost - when the document finishes loading, and when the window manager hands
+        this window the focus - and each repeat prints the same ORION_FOCUS line, so a boot log shows
+        whether the caret was in the page at the moment a key was typed rather than only at startup.
+        """
+        try:
+            if not self.view.is_focus():
+                self.view.grab_focus()
+        except Exception as exc:
+            self.emit("ORION_SHELL grab-error=%s where=%s" % (exc, where))
+        self.emit(self.focus_state("reassert:%s" % where))
+
     def on_message(self, _manager, js_value):
         try:
             data = json.loads(js_value.to_string())
@@ -1309,8 +1337,8 @@ class Shell:
             # Twice: at load, and two and a half seconds later once the window manager has
             # had its say, because a focus call that lands after the first frame is exactly
             # the case this has to catch.
-            self.emit(self.focus_state("load-finished"))
-            GLib.timeout_add(2500, lambda: (self.emit(self.focus_state("2.5s-after-load")), False)[1])
+            self.ensure_keyboard("load-finished")
+            GLib.timeout_add(2500, lambda: (self.ensure_keyboard("2.5s-after-load"), False)[1])
             # The page's half of the same question, read back by the host rather than
             # waited for: at 4s the script has run and the idle lines are past, and at
             # 30s a key typed by the boot test has had time to arrive.

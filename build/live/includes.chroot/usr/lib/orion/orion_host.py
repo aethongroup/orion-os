@@ -12,7 +12,15 @@ The shell talks to it over 127.0.0.1 only:
     GET  /api/apps               -> {"apps":[{id,exec,...}]}   the registry this image ships
     GET  /api/programs/issues    -> programs the launcher was told about and cannot show
     POST /api/apps  {"cmd":"launch","app":"<id>"}   -> {"ok":true,"app":"<id>"}
+    POST /api/browse {"url":"https://..."}          -> {"ok":true,"url":"...","pid":N}
 Anything else is served as a static file from --www (the ORION shell tree).
+
+/api/browse is the one route that exists for the browser window. A page inside the shell
+cannot start a program, so when the browser wants a URL in the image's own Chromium it asks
+here and this host starts it. The URL is the only thing accepted: no path, no program id, no
+arguments, and only http and https, so this route cannot be turned into a way to open a file
+or to run something of the caller's choosing. A caller that gets anything but {"ok":true}
+opens the URL as a tab instead, which is why a refusal is a plain answer and never a crash.
 
 The filesystem API is here and it is scoped, and both halves of that were once wrong.
 /api/fs/list, /api/fs/read and /api/open used to answer for any path under / with no token
@@ -221,6 +229,52 @@ def start_program(argv):
     return p.pid, ""
 
 
+# What /api/browse will hand to a browser. Only the web: a scheme that opens a local file
+# (file:), runs script in this page's origin (javascript:), or asks the desktop to do
+# something else (mailto:, x-scheme-handler/...) is not what a browser window means by a URL,
+# and /api/open already exists for a file with a token and a scope in front of it.
+BROWSE_SCHEMES = ("http://", "https://")
+BROWSE_MAX = 2048
+# The browser this image ships, by registry id first and by the binary's own name second, so a
+# renamed entry still opens in Chromium instead of falling back to whatever PATH finds first.
+BROWSER_IDS = ("chromium", "browser", "orion-browser")
+BROWSER_BINS = ("chromium", "chromium-browser")
+
+
+def browse_target(url):
+    """The URL to hand the browser, or (None, why). Never a path, never a shell string."""
+    if not isinstance(url, str):
+        return None, "url must be a string"
+    u = url.strip()
+    if not u:
+        return None, "url is empty"
+    if len(u) > BROWSE_MAX:
+        return None, "url is longer than %d characters" % BROWSE_MAX
+    if not u.lower().startswith(BROWSE_SCHEMES):
+        return None, "only http and https"
+    if any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7f for c in u):
+        return None, "url has whitespace or control characters"
+    # argv is a list, so there is no shell to inject into; this is about the browser, which
+    # reads a leading dash as an option of its own.
+    if u.startswith("-"):
+        return None, "url starts with a dash"
+    return u, ""
+
+
+def browser_exec():
+    """The browser binary this image ships, or "" when there is none."""
+    for row in registry():
+        if str(row.get("id") or "") in BROWSER_IDS:
+            exe = resolved(row)
+            if exe:
+                return exe
+    for name in BROWSER_BINS:
+        exe = shutil.which(name)
+        if exe:
+            return exe
+    return ""
+
+
 POWER_DIR = "/sys/class/power_supply"
 NET_DIR = "/sys/class/net"
 
@@ -373,6 +427,34 @@ class H(BaseHTTPRequestHandler):
             return self._json(500, {"error": err})
         return self._json(200, {"ok": True, "app": aid, "pid": pid})
 
+    def _browse(self):
+        """Open one URL in the image's own browser.
+
+        The browser window asks here because a page cannot start a program. Answers are the
+        browser's own contract: 200 with ok:true when a process started, and a plain refusal
+        with ok:false otherwise, because the page falls back to a tab on anything but ok:true
+        and a refusal that threw would lose the reason it fell back.
+
+          400  the body was not json, or the url is not a http/https URL (see browse_target)
+          503  this image has no browser on disk
+          500  the browser resolved but would not start
+        """
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return self._json(400, {"ok": False, "error": "bad json"})
+        target, why = browse_target(body.get("url"))
+        if target is None:
+            return self._json(400, {"ok": False, "error": why})
+        exe = browser_exec()
+        if not exe:
+            return self._json(503, {"ok": False, "error": "no browser on this image"})
+        pid, err = start_program([exe, target])
+        if err:
+            return self._json(500, {"ok": False, "error": err})
+        return self._json(200, {"ok": True, "url": target, "pid": pid})
+
     def _token(self, q=None):
         tok = self.headers.get("X-Orion-Token") or ""
         if not tok and q:
@@ -383,7 +465,11 @@ class H(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         if u.path == "/api/health":
-            return self._json(200, {"orion_host": 1, "root": FS_ROOT})
+            # orion_host is what both callers test for: the launcher reads Number(orion_host)
+            # === 1 and the browser window reads orion_host || present. `ok` is carried beside
+            # them because the browser's own browse answer is read as j.ok, and one shape for
+            # both answers is one thing to get wrong instead of two.
+            return self._json(200, {"ok": True, "orion_host": 1, "root": FS_ROOT})
         if u.path == "/api/firstboot":
             # The bar's half of the first boot reads this: how many programs are left and
             # what the installer is doing, so the count stays visible after the card is
@@ -485,6 +571,8 @@ class H(BaseHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/apps":
             return self._launch()
+        if path == "/api/browse":
+            return self._browse()
         if path == "/api/open":
             return self._open()
         return self._json(404, {"error": "not found"})
@@ -566,6 +654,10 @@ def selftest():
     fails = []
     checks = [0]
     try:
+        code, body = ask("/api/health")
+        checks[0] += 1
+        if code != 200 or b'"ok": true' not in body or b"orion_host" not in body:
+            fails.append("/api/health does not answer ok:true with orion_host: %s %r" % (code, body[:90]))
         for path, want in (("/api/health", b"orion_host"), ("/api/power", b"orion_host"),
                            ("/api/net", b"orion_host"), ("/api/perm", b"decisions"),
                            ("/api/apps", b"apps")):
@@ -620,6 +712,52 @@ def selftest():
         checks[0] += 1
         if code != 404 or b"orion_host" in body:
             fails.append("a route that does not exist answered %s: %r" % (code, body[:80]))
+        # /api/browse is the browser window's route: the URL must arrive at the browser as one
+        # argument, and the route must refuse everything that is not a web URL. A stub browser on
+        # PATH is what makes the first half checkable on a machine that has no Chromium.
+        stubdir = tempfile.mkdtemp(prefix="orion-host-browser-")
+        seen = os.path.join(stubdir, "argv.txt")
+        stub = os.path.join(stubdir, "chromium")
+        with open(stub, "w") as fh:
+            fh.write("#!/bin/sh\nprintf '%s\\n' \"$@\" > " + seen + "\n")
+        os.chmod(stub, 0o755)
+        was_path = os.environ.get("PATH", "")
+        os.environ["PATH"] = stubdir + os.pathsep + was_path
+        try:
+            code, body = ask("/api/browse", "POST", b'{"url":"https://example.com/a?b=1&c=2"}')
+            checks[0] += 1
+            if code != 200 or b'"ok": true' not in body:
+                fails.append("/api/browse did not open a web url: %s %r" % (code, body[:120]))
+            got = ""
+            for _ in range(40):
+                try:
+                    with open(seen) as fh:
+                        got = fh.read().strip()
+                except OSError:
+                    got = ""
+                if got:
+                    break
+                time.sleep(0.05)
+            checks[0] += 1
+            if got != "https://example.com/a?b=1&c=2":
+                fails.append("/api/browse handed the browser %r, not the one url" % got)
+            for bad in ('{"url":"file:///etc/passwd"}', '{"url":"javascript:alert(1)"}',
+                        '{"url":"mailto:a@b.c"}', '{"url":""}', '{"url":"-new-tab"}', '{}'):
+                code, body = ask("/api/browse", "POST", bad.encode())
+                checks[0] += 1
+                if code != 400 or b'"ok": false' not in body:
+                    fails.append("/api/browse accepted %s: %s %r" % (bad, code, body[:90]))
+        finally:
+            os.environ["PATH"] = was_path
+        # and a machine with no browser refuses in words instead of crashing the answer
+        os.environ["PATH"] = os.path.join(stubdir, "empty-path")
+        try:
+            code, body = ask("/api/browse", "POST", b'{"url":"https://example.com/"}')
+            checks[0] += 1
+            if code != 503 or b'"ok": false' not in body:
+                fails.append("/api/browse with no browser answered %s %r" % (code, body[:90]))
+        finally:
+            os.environ["PATH"] = was_path
         code, body = ask("/")
         checks[0] += 1
         if code != 200 or b"orion" not in body:
