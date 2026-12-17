@@ -687,6 +687,31 @@ def main():
         # which is a stale edge copy, and an image built from it would be a mixture.
         digest = manifest.get("digest")
         if digest and digest != index_sha:
+            # A disagreement here is first a question about this read, not a finding about
+            # the deployment. The page was read from the runner's edge, which serves a
+            # cached copy of a plain path even when the request says no-cache, while
+            # build.json is read with a cache-buster and is current - on 2026-12-17 the
+            # fetch was handed the page from an hour earlier and refused a deployment that
+            # was, by then, consistent. So ask again by a path the edge cannot have cached
+            # and let that answer decide.
+            fresh = site_get("%sindex.html?cb=%d" % (args.source, int(time.time())))
+            fresh_sha = hashlib.sha256(fresh).hexdigest() if fresh else ""
+            print("index.html: the page read was %s, a cache-busted re-read is %s, build.json lists %s"
+                  % (index_sha[:16], (fresh_sha or "unreadable")[:16], digest[:16]))
+            for attempt in range(1, 4):
+                if fresh and fresh_sha == digest:
+                    break
+                # An edge that served one stale copy can serve another: ask again, a moment
+                # later and by a different path, before calling the deployment inconsistent.
+                time.sleep(5)
+                fresh = site_get("%sindex.html?cb=%d.%d" % (args.source, int(time.time()), attempt))
+                fresh_sha = hashlib.sha256(fresh).hexdigest() if fresh else ""
+                print("index.html: re-read %d: %s" % (attempt, (fresh_sha or "unreadable")[:16]))
+            if fresh and fresh_sha == digest:
+                open(os.path.join(SHELL, "index.html"), "wb").write(fresh)
+                index_sha = fresh_sha
+                print("index.html: took the cache-busted copy; the page and build.json now agree")
+        if digest and digest != index_sha:
             sys.exit("the page this build fetched is not the page the deployment lists: the tree "
                      "holds index.html %s, build.json lists %s. That is a stale edge copy or a "
                      "deploy landing mid-fetch; nothing was built from it." % (index_sha, digest))
@@ -826,7 +851,7 @@ def main():
     # 97b62dcc5871 while the site served two newer builds, and how two re-vendors in a row were
     # overtaken mid-flight. The host is asked once more at the end, and a build it has already
     # replaced is not written at all.
-    late = site_get("%sbuild.json" % args.source)
+    late = site_get("%sbuild.json?cb=%d" % (args.source, int(time.time())))
     if late:
         try:
             late_doc = json.loads(late.decode("utf-8", "replace"))
