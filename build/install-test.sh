@@ -2104,12 +2104,25 @@ EOS
     FAILN="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | wc -l)"
     MISS="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | wc -l)"
     echo "launch check: ${OKN} opened, ${FAILN} did not, ${MISS} not shipped on this base"
+    # THREE COUNTS, THREE VERDICTS. A product with no Linux build on this base is not a failed
+    # launch: it is the "every product has a Linux build" debt showing up inside the image. On run
+    # 49930912399 one row read "13 did, 24 did not (13 have no Linux build on this base)", and the
+    # thirteen had no name - a debt that reads as a failure count is a debt nobody can work
+    # through. So the not-shipped set gets its own row, named and countable, in the verdict this
+    # script already has for "the check had no subject on this image" (na, printed as n/a and
+    # counted apart from proven, failed and unproven). No row is deleted: the launch row still
+    # says how many opened and how many did not, by name.
+    MISS_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
+    FAIL_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
+    if [ "$MISS" -gt 0 ]; then
+      claim "programs-launch-not-shipped" "no Linux build of these products exists on this base, so there was nothing to launch: ${MISS_NAMES:-unnamed} (${MISS} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
+    fi
     if [ "$OKN" -ge 10 ] && [ "$FAILN" -eq 0 ]; then
-      claim "programs-launch" "every program the first boot installed opens a window on the installed system (${OKN} opened, ${MISS} have no Linux build on this base)" "install-35-ready.png" "proven"
+      claim "programs-launch" "every program the first boot installed that has a Linux build opens a window on the installed system (${OKN} opened, 0 did not; ${MISS} have no Linux build and are named in programs-launch-not-shipped)" "install-35-ready.png" "proven"
     elif [ "$OKN" -ge 10 ]; then
-      claim "programs-launch" "programs open a window on the installed system: ${OKN} did, ${FAILN} did not (${MISS} have no Linux build on this base)" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch" "programs that have a Linux build open a window on the installed system: ${OKN} did, ${FAILN} did not - ${FAIL_NAMES:-unnamed} (${MISS} more have no Linux build and are named in programs-launch-not-shipped)" "install-logs/serial-boot-net.log" "failed"
     else
-      claim "programs-launch" "programs open a window on the installed system (only ${OKN} did)" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch" "programs open a window on the installed system (only ${OKN} did; ${FAIL_NAMES:-none named} did not)" "install-logs/serial-boot-net.log" "failed"
     fi
     run_step setupwin 240 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true
@@ -2249,6 +2262,18 @@ EOS
 shot2 "$SHOTS/36-deb-open.ppm"
 sleep 4
 shot2 "$SHOTS/37-exe-open.ppm"
+# Two claims, two frames, four seconds apart with no action between them: when neither window opens,
+# the two pictures are the same file, and on run 49930912399 they were - identical sha256 - so the .deb
+# row and the .exe row each named a photograph that could only ever show one of them, and it showed
+# neither (an ORION window with a welcome popup). A frame that cannot tell two claims apart is not
+# evidence for either, so when they are identical the claim says so in its own sentence.
+SH36="$(sha256sum "$SHOTS/36-deb-open.ppm" 2>/dev/null | cut -d' ' -f1)"
+SH37="$(sha256sum "$SHOTS/37-exe-open.ppm" 2>/dev/null | cut -d' ' -f1)"
+if [ -n "$SH36" ] && [ "$SH36" = "$SH37" ]; then
+  SAME_FRAME=" - and the two frames are the same picture (sha256 ${SH36%${SH36#??????}}...), so the screen did not change between the two actions: whatever it shows, it cannot tell this row from files-open-deb"
+else
+  SAME_FRAME=""
+fi
 FS_LIST="$(grep -o 'FS_LIST=.*' "$CURLOG" | tail -1)"
 DEB_WIN="$(grep -o 'DEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 EXE_WIN="$(grep -o 'EXE_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
@@ -2261,7 +2286,7 @@ esac
 if [ "${DEB_WIN:-0}" -ge 1 ]; then
   claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "proven"
 else
-  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "failed"
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer${SAME_FRAME}" "install-36-deb-open.png" "failed"
 fi
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
@@ -2272,7 +2297,7 @@ elif [ "${WINE_STATE:-}" != "yes" ]; then
   # left interrupted. The claim was never tested, so it is unproven and it says why.
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
 else
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})" "install-37-exe-open.png" "failed"
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
 
   # ---- a photograph of each Windows program under Wine, not an exit code ----
