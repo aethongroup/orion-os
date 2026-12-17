@@ -206,7 +206,7 @@ def bootstrap(pal, mode, st):
                                       v:1; without it the store was ignored and
                                       the shell rebuilt defaults, which is why the
                                       seeded accent and wallpaper were lost.
-      settings.wall                   a motion wallpaper (301-310). The static
+      settings.wall                   a motion wallpaper (302-311). The static
                                       ones are fixed artwork and cannot follow an
                                       accent - three palettes rendered one
                                       identical wallpaper, which proved it.
@@ -227,10 +227,15 @@ def bootstrap(pal, mode, st):
     """
     c = pal[mode]
     idx = int(st.get("index") or 0)
-    # 302 is the shell's first motion wallpaper, measured: the same page with w=301 stored wall 0 and mounted
-    # no canvas, and with w=302 stored 302 and mounted one. Starting at 301 gave the FIRST palette - Ion - a
-    # wallpaper the shell does not have, so it rendered a desktop with no wallpaper at all, while every other
-    # palette was fine because 302 and up are real. Ten designs from 302 means the top is 311.
+    # Start at 302, and here is exactly what is known rather than what is assumed. Measured on the same page
+    # with only the seeded id changed: w=301 left the shell storing wall 0 and mounting no canvas, w=302 stored
+    # 302 and mounted one. So seeding 301 produces a desktop with no wallpaper at all, which is what the FIRST
+    # palette - Ion - was doing, and every other palette was fine because 302 and up paint.
+    #
+    # What is NOT settled: why 301 does not paint. The shell's own wallpaper picker marks i>=301 && i<=310 as
+    # motion, so the shell believes 301 is a motion wallpaper and the id list agrees with the picker. The
+    # failure is inside the shell, one id wide, and it is a separate item - this line avoids the id rather than
+    # explaining it. Ten designs from 302 means the top is 311.
     wall = 302 + (idx % 10)
     shell = pal.get("shell") or "violet"
     return (
