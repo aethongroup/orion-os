@@ -214,6 +214,13 @@ for (let i = 0; i < palettes.length; i++) {
   if (got.accent.toLowerCase() !== want.toLowerCase()) {
     problems.push(`accent ${got.accent} (want ${want})`);
   }
+  // The outcome, not the sources: what the seed wrote is what must be painted. This is the check that replaces
+  // comparing the seed against the vendored [data-pal] table - that table is a second author of the same colour
+  // and it lives in another repository, so a gate against it could not go green here. The property it was
+  // protecting is this one: after apply(), the accent on the document is the accent the seed carried.
+  if (got.accent.toLowerCase() !== seedAccent.toLowerCase()) {
+    problems.push(`painted ${got.accent} but the seed wrote ${seedAccent}`);
+  }
   if (got.sessionAccent && got.sessionAccent.toLowerCase() !== want.toLowerCase()) {
     problems.push(`session accent ${got.sessionAccent}`);
   }

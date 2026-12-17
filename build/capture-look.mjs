@@ -118,6 +118,11 @@ try {
     const n = ++id; pending.set(n, res); ws.send(JSON.stringify({ id: n, method, params }));
   });
   await send("Page.enable");
+  // A still frame, or the diff is not a diff of the render path. The wallpaper is a motion wallpaper, and two
+  // captures of the same palette a second apart differed by 11.6% of pixels with a channel delta of 237 - the
+  // animation, not the code. The shell honours prefers-reduced-motion, so the capture asks for that and the
+  // wallpaper holds still; without it a pixel comparison measures the phase of an animation.
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
   await send("Page.navigate", { url });
   for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
