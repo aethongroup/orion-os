@@ -555,7 +555,13 @@ WATCH=$!
 # write is how this step came to take 57 minutes and still prove nothing.
 w=0
 if [ "$HARNESS" = on ]; then
-  while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+  while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do
+    sleep 5; w=$((w+5)); orion_phase_tick
+  done
+  # Say when a wait ran out. A silent loop that expires is how this step spent 42 minutes on 2026-12-17 and
+  # left no record of where the time went: the frames taken after it are of a desktop with no app step, and
+  # nothing in the log said so.
+  [ "$w" -ge 300 ] && note "the self-test's app line never appeared in 300s; the frames from here are of a desktop with no app step"
 fi
 sleep 4
 shot /tmp/shots/91-app-offline.ppm
@@ -563,7 +569,10 @@ sleep 3
 shot /tmp/shots/92-app-offline.ppm
 w=0
 if [ "$HARNESS" = on ]; then
-  while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do sleep 5; w=$((w+5)); done
+  while [ $w -lt 900 ] && ! grep -q "ORION_SELFTEST result=" /tmp/serial.log 2>/dev/null; do
+    sleep 5; w=$((w+5)); orion_phase_tick
+  done
+  [ "$w" -ge 900 ] && note "the self-test's result line never appeared in 900s; the step is about to report a desktop it could not measure"
 fi
 sleep 8; kill $WATCH 2>/dev/null
 shot /tmp/shots/93-desktop.ppm
