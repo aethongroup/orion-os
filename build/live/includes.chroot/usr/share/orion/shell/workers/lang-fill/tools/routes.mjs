@@ -20,6 +20,16 @@ export const ROUTES = {
     model: 'm2m100',
     neuronsPerCall: 0.33,
   },
+  instruct: {
+    key: 'instruct',
+    kind: 'datum-tr',
+    label: 'datum-tr /translate-instruct llama-3.3-70b',
+    base: 'https://datum-tr.aethongroup.workers.dev',
+    endpoint: '/translate-instruct',
+    health: '/health',
+    model: 'llama',
+    neuronsPerCall: 4.8,
+  },
   worker: {
     key: 'worker',
     kind: 'worker',

@@ -1419,6 +1419,8 @@
 /workers/lang-fill/README.md
 /workers/lang-fill/src/guard.js
 /workers/lang-fill/src/index.js
+/workers/lang-fill/test/README.md
 /workers/lang-fill/test/fill.test.mjs
 /workers/lang-fill/test/guard.test.mjs
+/workers/lang-fill/test/prover.test.mjs
 /workers/lang-fill/wrangler.toml

@@ -25,6 +25,37 @@ export function englishTokens(value) {
   )];
 }
 
+/* Scripts that a Latin letter must never sit inside. Japanese and Korean mix Han, Kana and Hangul inside a
+   word as a matter of course, and a Latin acronym inside those scripts is ordinary (PDF, USB, ORION), so the
+   CJK scripts are deliberately not in this set: the rule below is about a Latin fragment smuggled into a word
+   of a script that does not mix with Latin, which is what a model does when it half-translates.
+   Found on 2026-12-17: the instruct route answered Belarusian "Рэзервовая графika" - Cyrillic г р а ф then
+   Latin i k a - and this file accepted it, because the old check only asked whether the answer was in the
+   wrong script altogether, never whether one word carried two. */
+const NON_LATIN = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Armenian}\p{Script=Georgian}]/u;
+const LATIN = /\p{Script=Latin}/u;
+const WORD = /[^\p{L}\p{M}]+/u;
+
+export function mixedScriptWords(value) {
+  const bad = [];
+  for (const w of String(value).replace(PLACEHOLDER, ' ').split(WORD)) {
+    if (w && LATIN.test(w) && NON_LATIN.test(w)) bad.push(w);
+  }
+  return bad;
+}
+
+/* A whole Latin word left in an answer written in another script. "sesion" inside Pashto is this: the model
+   spelled the English word in Latin letters and left it there. Acronyms and units are not this - they are
+   upper case or shorter than four letters - and a cell that genuinely keeps a Latin loanword is excused by
+   the allowance file, per cell, with the reason written beside it. */
+export function latinFragments(value) {
+  const words = String(value).replace(PLACEHOLDER, ' ').split(WORD).filter(Boolean);
+  const nonLatin = words.filter((w) => NON_LATIN.test(w)).length;
+  const latin = words.filter((w) => LATIN.test(w) && !NON_LATIN.test(w)).length;
+  if (nonLatin <= latin) return [];
+  return [...new Set(words.filter((w) => !NON_LATIN.test(w) && LATIN.test(w) && w.length >= 4 && w === w.toLowerCase()))];
+}
+
 const LEAD_IN = /^\s*(here\s+is|here's|sure[,:]|the\s+translation|translation\s*:|in\s+[a-z]+\s*:)/i;
 
 /* The allowance is per cell, never per token. A list of bare words would let a witness found for "build" in
@@ -50,6 +81,10 @@ export function verdict(source, answer, opts = {}) {
   }
   const kept = englishTokens(answer).filter((t) => englishTokens(source).includes(t) && !scoped(t));
   if (kept.length) return { ok: false, reason: `keeps English: ${kept.join(', ')}` };
+  const mixed = mixedScriptWords(a);
+  if (mixed.length) return { ok: false, reason: `mixed script inside a word: ${mixed.slice(0, 3).join(', ')}` };
+  const frags = latinFragments(a).filter((t) => !scoped(t));
+  if (frags.length) return { ok: false, reason: `Latin letters left inside a non-Latin answer: ${frags.slice(0, 5).join(', ')}` };
   const cap = Math.max(80, String(source).length * 4);
   if (a.length > cap) return { ok: false, reason: `the answer is ${a.length} characters, over 4x the source (a preamble or an explanation)` };
   if (LEAD_IN.test(a)) return { ok: false, reason: 'the answer opens with an English lead-in' };

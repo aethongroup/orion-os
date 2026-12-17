@@ -316,6 +316,7 @@
  "foryou": "For you",
  "fs_missing": "The filesystem is missing, so there is nothing to show here.",
  "fs_missing_how": "Repair in Settings rebuilds it.",
+ "gfx_fallback_note": "Fallback graphics: this session is using a basic display driver because the usual one could not start. Everything works, but animation and transparency may be reduced.",
  "gr_a": "Good afternoon",
  "gr_e": "Good evening",
  "gr_m": "Good morning",
