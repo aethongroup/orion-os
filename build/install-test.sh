@@ -2315,17 +2315,33 @@ fi
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &'
 sleep 60
 echo "WINE_${wid}_WINS=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
-echo "WINE_${wid}_LOG=$(tail -2 /tmp/$wid.log 2>/dev/null | tr '\n' ' ' | cut -c1-120)"
+echo "WINE_${wid}_ALL=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | sed 's/ .*//' | wc -l)"
+echo "WINE_${wid}_LAUNCHER=$(test -x /usr/local/bin/orion-$wid && echo present || echo missing)"
+echo "WINE_${wid}_LOG=$(tail -3 /tmp/$wid.log 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
 echo ORIONSTEP_wine_$wid
 EOS
     sleep 6
     shot2 "$SHOTS/38-$wid.ppm"
     WN="$(grep -o "WINE_${wid}_WINS=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
-    echo "$wid under Wine: windows on screen ${WN:-?}"
-    if [ "${WN:-0}" -ge 1 ]; then
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed)" "install-38-$wid.png" "proven"
+    WALL="$(grep -o "WINE_${wid}_ALL=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    WLN="$(grep -o "WINE_${wid}_LAUNCHER=[a-z]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    WLOG="$(grep -o "WINE_${wid}_LOG=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    echo "$wid under Wine: windows on screen ${WN:-?} (wmctrl listed ${WALL:-?} in total), launcher ${WLN:-?}, log: ${WLOG:-empty}"
+    # THE INSTRUMENT FIRST. On run 49930912399 all four rows read "it did not: see the photograph",
+    # every photograph showed a healthy desktop with no window, the launcher's own log was EMPTY for
+    # all four, and wmctrl listed ZERO windows in total - not even the shell's own taskbar, which was
+    # on screen in the pictures. A window list that shows nothing on a desktop that is visibly up is
+    # a blind instrument, not a finding about the application: the same shape as a 429 read as a
+    # dead product. So the count is only believed when wmctrl can see the desktop at all, and the
+    # claim carries the launcher's own last words instead of pointing at a picture.
+    if [ -z "${WN:-}" ] || [ -z "${WALL:-}" ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: the window list could not be read)" "install-38-$wid.png" "unproven"
+    elif [ "${WALL:-0}" -eq 0 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: wmctrl listed no windows at all on a desktop that is on screen, so this instrument could not see anything - launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "unproven"
+    elif [ "${WN:-0}" -ge 1 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; launcher ${WLN:-unknown})" "install-38-$wid.png" "proven"
     else
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: see the photograph)" "install-38-$wid.png" "failed"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: ${WALL} window(s) on screen, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
     fi
     run_step "wine_kill_$wid" 120 <<EOS
 # The pattern used to be the bare program name, and this script's own command line is
