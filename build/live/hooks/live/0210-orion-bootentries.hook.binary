@@ -34,6 +34,12 @@ label orion-recovery
 	initrd $INITRD
 	append $APPEND orion.recovery=1
 
+label orion-diskcheck
+	menu label $NAME check the disk (a partition that is not in use)
+	linux $KERNEL
+	initrd $INITRD
+	append $APPEND orion.diskcheck=1
+
 EOT
   # put them right after the default entry so they are one and two keys below it
   awk 'BEGIN{n=0} /^label /{n++; if(n==2){while((getline l < "/tmp/orion-entries.cfg")>0) print l}} {print}' "$F" > "$F.new"
@@ -54,6 +60,10 @@ $INIT
 }
 menuentry "$NAME recovery (state check)" {
 $LINE orion.recovery=1
+$INIT
+}
+menuentry "$NAME check the disk (a partition that is not in use)" {
+$LINE orion.diskcheck=1
 $INIT
 }
 EOT

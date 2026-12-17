@@ -24,6 +24,13 @@ sleep 1
 MODE=""
 grep -q "orion.safe=1" /proc/cmdline && MODE=safe
 grep -q "orion.recovery=1" /proc/cmdline && MODE=recovery
+grep -q "orion.diskcheck=1" /proc/cmdline && MODE=diskcheck
+if [ "$MODE" = "diskcheck" ]; then
+  # The check is its own screen rather than a row in the recovery menu: it names the
+  # partition, refuses the mounted ones and the disc it booted from, and asks for a typed
+  # yes. That is a conversation, and it does not belong behind a number on another menu.
+  exec xterm -maximized -T "ORION disk check" -fa Monospace -fs 14 -bg '#0a0d1c' -fg '#e9ecf3' -e /usr/local/bin/orion-diskcheck
+fi
 if [ -n "$MODE" ]; then
   case "$MODE" in
     safe) TITLE="ORION safe mode" ;;

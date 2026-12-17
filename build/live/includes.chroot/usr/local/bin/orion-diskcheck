@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""ORION disk check: e2fsck on a partition the session is not using.
+
+The rule this is built around: e2fsck -f against a mounted filesystem is a way to corrupt
+it, and a person who thinks they are checking the disk they are running from is doing
+something else entirely. So this refuses every mounted filesystem by name, names the device
+it is about to touch before it touches it, and asks for a typed yes rather than a keystroke.
+
+It also refuses to choose. A machine with more than one candidate gets the list and the
+question, because "the largest ext4 partition" is a guess, and a guess that picks the wrong
+disk is worse than no tool at all.
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+NAME = "ORION"
+
+
+def _brand_name():
+    try:
+        for line in open("/usr/share/orion/brand/brand.env"):
+            line = line.strip()
+            if line.startswith("PRODUCT_NAME="):
+                return line.split("=", 1)[1].strip().strip("\"'")
+    except Exception:
+        pass
+    return NAME
+
+
+def serial(line):
+    """Say it on the machine's own console too, so a test can read what happened."""
+    try:
+        with open("/dev/ttyS0", "w") as fh:
+            fh.write(line + "\n")
+    except Exception:
+        pass
+
+
+def parts():
+    """Every ext4 partition on this machine, with what it is and whether it is in use."""
+    out = []
+    try:
+        text = subprocess.run(["lsblk", "-rno", "NAME,FSTYPE,SIZE,MOUNTPOINT,TYPE"],
+                              capture_output=True, text=True, timeout=20).stdout
+    except Exception:
+        return out
+    for line in text.splitlines():
+        f = line.split(None, 4)
+        if len(f) < 4:
+            continue
+        name, fstype, size, mount = f[0], f[1], f[2], f[3]
+        kind = f[4] if len(f) > 4 else ""
+        if kind not in ("part", "disk"):
+            continue
+        if fstype != "ext4":
+            continue
+        out.append({"dev": "/dev/" + name, "size": size, "mount": mount})
+    return out
+
+
+def live_medium():
+    """The device this session booted from, so it can be named and refused out loud."""
+    for path in ("/run/live/medium", "/lib/live/mount/medium"):
+        try:
+            src = subprocess.run(["findmnt", "-no", "SOURCE", path],
+                                 capture_output=True, text=True, timeout=10).stdout.strip()
+            if src:
+                return src
+        except Exception:
+            pass
+    return ""
+
+
+def say(text=""):
+    print(text)
+
+
+def ask(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return ""
+
+
+def main():
+    global NAME
+    NAME = _brand_name()
+    while True:
+        print("\033[2J\033[H")
+        say("  %s  -  check the disk" % NAME)
+        say("  " + "=" * 52)
+        say("  This checks a partition for filesystem errors. It does NOT check the disk")
+        say("  this session is running from, and it cannot check one that is in use.")
+        say()
+        found = parts()
+        medium = live_medium()
+        if medium:
+            say("  This session booted from: %s" % medium)
+            say()
+        if not found:
+            say("  No ext4 partition was found on this machine.")
+            say("  Nothing was checked and nothing was changed.")
+            serial("ORION_DISKCHECK none")
+            ask("  Press Enter to go back.")
+            return 0
+        free = [p for p in found if not p["mount"]]
+        used = [p for p in found if p["mount"]]
+        for p in used:
+            say("  %-14s %-8s mounted at %s  - in use, will not be touched"
+                % (p["dev"], p["size"], p["mount"]))
+        for i, p in enumerate(free, 1):
+            say("   %d  %-12s %-8s not mounted" % (i, p["dev"], p["size"]))
+        say()
+        if not free:
+            say("  Every ext4 partition here is in use, so there is nothing this screen can")
+            say("  check safely. Unmount it first, or check it from another machine.")
+            serial("ORION_DISKCHECK all-mounted")
+            ask("  Press Enter to go back.")
+            return 0
+        if len(free) == 1:
+            pick = free[0]
+        else:
+            # More than one candidate: the person chooses. Picking the largest would be a
+            # guess, and a guess that picks the wrong disk is worse than no tool at all.
+            choice = ask("  Which one? Type 1-%d, or q to go back: " % len(free))
+            if choice in ("q", "", "quit"):
+                return 0
+            try:
+                pick = free[int(choice) - 1]
+            except (ValueError, IndexError):
+                say("  That was not one of the numbers. Nothing was checked.")
+                ask("  Press Enter to go back.")
+                continue
+        say()
+        say("  About to check %s (%s)." % (pick["dev"], pick["size"]))
+        say("  This is NOT the disk the session is running from, and it is not mounted.")
+        say("  A check can take a long time on a big disk, and it can find errors it will")
+        say("  ask you about one at a time.")
+        if ask("  Type yes to check it: ").lower() not in ("y", "yes"):
+            say("  Nothing was checked.")
+            serial("ORION_DISKCHECK declined dev=%s" % pick["dev"])
+            ask("  Press Enter to go back.")
+            return 0
+        say()
+        serial("ORION_DISKCHECK start dev=%s" % pick["dev"])
+        rc = 1
+        try:
+            # -f: check even if the filesystem looks clean. No -y: every repair is the
+            # person's answer, not this screen's.
+            rc = subprocess.call(["e2fsck", "-f", pick["dev"]])
+        except FileNotFoundError:
+            say("  e2fsck is not on this disc, so nothing could be checked.")
+            serial("ORION_DISKCHECK no-e2fsck")
+            ask("  Press Enter to go back.")
+            return 3
+        except Exception as exc:
+            say("  The check could not run: %s" % exc)
+            serial("ORION_DISKCHECK error=%s" % exc)
+            ask("  Press Enter to go back.")
+            return 3
+        say()
+        # e2fsck's own exit codes: 0 clean, 1 errors corrected, 2 corrected with a reboot
+        # needed, 4 uncorrected, 8 operational error, 16 usage error, 32 cancelled.
+        meaning = {0: "no errors", 1: "errors found and corrected",
+                   2: "errors corrected, reboot recommended",
+                   4: "errors left uncorrected", 8: "the check could not run",
+                   16: "wrong arguments", 32: "cancelled"}.get(rc, "exit %d" % rc)
+        say("  %s: %s (e2fsck exit %d)" % (pick["dev"], meaning, rc))
+        serial("ORION_DISKCHECK done dev=%s rc=%d" % (pick["dev"], rc))
+        say()
+        say("  Press Enter to go back to the menu, or reboot the machine now.")
+        ask("  ")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
