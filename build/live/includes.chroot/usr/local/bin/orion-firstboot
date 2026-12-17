@@ -245,6 +245,27 @@ def save_state(st):
         log("cannot write state: %s" % exc)
 
 
+def set_app_state(st, aid, text, **extra):
+    """The one place one program's state is written, for the card and for the disk.
+
+    Two writers used to disagree. The percentage went to both, but a phase change
+    ("installing", "extracting") only repainted the card, so firstboot.json kept the
+    last percentage it had been told. On 2026-12-17 a first boot unpacking Flutter's
+    1.5 GB archive read "downloading 100%" for ten minutes - to the stall rule, to the
+    install test, and to anyone watching the chip - while the machine was working, and
+    the run reported a working first boot as a stalled one. Every writer goes through
+    here now, so the file and the card cannot say different things about one program.
+    """
+    apps = st.setdefault("apps", {})
+    entry = dict(apps.get(aid) or {})
+    entry["state"] = text
+    entry["at"] = int(time.time())
+    entry.update(extra)
+    apps[aid] = entry
+    save_state(st)
+    return entry
+
+
 CONF = "/etc/orion/firstboot.conf"
 # Set from CONF; a kernel-stages test run turns it on. Nothing on a real machine sets it.
 SKIP_APPS = False
@@ -434,9 +455,25 @@ class Installer(threading.Thread):
         super().__init__(daemon=True)
         self.apps = apps
         self.state = state
-        self.on_status = on_status
+        self.on_status = self._status_and_state(on_status)
         self.on_done = on_done
         self.stop = False
+
+    def _status_and_state(self, paint):
+        """A status the card shows is a status the state file carries.
+
+        The card was the only reader of the phase for the whole of a program's install:
+        paint the row, and the disk heard nothing until the program finished. That is
+        how a ten-minute unpack read as a frozen download. One call now moves both, and
+        the two cannot drift apart. Header rows ("__head__", "__sub__") are the window's
+        own text and are not a program's state.
+        """
+        def status(aid, text):
+            paint(aid, text)
+            if not aid or aid.startswith("__") or not text:
+                return
+            set_app_state(self.state, aid, text)
+        return status
 
     def run(self):
         try:
@@ -468,9 +505,8 @@ class Installer(threading.Thread):
             last["pct"] = pct
             last["t"] = now
             self.on_status(aid, "downloading %d%%" % pct)
-            st["apps"][aid] = {"state": "downloading %d%%" % pct,
-                               "bytes": int(got), "total": int(total or 0)}
-            save_state(st)
+            set_app_state(st, aid, "downloading %d%%" % pct,
+                          bytes=int(got), total=int(total or 0))
         return cb
 
     def _run(self):
@@ -498,6 +534,12 @@ class Installer(threading.Thread):
                         "state": "skipped",
                         "why": "program installs were skipped for this run (SKIP_APPS in %s)" % CONF}
             st["apps_skipped"] = True
+            # Why the programs were skipped is part of the state, not a detail the next
+            # branch may drop: "complete" with the programs skipped for want of a network
+            # is a different machine from "complete", and the install test asks exactly
+            # that difference.
+            st["skipped_because"] = ("no-network" if st.get("net") == "down"
+                                     else "skip-apps-conf")
             st["phase"] = "complete"
             st["done"] = True
             save_state(st)
@@ -592,11 +634,32 @@ class Installer(threading.Thread):
                         download(app["url"], dest, want,
                                  self.progress_to_state(st, aid),
                                  total_limit=fetch_budget(app))
-                    self.on_status(aid, "installing")
+                    # The unpack has no percentage of its own: the helper says when it is
+                    # done, not how far it is. "installing" once and nothing else leaves a
+                    # person and the stall rule with a line that does not move for as long
+                    # as a 1.5 GB archive takes, so the state names the phase and carries
+                    # how long it has been in it, and it moves with every tick.
+                    tick = {"stop": False}
+
+                    def _extract_ticks():
+                        n = 0
+                        while not tick["stop"]:
+                            time.sleep(5)
+                            if tick["stop"]:
+                                break
+                            n += 5
+                            self.on_status(aid, "extracting %ds" % n)
+
+                    th = threading.Thread(target=_extract_ticks, daemon=True)
+                    self.on_status(aid, "extracting")
+                    th.start()
                     budget = fetch_budget(app)
-                    ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
-                                  app.get("bin", ""), name, "cli" if app.get("cli") else "",
-                                  timeout=budget)
+                    try:
+                        ok, out = ctl("install-tar", dest, app.get("sha256", ""), aid,
+                                      app.get("bin", ""), name, "cli" if app.get("cli") else "",
+                                      timeout=budget)
+                    finally:
+                        tick["stop"] = True
                     if not ok and "timed out after" in (out or ""):
                         # The helper was still unpacking or fetching when its budget ran
                         # out. That is the machine giving up on a link, and the state says
@@ -1057,6 +1120,12 @@ def build_ui(apps, state, installer_ref):
                              else t("downloading", "يُنزَّل"))
                 elif was == "starting":
                     shown = t("starting", "يبدأ")
+                elif was.startswith("extracting"):
+                    # An archive being unpacked, which used to reach the screen as
+                    # "installing" and reach the disk not at all.
+                    secs = was[len("extracting"):].strip()
+                    shown = (t("extracting %s" % secs, "يُستخرج %s" % secs) if secs
+                             else t("extracting", "يُستخرج"))
                 elif was == "installing":
                     shown = t("installing", "يُثبَّت")
                 elif was == "retrying":

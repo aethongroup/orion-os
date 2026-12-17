@@ -1594,6 +1594,21 @@ i=0
 FB=/var/lib/orion/firstboot.json
 while [ ! -s "$FB" ] && [ "$i" -lt 60 ]; do sleep 5; i=$((i+1)); done
 echo "FB_WAITED=$((i*5))s"
+# The file exists from the machine's first second, and its first content is the state
+# the first boot writes before it has looked at anything: net=unknown, phase=checking.
+# Reading it the moment it appears measures this harness's timing, not the machine.
+# Run 49967370759 reported "it reports: unknown checking False" about a first boot whose
+# own log had already said "no network: waiting" - the gate sampled the machine while it
+# was still deciding. So wait for the machine to settle its own answer, and say how long
+# that took, so a slow machine and a silent one stay different readings.
+j=0
+SETTLED=no
+while [ "$j" -lt 24 ]; do
+  SETTLED=$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));print('yes' if d.get('net') not in (None,'unknown') and d.get('phase') not in (None,'start','checking') else 'no')" 2>/dev/null || echo no)
+  [ "$SETTLED" = "yes" ] && break
+  sleep 5; j=$((j+1))
+done
+echo "FB_SETTLED_AFTER=$((j*5))s settled=$SETTLED"
 # Whether this file is this boot's answer at all. A state written by an earlier boot
 # reads exactly like a fresh one, and run 48720017785 judged the previous boot's
 # net=up, phase=complete as this boot's first boot with no network interface at all.
