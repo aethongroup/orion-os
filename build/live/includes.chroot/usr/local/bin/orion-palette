@@ -227,7 +227,11 @@ def bootstrap(pal, mode, st):
     """
     c = pal[mode]
     idx = int(st.get("index") or 0)
-    wall = 301 + (idx % 10)
+    # 302 is the shell's first motion wallpaper, measured: the same page with w=301 stored wall 0 and mounted
+    # no canvas, and with w=302 stored 302 and mounted one. Starting at 301 gave the FIRST palette - Ion - a
+    # wallpaper the shell does not have, so it rendered a desktop with no wallpaper at all, while every other
+    # palette was fine because 302 and up are real. Ten designs from 302 means the top is 311.
+    wall = 302 + (idx % 10)
     shell = pal.get("shell") or "violet"
     return (
         "<script>(function(){try{var b=%s,a=%s,th=%s,w=%d,p=%s,g=%s,k='orion.v1',"

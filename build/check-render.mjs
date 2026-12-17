@@ -228,7 +228,9 @@ for (let i = 0; i < palettes.length; i++) {
     problems.push(`icons ${got.loaded}/${got.images}`);
   }
   if (got.canvas < 1) problems.push("no wallpaper canvas");
-  if (!(got.wall >= 301 && got.wall <= 310)) problems.push(`wall ${got.wall} is not a motion wallpaper`);
+  // 302..311: measured at the bottom (301 stored 0 and mounted no canvas), derived at the top from ten
+  // designs starting at 302.
+  if (!(got.wall >= 302 && got.wall <= 311)) problems.push(`wall ${got.wall} is not a motion wallpaper`);
   const wantShift = wrap(hue(want) - REF);
   if (typeof got.hueShift !== "number" || !near(got.hueShift, wantShift, 2)) {
     problems.push(`wallpaper rotation ${got.hueShift} deg (want ${wantShift.toFixed(0)})`);
