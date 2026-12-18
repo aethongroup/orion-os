@@ -38,6 +38,9 @@ IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
 BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
+# Written by the build hook. When the image was built without a working runtime, this file says
+# why, and every verb reports that reason instead of failing somewhere further in.
+STATE = os.environ.get("ORION_ANDROID_STATE", "/usr/share/orion/android/STATE")
 
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
@@ -159,6 +162,27 @@ def looks_like_apk(path):
     return True, "manifest and dex present"
 
 
+def image_state():
+    """(reason or None) from the file the build wrote."""
+    try:
+        with open(STATE) as fh:
+            first = fh.readline().strip()
+    except OSError:
+        return None
+    if first.startswith("unavailable:"):
+        return first.split(":", 1)[1].strip()
+    return None
+
+
+def blocked_by_image(verb):
+    """True when this image was built without a runtime, having said why."""
+    reason = image_state()
+    if reason is None:
+        return False
+    say(verb, "fail", "the Android runtime is not available in this image: %s" % reason)
+    return True
+
+
 def main(argv):
     if len(argv) < 2:
         print("usage: orion-androidd run <binder|status|session-start|install|launch|list|stop> [arg]",
@@ -174,6 +198,8 @@ def main(argv):
         return load_binder()
 
     if verb == "status":
+        if blocked_by_image("status"):
+            return 1
         if shutil.which(WAYDROID) is None:
             say("status", "fail", "no %s on this machine: the Android runtime is not installed" % WAYDROID)
             return 1
@@ -188,6 +214,8 @@ def main(argv):
         return 0 if ok else 1
 
     if verb == "session-start":
+        if blocked_by_image("session-start"):
+            return 1
         rc = load_binder()
         if rc != 0:
             return rc
@@ -227,6 +255,8 @@ def main(argv):
         if not arg:
             say("install", "fail", "no APK named")
             return 2
+        if blocked_by_image("install"):
+            return 1
         ok, why = looks_like_apk(arg)
         if not ok:
             say("install", "fail", why)
@@ -261,6 +291,8 @@ def main(argv):
         if not PKG_RE.match(arg or ""):
             say("launch", "fail", "not a package name: %r" % arg)
             return 2
+        if blocked_by_image("launch"):
+            return 1
         pkgs, out = app_list()
         if pkgs is None:
             say("launch", "fail", "waydroid app list failed: %s" % out.strip()[:160])

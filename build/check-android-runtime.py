@@ -103,20 +103,58 @@ def tree_checks(root=ROOT):
     pkglist = live / "package-lists" / "orion.list.chroot"
     results = []
 
-    # 1. binder is built for the kernel that ships, and a build that cannot build it stops
+    # 1. binder is built for the kernel that ships, and a compiler error cannot become a pass
     hook_text = hook.read_text() if hook.exists() else ""
     results.append(check(
         hook.exists() and "obj-m := binder_linux.o" in hook_text,
         "the binder driver is built from the image's own kernel source at build time",
         "no build hook builds binder_linux.ko (%s)" % hook))
     results.append(check(
-        "if ! make -C" in hook_text and "exit 1" in hook_text,
-        "a failed module build ends the build instead of shipping a runtime with no driver",
-        "the hook does not stop the build when the module fails to compile"))
+        "set -uo pipefail" in hook_text or "set -euo pipefail" in hook_text,
+        "the hook runs with pipefail, so a compiler error inside a pipeline cannot read as success",
+        "the hook does not set pipefail: a failing command in a pipeline reports the status of "
+        "the last stage, which is how a compiler error became a pass on 2026-12-18"))
+    results.append(check(
+        "if ! make -C" in hook_text and "make -C \"/lib/modules/$KREL/build\"" in hook_text,
+        "the compiler's own exit status is what the hook acts on",
+        "the hook does not read the compiler's status directly"))
+    results.append(check(
+        "| tee" not in "".join(l for l in hook_text.splitlines() if "make -C" in l),
+        "the module build is not piped into tee, where its status would be lost",
+        "the module build is piped into tee, so its failure would be invisible"))
+    # the loop that names the files, not the word anywhere in the file: the hook also mentions
+    # binder_trace.h in a comment explaining what broke, and the first version of this check
+    # passed on that comment alone.
+    need_line = ""
+    for line in hook_text.splitlines():
+        if line.strip().startswith("for need in"):
+            need_line = line
+    results.append(check(
+        all(n in need_line for n in ("binder_trace.h", "binder_alloc.h", "binder_internal.h")),
+        "the driver's headers are required by name before compiling, so a missing one is named",
+        "the hook does not check for the driver's headers by name (binder_trace.h is what broke "
+        "the first build)"))
+    results.append(check(
+        "cp -a \"$SRCDIR\"/." in hook_text,
+        "the whole driver directory is copied, not a glob that can miss a header",
+        "the hook copies the driver with a glob instead of the directory"))
+    results.append(check(
+        "unavailable:" in hook_text and "exit 0" in hook_text,
+        "a runtime that cannot be built is recorded and the image continues without it",
+        "the hook has no path that records a reason and lets the image build"))
+    results.append(check(
+        "exit 1" not in hook_text,
+        "no step in the hook takes the ISO down (Android is one feature, not the image)",
+        "the hook can exit non-zero, which loses the whole ISO to one feature"))
     results.append(check(
         "depmod -a" in hook_text and "modinfo -k" in hook_text,
         "the built module is installed for the shipped kernel and depmod is made to know it",
         "the hook does not install and register the module with depmod"))
+    results.append(check(
+        "STATE" in helper.read_text() and "blocked_by_image" in helper.read_text(),
+        "the runtime reports the image's own reason instead of pretending it is there",
+        "the runtime does not read the build's STATE file, so an image without a runtime would "
+        "fail somewhere further in instead of saying why"))
 
     # 2. the module is loaded with the devices Android needs
     mt = modprobe.read_text() if modprobe.exists() else ""
@@ -249,24 +287,33 @@ def self_test():
         return 1
     print("selftest: unmutated tree passes (%d checks)" % len(base))
 
+    hook = ROOT / "live/hooks/live/0400-orion-android.hook.chroot"
     defects = [
         ("the module is loaded without its devices option",
          lambda r: (r / "live/includes.chroot/etc/modprobe.d/binder_linux.conf")
          .write_text("# no options line here\n")),
-        ("a failed module build no longer stops the build",
-         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot")
-         .write_text((r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
-                     .replace("if ! make -C", "make -C").replace(
-                         'say "FAIL: binder_linux.ko did not build', 'say "NOTE: binder_linux.ko did not build'))),
+        ("a compiler error is swallowed into a pass",
+         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
+             (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
+             .replace('if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules > /tmp/binder-make.log 2>&1; then',
+                      'if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules 2>&1 | tee -a "$LOG"; then')
+             .replace("set -uo pipefail", "set -u"))),
+        ("the hook takes the ISO down",
+         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
+             (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
+             .replace("  exit 0\n}", "  exit 1\n}"))),
+        ("a driver header is not required by name",
+         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
+             (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
+             .replace("binder_internal.h binder_trace.h", "binder_internal.h"))),
         ("the APK loses its compiled code",
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", drop="classes.dex")),
         ("the APK gains a permission",
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", add_perm=True)),
         ("the session is handed unrestricted root",
-         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot")
-         .write_text((r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
-                     .replace("/usr/local/bin/orion-androidd run\nEOSU",
-                              "ALL\nEOSU"))),
+         lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
+             (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()
+             .replace("/usr/local/bin/orion-androidd run\nEOSU", "ALL\nEOSU"))),
     ]
     failures = 0
     for name, mutate in defects:

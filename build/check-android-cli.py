@@ -221,6 +221,20 @@ def main():
         expect("the window test can fail (planted defect is caught)", rc == 0,
                "the copy that accepts any window still failed, so the check above proves nothing")
 
+        # 10b. an image built without a runtime says so, and says why - the case that keeps a
+        #      build that could not compile binder from looking like a machine that can run APKs
+        state = tmp / "STATE"
+        state.write_text("unavailable: binder_linux.ko did not compile against 6.1.0-50-amd64\n")
+        rc, out = run(cli, tmp, args=["status"], ORION_ANDROID_STATE=str(state))
+        expect("an image built without the runtime reports the reason",
+               rc == 1 and "not available in this image" in out and "did not compile" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
+        rc, out = run(cli, tmp, args=["install", str(APK)], ORION_ANDROID_STATE=str(state))
+        expect("installing into an image with no runtime fails with that reason",
+               rc == 1 and "not available in this image" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
+        state.unlink()
+
         # 11. the root half refuses a package name that is not one
         rc, out = run(HELPER, tmp, args=["run", "launch", "../../etc/passwd"])
         expect("the root half refuses a non-package argument", rc == 2 and "not a package name" in out,

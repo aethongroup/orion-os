@@ -7,23 +7,45 @@
 # anbox-modules package, which Debian does not carry - so the image builds the driver from
 # the kernel source that matches the kernel it ships, and installs it into that kernel.
 #
-# This hook is allowed to stop the build, and does: an image that claims to run Android apps
-# while carrying no binder module is the exact kind of claim this repository refuses. Every
-# step below either produces the thing or ends the build with the compiler's own words.
+# TWO RULES, and they were both learned the hard way on 2026-12-18:
+#
+# 1. No step here may swallow a compiler error into a pass. The first version of this hook
+#    ran `if ! make ... | tee -a log`, and the status of a pipeline is the status of `tee`:
+#    the compiler failed, `tee` succeeded, the hook went on to say "make said nothing and
+#    produced no binder_linux.ko". So: pipefail, and the compiler's status is read directly,
+#    and the compiler's own error lines are printed, not summarised.
+#
+# 2. This hook may not take the ISO down. Android is one feature of the image, and an image
+#    that does not boot because a kernel module would not compile has lost everything to gain
+#    nothing - the Windows lane and the boot proofs have nothing to photograph. So a step that
+#    cannot finish records why in /usr/share/orion/android/STATE and the build carries on
+#    without the runtime, which then says so instead of pretending: `orion-android status`
+#    reads that file and reports it. Nothing is claimed that was not produced.
 #
 # What it does NOT do by default: bake the 1.3 GB Android system image. The base image is
 # meant to stay ~1.2 GB and the rest arrives over the network (the two-part rule), so the
 # image is staged only when ORION_ANDROID_IMAGE=1, which is how a proof run asks for an
 # offline machine.
-set -e
+set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
-LOG=/usr/share/orion/android/BUILD-LOG.txt
-mkdir -p /usr/share/orion/android /usr/share/orion/android/images
+ANDROID=/usr/share/orion/android
+LOG="$ANDROID/BUILD-LOG.txt"
+STATE="$ANDROID/STATE"
+mkdir -p "$ANDROID/images"
 : > "$LOG"
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 
-KREL="$(ls /lib/modules | head -1)"
-[ -n "$KREL" ] || { say "FAIL: no kernel under /lib/modules, so there is no kernel to build binder for"; exit 1; }
+soft_fail() {
+  # Not a silent skip: the reason is on the console, in the build log, and in a file the
+  # runtime reads, so the image says "Android is not available here, and why".
+  printf 'unavailable: %s\n' "$*" > "$STATE"
+  say "ANDROID RUNTIME NOT BUILT: $*"
+  say "The image continues without it. orion-android will report this reason rather than claim a runtime."
+  exit 0
+}
+
+KREL="$(ls /lib/modules 2>/dev/null | head -1)"
+[ -n "$KREL" ] || soft_fail "no kernel under /lib/modules, so there is no kernel to build binder for"
 say "kernel in this image: $KREL"
 
 # ---------- the runtime itself ----------
@@ -31,55 +53,85 @@ say "kernel in this image: $KREL"
 # repository for bookworm, and that is what is used, with its key pinned to a keyring file.
 say "== the Android runtime from the Waydroid repository =="
 install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://repo.waydro.id/waydroid.gpg -o /usr/share/keyrings/waydroid.gpg
+if ! curl -fsSL https://repo.waydro.id/waydroid.gpg -o /usr/share/keyrings/waydroid.gpg 2>>"$LOG"; then
+  soft_fail "the Waydroid repository key could not be fetched (repo.waydro.id unreachable from this build)"
+fi
 echo "deb [signed-by=/usr/share/keyrings/waydroid.gpg] https://repo.waydro.id/ bookworm main" \
   > /etc/apt/sources.list.d/waydroid.list
-apt-get update -qq
-apt-get install -y --no-install-recommends waydroid python3-gbinder libgbinder 2>&1 | tee -a "$LOG"
+apt-get update -qq 2>>"$LOG"
+if ! apt-get install -y --no-install-recommends waydroid python3-gbinder libgbinder > /tmp/waydroid-install.log 2>&1; then
+  tail -5 /tmp/waydroid-install.log | tee -a "$LOG"
+  soft_fail "waydroid could not be installed from the Waydroid repository: $(grep -m1 '^E:' /tmp/waydroid-install.log || tail -1 /tmp/waydroid-install.log)"
+fi
+say "waydroid $(dpkg-query -W -f='${Version}' waydroid 2>/dev/null || echo 'version unread')"
 
 # ---------- binder, built for the kernel this image runs ----------
 say "== binder: driver source for $KREL =="
-apt-get install -y --no-install-recommends "linux-headers-$KREL" linux-source-6.1 build-essential kmod 2>&1 | tee -a "$LOG"
+if ! apt-get install -y --no-install-recommends "linux-headers-$KREL" linux-source-6.1 build-essential kmod > /tmp/binder-deps.log 2>&1; then
+  tail -5 /tmp/binder-deps.log | tee -a "$LOG"
+  soft_fail "the headers and kernel source needed to build binder could not be installed: $(grep -m1 '^E:' /tmp/binder-deps.log || tail -1 /tmp/binder-deps.log)"
+fi
 SRCTAR="$(ls /usr/src/linux-source-6.1.tar.xz 2>/dev/null || ls /usr/src/linux-source-*.tar.xz 2>/dev/null | head -1)"
-[ -n "$SRCTAR" ] || { say "FAIL: no linux-source tarball under /usr/src, so the binder driver cannot be built"; exit 1; }
+[ -n "$SRCTAR" ] || soft_fail "no linux-source tarball under /usr/src, so the binder driver has no source"
 say "source: $SRCTAR"
 
 WORK=/usr/src/orion-binder
 rm -rf "$WORK"; mkdir -p "$WORK"
-tar -xJf "$SRCTAR" -C /tmp --wildcards --no-anchored 'drivers/android/*' >/dev/null 2>&1 || true
-SRCDIR="$(dirname "$(find /tmp -path '*drivers/android/binder.c' | head -1)")"
-[ -f "$SRCDIR/binder.c" ] || { say "FAIL: $SRCTAR carries no drivers/android/binder.c"; exit 1; }
-cp -f "$SRCDIR"/*.c "$SRCDIR"/*.h "$WORK"/ 2>/dev/null || true
+rm -rf /tmp/orion-ksrc; mkdir -p /tmp/orion-ksrc
+if ! tar -xJf "$SRCTAR" -C /tmp/orion-ksrc --wildcards --no-anchored 'drivers/android/*' > /tmp/binder-untar.log 2>&1; then
+  tail -3 /tmp/binder-untar.log | tee -a "$LOG"
+  soft_fail "$SRCTAR could not be unpacked: $(tail -1 /tmp/binder-untar.log)"
+fi
+SRCDIR="$(dirname "$(find /tmp/orion-ksrc -path '*drivers/android/binder.c' | head -1)")"
+[ -f "$SRCDIR/binder.c" ] || soft_fail "$SRCTAR carries no drivers/android/binder.c"
+
+# The whole directory, not a glob of *.c and *.h: binder.c includes binder_trace.h through
+# the kernel's trace machinery, and a missing header there is exactly what broke the first
+# build. The files it needs are named below, so a missing one is named in the failure instead
+# of surfacing as "./binder_trace.h: No such file or directory" from deep inside define_trace.h.
+cp -a "$SRCDIR"/. "$WORK"/ || soft_fail "the driver sources could not be copied out of $SRCDIR"
 rm -f "$WORK/binderfs.c"          # binderfs is a second way to expose binder; the device way is used
+for need in binder.c binder_alloc.c binder_alloc.h binder_internal.h binder_trace.h; do
+  [ -f "$WORK/$need" ] || soft_fail "the driver source in $SRCTAR has no $need, which the module needs to compile"
+done
 say "driver sources: $(ls "$WORK" | tr '\n' ' ')"
 
 cat > "$WORK/Makefile" <<'EOM'
 obj-m := binder_linux.o
 binder_linux-y := binder.o binder_alloc.o
 # The driver is written to be built inside the kernel tree, where these come from Kconfig.
-# Out of tree they are set here, and the device names are the three Android uses.
+# Out of tree they are set here, and the device names are the three Android uses. -I$(src) is
+# what makes binder_trace.h resolvable from binder.c's trace include.
+ccflags-y += -I$(src)
 ccflags-y += -DCONFIG_ANDROID_BINDER_IPC=1
 ccflags-y += -DCONFIG_ANDROID_BINDER_DEVICES='"binder,hwbinder,vndbinder"'
 EOM
 
 say "== building binder_linux.ko against $KREL =="
-if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules 2>&1 | tee -a "$LOG"; then
-  say "FAIL: binder_linux.ko did not build against $KREL. The image does not ship an Android runtime without a driver."
-  exit 1
+# No pipeline: the compiler's status is read directly, and its output goes to a file that is
+# printed on failure. `make ... | tee` is what hid the error the first time.
+if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules > /tmp/binder-make.log 2>&1; then
+  grep -E 'error:|fatal error:|No such file' /tmp/binder-make.log | head -5 | tee -a "$LOG"
+  soft_fail "binder_linux.ko did not compile against $KREL: $(grep -m1 -E 'error:|fatal error:' /tmp/binder-make.log || tail -1 /tmp/binder-make.log)"
 fi
-[ -f "$WORK/binder_linux.ko" ] || { say "FAIL: make said nothing and produced no binder_linux.ko"; exit 1; }
+cat /tmp/binder-make.log >> "$LOG"
+[ -f "$WORK/binder_linux.ko" ] || soft_fail "the compiler reported success and produced no binder_linux.ko in $WORK"
 
 install -d "/lib/modules/$KREL/extra"
 install -m 0644 "$WORK/binder_linux.ko" "/lib/modules/$KREL/extra/binder_linux.ko"
 depmod -a "$KREL"
-VERMAGIC="$(modinfo -F vermagic "$WORK/binder_linux.ko")"
+VERMAGIC="$(modinfo -F vermagic "$WORK/binder_linux.ko" 2>/dev/null || echo unread)"
 say "binder_linux.ko vermagic: $VERMAGIC"
-modinfo -k "$KREL" binder_linux >/dev/null || { say "FAIL: depmod does not know binder_linux for $KREL"; exit 1; }
+case "$VERMAGIC" in
+  "$KREL"*) : ;;
+  *) soft_fail "binder_linux.ko was built for '$VERMAGIC', which is not this image's kernel ($KREL)" ;;
+esac
+modinfo -k "$KREL" binder_linux >/dev/null 2>&1 || soft_fail "depmod does not know binder_linux for $KREL after installing it"
 
 # ---------- what the image now carries, written down ----------
 WAYVER="$(dpkg-query -W -f='${Version}' waydroid 2>/dev/null || echo unknown)"
 GBVER="$(dpkg-query -W -f='${Version}' python3-gbinder 2>/dev/null || echo unknown)"
-cat > /usr/share/orion/android/VERSION <<EOV
+cat > "$ANDROID/VERSION" <<EOV
 kernel=$KREL
 waydroid=$WAYVER
 python3-gbinder=$GBVER
@@ -88,7 +140,7 @@ binder_sha256=$(sha256sum "/lib/modules/$KREL/extra/binder_linux.ko" | cut -d' '
 binder_vermagic=$VERMAGIC
 built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOV
-cat /usr/share/orion/android/VERSION | tee -a "$LOG"
+cat "$ANDROID/VERSION" | tee -a "$LOG"
 
 # ---------- the one privileged command the session may run ----------
 # The session user may run this program and nothing else as root: the arguments are checked
@@ -102,15 +154,15 @@ visudo -cf /etc/sudoers.d/014_orion-android 2>&1 | tee -a "$LOG"
 # ---------- the Android system image, only when a proof asks for it ----------
 if [ "${ORION_ANDROID_IMAGE:-0}" = "1" ]; then
   say "== staging the Android system image (offline machine: ORION_ANDROID_IMAGE=1) =="
-  if ! waydroid init -f 2>&1 | tee -a "$LOG"; then
-    say "FAIL: waydroid init did not produce a system image"
-    exit 1
+  if ! waydroid init -f > /tmp/waydroid-init.log 2>&1; then
+    tail -5 /tmp/waydroid-init.log | tee -a "$LOG"
+    soft_fail "waydroid init did not produce a system image: $(tail -1 /tmp/waydroid-init.log)"
   fi
   for f in system.img vendor.img; do
-    [ -f "/var/lib/waydroid/images/$f" ] || { say "FAIL: no /var/lib/waydroid/images/$f after init"; exit 1; }
-    cp -f "/var/lib/waydroid/images/$f" "/usr/share/orion/android/images/$f"
+    [ -f "/var/lib/waydroid/images/$f" ] || soft_fail "waydroid init produced no /var/lib/waydroid/images/$f"
+    cp -f "/var/lib/waydroid/images/$f" "$ANDROID/images/$f"
   done
-  say "images: $(du -sh /usr/share/orion/android/images | cut -f1) in /usr/share/orion/android/images"
+  say "images: $(du -sh "$ANDROID/images" | cut -f1) in $ANDROID/images"
 else
   say "no Android system image in this build: it arrives over the network (two-part rule)"
 fi
@@ -118,4 +170,6 @@ fi
 # build-only packages go again; the module they produced stays
 apt-get purge -y linux-source-6.1 build-essential >/dev/null 2>&1 || true
 apt-get autoremove -y >/dev/null 2>&1 || true
-say "done"
+
+printf 'ready\n' > "$STATE"
+say "ready: the image carries binder, waydroid and the runtime's entry points"

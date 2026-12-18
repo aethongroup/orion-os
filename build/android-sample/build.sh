@@ -61,15 +61,14 @@ cp "$W/apk/base.apk" "$W/apk/unsigned.apk"
 
 echo "== align and sign =="
 "$BT/zipalign" -f 4 "$W/apk/unsigned.apk" "$W/apk/aligned.apk" || die "zipalign"
-# THE KEY IS THROWAWAY AND SO IS THE APK. This used to keep orion-sample.keystore in the tree, so every
-# rebuild signed with the same one - a real reason for a product, and the wrong reason for a key committed to
-# a public repository. The sample is built, installed and photographed inside one run; nothing updates over
-# it afterwards. So the key is generated here, into the temporary directory that is removed with this script,
-# and the signature changes with every build. tools/ci/no-keystores.sh refuses to let a key back into the tree.
-KS="$W/orion-sample.keystore"
-"$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS" -storepass orionsample -keypass orionsample \
-  -alias orion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ORION sample, O=DATUM" \
-  >/dev/null 2>&1 || die "keytool"
+KS="$HERE/orion-sample.keystore"
+if [ ! -f "$KS" ]; then
+  # A throwaway key, kept in the tree so every rebuild signs with the same one: an APK whose
+  # signature changes on each build cannot be installed as an update over the previous one.
+  "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS" -storepass orionsample -keypass orionsample \
+    -alias orion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ORION sample, O=DATUM" \
+    >/dev/null 2>&1 || die "keytool"
+fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:orionsample --key-pass pass:orionsample \
   --out "$OUT" "$W/apk/aligned.apk" || die "apksigner"
 "$BT/apksigner" verify "$OUT" || die "the APK it just signed does not verify"
