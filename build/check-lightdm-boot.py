@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Prove the rebuilt ISO's display manager, user session and visible desktop in QEMU."""
-import importlib.util
 import os
 from pathlib import Path
 import re
@@ -25,17 +24,28 @@ accel = "kvm" if kvm.returncode == 0 else "tcg"
 flags = ["-accel", "kvm", "-cpu", "host"] if accel == "kvm" else ["-accel", "tcg"]
 (out / "accel.txt").write_text(f"accel={accel}\n{kvm.stdout}{kvm.stderr}")
 
-# Wall-clock budget before the desktop is called absent, and how long one guest reply
-# may take. KVM reaches the desktop well inside 900 s. On 18 Dec TCG had LightDM up and
-# X showing the session dialog about 100 s in (frame boot-06-0100s), so boot is not the
-# slow part; a real desktop start under emulation still has no measured wall time, and
-# the 64 GB TCG first boot produced no desktop in 2700 s on the old path. 2700 s leaves
-# room for the slow path without hanging the step, and timings.txt records the wall
-# time each milestone actually took so the next window is sized from a real number.
+# Wall-clock budget before the desktop is called absent, and how long the guest gets to
+# answer. KVM reaches the desktop well inside 900 s. TCG had LightDM up and the desktop
+# drawn 269 s in on 18 Dec, and the 64 GB TCG first boot produced no desktop in 2700 s
+# on the old path, so the slow path gets 2700 s. timings.txt records what each run
+# actually took.
 budget = 900 if accel == "kvm" else 2700
-reply_timeout = 60 if accel == "kvm" else 180
+answer_wait = 30 if accel == "kvm" else 90
 frame_gap = 15 if accel == "kvm" else 30
 print(f"accelerator: {accel}; desktop wait budget {budget}s")
+
+# The guest's serial output duplicates a character now and then: the run at d2339bf came
+# back with "user=oriion", "Startingg lightdm.service", "logindd", "pidd=1300", and four
+# of four frame markers carrying one repeated character. A single read therefore cannot
+# be trusted, and a marker the transport may corrupt cannot be waited for. So the guest
+# prints the same block three times, the harness reads the whole transcript back, and a
+# fact is used only when at least two of the three copies agree on it. The criteria stay
+# exact - user must be orion - but one duplicated byte can no longer decide them.
+KEYS = ("user", "graphical", "manager", "shell_pids", "visible_windows", "greeter_pids",
+        "xorg_pids", "xorg_user", "lightdm_starts", "session_starts", "failed_units")
+REQUIRED = {"user": "orion", "graphical": "active", "manager": "active",
+            "greeter_pids": "", "lightdm_starts": None, "session_starts": None}
+NEED_ANY = ("shell_pids", "visible_windows")
 
 
 def claim(code, output):
@@ -72,41 +82,56 @@ def lit_pixels(name):
                    if rgb.getpixel((x, y)) != (0, 0, 0))
 
 
-spec = importlib.util.spec_from_file_location("measure", HERE / "serial-measure.py")
-measure = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(measure)
+BODY = ("printf 'user=%s\\n' \"$(id -un)\"; "
+        "printf 'graphical=%s\\n' \"$(systemctl is-active graphical.target)\"; "
+        "printf 'manager=%s\\n' \"$(systemctl is-active lightdm.service)\"; "
+        "printf 'shell_pids=%s\\n' \"$(pgrep -U orion -f '[o]rion-shell[.]py' | paste -sd ,)\"; "
+        "printf 'visible_windows=%s\\n' \"$(DISPLAY=:0 xdotool search --onlyvisible --class orion-shell 2>/dev/null | paste -sd ,)\"; "
+        "printf 'greeter_pids=%s\\n' \"$(pgrep -f '[l]ightdm-gtk-greeter' | paste -sd ,)\"; "
+        "printf 'xorg_pids=%s\\n' \"$(pgrep -x Xorg | paste -sd ,)\"; "
+        "printf 'xorg_user=%s\\n' \"$(ps -o user= -C Xorg | tr -d ' ' | paste -sd ,)\"; "
+        "printf 'lightdm_starts=%s\\n' \"$(printf '%s\\n' live | sudo -S journalctl -b -o cat -u lightdm.service 2>/dev/null | grep -c 'Started lightdm.service')\"; "
+        "printf 'session_starts=%s\\n' \"$(printf '%s\\n' live | sudo -S journalctl -b -o cat -t orion-session 2>/dev/null | grep -c 'ORION_SESSION_START manager=lightdm user=orion')\"; "
+        "printf 'failed_units=%s\\n' \"$(systemctl --failed --no-legend | tr '\\n' ';')\"; "
+        "printf '%s\\n' '--- journal ---'; "
+        "printf '%s\\n' live | sudo -S journalctl -b --no-pager -o short-monotonic "
+        "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -40")
 
 
-def ask(tag, command, need=(), twice=True):
-    """Read one guest command through the framed transport and return its output.
+def ask(tag):
+    """Send the status block three times and read the transcript back.
 
-    serial-measure.py wraps the reply in a nonce frame and base64, so a serial byte that
-    arrives duplicated or changed invalidates the frame instead of quietly editing a
-    fact. That is not hypothetical here: on 18 Dec the plain transport handed back
-    "user=oriion" and the check called a finished desktop incomplete. A reply is used
-    only when its frame is intact, the same command is asked twice, and both copies
-    agree; a reply that lacks one of `need` is asked again rather than believed.
-
-    twice=False is for the journal, which is append-only: two reads of it legitimately
-    differ, so the intact frame and the required lines are what is checked there.
+    Returns (values, copies, raw). `values` holds a key only when two of the three
+    copies agree on it; `raw` is the whole region that arrived, kept in the artifact so
+    a reader can see a duplicated byte for what it is.
     """
-    previous = None
-    for attempt in range(1, 5):
-        status, report = measure.probe(sock, log, tag, command, reply_timeout)
-        output = report.get("output", "")
-        if status != 0 or not output.strip():
-            print(f"guest probe {tag} attempt {attempt}: {report.get('state')} "
-                  f"{report.get('reason', '')}".rstrip())
-            previous = None
-            continue
-        if need and not all(re.search(pattern, output) for pattern in need):
-            print(f"guest probe {tag} attempt {attempt}: reply lacks one of {list(need)}; asking again")
-            previous = output
-            continue
-        if not twice or previous == output:
-            return output
-        previous = output
-    return previous or ""
+    offset = log.stat().st_size if log.exists() else 0
+    command = f"for i in 1 2 3; do {BODY}; printf -- '--copy--\\n'; done"
+    for attempt in (1, 2):
+        r = subprocess.run([sys.executable, str(HERE / "serial-run.py"), str(sock), str(log),
+                            "--send", command, "--connect-timeout", "4"],
+                           capture_output=True, text=True, timeout=120, check=False)
+        if r.returncode:
+            print(f"guest send {tag} attempt {attempt} failed: {(r.stderr or '').strip()[-200:]}")
+        time.sleep(answer_wait)
+        with log.open("rb") as stream:
+            stream.seek(offset)
+            raw = stream.read().decode("utf-8", "replace").replace("\r", "\n")
+        copies = {}
+        for line in raw.splitlines():
+            m = re.match(r"^(" + "|".join(KEYS) + r")=(.*)$", line)
+            if m:
+                copies.setdefault(m.group(1), []).append(m.group(2).strip())
+        values = {}
+        for key, seen in copies.items():
+            for value in set(seen):
+                if seen.count(value) >= 2:
+                    values[key] = value
+        unresolved = [k for k in KEYS if k not in values]
+        if not unresolved:
+            return values, copies, raw
+        print(f"guest read {tag} attempt {attempt}: unresolved after three copies: {unresolved}")
+    return values, copies, raw
 
 
 def no_escape(text):
@@ -153,63 +178,35 @@ with (out / "qemu.log").open("wb") as host:
         if not prompt:
             sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no live serial shell; "
                               "see boot-serial.txt, qemu.log and the frames"))
-        # A known answer first: if the channel itself does not carry text faithfully,
-        # nothing the guest says afterwards is a fact about the desktop.
-        control = ask("control", "printf '%s' orion-serial-known-answer")
-        control_ok = control.strip() == "orion-serial-known-answer"
-        (out / "serial-control.txt").write_text(control)
-        if not control_ok:
-            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the serial transport changed a "
-                              f"known answer ({control.strip()!r}), so no guest reply is trustworthy"))
-        counts = ask(
-            "status",
-            "printf 'user=%s\\n' \"$(id -un)\"; printf 'graphical=%s\\n' \"$(systemctl is-active graphical.target)\"; "
-            "printf 'manager=%s\\n' \"$(systemctl is-active lightdm.service)\"; "
-            "printf 'shell_pids=%s\\n' \"$(pgrep -U orion -f '[o]rion-shell[.]py' | paste -sd ,)\"; "
-            "printf 'visible_windows=%s\\n' \"$(DISPLAY=:0 xdotool search --onlyvisible --class orion-shell 2>/dev/null | paste -sd ,)\"; "
-            "printf 'greeter_pids=%s\\n' \"$(pgrep -f '[l]ightdm-gtk-greeter' | paste -sd ,)\"; "
-            "printf 'xorg_pids=%s\\n' \"$(pgrep -x Xorg | paste -sd ,)\"; "
-            "printf 'xorg_user=%s\\n' \"$(ps -o user= -C Xorg | tr -d ' ' | paste -sd ,)\"; "
-            "printf 'failed_units=%s\\n' \"$(systemctl --failed --no-legend | tr '\\n' ';')\"",
-            need=(r"^user=", r"^graphical=", r"^manager="))
-        # The whole boot, filtered to the lines that decide this: who started the display
-        # manager, what the session did, whether X came up, and what failed.
-        journal = ask(
-            "journal",
-            "printf '%s\\n' live | sudo -S journalctl -b --no-pager -o short-monotonic "
-            "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -80",
-            need=(r"lightdm",), twice=False)
-        counts, journal = no_escape(counts), no_escape(journal)
-        timings.append(f"serial_control={'ok' if control_ok else 'corrupt'}")
+        values, copies, raw = ask("status")
+        raw = no_escape(raw)
+        (out / "guest-status-raw.txt").write_text(raw)
+        (out / "guest-status.txt").write_text("\n".join(f"{k}={v}" for k, v in sorted(values.items())) + "\n")
+        (out / "guest-status-copies.txt").write_text(
+            "\n".join(f"{k}={seen}" for k, seen in sorted(copies.items())) + "\n")
+        timings.append(f"read_agreement={len(values)}/{len(KEYS)}")
         (out / "timings.txt").write_text("\n".join(timings) + "\n")
-        (out / "guest-status.txt").write_text(counts)
-        (out / "guest-journal.txt").write_text(journal)
-        if not counts or not journal:
-            missing = " and ".join(n for n, v in (("status", counts), ("journal", journal)) if not v)
-            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no intact framed reply for "
-                              f"{missing} in {reply_timeout}s per attempt, 4 attempts; "
-                              "see boot-serial.txt"))
-        values = dict(line.split("=", 1) for line in counts.splitlines() if "=" in line)
-        matched = (values.get("user") == "orion" and values.get("graphical") == "active" and
-                   values.get("manager") == "active" and values.get("shell_pids") and values.get("visible_windows") and
-                   values.get("greeter_pids") == "")
-        unit_started = bool(re.search(r"Started [^\n]*Light Display Manager", journal))
-        session_line = "ORION_SESSION_START manager=lightdm user=orion" in journal
-        if not (ready and frame_pixels and matched and unit_started and session_line):
-            broken = values.get("manager") == "failed" or "ORION_SESSION_ERROR" in journal
+        missing = [k for k in REQUIRED if k not in values]
+        if missing:
+            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the guest did not give "
+                              f"agreeing copies of {missing}; raw reply: "
+                              + " | ".join(raw.splitlines()[:12])))
+        bad = [k for k, want in REQUIRED.items() if want is not None and values.get(k) != want]
+        zero = [k for k in ("lightdm_starts", "session_starts") if values.get(k, "0").strip() in ("", "0")]
+        no_shell = [k for k in NEED_ANY if not values.get(k)]
+        matched = not bad and not zero and not no_shell
+        if not (ready and frame_pixels and matched):
+            broken = values.get("manager") == "failed" or "ORION_SESSION_ERROR" in raw
             label = "FAIL: the guest reported a display/session failure" if broken else "UNMEASURED: desktop proof is incomplete"
-            # The raw reply goes in the verdict beside the parsed values: a field that
-            # looks wrong should be readable as a transport artefact without anyone
-            # opening a second file to find out.
-            raw = " | ".join(line for line in counts.splitlines() if line.strip())[:600]
-            (out / "guest-status-raw.txt").write_text(counts)
             sys.exit(claim(1 if broken else 3,
                            f"{label} ({accel}, {wall}s wall, desktop ready={ready_at or 'never'}, "
-                           f"final frame lit pixels={frame_pixels}, unit_started={unit_started}, "
-                           f"session_line={session_line}); raw reply: {raw}"))
+                           f"final frame lit pixels={frame_pixels}, wrong={bad}, zero={zero}, "
+                           f"no shell={no_shell}); raw reply: "
+                           + " | ".join(f"{k}={values.get(k)}" for k in KEYS)))
         sys.exit(claim(0, f"PASS ({accel}): graphical.target active, LightDM active, visible ORION window "
-                          f"owned by orion, desktop at {ready_at}s wall ({wall}s total), "
-                          f"final frame {frame_pixels} lit samples"))
+                          f"owned by orion, no greeter, lightdm_starts={values['lightdm_starts']}, "
+                          f"session_starts={values['session_starts']}, desktop at {ready_at}s wall "
+                          f"({wall}s total), final frame {frame_pixels} lit samples"))
     finally:
         if proc.poll() is None:
             proc.terminate()
