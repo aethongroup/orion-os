@@ -1,1 +1,1 @@
-{"at":"2026-12-18T05:56:43Z","run":"50229970409","job":"build","phase":"ORION_BOOT_DRIVER result=fail guest=ok exit=1","stage":"ORION_BOOT_DRIVER result=fail guest=ok exit=1","elapsed":1433}
+{"at":"2026-12-18T06:18:49Z","run":"50229970409","job":"build","phase":"stage 1: install to disk (automatic entry, typed confirmation)","stage":"none","elapsed":0}
