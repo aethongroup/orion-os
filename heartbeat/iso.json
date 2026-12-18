@@ -1,1 +1,1 @@
-{"at":"2026-12-18T08:02:24Z","run":"50229970409","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"wine-on-desktop","elapsed":6215}
+{"at":"2026-12-18T08:05:24Z","run":"50229970409","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-open-exe","elapsed":6395}
