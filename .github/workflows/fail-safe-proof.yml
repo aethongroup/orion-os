@@ -57,8 +57,13 @@ jobs:
           ORION_ALLOW_STALE_SHELL: "1"
         run: |
           python3 build/make-menu-font.py --width 16 --height 32 --out build/live/includes.binary/isolinux/orion-menu.psf
+          # sudo env does not inherit the step's environment, so every switch build.sh
+          # reads has to be named here. The stale-pin exception was set on the step and
+          # never reached the script: the build refused a second time with the identical
+          # line, which is how this was found.
           sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT=1 \
-            ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" bash build/build.sh
+            ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
+            ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" bash build/build.sh
           sudo chown -R "$(id -u):$(id -g)" output
           ls -l output/*.iso
       - name: The entry's own statement, read from the serial
