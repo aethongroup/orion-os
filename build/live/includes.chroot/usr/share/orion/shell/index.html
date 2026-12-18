@@ -9961,14 +9961,7 @@ function limRows(){
 }
 
 /* one numeral policy: Arabic-Indic digits for Arabic, Latin digits everywhere else */
-/* THE DIGITS RULE, written here because it is the rule numF is:
-   1. numF is the rule. A number a person reads as a number is Arabic-Indic in an Arabic session,
-      Persian forms in fa and ur, and Latin everywhere else.
-   2. The named exception is machine values - clock times, version numbers, build ids - which a
-      person reads as machine values and which stay Latin through techLoc and techTime.
-   3. Every ws_n call site formats its number with numF. "مساحة العمل {n}" is why this comment
-      exists: it was the label that read Latin digits on a surface that reads Arabic-Indic, and a
-      rule nobody wrote down is a rule the next surface gets wrong. */
+/* THE SHELL'S ONE NUMBER RULE. Arabic reads Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and Persian reads ۰۱۲۳۴۵۶۷۸۹ everywhere the shell prints a number a person reads as a number: sizes, counts, workspace numbers, durations, window counts, memory. THE ONE EXCEPTION, named: machine values a person reads as machine values stay Latin - clock times, version numbers, build ids - and they go through techLoc()/techTime(), which pin 'u-nu-latn' deliberately. If you add a fourth place, add it here and to tools/tests/numerals.sh. */
 function numF(n){const s=String(n);const L=S&&S.lang;const m=L==='ar'?'٠١٢٣٤٥٦٧٨٩':(L==='fa'||L==='ur')?'۰۱۲۳۴۵۶۷۸۹':null;return m?s.replace(/[0-9]/g,d=>m[d]):s};
 /* ===== keyed strings: inline tr(en,ar) literals and templated sentences ===== */
 const tf=(k,o)=>cnts(k,o);
