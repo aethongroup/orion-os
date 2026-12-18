@@ -476,7 +476,7 @@ cat > /usr/share/applications/orion-setup.desktop <<'EOD'
 [Desktop Entry]
 Type=Application
 Name=ORBIT setup
-Name[ar]=إعداد أوربت
+Name[ar]=إعداد أوربيت
 Comment=Install the programs this machine comes with, and add Windows support
 Exec=/usr/local/bin/orion-firstboot --ui
 Icon=orion

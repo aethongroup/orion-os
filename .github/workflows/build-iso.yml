@@ -339,7 +339,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
           sha256sum output/*.iso | tee output/SHA256SUMS.txt
-          7z l output/orion-os-0.9-amd64.iso | tail -25
+          7z l output/orbit-os-0.9-amd64.iso | tail -25
           # The stick carries its own menu for the machine it is plugged into while
           # that machine is running. Windows will not run it by itself, so what has
           # to be there is the file the person double-clicks, the page it opens, the
@@ -348,7 +348,7 @@ jobs:
           # separately, and nothing here claims Windows behaviour.
           echo "== what the stick carries at its root =="
           for f in autorun.inf ORION.ico ORION.html "Start ORION.cmd"; do
-            if 7z l output/orion-os-0.9-amd64.iso | grep -qF "$f"; then
+            if 7z l output/orbit-os-0.9-amd64.iso | grep -qF "$f"; then
               echo "STICK ok      $f"
             else
               echo "STICK MISSING $f"
@@ -369,7 +369,7 @@ jobs:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
-        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/orion-os-0.9-amd64.iso desktop-proof
+        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/orbit-os-0.9-amd64.iso desktop-proof
 
       - name: Keep the desktop proof, pass or fail
         if: always()
@@ -425,7 +425,7 @@ jobs:
         with:
           name: orion-iso-${{ github.run_number }}-${{ github.sha }}
           path: |
-            output/orion-os-0.9-amd64.iso
+            output/orbit-os-0.9-amd64.iso
             output/SHA256SUMS.txt
             output/ISO-SIZE-BYTES.txt
             output/SHELL-BUILD.txt
@@ -594,7 +594,7 @@ jobs:
         with:
           name: orion-os-build
           path: |
-            output/orion-os-0.9-amd64.iso
+            output/orbit-os-0.9-amd64.iso
             output/SHA256SUMS.txt
           retention-days: 3
 
@@ -823,7 +823,7 @@ jobs:
               echo "ok: $1 ($(stat -c%s "$1") bytes, from $2)"
             fi
           }
-          check output/orion-os-0.9-amd64.iso "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check output/orbit-os-0.9-amd64.iso "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check output/SHA256SUMS.txt "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check install-logs/serial-install.log "artifact orion-os-install-proof"
           check screenshots/install-30-installed-desktop.png "artifact orion-os-install-proof"
@@ -851,13 +851,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip jq
-          echo "the image:"; ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt
+          echo "the image:"; ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt
           echo "the install proof:"; ls -l install-logs/serial-install.log
           echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
 
       - name: Verify source provenance of the sealed ISO before release
         run: |
-          python3 build/packed-shell-provenance.py output/orion-os-0.9-amd64.iso output/SHELL-BUILD.txt --check --require-source
+          python3 build/packed-shell-provenance.py output/orbit-os-0.9-amd64.iso output/SHELL-BUILD.txt --check --require-source
 
       - name: Publish release
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
@@ -888,7 +888,7 @@ jobs:
             echo "DRY RUN: the publish gate let this step through, so nothing will be uploaded."
             echo "DRY RUN: it would have published tag orion-v0.9.0-b${GITHUB_RUN_NUMBER} from commit ${GITHUB_SHA::7}"
             echo "DRY RUN: assets:"
-            ls -l output/orion-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
+            ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true
             echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
             exit 0
           fi
@@ -961,27 +961,27 @@ jobs:
           # mechanism serves a phone and a computer. -mx0 stores the image rather than
           # compressing it: an ISO does not compress, and a stored volume set builds and
           # extracts faster than a compressed one.
-          ASSETS=("output/orion-os-0.9-amd64.iso" output/SHA256SUMS.txt)
-          ISO_BYTES=$(stat -c%s output/orion-os-0.9-amd64.iso)
+          ASSETS=("output/orbit-os-0.9-amd64.iso" output/SHA256SUMS.txt)
+          ISO_BYTES=$(stat -c%s output/orbit-os-0.9-amd64.iso)
           if [ "$ISO_BYTES" -ge 2147483648 ]; then
             rm -rf output/parts && mkdir -p output/parts
-            ( cd output/parts && 7z a -mx0 -v1900m orion-os-0.9-amd64.iso.7z ../orion-os-0.9-amd64.iso >/dev/null )
-            N=$(ls output/parts/orion-os-0.9-amd64.iso.7z.0* | wc -l)
-            ( cd output/parts && sha256sum orion-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+            ( cd output/parts && 7z a -mx0 -v1900m orbit-os-0.9-amd64.iso.7z ../orbit-os-0.9-amd64.iso >/dev/null )
+            N=$(ls output/parts/orbit-os-0.9-amd64.iso.7z.0* | wc -l)
+            ( cd output/parts && sha256sum orbit-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
             printf '%s\n' \
               "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
               "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
               "" \
               "On a PC with 7-Zip (or p7zip on Linux):" \
-              "  right-click orion-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
-              "  7z x orion-os-0.9-amd64.iso.7z.001" \
+              "  right-click orbit-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
+              "  7z x orbit-os-0.9-amd64.iso.7z.001" \
               "" \
               "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
-              "  put every volume in one folder, tap orion-os-0.9-amd64.iso.7z.001, Extract here" \
+              "  put every volume in one folder, tap orbit-os-0.9-amd64.iso.7z.001, Extract here" \
               "" \
-              "You get orion-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
+              "You get orbit-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
               "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
-              "  sudo dd if=orion-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
+              "  sudo dd if=orbit-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
               "" \
               "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
               "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
@@ -990,7 +990,7 @@ jobs:
               "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
               "phone with this image yet, so if a step does not match what the app shows, say so." \
               > output/parts/HOW-TO-JOIN.txt
-            ASSETS=(output/parts/orion-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            ASSETS=(output/parts/orbit-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
             printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \

@@ -15,7 +15,7 @@
 # usage: install-test.sh [iso] [outdir]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WORK=/tmp/orion-install
 SHOTS=$WORK/shots

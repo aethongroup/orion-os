@@ -310,13 +310,13 @@ if [ -z "$ISO" ]; then
   echo "ERROR: no ISO produced" >&2
   exit 1
 fi
-cp "$ISO" "$OUT/orion-os-0.9-amd64.iso"
-cd "$OUT" && sha256sum orion-os-0.9-amd64.iso > SHA256SUMS.txt
+cp "$ISO" "$OUT/orbit-os-0.9-amd64.iso"
+cd "$OUT" && sha256sum orbit-os-0.9-amd64.iso > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
 # Read the sealed file, compare it to what we meant to pack, and verify the
 # emitted sidecar against the measured hash from inside the ISO.
-python3 "$HERE/packed-shell-provenance.py" "$OUT/orion-os-0.9-amd64.iso" "$OUT/SHELL-BUILD.txt" \
+python3 "$HERE/packed-shell-provenance.py" "$OUT/orbit-os-0.9-amd64.iso" "$OUT/SHELL-BUILD.txt" \
   --expected-index "$SHELL_EXPECTED_INDEX"
 SHELL_STAMP="$(awk '$1 == "stamp" {print $2}' "$OUT/SHELL-BUILD.txt")"
 SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
@@ -330,7 +330,7 @@ fi
     printf 'builds_behind_live  %s\n' "$(( 10#${SHELL_LIVE##*-v} - 10#${SHELL_STAMP##*-v} ))"
   fi
 } >> "$OUT/SHELL-BUILD.txt"
-ISO_BYTES="$(stat -c%s "$OUT/orion-os-0.9-amd64.iso")"
+ISO_BYTES="$(stat -c%s "$OUT/orbit-os-0.9-amd64.iso")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 
@@ -342,7 +342,7 @@ printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 # hash, so nobody has to download 2.59 GB to find out. It is read from the image that was
 # just built, so it cannot go stale.
 echo "== the image's boot entries =="
-if xorriso -indev "$OUT/orion-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
+if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
   cat "$OUT/EL-TORITO.txt"
   if grep -qi 'efi' "$OUT/EL-TORITO.txt"; then
     echo "EL_TORITO=efi-and-bios"

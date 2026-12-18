@@ -355,7 +355,7 @@
    "bundle": false,
    "why": {
     "en": "Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.",
-    "ar": "نسخة Kiro لنظام لينكس تطلب دبيان 13 أو أحدث، وأوريون مبني على دبيان 12."
+    "ar": "نسخة Kiro لنظام لينكس تطلب دبيان 13 أو أحدث، وأوربيت مبني على دبيان 12."
    },
    "needs": "a newer Debian base, or the vendor widening its support",
    "evidence": [
@@ -438,7 +438,7 @@
    "bundle": false,
    "why": {
     "en": "CapCut has no Linux app. Its web editor opens in a window, and ORION already has PRISM for the same work.",
-    "ar": "CapCut ملهاش تطبيق لينكس. نسخة الويب تفتح في نافذة، وأوريون فيه PRISM لنفس الشغل."
+    "ar": "CapCut ملهاش تطبيق لينكس. نسخة الويب تفتح في نافذة، وأوربيت فيه PRISM لنفس الشغل."
    },
    "needs": "nothing; web only",
    "site": "https://www.capcut.com/editor",

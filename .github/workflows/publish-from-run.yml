@@ -100,7 +100,7 @@ jobs:
           unzip -o -q /tmp/iso.zip -d /tmp/iso
           ls -l /tmp/iso
           cd /tmp/iso
-          sha256sum orion-os-0.9-amd64.iso | tee SHA256SUM.iso.txt
+          sha256sum orbit-os-0.9-amd64.iso | tee SHA256SUM.iso.txt
 
       - uses: actions/checkout@v4
         with:
@@ -111,7 +111,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip
-          python3 build/packed-shell-provenance.py /tmp/iso/orion-os-0.9-amd64.iso /tmp/iso/SHELL-BUILD.txt --check --require-source
+          python3 build/packed-shell-provenance.py /tmp/iso/orbit-os-0.9-amd64.iso /tmp/iso/SHELL-BUILD.txt --check --require-source
 
       - name: volumes, notes and the release
         env:
@@ -120,34 +120,34 @@ jobs:
           set -e
           cd /tmp/iso
           TAG="${{ inputs.tag }}"
-          ISO_BYTES=$(stat -c%s orion-os-0.9-amd64.iso)
+          ISO_BYTES=$(stat -c%s orbit-os-0.9-amd64.iso)
           rm -rf parts && mkdir parts
-          ( cd parts && 7z a -mx0 -v1343m orion-os-0.9-amd64.iso.7z ../orion-os-0.9-amd64.iso >/dev/null )
-          ( cd parts && sha256sum orion-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
-          N=$(ls parts/orion-os-0.9-amd64.iso.7z.0* | wc -l)
+          ( cd parts && 7z a -mx0 -v1343m orbit-os-0.9-amd64.iso.7z ../orbit-os-0.9-amd64.iso >/dev/null )
+          ( cd parts && sha256sum orbit-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+          N=$(ls parts/orbit-os-0.9-amd64.iso.7z.0* | wc -l)
           {
             echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
             echo "multi-volume 7z archive. Download every volume into one folder and do not rename them."
             echo
             echo "On a PC with 7-Zip (or p7zip on Linux):"
-            echo "  right-click orion-os-0.9-amd64.iso.7z.001 and choose Extract, or"
-            echo "  7z x orion-os-0.9-amd64.iso.7z.001"
+            echo "  right-click orbit-os-0.9-amd64.iso.7z.001 and choose Extract, or"
+            echo "  7z x orbit-os-0.9-amd64.iso.7z.001"
             echo
             echo "On Android with ZArchiver (7zip is one of the formats its own page lists):"
-            echo "  put every volume in one folder, tap orion-os-0.9-amd64.iso.7z.001, Extract here"
+            echo "  put every volume in one folder, tap orbit-os-0.9-amd64.iso.7z.001, Extract here"
             echo
-            echo "You get orion-os-0.9-amd64.iso back. Check it against SHA256SUM.iso.txt, then write it to a"
+            echo "You get orbit-os-0.9-amd64.iso back. Check it against SHA256SUM.iso.txt, then write it to a"
             echo "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or"
-            echo "  sudo dd if=orion-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync"
+            echo "  sudo dd if=orbit-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync"
           } > parts/HOW-TO-JOIN.txt
           {
-            echo "ORION Preview, by DATUM. Live ISO, x86_64."
+            echo "ORBIT Preview, by DATUM. Live ISO, x86_64."
             echo
             echo "Built and measured by run ${{ inputs.run_id }}. Published deliberately, with its reds stated, on the owner's decision:"
             echo
             echo "${{ inputs.reason }}"
             echo
-            echo "What works: it boots to the ORION desktop, the desktop draws in Arabic, the installer lays a base partition and a second partition for the changes, and /home, /usr/share/orion, /etc/orion and /var/lib/orion live on that second partition."
+            echo "What works: it boots to the ORBIT desktop, the desktop draws in Arabic, the installer lays a base partition and a second partition for the changes, and /home, /usr/share/orion, /etc/orion and /var/lib/orion live on that second partition."
             echo
             echo "What does not, plainly:"
             echo "- The first boot installs its programs one at a time and had not finished after 945 seconds on a test machine with a network. Expect a quarter of an hour or more."
@@ -162,13 +162,13 @@ jobs:
           } > /tmp/notes.md
           gh release create "$TAG" \
              --repo "${{ github.repository }}" \
-             --title "ORION Preview ${{ inputs.tag }} (measured, not green)" \
+             --title "ORBIT Preview ${{ inputs.tag }} (measured, not green)" \
              --notes-file /tmp/notes.md \
-             parts/orion-os-0.9-amd64.iso.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
+             parts/orbit-os-0.9-amd64.iso.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
           echo "published $TAG" >> $GITHUB_STEP_SUMMARY
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
-      # The release is not finished when the assets are uploaded. Every installed ORION
+      # The release is not finished when the assets are uploaded. Every installed ORBIT
       # measures itself against the update channel, and on 2026-12-13 the channel named
       # orion-web-v432 while the image carried v544: the update path worked and told every
       # machine there was nothing newer. A path that fails is visible; a path that answers

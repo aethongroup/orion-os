@@ -52,7 +52,7 @@ jobs:
         run: python3 build/fetch-iso.py "${{ inputs.iso_run }}" /tmp/iso
       - name: Photograph the install entry until it draws or the window ends
         env:
-          ORION_ISO: /tmp/iso/orion-os-0.9-amd64.iso
+          ORION_ISO: /tmp/iso/orbit-os-0.9-amd64.iso
           ORION_SHOTS: /tmp/window-shots
           ORION_STAGE_FILE: ${{ runner.temp }}/window-stage.txt
         run: |

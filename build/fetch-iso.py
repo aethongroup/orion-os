@@ -64,16 +64,25 @@ def main():
     with zipfile.ZipFile(archive) as z:
         z.extractall(out)
     os.unlink(archive)
-    iso_path = os.path.join(out, "orion-os-0.9-amd64.iso")
-    if not os.path.isfile(iso_path):
-        print("ERROR: the artifact did not contain orion-os-0.9-amd64.iso", file=sys.stderr)
+    # The name changed with the rename to ORBIT. A run built before that carries the old
+    # name, and borrowing its ISO is a normal thing to do - the photograph runs take an
+    # image another run built - so both names are accepted, newest first.
+    iso_path = None
+    for name in ("orbit-os-0.9-amd64.iso", "orion-os-0.9-amd64.iso"):
+        candidate = os.path.join(out, name)
+        if os.path.isfile(candidate):
+            iso_path = candidate
+            break
+    if iso_path is None:
+        print("ERROR: the artifact contained neither orbit-os-0.9-amd64.iso nor "
+              "orion-os-0.9-amd64.iso", file=sys.stderr)
         return 1
     # The sums file in the artifact is written twice on the way out: build.sh writes it
     # from inside output/ as a bare name, and the "Inspect ISO" step overwrites it with
     # `sha256sum output/*.iso`, which carries the directory. So the entry is matched by
     # its file name and the hash is compared here, in Python, instead of handing
     # sha256sum -c a path shape that depends on which step wrote it last. That shape is
-    # what failed run 48487065699: "output/orion-os-0.9-amd64.iso: FAILED open or read".
+    # what failed run 48487065699: "output/orbit-os-0.9-amd64.iso: FAILED open or read".
     sums = os.path.join(out, "SHA256SUMS.txt")
     if not os.path.isfile(sums):
         print("ERROR: the artifact carried no SHA256SUMS.txt, so this copy cannot be "

@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/../tools/ci/phase.sh"
 orion_phase_start
 . "$HERE/lib/boot-verdict.sh"
-ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
 mkdir -p "$OUT" /tmp/shots
