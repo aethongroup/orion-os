@@ -106,3 +106,18 @@ libatspi2.0-0
 libuuid1
 libsecret-1-0
 memtest86+
+
+# Android runtime (build/live/hooks/live/0400-orion-android.hook.chroot installs waydroid
+# itself from the project's own bookworm repository, because Debian 12 does not carry it).
+# These are what it needs that the base image did not already have:
+#   weston    a Wayland compositor to nest in the X11 session, so Android has something to
+#             draw on without changing the desktop session he picked
+#   lxc       the container the Android system runs in
+#   iptables  waydroid's own network setup for the container
+#   polkitd   waydroid asks polkit before it changes the machine's network
+#   python3-dbus  waydroid's session talks to the system bus
+weston
+lxc
+iptables
+polkitd
+python3-dbus

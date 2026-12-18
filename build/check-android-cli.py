@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Exercise orion-android and orion-androidd against a fake runtime, and require them to fail
+when the thing they claim is broken.
+
+The Android runtime itself cannot run on the machine that builds this repository, so the
+runtime is replaced here by a stub that answers like waydroid and can be made to answer like
+a broken one. What that measures is this repository's own code: that an APK is refused when
+it is not an APK, that an install writes a tile the launcher can actually exec, that a launch
+reports success only when an Android window is really on screen, and that every one of those
+claims has a failure path a person would see.
+
+What it does not measure: Android, binder, the kernel, or waydroid. Those are measured inside
+the image, by build/android-proof.sh, and this file says so in its own output.
+
+    build/check-android-cli.py            # run it
+    exit 0 all checks passed, 1 a check failed, 3 could not run (no python3, no stub could start)
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CLI = ROOT / "live/includes.chroot/usr/local/bin/orion-android"
+HELPER = ROOT / "live/includes.chroot/usr/local/bin/orion-androidd"
+APK = ROOT / "android-sample" / "ORION-Sample.apk"
+
+WAYDROID_STUB = r"""#!/bin/bash
+# a stand-in for waydroid: same verbs, same words in its status output, state on disk
+S="$STUB_STATE"
+mkdir -p "$S"
+case "$1 $2" in
+  "status "|"status")
+    if [ -f "$S/session" ]; then printf 'Session: RUNNING\nContainer: RUNNING\n'; else
+      printf 'Session: STOPPED\nContainer: STOPPED\n'; fi ;;
+  "session start") touch "$S/session"; exit 0 ;;
+  "session stop") rm -f "$S/session" "$S/win.pid"; exit 0 ;;
+  "app list") touch "$S/apps"; cat "$S/apps"; exit 0 ;;
+  "app install")
+    [ -f "$3" ] || { echo "no such file: $3" >&2; exit 1; }
+    python3 -c "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); sys.exit(0 if 'classes.dex' in z.namelist() else 1)" "$3" \
+      || { echo "not an android package" >&2; exit 1; }
+    case "$3" in *Sample*) P=dev.orion.sample ;; *) P=com.example.other ;; esac
+    grep -qx "$P" "$S/apps" 2>/dev/null || echo "$P" >> "$S/apps"
+    exit 0 ;;
+  "app launch")
+    grep -qx "$3" "$S/apps" 2>/dev/null || { echo "unknown package $3" >&2; exit 1; }
+    exit 0 ;;
+  "show-full-ui "|"show-full-ui")
+    # the real client holds the Android screen until it is closed
+    while :; do sleep 5; done ;;
+  *) echo "waydroid stub: unhandled $*" >&2; exit 2 ;;
+esac
+"""
+
+WESTON_STUB = r"""#!/bin/bash
+# a stand-in for the compositor: creates the socket it was asked for, then holds it
+for a in "$@"; do case "$a" in --socket=*) SOCK="${a#--socket=}" ;; esac; done
+[ -n "${SOCK:-}" ] || { echo "no --socket" >&2; exit 2; }
+: > "${XDG_RUNTIME_DIR:-/tmp}/$SOCK"
+# the Android window is the compositor's window, so the stub that holds the window is this
+# process, and its command line still says "weston" when the check walks up the process tree
+[ "${STUB_NO_WINDOW:-0}" = "1" ] || echo $$ > "${STUB_STATE:-/tmp}/win.pid"
+while :; do sleep 5; done
+"""
+
+WMCTRL_STUB = r"""#!/bin/bash
+# a stand-in for wmctrl -lp: one window, whose process is the one the stub runtime started
+S="$STUB_STATE"
+[ -f "$S/win.pid" ] || exit 0
+printf '0x%08x  0 %s Android\n' 42 "$(cat "$S/win.pid")"
+"""
+
+
+def env_for(tmp, **extra):
+    e = dict(os.environ)
+    e["PATH"] = "%s:%s" % (tmp / "bin", os.environ.get("PATH", ""))
+    e["STUB_STATE"] = str(tmp / "state")
+    e["XDG_RUNTIME_DIR"] = str(tmp / "run")
+    e["ORION_ANDROID_WAYDROID"] = "waydroid"
+    e["ORION_ANDROID_COMPOSITOR"] = "weston"
+    e["ORION_ANDROID_WMCTRL"] = "wmctrl"
+    e["ORION_ANDROID_SUDO"] = ""
+    e["ORION_ANDROID_HELPER"] = str(HELPER)
+    e["ORION_ANDROID_MODPROBE"] = str(tmp / "bin" / "modprobe")
+    e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
+    e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
+    e["ORION_ANDROID_MODULES"] = str(tmp / "modules")
+    e["ORION_ANDROID_BINDER_DEV"] = str(tmp / "binder")
+    e["ORION_ANDROID_IMAGES"] = str(tmp / "images")
+    e["ORION_ANDROID_APPS_D"] = str(tmp / "apps.d")
+    e["ORION_ANDROID_BINDIR"] = str(tmp / "bin")
+    e["ORION_ANDROID_WINDOW_WAIT"] = "6"
+    e["ORION_ANDROID_SESSION_WAIT"] = "6"
+    e["DISPLAY"] = ":0"
+    e.update(extra)
+    return e
+
+
+def setup(tmp, cli=None):
+    (tmp / "bin").mkdir(parents=True, exist_ok=True)
+    (tmp / "run").mkdir(exist_ok=True)
+    (tmp / "state").mkdir(exist_ok=True)
+    (tmp / "images").mkdir(exist_ok=True)
+    for name, body in (("waydroid", WAYDROID_STUB), ("weston", WESTON_STUB),
+                       ("wmctrl", WMCTRL_STUB), ("modprobe", "#!/bin/bash\nexit 0\n")):
+        p = tmp / "bin" / name
+        p.write_text(body)
+        p.chmod(0o755)
+    (tmp / "modules").write_text("binder_linux 65536 0 - Live 0x0\n")
+    (tmp / "binder").write_text("")
+    for n in ("system.img", "vendor.img"):
+        (tmp / "images" / n).write_bytes(b"stub")
+    return cli or CLI
+
+
+def run(cmd, tmp, **extra):
+    p = subprocess.run([sys.executable, str(cmd)] + list(extra.pop("args", [])),
+                       capture_output=True, text=True, env=env_for(tmp, **extra), timeout=120)
+    return p.returncode, p.stdout + p.stderr
+
+
+def main():
+    if shutil.which("python3") is None:
+        print("COULD NOT RUN: no python3")
+        return 3
+    if not APK.exists():
+        print("COULD NOT RUN: the proof APK is not built (%s)" % APK)
+        return 3
+    checks = []
+
+    def expect(name, cond, detail):
+        checks.append((name, bool(cond), detail))
+
+    with tempfile.TemporaryDirectory(prefix="orion-android-cli-") as td:
+        tmp = Path(td)
+        cli = setup(tmp)
+
+        # 1. no runtime on the machine: that is a measured "no", not an unknown
+        rc, out = run(cli, tmp, args=["status"], ORION_ANDROID_WAYDROID="waydroid-absent")
+        expect("status without a runtime says so", rc == 1 and "not installed" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:160]))
+
+        # 2. runtime present, images missing: refused, and it names what is missing
+        rc, out = run(cli, tmp, args=["status"], ORION_ANDROID_IMAGES=str(tmp / "nothing"))
+        expect("status with no system image says so", rc == 1 and "missing" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:400]))
+
+        # 3. everything present: usable
+        rc, out = run(cli, tmp, args=["status"])
+        expect("status on a complete machine is 0", rc == 0, "rc=%s out=%s" % (rc, out.strip()[:400]))
+
+        # 4. a file that is not an APK is refused before the runtime is asked anything
+        notapk = tmp / "not-an.apk"
+        notapk.write_text("this is not a zip\n")
+        rc, out = run(cli, tmp, args=["install", str(notapk)])
+        expect("installing a non-APK is refused", rc == 1 and "not an APK" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:160]))
+        expect("a refused install writes no tile", not (tmp / "apps.d" / "android-dev.orion.sample.json").exists(),
+               "a tile was written for a file that is not an APK")
+
+        # 5. the real APK installs, and the tile is one the launcher can exec
+        rc, out = run(cli, tmp, args=["install", str(APK), "--name", "Sample"])
+        tile = tmp / "apps.d" / "android-dev.orion.sample.json"
+        ok_tile = False
+        detail = "rc=%s out=%s" % (rc, out.strip()[:400])
+        if tile.exists():
+            t = json.loads(tile.read_text())
+            wrapper = Path(t.get("exec", ""))
+            ok_tile = (t.get("id") == "android-dev.orion.sample" and wrapper.exists()
+                       and os.access(wrapper, os.X_OK) and "launch dev.orion.sample" in wrapper.read_text())
+            detail = "tile=%s exec=%s exists=%s" % (t.get("id"), wrapper, wrapper.exists())
+        expect("the APK installs and gets a runnable tile", rc == 0 and ok_tile, detail)
+
+        # 6. launching a package that is not installed fails
+        rc, out = run(cli, tmp, args=["launch", "com.example.missing"])
+        expect("launching an uninstalled package fails", rc == 1 and "not installed" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:160]))
+
+        # 7. start brings up compositor, session and a window
+        rc, out = run(cli, tmp, args=["start"])
+        expect("start reports a window", rc == 0 and "window=" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:500]))
+
+        # 8. launching an installed app reports the window it is on
+        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"])
+        expect("launch reports the window", rc == 0 and "window=" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:400]))
+
+        # 9. a launch with no window on screen must fail - this is the claim that makes the
+        #    proof a proof, so it gets its own case
+        # nothing is on screen: the compositor is told to hold no window, and the stale one
+        # from the case above is cleared first
+        (tmp / "state" / "win.pid").unlink(missing_ok=True)
+        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
+        expect("launch with nothing on screen fails", rc == 1 and "no Android window" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:400]))
+
+        # 10. the same case against a copy whose window test always says yes: the check above
+        #     has to be able to trip, or it is decoration
+        # a window that exists and is not ours: the same shape as a program drawing something
+        # else while the Android screen is not there
+        other = subprocess.Popen(["sleep", "60"])
+        try:
+            (tmp / "state" / "win.pid").write_text(str(other.pid))
+            rc_plain, out_plain = run(cli, tmp, args=["launch", "dev.orion.sample"])
+        finally:
+            other.kill()
+        broken = tmp / "orion-android-no-window-test"
+        broken.write_text(CLI.read_text().replace(
+            "    marks = (\"waydroid\", os.path.basename(COMPOSITOR))",
+            "    return True\n    marks = (\"waydroid\", os.path.basename(COMPOSITOR))"))
+        broken.chmod(0o755)
+        rc, out = run(broken, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
+        expect("a foreign window is not accepted as the Android screen",
+               rc_plain == 1 and "no Android window" in out_plain,
+               "rc=%s out=%s" % (rc_plain, out_plain.strip()[:300]))
+        expect("the window test can fail (planted defect is caught)", rc == 0,
+               "the copy that accepts any window still failed, so the check above proves nothing")
+
+        # 11. the root half refuses a package name that is not one
+        rc, out = run(HELPER, tmp, args=["run", "launch", "../../etc/passwd"])
+        expect("the root half refuses a non-package argument", rc == 2 and "not a package name" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:160]))
+
+        # 12. and it refuses anything but its own verbs
+        rc, out = run(HELPER, tmp, args=["shell", "id"])
+        expect("the root half refuses an unknown verb", rc == 2, "rc=%s out=%s" % (rc, out.strip()[:160]))
+
+    failed = [c for c in checks if not c[1]]
+    for name, ok, detail in checks:
+        print("%s %s" % ("PASS" if ok else "FAIL", name))
+        if not ok:
+            print("     %s" % detail)
+    print("RESULT: %d checks, %d failed" % (len(checks), len(failed)))
+    if failed:
+        return 1
+    print("NOTE: this measured this repository's own code against a stand-in runtime. It did not "
+          "measure Android, binder or waydroid; that is build/android-proof.sh, inside the image.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

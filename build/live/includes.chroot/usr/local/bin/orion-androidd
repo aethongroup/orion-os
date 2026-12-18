@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""orion-androidd - the privileged half of ORION's Android runtime.
+
+Android apps on Linux run inside a container that talks to the kernel through binder.
+Loading that module and starting the container are root's work, so they live here, in one
+program with a fixed set of verbs, and the desktop's own `orion-android` calls it through a
+single sudoers line (`orion-androidd run`). One entry in sudoers, and the arguments are
+checked here rather than by sudo's pattern matching, because a sudoers rule with arguments
+is a rule that can be widened by accident.
+
+Every verb prints machine-readable lines:
+
+    ORIONANDROID <verb> <state> <detail...>
+
+and exits with the three codes build/GATES.md defines, so a proof that reads this cannot
+mistake "the runtime is not on this machine" for "the runtime works":
+
+    0  measured, and it is as claimed
+    1  measured, and it is not
+    3  could not measure - the output says what was missing, and it is not a pass
+
+Nothing here downloads anything: the Android system image is either already in the image or
+it is not, and the caller is told which.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+
+WAYDROID = os.environ.get("ORION_ANDROID_WAYDROID", "waydroid")
+MODPROBE = os.environ.get("ORION_ANDROID_MODPROBE", "modprobe")
+MODULES = os.environ.get("ORION_ANDROID_MODULES", "/proc/modules")
+DATA = os.environ.get("ORION_ANDROID_DATA", "/var/lib/waydroid")
+IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
+SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
+BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
+SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
+
+PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+
+def say(verb, state, detail=""):
+    print("ORIONANDROID %s %s %s" % (verb, state, detail.rstrip()))
+
+
+def run(args, timeout=120, env=None):
+    """Run a command and return (rc, output). rc is None when it could not be run at all."""
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
+    except FileNotFoundError:
+        return None, "not-found:%s" % args[0]
+    except subprocess.TimeoutExpired:
+        return None, "timeout:%s" % args[0]
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def module_loaded(name):
+    try:
+        with open(MODULES) as fh:
+            for line in fh:
+                if line.split(" ", 1)[0] == name:
+                    return True
+        return False
+    except OSError:
+        return None
+
+
+def binder_state():
+    """('ok'|'no-module'|'no-device'|'unknown', detail).
+
+    The device is what Android actually opens. A loaded module with no device is a real
+    state - the module was built without the devices= option - and it is reported as its own
+    case rather than folded into "broken", because the fix is different.
+    """
+    if os.path.exists(BINDER_DEV):
+        return "ok", BINDER_DEV
+    loaded = module_loaded("binder_linux")
+    if loaded is None:
+        return "unknown", "cannot read %s" % MODULES
+    if not loaded:
+        return "no-module", "binder_linux is not loaded and %s does not exist" % BINDER_DEV
+    return "no-device", "binder_linux is loaded but %s does not exist" % BINDER_DEV
+
+
+def load_binder():
+    state, detail = binder_state()
+    if state == "ok":
+        say("binder", "ok", detail)
+        return 0
+    if state == "unknown":
+        say("binder", "unknown", detail)
+        return 3
+    rc, out = run([MODPROBE, "binder_linux", "devices=binder,hwbinder,vndbinder"], timeout=60)
+    if rc is None:
+        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, out))
+        return 1
+    if rc != 0:
+        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, out.strip()[:160]))
+        return 1
+    state, detail = binder_state()
+    if state == "ok":
+        say("binder", "ok", detail)
+        return 0
+    say("binder", "fail", "loaded binder_linux and still no device: %s" % detail)
+    return 1
+
+
+def images_present():
+    return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
+
+
+def session_state():
+    """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
+    rc, out = run([WAYDROID, "status"], timeout=60)
+    if rc is None:
+        return "unknown", out
+    low = out.lower()
+    if "session: running" in low and "container: running" in low:
+        return "running", out.strip().replace("\n", " | ")[:200]
+    if "session:" in low:
+        return "stopped", out.strip().replace("\n", " | ")[:200]
+    return "unknown", out.strip().replace("\n", " | ")[:200]
+
+
+def app_list():
+    rc, out = run([WAYDROID, "app", "list"], timeout=120)
+    if rc != 0:
+        return None, out
+    pkgs = []
+    for line in out.splitlines():
+        line = line.strip()
+        if PKG_RE.match(line):
+            pkgs.append(line)
+    return pkgs, out
+
+
+def looks_like_apk(path):
+    """Structural check, before the runtime is asked anything.
+
+    A file that is not a zip, or a zip with no AndroidManifest.xml, is refused here with the
+    reason: handing it to waydroid produces an error about a package that never existed,
+    which reads like a runtime fault instead of a wrong file.
+    """
+    if not os.path.isfile(path):
+        return False, "not a file: %s" % path
+    if os.path.getsize(path) == 0:
+        return False, "empty file: %s" % path
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = set(z.namelist())
+    except Exception as exc:
+        return False, "not a zip (%s): %s" % (type(exc).__name__, path)
+    for need in ("AndroidManifest.xml", "classes.dex"):
+        if need not in names:
+            return False, "no %s inside: %s" % (need, path)
+    return True, "manifest and dex present"
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: orion-androidd run <binder|status|session-start|install|launch|list|stop> [arg]",
+              file=sys.stderr)
+        return 2
+    if argv[1] != "run":
+        print("orion-androidd: unknown verb %r (only 'run' is accepted)" % argv[1], file=sys.stderr)
+        return 2
+    verb = argv[2] if len(argv) > 2 else ""
+    arg = argv[3] if len(argv) > 3 else ""
+
+    if verb == "binder":
+        return load_binder()
+
+    if verb == "status":
+        if shutil.which(WAYDROID) is None:
+            say("status", "fail", "no %s on this machine: the Android runtime is not installed" % WAYDROID)
+            return 1
+        state, detail = binder_state()
+        say("binder", state, detail)
+        say("images", "ok" if images_present() else "missing", IMAGES)
+        st, sdetail = session_state()
+        say("session", st, sdetail)
+        if state == "unknown":
+            return 3
+        ok = state == "ok" and images_present() and st in ("running", "stopped")
+        return 0 if ok else 1
+
+    if verb == "session-start":
+        rc = load_binder()
+        if rc != 0:
+            return rc
+        if not images_present():
+            say("session-start", "fail", "no Android system image at %s: nothing to start" % IMAGES)
+            return 1
+        st, _ = session_state()
+        if st == "running":
+            say("session-start", "ok", "already running")
+            return 0
+        # the session is a daemon; it is started detached and then asked, not assumed
+        try:
+            log = open(SESSION_LOG, "ab", buffering=0)
+        except OSError as exc:
+            # said plainly rather than as a traceback: the caller asked for a state, and the
+            # state is "the session could not be started, and here is why"
+            say("session-start", "fail", "cannot open %s: %s" % (SESSION_LOG, exc))
+            return 1
+        try:
+            subprocess.Popen([WAYDROID, "session", "start"], stdout=log, stderr=log,
+                             stdin=subprocess.DEVNULL, start_new_session=True)
+        except Exception as exc:
+            say("session-start", "fail", "could not start the session: %s" % exc)
+            return 1
+        deadline = time.time() + SESSION_WAIT
+        while time.time() < deadline:
+            st, detail = session_state()
+            if st == "running":
+                say("session-start", "ok", detail)
+                return 0
+            time.sleep(3)
+        st, detail = session_state()
+        say("session-start", "fail", "not running after %ds: %s" % (SESSION_WAIT, detail))
+        return 1
+
+    if verb == "install":
+        if not arg:
+            say("install", "fail", "no APK named")
+            return 2
+        ok, why = looks_like_apk(arg)
+        if not ok:
+            say("install", "fail", why)
+            return 1
+        if not images_present():
+            say("install", "fail", "no Android system image at %s: the runtime cannot install anything" % IMAGES)
+            return 1
+        before, out = app_list()
+        if before is None:
+            say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            return 1
+        rc, out = run([WAYDROID, "app", "install", os.path.abspath(arg)], timeout=300)
+        if rc != 0:
+            say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
+            return 1
+        after, out2 = app_list()
+        if after is None:
+            say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
+            return 1
+        new = [p for p in after if p not in before]
+        if len(new) == 1:
+            say("install", "ok", "package=%s" % new[0])
+            return 0
+        if not new:
+            say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"
+                % (len(before), len(after)))
+            return 1
+        say("install", "ambiguous", "packages=%s" % ",".join(new))
+        return 1
+
+    if verb == "launch":
+        if not PKG_RE.match(arg or ""):
+            say("launch", "fail", "not a package name: %r" % arg)
+            return 2
+        pkgs, out = app_list()
+        if pkgs is None:
+            say("launch", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            return 1
+        if arg not in pkgs:
+            say("launch", "fail", "package %s is not installed in the runtime" % arg)
+            return 1
+        rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
+        if rc != 0:
+            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, out.strip()[:200]))
+            return 1
+        say("launch", "ok", "package=%s" % arg)
+        return 0
+
+    if verb == "list":
+        pkgs, out = app_list()
+        if pkgs is None:
+            say("list", "fail", out.strip()[:200])
+            return 1
+        for p in pkgs:
+            say("list", "package", p)
+        say("list", "ok", "count=%d" % len(pkgs))
+        return 0
+
+    if verb == "stop":
+        rc, out = run([WAYDROID, "session", "stop"], timeout=120)
+        if rc != 0:
+            say("stop", "fail", out.strip()[:200])
+            return 1
+        say("stop", "ok", "")
+        return 0
+
+    print("orion-androidd: unknown verb %r" % verb, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

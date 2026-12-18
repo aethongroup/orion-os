@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""orion-android - run Android apps inside ORION.
+
+The person-facing half. It knows where the desktop puts things (the app registry the
+launcher reads, the icon directory) and it holds the compositor, because the compositor is
+part of the session, not root's business. Everything that needs root goes through
+`orion-androidd run <verb>`, which is the one command the session user is allowed to run as
+root for this feature.
+
+Why there is a compositor at all: the Android runtime draws with Wayland, and ORION's
+session is X11 (openbox plus the shell). Rather than change the desktop's session - which
+would change what the person sees, and the look is his - a small Wayland compositor runs
+inside an X11 window and the Android runtime draws into it. One Android screen, in one
+ORION window, opening at the window size ORION gives programs.
+
+    orion-android status              what is on this machine, and what is missing
+    orion-android start               binder, compositor, session, the Android screen
+    orion-android install FILE.apk    install an APK and give it a tile in the launcher
+    orion-android launch PKG          open an installed app
+    orion-android list                installed packages
+    orion-android stop                stop the Android session
+
+Exit codes are build/GATES.md's: 0 measured and true, 1 measured and false, 3 could not
+measure (and the line says why). Lines beginning ORIONANDROID are for machines; the rest is
+for a person reading the terminal.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+
+WAYDROID = os.environ.get("ORION_ANDROID_WAYDROID", "waydroid")
+HELPER = os.environ.get("ORION_ANDROID_HELPER", "/usr/local/bin/orion-androidd")
+COMPOSITOR = os.environ.get("ORION_ANDROID_COMPOSITOR", "weston")
+WMCTRL = os.environ.get("ORION_ANDROID_WMCTRL", "wmctrl")
+APPS_D = os.environ.get("ORION_ANDROID_APPS_D", "/usr/share/orion/apps.d")
+BINDIR = os.environ.get("ORION_ANDROID_BINDIR", "/usr/local/bin")
+IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
+SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
+WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
+LOG = os.environ.get("ORION_ANDROID_LOG", "/tmp/orion-android.log")
+
+PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+# "sudo -n" is what the session uses; it is a variable so a test can run the same program
+# without root, and so an administrator running it as root is not asked for a password.
+SUDO = os.environ.get("ORION_ANDROID_SUDO", "sudo -n").split()
+
+
+def say(verb, state, detail=""):
+    print("ORIONANDROID %s %s %s" % (verb, state, detail.rstrip()))
+
+
+def run(args, timeout=120, env=None):
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
+    except FileNotFoundError:
+        return None, "not-found:%s" % args[0]
+    except subprocess.TimeoutExpired:
+        return None, "timeout:%s" % args[0]
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def helper(verb, arg="", timeout=300):
+    """Ask the root half to do something. Returns (rc, output)."""
+    args = SUDO + [HELPER, "run", verb]
+    if arg:
+        args.append(arg)
+    return run(args, timeout=timeout)
+
+
+def images_present():
+    return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
+
+
+def socket_path():
+    rt = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+    return os.path.join(rt, SOCKET)
+
+
+def windows():
+    """[(id, pid, title)] from the window manager, or [] when it cannot be asked."""
+    rc, out = run([WMCTRL, "-lp"], timeout=20)
+    if rc != 0:
+        return []
+    rows = []
+    for line in out.splitlines():
+        parts = line.split(None, 4)
+        if len(parts) < 4:
+            continue
+        try:
+            rows.append((parts[0], int(parts[2]), parts[4] if len(parts) > 4 else ""))
+        except ValueError:
+            continue
+    return rows
+
+
+def ancestors(pid):
+    chain = []
+    for _ in range(12):
+        if not pid or pid in chain:
+            break
+        chain.append(pid)
+        try:
+            with open("/proc/%d/stat" % pid) as fh:
+                pid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except Exception:
+            break
+    return chain
+
+
+def ours(wpid):
+    """Is this window drawn by the Android runtime or the compositor under it?
+
+    Not "a window appeared": a new window could be anything the machine decided to draw. The
+    Android screen is a surface held by the compositor, and the compositor's process is the
+    one this program started, so the window's process tree has to contain one of those
+    programs by name.
+    """
+    marks = ("waydroid", os.path.basename(COMPOSITOR))
+    for pid in ancestors(wpid)[:6]:
+        try:
+            with open("/proc/%d/cmdline" % pid, "rb") as fh:
+                line = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+        except Exception:
+            continue
+        for mark in marks:
+            if mark and mark in line:
+                return True
+    return False
+
+
+def start_compositor():
+    """Nest a Wayland compositor in this X11 session, if it is not already up."""
+    sock = socket_path()
+    if os.path.exists(sock):
+        say("compositor", "ok", "already up on %s" % sock)
+        return 0
+    if shutil.which(COMPOSITOR) is None:
+        say("compositor", "fail", "no %s on this machine: the Android runtime has nothing to draw on"
+            % COMPOSITOR)
+        return 1
+    if not os.environ.get("DISPLAY"):
+        say("compositor", "unknown", "no DISPLAY in this session: cannot tell where to draw")
+        return 3
+    # kiosk: the Android screen is the one surface, sized like an ORION program window rather
+    # than the whole screen, so it does not take the desktop hostage
+    args = [COMPOSITOR, "--backend=x11", "--shell=kiosk", "--socket=" + SOCKET,
+            "--width=1000", "--height=700", "--idle-time=0"]
+    log = open(LOG, "ab", buffering=0)
+    try:
+        subprocess.Popen(args, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                         start_new_session=True)
+    except Exception as exc:
+        say("compositor", "fail", "could not start %s: %s" % (COMPOSITOR, exc))
+        return 1
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if os.path.exists(sock):
+            say("compositor", "ok", "%s on %s" % (COMPOSITOR, sock))
+            return 0
+        time.sleep(1)
+    say("compositor", "fail", "%s did not create %s within 30s (see %s)" % (COMPOSITOR, sock, LOG))
+    return 1
+
+
+def cmd_status():
+    if shutil.which(WAYDROID) is None:
+        say("status", "fail", "no %s on this machine: the Android runtime is not installed" % WAYDROID)
+        return 1
+    rc, out = helper("status", timeout=90)
+    if rc is None:
+        say("status", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+    say("images", "ok" if images_present() else "missing", IMAGES)
+    say("compositor", "up" if os.path.exists(socket_path()) else "down", socket_path())
+    return rc
+
+
+def cmd_start():
+    rc = start_compositor()
+    if rc != 0:
+        return rc
+    # the session must draw into the compositor that was just started
+    os.environ["WAYLAND_DISPLAY"] = SOCKET
+    rc, out = helper("session-start", timeout=240)
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+    if rc is None:
+        say("start", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    if rc != 0:
+        return rc
+    env = dict(os.environ)
+    env["WAYLAND_DISPLAY"] = SOCKET
+    log = open(LOG, "ab", buffering=0)
+    try:
+        ui = subprocess.Popen([WAYDROID, "show-full-ui"], env=env, stdout=log, stderr=log,
+                              stdin=subprocess.DEVNULL, start_new_session=True)
+    except Exception as exc:
+        say("start", "fail", "could not open the Android screen: %s" % exc)
+        return 1
+    # The window to look for is the compositor's, and the compositor was started a moment
+    # before the screen was asked for - so "a window that was not there before" would never
+    # match. What is checked is that the compositor holds a window AND that the program asked
+    # to draw the Android screen is still running: a client that cannot reach the session
+    # exits at once, and that is exactly the failure this has to catch.
+    deadline = time.time() + WINDOW_WAIT
+    while time.time() < deadline:
+        time.sleep(2)
+        live = [w for w in windows() if ours(w[1])]
+        if live and ui.poll() is None:
+            say("start", "ok", "window=%s" % (live[0][2] or live[0][0]))
+            return 0
+        if ui.poll() is not None:
+            say("start", "fail", "the Android screen exited with %s before drawing (see %s)"
+                % (ui.returncode, LOG))
+            return 1
+    say("start", "fail", "no Android window after %ds (see %s)" % (WINDOW_WAIT, LOG))
+    return 1
+
+
+def cmd_install(path, name=None):
+    if not path:
+        say("install", "fail", "no APK named")
+        return 2
+    path = os.path.abspath(path)
+    if not os.path.isfile(path):
+        say("install", "fail", "not a file: %s" % path)
+        return 1
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = set(z.namelist())
+    except Exception as exc:
+        say("install", "fail", "not an APK (not a zip: %s): %s" % (type(exc).__name__, path))
+        return 1
+    for need in ("AndroidManifest.xml", "classes.dex"):
+        if need not in names:
+            say("install", "fail", "not an APK (no %s inside): %s" % (need, path))
+            return 1
+    rc, out = helper("install", path, timeout=600)
+    pkg = ""
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+            m = re.search(r"package=(\S+)", line)
+            if m:
+                pkg = m.group(1)
+    if rc is None:
+        say("install", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    if rc != 0 or not pkg:
+        return rc or 1
+    label = name or os.path.splitext(os.path.basename(path))[0]
+    # The launcher reads one JSON file per program from the image's registry directory, so an
+    # installed Android app gets a real tile there - and a wrapper the shell can exec, because
+    # a registry row whose exec is not on disk is dropped by the shell on purpose.
+    wrapper = os.path.join(BINDIR, "orion-android-app-%s" % pkg)
+    try:
+        with open(wrapper, "w") as fh:
+            fh.write("#!/bin/sh\n# installed from %s\nexec /usr/local/bin/orion-android launch %s\n"
+                     % (os.path.basename(path), pkg))
+        os.chmod(wrapper, 0o755)
+        tile = {
+            "id": "android-%s" % pkg,
+            "name_en": label,
+            "name_ar": label,
+            "exec": wrapper,
+            "kind": "app",
+            "android_package": pkg,
+        }
+        os.makedirs(APPS_D, exist_ok=True)
+        with open(os.path.join(APPS_D, "android-%s.json" % pkg), "w") as fh:
+            json.dump(tile, fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+    except OSError as exc:
+        say("install", "partial", "installed in the runtime but no launcher tile: %s" % exc)
+        return 1
+    say("install", "ok", "package=%s tile=%s" % (pkg, os.path.join(APPS_D, "android-%s.json" % pkg)))
+    return 0
+
+
+def cmd_launch(pkg):
+    if not PKG_RE.match(pkg or ""):
+        say("launch", "fail", "not a package name: %r" % pkg)
+        return 2
+    before = set(w[0] for w in windows())
+    rc, out = helper("launch", pkg, timeout=180)
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+    if rc is None:
+        say("launch", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    if rc != 0:
+        return rc
+    # An app that launched but is not on screen has not opened. The Android screen window is
+    # the compositor's, so the check is that the compositor still holds a window and that the
+    # app is what it says it is in the runtime's own log.
+    deadline = time.time() + WINDOW_WAIT
+    while time.time() < deadline:
+        time.sleep(2)
+        live = [w for w in windows() if ours(w[1])]
+        if live:
+            say("launch", "ok", "package=%s window=%s" % (pkg, live[0][2] or live[0][0]))
+            return 0
+    say("launch", "fail", "package=%s was launched and no Android window is on screen" % pkg)
+    return 1
+
+
+def cmd_list():
+    rc, out = helper("list", timeout=120)
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+    if rc is None:
+        say("list", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    return rc
+
+
+def cmd_stop():
+    rc, out = helper("stop", timeout=120)
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID"):
+            print(line)
+    if rc is None:
+        say("stop", "unknown", "cannot ask the root half: %s" % out)
+        return 3
+    return rc
+
+
+def main(argv):
+    verb = argv[1] if len(argv) > 1 else "status"
+    rest = argv[2:]
+    if verb == "status":
+        return cmd_status()
+    if verb == "start":
+        return cmd_start()
+    if verb == "install":
+        name = None
+        if "--name" in rest:
+            i = rest.index("--name")
+            name = rest[i + 1] if len(rest) > i + 1 else None
+            rest = rest[:i] + rest[i + 2:]
+        return cmd_install(rest[0] if rest else "", name)
+    if verb == "launch":
+        return cmd_launch(rest[0] if rest else "")
+    if verb == "list":
+        return cmd_list()
+    if verb == "stop":
+        return cmd_stop()
+    print(__doc__.strip().splitlines()[0], file=sys.stderr)
+    print("usage: orion-android status|start|install FILE.apk|launch PKG|list|stop", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

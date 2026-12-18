@@ -1,0 +1,196 @@
+#!/bin/bash
+# Prove that an APK installs and opens inside ORION itself.
+#
+# A package list is a claim about bytes. This boots the built ISO in QEMU with the network OFF
+# (-nic none, so nothing can be downloaded), types into the machine's own console the way a
+# person would, installs a permission-free APK that this repository built from its own source,
+# opens it, and photographs the screen while it runs. It also reads the app's own log line out
+# of the runtime twice, five seconds apart, because a photograph of a window proves something
+# drew and a counter that moves proves something is running.
+#
+# Three outcomes, kept apart on purpose (build/GATES.md):
+#   exit 0  the APK was installed and its window was on screen, and the frames are kept
+#   exit 1  it was not, and the console log says where it stopped
+#   exit 3  the machine or its console never came up, so nothing was measured
+#
+# The image must have been built with ORION_ANDROID_IMAGE=1, which stages the Android system
+# image: a machine with no network cannot download 1.3 GB while it is being measured.
+set -uo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
+orion_phase_start
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
+OUT="${2:-$HERE/../screenshots-android}"
+BOOT_WAIT="${BOOT_WAIT:-1800}"
+APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"
+PKG="${ANDROID_PKG:-dev.orion.sample}"
+
+if [ ! -f "$ISO" ]; then echo "ERROR: no ISO at $ISO" >&2; exit 3; fi
+mkdir -p "$OUT" /tmp/shots-android
+rm -f /tmp/android-serial.log /tmp/android-qmon /tmp/android-ser.sock
+: > /tmp/android-serial.log
+LOG=/tmp/android-serial.log
+QMON=/tmp/android-qmon
+SERSOCK=/tmp/android-ser.sock
+
+claim(){ printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"; }
+
+KVM="-accel tcg"
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+echo "booting $ISO (accelerator flags: $KVM)"
+# 4 GB: the Android container is a second operating system inside this machine, and a guest
+# that runs out of memory would report the app as not starting when what ran out was RAM.
+qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
+  -cdrom "$ISO" -boot d -vga std -display none \
+  -monitor unix:$QMON,server,nowait \
+  -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
+  -serial chardev:ser0 -no-reboot \
+  -nic none &
+QPID=$!
+trap 'kill $QPID 2>/dev/null' EXIT
+
+shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
+flush_shots(){
+  python3 - "$OUT" <<'PYF'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+for ppm in sorted(glob.glob('/tmp/shots-android/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    print('%-22s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PYF
+  cp -f "$LOG" "$OUT/serial-android.log" 2>/dev/null || true
+}
+trap 'flush_shots; kill $QPID 2>/dev/null' EXIT
+
+ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
+ask(){
+  local tag="$1"; shift
+  local n="a$$$RANDOM" v=""
+  ser --send "N=$n; TAG=\${N}; $*" --wait "${tag}_${n}=" --timeout "${ASK_TIMEOUT:-120}" >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    v="$(grep -a -o "${tag}_${n}=.*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+    [ -n "$v" ] && break
+    sleep 0.5
+  done
+  [ -n "$v" ] && printf '%s\n' "$v"
+  return 0
+}
+run_rc(){  # <nonce> <command> [timeout]
+  local n="$1"; shift
+  local t="${2:-600}"
+  ser --send "N=$n; $1; echo Z_\${N}_RC=\$?" --wait "Z_${n}_RC=" --timeout "$t" >/dev/null 2>&1
+  grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2
+}
+
+orion_phase "waiting for the ORION desktop (up to ${BOOT_WAIT}s)"
+ready=0; waited=15
+while [ "$waited" -lt "$BOOT_WAIT" ]; do
+  if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
+  if ! kill -0 "$QPID" 2>/dev/null; then echo "ERROR: the machine exited at ${waited}s"; break; fi
+  sleep 15; waited=$((waited + 15))
+done
+shot /tmp/shots-android/a0-boot.ppm
+if [ "$ready" != 1 ]; then
+  echo "ERROR: the desktop never reported ready, so nothing about Android was measured"
+  claim unproven "android-desktop" "the ISO boots to the ORION desktop" "serial-android.log"
+  exit 3
+fi
+echo "desktop ready after ~${waited}s"
+sleep 20
+shot /tmp/shots-android/a1-desktop.ppm
+
+tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
+pos_shell="$(printf '%s' "$tail_clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1)"
+pos_login="$(printf '%s' "$tail_clean" | grep -abo 'login:' | tail -1 | cut -d: -f1)"
+if [ -n "${pos_shell:-}" ] && { [ -z "${pos_login:-}" ] || [ "${pos_shell:-0}" -gt "${pos_login:-0}" ]; }; then
+  echo "console: already at a shell"
+else
+  ser --send "orion" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
+  ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
+fi
+
+# ---- 1. the runtime is on the disc, and it says so itself ----
+orion_phase "asking the machine what it carries"
+STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+echo "orion-android status: ${STATUS:-unread}"
+VER="$(ask AVER 'echo "AVER_${TAG}=$(tr "\n" " " < /usr/share/orion/android/VERSION 2>/dev/null | cut -c1-300)"')"
+echo "VERSION: ${VER:-unread}"
+KO="$(ask AKO 'echo "AKO_${TAG}=$(modinfo -F vermagic binder_linux 2>/dev/null || echo none)"')"
+echo "binder module vermagic: ${KO:-unread}"
+if [ "${KO:-none}" = "none" ] || [ -z "${KO:-}" ]; then
+  claim failed "android-binder" "the image carries a binder module for its own kernel (it does not: ${KO:-unread})" "serial-android.log"
+  exit 1
+fi
+claim proven "android-binder" "binder_linux is on the disc and matches this kernel (${KO})" "serial-android.log"
+
+# ---- 2. the driver loads and Android's device appears ----
+orion_phase "loading binder"
+RC_B="$(run_rc b1 'sudo -n orion-androidd run binder' 180)"
+DEV="$(ask ADEV 'echo "ADEV_${TAG}=$(ls -l /dev/binder 2>/dev/null | cut -d" " -f1,9- || echo missing)"')"
+echo "binder load exit: ${RC_B:-no answer}; device: ${DEV:-unread}"
+if [ -e /dev/binder ] || printf '%s' "${DEV:-}" | grep -q binder; then
+  claim proven "android-binder-device" "the driver loads and Android's device node appears (${DEV})" "serial-android.log"
+else
+  claim failed "android-binder-device" "the driver loads and Android's device node appears (load exit ${RC_B:-?}, device ${DEV:-unread})" "serial-android.log"
+  exit 1
+fi
+
+# ---- 3. the APK this repository built is in the image ----
+APKSIZE="$(ask AAPK 'echo "AAPK_${TAG}=$(stat -c%s '"$APK"' 2>/dev/null || echo missing)"')"
+echo "APK: $APK -> ${APKSIZE:-unread} bytes"
+if [ -z "${APKSIZE:-}" ] || [ "${APKSIZE:-missing}" = "missing" ]; then
+  claim failed "android-apk-in-image" "the self-built APK is in the image (it is not: ${APKSIZE:-unread})" "serial-android.log"
+  exit 1
+fi
+claim proven "android-apk-in-image" "the APK built by build/android-sample/build.sh is in the image (${APKSIZE} bytes)" "serial-android.log"
+shot /tmp/shots-android/a2-before.ppm
+
+# ---- 4. install it from inside ORION, as the session user ----
+orion_phase "installing the APK inside ORION"
+RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
+INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
+echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
+if [ "${RC_I:-1}" = "0" ]; then
+  claim proven "android-install" "a self-built APK installs into ORION's Android runtime (install exit 0)" "serial-android.log"
+else
+  claim failed "android-install" "a self-built APK installs into ORION's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
+  exit 1
+fi
+
+# ---- 5. open it, and photograph it ----
+orion_phase "opening the app"
+RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-launch.log 2>&1" 900)"
+LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null | cut -c1-300)"')"
+echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
+shot /tmp/shots-android/a3-opened.ppm
+
+# ---- 6. the app's own words: two log lines, five seconds apart, with a moving counter ----
+orion_phase "reading the app's own log"
+T1="$(ask AT1 'echo "AT1_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' >/dev/null 2>&1; waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+sleep 5
+T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+echo "log line 1: ${T1:-unread}"
+echo "log line 2: ${T2:-unread}"
+shot /tmp/shots-android/a4-running.ppm
+N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
+N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
+if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
+  claim proven "android-app-running" "the app's own code runs inside ORION (its counter went ${N1} -> ${N2} five seconds apart)" "serial-android.log"
+else
+  claim failed "android-app-running" "the app's own code runs inside ORION (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
+fi
+
+if [ "${RC_L:-1}" = "0" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
+  echo "RESULT: an APK built here installed and ran inside ORION; frames in $OUT"
+  exit 0
+fi
+echo "RESULT: the APK did not demonstrably run inside ORION; see $OUT/serial-android.log"
+exit 1

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The proof app's manifest. There is no <uses-permission> line in this file and there is not
+  meant to be one: a permission-free APK is the only kind that can be installed into ORION's
+  runtime without asking anybody anything, so the proof would be worthless if it needed one.
+  build/check-android-runtime.py reads this file and fails if a permission ever appears here.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.orion.sample"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
+
+    <application
+        android:label="ORION Sample"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="ORION Sample">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

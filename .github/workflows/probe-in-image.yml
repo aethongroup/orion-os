@@ -53,6 +53,11 @@ on:
         type: string
         required: true
         default: "probe-evidence"
+      android_image:
+        description: "Stage the Android runtime into the image (ORION_ANDROID_IMAGE=1). Off by default, because staging it changes what the image is: the hook installs waydroid from the project's own bookworm repository and adds weston, lxc, iptables, polkitd and python3-dbus. build/android-proof.sh is the script that needs it, and it says so itself when the image was built without it."
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -111,6 +116,9 @@ jobs:
         # frame from such a run cannot be read as the live shell.
         env:
           ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '' }}
+          # Preserved through sudo -E, which is how the hook sees it. Empty when the input is false, so a run
+          # that did not ask for the Android runtime builds exactly the image it built before this input existed.
+          ORION_ANDROID_IMAGE: ${{ inputs.android_image && '1' || '' }}
         run: sudo -E bash build/build.sh
 
       - name: Inspect ISO
