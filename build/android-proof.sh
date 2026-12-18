@@ -19,7 +19,7 @@ set -uo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
 orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots-android}"
 BOOT_WAIT="${BOOT_WAIT:-1800}"
 APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"

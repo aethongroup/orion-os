@@ -88,6 +88,41 @@ an APK has to be a zip with a manifest and compiled code). No `NOPASSWD: ALL` an
 (`/usr/share/orion/apps.d/android-<package>.json` plus a wrapper it can exec), so an installed
 Android app is in the program grid like anything else. The shell was not touched.
 
+## What the first image build found (2026-12-18, and what changed)
+
+The hook stopped every ISO build, from every lane, with:
+
+    /usr/src/linux-headers-6.1.0-50-common/include/trace/define_trace.h:95:42:
+      fatal error: ./binder_trace.h: No such file or directory
+    FAIL: make said nothing and produced no binder_linux.ko
+
+Two faults, and both were mine:
+
+1. **A compiler error became a pass.** The build ran `if ! make ... | tee -a "$LOG"`, and the
+   status of a pipeline is the status of `tee`. The compiler failed, `tee` succeeded, the hook
+   walked on and reported "make said nothing and produced no binder_linux.ko" - a message that
+   names the symptom and hides the cause.
+2. **The header was never there.** The hook copied `*.c` and `*.h` out of the kernel source
+   with a glob and a trailing `|| true`; `binder_trace.h` is included by `binder.c` through the
+   kernel's trace machinery, and a glob that silently copies what it finds cannot tell you what
+   it missed.
+
+Both are fixed in the class, not the instance: `set -uo pipefail`; the compiler's status is
+read directly and its own error lines are printed; the whole `drivers/android` directory is
+copied; the five files the module needs are required **by name** before compiling, so a missing
+one is named (`... has no binder_trace.h, which the module needs to compile`); and `-I$(src)`
+is on the compile line.
+
+And the rule the build needed: **this hook may not take the ISO down.** Android is one feature;
+an image that does not boot because a kernel module would not compile has lost everything to
+gain nothing, and the Windows lane and the boot proofs then have nothing to photograph. A step
+that cannot finish now writes its reason to `/usr/share/orion/android/STATE` and the build
+continues without the runtime. The image is not allowed to look capable: `orion-android status`
+reads that file and answers `the Android runtime is not available in this image: <reason>`,
+and install/launch/session-start refuse with the same words. The gate checks both rules, and
+its self-test plants a hook that swallows the compiler error and a hook that exits non-zero,
+and requires the gate to catch each.
+
 ## Measured on 2026-12-18
 
 - **The APK is real and permission-free.** Built here with JDK 17 + build-tools 34
@@ -96,19 +131,57 @@ Android app is in the program grid like anything else. The shell was not touched
   `launchable-activity=dev.orion.sample.MainActivity`, **0 `uses-permission` lines**,
   12,685 bytes, sha256 `1b7a86f5...`, signed with a self-made key, `classes.dex` carrying
   `MainActivity` and its handler.
-- **The tree gate passes 17 checks**, and its self-test catches all five planted defects
-  (module loaded without device names; a module build that no longer stops the build; an APK
-  with no compiled code; an APK that gains a permission; a sudoers rule that hands out
-  unrestricted root). The permission check reads the APK's *binary* manifest, so it measures
+- **The tree gate passes 24 checks**, and its self-test catches all seven planted defects
+  (module loaded without device names; a compiler error swallowed into a pass; a hook that
+  takes the ISO down; a driver header not required by name; an APK with no compiled code; an
+  APK that gains a permission; a sudoers rule that hands out unrestricted root). The permission check reads the APK's *binary* manifest, so it measures
   the file that ships rather than the source it came from.
-- **The two programs pass 14 behavioural checks** against a stand-in runtime: a non-APK is
+- **The two programs pass 18 behavioural checks** against a stand-in runtime: a non-APK is
   refused and writes no tile; the real APK installs and its tile is executable; an
   uninstalled package cannot be launched; a launch with nothing on screen fails; a window
   belonging to some other program is not accepted as the Android screen; and a copy with the
   window test disabled is caught, which is what makes the previous sentence mean anything.
-  These runs found three real defects, all fixed: a hardcoded log path that crashed instead
-  of reporting, a window test that could never match because the compositor window predates
-  the check, and a gate that failed on its own explanatory comment.
+  They include an image built without the runtime (it reports the build's own reason and
+  refuses to install or launch), a session that dies under a launch (it comes back by itself),
+  and the window being renamed to ORION's name.
+  These runs found four real defects, all fixed: a hardcoded log path that crashed instead of
+  reporting, a window test that could never match because the compositor window predates the
+  check, a gate that failed on its own explanatory comment, and a header check in the gate that
+  passed on a comment mentioning the header it was supposed to require.
+
+## Against the bar he set on 2026-12-18
+
+His words: people move between Windows, Mac and Linux and never settle, because of the systems'
+problems, the bad looks and the sudden stops - so ORION is the system they settle on. That
+makes a crash, a freeze, a window that does not come back and an unfinished screen defects,
+not follow-ups; it asks that everything a person needs is inside from the start; and it does
+not accept "works on my machine".
+
+What this work now does about that, and what it still does not:
+
+- **A window that does not come back**: opening an app no longer assumes anything is running.
+  `orion-android launch` brings up the compositor and the session if they are down, checks the
+  Android screen is up, and if the screen dies between the check and the launch it restarts it
+  and tries once more before failing. A person never has to repair a state.
+- **An unfinished screen**: the compositor's X11 window is renamed "ORION Android", so the
+  taskbar and the window list show one of the system's windows instead of a stray "weston".
+- **Failures speak plainly**: the machine lines are unchanged (ORIONANDROID ...), and every
+  refusal now also prints one sentence for a person - "Android is not ready on this machine:
+  <reason>", "Android's screen did not appear within 60 seconds" - never a bare path.
+- **An image that cannot look capable**: if the build could not produce the runtime, the image
+  says so and refuses to install or launch, rather than offering an app that will not open.
+- **Not inside from the start, yet**: the 1.3 GB Android system image arrives with the system's
+  second part over the network (his two-part rule). That is delivery, not a person being asked
+  to go and download something - but until part 2 actually delivers it and a real run proves
+  it, Android is a feature that needs the network once, and this file says so rather than
+  calling it complete.
+- **Not finished as a screen**: Android appears as one screen inside one ORION window, with
+  Android's own status bar inside it. Each app in its own ORION window, and a launcher tile
+  with the app's real icon, are not done. On his bar that is an unfinished look, and it is
+  written here as one.
+- **No evidence yet**: nothing here has run inside ORION. On his bar, "it works on my machine"
+  is not evidence and neither is this file: the frames and the app's own moving counter from
+  `build/android-proof.sh` are what make it evidence, and they do not exist yet.
 
 ## Not measured, and named as such
 

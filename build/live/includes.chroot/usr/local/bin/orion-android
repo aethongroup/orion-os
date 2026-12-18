@@ -179,53 +179,109 @@ def cmd_status():
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
+    if rc != 0:
+        print(plain(out))
     say("images", "ok" if images_present() else "missing", IMAGES)
     say("compositor", "up" if os.path.exists(socket_path()) else "down", socket_path())
     return rc
 
 
-def cmd_start():
+def plain(out):
+    """One sentence for a person, taken from the machine lines. Empty when nothing failed."""
+    for line in out.splitlines():
+        if line.startswith("ORIONANDROID") and " fail " in line:
+            return "Android is not ready on this machine: %s" % line.split(" fail ", 1)[1].strip()
+    return ""
+
+
+def ensure_session():
+    """The compositor and the Android session, started if they are not already up."""
     rc = start_compositor()
     if rc != 0:
         return rc
-    # the session must draw into the compositor that was just started
     os.environ["WAYLAND_DISPLAY"] = SOCKET
     rc, out = helper("session-start", timeout=240)
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
     if rc is None:
-        say("start", "unknown", "cannot ask the root half: %s" % out)
+        say("session", "unknown", "cannot ask the root half: %s" % out)
         return 3
     if rc != 0:
+        print(plain(out))
         return rc
+    return 0
+
+
+def name_window(title="ORION Android"):
+    """Give the compositor's window ORION's own name.
+
+    It is an X11 window in his session like any other window, so it has to read as one of the
+    system's windows. A window called "weston" in the taskbar is an unfinished screen.
+    """
+    tool = os.environ.get("ORION_ANDROID_XDOTOOL", "xdotool")
+    if shutil.which(tool) is None:
+        return
+    for wid, pid, wtitle in windows():
+        if ours(pid) and (wtitle or "") != title:
+            try:
+                subprocess.run([tool, "set_window", "--name", title, wid], timeout=10,
+                               capture_output=True)
+            except Exception:
+                pass
+            return
+
+
+def ensure_screen():
+    """The Android screen is up: the compositor holds a window and its client is still running."""
+    live = [w for w in windows() if ours(w[1])]
+    if live:
+        name_window()
+        say("screen", "ok", "window=%s" % (live[0][2] or live[0][0]))
+        return 0
     env = dict(os.environ)
     env["WAYLAND_DISPLAY"] = SOCKET
-    log = open(LOG, "ab", buffering=0)
+    try:
+        log = open(LOG, "ab", buffering=0)
+    except OSError as exc:
+        say("screen", "fail", "cannot write %s: %s" % (LOG, exc))
+        print("Android's screen could not start: this machine will not let ORION write its log "
+              "(%s)." % exc)
+        return 1
     try:
         ui = subprocess.Popen([WAYDROID, "show-full-ui"], env=env, stdout=log, stderr=log,
                               stdin=subprocess.DEVNULL, start_new_session=True)
     except Exception as exc:
-        say("start", "fail", "could not open the Android screen: %s" % exc)
+        say("screen", "fail", "could not open the Android screen: %s" % exc)
+        print("Android's screen could not start on this machine: %s." % exc)
         return 1
-    # The window to look for is the compositor's, and the compositor was started a moment
-    # before the screen was asked for - so "a window that was not there before" would never
-    # match. What is checked is that the compositor holds a window AND that the program asked
-    # to draw the Android screen is still running: a client that cannot reach the session
-    # exits at once, and that is exactly the failure this has to catch.
+    # The window to look for is the compositor's, and the compositor started a moment before
+    # the screen was asked for - so "a window that was not there before" would never match.
+    # What is checked is that the compositor holds a window AND that the client asked to draw
+    # the Android screen is still running: a client that cannot reach the session exits at
+    # once, and that is the failure this has to catch.
     deadline = time.time() + WINDOW_WAIT
     while time.time() < deadline:
         time.sleep(2)
         live = [w for w in windows() if ours(w[1])]
         if live and ui.poll() is None:
-            say("start", "ok", "window=%s" % (live[0][2] or live[0][0]))
+            name_window()
+            say("screen", "ok", "window=%s" % (live[0][2] or live[0][0]))
             return 0
         if ui.poll() is not None:
-            say("start", "fail", "the Android screen exited with %s before drawing (see %s)"
-                % (ui.returncode, LOG))
+            say("screen", "fail", "the Android screen closed before it drew (exit %s)" % ui.returncode)
+            print("Android's screen closed before it appeared. Its log is %s." % LOG)
             return 1
-    say("start", "fail", "no Android window after %ds (see %s)" % (WINDOW_WAIT, LOG))
+    say("screen", "fail", "the Android screen did not appear within %ds" % WINDOW_WAIT)
+    print("Android's screen did not appear within %d seconds. Its log is %s." % (WINDOW_WAIT, LOG))
     return 1
+
+
+def cmd_start():
+    rc = ensure_session()
+    if rc != 0:
+        return rc
+    return ensure_screen()
 
 
 def cmd_install(path, name=None):
@@ -292,27 +348,42 @@ def cmd_launch(pkg):
     if not PKG_RE.match(pkg or ""):
         say("launch", "fail", "not a package name: %r" % pkg)
         return 2
-    before = set(w[0] for w in windows())
-    rc, out = helper("launch", pkg, timeout=180)
-    for line in out.splitlines():
-        if line.startswith("ORIONANDROID"):
-            print(line)
-    if rc is None:
-        say("launch", "unknown", "cannot ask the root half: %s" % out)
-        return 3
+    # A person opening an app does not start a container first. If the session or the screen
+    # is not up, this brings it up rather than reporting that the app would not open: an app
+    # that does not come back is a defect, not a message.
+    rc = ensure_session()
     if rc != 0:
         return rc
-    # An app that launched but is not on screen has not opened. The Android screen window is
-    # the compositor's, so the check is that the compositor still holds a window and that the
-    # app is what it says it is in the runtime's own log.
-    deadline = time.time() + WINDOW_WAIT
-    while time.time() < deadline:
-        time.sleep(2)
-        live = [w for w in windows() if ours(w[1])]
-        if live:
-            say("launch", "ok", "package=%s window=%s" % (pkg, live[0][2] or live[0][0]))
-            return 0
-    say("launch", "fail", "package=%s was launched and no Android window is on screen" % pkg)
+    rc = ensure_screen()
+    if rc != 0:
+        return rc
+    for attempt in (1, 2):
+        rc, out = helper("launch", pkg, timeout=180)
+        for line in out.splitlines():
+            if line.startswith("ORIONANDROID"):
+                print(line)
+        if rc is None:
+            say("launch", "unknown", "cannot ask the root half: %s" % out)
+            return 3
+        if rc != 0:
+            print(plain(out))
+            return rc
+        deadline = time.time() + WINDOW_WAIT
+        while time.time() < deadline:
+            time.sleep(2)
+            live = [w for w in windows() if ours(w[1])]
+            if live:
+                say("launch", "ok", "package=%s window=%s" % (pkg, live[0][2] or live[0][0]))
+                return 0
+        # the screen went away between the check above and the launch: bring it back and try
+        # once more, because a window that does not come back is the defect this guards
+        if attempt == 1:
+            say("launch", "retry", "package=%s screen=restart" % pkg)
+            if ensure_screen() != 0:
+                break
+    say("launch", "fail", "package=%s opened and no Android window came back" % pkg)
+    print("The app opened but its window did not come back. ORION restarted Android's screen "
+          "once; the log is %s." % LOG)
     return 1
 
 

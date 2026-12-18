@@ -67,6 +67,11 @@ for a in "$@"; do case "$a" in --socket=*) SOCK="${a#--socket=}" ;; esac; done
 while :; do sleep 5; done
 """
 
+XDOTOOL_STUB = r"""#!/bin/bash
+# a stand-in for xdotool: records the rename it was asked for
+printf '%s\n' "$*" >> "$STUB_STATE/xdotool.log"
+"""
+
 WMCTRL_STUB = r"""#!/bin/bash
 # a stand-in for wmctrl -lp: one window, whose process is the one the stub runtime started
 S="$STUB_STATE"
@@ -87,6 +92,7 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_HELPER"] = str(HELPER)
     e["ORION_ANDROID_MODPROBE"] = str(tmp / "bin" / "modprobe")
     e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
+    e["ORION_ANDROID_XDOTOOL"] = "xdotool"
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
     e["ORION_ANDROID_MODULES"] = str(tmp / "modules")
     e["ORION_ANDROID_BINDER_DEV"] = str(tmp / "binder")
@@ -106,7 +112,8 @@ def setup(tmp, cli=None):
     (tmp / "state").mkdir(exist_ok=True)
     (tmp / "images").mkdir(exist_ok=True)
     for name, body in (("waydroid", WAYDROID_STUB), ("weston", WESTON_STUB),
-                       ("wmctrl", WMCTRL_STUB), ("modprobe", "#!/bin/bash\nexit 0\n")):
+                       ("wmctrl", WMCTRL_STUB), ("xdotool", XDOTOOL_STUB),
+                       ("modprobe", "#!/bin/bash\nexit 0\n")):
         p = tmp / "bin" / name
         p.write_text(body)
         p.chmod(0o755)
@@ -196,7 +203,8 @@ def main():
         # from the case above is cleared first
         (tmp / "state" / "win.pid").unlink(missing_ok=True)
         rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
-        expect("launch with nothing on screen fails", rc == 1 and "no Android window" in out,
+        expect("launch with nothing on screen fails",
+               rc == 1 and ("no Android window" in out or "screen did not appear" in out),
                "rc=%s out=%s" % (rc, out.strip()[:400]))
 
         # 10. the same case against a copy whose window test always says yes: the check above
@@ -216,10 +224,24 @@ def main():
         broken.chmod(0o755)
         rc, out = run(broken, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
         expect("a foreign window is not accepted as the Android screen",
-               rc_plain == 1 and "no Android window" in out_plain,
+               rc_plain == 1 and "screen ok" not in out_plain and "launch ok" not in out_plain,
                "rc=%s out=%s" % (rc_plain, out_plain.strip()[:300]))
         expect("the window test can fail (planted defect is caught)", rc == 0,
                "the copy that accepts any window still failed, so the check above proves nothing")
+
+        # 9b. the window reads as ORION's, not as a stray compositor window
+        log = (tmp / "state" / "xdotool.log")
+        expect("the Android window is renamed to ORION's own name",
+               log.exists() and "set_window --name ORION Android" in log.read_text(),
+               "xdotool was asked: %s" % (log.read_text() if log.exists() else "nothing"))
+
+        # 9c. the session dies and the app still opens: no state a person has to repair
+        (tmp / "state" / "session").unlink(missing_ok=True)
+        (tmp / "run" / "wayland-orion-android").unlink(missing_ok=True)
+        (tmp / "state" / "win.pid").unlink(missing_ok=True)
+        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"])
+        expect("a launch brings the session and the screen back by itself",
+               rc == 0 and "window=" in out, "rc=%s out=%s" % (rc, out.strip()[:400]))
 
         # 10b. an image built without a runtime says so, and says why - the case that keeps a
         #      build that could not compile binder from looking like a machine that can run APKs
@@ -227,7 +249,8 @@ def main():
         state.write_text("unavailable: binder_linux.ko did not compile against 6.1.0-50-amd64\n")
         rc, out = run(cli, tmp, args=["status"], ORION_ANDROID_STATE=str(state))
         expect("an image built without the runtime reports the reason",
-               rc == 1 and "not available in this image" in out and "did not compile" in out,
+               rc == 1 and "not available in this image" in out and "did not compile" in out
+               and "Android is not ready on this machine" in out,
                "rc=%s out=%s" % (rc, out.strip()[:300]))
         rc, out = run(cli, tmp, args=["install", str(APK)], ORION_ANDROID_STATE=str(state))
         expect("installing into an image with no runtime fails with that reason",
