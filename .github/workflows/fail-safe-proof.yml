@@ -49,6 +49,12 @@ jobs:
       - name: Build the ISO from this commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # The deployment moves every hour and this proof is not about which shell ships:
+          # it is about one boot-menu entry's kernel flags. Without this the build refuses
+          # with SHELL PIN BEHIND and never reaches the entry, which is what happened on the
+          # first attempt. The refusal is right for a release and wrong for this question,
+          # so the exception is stated here rather than removed from the gate.
+          ORION_ALLOW_STALE_SHELL: "1"
         run: |
           python3 build/make-menu-font.py --width 16 --height 32 --out build/live/includes.binary/isolinux/orion-menu.psf
           sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT=1 \
