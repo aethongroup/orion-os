@@ -6,7 +6,7 @@ directory index - on the build machine that index is headed
 "Index of /tmp/orion-os/build/live/includes.binary/", a path from the machine that
 built the ISO, in a surface a person is meant to read. A file:// page cannot list a
 directory by itself, so the list is written here, from the same tree that becomes the
-stick's root, and the page draws it in ORION's own style.
+stick's root, and the page draws it in ORBIT's own style.
 
 It is injected into the page rather than fetched, because a file:// page cannot fetch
 a sibling file. The size of the page itself is listed, so the injection repeats until
@@ -22,15 +22,15 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "live/includes.binary")
-PAGE = os.path.join(ROOT, "ORION.html")
+PAGE = os.path.join(ROOT, "ORBIT.html")
 MARK = "var STICK_FILES = "
 
 # what each thing at the root is for, in words a person can use
 WHAT = {
-    "ORION.html": ("wPage", "This menu"),
-    "Start ORION.cmd": ("wCmd", "Opens this menu on Windows"),
+    "ORBIT.html": ("wPage", "This menu"),
+    "Start ORBIT.cmd": ("wCmd", "Opens this menu on Windows"),
     "autorun.inf": ("wAuto", "The name and icon this drive shows"),
-    "ORION.ico": ("wIcon", "The icon this drive shows"),
+    "ORBIT.ico": ("wIcon", "The icon this drive shows"),
     "isolinux": ("wBoot", "The boot files: what starts when this stick boots"),
     "efi": ("wBoot", "The boot files for newer machines"),
     "boot": ("wBoot", "The boot files"),
@@ -47,7 +47,7 @@ def entries(root, page_size):
             continue
         p = os.path.join(root, name)
         is_dir = os.path.isdir(p)
-        size = 0 if is_dir else (page_size if name == "ORION.html" else os.path.getsize(p))
+        size = 0 if is_dir else (page_size if name == "ORBIT.html" else os.path.getsize(p))
         out.append({
             "name": name,
             "dir": is_dir,

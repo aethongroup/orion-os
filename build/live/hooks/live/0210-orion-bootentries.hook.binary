@@ -5,7 +5,7 @@ set -e
 LOG=${ORION_HOOK_LOG:-/tmp/orion-bootentries.log}
 echo "cwd=$(pwd)" > "$LOG"; ls -la >> "$LOG" 2>&1
 # the product name comes from one file, in the image tree: brand.env
-NAME=ORION
+NAME=ORBIT
 for e in chroot/usr/share/orion/brand/brand.env "$(pwd)/chroot/usr/share/orion/brand/brand.env"; do
   if [ -r "$e" ]; then . "$e" && NAME="${PRODUCT_NAME:-$NAME}" && break; fi
 done

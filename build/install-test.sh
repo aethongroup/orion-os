@@ -700,7 +700,7 @@ what_started(){
     kill -0 "$Q" 2>/dev/null || break
     sleep 5
   done
-  if grep -qi 'ORION_DESKTOP_READY\|ORION Preview' "$LOG1" 2>/dev/null; then echo live; return; fi
+  if grep -qi 'ORION_DESKTOP_READY\|ORBIT Preview\|ORION Preview' "$LOG1" 2>/dev/null; then echo live; return; fi
   if [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ]; then echo installer; return; fi
   echo none
 }

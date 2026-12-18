@@ -1,11 +1,11 @@
 @echo off
-rem ORION launcher. Windows will not run this by itself: programs on a USB stick
-rem do not start on their own, so this is the double-click. It opens the ORION
+rem ORBIT launcher. Windows will not run this by itself: programs on a USB stick
+rem do not start on their own, so this is the double-click. It opens the ORBIT
 rem menu in a window of its own, without a browser toolbar, when Chrome or Edge
 rem is on the machine; otherwise it opens the same page in whatever browser is.
 setlocal
 set "HERE=%~dp0"
-set "PAGE=%HERE%ORION.html"
+set "PAGE=%HERE%ORBIT.html"
 set "URL=file:///%PAGE:\=/%"
 
 set "APP="

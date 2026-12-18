@@ -4,7 +4,7 @@
 set -e
 
 # a marker the install test (and a curious user) can look for
-echo "ORION Preview, installed $(date -u '+%Y-%m-%d %H:%M UTC')" > /etc/orion-installed
+echo "ORBIT Preview, installed $(date -u '+%Y-%m-%d %H:%M UTC')" > /etc/orion-installed
 
 # The password the preseed declares, said again here inside the target. This
 # system is a copy of the live filesystem, and that copy carries the live
@@ -67,7 +67,7 @@ update-grub
 # say it once, on the installed system, so nobody wonders where the login screen went
 cat > /etc/motd <<'EOM'
 
-  ORION Preview  -  by DATUM
+  ORBIT Preview  -  by DATUM
 
   This system boots without a login screen, as the live system does.
   Kernel and driver packages are held: they are never updated by themselves.

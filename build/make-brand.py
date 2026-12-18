@@ -25,6 +25,10 @@ ENV = os.path.join(CHROOT, "usr/share/orion/brand/brand.env")
 MARK_DIR = os.path.join(CHROOT, "usr/share/orion/brand")
 CAL = os.path.join(CHROOT, "etc/calamares/branding/orion")
 PLY = os.path.join(CHROOT, "usr/share/plymouth/themes/orion")
+# The approved mark, as he sent it: the tile, edge to edge, 512. Every size below is
+# derived from this one file, and it is never redrawn.
+MARK_MASTER = os.path.join(MARK_DIR, "orbit-tile-512.png")
+MARK_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 
 
 def verify_marks():
@@ -146,7 +150,7 @@ def welcome_banner(v, out):
         for y in range(H):
             t = y / float(H - 1)
             d.line([(0, y), (W, y)], fill=(int(10 + 12 * t), int(13 + 14 * t), int(22 + 20 * t)))
-    mark = Image.open(os.path.join(MARK_DIR, "orion-tile-1024.png")).convert("RGBA")
+    mark = Image.open(MARK_MASTER).convert("RGBA")
     mw = 232
     mark = mark.resize((mw, mw), Image.LANCZOS)
     bg.paste(mark, ((W - mw) // 2, 78), mark)
@@ -174,9 +178,31 @@ def welcome_banner(v, out):
     return out
 
 
+def marks():
+    """Every size of the mark, and the two copies the splash and the installer read.
+
+    One master, downscaled: the old tree carried a 1024 tile and a 1024 mark and drew the
+    plymouth and calamares copies by hand, which is how a 256 four-orb logo stayed on the
+    boot splash after the mark changed.
+    """
+    def sized(size):
+        def write(path):
+            im = Image.open(MARK_MASTER).convert("RGBA")
+            im.resize((size, size), Image.LANCZOS).save(path)
+        return write
+
+    out = {}
+    for size in MARK_SIZES:
+        out[os.path.join(MARK_DIR, "orion-mark-%d.png" % size)] = sized(size)
+    for path in (os.path.join(PLY, "orion-mark.png"), os.path.join(PLY, "logo.png"),
+                 os.path.join(CAL, "logo.png"), os.path.join(CAL, "icon.png")):
+        out[path] = sized(256)
+    return out
+
+
 def artifacts(v):
     """path -> writer, so --check can render without touching the tree."""
-    return {
+    return marks() | {
         os.path.join(CAL, "branding.desc"): lambda p: open(p, "w").write(branding_desc(v)),
         os.path.join(CHROOT, "usr/share/applications/orion-install.desktop"): lambda p: open(p, "w").write(desktop_entry(v)),
         os.path.join(PLY, "orion.plymouth"): lambda p: open(p, "w").write(plymouth_theme(v)),

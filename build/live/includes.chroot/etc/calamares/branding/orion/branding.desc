@@ -2,13 +2,13 @@
 componentName: orion
 
 strings:
-    productName:         ORION
-    shortProductName:    ORION
+    productName:         ORBIT
+    shortProductName:    ORBIT
     version:             preview
     shortVersion:        preview
-    versionedName:       ORION Preview
-    shortVersionedName:  ORION Preview
-    bootloaderEntryName: ORION
+    versionedName:       ORBIT Preview
+    shortVersionedName:  ORBIT Preview
+    bootloaderEntryName: ORBIT
     productUrl:          https://aethongroup.pages.dev
     supportUrl:          https://aethongroup.pages.dev
     releaseNotesUrl:     https://aethongroup.pages.dev

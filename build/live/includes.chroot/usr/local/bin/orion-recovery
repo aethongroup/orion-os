@@ -24,7 +24,7 @@ def _brand_name():
                 return line.split("=", 1)[1].strip().strip("\"'")
     except Exception:
         pass
-    return "ORION"
+    return "ORBIT"
 
 
 NAME = _brand_name()

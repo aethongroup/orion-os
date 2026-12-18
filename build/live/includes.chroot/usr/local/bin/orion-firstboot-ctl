@@ -107,10 +107,10 @@ case "${1:-}" in
       printf 'Package: %s\n' "$NAME"
       printf 'Version: 1:99+orion1\n'
       printf 'Architecture: all\n'
-      printf 'Maintainer: ORION by DATUM <orion@datum.example>\n'
+      printf 'Maintainer: ORBIT by DATUM <orion@datum.example>\n'
       printf 'Depends: %s\n' "$REAL"
       printf 'Section: misc\nPriority: optional\n'
-      printf 'Description: name-only package for %s (ORION)\n' "$NAME"
+      printf 'Description: name-only package for %s (ORBIT)\n' "$NAME"
       printf ' A vendor package declares %s, which this release of Debian does not\n' "$NAME"
       printf ' ship under that name; %s is the package that carries it. This package\n' "$REAL"
       printf ' installs no files: it exists so that apt can resolve the name.\n'

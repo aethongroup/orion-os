@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the stick page's sentences in every language ORION ships into the page.
+"""Write the stick page's sentences in every language ORBIT ships into the page.
 
 The picker on the stick's page offers only the languages the page can actually speak,
 because a list of ninety languages that falls back to English is the same lie as a
@@ -19,7 +19,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE = os.path.join(HERE, "live/includes.binary/ORION.html")
+PAGE = os.path.join(HERE, "live/includes.binary/ORBIT.html")
 DATA = os.path.join(HERE, "stick-lang.json")
 NAMES = os.path.join(HERE, "stick-names.json")
 KLINE = "var TXK = "

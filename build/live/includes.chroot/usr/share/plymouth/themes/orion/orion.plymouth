@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=ORION
-Description=ORION OS boot splash
+Name=ORBIT
+Description=ORBIT OS boot splash
 ModuleName=script
 
 [script]

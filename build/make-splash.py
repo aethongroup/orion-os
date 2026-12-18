@@ -1,7 +1,20 @@
 #!/usr/bin/env python3
-"""Draw the ORION boot-menu title image (640x480). Run from build/: python3 make-splash.py"""
+"""Draw the boot-menu title image (640x480). Run from build/: python3 make-splash.py"""
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+# The name is read from brand.env, the same file every other surface reads. It used to be
+# typed into this file, which is how the boot menu kept saying ORION after the rename.
+ENV = 'live/includes.chroot/usr/share/orion/brand/brand.env'
+BRAND = {}
+for _line in open(ENV):
+    _line = _line.strip()
+    if '=' in _line and not _line.startswith('#'):
+        _k, _v = _line.split('=', 1)
+        BRAND[_k] = _v.strip().strip('"\'')
+NAME = BRAND.get('PRODUCT_NAME', 'ORBIT')
+ARABIC = BRAND.get('ARABIC_NAME', '')
+HOUSE = BRAND.get('HOUSE_NAME', 'DATUM')
+
 W, H = 640, 480
 bg = Image.new('RGB', (W, H), (7, 9, 22)); d = ImageDraw.Draw(bg)
 for y in range(H):
@@ -15,8 +28,7 @@ bg = ImageChops.add(bg, glow.filter(ImageFilter.GaussianBlur(70)).point(lambda v
 # before was a recreation of his image, and he could see the difference.
 # The 1024 tile, once it is in the tree, wins; until then the 256 of his image.
 TILE_CANDIDATES = (
-    'live/includes.chroot/usr/share/orion/brand/orion-tile-1024.png',
-    'live/includes.chroot/usr/share/orion/shell/assets/orion-4-256.png',
+    'live/includes.chroot/usr/share/orion/brand/orbit-tile-512.png',
 )
 tile_path = next((t for t in TILE_CANDIDATES if os.path.exists(t)), None)
 if not tile_path:
@@ -34,8 +46,8 @@ ImageDraw.Draw(mask).rounded_rectangle((0, 0, 119, 119), radius=26, fill=255)
 bg.paste(tile, (40, 32), mask)
 F = lambda n, s: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/' + n, s)
 d = ImageDraw.Draw(bg)
-d.text((190, 34), 'ORION', font=F('DejaVuSans-Bold.ttf', 46), fill=(255, 255, 255))
-d.text((192, 92), 'by DATUM', font=F('DejaVuSans.ttf', 20), fill=(190, 185, 255))
+d.text((190, 34), NAME, font=F('DejaVuSans-Bold.ttf', 46), fill=(255, 255, 255))
+d.text((192, 92), 'by ' + HOUSE, font=F('DejaVuSans.ttf', 20), fill=(190, 185, 255))
 d.text((192, 128), 'Preview build', font=F('DejaVuSans.ttf', 14), fill=(215, 218, 235))
 d.text((192, 150), 'Built on Debian 12 (bookworm), Linux 6.1', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
 d.text((192, 168), 'Live system: runs from this disk, offline', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
@@ -60,8 +72,8 @@ elif not ImageFont.core.HAVE_RAQM if hasattr(ImageFont.core, 'HAVE_RAQM') else T
 else:
     A = lambda s: ImageFont.truetype(arabic_font, s)
     # right-aligned against the same margin the English starts from on the left
-    d.text((600, 40), 'أوريون', font=A(30), fill=(255, 255, 255), anchor='ra')
-    d.text((600, 82), 'بقلم داتوم', font=A(15), fill=(190, 185, 255), anchor='ra')
+    d.text((600, 40), ARABIC, font=A(30), fill=(255, 255, 255), anchor='ra')
+    d.text((600, 82), 'بقلم ' + ('داتوم' if HOUSE == 'DATUM' else HOUSE), font=A(15), fill=(190, 185, 255), anchor='ra')
     d.text((600, 108), 'إصدار معاينة', font=A(13), fill=(215, 218, 235), anchor='ra')
     d.text((600, 128), 'يعمل من هذا القرص، بلا إنترنت', font=A(13), fill=(150, 155, 185), anchor='ra')
     print('make-splash: the header carries both languages (%s)' % os.path.basename(arabic_font))

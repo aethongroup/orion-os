@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Install ORION OS
-Name[ar]=تسطيب ORION OS
-Comment=Install ORION OS on this computer
-Comment[ar]=سطّب ORION OS على الجهاز دا
+Name=Install ORBIT OS
+Name[ar]=تسطيب ORBIT OS
+Comment=Install ORBIT OS on this computer
+Comment[ar]=سطّب ORBIT OS على الجهاز دا
 Exec=sudo -n /usr/bin/calamares
 Icon=orion
 Terminal=false
