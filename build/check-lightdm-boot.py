@@ -8,6 +8,24 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
+PHASE_HELPER = HERE.parent / "tools" / "ci" / "phase.sh"
+STARTED = time.monotonic()
+
+
+def phase(name):
+    """Say what this step is doing, where a person can read it while the step runs.
+
+    The run's log is not retrievable until the job ends, so a line printed here is
+    invisible for the window that matters. tools/ci/phase.sh writes the phase to
+    ORION_STAGE_FILE for the silence watchdog and pushes the heartbeat; this only says
+    which phase is running. Best effort by construction: it never fails the proof.
+    """
+    print(f"desktop proof: {name} ({int(time.monotonic() - STARTED)}s)", flush=True)
+    if PHASE_HELPER.exists():
+        subprocess.run(["bash", "-c", f'source "{PHASE_HELPER}"; orion_phase_start; orion_phase "$1"',
+                        "phase", name], check=False, timeout=60)
+
+
 iso, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 # .txt, so the proof artifact keeps the serial transcript as well as the extracts.
@@ -148,6 +166,7 @@ def no_escape(text):
 
 def main():
     with (out / "qemu.log").open("wb") as host:
+        phase(f"starting QEMU under {accel}, budget {budget}s")
         proc = subprocess.Popen(["qemu-system-x86_64", *flags, "-m", "3072", "-smp", "2", "-machine", "q35",
             "-cdrom", str(iso), "-boot", "d", "-vga", "std", "-display", "none", "-nic", "none",
             "-monitor", f"unix:{mon},server,nowait", "-chardev", f"socket,id=ser,path={sock},server=on,wait=off,logfile={log}",
@@ -172,8 +191,11 @@ def main():
                     # time: the kernel text console blanks after 600 s, so late frames of a
                     # text VT are black by design, not because the guest stopped.
                     capture(f"boot-{capture_no:02d}-{int(time.monotonic() - started):04d}s")
+                    phase(f"booting: frame {capture_no} at {int(time.monotonic() - started)}s, "
+                          f"desktop ready={ready}")
                     first = time.monotonic() + frame_gap
                 time.sleep(2)
+            phase("boot finished; taking the final frame")
             name = "desktop" if ready else "last-screen"
             frame = capture(name)
             frame_pixels = lit_pixels(name) if frame else 0
@@ -187,6 +209,7 @@ def main():
             if not prompt:
                 sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no live serial shell; "
                                   "see boot-serial.txt, qemu.log and the frames"))
+            phase("asking the guest for its status, three copies")
             values, copies, raw = ask("status")
             raw = no_escape(raw)
             (out / "guest-status-raw.txt").write_text(raw)
@@ -195,6 +218,7 @@ def main():
                 "\n".join(f"{k}={seen}" for k, seen in sorted(copies.items())) + "\n")
             timings.append(f"read_agreement={len(values)}/{len(KEYS)}")
             (out / "timings.txt").write_text("\n".join(timings) + "\n")
+            phase("guest answered; deciding the verdict")
             missing = [k for k in REQUIRED if k not in values]
             if missing:
                 sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the guest did not give "

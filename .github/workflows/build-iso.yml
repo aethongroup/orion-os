@@ -343,7 +343,11 @@ jobs:
       # when three printed copies agree, because this transport duplicates characters.
       - name: Boot the ISO and prove the desktop from the guest and its pixels
         timeout-minutes: 60
-        run: python3 build/check-lightdm-boot.py output/orion-os-0.9-amd64.iso desktop-proof
+        env:
+          # So the silence watchdog can name the phase instead of only the silence, and
+          # so a heartbeat reaches the repository while the log is still unreadable.
+          ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
+        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/orion-os-0.9-amd64.iso desktop-proof
 
       - name: Keep the desktop proof, pass or fail
         if: always()
