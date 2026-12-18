@@ -87,6 +87,37 @@ for f in "$B"/isolinux/live.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; 
          -e "s/Live system (amd64 fail-safe mode)/$NAME (fail-safe graphics)/" \
          -e "s/Live system (amd64)/Run $NAME - opens the system, nothing is written/" "$f"
 done
+# ---------- the entry named fail-safe graphics has to force fail-safe graphics ----------
+# Debian's own failsafe append carries vga=788 and the no* flags but neither xforcevesa nor
+# nomodeset, so the session came up on the normal driver and the shell announced
+# boot-mode=normal. That made the label an overpromise and the fallback test impossible to
+# pass: run 50281110370 waited for boot-mode=fallback on an entry that could not produce it.
+# nomodeset is the word the shell reads and the kernel honours, so it goes on the entry that
+# promises it - and the test that reads it back is what proves the promise on the image.
+if [ -f "$B/isolinux/live.cfg" ]; then
+  # the append line is indented with a tab in live-build's template, so the pattern has to
+  # allow leading whitespace: the first version of this edit matched nothing and would have
+  # shipped an entry that still did not force fail-safe graphics
+  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 nomodeset/' "$B/isolinux/live.cfg"
+  grep -a -A4 '^label live-amd64-failsafe$' "$B/isolinux/live.cfg" >> "$LOG" 2>&1 || true
+fi
+for g in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
+  [ -f "$g" ] || continue
+  # the same entry in the grub menus: a linux line inside the fail-safe menuentry
+  python3 - "$g" <<'PYGRUB' || true
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8", errors="replace").read()
+def add(match):
+    block = match.group(0)
+    if "nomodeset" in block:
+        return block
+    return re.sub(r"(?m)^(\s*linux\s+.*\S)\s*$", r"\1 nomodeset", block, count=1)
+new = re.sub(r"(?ms)^menuentry[^\n]*fail-safe[^\n]*\{.*?^\}", add, text)
+if new != text:
+    open(path, "w", encoding="utf-8").write(new)
+PYGRUB
+done
 ls "$B"/isolinux >> "$LOG" 2>&1
 add_iso
 add_grub
