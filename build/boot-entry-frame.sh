@@ -77,10 +77,19 @@ echo "menu shown at bar $BAR, pressing Down $DOWNS time(s)"
 if [ "$DOWNS" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$DOWNS" >/dev/null 2>&1; fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # Frames across the whole window, so what the entry does is visible even if it never settles.
+# The loop says where it has got to every minute: a window this long is silent otherwise, and a
+# silent step is what the watchdog stops - which would kill the very measurement a long window
+# exists to take. The line also carries what the newest frame holds, so a reader can watch the
+# screen appear without waiting for the run to end.
 for t in $(seq 1 "$SECS"); do
   sleep 1
   if [ $((t % 5)) -eq 0 ]; then
     shot "$D/t$(printf '%03d' "$t").ppm"
+  fi
+  if [ $((t % 60)) -eq 0 ]; then
+    so_far="$(python3 "$HERE/entry-frame-verdict.py" "$D" "$NAME" 2>/dev/null || true)"
+    echo "entry $NAME: ${t}s of ${SECS}s, ${so_far:-no frame measured yet}"
+    orion_phase "entry $NAME: ${t}s of ${SECS}s, ${so_far:-no frame measured yet}"
   fi
   kill -0 $QPID 2>/dev/null || break
 done
