@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=ORION
+Comment=ORION desktop session
+Exec=/usr/local/bin/orion-lightdm-session
+TryExec=/usr/local/bin/orion-lightdm-session
+Type=Application
+DesktopNames=ORION

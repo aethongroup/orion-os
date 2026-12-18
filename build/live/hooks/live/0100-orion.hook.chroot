@@ -54,9 +54,13 @@ ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
 Type=simple
 EOA
 
-# ---------- start the graphical session ----------
+# ---------- tty1 stays a console even if the display manager fails ----------
+# A developer at tty1 can run startx manually using the same .xinitrc. The
+# explicit console-startx boot option preserves the original fallback route
+# without racing LightDM for X or looping back into a failed X server.
 cat > /etc/profile.d/00-orion-session.sh <<'EOP'
-if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:-}" ]; then
+if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:-}" ] &&
+   grep -qw 'orion.console-startx=1' /proc/cmdline; then
   export ORION_SESSION=1
   exec startx -- -keeptty -nolisten tcp vt1
 fi
@@ -187,7 +191,10 @@ systemctl enable orion-update.timer 2>/dev/null || {
 
 # ---------- services ----------
 systemctl enable NetworkManager.service 2>/dev/null || true
-systemctl set-default graphical.target 2>/dev/null || true
+# graphical.target has a real provider; a missing alias must stop the build.
+systemctl --root=/ enable lightdm.service
+[ "$(basename "$(readlink /etc/systemd/system/display-manager.service)")" = lightdm.service ]
+systemctl --root=/ set-default graphical.target
 
 # ---------- initramfs (kernel cmdline + plymouth) ----------
 update-initramfs -u -k all 2>/dev/null || true
