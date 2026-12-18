@@ -1,1 +1,1 @@
-{"at":"2026-12-18T11:42:42Z","run":"50281110370","job":"build","phase":"programs: can a person install and run something","stage":"programs: can a person install and run something","elapsed":1115}
+{"at":"2026-12-18T11:48:42Z","run":"50281110370","job":"build","phase":"ORION_BOOT_DRIVER result=fail guest=ok exit=1 failed=palette-at-boot upd-feed menu-second unproven=4","stage":"ORION_BOOT_DRIVER result=fail guest=ok exit=1 failed=palette-at-boot upd-feed menu-second unproven=4","elapsed":1475}
