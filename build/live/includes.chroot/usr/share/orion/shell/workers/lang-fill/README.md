@@ -78,7 +78,7 @@ the file; `tools/fill.mjs` reads the same file.
   `{results:[{out, rejected?}], translated}` out. A cell it refuses comes back as `out:null` with a
   `rejected` reason (`unsupported_language`, `untranslated_fragment`, `wrong_script`), and that reason is
   kept with the cell rather than replaced by a generic one.
-- `worker` - the ORION lang-fill worker, one prompt per call, llama-3.1-8b at about 2.3 neurons, and it
+- `worker` - the ORBIT lang-fill worker, one prompt per call, llama-3.1-8b at about 2.3 neurons, and it
   needs `--path` (the fill path) plus an address from `--url` or `deploy.json`. This is the route to
   switch to when the account's credential can deploy it.
 

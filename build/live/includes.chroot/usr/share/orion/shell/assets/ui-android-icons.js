@@ -9,13 +9,13 @@
    The apps are ours; the drawing is Android's, the way every program on a phone
    is drawn in the platform's language rather than the vendor's.
 
-   Only ever runs while <html data-ui="android">.
+   Only ever runs while <html data-face="android">.
    ========================================================================= */
 (function () {
   'use strict';
 
   function android() {
-    return document.documentElement.getAttribute('data-ui') === 'android';
+    return document.documentElement.getAttribute('data-face') === 'android';
   }
 
   /* Material 3's baseline palette, which is what an Android home screen is drawn with. */

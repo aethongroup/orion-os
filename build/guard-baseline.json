@@ -2,6 +2,8 @@
   "assets": [
     "assets/media/orion-mark.webm",
     "assets/progs/NOTICE.md",
+    "assets/ui-android-icons.js",
+    "assets/ui-gnome-icons.js",
     "assets/ui-gnome.css",
     "assets/ui-gnome.js",
     "assets/ui-macos-icons.js",

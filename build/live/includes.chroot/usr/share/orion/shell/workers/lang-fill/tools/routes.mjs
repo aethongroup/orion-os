@@ -3,7 +3,7 @@
 // Two routes exist and they are not interchangeable in cost. The account already runs a translation worker
 // (datum-tr, aethongroup/ai-spend's contract): it answers POST /translate with m2m100 at about 0.33 neurons
 // a call, it takes `product` from the body so the call is attributable, and it needs no credential in this
-// sandbox - which is why it is the default. The ORION worker (workers/lang-fill) answers one prompt at a
+// sandbox - which is why it is the default. The ORBIT worker (workers/lang-fill) answers one prompt at a
 // time with llama-3.1-8b at about 2.3 neurons a call and needs its own address and fill path; it is the
 // route to switch to when the account's credential can deploy it.
 //
@@ -46,7 +46,7 @@ export function resolveRoute(flag) {
   const key = flag || DEFAULT_ROUTE;
   const r = ROUTES[key];
   if (!r) {
-    console.error(`fill: unknown route "${flag}": use datum-tr (the default, the account's translation worker) or worker (the ORION lang-fill worker, once its credential exists); nothing was run`);
+    console.error(`fill: unknown route "${flag}": use datum-tr (the default, the account's translation worker) or worker (the ORBIT lang-fill worker, once its credential exists); nothing was run`);
     process.exit(2);
   }
   return r;

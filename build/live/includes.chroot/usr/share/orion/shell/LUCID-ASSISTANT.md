@@ -1,4 +1,4 @@
-# LUCID inside ORION: what the rule-based layer does today
+# LUCID inside ORBIT: what the rule-based layer does today
 
 Recorded 2026-12-07 against build orion-web-v109, live at https://orion-2t5.pages.dev.
 Purpose: when model quota is free, the swap from rules to a model should be a small job, not a redesign.

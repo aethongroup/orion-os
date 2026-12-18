@@ -1,4 +1,4 @@
-# ORION opening screen (web layer)
+# ORBIT opening screen (web layer)
 
 File: `orion-open.js`, loaded from index.html with `data-mark="/orion-mark.png"`.
 

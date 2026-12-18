@@ -1,8 +1,18 @@
 #!/usr/bin/env node
-// Fill the wholly-English cells of the ORION language packs, one worker call each, through the prover.
+// Fill the cells of the ORBIT language packs that are still English, one worker call each, through the prover.
 //
 //   node workers/lang-fill/tools/fill.mjs --path <fill path> [--url <address>] [--keys prog_no_registry]
 //        [--allow <file>] [--out <dir>] [--plan] [--max-cells N] [--record workers/lang-fill/deploy.json]
+//   node workers/lang-fill/tools/fill.mjs --stale [--pending tools/stale-copy-pending.json] --keys 'icf_*'
+//
+// Two kinds of debt, and they need two different tests.
+//   By default a cell is wholly English: the pack's value IS the English value, so the string is visibly
+//   untranslated and check-tree can see it. --stale is the other debt: the key has a translation, but it is
+//   the sentence that was corrected in English, and tools/stale-copy-pending.json holds the hash of the value
+//   that was replaced. A stale cell is one whose pack value still hashes to that recorded value. A row that
+//   is still listed but whose pack value has changed is already clear and is skipped - a mode that
+//   re-translates a cell nobody asked for is worse than no mode. Same prover, same review rows, same batch;
+//   only the question that picks the cells is different.
 //
 // Two values it will not invent:
 //   the fill path  an argument, and only an argument. It is the capability that keeps the worker private,
@@ -16,11 +26,12 @@
 // cells land in <out>/batch.json for tools/lang_apply.py, and every cell - accepted or refused, with the
 // reason - lands in <out>/review.jsonl marked machine-derived, for a person to read.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { verdict } from './prover.mjs';
 import { resolveRoute, bodyFor, answerFrom, rejectionFrom, spendRow } from './routes.mjs';
 
-const KNOWN = new Set(['--path', '--url', '--keys', '--allow', '--out', '--plan', '--max-cells', '--record', '--help', '--route', '--product', '--budget', '--redo-refused']);
+const KNOWN = new Set(['--path', '--url', '--keys', '--allow', '--out', '--plan', '--max-cells', '--record', '--help', '--route', '--product', '--budget', '--redo-refused', '--stale', '--pending']);
 const argv = process.argv.slice(2);
 const unknown = argv.filter((a) => a.startsWith('--') && !KNOWN.has(a.split('=')[0]));
 if (unknown.length) {
@@ -30,7 +41,7 @@ if (unknown.length) {
 const opt = (k, d = '') => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
 const has = (k) => argv.includes('--' + k);
 if (has('help')) {
-  console.log('usage: fill.mjs --path <fill path> [--url <address>] [--keys k1,k2|prefix*] [--allow file] [--out dir] [--plan] [--max-cells N] [--record file]');
+  console.log('usage: fill.mjs --path <fill path> [--url <address>] [--keys k1,k2|prefix*] [--allow file] [--out dir] [--plan] [--max-cells N] [--record file] [--stale [--pending file]]');
   process.exit(0);
 }
 
@@ -88,22 +99,59 @@ if (allowFile) {
   allow = list.map((e) => ({ lang: e.lang, key: e.key, token: e.token }));
 }
 
-/* ---- which cells: a cell is wholly English when the pack's value is the English value ---- */
+/* ---- which cells ----
+   Default mode: a cell is wholly English when the pack's value is the English value.
+   --stale mode: a cell is stale when its pack value still hashes to the value the pending file recorded as
+   replaced. The hash function is the one tools/check-stale-copy.mjs uses - a second arithmetic here would
+   make the gate and the driver disagree about what "still pending" means. */
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang', 'en.json'), 'utf8'));
 const matches = (key) => KEYS.some((k) => (k.endsWith('*') ? key.startsWith(k.slice(0, -1)) : key === k));
 const cells = [];
-for (const file of fs.readdirSync(path.join(ROOT, 'lang')).sort()) {
-  if (!file.endsWith('.json') || file === 'en.json' || file === 'index.json') continue;
-  const code = file.slice(0, -5);
-  const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang', file), 'utf8'));
-  for (const key of Object.keys(en)) {
-    if (!matches(key)) continue;
-    if (typeof pack[key] !== 'string') continue;
-    if (pack[key].trim() !== en[key].trim()) continue;
-    cells.push({ lang: code, key, source: en[key] });
+const STALE = has('stale');
+const PENDING = opt('pending', path.join(ROOT, 'tools', 'stale-copy-pending.json'));
+const skipped = { clear: 0, missing: 0, unreadable: 0 };
+const h = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex').slice(0, 16);
+if (STALE) {
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(PENDING, 'utf8')); } catch (e) { refuse(`--stale needs ${PENDING} and it could not be read: ${e.message}`); }
+  const rows = Array.isArray(doc) ? doc : doc.rows || [];
+  if (!rows.length) refuse(`${PENDING} carries no rows - nothing to fill, and a run that fills nothing is not a pass`);
+  const packs = new Map();
+  for (const r of rows) {
+    if (!r || !r.locale || !r.key || !r.old) { skipped.unreadable++; continue; }
+    if (!matches(r.key)) continue;
+    if (typeof en[r.key] !== 'string') { skipped.missing++; continue; }
+    if (!packs.has(r.locale)) {
+      let p = null;
+      try { p = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang', r.locale + '.json'), 'utf8')); } catch { p = null; }
+      packs.set(r.locale, p);
+    }
+    const pack = packs.get(r.locale);
+    if (!pack) { skipped.missing++; continue; }
+    const now = pack[r.key];
+    if (typeof now !== 'string') { skipped.missing++; continue; }
+    // Already correct - or changed by someone else. The row is still listed; the cell is not owed.
+    if (h(now) !== String(r.old)) { skipped.clear++; continue; }
+    cells.push({ lang: r.locale, key: r.key, source: en[r.key], stale: String(r.old) });
+  }
+} else {
+  for (const file of fs.readdirSync(path.join(ROOT, 'lang')).sort()) {
+    if (!file.endsWith('.json') || file === 'en.json' || file === 'index.json') continue;
+    const code = file.slice(0, -5);
+    const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang', file), 'utf8'));
+    for (const key of Object.keys(en)) {
+      if (!matches(key)) continue;
+      if (typeof pack[key] !== 'string') continue;
+      if (pack[key].trim() !== en[key].trim()) continue;
+      cells.push({ lang: code, key, source: en[key] });
+    }
   }
 }
-if (!cells.length) refuse(`no wholly-English cell matches ${KEYS.join(', ')} - nothing to fill, and a run that fills nothing is not a pass`);
+if (!cells.length) {
+  refuse(STALE
+    ? `no stale cell matches ${KEYS.join(', ')} in ${PENDING} - ${skipped.clear} listed row(s) are already clear, ${skipped.missing} name a pack or a key that is not there, ${skipped.unreadable} are unreadable. Nothing to fill, and a run that fills nothing is not a pass`
+    : `no wholly-English cell matches ${KEYS.join(', ')} - nothing to fill, and a run that fills nothing is not a pass`);
+}
 
 const nameOf = (code) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code; } catch { return code; } };
 const promptFor = (cell) => [
@@ -153,7 +201,9 @@ try {
 }
 if (ROUTE.kind === 'worker' && (!usage || typeof usage.remaining !== 'number')) refuse(`the usage read returned no remaining count: ${JSON.stringify(usage).slice(0, 200)}`);
 
-console.log(`fill: ${cells.length} wholly-English cell(s) for ${KEYS.join(', ')}, ${todo.length} still to do`);
+console.log(STALE
+  ? `fill: ${cells.length} stale cell(s) from ${PENDING} for ${KEYS.join(', ')}, ${todo.length} still to do, ${skipped.clear} listed row(s) already clear, ${skipped.missing} naming a missing pack or key`
+  : `fill: ${cells.length} wholly-English cell(s) for ${KEYS.join(', ')}, ${todo.length} still to do`);
 console.log(`fill: route ${ROUTE.label}; address from ${addressFrom}`);
 if (ROUTE.kind === 'worker') console.log(`fill: today ${usage.used}/${usage.cap} used, ${usage.remaining} left`);
 console.log(`fill: estimated ${Math.round(estimate)} neurons for ${cells.length} call(s), ${ROUTE.neuronsPerCall} per call at the route's published rate`);
@@ -213,6 +263,9 @@ for (const cell of todo) {
     verdict: v.ok ? 'accepted' : 'refused', reason: v.reason,
     machine_derived: true, model: ROUTE.model, route: ROUTE.label, at: new Date().toISOString(),
   };
+  // A stale row says which value it replaces, so a person reading the review can see what changed rather
+  // than having to hold the pending file open beside it.
+  if (cell.stale) { row.stale = true; row.replaced = cell.stale; }
   fs.appendFileSync(reviewPath, JSON.stringify(row) + '\n');
   if (v.ok) { accepted++; (batch[cell.lang] ||= {})[cell.key] = answer; }
   else { refusedCount++; console.log(`fill: refused ${cell.lang}/${cell.key}: ${v.reason}`); }
@@ -236,6 +289,8 @@ fs.writeFileSync(path.join(OUT, 'batch.json'), JSON.stringify(batchFromReview, n
 fs.appendFileSync(path.join(OUT, 'spend.jsonl'), JSON.stringify(spendRow(ROUTE, todo.length, { product: PRODUCT })) + '\n');
 fs.writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({
   keys: KEYS, route: ROUTE.label, product: PRODUCT,
+  mode: STALE ? 'stale' : 'english',
+  ...(STALE ? { pending: PENDING, cleared: skipped.clear, missing: skipped.missing } : {}),
   batch_cells: Object.values(batchFromReview).reduce((n, o) => n + Object.keys(o).length, 0),
   cells: cells.length, attempted: todo.length, accepted, refused: refusedCount,
   address_from: addressFrom, used_before: usage.used, cap: usage.cap,

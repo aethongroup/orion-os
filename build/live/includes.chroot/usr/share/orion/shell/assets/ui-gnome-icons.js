@@ -11,13 +11,13 @@
    The apps are still ours - Files, Terminal, Notes, Settings, System Monitor are
    ORBIT's programs - drawn in that system's idiom rather than in our own.
 
-   Only ever runs while <html data-ui="linux">.
+   Only ever runs while <html data-face="linux">.
    ========================================================================= */
 (function () {
   'use strict';
 
   function linux() {
-    return document.documentElement.getAttribute('data-ui') === 'linux';
+    return document.documentElement.getAttribute('data-face') === 'linux';
   }
 
   /* Adwaita's palette, which is what a GNOME desktop actually draws with. */

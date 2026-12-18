@@ -34,7 +34,7 @@ test('Latin letters inside a Pashto answer are refused', () => {
 });
 
 test('a correct Japanese answer carrying a Latin acronym is not refused', () => {
-  const answer = 'フォールバックグラフィックス: このセッションは基本のディスプレイドライバーを使用しています。ORION は動作しますが、アニメーションと透過が制限される場合があります。';
+  const answer = 'フォールバックグラフィックス: このセッションは基本のディスプレイドライバーを使用しています。ORBIT は動作しますが、アニメーションと透過が制限される場合があります。';
   const v = verdict(SOURCE, answer);
   assert.equal(v.ok, true, v.reason);
 });

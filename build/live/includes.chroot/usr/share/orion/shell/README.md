@@ -1,6 +1,6 @@
-# ORION web
+# ORBIT web
 
-The browser layer of ORION: a static desktop shell - one `index.html`, its language packs in `lang/`, the
+The browser layer of ORBIT: a static desktop shell - one `index.html`, its language packs in `lang/`, the
 wallpapers, icons and `sw.js` - served by the Cloudflare Pages project `orion` at
 https://orion-2t5.pages.dev. There is no compile step: the tree is uploaded as it stands, and
 `version.json` carries the version and build id the deployed site serves.
@@ -23,7 +23,7 @@ look through the ISO's QEMU capture, and one query parameter turned that loop in
 
 Open it from `file://` and most of the desktop still works - the wallpapers and icons load from the
 tree. What does not: the app registry's boot timers need the real asset paths, so an app that does not
-open names itself in the document title (`ORION: ?app=<id> did not open`) rather than leaving a blank
+open names itself in the document title (`ORBIT: ?app=<id> did not open`) rather than leaving a blank
 desktop that looks like a rendering fault. A theme's glass surface is the other thing a local frame
 cannot judge: with no wallpaper behind it there is nothing to see through, so that has to be confirmed
 on the booted system.

@@ -3,7 +3,7 @@
 
    The faithful interfaces carry the real systems' icon language, and the
    three ORBIT looks keep the family he picked. This file is the macOS half:
-   it only ever runs while <html data-ui="macos">, and it only touches the
+   it only ever runs while <html data-face="macos">, and it only touches the
    five programs the shell draws with its own art.
 
    These are drawn in the macOS language - a rounded squircle, a soft
@@ -110,7 +110,7 @@
   var done = {};
 
   function apply() {
-    if (document.documentElement.getAttribute('data-ui') !== 'macos') return;
+    if (document.documentElement.getAttribute('data-face') !== 'macos') return;
     var imgs = document.querySelectorAll('img[data-app]');
     for (var i = 0; i < imgs.length; i++) {
       var im = imgs[i], id = im.getAttribute('data-app');

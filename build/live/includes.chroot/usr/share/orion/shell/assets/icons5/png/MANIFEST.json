@@ -1,0 +1,7 @@
+{
+ "renderer": "rsvg-convert",
+ "version": "rsvg-convert 2.52.5",
+ "command": "rsvg-convert --width <size> --height <size> -o <out> <master>",
+ "generated": "2026-12-17T20:07:35Z",
+ "files": 320
+}

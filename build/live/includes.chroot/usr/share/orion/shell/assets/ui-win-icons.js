@@ -7,13 +7,13 @@
    programs and keep their own identity - but they are drawn in that language
    here rather than in the macOS or ORBIT pack.
 
-   Only ever runs while <html data-ui="windows">.
+   Only ever runs while <html data-face="windows">.
    ========================================================================= */
 (function () {
   'use strict';
 
   function win() {
-    return document.documentElement.getAttribute('data-ui') === 'windows';
+    return document.documentElement.getAttribute('data-face') === 'windows';
   }
 
   /* a tile: rounded square, flat fill, one glyph */

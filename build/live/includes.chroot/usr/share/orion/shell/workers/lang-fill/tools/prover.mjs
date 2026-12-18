@@ -26,7 +26,7 @@ export function englishTokens(value) {
 }
 
 /* Scripts that a Latin letter must never sit inside. Japanese and Korean mix Han, Kana and Hangul inside a
-   word as a matter of course, and a Latin acronym inside those scripts is ordinary (PDF, USB, ORION), so the
+   word as a matter of course, and a Latin acronym inside those scripts is ordinary (PDF, USB, ORBIT), so the
    CJK scripts are deliberately not in this set: the rule below is about a Latin fragment smuggled into a word
    of a script that does not mix with Latin, which is what a model does when it half-translates.
    Found on 2026-12-17: the instruct route answered Belarusian "Рэзервовая графika" - Cyrillic г р а ф then
