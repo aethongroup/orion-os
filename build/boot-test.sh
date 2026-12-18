@@ -479,13 +479,27 @@ bootfocus(){
   KPR="$(grep -a -o 'ORION_KEYPAGE [^|]*' /tmp/serial.log 2>/dev/null | tail -3 | tr '\n' ';')"
   shot "$a"; sleep 2; shot "$b"
   nz="$(same_shot "$a" "$b")"; nz="${nz#* }"
+  # What the page itself received, before and after the press. The shell posts every keydown
+  # as /api/health?kp=keydown:<key> and the host prints that line, so the serial log is a
+  # record of whether the key reached the page at all - the one thing a still screen cannot
+  # say. Run 50346410570 pressed ctrl+space, the screen did not change, and the log held
+  # "kp=keydown%3AControl" and "kp=keydown%3A%20": the page had the key and the shortcut did
+  # not act on it, which is a different defect from a key that never arrives.
+  kd_before="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
   sleep 3; shot "$c"
+  kd_after="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
+  kd_new="$(grep -a -o 'kp=keydown[^ ]*' /tmp/serial.log 2>/dev/null | tail -n $(( ${kd_after:-0} - ${kd_before:-0} )) | sed 's/.*kp=keydown//' | sed 's/%3A/:/g; s/%20/space/g' | tr '\n' ' ')"
+  if [ "${kd_after:-0}" -gt "${kd_before:-0}" ]; then
+    KEYPAGE="the page received $(( kd_after - kd_before )) keydown(s) since the press (${kd_new% })"
+  else
+    KEYPAGE="no keydown reached the page at all"
+  fi
   r="$(same_shot "$b" "$c" "$nz")"
-  echo "BOOT-FOCUS ctrl+space with no click before it: ${r#* } (${r%% *}) [p8-boot-c.png]"
+  echo "BOOT-FOCUS ctrl+space with no click before it: ${r#* } (${r%% *}); ${KEYPAGE} [p8-boot-c.png]"
   case "$r" in
-    different*) claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (the screen changed by ${r#* })" "p8-boot-c.png" "proven" ;;
-    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed, and a still screen does not say which layer dropped the key; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-c.png" "failed" ;;
+    different*) claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (the screen changed by ${r#* }; ${KEYPAGE})" "p8-boot-c.png" "proven" ;;
+    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-c.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
   sleep 2; shot /tmp/shots/p8-boot-d.ppm
@@ -509,7 +523,7 @@ bootfocus(){
   echo "BOOT-KEYS probe=${KPR:-none}"
   case "$r" in
     different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* }; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
-    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; gtk ${KF:-unread}; page ${KP:-unread}; probe ${KPR:-unread})" "p8-boot-d.png" "failed" ;;
+    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }
