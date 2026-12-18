@@ -39,12 +39,20 @@ jobs:
           wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
           python3 build/kvm-ready.py || true
+      # The gate the main workflow runs, for the same reason it runs it: with no key lock
+      # build.sh takes its other branch and fetches the DEPLOYED shell over the network
+      # instead of packing the pinned tree. That is how a proof build can end up testing a
+      # shell that is not this commit - it did, and the build refused on language-pack keys
+      # the deployed build still carries and main no longer has.
+      - name: Check the selected shell before packaging
+        run: bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
       - name: Build the ISO from this commit
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 build/make-menu-font.py --width 16 --height 32 --out build/live/includes.binary/isolinux/orion-menu.psf
-          sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT=1 bash build/build.sh
+          sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT=1 \
+            ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" bash build/build.sh
           sudo chown -R "$(id -u):$(id -g)" output
           ls -l output/*.iso
       - name: The entry's own statement, read from the serial
