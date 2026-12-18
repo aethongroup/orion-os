@@ -1463,6 +1463,16 @@ class Shell:
         self.js("(()=>{try{var s=window.__orionKeyProbe;"
                 "if(!s)return 'undefined';"
                 "s.now=Date.now();s.orion=!!window.__orion;"
+                # The two inputs the shell's own shortcut gate reads before it will run any binding: the
+                # handler returns when deskBuilt is false, when #desktop is missing, or when #desktop
+                # carries the class hidden. Without them the ORION_KEYPAGE line says the keys arrived and
+                # nothing about whether the gate let them through, which is the one thing an installed
+                # machine that ignores Ctrl+Space has to be able to say. Measured 2026-12-18: the live page
+                # opens the palette from Ctrl+Space (40.083% of the screen changed at 1440x900), so the
+                # gate's state on the installed machine is what is left to read.
+                "var d=document.getElementById('desktop');"
+                "s.desktopClass=d?String(d.className):null;"
+                "s.deskBuilt=(typeof deskBuilt==='undefined')?null:!!deskBuilt;"
                 "return JSON.stringify(s)}catch(e){return 'err:'+e}})()",
                 lambda out: self.emit("ORION_KEYPAGE %s %s" % (where, out or "empty")))
 
