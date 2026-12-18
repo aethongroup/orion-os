@@ -105,6 +105,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: No signing keys in the tree
+        shell: bash
+        run: bash tools/ci/no-keystores.sh
+
       # Before any gate or build: the tree on disk has to be the commit the run record
       # names. A mismatch fails the run here, where it is cheap, instead of shipping
       # quietly under the wrong sha.
