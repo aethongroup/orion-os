@@ -7,6 +7,11 @@ on:
         description: Run that built the ISO to diagnose
         type: string
         required: true
+      guest:
+        description: Collect both journals or retry only the live journal
+        type: choice
+        options: [both, live]
+        default: both
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        guest: [live, installed]
+        guest: ${{ fromJSON(inputs.guest == 'live' && '["live"]' || '["live","installed"]') }}
     steps:
       - uses: actions/checkout@v4
         with:

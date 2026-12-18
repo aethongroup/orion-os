@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read the live guest journal without requiring a graphical session."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import time
@@ -12,7 +13,7 @@ log = out / "live-serial.log"
 sock = Path("/tmp/orion-live-journal.sock")
 if sock.exists():
     sock.unlink()
-flags = ["-enable-kvm", "-cpu", "host"] if Path("/dev/kvm").exists() else ["-accel", "tcg"]
+flags = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.R_OK | os.W_OK) else ["-accel", "tcg"]
 with (out / "live-qemu.log").open("wb") as host:
     proc = subprocess.Popen([
         "qemu-system-x86_64", *flags, "-m", "3072", "-smp", "2", "-machine", "q35",
@@ -27,7 +28,9 @@ with (out / "live-qemu.log").open("wb") as host:
                 break
             time.sleep(2)
         else:
-            sys.exit("UNMEASURED: the exact ISO's live serial shell did not appear")
+            if proc.poll() is not None:
+                sys.exit(f"UNMEASURED: the host-emulator process exited ({proc.returncode}) before a live serial shell; see live-qemu.log")
+            sys.exit("UNMEASURED: the live serial shell did not appear within 900 seconds")
         # This is the public, default credential of the synthetic live VM; do
         # not keep the echoed command or broad guest logs in the artifact.
         line = (
