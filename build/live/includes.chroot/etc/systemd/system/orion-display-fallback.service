@@ -1,0 +1,10 @@
+[Unit]
+Description=ORION: return to the tty1 console after a display manager failure
+Wants=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/echo "ORION_DISPLAY_FALLBACK LightDM failed; returning to tty1"
+ExecStart=-/usr/bin/chvt 1
+TimeoutStartSec=10s

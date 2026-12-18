@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+user=$(id -un)
+if [ "$user" != orion ] || [ ! -x "$HOME/.xinitrc" ]; then
+  logger -t orion-session -- 'ORION_SESSION_ERROR LightDM session requires the orion user and executable .xinitrc'
+  exit 1
+fi
+logger -t orion-session -- "ORION_SESSION_START manager=lightdm user=$user display=${DISPLAY:-unset} pid=$$"
+exec "$HOME/.xinitrc"

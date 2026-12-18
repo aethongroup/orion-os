@@ -9,6 +9,9 @@ xserver-xorg-video-qxl
 xserver-xorg-input-libinput
 xserver-xorg-input-evdev
 xinit
+lightdm
+libpam-systemd
+kbd
 dbus-x11
 libgl1-mesa-dri
 libglx-mesa0
