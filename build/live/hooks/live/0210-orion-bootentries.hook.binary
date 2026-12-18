@@ -99,6 +99,14 @@ if [ -f "$B/isolinux/live.cfg" ]; then
   # allow leading whitespace: the first version of this edit matched nothing and would have
   # shipped an entry that still did not force fail-safe graphics
   sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 nomodeset/' "$B/isolinux/live.cfg"
+  # And take vga=788 off it. nomodeset means no kernel mode-setting driver loads, and
+  # vga=788 asks the firmware for an 800x600 graphics mode: the mode is set, nothing can
+  # draw a console into it, and the machine runs behind a blank screen. Run 50310755135
+  # proved it - every frame of that entry is 800x600 and the last one is 0,0,0 across
+  # every pixel, while the serial log sits at a shell prompt. A fail-safe that leaves a
+  # person with a dark display is worse than no fail-safe: it is the entry picked when
+  # something is already wrong.
+  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/([[:space:]]*append .*) vga=788/\1/' "$B/isolinux/live.cfg"
   grep -a -A4 '^label live-amd64-failsafe$' "$B/isolinux/live.cfg" >> "$LOG" 2>&1 || true
 fi
 for g in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
@@ -110,6 +118,8 @@ path = sys.argv[1]
 text = open(path, encoding="utf-8", errors="replace").read()
 def add(match):
     block = match.group(0)
+    # the same two words as the isolinux entry: nomodeset on, vga=788 off
+    block = re.sub(r"(\s)vga=788\b", "", block)
     if "nomodeset" in block:
         return block
     return re.sub(r"(?m)^(\s*linux\s+.*\S)\s*$", r"\1 nomodeset", block, count=1)
@@ -155,13 +165,13 @@ label orion-install-auto
 	menu passwd orion
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet
+	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 --- quiet
 
 label orion-install-guided
 	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append console=ttyS0,115200 console=tty0 vga=788 --- quiet
+	append console=ttyS0,115200 console=tty0 --- quiet
 
 EOT
   echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
@@ -184,7 +194,7 @@ add_install_grub() {
   # serial line still carries the kernel log.
   cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
-	linux	/install/vmlinuz console=ttyS0,115200 console=tty0 vga=788 --- quiet
+	linux	/install/vmlinuz console=ttyS0,115200 console=tty0 --- quiet
 	initrd	/install/initrd.gz
 }
 EOT
