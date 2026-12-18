@@ -40,6 +40,10 @@ on:
         description: "Run the publish step but upload nothing: it prints the tag, the assets and the notes it would have published, then stops. This can only ever publish less, never more - it exists so a gate can be proved to refuse without risking a release that cannot be taken back."
         type: boolean
         default: false
+      allow_behind:
+        description: "Build even though the tree's shell pin is behind the deployed shell. For a run whose purpose is a screen (the boot menu, the splash, the console line), not a release. The log says so on its own line, and publish must stay false."
+        type: boolean
+        default: false
 
 # actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
 # run's artifact, and naming contents alone sets every unnamed scope to none, which
@@ -309,6 +313,10 @@ jobs:
           # only speak English, so it is generated on every build and inserted every time: the menu a
           # person boots is the one with the Arabic in it, without anyone remembering a flag.
           ORION_MENU_FONT: "1"
+          # Named here, not defaulted anywhere: a stale pin is a refusal, and the only way past
+          # it is a person saying this run is not a release. It reaches build.sh through
+          # `sudo env`, which passes only the variables written on that line.
+          ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '0' }}
         run: |
           if [ -n "${{ inputs.iso_run }}" ]; then
             python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
@@ -316,8 +324,13 @@ jobs:
             python3 build/make-menu-font.py --width 16 --height 32 \
               --out build/live/includes.binary/isolinux/orion-menu.psf
             ls -l build/live/includes.binary/isolinux/orion-menu.psf
+            if [ "${ORION_ALLOW_STALE_SHELL:-0}" = "1" ] && [ "${{ inputs.publish }}" = "true" ]; then
+              echo "ERROR: allow_behind and publish cannot both be true: a stale shell is not a release" >&2
+              exit 1
+            fi
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" \
-              ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" bash build/build.sh
+              ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
+              ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" bash build/build.sh
           fi
 
       - name: Inspect ISO
