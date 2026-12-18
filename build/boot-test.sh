@@ -451,13 +451,21 @@ CONSOLE_STATE="unknown"
 # window was built with accept_focus(False) and a DESKTOP type hint, which is exactly "never take the
 # keyboard". orion-shell.py now accepts focus, keeps no DESKTOP hint, and grabs the caret into the
 # page at startup. This asks the machine, with no click before it.
+# The product name, read from the one file that declares it. Every comparison in this script
+# that names the shell's window has to come from here, or a rename turns a working desktop into
+# a red row.
+BRAND_NAME="$(sed -n 's/^PRODUCT_NAME="\(.*\)"$/\1/p' "$HERE/live/includes.chroot/usr/share/orion/brand/brand.env" 2>/dev/null | head -1)"
+
 bootfocus(){
   local fid nm a=/tmp/shots/p8-boot-a.ppm b=/tmp/shots/p8-boot-b.ppm c=/tmp/shots/p8-boot-c.ppm r nz
   fid="$(ask BFID 'echo "BFID_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus 2>/dev/null)"')"
   nm="$(ask BNM 'echo "BNM_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
   echo "BOOT-FOCUS focused=${fid:-none} name=${nm:-none} (nothing has been clicked)"
+  # The name is the product's, so it comes from brand.env: run 50346410570 failed this row
+  # with "the focused window is ORBIT Shell, not the shell" - the window was right and the
+  # comparison was a literal from before the rename.
   case "${nm:-}" in
-    "ORION Shell") claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (${nm})" "p8-boot-a.png" "proven" ;;
+    "${BRAND_NAME:-ORBIT} Shell") claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (${nm})" "p8-boot-a.png" "proven" ;;
     "")            claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window could not be read at all, so nothing is known about it)" "p8-boot-a.png" "unproven" ;;
     *)             claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window is ${nm:-nothing}, not the shell, so a person typing at the desktop is typing into that)" "p8-boot-a.png" "failed" ;;
   esac
