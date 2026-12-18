@@ -1,0 +1,73 @@
+name: The fail-safe entry, proved on the image
+
+# The entry labelled "fail-safe graphics" now carries nomodeset, so the session it starts
+# announces ORION_SHELL boot-mode=fallback. A menu file is a claim until it boots: this
+# builds the ISO from the commit it runs on, boots that entry, and reads the announcement
+# out of the serial - then photographs the same entry, because a fallback that announces
+# itself and paints nothing would pass the first test and fail the person.
+#
+# Dispatch-only: it costs a build, so it runs when someone is asking this question.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fail-safe-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+      - name: Install the ISO build and VM tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
+            grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
+            rsync cpio file xz-utils bzip2 wget apt-utils \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full fonts-dejavu-core fonts-noto-core
+          wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
+          python3 build/kvm-ready.py || true
+      - name: Build the ISO from this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 build/make-menu-font.py --width 16 --height 32 --out build/live/includes.binary/isolinux/orion-menu.psf
+          sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT=1 bash build/build.sh
+          sudo chown -R "$(id -u):$(id -g)" output
+          ls -l output/*.iso
+      - name: The entry's own statement, read from the serial
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/fail-safe-stage.txt
+        run: |
+          mkdir -p screenshots
+          bash tools/ci/no-silence.sh --minutes 20 -- \
+            bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics" || true
+      - name: What the fallback session draws
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/fail-safe-stage.txt
+        run: |
+          mkdir -p screenshots
+          bash tools/ci/no-silence.sh --minutes 30 -- \
+            bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 240 || true
+      - name: Keep the serials, the frames and the verdicts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fail-safe-proof
+          path: |
+            screenshots/*.png
+            screenshots/*.log
+          if-no-files-found: warn
+          retention-days: 14
