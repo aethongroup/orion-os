@@ -41,7 +41,9 @@ cleanup(){
   local status=$? guest verdict summary
   guest="$(orion_boot_guest_verdict /tmp/serial.log)"
   verdict="$(orion_boot_driver_verdict "$status" "$guest")"
-  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status"
+  # One line that answers "what failed" without opening four artifact files. The claim names
+  # are already collected in FAILED; the aggregate result alone left a reader to guess.
+  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status failed=${FAILED[*]:-none} unproven=$UNMEASURED"
   printf '%s\n' "$summary" | tee "$OUT/boot-verdict.log"
   orion_phase "$summary"
   stages_summary

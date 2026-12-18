@@ -288,6 +288,11 @@ jobs:
       # vCPU must be rejected, and that path is exercised on runners that have no KVM.
       - name: The KVM probe refuses a node it cannot create a vCPU on
         run: python3 build/check-kvm-ready.py
+      # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
+      # nobody read them. Their verdict is a real one now, and this is what keeps it
+      # honest: black frames are unmeasured, one lit frame is found and named.
+      - name: The boot-entry frame verdict cannot pass on a black screen
+        run: python3 build/check-entry-frame-verdict.py
 
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
