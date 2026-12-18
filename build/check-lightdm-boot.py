@@ -77,7 +77,7 @@ measure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(measure)
 
 
-def ask(tag, command, need=()):
+def ask(tag, command, need=(), twice=True):
     """Read one guest command through the framed transport and return its output.
 
     serial-measure.py wraps the reply in a nonce frame and base64, so a serial byte that
@@ -86,6 +86,9 @@ def ask(tag, command, need=()):
     "user=oriion" and the check called a finished desktop incomplete. A reply is used
     only when its frame is intact, the same command is asked twice, and both copies
     agree; a reply that lacks one of `need` is asked again rather than believed.
+
+    twice=False is for the journal, which is append-only: two reads of it legitimately
+    differ, so the intact frame and the required lines are what is checked there.
     """
     previous = None
     for attempt in range(1, 5):
@@ -100,7 +103,7 @@ def ask(tag, command, need=()):
             print(f"guest probe {tag} attempt {attempt}: reply lacks one of {list(need)}; asking again")
             previous = output
             continue
-        if previous == output:
+        if not twice or previous == output:
             return output
         previous = output
     return previous or ""
@@ -175,7 +178,7 @@ with (out / "qemu.log").open("wb") as host:
             "journal",
             "printf '%s\\n' live | sudo -S journalctl -b --no-pager -o short-monotonic "
             "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -80",
-            need=(r"lightdm",))
+            need=(r"lightdm",), twice=False)
         counts, journal = no_escape(counts), no_escape(journal)
         timings.append(f"serial_control={'ok' if control_ok else 'corrupt'}")
         (out / "timings.txt").write_text("\n".join(timings) + "\n")
