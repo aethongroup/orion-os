@@ -624,6 +624,8 @@
 /assets/9/view-l.svg
 /assets/9/weather-d.svg
 /assets/9/weather-l.svg
+/assets/fonts/cantarell-bold-latin.woff2
+/assets/fonts/cantarell-latin.woff2
 /assets/fonts/inter-latin-ext.woff2
 /assets/fonts/inter-latin.woff2
 /assets/fonts/notoar-arabic.woff2
@@ -635,6 +637,7 @@
 /assets/fonts/selawksl.woff2
 /assets/icons5/README.txt
 /assets/icons5/orion-appset-gen.py
+/assets/icons5/png/MANIFEST.json
 /assets/icons5/png/about-16.png
 /assets/icons5/png/about-24.png
 /assets/icons5/png/about-32.png
@@ -1031,6 +1034,8 @@
 /assets/progs/libreoffice-l.svg
 /assets/progs/vscodium-d.svg
 /assets/progs/vscodium-l.svg
+/assets/ui-android-icons.js
+/assets/ui-gnome-icons.js
 /assets/ui-gnome.css
 /assets/ui-gnome.js
 /assets/ui-macos-icons.js
@@ -1277,6 +1282,12 @@
 /orion-bar-glyph-192.png
 /orion-bar-glyph-48.png
 /orion-bar-glyph-96.png
+/orion-bar-mark-16.png
+/orion-bar-mark-192.png
+/orion-bar-mark-24.png
+/orion-bar-mark-32.png
+/orion-bar-mark-48.png
+/orion-bar-mark-96.png
 /orion-icons.js
 /orion-mark-1024.png
 /orion-mark-128.png
@@ -1293,16 +1304,12 @@
 /orion-mark-64.png
 /orion-mark-96.png
 /orion-mark-maskable-512.png
+/orion-mark-src-512.png
 /orion-mark.png
 /orion-open.js
 /orion-taskbar-24.png
 /orion-taskbar-32.png
 /orion-taskbar-48.png
-/orion-taskbar-orbs-16.png
-/orion-taskbar-orbs-24.png
-/orion-taskbar-orbs-256.png
-/orion-taskbar-orbs-32.png
-/orion-taskbar-orbs-48.png
 /orion-tile-1024.png
 /orion-tile-128.png
 /orion-tile-192.png
@@ -1314,7 +1321,7 @@
 /orion/index.html
 /preview/README.md
 /preview/build-standalone.py
-/preview/orion-shell-review.html
+/preview/orbit-shell-review.html
 /preview/ref-shell.html
 /requirements.txt
 /sw.js
@@ -1423,4 +1430,5 @@
 /workers/lang-fill/test/fill.test.mjs
 /workers/lang-fill/test/guard.test.mjs
 /workers/lang-fill/test/prover.test.mjs
+/workers/lang-fill/test/stale.test.mjs
 /workers/lang-fill/wrangler.toml

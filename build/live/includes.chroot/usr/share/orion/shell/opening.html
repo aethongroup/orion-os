@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ORION opening - ten variants</title>
+<title>ORBIT opening - ten variants</title>
 <script src="accent.js"></script>
 <style>
-/* Ten candidate openings for the ORION splash. Nothing here is wired into the shell: this page is a
+/* Ten candidate openings for the ORBIT splash. Nothing here is wired into the shell: this page is a
    preview so the look can be chosen before anything ships. Colour comes from the session accent
    (--acRGB), each stage carries its own theme, and the wordmark stays Latin in both languages.
    ?v=N picks one variant, ?sheet=1 shows that variant in all four states (en/ar x light/dark),
@@ -134,7 +134,7 @@ function accentRgb(theme){
 }
 var T=Q.get('t'), PAUSE=Q.get('pause')==='1';
 var SUBS={en:'operating system',ar:'نظام التشغيل'};
-var MARK='orion-bar-glyph-96.png?v=654';
+var MARK='orion-bar-glyph-96.png?v=682';
 function stage(n,theme,lang,label){
   var s=document.createElement('div');
   s.className='stage v'+n+(theme==='light'?' light':'');
@@ -161,12 +161,12 @@ function stage(n,theme,lang,label){
   if(n===8){var scan=mk('scan','<div class="reveal"><img class="mark" src="'+MARK+'" alt=""></div><i class="bar"></i>');core.appendChild(scan)}
   else if(n!==6)core.appendChild(mark);
   if(n===3){
-    var box=mk('sweepbox',''); var w=document.createElement('div'); w.className='word'; w.textContent='ORION';
+    var box=mk('sweepbox',''); var w=document.createElement('div'); w.className='word'; w.textContent='ORBIT';
     box.appendChild(w); core.appendChild(box);
   } else if(n===5){
-    var w2=document.createElement('div'); w2.className='word'; w2.innerHTML='ORION<span class="caret"></span>'; core.appendChild(w2);
+    var w2=document.createElement('div'); w2.className='word'; w2.innerHTML='ORBIT<span class="caret"></span>'; core.appendChild(w2);
   } else {
-    var w3=document.createElement('div'); w3.className='word'; w3.textContent='ORION'; core.appendChild(w3);
+    var w3=document.createElement('div'); w3.className='word'; w3.textContent='ORBIT'; core.appendChild(w3);
   }
   var sub=document.createElement('div'); sub.className='sub'; sub.textContent=SUBS[lang]; core.appendChild(sub);
   s.appendChild(core);

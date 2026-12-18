@@ -1,4 +1,4 @@
-ORION app icons - one language (solid mass, one cut, chunky body)
+ORBIT app icons - one language (solid mass, one cut, chunky body)
 Generated from orion-appset-gen.py. Do not hand-draw copies: edit the generator and re-export.
 
 Folders
@@ -36,6 +36,6 @@ Rules held everywhere
 
 Apps (id - name)
   files Files / term Terminal / notes Notes / set Settings / mon System Monitor
-  calc Calculator / about About ORION / edit Text Editor / arc Archive / browse Browser
+  calc Calculator / about About ORBIT / edit Text Editor / arc Archive / browse Browser
   cam Camera / clock Clock / media Media player / net Network / pdf PDF viewer
   prod Product / shot Screenshot / store Store / view Image viewer / weather Weather

@@ -1,8 +1,8 @@
 /* ============================================================================
-   ORION — macOS icon set.
+   ORBIT — macOS icon set.
 
    The faithful interfaces carry the real systems' icon language, and the
-   three ORION looks keep the family he picked. This file is the macOS half:
+   three ORBIT looks keep the family he picked. This file is the macOS half:
    it only ever runs while <html data-ui="macos">, and it only touches the
    five programs the shell draws with its own art.
 

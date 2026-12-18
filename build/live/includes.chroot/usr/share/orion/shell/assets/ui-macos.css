@@ -1,5 +1,5 @@
 /* ============================================================================
-   ORION — macOS interface, faithful chrome.
+   ORBIT — macOS interface, faithful chrome.
 
    Scoped to html[data-ui="macos"], so the other six interfaces are untouched.
    Geometry comes from a real macOS screenshot at 1440x900 (2x): menu bar 24,
@@ -25,8 +25,17 @@
   src:url('fonts/notoar-arabic.woff2') format('woff2');
   unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
 
+html[data-ui="macos"] body,
+html[data-ui="macos"] .win,
+html[data-ui="macos"] .topbar,
+html[data-ui="macos"] #launcher,
+html[data-ui="macos"] #mdock{font-family:var(--mac-font)}
+
 html[data-ui="macos"]{
-  --mac-font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','InterVar','NotoAr','Helvetica Neue',Helvetica,Arial,sans-serif;
+  /* Inter is a stand-in, not Apple's face: SF is Apple-licensed and cannot ship, so it is not named
+     here - a stack that names a font the build does not carry is a claim, not a fallback. A person
+     who knows type will see the difference; the layout and the traffic lights do the rest. */
+  --mac-font:'InterVar','NotoAr','Helvetica Neue',Helvetica,Arial,sans-serif;
   --mac-radius:10px;
   --mac-accent:#0a7cff;
   --mac-ctrl:#ff5f57;
@@ -164,7 +173,7 @@ html[data-ui="macos"] #mdock .tb-pins{overflow:visible!important;display:flex!im
 /* ---------------------------------------------------------------- windows */
 /* The window is a light macOS surface: the shell's own tokens are remapped
    inside it, so the programs inside inherit macOS paper, ink and accent
-   instead of the dark ORION palette. */
+   instead of the dark ORBIT palette. */
 html[data-ui="macos"] .win{
   border-radius:var(--mac-radius)!important;border:0!important;
   background:#fff!important;color:#1d1d1f!important;

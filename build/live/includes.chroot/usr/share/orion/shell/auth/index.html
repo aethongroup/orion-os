@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>ORION · Sign in</title>
+<title>ORBIT · Sign in</title>
 <meta name="robots" content="noindex">
 <style>
   :root{--bg:#07090f;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.12);--tx:#eef1fa;--tx2:#9aa4bd;--ac:#7c8cff}
@@ -33,9 +33,9 @@
 <main class="wrap">
   <img class="mk" id="mk" src="/orion-bar-glyph-96.png" alt="" draggable="false">
   <h1 id="h">Signing in</h1>
-  <p id="sub">ORION</p>
+  <p id="sub">ORBIT</p>
   <div class="card"><div class="st" id="st"><span class="spin"></span><span id="stt">Finishing the sign-in…</span></div></div>
-  <a class="btn" id="back" href="/" hidden>Back to ORION</a>
+  <a class="btn" id="back" href="/" hidden>Back to ORBIT</a>
 </main>
 <script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044"></script>
 <script>
@@ -51,7 +51,7 @@
  *   - a failure: a plain sentence and the way back. The provider's code (no_verifier, invalid_grant,
  *     state_mismatch) is a diagnostic for us, never something a person reads on a screen, so it goes
  *     to the console.
- *   - success: who they are, then straight back into ORION.
+ *   - success: who they are, then straight back into ORBIT.
  */
 (function(){
   'use strict';
@@ -75,7 +75,7 @@
   function T(en,arl){ return ar?arl:en }
 
   if(ar){ document.documentElement.lang='ar'; document.documentElement.dir='rtl'; }
-  BACK.textContent = T('Back to ORION','العودة إلى ORION');
+  BACK.textContent = T('Back to ORBIT','العودة إلى ORBIT');
 
   /* kind: 'ok' | 'info' | 'err'. Only 'err' is red; having nothing to finish is not a failure. */
   function done(kind, heading, line){
@@ -86,11 +86,11 @@
     BACK.hidden = false;
     if(kind==='ok') setTimeout(function(){ location.replace('/'); }, 900);
   }
-  var NOCODE_H = T('Sign in to ORION','تسجيل الدخول إلى ORION'),
-      NOCODE   = T('No sign-in is in progress on this page. Start it from the account button in ORION.',
-                   'لا توجد عملية تسجيل دخول جارية على هذه الصفحة. ابدأها من زر الحساب في ORION.'),
+  var NOCODE_H = T('Sign in to ORBIT','تسجيل الدخول إلى ORBIT'),
+      NOCODE   = T('No sign-in is in progress on this page. Start it from the account button in ORBIT.',
+                   'لا توجد عملية تسجيل دخول جارية على هذه الصفحة. ابدأها من زر الحساب في ORBIT.'),
       FAIL_H   = T('Sign-in did not finish','لم يكتمل تسجيل الدخول'),
-      FAIL     = T('Go back to ORION and start again.','ارجع إلى ORION وابدأ من جديد.'),
+      FAIL     = T('Go back to ORBIT and start again.','ارجع إلى ORBIT وابدأ من جديد.'),
       OK_H     = T('You are signed in','تم تسجيل الدخول'),
       BUSY     = T('Finishing the sign-in…','إتمام تسجيل الدخول…'),
       UNREACH  = T('The sign-in service could not be reached. Check the connection and try again.',
@@ -101,7 +101,7 @@
 
   if(!got.code && !got.error){ done('info', NOCODE_H, NOCODE); return; }
   if(!window.DATUM_OAUTH || typeof window.DATUM_OAUTH.finish !== 'function'){
-    try{ console.warn('[ORION auth] DATUM_OAUTH did not load'); }catch(e){}
+    try{ console.warn('[ORBIT auth] DATUM_OAUTH did not load'); }catch(e){}
     done('err', FAIL_H, UNREACH); return;
   }
   window.DATUM_OAUTH.finish(got).then(function(r){
@@ -110,10 +110,10 @@
       return;
     }
     var code=(r&&(r.error||r.description))||'unknown';
-    try{ console.warn('[ORION auth] sign-in failed:', code, (r&&r.description)||''); }catch(e){}
+    try{ console.warn('[ORBIT auth] sign-in failed:', code, (r&&r.description)||''); }catch(e){}
     done('err', FAIL_H, FAIL);
   }).catch(function(e){
-    try{ console.warn('[ORION auth] sign-in threw:', (e&&e.message)||e); }catch(x){}
+    try{ console.warn('[ORBIT auth] sign-in threw:', (e&&e.message)||e); }catch(x){}
     done('err', FAIL_H, FAIL);
   });
 })();

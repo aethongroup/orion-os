@@ -1,7 +1,7 @@
 {
- "name": "ORION by DATUM",
- "short_name": "ORION",
- "description": "ORION OS, a product of DATUM Technology Group. A full desktop that runs in your browser.",
+ "name": "ORBIT by DATUM",
+ "short_name": "ORBIT",
+ "description": "ORBIT OS, a product of DATUM Technology Group. A full desktop that runs in your browser.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

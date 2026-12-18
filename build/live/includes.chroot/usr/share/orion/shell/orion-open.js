@@ -1,6 +1,6 @@
-/* ORION opening screen - the one screen before ORION.
+/* ORBIT opening screen - the one screen before ORBIT.
  *
- * ORION's own mark - the four-circle tile he sent, the same image as the app icon - on ORION's own dark
+ * ORBIT's own mark - the four-circle tile he sent, the same image as the app icon - on ORBIT's own dark
  * (#07090f). Nothing else: no wordmark, no progress bar, no BIOS text, no "by DATUM" line.
  *
  * First painted frame = the Android launch drawable: #07090f, the mark at 29.6% of the short side,
@@ -11,7 +11,7 @@
  *   1 ignite - a magenta bloom rises from below and the mark lights up through itself
  *   2 fold   - the ribbon tumbles a full turn in 3D while a gloss travels across it
  *
- * It also owns ORION's own boot: the shell's BIOS lines and its old splash panel are hidden, and
+ * It also owns ORBIT's own boot: the shell's BIOS lines and its old splash panel are hidden, and
  * when this screen clears it hands straight to the desktop (or the installer) instead of running a
  * second boot screen behind it.
  *
@@ -75,7 +75,7 @@
   var eo = function (x) { return 1 - Math.pow(1 - x, 3); };
   var eio = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 
-  /* ORION's own boot is replaced, not stacked under this screen: hide its terminal and splash panel,
+  /* ORBIT's own boot is replaced, not stacked under this screen: hide its terminal and splash panel,
      and when this screen is done, take the shell to where its boot would have ended. */
   function hideOwnBoot(hideAll) {
     try {
@@ -99,8 +99,8 @@
      no platform splash, the opening below is unchanged. */
   function inWrapper() {
     try {
-      if (navigator.userAgent && navigator.userAgent.indexOf('ORION-Android/') >= 0) return true;
-      if (window.ORION_HOST && typeof window.ORION_HOST.insets === 'function') return true;
+      if (navigator.userAgent && navigator.userAgent.indexOf('ORBIT-Android/') >= 0) return true;
+      if (window.ORBIT_HOST && typeof window.ORBIT_HOST.insets === 'function') return true;
     } catch (e) {}
     return false;
   }
@@ -112,7 +112,7 @@
     } catch (e) { return false; }
   }
 
-  /* ORION's own boot, fast-forwarded through its own skip path: a press on its boot screen sets its
+  /* ORBIT's own boot, fast-forwarded through its own skip path: a press on its boot screen sets its
      internal skip flag, so its BIOS lines and progress bar run to the end in milliseconds and it
      takes itself to the desktop exactly as it would have, only sooner. Nothing is re-implemented. */
   function pressSkip() {
@@ -502,7 +502,7 @@
          Each one is a motion idea, not a skin: what moves, and where it moves, is different in
          every entry. All of them obey the rules above - the mark is never transformed, nothing
          animates past DUR, and the layer is decoration over a live app. */
-      var BRAND = 'ORION';   /* the brand stays Latin in every language, by the brand rule */
+      var BRAND = 'ORBIT';   /* the brand stays Latin in every language, by the brand rule */
       function resetLayers() {
         cover.style.opacity = '0'; cover.style.webkitMaskImage = ''; cover.style.maskImage = '';
         mk.style.opacity = '1';
@@ -971,7 +971,7 @@
     }
   }
 
-  window.ORIONOpen = { play: play, nextStyle: nextStyle };
+  window.ORBITOpen = { play: play, nextStyle: nextStyle };
 
   try {
     var cs = document.currentScript;

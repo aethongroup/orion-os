@@ -1,5 +1,32 @@
 /* ============================================================================
-   ORION — GNOME interface, faithful chrome.
+   ORBIT — GNOME interface.
+
+   The typeface is part of what makes a Linux desktop read as itself before a
+   word is read: GNOME's own face is Cantarell, and this face was falling back to
+   whatever system-ui resolved to, which on the machines this ships to is Roboto.
+   Cantarell is OFL, so it can ship; the two files here are subsets of
+   Cantarell-Regular and Cantarell-Bold from Google Fonts, cut to Latin and the
+   punctuation the shell uses (10.7 KB and 11.4 KB), and Arabic still comes from
+   NotoAr in the macOS stylesheet, which is loaded in every face.
+   ========================================================================= */
+
+@font-face{font-family:'Cantarell';font-style:normal;font-weight:400;font-display:swap;
+  src:url('fonts/cantarell-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cantarell';font-style:normal;font-weight:700;font-display:swap;
+  src:url('fonts/cantarell-bold-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+html[data-ui="linux"]{
+  --gn-font:'Cantarell','NotoAr',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+html[data-ui="linux"] body,
+html[data-ui="linux"] .win,
+html[data-ui="linux"] .topbar,
+html[data-ui="linux"] #launcher,
+html[data-ui="linux"] #mdock{font-family:var(--gn-font)}
+/* ============================================================================
+   ORBIT — GNOME interface, faithful chrome.
 
    Scoped to html[data-ui="linux"], so the other faces are untouched. This is
    GNOME (Adwaita) on Fedora 41 Workstation, not the Windows face recoloured:
@@ -281,3 +308,15 @@ html[data-ui="linux"] #launcher .hgcat{display:none!important}
 html[data-ui="linux"] .win ::-webkit-scrollbar{width:8px;height:8px}
 html[data-ui="linux"] .win ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.28);border-radius:4px;border:2px solid transparent;background-clip:content-box}
 html[data-ui="linux"] .win ::-webkit-scrollbar-track{background:transparent}
+
+/* The Activities control: GNOME's own word, at the left of the bar, sized to its text. The shell's
+   own app button (#tl) is hidden in this face because Activities is where GNOME reaches programs -
+   two controls that both open something is one control too many. */
+html[data-ui="linux"] #tbar #tl{display:none!important}
+html[data-ui="linux"] #tbar .gnacts{
+  flex:0 0 auto!important;width:auto!important;min-width:auto!important;white-space:nowrap!important;
+  padding:0 10px!important;height:26px!important;border:0!important;border-radius:6px!important;
+  background:none!important;box-shadow:none!important;color:var(--tx)!important;
+  font:600 13px/1 var(--gn-font)!important;cursor:pointer!important;
+}
+html[data-ui="linux"] #tbar .gnacts:hover{background:rgba(255,255,255,.10)!important}

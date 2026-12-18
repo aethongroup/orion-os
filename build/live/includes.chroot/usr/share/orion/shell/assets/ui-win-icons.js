@@ -1,11 +1,11 @@
 /* ============================================================================
-   ORION — Windows icon language.
+   ORBIT — Windows icon language.
 
    The faithful Windows face carries Windows' tile language: a rounded square
    with a flat two-tone fill and a single-weight glyph inside it. The apps are
-   still ours - Files, Notes, Terminal, Settings and System Monitor are ORION's
+   still ours - Files, Notes, Terminal, Settings and System Monitor are ORBIT's
    programs and keep their own identity - but they are drawn in that language
-   here rather than in the macOS or ORION pack.
+   here rather than in the macOS or ORBIT pack.
 
    Only ever runs while <html data-ui="windows">.
    ========================================================================= */

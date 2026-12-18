@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ORION boot</title>
+<title>ORBIT boot</title>
 <script src="accent.js"></script>
 <style>
 /* The one opening, as he described it on 6 December: the four circles come in from outside and merge
@@ -13,9 +13,9 @@
 :root{
   /* --ac / --ac2 are set by accent.js before this block paints (single source: accent.js).
      No literal here on purpose: a second copy is a copy that drifts. */
-  /* The four orb colours, sampled from orion-taskbar-orbs-256.png. The circles converge into the
-     mark, so they carry the mark's own colours and never follow the session accent. The accent moves
-     the glow, the ring and the progress bar instead. */
+  /* The mark's own colours, sampled from orion-mark-src-512.png - option 8 with the centre ball
+     removed, the drawing he approved on 2026-12-17. The ring and its cross carry these and never
+     follow the session accent; the accent moves the glow and the progress bar instead. */
   --o1:#0540da; --o2:#980dc1; --o3:#029f9a; --o4:#db480d;
   --ground:#07090f; --ink:#e8ecf7; --dim:#8b93a7; --line:rgba(255,255,255,.10);
 }
@@ -63,15 +63,15 @@ html[dir="rtl"] #wordmark{letter-spacing:.3em}
 <body>
 <div id="stage">
   <div id="glow"></div>
-  <div id="mark" role="img" aria-label="ORION">
+  <div id="mark" role="img" aria-label="ORBIT">
     <div class="layer" id="layerA"><div class="orb" id="o1"><i></i></div><div class="orb" id="o3"><i></i></div></div>
     <div class="layer" id="layerB"><div class="orb" id="o2"><i></i></div><div class="orb" id="o4"><i></i></div></div>
     <div id="ring"></div>
-    <img id="realmark" alt="" aria-hidden="true" src="orion-mark-96.png?v=654">
+    <img id="realmark" alt="" aria-hidden="true" src="orion-mark-96.png?v=682">
   </div>
 </div>
 <div id="foot">
-  <div id="wordmark">ORION</div>
+  <div id="wordmark">ORBIT</div>
   <div id="bar"><div id="fill"></div></div>
   <div id="status"></div>
 </div>
@@ -107,7 +107,7 @@ html[dir="rtl"] #wordmark{letter-spacing:.3em}
 
   /* Every label below is a pack key. The English literals here are only the last resort if both
      fetches fail: the strings themselves live in lang/en.json and in the packs, never in this file. */
-  var T={boot:'Starting ORION…',merge:'Building the mark',load:'Loading the system',ready:'Ready'};
+  var T={boot:'Starting ORBIT…',merge:'Building the mark',load:'Loading the system',ready:'Ready'};
   /* The opening plays in full however fast or slow the machine is, and it does not end on its own
      clock. The motion runs to its last frame and then holds there, still saying it is loading, until
      the system says it is up: window.orionBootReady() is that call. Ready can only ever shorten the

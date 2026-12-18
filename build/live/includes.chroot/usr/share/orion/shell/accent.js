@@ -222,8 +222,8 @@
   d.style.setProperty('--orb1',r.hex);d.style.setProperty('--orb2',h3);
   d.style.setProperty('--orb3',h4);d.style.setProperty('--orb4',r.soft);
  }catch(e){}}
- window.ORION_ACCENTS=T;
- window.ORION_ACCENT_KEY=KEY;
+ window.ORBIT_ACCENTS=T;
+ window.ORBIT_ACCENT_KEY=KEY;
  window.orionAccentIds=function(){return T.map(function(x){return x.n})};
  window.orionAccentTable=function(){return T.map(function(a){return {n:a.n,ar:a.ar,light:a.light,night:a.night,ink:a.ink,inkL:a.inkL}})};
  window.orionAccent=function(){return resolved().hex};

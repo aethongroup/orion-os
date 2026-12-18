@@ -9,3 +9,4 @@
 # Everything else the tools import is the standard library, plus tools/cdp.py, which is in this tree.
 Pillow
 websocket-client
+numpy

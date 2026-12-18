@@ -1,7 +1,11 @@
 {
  "version": "0.5.7",
- "build": "03e4cbd2d11a",
+ "build": "0061a9fab979",
  "notes": [
+  {
+   "en": "The product is now ORBIT. The name changes on every surface a person reads: the title, the About window, the app-set picker, the packs, the notifications and the boot screen. Nothing else moves. The addresses, the app's own file names and the update path stay exactly where they were, so an installed copy keeps updating and every old link keeps working.",
+   "ar": "المنتج صار اسمه ORBIT. يتغيّر الاسم في كل سطح يقرأه إنسان: العنوان، ونافذة «حول»، ولوحة الأطقم، والحزم، والتنبيهات، وشاشة الإقلاع. ولا يتحرّك شيء آخر: العناوين وأسماء ملفات التطبيق ومسار التحديث تبقى في مكانها، فيظلّ أي نسخة مثبّتة يتحدّث نفسه ويظلّ كل رابط قديم يعمل."
+  },
   {
    "en": "The launcher stops cutting a row. Where the grid has more below it, its box is rounded down to the last row that fits whole, so the edge falls in the gap after that row and the scroll hint below it reads as a footer instead of a lid over half a row of labels. Between 561 and 900 px the widget column stays, in a compact form, and the tiles keep the phone launcher's 40 px icons: making the window wider used to remove the widgets and shrink the tiles, which was a step down at the moment the shell calls itself a desktop. Fewer, bigger tiles beside the widgets is the trade.",
    "ar": "شبكة التطبيقات لم تعد تقطع صفًّا. حين يكون تحتها مزيد يُقرَّب صندوقها إلى آخر صفٍّ يتّسع كاملًا، فتقع الحافة في الفراغ بعد ذلك الصف، ويُقرأ زرّ التمرير تحتها كتذييل لا كغطاء على نصف صفٍّ من الأسماء. وبين ٥٦١ و٩٠٠ بكسل يبقى عمود الودجات في صورة مضغوطة، وتحتفظ المربعات بأيقونات ٤٠ بكسل نفسها التي في مصرّف الهاتف: توسيع النافذة كان يُذهب الودجات ويصغّر المربعات، وهو هبوط في اللحظة التي يسمّي فيها النظام نفسه سطح مكتب. مربعات أقلّ وأكبر إلى جانب الودجات هو المقايضة."
@@ -71,8 +75,8 @@
    "ar": "قائمة فجوات اللغة وسقفها صارا الرقم نفسه في الاتجاهين. فالدفعة التي تصل تُنزل الرقم في الإيداع نفسه، والبناء الذي يضيف فجوة يرفع السقف والسبب مكتوب في الملف، فلا يقف العدد ساكنًا والحزم تتحرك تحته."
   },
   {
-   "en": "636 strings a person had already written in another product now speak in ORION: every fill is copied from an existing human translation of the same English string, none generated. 96 languages gained between one and fifteen of them, and the recorded gap fell from 8,285 rows to 7,649. Four Kurdish fills were held back rather than landed: Kurdish here is Sorani, written in Arabic script, and the corpus supplied Kurmanji in Latin letters (Medya, Peldank, Cîh, Mîkrofon), which would have put the wrong script in the middle of a Sorani sentence. Nothing was filled from a machine.",
-   "ar": "٦٣٦ نصًّا كتبها إنسانٌ في منتج آخر صارت تتكلم في ORION: كل تعبئة منسوخة من ترجمة بشرية موجودة للنص الإنجليزي نفسه، ولا شيء منها مولَّد. و٩٦ لغة كسبت من واحد إلى خمسة عشر نصًّا، ونزلت الفجوة المسجّلة من ٨٢٨٥ سطرًا إلى ٧٦٤٩. وأُبقيت أربع تعبئات كردية خارج الحزمة بدل أن تُشحن: الكردية هنا سورانية بحرف عربي، والمصدر جاء بالكرمانجية بحروف لاتينية، فكان ذلك يضع حرفًا آخر في وسط جملة سورانية. ولم تُملأ أيّة سلسلة من آلة."
+   "en": "636 strings a person had already written in another product now speak in ORBIT: every fill is copied from an existing human translation of the same English string, none generated. 96 languages gained between one and fifteen of them, and the recorded gap fell from 8,285 rows to 7,649. Four Kurdish fills were held back rather than landed: Kurdish here is Sorani, written in Arabic script, and the corpus supplied Kurmanji in Latin letters (Medya, Peldank, Cîh, Mîkrofon), which would have put the wrong script in the middle of a Sorani sentence. Nothing was filled from a machine.",
+   "ar": "٦٣٦ نصًّا كتبها إنسانٌ في منتج آخر صارت تتكلم في ORBIT: كل تعبئة منسوخة من ترجمة بشرية موجودة للنص الإنجليزي نفسه، ولا شيء منها مولَّد. و٩٦ لغة كسبت من واحد إلى خمسة عشر نصًّا، ونزلت الفجوة المسجّلة من ٨٢٨٥ سطرًا إلى ٧٦٤٩. وأُبقيت أربع تعبئات كردية خارج الحزمة بدل أن تُشحن: الكردية هنا سورانية بحرف عربي، والمصدر جاء بالكرمانجية بحروف لاتينية، فكان ذلك يضع حرفًا آخر في وسط جملة سورانية. ولم تُملأ أيّة سلسلة من آلة."
   },
   {
    "en": "Three traps are written down in BUILD-NOTES.md so the next change cannot quietly repeat them: a string built once at boot is built before its language pack exists (the greeting's hole, and a class that covers any one-shot notice); a clock's convention belongs to the shell's 24-hour setting, not to the locale's default; and a key declared inline but absent from lang/en.json is invisible to every gate, which is how the Appearance panel's Wallpaper row shipped in English to 97 languages on a green build.",
@@ -208,23 +212,23 @@
   },
   {
    "en": "Opening screen: the four circles carry the mark's own orb colours, and the screen settles on the mark file itself, so what it rests on is what the dock and the About row draw. The colour that changes on every launch is now the glow, the ring and the order the circles arrive in.",
-   "ar": "شاشة البدء: الكرات الأربع تحمل ألوان علامة ORION نفسها، والشاشة تستقرّ على ملف العلامة ذاته، فما تراه هو ما يرسمه الشريط وسطر «عن ORION». واللون الذي يتغيّر في كل تشغيل صار هو التوهّج والحلقة وترتيب وصول الكرات."
+   "ar": "شاشة البدء: الكرات الأربع تحمل ألوان علامة ORBIT نفسها، والشاشة تستقرّ على ملف العلامة ذاته، فما تراه هو ما يرسمه الشريط وسطر «عن ORBIT». واللون الذي يتغيّر في كل تشغيل صار هو التوهّج والحلقة وترتيب وصول الكرات."
   },
   {
-   "en": "Taskbar: the ORION mark in bar mode is the four orbs alone as well, with no tile behind it.",
-   "ar": "شريط المهام: علامة ORION في وضع الشريط هي الكرات الأربع وحدها أيضًا، بلا مربّع خلفها."
+   "en": "Taskbar: the ORBIT mark in bar mode is the four orbs alone as well, with no tile behind it.",
+   "ar": "شريط المهام: علامة ORBIT في وضع الشريط هي الكرات الأربع وحدها أيضًا، بلا مربّع خلفها."
   },
   {
-   "en": "Icons: the ORION mark is the four orbs alone on every surface - home screen icon, launcher, app grid, dock and installer - with no plate behind it. The launcher button in the dock no longer draws a box of its own.",
-   "ar": "الأيقونات: علامة ORION هي الكرات الأربع وحدها على كل سطح — أيقونة الشاشة الرئيسية والمشغّل وشبكة التطبيقات والشريط والمثبّت — بلا لوح خلفها. وزر المشغّل في الشريط لم يعد يرسم مربّعًا خاصًّا به."
+   "en": "Icons: the ORBIT mark is the four orbs alone on every surface - home screen icon, launcher, app grid, dock and installer - with no plate behind it. The launcher button in the dock no longer draws a box of its own.",
+   "ar": "الأيقونات: علامة ORBIT هي الكرات الأربع وحدها على كل سطح — أيقونة الشاشة الرئيسية والمشغّل وشبكة التطبيقات والشريط والمثبّت — بلا لوح خلفها. وزر المشغّل في الشريط لم يعد يرسم مربّعًا خاصًّا به."
   },
   {
    "en": "Language: the picker now lists every language that has a pack, 98 of them, and each row says how much of that language is translated instead of hiding the unfinished ones.",
    "ar": "اللغة: قائمة الاختيار تعرض الآن كل لغة لها حزمة، ٩٨ لغة، ويقول كل سطر مقدار ما ترجم منها بدل أن يخفي غير المكتمل."
   },
   {
-   "en": "Android apps: a new window that connects to an Android runtime on your own machine - an emulator, or a phone over its cable - and shows its screen inside ORION with touch and keyboard passed through. With no runtime it says so plainly; ORION does not run Android itself.",
-   "ar": "تطبيقات أندرويد: نافذة جديدة تتصل بمشغّل أندرويد على جهازك — محاكي أو هاتف بالكابل — وتعرض شاشته داخل ORION مع تمرير اللمس ولوحة المفاتيح. وبدون مشغّل تقول ذلك بصراحة؛ النظام لا يشغّل أندرويد بنفسه."
+   "en": "Android apps: a new window that connects to an Android runtime on your own machine - an emulator, or a phone over its cable - and shows its screen inside ORBIT with touch and keyboard passed through. With no runtime it says so plainly; ORBIT does not run Android itself.",
+   "ar": "تطبيقات أندرويد: نافذة جديدة تتصل بمشغّل أندرويد على جهازك — محاكي أو هاتف بالكابل — وتعرض شاشته داخل ORBIT مع تمرير اللمس ولوحة المفاتيح. وبدون مشغّل تقول ذلك بصراحة؛ النظام لا يشغّل أندرويد بنفسه."
   },
   {
    "en": "Short landscape: the start menu now keeps its whole pinned row above a scrollable app list at 380 px of height, instead of drawing the row over the footer buttons.",
@@ -247,8 +251,8 @@
    "ar": "عائلتان من الأيقونات كانتا تصلان إلى قائمة الاختيار بلا اسم لهما: جاءت تسميتاهما من حزمة الرسوم مباشرة، فظهرت على سطح مكتب عربي «Glyph only (window sheet 6)» و«Dot texture (window sheet 18)» بالإنجليزية، مع أرقام اللوحات التي رُسمت عليها. صار لكل منهما اسم وسطر تفصيل في القاموس باللغتين، واختفت أرقام اللوحات. ثلاث عشرة عائلة في القائمة، كلها مسماة باللغة التي عليها الواجهة."
   },
   {
-   "en": "Hebrew is unpointed across ORION: 77 values in the Hebrew pack carried niqqud and now carry none. The marks are stripped by language, never by code point, because the points that are optional in Hebrew are letters in Yiddish - the 712 Yiddish values in the same tree are untouched and byte-identical. A pointed label beside unpointed ones reads as a typo, or as text pasted in from somewhere else.",
-   "ar": "العبرية في ORION بلا تشكيل: 77 قيمة في حزمة العبرية كانت تحمل نقاط التشكيل ولم تعد تحملها. تُزال العلامات بحسب اللغة لا بحسب المحرف، لأن ما هو اختياري في العبرية حرفٌ في اليديشية - وقيم اليديشية الـ712 في الشجرة نفسها لم تُمسّ وبقيت كما هي حرفًا بحرف. فالتسمية المشكَّلة بين تسميات غير مشكَّلة تُقرأ خطأً مطبعيًا، أو نصًّا ملصقًا من مكان آخر."
+   "en": "Hebrew is unpointed across ORBIT: 77 values in the Hebrew pack carried niqqud and now carry none. The marks are stripped by language, never by code point, because the points that are optional in Hebrew are letters in Yiddish - the 712 Yiddish values in the same tree are untouched and byte-identical. A pointed label beside unpointed ones reads as a typo, or as text pasted in from somewhere else.",
+   "ar": "العبرية في ORBIT بلا تشكيل: 77 قيمة في حزمة العبرية كانت تحمل نقاط التشكيل ولم تعد تحملها. تُزال العلامات بحسب اللغة لا بحسب المحرف، لأن ما هو اختياري في العبرية حرفٌ في اليديشية - وقيم اليديشية الـ712 في الشجرة نفسها لم تُمسّ وبقيت كما هي حرفًا بحرف. فالتسمية المشكَّلة بين تسميات غير مشكَّلة تُقرأ خطأً مطبعيًا، أو نصًّا ملصقًا من مكان آخر."
   },
   {
    "en": "Four records in the build stopped being claims nothing checked. The English for the language count now carries its word, so the installer reads \"97 languages\" instead of a bare number in the language the source is written in. A hardcoded table of 97 languages words is gone: the packs already carry the right values and the table disagreed with 39 of them, kept out of sight only by load order. Three checks joined check-tree: the folder-name records must reach every language and key they name and cover every shipped pack, a counted noun reached through the plain dictionary call must carry its own English word, and the language names inline in the page must equal tools/lang-endonyms.json.",
@@ -267,9 +271,9 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "2d77ebfcb40e49077a75152d264ac7d403e8d51b37fac17cac44984a8731e368",
- "indexBytes": 1709900,
- "stamp": "orion-web-v654",
- "buildDigest": "03e4cbd2d11a",
+ "indexSha256": "b82dd4dd3ee42630498ef3312f18cf4a410a564a1823ca6dda70d3b94131aaf2",
+ "indexBytes": 1713461,
+ "stamp": "orion-web-v682",
+ "buildDigest": "0061a9fab979",
  "updated": "2026-12-09T12:21:00.732Z"
 }

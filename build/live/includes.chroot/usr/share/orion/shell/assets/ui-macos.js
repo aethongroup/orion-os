@@ -1,5 +1,5 @@
 /* ============================================================================
-   ORION — macOS interface behaviour.
+   ORBIT — macOS interface behaviour.
 
    The stylesheet carries the geometry; this file carries the parts a sheet
    cannot: the menu bar's menus, the clock the way macOS writes it, the
@@ -213,7 +213,7 @@
           { l: T('mac_documents', 'Documents'), sc: '⇧⌘O', run: function () { goSide('Documents'); } },
           { l: T('mac_desktop', 'Desktop'), sc: '⇧⌘D', run: function () { goSide('Desktop'); } },
           { l: T('mac_downloads', 'Downloads'), sc: '⌥⌘L', run: function () { goSide('Downloads'); } },
-          { l: T('mac_home', 'Home'), sc: '⇧⌘H', run: function () { goSide('ORION'); } },
+          { l: T('mac_home', 'Home'), sc: '⇧⌘H', run: function () { goSide('ORBIT'); } },
           { l: T('mac_utils', 'Utilities'), sc: '⇧⌘U', dis: 1 },
           { sep: 1 },
           { l: T('mac_gotofolder', 'Go to Folder…'), sc: '⇧⌘G', dis: 1 }
@@ -349,7 +349,7 @@
    The strip's own items, and the Finder window's chrome.
 
    A Mac's menu bar carries the system's items - search, Control Centre, the
-   assistant - not the desktop's. ORION's person, bell and update move into
+   assistant - not the desktop's. ORBIT's person, bell and update move into
    Control Centre, which is where a Mac keeps that sort of thing, and the
    three slots they were sitting in now carry what identifies the system.
    ========================================================================= */
@@ -401,7 +401,7 @@
     p.id = 'maccc';
     p.innerHTML =
       '<div class="cc-grid">' +
-      '<div class="cc-tile"><b>Wi-Fi</b><span>ORION</span></div>' +
+      '<div class="cc-tile"><b>Wi-Fi</b><span>ORBIT</span></div>' +
       '<div class="cc-tile"><b>Bluetooth</b><span>On</span></div>' +
       '<div class="cc-tile"><b>Do Not Disturb</b><span>Off</span></div>' +
       '<div class="cc-tile"><b>Dark Mode</b><span>System</span></div>' +
@@ -500,7 +500,7 @@
     var fl = b.querySelector('#fl'); if (!fl) return;
     if (fm.querySelector('.mf')) return;
     var cur = (b.querySelector('.apphdr .path') || {}).textContent || '';
-    var title = cur.split('/').filter(Boolean).pop() || 'ORION';
+    var title = cur.split('/').filter(Boolean).pop() || 'ORBIT';
 
     var wrap = document.createElement('div'); wrap.className = 'mf';
     var side = document.createElement('aside'); side.className = 'mf-side';
@@ -535,7 +535,7 @@
     var loc = document.createElement('div'); loc.className = 'mf-side-h'; loc.textContent = 'Locations';
     side.appendChild(loc);
     var h1 = document.createElement('button'); h1.className = 'mf-side-i';
-    h1.innerHTML = '<span class="ic">' + svgI(I.disk) + '</span><span class="lb">ORION</span>'; h1.onclick = home; side.appendChild(h1);
+    h1.innerHTML = '<span class="ic">' + svgI(I.disk) + '</span><span class="lb">ORBIT</span>'; h1.onclick = home; side.appendChild(h1);
     var h2 = document.createElement('button'); h2.className = 'mf-side-i';
     h2.innerHTML = '<span class="ic">' + svgI(I.net) + '</span><span class="lb">Network</span>'; h2.onclick = home; side.appendChild(h2);
 
@@ -772,7 +772,7 @@
    A Mac's dock ends with a divider and the Trash. Ours ended with the last
    program, which reads as a difference at a glance. The canister is drawn
    here in our own line language - no vendor artwork - and it opens Files at
-   the trash folder, which is the honest mapping: ORION keeps its deleted
+   the trash folder, which is the honest mapping: ORBIT keeps its deleted
    files there, so the tile shows what is actually in it.
    ========================================================================= */
 (function () {

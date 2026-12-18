@@ -1,12 +1,12 @@
-# The full ORION app set in the number-5 language (chunky body, one solid mass, one cut)
+# The full ORBIT app set in the number-5 language (chunky body, one solid mass, one cut)
 # App list taken from the live build's own registry (launcher app keys a_*).
 APPS=['files','term','notes','set','mon','calc','about','edit','arc','browse','cam','clock','media','net','pdf','prod','shot','store','view','weather']
 NAME={'files':'Files','term':'Terminal','notes':'Notes','set':'Settings','mon':'System Monitor','calc':'Calculator',
- 'about':'About ORION','edit':'Text Editor','arc':'Archive','browse':'Browser','cam':'Camera','clock':'Clock',
+ 'about':'About ORBIT','edit':'Text Editor','arc':'Archive','browse':'Browser','cam':'Camera','clock':'Clock',
  'media':'Media player','net':'Network','pdf':'PDF viewer','prod':'Product','shot':'Screenshot','store':'Store',
  'view':'Image viewer','weather':'Weather'}
 AR={'files':'ملفات','term':'طرفية','notes':'ملاحظات','set':'إعدادات','mon':'مراقب النظام','calc':'آلة حاسبة',
- 'about':'حول ORION','edit':'محرر النصوص','arc':'أرشيف','browse':'متصفح','cam':'كاميرا','clock':'ساعة',
+ 'about':'حول ORBIT','edit':'محرر النصوص','arc':'أرشيف','browse':'متصفح','cam':'كاميرا','clock':'ساعة',
  'media':'مشغّل الوسائط','net':'شبكة','pdf':'عارض PDF','prod':'المنتج','shot':'لقطة الشاشة','store':'متجر',
  'view':'عارض الصور','weather':'الطقس'}
 # one hue per app: light edge, face, shaded side
@@ -65,7 +65,7 @@ CUT={
  'weather':'M15.2 7a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
 }
 import math
-# --- About ORION: a flat reading of his four-orb mark (union + dark overlap lenses)
+# --- About ORBIT: a flat reading of his four-orb mark (union + dark overlap lenses)
 R=6.3; _C=8.1; _D=15.9; _MID=(_C+_D)/2
 def _circ(cx,cy,r=R):
     return 'M%.2f %.2fa%.2f %.2f 0 1 0 %.2f 0a%.2f %.2f 0 1 0-%.2f 0z'%(cx-r,cy,r,r,2*r,r,r,2*r)
@@ -91,8 +91,8 @@ def _extra(a):
     return out
 def body_paths(a):
     return ' '.join([p for p in SIL[a]]+[CUT[a]]), ' '.join(SIL[a])
-def svg(body,size):
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 24 24">%s</svg>'%(size,size,body)
+def svg(body,size,vb='0 0 24 24'):
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="%s">%s</svg>'%(size,size,vb,body)
 def blend(c1,c2,t):
     a=[int(c1[i:i+2],16) for i in (1,3,5)]; b=[int(c2[i:i+2],16) for i in (1,3,5)]
     return '#%02X%02X%02X'%tuple(int(round(x+(y-x)*t)) for x,y in zip(a,b))
@@ -101,25 +101,54 @@ BOT={'files':21.2,'notes':22.0,'term':19.4,'set':22.8,'mon':21.8,'calc':22.0,'ab
  'view':17.8,'weather':20.0}
 BASE=19.6
 def lift(a): return BASE-BOT[a]
+
+# --- per-icon shape exceptions ---------------------------------------------------------------
+# The rim is the light copy at -1.3,-1.3 that gives every mark its lit top-left edge. It is
+# dropped only where the silhouette it is copied from turns into a different object once the
+# copy steps outside it. Each row says which shape, what the rim does to it, and at what size
+# the read broke - so the next person can judge whether their case belongs here instead of
+# finding a bare special case in the drawing code.
+#
+#   notes  silhouette M5.4 2h9.2l4 4v16H5.4z, a plain page with a square top-left corner. The
+#          rim steps out above and to the left of that corner as a lighter band, and a lighter
+#          band over a plain rectangle is a folder tab - Files' tab sits in the same place, so
+#          at 40px (the desktop tile) the note read as a second folder. Without the rim the
+#          mark is a page with a folded corner and a rule. The dark +2.2,+2.2 copy stays, so
+#          the mark still sits on the same shelf as its neighbours. 2026-12-17.
+RIM_OMIT={'notes':'plain page silhouette; the rim steps out of the square top-left corner as a folder tab at 40px'}
+def rim(a,sil,L):
+    if a in RIM_OMIT: return ''
+    return '<g transform="translate(-1.3,-1.3)"><path d="%s" fill="%s"/></g>'%(sil,L)
 def idle(a,size):
     L,M,D=COL[a]; face,sil,extra=paths(a)
     return svg('<g transform="translate(2.2,2.2)"><path d="%s" fill="%s"/></g>'
-               '<g transform="translate(-1.3,-1.3)"><path d="%s" fill="%s"/></g>'
-               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s'%(sil,D,sil,L,face,M,_extra(a)),size)
+               '%s'
+               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s'%(sil,D,rim(a,sil,L),face,M,_extra(a)),size)
 def hover(a,size):
     L,M,D=COL[a]; face,sil,extra=paths(a); F=blend(M,L,.30)
     return svg('<g transform="translate(12,12) scale(1.09) translate(-12,-12)">'
                '<g transform="translate(2.2,2.2)"><path d="%s" fill="%s"/></g>'
-               '<g transform="translate(-1.3,-1.3)"><path d="%s" fill="%s"/></g>'
-               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s</g>'%(sil,D,sil,L,face,F,_extra(a)),size)
+               '%s'
+               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s</g>'%(sil,D,rim(a,sil,L),face,F,_extra(a)),size)
 def running(a,size):
     L,M,D=COL[a]; face,sil,extra=paths(a); y=lift(a)
-    return svg('<g transform="translate(0,%.2f)">'
-               '<g transform="translate(2.2,2.2)"><path d="%s" fill="%s"/></g>'
-               '<g transform="translate(-1.3,-1.3)"><path d="%s" fill="%s"/></g>'
-               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s</g>'
-               '<rect x="5.8" y="21.3" width="12.4" height="2.5" rx="1.25" fill="%s"/>'
-               %(y,sil,D,sil,L,face,M,_extra(a),L),size)
+    # The glyph sits y units up on the running state. That used to be a wrapper transform around the
+    # whole glyph group, and a nested transform is the one construct two SVG renderers can disagree
+    # about: on 2026-12-18 the deploy's renderer drew this mark 12.5% narrower than every other
+    # renderer on a tree where the shipped files were byte-identical to a render here. The shift is
+    # the canvas now - the viewBox starts y higher and the shelf is offset by the same amount so it
+    # stays exactly where it was - which is the same picture with no transform to trip on.
+    if not y:
+        return svg('<g transform="translate(2.2,2.2)"><path d="%s" fill="%s"/></g>'
+                   '%s'
+                   '<path fill-rule="evenodd" d="%s" fill="%s"/>%s'
+                   '<rect x="5.8" y="21.3" width="12.4" height="2.5" rx="1.25" fill="%s"/>'
+                   %(sil,D,rim(a,sil,L),face,M,_extra(a),L),size)
+    return svg('<g transform="translate(2.2,2.2)"><path d="%s" fill="%s"/></g>'
+               '%s'
+               '<path fill-rule="evenodd" d="%s" fill="%s"/>%s'
+               '<rect x="5.8" y="%.2f" width="12.4" height="2.5" rx="1.25" fill="%s"/>'
+               %(sil,D,rim(a,sil,L),face,M,_extra(a),21.3-y,L),size,'0 %.2f 24 24'%(-y))
 STATE={'idle':idle,'hover':hover,'running':running}
 
 

@@ -1,4 +1,4 @@
-/* ORION animated wallpapers.
+/* ORBIT animated wallpapers.
    Ten wallpapers, ten different motions. Each one draws on its own canvas as the wallpaper
    layer itself - no video, no network, no image files.
 

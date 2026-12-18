@@ -1,5 +1,5 @@
 /* ============================================================================
-   ORION — Windows 11 interface, faithful chrome.
+   ORBIT — Windows 11 interface, faithful chrome.
 
    Scoped to html[data-ui="windows"], so the six other interfaces are untouched.
    Geometry comes from a real Windows 11 screenshot at 1920x1080 (100% scale,
@@ -12,7 +12,7 @@
    real thing first and falls back to Selawik, Microsoft's own metric-compatible
    Segoe UI, which is open source.
 
-   The Start button keeps ORION's mark; everything else here is Windows'.
+   The Start button keeps ORBIT's mark; everything else here is Windows'.
    ========================================================================= */
 
 @font-face{font-family:'SelawikVar';font-style:normal;font-weight:300;font-display:swap;
@@ -114,7 +114,7 @@ html[data-ui="windows"] #mdock .tb-clock{
 }
 html[data-ui="windows"] #mdock .tb-clock .t1{font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important}
 html[data-ui="windows"] #mdock .tb-clock .t2{font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important}
-/* the ORION account button lives in the Start menu on Windows, not on the bar */
+/* the ORBIT account button lives in the Start menu on Windows, not on the bar */
 html[data-ui="windows"] #mdock #daHost{display:none!important;width:0!important;min-width:0!important}
 
 /* --------------------------------------------------------------- windows */
@@ -250,7 +250,7 @@ html[data-ui="windows"] #launcher .winfoot .wfpwr{
 }
 html[data-ui="windows"] #launcher .winfoot .wfpwr:hover{background:rgba(255,255,255,.08)!important}
 
-/* the launcher draws ORION's mark as a full-bleed watermark behind the app
+/* the launcher draws ORBIT's mark as a full-bleed watermark behind the app
    grid; a Windows Start panel is acrylic with no artwork behind it */
 html[data-ui="windows"] #launcher .smcard>svg{display:none!important}
 html[data-ui="windows"] #launcher .smcard::before{display:none!important;content:none!important}
@@ -417,7 +417,7 @@ html[data-ui="windows"] .win .wx-path svg{width:14px!important;height:14px!impor
 html[data-ui="windows"] .win .wx .mf-body,
 html[data-ui="windows"] .win .wx #fl{background:transparent!important}
 
-/* the shell's own "Files" menu row belongs to ORION's file app, not Explorer */
+/* the shell's own "Files" menu row belongs to ORBIT's file app, not Explorer */
 html[data-ui="windows"] .win .wb>.menubar{display:none!important}
 /* Explorer's list is single-line rows, name at the leading edge and size at the
    trailing edge, not the shell's two-line cards */
@@ -495,7 +495,7 @@ html.light[data-ui="windows"] #winstart .wsrec-i:hover{background:rgba(0,0,0,.04
 html[data-ui="windows"] #winstart .wsrec-i .rnm{flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 html[data-ui="windows"] #winstart .wsrec-i .rsub{font-size:11px!important;opacity:.6!important}
 /* a Recommended block with nothing in it is worse than no block: hide the
-   header and the list together until ORION has recents to show */
+   header and the list together until ORBIT has recents to show */
 html[data-ui="windows"] #winstart .wsrec-h.off,
 html[data-ui="windows"] #winstart .wsrec.off{display:none!important}
 

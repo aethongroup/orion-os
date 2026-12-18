@@ -1,5 +1,5 @@
 /* ============================================================================
-   ORION — Windows 11 interface behaviour.
+   ORBIT — Windows 11 interface behaviour.
 
    Only ever runs while <html data-ui="windows">. It paints the two-line clock
    the way Windows 11 does (time over date, following the system region) and
@@ -110,7 +110,7 @@
 
 
   /* ------------------------------------------------------------- Start menu
-     The shell's launcher is a full-screen app grid with ORION's mark behind
+     The shell's launcher is a full-screen app grid with ORBIT's mark behind
      it; a Windows 11 Start panel is a 640x700 acrylic card on the taskbar.
      This builds that card and borrows the shell's own app list from the
      launcher's tiles, so there is one registry of programs. */
@@ -139,7 +139,7 @@
   }
 
 
-  /* Recommended is filled from ORION's own file system: the files with the
+  /* Recommended is filled from ORBIT's own file system: the files with the
      newest modified time, home files first, because that is what a Windows 11
      Recommended list shows. Real files, never invented ones. */
   function recents() {
@@ -183,7 +183,7 @@
   }
 
 
-  /* the same routing ORION's own search uses for a file path */
+  /* the same routing ORBIT's own search uses for a file path */
   function openPath(p) {
     if (!p) return;
     try {
