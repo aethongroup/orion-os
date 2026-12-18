@@ -3,8 +3,17 @@
 
 Three steps on every run used to end "unmeasured" whatever their frames showed, so nobody
 read them. The verdict is now a real one - drawn against not-drawn - and this is what
-keeps it honest: a directory of black frames must not read as a rendered screen, a single
-lit frame must be found and named, and an empty directory is not a pass.
+keeps it honest. The cases below are the ones that have actually gone wrong or that would
+let a screen pass without a person seeing anything:
+
+  * every frame black: nothing was drawn, and that is not a pass
+  * an empty directory: not a pass either
+  * the boot splash alone, then black: the splash is not the entry's paint. On 18 Dec a
+    run reported first_drawn=t010 for a 90-minute window and t010 was the ORION logo
+  * a cursor on a black screen: a cursor is not a screen
+  * a text console after the splash: this is what a real fail-safe or shell session looks
+    like - five short lines, 4500 lit pixels, 0.4% of the screen - and a percentage floor
+    used to call it blank
 """
 import pathlib
 import subprocess
@@ -16,6 +25,8 @@ from PIL import Image
 HERE = pathlib.Path(__file__).resolve().parent
 VERDICT = HERE / "entry-frame-verdict.py"
 
+W, H = 1280, 800
+
 
 def run(directory):
     r = subprocess.run([sys.executable, str(VERDICT), str(directory), "fixture"],
@@ -24,15 +35,34 @@ def run(directory):
 
 
 def black(directory, name):
-    Image.new("RGB", (320, 200), (0, 0, 0)).save(pathlib.Path(directory) / (name + ".ppm"))
+    Image.new("RGB", (W, H), (0, 0, 0)).save(pathlib.Path(directory) / (name + ".ppm"))
 
 
-def lit(directory, name):
-    im = Image.new("RGB", (320, 200), (0, 0, 0))
-    # a block of text-sized white: what a drawn dialog or menu looks like next to a black
-    # screen, and big enough that resizing for the measurement cannot average it away
-    for y in range(80, 120):
-        for x in range(40, 280):
+def splash(directory, name):
+    """The boot logo: a large bright block, the biggest lit screen in these frames."""
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    for y in range(200, 600):
+        for x in range(400, 880):
+            im.putpixel((x, y), (120, 160, 230))
+    im.save(pathlib.Path(directory) / (name + ".ppm"))
+
+
+def console(directory, name):
+    """Five lines of text: what a login prompt and a shell prompt look like."""
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    for line in range(5):
+        y0 = 20 + line * 24
+        for y in range(y0, y0 + 14):
+            for x in range(8, 640):
+                if (x // 4) % 3:  # broken into glyphs rather than a solid bar
+                    im.putpixel((x, y), (200, 200, 200))
+    im.save(pathlib.Path(directory) / (name + ".ppm"))
+
+
+def cursor(directory, name):
+    im = Image.new("RGB", (W, H), (0, 0, 0))
+    for y in range(40, 56):
+        for x in range(8, 10):
             im.putpixel((x, y), (255, 255, 255))
     im.save(pathlib.Path(directory) / (name + ".ppm"))
 
@@ -41,16 +71,38 @@ with tempfile.TemporaryDirectory(prefix="orion-entry-frames-") as tmp:
     root = pathlib.Path(tmp)
 
     # every frame black: nothing was drawn, and that is not a pass
-    black(root, "t005"); black(root, "t010"); black(root, "t015")
-    code, out = run(root)
+    d1 = root / "black"
+    d1.mkdir()
+    black(d1, "t005"); black(d1, "t010"); black(d1, "t015")
+    code, out = run(d1)
     assert code == 3, ("a black screen must not read as a rendered entry", code, out)
     assert "first_drawn=none" in out, out
 
-    # one lit frame among black ones: found, named, and a measured result
-    lit(root, "t020")
-    code, out = run(root)
-    assert code == 0, ("a drawn entry must be a measured result", code, out)
-    assert "first_drawn=t020" in out, out
+    # the splash, then black for the rest of the window: the logo is not the entry's paint
+    d2 = root / "splash-only"
+    d2.mkdir()
+    splash(d2, "t010"); splash(d2, "t020")
+    black(d2, "t030"); black(d2, "t040"); black(d2, "t050")
+    code, out = run(d2)
+    assert code == 3, ("the boot splash must not read as the entry drawing", code, out)
+    assert "first_drawn=none" in out, out
+    assert "after_clear=yes" in out, out
+
+    # a cursor on a black screen is not a screen
+    d3 = root / "cursor"
+    d3.mkdir()
+    splash(d3, "t010"); black(d3, "t020"); cursor(d3, "t030"); cursor(d3, "t040")
+    code, out = run(d3)
+    assert code == 3, ("a cursor must not read as a drawn screen", code, out)
+    assert "first_drawn=none" in out, out
+
+    # a text console after the splash: five short lines is a session a person can use
+    d4 = root / "console"
+    d4.mkdir()
+    splash(d4, "t010"); black(d4, "t020"); console(d4, "t030"); console(d4, "t040")
+    code, out = run(d4)
+    assert code == 0, ("a text console is a drawn screen", code, out)
+    assert "first_drawn=t030" in out, out
     assert "frames=4" in out, out
 
     # an empty directory is not a pass either
@@ -59,5 +111,5 @@ with tempfile.TemporaryDirectory(prefix="orion-entry-frames-") as tmp:
     code, out = run(empty)
     assert code == 3, ("no frames is not a rendered entry", code, out)
 
-print("PASS: black frames are unmeasured, one lit frame is found and named, an empty "
-      "directory is not a pass")
+print("PASS: the splash and a cursor are not an entry's paint, a text console is, and an "
+      "empty directory is not a pass")

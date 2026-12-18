@@ -73,8 +73,25 @@ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$D/menu.ppm" >/dev/null 2>&1 || tr
 # menu index asks for, then Return. Reused rather than re-invented, because that sequence is the part
 # that has already been proved to land on the intended entry.
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
+sleep 1
+shot "$D/menu-before.ppm"
 echo "menu shown at bar $BAR, pressing Down $DOWNS time(s)"
 if [ "$DOWNS" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$DOWNS" >/dev/null 2>&1; fi
+sleep 1
+shot "$D/menu-after.ppm"
+# Did the menu take the keypress? This variant used to send the arrows and press Return
+# without ever looking, and on 18 Dec a 90-minute window labelled "install-asks" photographed
+# the live session instead: the bar never moved, the countdown expired, and the default entry
+# booted. Ninety minutes of frames then answered a question nobody asked. boot-entry-test.sh
+# has checked the bar since it was written; this one now does the same, and keeps both menu
+# frames so the highlighted entry is in the record rather than inferred from a keypress.
+NEWBAR="$(python3 "$HERE/menu-bar.py" "$D/menu-after.ppm" 2>/dev/null || echo -1)"
+echo "selection bar: $BAR before the arrows, $NEWBAR after $DOWNS Down"
+if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; then
+  echo "ERROR: the menu did not take the keypress (bar $BAR -> $NEWBAR), so nothing was selected" >&2
+  echo "and every frame after this would be the default entry, not \"$NAME\". See entry-$NAME-menu-*.png" >&2
+  exit 3
+fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # Frames across the whole window, so what the entry does is visible even if it never settles.
 # The loop says where it has got to every minute: a window this long is silent otherwise, and a
@@ -100,6 +117,11 @@ d, out, name = sys.argv[1], sys.argv[2], sys.argv[3]
 files = sorted(glob.glob(os.path.join(d, 't*.ppm')))
 for f in files:
     Image.open(f).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, os.path.basename(f)[:-4])))
+# the menu itself, before and after the arrows: the record of which entry was selected
+for extra in ('menu-before.ppm', 'menu-after.ppm'):
+    p = os.path.join(d, extra)
+    if os.path.exists(p):
+        Image.open(p).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, extra[:-4])))
 print("entry %s: %d frame(s) written to %s" % (name, len(files), out))
 PY
 cp /tmp/serial-$NAME.log "$OUT/serial-$NAME.log" 2>/dev/null || true
