@@ -10,7 +10,8 @@ permissions:
 jobs:
   desktop-proof:
     runs-on: ubuntu-24.04
-    timeout-minutes: 105
+    # TCG proof: ~17 min build + up to 45 min desktop wait + extracts.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +49,9 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Check active target, session owner, visible desktop and startup journal
-        timeout-minutes: 20
+        # The script sizes its own wait by accelerator (900 s KVM, 2700 s TCG); this
+        # ceiling only has to stay above that plus the guest extracts.
+        timeout-minutes: 60
         run: python3 build/check-lightdm-boot.py output/orion-os-0.9-amd64.iso desktop-proof
       - uses: actions/upload-artifact@v4
         if: always()
