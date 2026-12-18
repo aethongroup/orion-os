@@ -923,6 +923,13 @@ else
 fi
 
 # ------------------------------------------- installed system, first boot ----
+if [ -n "${ORION_JOURNAL_OUT:-}" ]; then
+  note "diagnostic arrangement: enable persistent journald storage only on this fresh test disk"
+  if ! sudo -n bash "$HERE/guest-installed-journal.sh" prepare "$DISK"; then
+    echo 'UNMEASURED: could not prepare journal storage on the test disk' >&2
+    exit 3
+  fi
+fi
 note "stage 2: first boot of the installed system, as a user gets it"
 CURLOG=$WORK/serial-boot1.log; : > "$CURLOG"
 start_installed_vm
@@ -958,6 +965,17 @@ else
   claim "serial-gate" "no serial login prompt on a normal boot" "" "unproven"
 fi
 stopq
+if [ -n "${ORION_JOURNAL_OUT:-}" ]; then
+  note "read the first boot journal from the stopped diagnostic disk"
+  tail -200 "$CURLOG" > "$ORION_JOURNAL_OUT/installed-serial-tail.txt"
+  if ! sudo -n bash "$HERE/guest-installed-journal.sh" collect "$DISK" "$ORION_JOURNAL_OUT"; then
+    echo 'UNMEASURED: could not extract the guest journal from the stopped disk' >&2
+    exit 3
+  fi
+  SUMMARY_WHY="diagnostic ended after extracting the first boot journal; no later stages attempted"
+  if [ "$INSTALLED_BOOTED" = 1 ]; then exit 0; fi
+  exit 1
+fi
 
 # ------------------------------- enable the test's serial channel, from outside ----
 note "stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)"
