@@ -190,6 +190,13 @@ systemctl enable orion-update.timer 2>/dev/null || {
 }
 
 # ---------- services ----------
+# Xsession refuses a session script that is not executable: it prints "unable to
+# launch ... not executable; falling back to default session" and leaves a bare X
+# server with an error dialog instead of the desktop. That is what the 18 Dec proof
+# frame shows, so the bit is set here and a build that would ship it without one
+# stops instead of booting to that dialog.
+chmod 755 /usr/local/bin/orion-lightdm-session
+[ -x /usr/local/bin/orion-lightdm-session ]
 systemctl enable NetworkManager.service 2>/dev/null || true
 # graphical.target has a real provider; a missing alias must stop the build.
 systemctl --root=/ enable lightdm.service
