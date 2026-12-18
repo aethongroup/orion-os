@@ -1,13 +1,13 @@
 {
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
-  "tag": "v3ca08e239cfe",
-  "commit": "9514b4a9af43940392656bd1f483497ee62e9cf5",
+  "tag": "vfd379dc2e0e8",
+  "commit": "92044654d373bf5ad4ac7a2863876f7ac933c225",
   "deployment": null,
-  "build": "3ca08e239cfe",
+  "build": "fd379dc2e0e8",
   "version": "0.5.7",
-  "page_stamp": "orion-web-v700",
-  "fetched_at": "2026-12-18T19:29:56+02:00",
+  "page_stamp": "orion-web-v705",
+  "fetched_at": "2026-12-18T21:09:07+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "404.html": {
@@ -4867,11 +4867,11 @@
       "bytes": 1257
     },
     "boot.html": {
-      "sha256": "5fc13f16047884c3f6b1b1d6f9b165cf3ebf30af518b916773af8e824be5774f",
+      "sha256": "256a43b795da2aab47b39e2878db757df6904d5b8a906af6bf61925112f2844f",
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "5d9db25aacd6598c08664808ad74cbb3592f05c73938736f7625698a398e413b",
+      "sha256": "d76cf8825f14809923303677e3fe452b3f3d327a8e2936b09beceacdbce53e4c",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -4939,8 +4939,8 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "f5bb29855a6b3d2be4f8234fe99de75a7cccae8be3b67d9ff7404b6f6fa970cf",
-      "bytes": 1720591
+      "sha256": "9d418e603ed5436680998f991ba3e27583c66def0ef78c22861d9ac1a6c381c7",
+      "bytes": 1728128
     },
     "lang/af.json": {
       "sha256": "7b28b974475ecd0453991304dc3fc5f9c95b13c95cdee6dfaa59b28be27ebb60",
@@ -5339,15 +5339,15 @@
       "bytes": 50498
     },
     "manifest-files.json": {
-      "sha256": "9c5da6d6fb60c913aa295937ed2a4521e4fb85a79d0633b11a25e391db2ef6f1",
-      "bytes": 139300
+      "sha256": "cedb3a80355ee62a1572fc1975cae664b19f00c69457d2a35ecc8f9e0cb540e1",
+      "bytes": 141776
     },
     "manifest.webmanifest": {
       "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "c63eadbe3026a3839ed82307555a94b0974fab56988e8742520a79dae73af06e",
+      "sha256": "30d741ad3b1209ee2326d32763de14fbb6a75ef0b373c49b7dc98dca9fc87452",
       "bytes": 5480
     },
     "og.png": {
@@ -5355,7 +5355,7 @@
       "bytes": 155980
     },
     "opening.html": {
-      "sha256": "6afca8438fb92f3977570434f852c3b85cebd8b7604faf6eba704032e35d5668",
+      "sha256": "38ddabc63822d0902ab14dfd6f9d2784d711d513f9b08c0ea28eab9fa96f16a6",
       "bytes": 12048
     },
     "orion-bar-glyph-192.png": {
@@ -5535,11 +5535,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "6018bc372005d42a6af827173b1730b33c5bb50f8ac1869bbf7f20206e63bb46",
+      "sha256": "a821def187e2a83f556982704efa9dff35f3896362952ea39e453d615629e84f",
       "bytes": 5092
     },
     "version.json": {
-      "sha256": "eecf3bd60aacec341537ee50bc72a65116aaac7e1d3feda7aef1cb88293bd155",
+      "sha256": "616650e90827f046435faba94a670ceacc51b1a8c768525f6c6da29790dbf43c",
       "bytes": 66821
     },
     "wall/201-fold-sweep-dark.jpg": {
@@ -5878,17 +5878,113 @@
       "sha256": "70873fa69dd332ea9e06533ccf28d6e7f494c0bcfa9691234d1c6f5ade8dbae5",
       "bytes": 391241
     },
+    "wall/412-ribbon-bloom-dark.jpg": {
+      "sha256": "0b170d8d8084ed254fa47c4d7e821dad639bbf30571f59a7af9d727860cf3414",
+      "bytes": 332885
+    },
+    "wall/412-ribbon-bloom-light.jpg": {
+      "sha256": "bf080f04f4a648a19f05b99b5109494e5d03d74c8f14321ef8334beee286d9a2",
+      "bytes": 333905
+    },
+    "wall/412-ribbon-bloom-phone-dark.jpg": {
+      "sha256": "5d252286b10feab5b85f1948dafc99d92fc7bcd745d7f3968db76486157a6200",
+      "bytes": 230690
+    },
+    "wall/412-ribbon-bloom-phone-light.jpg": {
+      "sha256": "c7945893c27b1aa7b9e3a033fd2def9513cb6a7009f63251203d8173be224098",
+      "bytes": 231492
+    },
+    "wall/413-ribbon-sweep-dark.jpg": {
+      "sha256": "44de8fb3b52a9397925bc14793396ebde962d0b77d0165c5fbad99143dfbdc9e",
+      "bytes": 334967
+    },
+    "wall/413-ribbon-sweep-light.jpg": {
+      "sha256": "b0fb9bb15d4f3f0f46d2d2205bbb449febeb72ce0e26b8bc2a31e25586a88a7d",
+      "bytes": 336020
+    },
+    "wall/413-ribbon-sweep-phone-dark.jpg": {
+      "sha256": "ddc43fe4e4fe9ee0f76f8f85f5006d1d84e7eaadc87abde792227ed98801bfe2",
+      "bytes": 233163
+    },
+    "wall/413-ribbon-sweep-phone-light.jpg": {
+      "sha256": "6b561f03ee5774588229a739e0bd2e008baa915cb6f01971ba885c2b17da083b",
+      "bytes": 234175
+    },
+    "wall/414-ribbon-drift-dark.jpg": {
+      "sha256": "eb68e26237f9a8e34102e34587d750efd0eb2806245ec706fda4020e813f8100",
+      "bytes": 338844
+    },
+    "wall/414-ribbon-drift-light.jpg": {
+      "sha256": "eb4ba0cce0b33c459d5fa05ab7f5bbc004fcde5368ba241d42efb5ec7785e3ea",
+      "bytes": 336534
+    },
+    "wall/414-ribbon-drift-phone-dark.jpg": {
+      "sha256": "5b26238790ec4f5d752b57af50ecc5dea2d1fe2c5d73f17fd83b2d060927507c",
+      "bytes": 227489
+    },
+    "wall/414-ribbon-drift-phone-light.jpg": {
+      "sha256": "abccbbe048d9054094560bf47cc95df57d03edea411c585a80b6ea17bd0e816c",
+      "bytes": 226993
+    },
+    "wall/415-ribbon-ember-dark.jpg": {
+      "sha256": "79827e9cce2f023c5d00c83c02aac2359b8d77ae883827a49c06fc872cc2d7ad",
+      "bytes": 332453
+    },
+    "wall/415-ribbon-ember-light.jpg": {
+      "sha256": "7e72ef298e196fb528f8c0435c855ea946d9a803f1f65d063e804fba2fdded66",
+      "bytes": 330060
+    },
+    "wall/415-ribbon-ember-phone-dark.jpg": {
+      "sha256": "6334021121e80309e4d72c097e1115926cf5ecfdd50e5dd7734f9e11e95aa8b2",
+      "bytes": 229476
+    },
+    "wall/415-ribbon-ember-phone-light.jpg": {
+      "sha256": "9d1563846bf96dbd46c476e8fae6056ea7e50e149d378062d266683b238ad521",
+      "bytes": 229336
+    },
+    "wall/416-ribbon-steel-dark.jpg": {
+      "sha256": "f32b5d615b13c9403c258d7e505fd24180f11eba2e2edea021be53abc937c87a",
+      "bytes": 332543
+    },
+    "wall/416-ribbon-steel-light.jpg": {
+      "sha256": "3b2836c3c86452bd4c245f3d10caeaa81ef312d56c3df19db014fde85f827f2f",
+      "bytes": 334519
+    },
+    "wall/416-ribbon-steel-phone-dark.jpg": {
+      "sha256": "ff79616bb6936ae8e401ce9c27cc876cb5761426453a6ae8a5648598b28e6077",
+      "bytes": 226111
+    },
+    "wall/416-ribbon-steel-phone-light.jpg": {
+      "sha256": "83dbcba07855723eadd99749e0bc607d653899046d8c786c10704ce8a0cfb94d",
+      "bytes": 226933
+    },
+    "wall/417-ribbon-arc-dark.jpg": {
+      "sha256": "75c9c74bdabc5b205c3933f3de26debdc8d537dddd1453a2923e353b4e437790",
+      "bytes": 334022
+    },
+    "wall/417-ribbon-arc-light.jpg": {
+      "sha256": "f40c26d16f48e68387928c14d34c7ce5f27524ec24582a37a0eb1c3b426856ba",
+      "bytes": 335308
+    },
+    "wall/417-ribbon-arc-phone-dark.jpg": {
+      "sha256": "243a49866d677b93ed066e4db1ea6bd5292ee1658a46971df3b503cc6f431f8b",
+      "bytes": 233835
+    },
+    "wall/417-ribbon-arc-phone-light.jpg": {
+      "sha256": "2aa7aded4a5e34909441bc7e386889b39bb8ca39a17493ccc745baadd39a39df",
+      "bytes": 234692
+    },
     "wall/excluded.json": {
       "sha256": "71b1ede3f831239f0ffc1c9628a9d1fda927cb8c47324b72895a81cd1d603f62",
       "bytes": 941
     },
     "wall/walls.gen.css": {
-      "sha256": "2c78d02c4e01c660aa1484994ea8f97f9d0265eedfe3cbc8775b5ea10af49346",
-      "bytes": 7666
+      "sha256": "735a3d3d936e34839a0fc8b5246760e9db4f6cdfaa4d88d46ff3dd29c793a855",
+      "bytes": 10148
     },
     "wall/walls.gen.js": {
-      "sha256": "9e27d6f5ef0d817c065f8aee79e82f7ad5e6f73010e069ed277235a7c33937c7",
-      "bytes": 3417
+      "sha256": "b7eca15762ddca625d13512bf4a46ad91f719428c9df7ca77224e4fe9a6531f9",
+      "bytes": 4962
     },
     "wallmotion.js": {
       "sha256": "9db3ea3367723b0e013072c1304e4133e1e8290b2e042839fa7c19862bca814b",
