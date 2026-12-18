@@ -348,7 +348,10 @@ console_prompt(){  # prints shell | login | password | unknown
       "$(printf '%s' "$clean" | grep -abo 'login:' | tail -1 | cut -d: -f1) login" \
       "$(printf '%s' "$clean" | grep -aboE '[$#] *$' | tail -1 | cut -d: -f1) shell"; do
     set -- $pair
-    [ -n "${1:-}" ] || continue
+    # A matcher that found nothing leaves its name in $1, and comparing that with -gt is
+    # what printed "[: password: integer expression expected" and "[: shell: ..." in run
+    # 50229970409. A non-number is not a position, so it is skipped rather than compared.
+    case "${1:-}" in ''|*[!0-9]*) continue ;; esac
     if [ "$1" -gt "$best" ]; then best="$1"; name="$2"; fi
   done
   printf '%s\n' "$name"
@@ -364,6 +367,35 @@ wait_for_prompt(){  # up to N seconds for a console that is still booting
   printf '%s\n' "$p"
   return 1
 }
+
+same_shot(){ # a, b [noise] -> "same <fraction>" or "different <fraction>"
+  python3 - "$1" "$2" "${3:-}" <<'SHOTPY'
+import sys
+from PIL import Image, ImageChops
+a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
+noise = None
+if len(sys.argv) > 3 and sys.argv[3] not in ("", "-"):
+    noise = float(sys.argv[3])
+if a.size != b.size:
+    # Two frames of different sizes are not a comparison. Printing "different" here made a size
+    # mismatch read as "the screen changed", which is how a launcher probe could pass on two
+    # frames it never compared - the fourth instrument tonight with this shape.
+    print("uncomparable %s vs %s" % (a.size, b.size)); raise SystemExit
+px = list(ImageChops.difference(a, b).getdata())
+n = sum(1 for p in px if sum(p) > 24) / float(len(px))
+# A still screen is not a still picture. The wallpaper animates, and run 192 passed a launcher
+# probe on 0.005 against a 0.004 threshold with nothing open - the difference was the wallpaper's
+# own green glow, not a surface. With a measured noise floor the press has to move the screen many
+# times more than the wallpaper moves it on its own, and never less than 2% of the frame.
+floor = 0.004 if noise is None else max(0.02, 6.0 * noise)
+print("%s %.3f" % ("different" if n > floor else "same", n))
+SHOTPY
+}
+
+# same_shot is defined up here because bash resolves a function only once execution has
+# passed its definition: it used to sit below the palette probe that calls it, so the first
+# call answered 'same_shot: command not found' and the probe failed on an empty comparison
+# (run 50229970409, 'CLAIM failed palette-at-boot').
 
 ensure_shell(){
   local p i waited=0
@@ -849,29 +881,6 @@ dockgeom(){ # -> "WxH|X,Y,W,H" ("-,-,-,-" when there is no shell window)
   # a pipe, and dockclaim split the whole record on pipes as if the geometry had none -
   # so x came back as the mode string, and the row compared "1440x900" to a number.
   echo "${x:--},${y:--},${w:--},${h:--}"
-}
-same_shot(){ # a, b [noise] -> "same <fraction>" or "different <fraction>"
-  python3 - "$1" "$2" "${3:-}" <<'SHOTPY'
-import sys
-from PIL import Image, ImageChops
-a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
-noise = None
-if len(sys.argv) > 3 and sys.argv[3] not in ("", "-"):
-    noise = float(sys.argv[3])
-if a.size != b.size:
-    # Two frames of different sizes are not a comparison. Printing "different" here made a size
-    # mismatch read as "the screen changed", which is how a launcher probe could pass on two
-    # frames it never compared - the fourth instrument tonight with this shape.
-    print("uncomparable %s vs %s" % (a.size, b.size)); raise SystemExit
-px = list(ImageChops.difference(a, b).getdata())
-n = sum(1 for p in px if sum(p) > 24) / float(len(px))
-# A still screen is not a still picture. The wallpaper animates, and run 192 passed a launcher
-# probe on 0.005 against a 0.004 threshold with nothing open - the difference was the wallpaper's
-# own green glow, not a surface. With a measured noise floor the press has to move the screen many
-# times more than the wallpaper moves it on its own, and never less than 2% of the frame.
-floor = 0.004 if noise is None else max(0.02, 6.0 * noise)
-print("%s %.3f" % ("different" if n > floor else "same", n))
-SHOTPY
 }
 # Opening the launcher is the probe that failed before: it pressed Super, the shot did not
 # change, and the run called that "the launcher is captured". So the probe measures the
