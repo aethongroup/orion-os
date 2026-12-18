@@ -1,0 +1,73 @@
+name: How long the installer's first screen takes to paint
+
+# The guided installer's entry drew nothing in 120 s, then nothing in 360 s, on a runner with
+# no KVM. That is either a slow first paint or an installer whose first screen never appears,
+# and the two mean very different things: one is a budget, the other is the screen a person
+# sees when they pick install. This workflow gives that entry one long window and keeps every
+# frame, so the answer is a picture of the screen rather than a guess about emulation.
+#
+# It borrows the ISO from a run that already built one, so it costs the photograph and not
+# another fourteen-minute build.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run:
+        description: Run id whose orion-iso- artifact to photograph
+        required: true
+      seconds:
+        description: Photograph window in seconds (tripled under TCG)
+        required: false
+        default: "1800"
+      downs:
+        description: Down presses to reach the entry in the boot menu
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: install-window-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-24.04
+    # The photograph itself, the ISO download and the boot: two hours is the ceiling for a
+    # window this long, not a target.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: QEMU and the frame tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+      - name: The ISO to photograph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 build/fetch-iso.py "${{ inputs.iso_run }}" /tmp/iso
+      - name: Photograph the install entry until it draws or the window ends
+        env:
+          ORION_ISO: /tmp/iso/orion-os-0.9-amd64.iso
+          ORION_SHOTS: /tmp/window-shots
+          ORION_STAGE_FILE: ${{ runner.temp }}/window-stage.txt
+        run: |
+          ls -l /tmp/iso
+          echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
+          bash tools/ci/no-silence.sh --minutes 45 -- \
+            bash build/boot-entry-frame.sh install-asks "asks the questions" \
+              "${{ inputs.seconds }}" "${{ inputs.downs }}" || true
+      - name: Keep every frame and the serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-entry-window
+          path: |
+            /tmp/window-shots/*.png
+            /tmp/window-shots/*.log
+          if-no-files-found: warn
+          retention-days: 7
