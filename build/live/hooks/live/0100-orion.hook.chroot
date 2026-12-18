@@ -203,6 +203,23 @@ systemctl --root=/ enable lightdm.service
 [ "$(basename "$(readlink /etc/systemd/system/display-manager.service)")" = lightdm.service ]
 systemctl --root=/ set-default graphical.target
 
+# The fail-safe entry boots with nomodeset: no kernel mode-setting driver, so no X driver
+# either. LightDM started anyway, took the virtual terminal, could not draw, and left the
+# screen blank while the machine ran - run 50320880923 photographed exactly that, a text
+# console that goes dark at about 165 s and stays dark to the end of the window. A fail-safe
+# that leaves a dark screen is worse than none: it is the entry a person picks when something
+# is already wrong. So on that entry the display manager does not start at all, the virtual
+# terminal stays a text console, and the person gets the login and the shell the serial log
+# has been showing all along.
+mkdir -p /etc/systemd/system/lightdm.service.d
+cat > /etc/systemd/system/lightdm.service.d/failsafe-console.conf <<'EOL'
+# Written by the ORBIT build. ConditionKernelCommandLine is systemd's own mechanism: the unit
+# is skipped, not failed, and nothing else has to know about it.
+[Unit]
+ConditionKernelCommandLine=!nomodeset
+EOL
+[ -f /etc/systemd/system/lightdm.service.d/failsafe-console.conf ]
+
 # ---------- initramfs (kernel cmdline + plymouth) ----------
 update-initramfs -u -k all 2>/dev/null || true
 
