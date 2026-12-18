@@ -1,4 +1,4 @@
-name: START ORION.cmd on real Windows
+name: START ORBIT.cmd on real Windows
 # The stick's launcher has never been run on Windows. Everything that ships on the stick has been
 # read and reasoned about; this runs it. It builds the stick's root from the tree the image is made
 # of, puts it on a VHD so it is a disk Windows can mount and remove, and then does what a person
@@ -65,7 +65,7 @@ jobs:
           select vdisk file="$vhd"
           attach vdisk
           create partition primary
-          format fs=fat32 quick label=ORION
+          format fs=fat32 quick label=ORBIT
           assign
           "@
           $script | diskpart | Out-String | Write-Host
@@ -73,7 +73,7 @@ jobs:
           # number and the partition table failed on the first attempt - the partition came back
           # null and the step died before anything ran - and the label is the one thing diskpart
           # guarantees here.
-          $vol = Get-Volume -FileSystemLabel ORION -ErrorAction SilentlyContinue | Select-Object -First 1
+          $vol = Get-Volume -FileSystemLabel ORBIT -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $vol) { $vol = Get-Volume | Where-Object { $_.DriveType -eq 'Fixed' -and $_.FileSystem -eq 'FAT32' } | Select-Object -Last 1 }
           if (-not $vol) { throw "the VHD was created but no volume came back for it" }
           $letter = $vol.DriveLetter
@@ -88,7 +88,7 @@ jobs:
         shell: pwsh
         run: |
           $letter = (Get-Content "$env:RUNNER_TEMP\drive.txt") -replace 'DRIVE_LETTER=', ''
-          $cmd = "${letter}:\Start ORION.cmd"
+          $cmd = "${letter}:\Start ORBIT.cmd"
           "RUNNING: $cmd"
           "EXISTS: $(Test-Path -LiteralPath $cmd)"
           $before = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } | Select-Object -ExpandProperty Id
@@ -103,14 +103,14 @@ jobs:
           Start-Sleep -Seconds 12
           $after = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
           "BROWSER PROCESSES AFTER: $($after.Count) (before: $($before.Count))"
-          $procs = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*ORION.html*" }
+          $procs = Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*ORBIT.html*" }
           if ($procs) {
             foreach ($q in $procs) { "COMMAND LINE: $($q.CommandLine)" }
           } else {
-            "NO PROCESS carries ORION.html on its command line"
+            "NO PROCESS carries ORBIT.html on its command line"
           }
           # What the page is: the menu the stick opens, read from the same file the launcher points at
-          $page = "${letter}:\ORION.html"
+          $page = "${letter}:\ORBIT.html"
           if (Test-Path -LiteralPath $page) {
             $html = Get-Content -LiteralPath $page -Raw
             "PAGE: $($html.Length) bytes, title: " + ([regex]::Match($html, '<title>(.*?)</title>').Groups[1].Value)
@@ -135,7 +135,7 @@ jobs:
         run: |
           $letter = (Get-Content "$env:RUNNER_TEMP\drive.txt") -replace 'DRIVE_LETTER=', ''
           $vhd = "$env:RUNNER_TEMP\stick.vhd"
-          "BEFORE REMOVAL: $(Test-Path "${letter}:\ORION.html") is ORION.html present"
+          "BEFORE REMOVAL: $(Test-Path "${letter}:\ORBIT.html") is ORBIT.html present"
           $before = Get-Process | Where-Object { $_.ProcessName -match 'msedge|chrome' } -ErrorAction SilentlyContinue
           "BROWSER PROCESSES BEFORE REMOVAL: $($before.Count)"
           $script = @"

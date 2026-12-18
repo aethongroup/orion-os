@@ -113,6 +113,15 @@ jobs:
         shell: bash
         run: bash tools/ci/no-keystores.sh
 
+      # A rename is not done until the files that read the name are done, and this is the file that
+      # proves it: run 50346410570 built a good image and then failed Inspect ISO because the stick
+      # list below still asked 7z for ORION.ico and ORION.html. This asks brand.env's name of every
+      # file a person reads - the stick, autorun.inf, the desktop README, the installer's slide, the
+      # ISO name - and of that stick list, in seconds instead of forty minutes.
+      - name: Every file a person reads carries the product name
+        shell: bash
+        run: python3 build/check-brand.py
+
       # Before any gate or build: the tree on disk has to be the commit the run record
       # names. A mismatch fails the run here, where it is cheap, instead of shipping
       # quietly under the wrong sha.
@@ -347,7 +356,7 @@ jobs:
           # Presence is all this proves; the page itself is rendered and inspected
           # separately, and nothing here claims Windows behaviour.
           echo "== what the stick carries at its root =="
-          for f in autorun.inf ORION.ico ORION.html "Start ORION.cmd"; do
+          for f in autorun.inf ORBIT.ico ORBIT.html "Start ORBIT.cmd"; do
             if 7z l output/orbit-os-0.9-amd64.iso | grep -qF "$f"; then
               echo "STICK ok      $f"
             else

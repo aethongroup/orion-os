@@ -83,7 +83,7 @@ enabled", installing `shim-signed`, `grub-efi-amd64-signed` and `grub-efi-ia32-b
 the binary tree, which is the stage that creates the EFI image and the ISO's second El
 Torito entry. That is evidence the image has an EFI path; it is not proof, because the
 boot catalog has not been read. The check is one command on the built image:
-`xorriso -indev output/orion-os-0.9-amd64.iso -report_el_torito` (or `7z l` and look for
+`xorriso -indev output/orbit-os-0.9-amd64.iso -report_el_torito` (or `7z l` and look for
 `efi.img` / `bootx64.efi`).
 
 The gap that matters: even if the ISO boots under UEFI, **the installer would still write a

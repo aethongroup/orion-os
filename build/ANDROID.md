@@ -240,8 +240,8 @@ work adds no shell change, so it is the next image build number rather than a ne
 It ships with the runtime and without the Android system image; the image arrives in part 2.
 A proof run is the same build with `ORION_ANDROID_IMAGE=1`, then:
 
-    build/check-android-runtime.py --iso output/orion-os-0.9-amd64.iso
-    build/android-proof.sh output/orion-os-0.9-amd64.iso
+    build/check-android-runtime.py --iso output/orbit-os-0.9-amd64.iso
+    build/android-proof.sh output/orbit-os-0.9-amd64.iso
 
 or, through the existing harness, `probe-in-image.yml` with `script_path: build/android-proof.sh`.
 
