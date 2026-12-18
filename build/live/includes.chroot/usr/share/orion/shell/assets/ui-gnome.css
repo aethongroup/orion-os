@@ -4,10 +4,15 @@
    The typeface is part of what makes a Linux desktop read as itself before a
    word is read: GNOME's own face is Cantarell, and this face was falling back to
    whatever system-ui resolved to, which on the machines this ships to is Roboto.
-   Cantarell is OFL, so it can ship; the two files here are subsets of
-   Cantarell-Regular and Cantarell-Bold from Google Fonts, cut to Latin and the
-   punctuation the shell uses (10.7 KB and 11.4 KB), and Arabic still comes from
-   NotoAr in the macOS stylesheet, which is loaded in every face.
+   Cantarell is OFL, so it can ship, and it does: assets/fonts/cantarell-latin.woff2
+   (10,692 bytes) and assets/fonts/cantarell-bold-latin.woff2 (11,388 bytes) sit
+   beside the other faces, and the url below is relative to this stylesheet, so
+   'fonts/...' resolves to assets/fonts/. They are served: both answer 200 on the
+   site. A 404 was reported for /fonts/... on 2026-12-18, which is the root path
+   nothing declares - the declared path was never broken. tools/tests/fonts.sh now
+   checks every @font-face in this file resolves, so the next report of this shape
+   is settled by a check rather than by looking.
+   Arabic still comes from NotoAr in the macOS stylesheet, which is loaded in every face.
    ========================================================================= */
 
 @font-face{font-family:'Cantarell';font-style:normal;font-weight:400;font-display:swap;
