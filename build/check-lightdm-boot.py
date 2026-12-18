@@ -25,11 +25,12 @@ flags = ["-accel", "kvm", "-cpu", "host"] if accel == "kvm" else ["-accel", "tcg
 (out / "accel.txt").write_text(f"accel={accel}\n{kvm.stdout}{kvm.stderr}")
 
 # Wall-clock budget before the desktop is called absent, and how long one guest reply
-# may take. TCG runs the same guest many times slower per guest second: on 18 Dec the
-# TCG proof spent its whole 900 s getting the guest to 76.7 s of its own boot time
-# (LightDM started, the orion autologin session opened, no desktop yet), and the 64 GB
-# TCG first boot produced no desktop in 2700 s. So the slow path gets 2700 s and a
-# longer reply window, and timings.txt records the wall time each milestone took.
+# may take. KVM reaches the desktop well inside 900 s. On 18 Dec TCG had LightDM up and
+# X showing the session dialog about 100 s in (frame boot-06-0100s), so boot is not the
+# slow part; a real desktop start under emulation still has no measured wall time, and
+# the 64 GB TCG first boot produced no desktop in 2700 s on the old path. 2700 s leaves
+# room for the slow path without hanging the step, and timings.txt records the wall
+# time each milestone actually took so the next window is sized from a real number.
 budget = 900 if accel == "kvm" else 2700
 reply_timeout = 60 if accel == "kvm" else 180
 frame_gap = 15 if accel == "kvm" else 30
