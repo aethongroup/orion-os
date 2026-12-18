@@ -98,6 +98,21 @@ BODY = ("printf 'user=%s\\n' \"$(id -un)\"; "
         "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -40")
 
 
+def tally(raw):
+    """Group key=value lines and keep a value only when two copies agree on it."""
+    copies = {}
+    for line in raw.splitlines():
+        m = re.match(r"^(" + "|".join(KEYS) + r")=(.*)$", line)
+        if m:
+            copies.setdefault(m.group(1), []).append(m.group(2).strip())
+    values = {}
+    for key, seen in copies.items():
+        for value in set(seen):
+            if seen.count(value) >= 2:
+                values[key] = value
+    return values, copies
+
+
 def ask(tag):
     """Send the status block three times and read the transcript back.
 
@@ -118,15 +133,7 @@ def ask(tag):
             stream.seek(offset)
             raw = stream.read().decode("utf-8", "replace").replace("\r", "\n")
         copies = {}
-        for line in raw.splitlines():
-            m = re.match(r"^(" + "|".join(KEYS) + r")=(.*)$", line)
-            if m:
-                copies.setdefault(m.group(1), []).append(m.group(2).strip())
-        values = {}
-        for key, seen in copies.items():
-            for value in set(seen):
-                if seen.count(value) >= 2:
-                    values[key] = value
+        values, copies = tally(raw)
         unresolved = [k for k in KEYS if k not in values]
         if not unresolved:
             return values, copies, raw
@@ -138,80 +145,85 @@ def no_escape(text):
     return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", text)
 
 
-with (out / "qemu.log").open("wb") as host:
-    proc = subprocess.Popen(["qemu-system-x86_64", *flags, "-m", "3072", "-smp", "2", "-machine", "q35",
-        "-cdrom", str(iso), "-boot", "d", "-vga", "std", "-display", "none", "-nic", "none",
-        "-monitor", f"unix:{mon},server,nowait", "-chardev", f"socket,id=ser,path={sock},server=on,wait=off,logfile={log}",
-        "-serial", "chardev:ser", "-no-reboot"], stdout=host, stderr=host)
-    try:
-        started = time.monotonic()
-        first = started + 25
-        ready = prompt = False
-        capture_no = 0
-        ready_at = prompt_at = None
-        while time.monotonic() < started + budget and proc.poll() is None:
-            data = log.read_bytes() if log.exists() else b""
-            if not ready and b"ORION_DESKTOP_READY" in data:
-                ready, ready_at = True, int(time.monotonic() - started)
-            if not prompt and b"orion@orion:" in data:
-                prompt, prompt_at = True, int(time.monotonic() - started)
-            if ready and prompt:
-                break
-            if mon.exists() and time.monotonic() > first:
-                capture_no += 1
-                # The elapsed seconds in the name are what make a frame placeable in
-                # time: the kernel text console blanks after 600 s, so late frames of a
-                # text VT are black by design, not because the guest stopped.
-                capture(f"boot-{capture_no:02d}-{int(time.monotonic() - started):04d}s")
-                first = time.monotonic() + frame_gap
-            time.sleep(2)
-        name = "desktop" if ready else "last-screen"
-        frame = capture(name)
-        frame_pixels = lit_pixels(name) if frame else 0
-        wall = int(time.monotonic() - started)
-        timings = [f"accel={accel}", f"budget_s={budget}", f"wall_s={wall}",
-                   f"serial_prompt_s={'' if prompt_at is None else prompt_at}",
-                   f"desktop_ready_s={'' if ready_at is None else ready_at}",
-                   f"final_frame={name}", f"final_frame_lit_pixels={frame_pixels}",
-                   f"frames={capture_no}"]
-        (out / "timings.txt").write_text("\n".join(timings) + "\n")
-        if not prompt:
-            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no live serial shell; "
-                              "see boot-serial.txt, qemu.log and the frames"))
-        values, copies, raw = ask("status")
-        raw = no_escape(raw)
-        (out / "guest-status-raw.txt").write_text(raw)
-        (out / "guest-status.txt").write_text("\n".join(f"{k}={v}" for k, v in sorted(values.items())) + "\n")
-        (out / "guest-status-copies.txt").write_text(
-            "\n".join(f"{k}={seen}" for k, seen in sorted(copies.items())) + "\n")
-        timings.append(f"read_agreement={len(values)}/{len(KEYS)}")
-        (out / "timings.txt").write_text("\n".join(timings) + "\n")
-        missing = [k for k in REQUIRED if k not in values]
-        if missing:
-            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the guest did not give "
-                              f"agreeing copies of {missing}; raw reply: "
-                              + " | ".join(raw.splitlines()[:12])))
-        bad = [k for k, want in REQUIRED.items() if want is not None and values.get(k) != want]
-        zero = [k for k in ("lightdm_starts", "session_starts") if values.get(k, "0").strip() in ("", "0")]
-        no_shell = [k for k in NEED_ANY if not values.get(k)]
-        matched = not bad and not zero and not no_shell
-        if not (ready and frame_pixels and matched):
-            broken = values.get("manager") == "failed" or "ORION_SESSION_ERROR" in raw
-            label = "FAIL: the guest reported a display/session failure" if broken else "UNMEASURED: desktop proof is incomplete"
-            sys.exit(claim(1 if broken else 3,
-                           f"{label} ({accel}, {wall}s wall, desktop ready={ready_at or 'never'}, "
-                           f"final frame lit pixels={frame_pixels}, wrong={bad}, zero={zero}, "
-                           f"no shell={no_shell}); raw reply: "
-                           + " | ".join(f"{k}={values.get(k)}" for k in KEYS)))
-        sys.exit(claim(0, f"PASS ({accel}): graphical.target active, LightDM active, visible ORION window "
-                          f"owned by orion, no greeter, lightdm_starts={values['lightdm_starts']}, "
-                          f"session_starts={values['session_starts']}, desktop at {ready_at}s wall "
-                          f"({wall}s total), final frame {frame_pixels} lit samples"))
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
+def main():
+    with (out / "qemu.log").open("wb") as host:
+        proc = subprocess.Popen(["qemu-system-x86_64", *flags, "-m", "3072", "-smp", "2", "-machine", "q35",
+            "-cdrom", str(iso), "-boot", "d", "-vga", "std", "-display", "none", "-nic", "none",
+            "-monitor", f"unix:{mon},server,nowait", "-chardev", f"socket,id=ser,path={sock},server=on,wait=off,logfile={log}",
+            "-serial", "chardev:ser", "-no-reboot"], stdout=host, stderr=host)
         try:
-            proc.wait(timeout=7)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
+            started = time.monotonic()
+            first = started + 25
+            ready = prompt = False
+            capture_no = 0
+            ready_at = prompt_at = None
+            while time.monotonic() < started + budget and proc.poll() is None:
+                data = log.read_bytes() if log.exists() else b""
+                if not ready and b"ORION_DESKTOP_READY" in data:
+                    ready, ready_at = True, int(time.monotonic() - started)
+                if not prompt and b"orion@orion:" in data:
+                    prompt, prompt_at = True, int(time.monotonic() - started)
+                if ready and prompt:
+                    break
+                if mon.exists() and time.monotonic() > first:
+                    capture_no += 1
+                    # The elapsed seconds in the name are what make a frame placeable in
+                    # time: the kernel text console blanks after 600 s, so late frames of a
+                    # text VT are black by design, not because the guest stopped.
+                    capture(f"boot-{capture_no:02d}-{int(time.monotonic() - started):04d}s")
+                    first = time.monotonic() + frame_gap
+                time.sleep(2)
+            name = "desktop" if ready else "last-screen"
+            frame = capture(name)
+            frame_pixels = lit_pixels(name) if frame else 0
+            wall = int(time.monotonic() - started)
+            timings = [f"accel={accel}", f"budget_s={budget}", f"wall_s={wall}",
+                       f"serial_prompt_s={'' if prompt_at is None else prompt_at}",
+                       f"desktop_ready_s={'' if ready_at is None else ready_at}",
+                       f"final_frame={name}", f"final_frame_lit_pixels={frame_pixels}",
+                       f"frames={capture_no}"]
+            (out / "timings.txt").write_text("\n".join(timings) + "\n")
+            if not prompt:
+                sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no live serial shell; "
+                                  "see boot-serial.txt, qemu.log and the frames"))
+            values, copies, raw = ask("status")
+            raw = no_escape(raw)
+            (out / "guest-status-raw.txt").write_text(raw)
+            (out / "guest-status.txt").write_text("\n".join(f"{k}={v}" for k, v in sorted(values.items())) + "\n")
+            (out / "guest-status-copies.txt").write_text(
+                "\n".join(f"{k}={seen}" for k, seen in sorted(copies.items())) + "\n")
+            timings.append(f"read_agreement={len(values)}/{len(KEYS)}")
+            (out / "timings.txt").write_text("\n".join(timings) + "\n")
+            missing = [k for k in REQUIRED if k not in values]
+            if missing:
+                sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the guest did not give "
+                                  f"agreeing copies of {missing}; raw reply: "
+                                  + " | ".join(raw.splitlines()[:12])))
+            bad = [k for k, want in REQUIRED.items() if want is not None and values.get(k) != want]
+            zero = [k for k in ("lightdm_starts", "session_starts") if values.get(k, "0").strip() in ("", "0")]
+            no_shell = [k for k in NEED_ANY if not values.get(k)]
+            matched = not bad and not zero and not no_shell
+            if not (ready and frame_pixels and matched):
+                broken = values.get("manager") == "failed" or "ORION_SESSION_ERROR" in raw
+                label = "FAIL: the guest reported a display/session failure" if broken else "UNMEASURED: desktop proof is incomplete"
+                sys.exit(claim(1 if broken else 3,
+                               f"{label} ({accel}, {wall}s wall, desktop ready={ready_at or 'never'}, "
+                               f"final frame lit pixels={frame_pixels}, wrong={bad}, zero={zero}, "
+                               f"no shell={no_shell}); raw reply: "
+                               + " | ".join(f"{k}={values.get(k)}" for k in KEYS)))
+            sys.exit(claim(0, f"PASS ({accel}): graphical.target active, LightDM active, visible ORION window "
+                              f"owned by orion, no greeter, lightdm_starts={values['lightdm_starts']}, "
+                              f"session_starts={values['session_starts']}, desktop at {ready_at}s wall "
+                              f"({wall}s total), final frame {frame_pixels} lit samples"))
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=7)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

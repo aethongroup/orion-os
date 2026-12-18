@@ -30,6 +30,8 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
       - name: Check the selected shell before packaging
         run: bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+      - name: The proof's majority tally cannot be fooled into a pass
+        run: python3 build/check-lightdm-tally.py
       - name: Build ISO with the normal boot menu and the configured display manager
         env:
           GITHUB_TOKEN: ${{ github.token }}
