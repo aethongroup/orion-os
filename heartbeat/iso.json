@@ -1,1 +1,1 @@
-{"at":"2026-12-18T19:41:15Z","run":"50346410570","job":"build","phase":"stage 3c: the base and the changes are on separate partitions","stage":"installed-password","elapsed":3932}
+{"at":"2026-12-18T19:41:56Z","run":"50346410570","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":3973}
