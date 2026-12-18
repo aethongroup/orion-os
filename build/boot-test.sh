@@ -16,6 +16,17 @@ rm -f /tmp/serial.log /tmp/qmon /tmp/ser.sock
 
 KVM="-accel tcg"
 if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+
+# How long a wait for the desktop may take is a fact about the accelerator, not a taste.
+# The desktop proof on 18 Dec measured ORION_DESKTOP_READY at 212-269 s under TCG and well
+# under 100 s under KVM, so one 300 s budget is a budget for the fast path. This step
+# reported "waited 300s for ORION_DESKTOP_READY (not seen)" on a machine that did draw the
+# desktop, which reads as a product failure and is not one.
+DESK_READY_WAIT=300
+SELFTEST_WAIT=300
+case "$KVM" in
+  *tcg*) DESK_READY_WAIT=900; SELFTEST_WAIT=900 ;;
+esac
 echo "booting $ISO (accelerator flags: $KVM)"
 
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
@@ -361,12 +372,12 @@ ensure_shell(){
   # machine was in its initramfs, so no matcher could have found a prompt and 'unknown' was
   # the honest answer to the wrong question. The shell announces ORION_DESKTOP_READY when the
   # desktop is drawn; that line is the gate, and it costs nothing when it is already there.
-  while [ "$waited" -lt 300 ] && ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null; do
+  while [ "$waited" -lt "$DESK_READY_WAIT" ] && ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null; do
     sleep 5; waited=$((waited+5))
     kill -0 $QPID 2>/dev/null || break
   done
   DESK_WAIT="$waited"
-  echo "console: waited ${waited}s for ORION_DESKTOP_READY ($(grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null && echo seen || echo not seen))"
+  echo "console: waited ${waited}s of ${DESK_READY_WAIT}s for ORION_DESKTOP_READY ($(grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null && echo seen || echo not seen))"
   # A console that is still booting says nothing useful, so give it up to ninety seconds to
   # reach a prompt before deciding: three five-second looks was how a machine mid-boot was
   # read as 'unknown' and then typed into anyway.
@@ -528,7 +539,7 @@ fi
 # The desktop only exists once the shell's own sign-in is done. Shoot it when the
 # shell says it is there, not at a fixed moment: under emulation that took 90s.
 d=0
-while [ "$d" -lt 300 ] && ! grep -q "ORION_DESKTOP_READY" /tmp/serial.log 2>/dev/null; do
+while [ "$d" -lt "$DESK_READY_WAIT" ] && ! grep -q "ORION_DESKTOP_READY" /tmp/serial.log 2>/dev/null; do
   sleep 5; d=$((d+5))
   if ! kill -0 $QPID 2>/dev/null; then echo "qemu exited early"; break; fi
 done
@@ -583,13 +594,13 @@ WATCH=$!
 # write is how this step came to take 57 minutes and still prove nothing.
 w=0
 if [ "$HARNESS" = on ]; then
-  while [ $w -lt 300 ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do
+  while [ $w -lt "$SELFTEST_WAIT" ] && ! grep -q "ORION_SELFTEST app=" /tmp/serial.log 2>/dev/null; do
     sleep 5; w=$((w+5)); orion_phase_tick
   done
   # Say when a wait ran out. A silent loop that expires is how this step spent 42 minutes on 2026-12-17 and
   # left no record of where the time went: the frames taken after it are of a desktop with no app step, and
   # nothing in the log said so.
-  if [ "$w" -ge 300 ]; then
+  if [ "$w" -ge "$SELFTEST_WAIT" ]; then
     # Two different failures wear the same red here, and telling them apart is one grep: no ORION_SELFTEST
     # line at all means the harness never spoke, while a result= line with no app= line means it spoke and
     # the app did not start. The first is the harness and the second is the product, and until now both read
