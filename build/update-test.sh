@@ -146,8 +146,12 @@ step(){
   orion_phase "guest step $name, up to ${tmo}s"
   b64="$(base64 -w0)"
   ser --send "echo $b64 | base64 -d > /tmp/$name.sh" --wait "orion@" --timeout 20 >/dev/null 2>&1
-  ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" >/dev/null 2>&1
-  grep -o "ORIONUP_$name=[a-z]*" "$LOG" | tail -1 | cut -d= -f2
+  # Read the marker from the console stream this call just saw, not from the log file: QEMU
+  # owns that file and its writes land there on its own schedule. Run 50346410570 reported all
+  # eight stages failed while the finished log held eight "=ok" markers, which is what reading
+  # the file one instant after the marker arrived looks like.
+  out="$(ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" 2>/dev/null)"
+  printf '%s\n' "$out" | grep -o "ORIONUP_$name=[a-z]*" | tail -1 | cut -d= -f2
 }
 
 # 1. the machine is given the key and the channel

@@ -14,6 +14,7 @@ it, and it is what the timeout message points at, but this process no longer
 writes to it.
 """
 import argparse
+import re
 import socket
 import sys
 import time
@@ -119,7 +120,17 @@ def main():
             except Exception:
                 pass
             s.close()
-            print('OK: %s' % a.wait)
+            # The marker's value travels with the OK line. QEMU owns the log file and writes
+            # to it on its own schedule, so a caller that greps the file the instant this
+            # returns can read nothing: run 50346410570's update test read eight ok markers
+            # as eight failures while the finished log held all eight. Only a wait that ends
+            # in '=' is extended, so the other call sites keep the line they parse.
+            if a.wait.endswith('='):
+                m = re.search(re.escape(a.wait) + r'[A-Za-z0-9_-]+',
+                              buf.decode('utf-8', 'replace'))
+                print('OK: %s' % (m.group(0) if m else a.wait))
+            else:
+                print('OK: %s' % a.wait)
             return 0
         time.sleep(0.2)
 

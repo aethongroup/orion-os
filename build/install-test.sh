@@ -2371,8 +2371,13 @@ fi
     # Windows support installed they all fail the same way, so the honest answer is
     # one line per program and no typing: the precondition is what is missing.
     if [ "${WINE_STATE:-}" != "yes" ]; then
+      # Not applicable, not a failure and not a pass: this image ships no Wine (1.24 GB base,
+      # nothing baked in), so "does the Windows build of $wid open a window" has no subject
+      # here. Four unproven rows for one absent precondition buried the rows that can fail -
+      # a real Wine regression has to be able to show up as a red, and it cannot if its
+      # neighbours are red for a reason that is by design.
       echo "$wid under Wine: not attempted, Windows support was ${WINE_STATE:-unknown}"
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not attempted: Windows support was ${WINE_STATE:-unknown})" "-" "unproven"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not applicable: this image ships no Wine, Windows support was ${WINE_STATE:-unknown})" "-" "na"
       continue
     fi
     run_step "wine_$wid" 420 <<EOS
