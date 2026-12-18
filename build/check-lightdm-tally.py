@@ -73,5 +73,19 @@ assert values["user"] == "oriion" and values["user"] != dm.REQUIRED["user"], val
 values, _ = dm.tally(CLEAN)
 assert "user" not in values, values
 
-print("PASS: majority repairs one bad copy, never invents a fact, and cannot turn a "
-      "duplicated byte into a passing value")
+# The frame check is the other half of the verdict: a black frame must not count as a
+# desktop. 18 Dec's frames were all black after the kernel console blanked at 600 s, and
+# the old check treated any saved PNG as evidence.
+from PIL import Image
+
+Image.new("RGB", (64, 64), (0, 0, 0)).save(dm.out / "black.png")
+assert dm.lit_pixels("black") == 0, "a black frame must carry no content"
+canvas = Image.new("RGB", (64, 64), (0, 0, 0))
+for x in range(0, 64, 2):
+    canvas.putpixel((x, 32), (255, 255, 255))
+canvas.save(dm.out / "lit.png")
+assert dm.lit_pixels("lit") > 0, "a frame with content must carry some"
+assert dm.lit_pixels("never-written") == 0, "a missing frame is not evidence"
+
+print("PASS: majority repairs one bad copy, never invents a fact, cannot turn a "
+      "duplicated byte into a passing value, and a black frame is not a desktop")
