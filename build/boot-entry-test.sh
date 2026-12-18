@@ -38,7 +38,7 @@ fi
 echo "entry $NAME: menu index $DOWNS"
 D=/tmp/shots-$NAME
 mkdir -p "$OUT" $D; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
-KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
+KVM="-accel tcg"; if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!

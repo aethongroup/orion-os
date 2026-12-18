@@ -43,10 +43,10 @@ echo "entry $NAME: menu index $DOWNS, photographing for ${SECS}s"
 D=/tmp/frames-$NAME; mkdir -p "$OUT" "$D"; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
 # The accelerator, named: a runner with no writable /dev/kvm boots under TCG, which is 10 to 30
 # times slower, and a log that says only "kvm: no" cannot tell a slow boot from a hung one.
-ACCEL="tcg"; CPU="max"; KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
+ACCEL="tcg"; CPU="max"
+if python3 "$HERE/kvm-ready.py"; then ACCEL="kvm"; CPU="host"; fi
 echo "entry $NAME: accel $ACCEL, cpu $CPU, iso $(basename "$ISO") $(stat -c%s "$ISO") bytes"
-qemu-system-x86_64 $KVM -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
+qemu-system-x86_64 -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }

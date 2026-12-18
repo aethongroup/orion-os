@@ -29,9 +29,9 @@ rm -f "$LOG" "$WORK"/ser.sock "$WORK"/qmon* "$WORK"/*.out
 BOOT_TIMEOUT="${BOOT_TIMEOUT:-900}"
 PORT="${PORT:-8731}"
 
-KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "update test: $ISO (kvm: ${KVM:-no}), channel on port $PORT"
+KVM="-accel tcg"
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+echo "update test: $ISO (accelerator flags: $KVM), channel on port $PORT"
 
 FAILED=(); UNPROVEN=(); PROOF=()
 claim(){

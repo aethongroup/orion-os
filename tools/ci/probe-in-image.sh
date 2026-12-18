@@ -110,8 +110,8 @@ SERSOCK=/tmp/probe-ser.sock
 
 say(){ printf '%s\n' "$*"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"; return 0; }
 
-KVM=""; if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "booting $ISO (kvm: ${KVM:-no}), probe $PROBE_IN_IMAGE"
+KVM="-accel tcg"; if python3 "$HERE/../../build/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+echo "booting $ISO (accelerator flags: $KVM), probe $PROBE_IN_IMAGE"
 # 4 GB: a WebKit2 page with a camera pipeline, a compositor and a desktop in one guest needs
 # more than the 2 GB the boot test gives it.
 qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \

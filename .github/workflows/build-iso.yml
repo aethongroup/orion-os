@@ -186,7 +186,9 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
           dpkg -s live-build | grep -E "^(Version|Status)"
           qemu-system-x86_64 --version | head -1
-          ls -l /dev/kvm || echo "no /dev/kvm, will boot under TCG"
+          # Report the actual KVM API capability, not the device node's permissions:
+          # a node can be openable and still refuse a vCPU.
+          python3 build/kvm-ready.py || true
 
       - name: Guard (rename safety)
         run: python3 build/guard.py
@@ -276,6 +278,17 @@ jobs:
       - name: The installed host answers its own routes
         run: python3 build/live/includes.chroot/usr/lib/orion/orion_host.py --selftest
 
+      # A proof whose reader nobody exercised is a claim about code nobody ran. This is
+      # the fixture the desktop proof's reader was built against: a duplicated serial
+      # byte may cost a false negative, never a false pass.
+      - name: The desktop proof's reader cannot be fooled into a pass
+        run: python3 build/check-lightdm-tally.py
+      # The KVM probe is what decides whether a test runs at native speed or under
+      # emulation, so it gets the same treatment: a writable node that cannot create a
+      # vCPU must be rejected, and that path is exercised on runners that have no KVM.
+      - name: The KVM probe refuses a node it cannot create a vCPU on
+        run: python3 build/check-kvm-ready.py
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
@@ -320,6 +333,29 @@ jobs:
               exit 1
             fi
           done
+
+      # The ISO that was just built boots here, and the desktop is proved from the
+      # guest's own words and its own pixels: graphical.target active, the display
+      # manager active, the session owned by orion, a visible ORION window, no greeter,
+      # and a final frame with real content. The harness names the accelerator it could
+      # really use, sizes its wait for it (900 s KVM, 2700 s TCG), and writes
+      # verdict.txt, timings.txt, accel.txt and the frames. A guest reply is used only
+      # when three printed copies agree, because this transport duplicates characters.
+      - name: Boot the ISO and prove the desktop from the guest and its pixels
+        timeout-minutes: 60
+        run: python3 build/check-lightdm-boot.py output/orion-os-0.9-amd64.iso desktop-proof
+
+      - name: Keep the desktop proof, pass or fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orion-desktop-proof
+          path: |
+            desktop-proof/*.png
+            desktop-proof/*.txt
+            desktop-proof/qemu.log
+          if-no-files-found: warn
+          retention-days: 14
 
       # The contrast floor cannot see a desktop that drew no icons, and it cannot see a
       # wallpaper that ignored the accent. This renders every palette the way the shell
@@ -1026,16 +1062,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
-          # No hosted runner here has a writable /dev/kvm, and refusing on that cost the whole job
-          # and produced no number at all. The install now runs under TCG with the job's whole
-          # budget: install-test.sh names the accelerator, prints the elapsed time at every step and
-          # prints a heartbeat every minute, so a budget that is too small comes back as a measured
-          # time and the step it reached rather than as a timeout with nothing in it.
-          if [ -w /dev/kvm ]; then
-            echo "KVM: /dev/kvm is writable - the install runs at native speed"
-          else
-            echo "KVM: no writable /dev/kvm - the install runs under TCG (thread=multi, cpu max), 10 to 30 times slower; every step prints its elapsed time"
-          fi
+          # Report the actual KVM API capability, not the device node's permissions.
+          # install-test.sh repeats the same probe when it chooses the accelerator.
+          python3 build/kvm-ready.py || true
 
       - name: Install onto a 64 GB disk, and prove the marker survives a reboot
         env:

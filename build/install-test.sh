@@ -122,9 +122,9 @@ total_guard(){ # call at every phase boundary: exits when the run has outlived i
 # "kvm: no" without saying what it did instead, so a slow install and a broken one read the same.
 # thread=multi gives TCG one host thread per vCPU, which is the difference between an install that
 # nearly fits a budget and one that does not.
-ACCEL="tcg"; CPU="max"; KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
-KVM="$KVM -accel $ACCEL -cpu $CPU"
+ACCEL="tcg"; CPU="max"
+if python3 "$HERE/kvm-ready.py"; then ACCEL="kvm"; CPU="host"; fi
+KVM="-accel $ACCEL -cpu $CPU"
 echo "install test: $ISO (accel: $ACCEL, cpu: $CPU, started $(date -u +%H:%M:%SZ))"
 # Every wait in this script was measured on a machine with KVM. Under TCG the same work takes 10 to
 # 30 times as long, so a wait that expires reports a failure that belongs to the harness and not to

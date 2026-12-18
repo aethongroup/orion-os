@@ -28,9 +28,9 @@ rm -f /tmp/serial-smoke.log /tmp/qmon-smoke /tmp/ser-smoke.sock
 
 # Named, not left to qemu's default: a runner with no writable /dev/kvm boots under TCG, 10 to 30
 # times slower, and a line that says only "kvm: no" cannot tell a slow boot from a hung one.
-ACCEL="tcg"; CPU="max"; KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then ACCEL="kvm"; CPU="host"; KVM="-enable-kvm"; fi
-KVM="$KVM -accel $ACCEL -cpu $CPU"
+ACCEL="tcg"; CPU="max"
+if python3 "$HERE/kvm-ready.py"; then ACCEL="kvm"; CPU="host"; fi
+KVM="-accel $ACCEL -cpu $CPU"
 echo "smoke: booting $(basename "$ISO") ($(stat -c%s "$ISO") bytes, accel: $ACCEL, cpu: $CPU, wall ${WALL}s, started $(date -u +%H:%M:%SZ))"
 START=$(date +%s)
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \

@@ -41,9 +41,9 @@ SERSOCK=/tmp/wine-ser.sock
 
 claim(){ printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"; }
 
-KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "booting $ISO (kvm: ${KVM:-no})"
+KVM="-accel tcg"
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+echo "booting $ISO (accelerator flags: $KVM)"
 # 3 GB, not the 2 GB boot-test.sh uses: Wine's first run unpacks a prefix into the
 # machine's own memory, and a guest that runs out of memory during it would report the
 # program as not starting when what ran out was RAM.

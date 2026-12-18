@@ -14,9 +14,9 @@ mkdir -p "$OUT" /tmp/shots
 rm -f /tmp/serial.log /tmp/qmon /tmp/ser.sock
 : > /tmp/serial.log
 
-KVM=""
-if [ -e /dev/kvm ] && [ -w /dev/kvm ]; then KVM="-enable-kvm -cpu host"; fi
-echo "booting $ISO (kvm: ${KVM:-no})"
+KVM="-accel tcg"
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+echo "booting $ISO (accelerator flags: $KVM)"
 
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d -vga std -display none \
