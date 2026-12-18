@@ -25,6 +25,24 @@ import os
 import re
 import sys
 
+def _shell_families():
+    """fetch-shell.py's family resolver, loaded from beside this file.
+
+    The picker's table is read by two scripts: the fetcher that fills the tree and this
+    check that refuses to ship it. They must resolve a row the same way, so they share the
+    one implementation instead of each carrying a copy that can drift.
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, "fetch-shell.py")
+    if not os.path.isfile(path):
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_fetch_shell_for_families", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 ASSET_EXT = {
     ".jpg", ".jpeg", ".png", ".svg", ".webp", ".gif", ".ico", ".avif", ".bmp",
     ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".ogg", ".wav", ".mp4", ".webm",
@@ -95,27 +113,35 @@ def main():
                 if not os.path.isfile(os.path.join(root, rel)):
                     core_missing.append(name)
 
-    # Every icon of every family the picker offers, enumerated from the module's own
-    # FAMILIES and IDS lists. A page load asks for one family; the picker offers 13, so
-    # a tree carrying one family looks complete to every other check and shows blank
-    # tiles in 12 of 13 looks. Not excusable by the register, for the same reason CORE
-    # is not: it is a file the product can ask for.
-    fam_total, fam_missing, fam_list = 0, [], []
+    # Every icon file the picker can ask for, at the path its own FAMILIES row resolves to.
+    # A page load asks for one family; the picker offers 15, so a tree carrying one family
+    # looks complete to every other check and shows blank tiles in the other 14. Not
+    # excusable by the register, for the same reason CORE is not: it is a file the product
+    # can ask for. The enumeration and the resolver are taken from fetch-shell.py rather
+    # than copied, because two readers of the same table that resolve a row differently is
+    # exactly how run 50345145159 asked for assets/ink/<id>-<theme>.svg - 56 files nothing
+    # writes - while that row's own src pointed at assets/orion.
+    fam_total, fam_missing, fam_list, fam_rows = 0, [], [], []
     icons = os.path.join(root, "orion-icons.js")
     if os.path.isfile(icons):
         src = open(icons, encoding="utf-8", errors="replace").read()
-        mf = re.search(r"FAMILIES\s*=\s*\[(.*?)\];", src, re.S)
-        mi = re.search(r"IDS\s*=\s*\[(.*?)\];", src, re.S)
-        if mf and mi:
-            fam_list = re.findall(r"key:\s*'([^']+)'", mf.group(1))
-            ids = re.findall(r"'([^']+)'", mi.group(1))
-            for fam in fam_list:
-                for app in ids:
-                    for var in ("l", "d"):
-                        fam_total += 1
-                        rel = "assets/%s/%s-%s.svg" % (fam, app, var)
-                        if not os.path.isfile(os.path.join(root, rel)):
-                            fam_missing.append(rel)
+        shell_fams = _shell_families()
+        if shell_fams is None:
+            print("FAIL: build/fetch-shell.py is not next to this check, so the family "
+                  "enumeration it owns cannot be read")
+            return 3
+        fam_rows, _fam_ext, fam_why = shell_fams._family_rows(src)
+        if fam_rows is None:
+            print("FAIL: the icon picker's family table could not be read (%s)" % fam_why)
+            return 1
+        fam_list = [r["key"] for r in fam_rows]
+        for row in fam_rows:
+            for app in row["ids"]:
+                for var in (("l", "d") if row["themed"] else (None,)):
+                    fam_total += 1
+                    rel = shell_fams._family_rel(row["parts"], row["key"], app, var)
+                    if not os.path.isfile(os.path.join(root, rel)):
+                        fam_missing.append(rel)
 
     # Every pack lang/index.json offers. The picker lists them, so a code without a file
     # is a language a person can choose and then cannot read.
@@ -264,8 +290,8 @@ def main():
         print("progs: %d program mark(s) for %d program id(s), all in the tree"
               % (prog_total, len(recorded)))
     if fam_total and fam_missing:
-        print("FAIL: the icon picker offers %d famil%s and %d of the %d icon files they "
-              "name are not in the tree; a person who picks one sees blank tiles"
+        print("FAIL: the icon picker offers %d famil%s and %d of the %d icon files their "
+              "rows resolve to are not in the tree; a person who picks one sees blank tiles"
               % (len(fam_list), "y" if len(fam_list) == 1 else "ies", len(fam_missing), fam_total))
         for rel in fam_missing[:40]:
             print("  family icon -> %s  (missing; not excusable by the register)" % rel)
@@ -273,9 +299,9 @@ def main():
             print("  ... and %d more" % (len(fam_missing) - 40))
         return 1
     if fam_total:
-        print("families: %d famil%s x %d app(s) x 2 variants = %d icon files, all in the tree"
-              % (len(fam_list), "y" if len(fam_list) == 1 else "ies",
-                 fam_total // (2 * len(fam_list)), fam_total))
+        print("families: %d row(s) of the picker resolve %d icon file(s) (%d app id(s) x the "
+              "variants each row draws), all in the tree"
+              % (len(fam_list), fam_total, sum(len(r["ids"]) for r in fam_rows)))
     if pack_missing:
         print("FAIL: lang/index.json offers %d pack(s) and %d are not in the tree (%s)"
               % (pack_total, len(pack_missing), ", ".join(pack_missing[:12])))

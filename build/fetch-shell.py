@@ -395,34 +395,132 @@ def fetch_core(args, page):
     return have, len(names), missing
 
 
-def fetch_families(args, page):
-    """Every icon of every family the picker offers.
+def _js_concat_parts(expr, svg_ext):
+    """Split a JS string concatenation into typed parts, or None if it is not that shape."""
+    parts = []
+    for raw in expr.split("+"):
+        tok = raw.strip()
+        if not tok:
+            return None
+        if len(tok) > 1 and tok[0] == tok[-1] and tok[0] in "'\"":
+            parts.append(("lit", tok[1:-1]))
+        elif tok in ("base", "BASE"):
+            parts.append(("base", ""))
+        elif tok == "id":
+            parts.append(("id", ""))
+        elif tok in ("theme", "th", "api.theme()"):
+            parts.append(("theme", ""))
+        elif tok in ("f.key", "key"):
+            parts.append(("key", ""))
+        elif tok == "SVGEXT":
+            parts.append(("lit", svg_ext))
+        else:
+            return None
+    return parts
 
-    The shell draws app icons from assets/<family>/<app>-<l|d>.svg and orion-icons.js
-    names both lists: 13 families and 28 apps. A page load only ever asks for the one
-    family it is showing, so a crawl sees one family and the ISO carries one - pick
-    another in Settings and every tile in the image is blank. The same shape as the
-    service worker's CORE list: a file the product can ask for that nothing enumerated.
-    Enumerated here from the module's own FAMILIES and IDS, which is the only list that
-    knows what the picker can ask for.
+
+def _family_rows(mod_src):
+    """Every row of the picker's FAMILIES list, and how that row resolves a file.
+
+    The row is the authority, not its key. 'ink' borrows assets/orion, and 'orion' draws
+    icons5/svg/<id>-idle, which carries no theme at all; reading the key as a directory
+    asked for 56 files nothing writes (run 50345145159) and would have counted the default
+    family under the wrong name. A row with no src resolves by the module's own fallback
+    expression, taken from the module rather than assumed here. A row whose resolution
+    cannot be read comes back with why, so the caller can refuse instead of guessing.
+    """
+    m = re.search(r"var\s+SVGEXT\s*=\s*'([^']*)'", mod_src)
+    svg_ext = m.group(1) if m else ".svg"
+    mf = re.search(r"FAMILIES\s*=\s*\[(.*?)\n\s*\];", mod_src, re.S)
+    mi = re.search(r"IDS\s*=\s*\[(.*?)\];", mod_src, re.S)
+    if not mf or not mi:
+        return None, None, "orion-icons.js has no FAMILIES/IDS list this script can read"
+    global_ids = re.findall(r"'([^']+)'", mi.group(1))
+    fb = re.search(r"BASE\s*\+\s*f\.key[^;]*?\.svg'", mod_src)
+    fb_parts = _js_concat_parts(fb.group(0), svg_ext) if fb else None
+    rows = []
+    for chunk in re.split(r"(?m)^\s*\{\s*key:", mf.group(1))[1:]:
+        key_m = re.match(r"\s*'([^']+)'", chunk)
+        if not key_m:
+            return None, None, "a FAMILIES row carries no key this script can read"
+        key = key_m.group(1)
+        ids_m = re.search(r"\bids:\s*\[(.*?)\]", chunk, re.S)
+        ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else global_ids
+        src_m = re.search(r"\bsrc:\s*function\s*\(([^)]*)\)\s*\{\s*return\s+([^;]+);",
+                          chunk, re.S)
+        if src_m:
+            parts = _js_concat_parts(src_m.group(2), svg_ext)
+            if parts is None:
+                return None, None, ("family %r has a src this script cannot read (%s)"
+                                    % (key, src_m.group(2).strip()[:80]))
+            how = "src"
+        elif fb_parts is not None:
+            parts = fb_parts
+            how = "fallback"
+        else:
+            return None, None, ("family %r carries no src and the module has no fallback "
+                                "expression to resolve it by" % key)
+        rows.append({"key": key, "ids": ids, "parts": parts,
+                     "themed": any(p[0] == "theme" for p in parts), "how": how})
+    return rows, svg_ext, None
+
+
+def _family_rel(parts, key, app, theme):
+    out = []
+    for kind, val in parts:
+        if kind == "base":
+            out.append("assets/")
+        elif kind == "lit":
+            out.append(val)
+        elif kind == "id":
+            out.append(app)
+        elif kind == "key":
+            out.append(key)
+        elif kind == "theme":
+            out.append(theme)
+    return "".join(out)
+
+
+def _family_pattern(parts):
+    shown = []
+    for kind, val in parts:
+        if kind == "base":
+            continue
+        shown.append({"lit": val, "id": "<id>", "key": "<key>",
+                      "theme": "<theme>"}[kind])
+    return "".join(shown)
+
+
+def fetch_families(args, page):
+    """Every icon file the picker can ask for, at the path its own row resolves to.
+
+    A page load only ever asks for the one family it is showing, so a crawl sees one
+    family and the ISO carries one - pick another in Settings and every tile in the image
+    is blank. The same shape as the service worker's CORE list: a file the product can ask
+    for that nothing enumerated. Enumerated here from the module's own FAMILIES rows, and
+    resolved by the row itself, because a key is a name and not a path: 'ink' borrows
+    assets/orion and 'orion' draws icons5/svg/<id>-idle with no theme in it.
     """
     mod = os.path.join(SHELL, "orion-icons.js")
     if not os.path.isfile(mod):
         print("families: no orion-icons.js in the tree, so nothing names a family")
         return 0, 0, []
-    src = open(mod, encoding="utf-8").read()
-    mf = re.search(r"FAMILIES\s*=\s*\[(.*?)\];", src, re.S)
-    mi = re.search(r"IDS\s*=\s*\[(.*?)\];", src, re.S)
-    if not mf or not mi:
-        print("families: orion-icons.js has no FAMILIES/IDS list this script can read")
+    rows, _svg_ext, why = _family_rows(open(mod, encoding="utf-8").read())
+    if rows is None:
+        print("families: %s" % why)
         return 0, 0, []
-    fams = re.findall(r"key:\s*'([^']+)'", mf.group(1))
-    ids = re.findall(r"'([^']+)'", mi.group(1))
-    want = [(f, i, v) for f in fams for i in ids for v in ("l", "d")]
+    want, seen = [], set()
+    for row in rows:
+        themes = ("l", "d") if row["themed"] else (None,)
+        for app in row["ids"]:
+            for theme in themes:
+                rel = _family_rel(row["parts"], row["key"], app, theme)
+                if rel not in seen:
+                    seen.add(rel)
+                    want.append(rel)
     have, added, missing = 0, 0, []
     todo = []
-    for fam, app, var in want:
-        rel = "assets/%s/%s-%s.svg" % (fam, app, var)
+    for rel in want:
         if os.path.isfile(os.path.join(SHELL, rel)):
             have += 1
         else:
@@ -440,8 +538,17 @@ def fetch_families(args, page):
                 open(dest, "wb").write(body)
                 have += 1
                 added += 1
-    print("families: %d famil%s x %d app(s) x 2 variants = %d file(s); %d in the tree, %d added%s"
-          % (len(fams), "y" if len(fams) == 1 else "ies", len(ids), len(want), have, added,
+    pats = {}
+    for row in rows:
+        pats.setdefault((_family_pattern(row["parts"]), row["themed"]), []).append(row["key"])
+    print("families: %d row(s) resolve %d file(s) (%s)"
+          % (len(rows), len(want),
+             "; ".join("%s -> %s%s (%s)" % (", ".join(keys[:3]) + ("..." if len(keys) > 3 else ""),
+                                            pat, " x2" if themed else "", how)
+                       for (pat, themed), keys in sorted(pats.items())
+                       for how in [next(r["how"] for r in rows if r["key"] == keys[0])])))
+    print("families: %d of %d in the tree, %d added%s"
+          % (have, len(want), added,
              "" if not missing else "; not served: " + ", ".join(missing[:12]) +
              ("" if len(missing) <= 12 else " and %d more" % (len(missing) - 12))))
     return have, len(want), missing
