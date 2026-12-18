@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
             ticks++;
             long up = (SystemClock.elapsedRealtime() - startedAt) / 1000L;
             String clock = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
-            head.setText("ORION is running an Android app");
+            head.setText("ORBIT is running an Android app");
             body.setText(
                     "package  dev.orion.sample\n"
                             + "build    1\n"

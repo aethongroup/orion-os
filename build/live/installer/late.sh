@@ -62,6 +62,14 @@ grep -q '^GRUB_DISABLE_SUBMENU=' /etc/default/grub || echo 'GRUB_DISABLE_SUBMENU
 grep -q '^GRUB_TIMEOUT_STYLE=' /etc/default/grub || echo 'GRUB_TIMEOUT_STYLE=menu' >> /etc/default/grub
 grep -q 'console=ttyS0' /etc/default/grub || \
   sed -i 's|^GRUB_CMDLINE_LINUX="\(.*\)"|GRUB_CMDLINE_LINUX="\1 console=ttyS0,115200"|' /etc/default/grub
+# The Android runtime's two kernel parameters, on the installed system as well as on the disc:
+# binder wants pressure-stall information (psi=1) and oopses with Indirect Branch Tracking on
+# kernels 5.18 and newer (ibt=off). The live entries get them from 0420; an installed machine
+# writes its own grub.cfg, so it has to be told here too.
+for p in psi=1 ibt=off; do
+  grep -q "$p" /etc/default/grub || \
+    sed -i "s|^GRUB_CMDLINE_LINUX=\"\(.*\)\"|GRUB_CMDLINE_LINUX=\"\1 $p\"|" /etc/default/grub
+done
 update-grub
 
 # say it once, on the installed system, so nobody wonders where the login screen went

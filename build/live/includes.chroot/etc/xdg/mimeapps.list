@@ -1,0 +1,3 @@
+[Default Applications]
+# Opening an APK installs it: the association is the feature, not a convenience.
+application/vnd.android.package-archive=orion-android-installer.desktop

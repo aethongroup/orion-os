@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prove that an APK installs and opens inside ORION itself.
+# Prove that an APK installs and opens inside ORBIT itself.
 #
 # A package list is a claim about bytes. This boots the built ISO in QEMU with the network OFF
 # (-nic none, so nothing can be downloaded), types into the machine's own console the way a
@@ -19,7 +19,7 @@ set -uo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
 orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/orion-os-0.9-amd64.iso}"
 OUT="${2:-$HERE/../screenshots-android}"
 BOOT_WAIT="${BOOT_WAIT:-1800}"
 APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"
@@ -90,7 +90,7 @@ run_rc(){  # <nonce> <command> [timeout]
   grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2
 }
 
-orion_phase "waiting for the ORION desktop (up to ${BOOT_WAIT}s)"
+orion_phase "waiting for the ORBIT desktop (up to ${BOOT_WAIT}s)"
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
   if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
@@ -100,7 +100,7 @@ done
 shot /tmp/shots-android/a0-boot.ppm
 if [ "$ready" != 1 ]; then
   echo "ERROR: the desktop never reported ready, so nothing about Android was measured"
-  claim unproven "android-desktop" "the ISO boots to the ORION desktop" "serial-android.log"
+  claim unproven "android-desktop" "the ISO boots to the ORBIT desktop" "serial-android.log"
   exit 3
 fi
 echo "desktop ready after ~${waited}s"
@@ -153,15 +153,15 @@ fi
 claim proven "android-apk-in-image" "the APK built by build/android-sample/build.sh is in the image (${APKSIZE} bytes)" "serial-android.log"
 shot /tmp/shots-android/a2-before.ppm
 
-# ---- 4. install it from inside ORION, as the session user ----
-orion_phase "installing the APK inside ORION"
+# ---- 4. install it from inside ORBIT, as the session user ----
+orion_phase "installing the APK inside ORBIT"
 RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
 INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
 echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
 if [ "${RC_I:-1}" = "0" ]; then
-  claim proven "android-install" "a self-built APK installs into ORION's Android runtime (install exit 0)" "serial-android.log"
+  claim proven "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit 0)" "serial-android.log"
 else
-  claim failed "android-install" "a self-built APK installs into ORION's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
+  claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
   exit 1
 fi
 
@@ -183,14 +183,14 @@ shot /tmp/shots-android/a4-running.ppm
 N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
-  claim proven "android-app-running" "the app's own code runs inside ORION (its counter went ${N1} -> ${N2} five seconds apart)" "serial-android.log"
+  claim proven "android-app-running" "the app's own code runs inside ORBIT (its counter went ${N1} -> ${N2} five seconds apart)" "serial-android.log"
 else
-  claim failed "android-app-running" "the app's own code runs inside ORION (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
+  claim failed "android-app-running" "the app's own code runs inside ORBIT (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
 fi
 
 if [ "${RC_L:-1}" = "0" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
-  echo "RESULT: an APK built here installed and ran inside ORION; frames in $OUT"
+  echo "RESULT: an APK built here installed and ran inside ORBIT; frames in $OUT"
   exit 0
 fi
-echo "RESULT: the APK did not demonstrably run inside ORION; see $OUT/serial-android.log"
+echo "RESULT: the APK did not demonstrably run inside ORBIT; see $OUT/serial-android.log"
 exit 1

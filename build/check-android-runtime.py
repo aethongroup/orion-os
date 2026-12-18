@@ -190,6 +190,93 @@ def tree_checks(root=ROOT):
         "waydroid comes from the project's bookworm repository (Debian 12 does not carry it)",
         "nothing installs waydroid"))
 
+    # 3b. the kernel parameters binder needs, on the disc and on an installed machine
+    cmdline_hook = live / "hooks" / "live" / "0420-orion-android-cmdline.hook.binary"
+    ch = cmdline_hook.read_text() if cmdline_hook.exists() else ""
+    results.append(check(
+        "psi=1" in ch and "ibt=off" in ch,
+        "the boot entries get psi=1 and ibt=off, which binder needs and oopses without",
+        "no hook puts psi=1/ibt=off on the boot entries"))
+    # and it is measured here, not assumed: a real isolinux/grub tree, the hook run twice
+    tmp = tempfile.mkdtemp(prefix="orion-cmdline-")
+    try:
+        binroot = Path(tmp) / "binary"
+        (binroot / "isolinux").mkdir(parents=True)
+        (binroot / "boot/grub").mkdir(parents=True)
+        (binroot / "isolinux/live.cfg").write_text(
+            "label live\n\tlinux /vmlinuz\n\tappend initrd=/initrd.img boot=live quiet\n")
+        (binroot / "boot/grub/grub.cfg").write_text(
+            'menuentry "ORBIT" {\n\tlinux /vmlinuz boot=live quiet\n}\n')
+        rc1 = subprocess.run(["sh", str(cmdline_hook)], cwd=tmp, capture_output=True, text=True,
+                             timeout=120).returncode
+        rc2 = subprocess.run(["sh", str(cmdline_hook)], cwd=tmp, capture_output=True, text=True,
+                             timeout=120).returncode
+        iso = (binroot / "isolinux/live.cfg").read_text()
+        grub = (binroot / "boot/grub/grub.cfg").read_text()
+        entries = [l for l in iso.splitlines() if l.strip().startswith(("append", "linux"))]
+        entries += [l for l in grub.splitlines() if l.strip().startswith("linux")]
+        ok = (rc1 == 0 and rc2 == 0 and bool(entries)
+              and all("psi=1" in l and "ibt=off" in l for l in entries)
+              and iso.count("psi=1") == 2 and iso.count("ibt=off") == 2)
+        results.append(check(
+            ok,
+            "the parameter hook puts both parameters on every entry, and running it twice adds nothing",
+            "the parameter hook did not put psi=1/ibt=off on every entry exactly once (%s)"
+            % [e.strip()[:60] for e in entries]))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    late = live / "installer" / "late.sh"
+    results.append(check(
+        late.exists() and "psi=1" in late.read_text() and "ibt=off" in late.read_text(),
+        "an installed machine's own boot entry gets the same two parameters",
+        "late.sh does not add psi=1/ibt=off to the installed system's kernel command line"))
+
+    # 3c. an icon that cannot be used says so instead of drawing the wrong thing
+    results.append(check(
+        "default icon" in cli.read_text(),
+        "an icon that cannot be extracted falls back to the default mark and says why",
+        "the installer falls back silently, so a wrong icon would look deliberate"))
+    results.append(check(
+        (root / "android-sample" / "ORBIT-AdaptiveIcon.apk").exists(),
+        "the adaptive-icon case has a real APK to be measured against",
+        "no adaptive-icon APK in the tree, so that fallback is only described"))
+
+    # 4b. opening an APK installs it: the association is the feature
+    desktop = chroot / "usr/share/applications/orion-android-installer.desktop"
+    mime_xml = chroot / "usr/share/mime/packages/orion-android.xml"
+    mimeapps = chroot / "etc/xdg/mimeapps.list"
+    installer = chroot / "usr/local/bin/orion-android-installer"
+    apkmod = chroot / "usr/lib/orion/android/apk.py"
+    dt = desktop.read_text() if desktop.exists() else ""
+    results.append(check(
+        "MimeType=application/vnd.android.package-archive" in dt
+        and "orion-android-installer" in dt,
+        "an APK file is associated with the installer, so opening one installs it",
+        "no desktop entry claims Android package files (%s)" % desktop))
+    results.append(check(
+        mime_xml.exists() and "application/vnd.android.package-archive" in mime_xml.read_text(),
+        "the image defines the Android package MIME type itself",
+        "the image does not define the Android package MIME type (%s)" % mime_xml))
+    results.append(check(
+        mimeapps.exists()
+        and "application/vnd.android.package-archive=orion-android-installer.desktop"
+        in mimeapps.read_text(),
+        "opening an APK is the installer by default, not a zip viewer",
+        "no default application is set for Android package files (%s)" % mimeapps))
+    for path in (installer, apkmod):
+        ok = path.exists()
+        if ok:
+            try:
+                compile(path.read_text(), str(path), "exec")
+            except SyntaxError:
+                ok = False
+        results.append(check(ok, "%s is present and parses" % path.name,
+                             "%s is missing or does not parse" % path.name))
+    results.append(check(
+        "apkread" in cli.read_text() and "icon" in cli.read_text(),
+        "the launcher tile takes its icon and name from the APK, not from the filename",
+        "the installer writes a tile without reading the APK's own icon and name"))
+
     # 5. the two programs are there and are valid Python
     for path in (helper, cli):
         ok = path.exists()
@@ -310,6 +397,16 @@ def self_test():
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", drop="classes.dex")),
         ("the APK gains a permission",
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", add_perm=True)),
+        ("the icon fallback stops saying why",
+         lambda r: (r / "live/includes.chroot/usr/local/bin/orion-android").write_text(
+             (r / "live/includes.chroot/usr/local/bin/orion-android").read_text()
+             .replace('default icon: %s." % (label, icon_detail))', 'default mark." % (label, icon_detail))'))),
+        ("the boot entries lose psi=1",
+         lambda r: (r / "live/hooks/live/0420-orion-android-cmdline.hook.binary").write_text(
+             (r / "live/hooks/live/0420-orion-android-cmdline.hook.binary").read_text()
+             .replace('psi=1 ibt=off', 'ibt=off'))),
+        ("opening an APK no longer installs it",
+         lambda r: (r / "live/includes.chroot/etc/xdg/mimeapps.list").unlink()),
         ("the session is handed unrestricted root",
          lambda r: (r / "live/hooks/live/0400-orion-android.hook.chroot").write_text(
              (r / "live/hooks/live/0400-orion-android.hook.chroot").read_text()

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Install an Android app
+Name[ar]=تسطيب تطبيق أندرويد
+Comment=Install an APK into ORBIT
+Comment[ar]=تسطيب ملف APK جوه أوربيت
+Exec=/usr/local/bin/orion-android-installer %f
+Icon=orion
+MimeType=application/vnd.android.package-archive;
+NoDisplay=true
+Terminal=false
+Categories=System;

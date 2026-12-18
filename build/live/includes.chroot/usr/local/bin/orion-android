@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""orion-android - run Android apps inside ORION.
+"""orion-android - run Android apps inside ORBIT.
 
 The person-facing half. It knows where the desktop puts things (the app registry the
 launcher reads, the icon directory) and it holds the compositor, because the compositor is
@@ -7,11 +7,11 @@ part of the session, not root's business. Everything that needs root goes throug
 `orion-androidd run <verb>`, which is the one command the session user is allowed to run as
 root for this feature.
 
-Why there is a compositor at all: the Android runtime draws with Wayland, and ORION's
+Why there is a compositor at all: the Android runtime draws with Wayland, and ORBIT's
 session is X11 (openbox plus the shell). Rather than change the desktop's session - which
 would change what the person sees, and the look is his - a small Wayland compositor runs
 inside an X11 window and the Android runtime draws into it. One Android screen, in one
-ORION window, opening at the window size ORION gives programs.
+ORBIT window, opening at the window size ORBIT gives programs.
 
     orion-android status              what is on this machine, and what is missing
     orion-android start               binder, compositor, session, the Android screen
@@ -45,6 +45,13 @@ WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 LOG = os.environ.get("ORION_ANDROID_LOG", "/tmp/orion-android.log")
 
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+# The APK reader lives beside the shell's other helpers; a test can point this elsewhere.
+sys.path.insert(0, os.environ.get("ORION_ANDROID_LIB", "/usr/lib/orion/android"))
+try:
+    import apk as apkread
+except Exception:          # the reader is optional: an install must still work without it
+    apkread = None
 
 # "sudo -n" is what the session uses; it is a variable so a test can run the same program
 # without root, and so an administrator running it as root is not asked for a password.
@@ -213,7 +220,7 @@ def ensure_session():
     return 0
 
 
-def name_window(title="ORION Android"):
+def name_window(title="ORBIT Android"):
     """Give the compositor's window ORION's own name.
 
     It is an X11 window in his session like any other window, so it has to read as one of the
@@ -245,7 +252,7 @@ def ensure_screen():
         log = open(LOG, "ab", buffering=0)
     except OSError as exc:
         say("screen", "fail", "cannot write %s: %s" % (LOG, exc))
-        print("Android's screen could not start: this machine will not let ORION write its log "
+        print("Android's screen could not start: this machine will not let ORBIT write its log "
               "(%s)." % exc)
         return 1
     try:
@@ -315,10 +322,41 @@ def cmd_install(path, name=None):
         return 3
     if rc != 0 or not pkg:
         return rc or 1
-    label = name or os.path.splitext(os.path.basename(path))[0]
-    # The launcher reads one JSON file per program from the image's registry directory, so an
-    # installed Android app gets a real tile there - and a wrapper the shell can exec, because
-    # a registry row whose exec is not on disk is dropped by the shell on purpose.
+    # The app's own name and icon, read out of the APK: a tile that says "ORION Sample" with the
+    # developer's icon belongs on a desktop; a tile that says "com.example.myapp" with a generic
+    # mark is the unfinished thing this is meant not to be.
+    label = name
+    icon_rel = None
+    if apkread is not None:
+        try:
+            info = apkread.read(path)
+            if not label and info.get("label"):
+                label = info["label"]
+        except Exception as exc:
+            say("install", "note", "the APK's name could not be read (%s)" % exc)
+    label = label or os.path.splitext(os.path.basename(path))[0]
+    # the directory has to exist before the icon is written into it: the first version of this
+    # wrote the PNG before creating the directory and reported "no icon" on a fresh machine,
+    # which is the state every machine is in when its first APK is installed
+    try:
+        os.makedirs(APPS_D, exist_ok=True)
+    except OSError as exc:
+        say("install", "note", "cannot create %s: %s" % (APPS_D, exc))
+    icon_path = os.path.join(APPS_D, "android-%s.png" % pkg)
+    icon_ok, icon_detail = (False, "no APK reader on this machine")
+    if apkread is not None:
+        try:
+            icon_ok, icon_detail = apkread.extract_icon(path, icon_path)
+        except Exception as exc:
+            icon_ok, icon_detail = False, "the icon could not be read: %s" % exc
+    if icon_ok:
+        icon_rel = icon_path
+        say("install", "icon", icon_detail)
+    else:
+        # Not a failure: the app works, it just wears the default mark - and it says why, in
+        # words a person can act on, instead of drawing something that is not the app's icon.
+        say("install", "icon-none", icon_detail)
+        print("%s will wear ORBIT's default icon: %s." % (label, icon_detail))
     wrapper = os.path.join(BINDIR, "orion-android-app-%s" % pkg)
     try:
         with open(wrapper, "w") as fh:
@@ -333,14 +371,20 @@ def cmd_install(path, name=None):
             "kind": "app",
             "android_package": pkg,
         }
+        if icon_rel:
+            tile["icon"] = icon_rel
         os.makedirs(APPS_D, exist_ok=True)
         with open(os.path.join(APPS_D, "android-%s.json" % pkg), "w") as fh:
             json.dump(tile, fh, ensure_ascii=False, indent=1)
             fh.write("\n")
     except OSError as exc:
         say("install", "partial", "installed in the runtime but no launcher tile: %s" % exc)
+        print("%s is installed, but ORION could not write its tile: %s" % (label, exc))
         return 1
-    say("install", "ok", "package=%s tile=%s" % (pkg, os.path.join(APPS_D, "android-%s.json" % pkg)))
+    say("install", "ok", "package=%s tile=%s icon=%s"
+        % (pkg, os.path.join(APPS_D, "android-%s.json" % pkg), icon_rel or "none"))
+    print("%s is installed. It is in the app menu, and you can pin it to the desktop from there."
+          % label)
     return 0
 
 
@@ -382,7 +426,7 @@ def cmd_launch(pkg):
             if ensure_screen() != 0:
                 break
     say("launch", "fail", "package=%s opened and no Android window came back" % pkg)
-    print("The app opened but its window did not come back. ORION restarted Android's screen "
+    print("The app opened but its window did not come back. ORBIT restarted Android's screen "
           "once; the log is %s." % LOG)
     return 1
 

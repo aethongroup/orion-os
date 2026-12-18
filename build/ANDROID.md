@@ -1,4 +1,4 @@
-# Android apps inside ORION
+# Android apps inside ORBIT (the system renamed from ORION on 2026-12-18)
 
 His requirement (2026-12-16, app chat): «يكون على النظام بيشتغل apk الاندرويد والماك واللينكس
 والويندوز» - the system should run Android APKs, macOS, Linux and Windows programs. This file
@@ -44,7 +44,13 @@ macOS apps remain impossible on non-Apple hardware; that answer does not change 
 ## What it needs
 
 **Kernel.** `CONFIG_ANDROID_BINDER_IPC` as a module for the exact kernel the image ships, and
-the module loaded with `devices=binder,hwbinder,vndbinder` so `/dev/binder` exists. Debian's
+the module loaded with `devices=binder,hwbinder,vndbinder` so `/dev/binder` exists. Two
+parameters go on every boot entry: `psi=1` (binder registers pressure-stall information, and
+Waydroid's session manager dies without it) and `ibt=off` (the driver oopses with Indirect
+Branch Tracking on kernels 5.18+). `0420-orion-android-cmdline.hook.binary` puts them on every
+`append`/`linux` line in the disc's isolinux and GRUB entries - measured by running it against
+a real entry tree twice, which also proves it adds nothing the second time - and `late.sh`
+puts the same two on an installed machine's own `GRUB_CMDLINE_LINUX`. Debian's
 kernel does not provide it, so `build/live/hooks/live/0400-orion-android.hook.chroot` builds
 `binder_linux.ko` from the kernel source that matches the shipped kernel, installs it into
 `/lib/modules/<release>/extra/`, runs depmod, and **fails the build** if any of that does not
@@ -131,23 +137,52 @@ and requires the gate to catch each.
   `launchable-activity=dev.orion.sample.MainActivity`, **0 `uses-permission` lines**,
   12,685 bytes, sha256 `1b7a86f5...`, signed with a self-made key, `classes.dex` carrying
   `MainActivity` and its handler.
-- **The tree gate passes 24 checks**, and its self-test catches all seven planted defects
+- **The tree gate passes 35 checks**, and its self-test catches all ten planted defects
   (module loaded without device names; a compiler error swallowed into a pass; a hook that
   takes the ISO down; a driver header not required by name; an APK with no compiled code; an
-  APK that gains a permission; a sudoers rule that hands out unrestricted root). The permission check reads the APK's *binary* manifest, so it measures
+  APK that gains a permission; an APK whose file association was removed; an icon fallback
+  that stops saying why; boot entries that lose psi=1; a sudoers rule that hands out
+  unrestricted root). The permission check reads the APK's *binary* manifest, so it measures
   the file that ships rather than the source it came from.
-- **The two programs pass 18 behavioural checks** against a stand-in runtime: a non-APK is
+- **The three programs pass 22 behavioural checks** against a stand-in runtime: a non-APK is
   refused and writes no tile; the real APK installs and its tile is executable; an
   uninstalled package cannot be launched; a launch with nothing on screen fails; a window
   belonging to some other program is not accepted as the Android screen; and a copy with the
   window test disabled is caught, which is what makes the previous sentence mean anything.
   They include an image built without the runtime (it reports the build's own reason and
   refuses to install or launch), a session that dies under a launch (it comes back by itself),
-  and the window being renamed to ORION's name.
+  the window being renamed to the system's name, the tile carrying the APK's own icon byte for
+  byte, the label coming from the APK rather than the filename, and the installer working with
+  no display, and an adaptive icon falling back to the default mark with a sentence saying why
+  (measured against `ORBIT-AdaptiveIcon.apk`, a second fixture built by the same script, so the
+  fallback is exercised by a real adaptive icon rather than described).
   These runs found four real defects, all fixed: a hardcoded log path that crashed instead of
   reporting, a window test that could never match because the compositor window predates the
   check, a gate that failed on its own explanatory comment, and a header check in the gate that
   passed on a comment mentioning the header it was supposed to require.
+
+## Opening an APK (built 2026-12-18, after the bar)
+
+Double-clicking an `.apk` in the file manager now installs it. Three pieces:
+
+- `usr/share/mime/packages/orion-android.xml` defines the MIME type, `etc/xdg/mimeapps.list`
+  makes the installer its default application, and `usr/share/applications/orion-android-installer.desktop`
+  claims `application/vnd.android.package-archive`. The hook rebuilds both databases, so the
+  association is real on the machine rather than only in the tree.
+- `orion-android-installer` is a small GTK window that shows the app's **own** name and icon,
+  installs on a button, and says where the app went. With no display or no GTK it installs
+  anyway and prints the result - an association that silently does nothing would be worse than
+  none.
+- `usr/lib/orion/android/apk.py` reads the APK itself: the compiled manifest for the package
+  name, the label and the icon reference, and the resource table to find which icon file that
+  reference points at, at the best density available. No Android build tools in the image, and
+  nothing from the APK is executed - bytes in, one PNG out.
+
+The tile then carries the app's real icon and its real label, and the app is in the app menu.
+It is not pinned to the desktop by itself, and that is deliberate: his own rule is that the
+desktop holds only the shortcuts a person pinned and everything else is in the app menu.
+Pinning is one action in the launcher or in Settings, and an install that rearranged his
+desktop would be the system doing something he did not ask for.
 
 ## Against the bar he set on 2026-12-18
 
@@ -195,9 +230,8 @@ What this work now does about that, and what it still does not:
   an answer.
 - **The Waydroid apt repository's amd64 side** was read (waydroid 1.5.1, python3-gbinder
   1.3.1 amd64, both present for bookworm) but never installed by a build here.
-- `psi=1` / `ibt=off` on the boot entries, per-app icons for the launcher tiles (needs a
-  resource parser), and multi-window Android (each app its own ORION window, which needs a
-  Wayland session) are not done.
+- Per-app windows (each app its own ORBIT window) are not started; the three options are
+  recorded at the end of this file. Everything else in the kernel/image/session list is wired.
 
 ## The build that would carry it
 
@@ -210,3 +244,54 @@ A proof run is the same build with `ORION_ANDROID_IMAGE=1`, then:
     build/android-proof.sh output/orion-os-0.9-amd64.iso
 
 or, through the existing harness, `probe-in-image.yml` with `script_path: build/android-proof.sh`.
+
+
+## The rename to ORBIT (2026-12-18)
+
+He renamed the system: «واسم اوريون يتغير إلى اوربيت لحد ما نلاقي اسم احسن». What a person
+reads now says ORBIT; what other software depends on still says ORION.
+
+Changed (person-facing):
+- the Android window's title: "ORBIT Android" (was "ORION Android");
+- the installer window's sentence ("This Android app will be installed into ORBIT") and the
+  desktop entry's Arabic comment (جوه أوربيت);
+- the proof app's launcher label ("ORBIT Sample") and the line it draws on screen
+  ("ORBIT is running an Android app");
+- the proof's claims and result lines, and the docstrings a person reads in `orion-android`'s
+  usage line;
+- this file's prose.
+
+Left alone, with the reason:
+- `dev.orion.sample` - the APK's package id is its identity; renaming it makes every future
+  build a different app, so an update cannot install over the previous one.
+- `ORIONAPK` - the log tag the proof greps; it is a protocol between the app and the proof.
+- `ORIONANDROID` - the machine-line prefix every tool in this lane prints and parses.
+- `/usr/share/orion/...`, `/usr/local/bin/orion-*`, `/usr/lib/orion/...`, the repo names
+  `orion-os` and the `orion-web-` build stamp - paths and identifiers, which break in-place
+  updates and every existing build script if renamed.
+- environment variables `ORION_ANDROID_*` - the same reason: they are an interface, not prose.
+
+## Next: each app its own ORBIT window (not started)
+
+Held until an image that a build produced carries the installer and the icons - so this is a
+record of the options, not work in progress. Nothing below is built or measured.
+
+The problem: today the Android screen is one surface inside one X11 window, because the
+session is X11 and Waydroid draws with Wayland. For each app to be its own window in ORBIT,
+one of these has to happen, in rough order of cost:
+
+1. **The session goes Wayland.** Waydroid's multi-window mode then makes every Android app a
+   toplevel, and ORBIT's shell would have to be a Wayland client. Largest change, and it
+   touches the desktop he picked - so it needs his word, not ours.
+2. **A compositor that maps Wayland toplevels to X11 windows.** `cage` is a single-surface
+   kiosk and cannot; a wlroots compositor with a foreign-toplevel/X11 bridge could, at the
+   cost of a piece of software ORBIT would own and maintain for one feature.
+3. **Keep one screen, and treat the Android screen as an app.** What exists today: honest,
+   cheap, and visibly not "each app its own window".
+
+Whichever is chosen, the proof has to change with it: the claim stops being "the Android
+screen is on screen" and becomes "this app's own window is on screen, and its process is the
+runtime's" - the same identity test `orion-launch-check` already uses for native programs.
+
+Outstanding and unrelated to windows: nothing in the kernel or image list; adaptive icons fall
+back to the default mark with a sentence, which is the agreed behaviour rather than a gap.

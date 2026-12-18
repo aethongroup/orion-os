@@ -151,6 +151,12 @@ EOSU
 chmod 440 /etc/sudoers.d/014_orion-android
 visudo -cf /etc/sudoers.d/014_orion-android 2>&1 | tee -a "$LOG"
 
+# ---------- the file association ----------
+# Opening an APK installs it: that needs the MIME type and the desktop entry to be in the two
+# databases the file manager reads, not just in the tree.
+update-mime-database /usr/share/mime >/dev/null 2>&1 || say "the MIME database was not rebuilt (update-mime-database failed)"
+update-desktop-database /usr/share/applications >/dev/null 2>&1 || say "the desktop database was not rebuilt (update-desktop-database failed)"
+
 # ---------- the Android system image, only when a proof asks for it ----------
 if [ "${ORION_ANDROID_IMAGE:-0}" = "1" ]; then
   say "== staging the Android system image (offline machine: ORION_ANDROID_IMAGE=1) =="

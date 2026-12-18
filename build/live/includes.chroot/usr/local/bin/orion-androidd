@@ -30,6 +30,12 @@ import sys
 import time
 import zipfile
 
+sys.path.insert(0, os.environ.get("ORION_ANDROID_LIB", "/usr/lib/orion/android"))
+try:
+    import apk as apkread
+except Exception:          # reading the name is an improvement, not a requirement
+    apkread = None
+
 WAYDROID = os.environ.get("ORION_ANDROID_WAYDROID", "waydroid")
 MODPROBE = os.environ.get("ORION_ANDROID_MODPROBE", "modprobe")
 MODULES = os.environ.get("ORION_ANDROID_MODULES", "/proc/modules")
@@ -264,6 +270,16 @@ def main(argv):
         if not images_present():
             say("install", "fail", "no Android system image at %s: the runtime cannot install anything" % IMAGES)
             return 1
+        # The package name is read out of the APK before anything is installed, so a reinstall
+        # of an app that is already there is a success rather than "the runtime installed
+        # nothing new" - which is what the first version reported, and which made the second
+        # install of the same file look like a failure.
+        declared = None
+        if apkread is not None:
+            try:
+                declared = apkread.read(arg).get("package")
+            except Exception:
+                declared = None
         before, out = app_list()
         if before is None:
             say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
@@ -276,10 +292,16 @@ def main(argv):
         if after is None:
             say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
             return 1
+        if declared and declared in after:
+            say("install", "ok", "package=%s" % declared)
+            return 0
         new = [p for p in after if p not in before]
         if len(new) == 1:
             say("install", "ok", "package=%s" % new[0])
             return 0
+        if declared:
+            say("install", "fail", "the runtime installed %s and does not list it afterwards" % declared)
+            return 1
         if not new:
             say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"
                 % (len(before), len(after)))

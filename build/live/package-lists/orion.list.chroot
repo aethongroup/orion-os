@@ -121,3 +121,4 @@ lxc
 iptables
 polkitd
 python3-dbus
+# (shared-mime-info and desktop-file-utils are already above: the file association reuses them)

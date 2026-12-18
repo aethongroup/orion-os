@@ -13,13 +13,14 @@
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
 
     <application
-        android:label="ORION Sample"
+        android:icon="@mipmap/ic_launcher"
+        android:label="ORBIT Sample"
         android:allowBackup="false"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="ORION Sample">
+            android:label="ORBIT Sample">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

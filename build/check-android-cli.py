@@ -27,6 +27,9 @@ ROOT = Path(__file__).resolve().parent
 CLI = ROOT / "live/includes.chroot/usr/local/bin/orion-android"
 HELPER = ROOT / "live/includes.chroot/usr/local/bin/orion-androidd"
 APK = ROOT / "android-sample" / "ORION-Sample.apk"
+ADAPTIVE = ROOT / "android-sample" / "ORBIT-AdaptiveIcon.apk"
+INSTALLER = ROOT / "live/includes.chroot/usr/local/bin/orion-android-installer"
+APKLIB = ROOT / "live/includes.chroot/usr/lib/orion/android"
 
 WAYDROID_STUB = r"""#!/bin/bash
 # a stand-in for waydroid: same verbs, same words in its status output, state on disk
@@ -43,7 +46,9 @@ case "$1 $2" in
     [ -f "$3" ] || { echo "no such file: $3" >&2; exit 1; }
     python3 -c "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); sys.exit(0 if 'classes.dex' in z.namelist() else 1)" "$3" \
       || { echo "not an android package" >&2; exit 1; }
-    case "$3" in *Sample*) P=dev.orion.sample ;; *) P=com.example.other ;; esac
+    # the package the APK declares, read the same way a real runtime would report it
+    P="$(python3 -c "import sys,os;sys.path.insert(0,os.environ['ORION_ANDROID_LIB']);import apk;print(apk.read(sys.argv[1]).get('package') or 'unknown.pkg')" "$3" 2>/dev/null)"
+    [ -n "$P" ] || P=unknown.pkg
     grep -qx "$P" "$S/apps" 2>/dev/null || echo "$P" >> "$S/apps"
     exit 0 ;;
   "app launch")
@@ -93,6 +98,8 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_MODPROBE"] = str(tmp / "bin" / "modprobe")
     e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
     e["ORION_ANDROID_XDOTOOL"] = "xdotool"
+    e["ORION_ANDROID_LIB"] = str(APKLIB)
+    e["ORION_ANDROID_CLI"] = str(CLI)
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
     e["ORION_ANDROID_MODULES"] = str(tmp / "modules")
     e["ORION_ANDROID_BINDER_DEV"] = str(tmp / "binder")
@@ -182,6 +189,37 @@ def main():
             detail = "tile=%s exec=%s exists=%s" % (t.get("id"), wrapper, wrapper.exists())
         expect("the APK installs and gets a runnable tile", rc == 0 and ok_tile, detail)
 
+        # 5b. the icon and the name come out of the APK itself, not out of its filename
+        import hashlib
+        import zipfile as _zip
+        tile = json.loads((tmp / "apps.d" / "android-dev.orion.sample.json").read_text())
+        icon = Path(tile.get("icon", ""))
+        packed = hashlib.sha256(_zip.ZipFile(APK).read("res/mipmap-xhdpi-v4/ic_launcher.png")).hexdigest()
+        expect("the tile carries the app's own icon, byte for byte",
+               icon.exists() and icon.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+               and hashlib.sha256(icon.read_bytes()).hexdigest() == packed,
+               "icon=%s exists=%s" % (icon, icon.exists()))
+        rc, out = run(cli, tmp, args=["install", str(APK)])
+        tile2 = json.loads((tmp / "apps.d" / "android-dev.orion.sample.json").read_text())
+        expect("the name on the tile is the app's own label",
+               rc == 0 and tile2.get("name_en") == "ORBIT Sample",
+               "name=%r rc=%s" % (tile2.get("name_en"), rc))
+
+        # 5b2. an adaptive icon is not a picture: the app installs, wears the default mark, and
+        #      says why - instead of drawing the wrong thing or failing the install
+        rc, out = run(cli, tmp, args=["install", str(ADAPTIVE)])
+        tile3 = json.loads((tmp / "apps.d" / "android-dev.orion.sample.adaptive.json").read_text())
+        expect("an adaptive icon falls back to the default mark and says why",
+               rc == 0 and "icon" not in tile3 and "default icon" in out and "adaptive" in out,
+               "rc=%s icon=%r out=%s" % (rc, tile3.get("icon"), out.strip()[:300]))
+
+        # 5c. double-clicking it: the installer installs with no display and no terminal
+        p2 = subprocess.run([sys.executable, str(INSTALLER), str(APK)], capture_output=True,
+                            text=True, env=env_for(tmp, DISPLAY=""), timeout=180)
+        expect("the desktop installer works with no display (headless fallback)",
+               p2.returncode == 0 and "is installed" in (p2.stdout or ""),
+               "rc=%s out=%s" % (p2.returncode, (p2.stdout or p2.stderr or "").strip()[:300]))
+
         # 6. launching a package that is not installed fails
         rc, out = run(cli, tmp, args=["launch", "com.example.missing"])
         expect("launching an uninstalled package fails", rc == 1 and "not installed" in out,
@@ -231,8 +269,8 @@ def main():
 
         # 9b. the window reads as ORION's, not as a stray compositor window
         log = (tmp / "state" / "xdotool.log")
-        expect("the Android window is renamed to ORION's own name",
-               log.exists() and "set_window --name ORION Android" in log.read_text(),
+        expect("the Android window is renamed to the system's own name",
+               log.exists() and "set_window --name ORBIT Android" in log.read_text(),
                "xdotool was asked: %s" % (log.read_text() if log.exists() else "nothing"))
 
         # 9c. the session dies and the app still opens: no state a person has to repair

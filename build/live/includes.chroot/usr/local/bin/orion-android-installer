@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Install an APK by opening it - the desktop's side of the Android runtime.
+
+Double-clicking an APK in the file manager lands here. It shows the app's own name and icon
+(read from the file, not guessed from its filename), installs it when the person presses
+Install, and says where the app went. No terminal, and nothing to type.
+
+If there is no display or no GTK, it does the install anyway and prints the result: a file
+association that silently does nothing on a machine without GTK would be worse than no
+association at all.
+
+    orion-android-installer FILE.apk
+"""
+import os
+import subprocess
+import sys
+import threading
+
+sys.path.insert(0, os.environ.get("ORION_ANDROID_LIB", "/usr/lib/orion/android"))
+try:
+    import apk as apkread
+except Exception:
+    apkread = None
+
+CLI = os.environ.get("ORION_ANDROID_CLI", "/usr/local/bin/orion-android")
+
+
+def describe(path):
+    """(name, icon path or None) for the APK, without trusting the filename."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    icon = None
+    if apkread is not None:
+        try:
+            info = apkread.read(path)
+            name = info.get("label") or name
+            if info.get("icon") and not str(info["icon"]).lower().endswith(".xml"):
+                tmp = os.path.join(os.environ.get("XDG_CACHE_HOME", "/tmp"), "orion-android-icon.png")
+                ok, _ = apkread.extract_icon(path, tmp)
+                icon = tmp if ok else None
+        except Exception:
+            pass
+    return name, icon
+
+
+def install(path):
+    """(ok, text) from the real installer."""
+    p = subprocess.run([CLI, "install", path], capture_output=True, text=True, timeout=900)
+    text = [l for l in (p.stdout or "").splitlines() if not l.startswith("ORIONANDROID")]
+    return p.returncode == 0, " ".join(t.strip() for t in text if t.strip()) or (
+        "Installed." if p.returncode == 0 else "Android could not install this file.")
+
+
+def headless(path):
+    name, _ = describe(path)
+    ok, text = install(path)
+    print("%s: %s" % (name, text))
+    return 0 if ok else 1
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: orion-android-installer FILE.apk", file=sys.stderr)
+        return 2
+    path = os.path.abspath(argv[1])
+    if not os.path.isfile(path):
+        print("There is no file at %s" % path, file=sys.stderr)
+        return 1
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk, GLib
+    except Exception:
+        return headless(path)
+    if not os.environ.get("DISPLAY"):
+        return headless(path)
+
+    name, icon = describe(path)
+
+    win = Gtk.Window(title="Install %s" % name)
+    win.set_default_size(420, 220)
+    win.set_border_width(20)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    win.add(box)
+
+    head = Gtk.Box(spacing=14)
+    if icon:
+        img = Gtk.Image.new_from_file(icon)
+        img.set_pixel_size(64)
+        head.pack_start(img, False, False, 0)
+    title = Gtk.Label()
+    title.set_markup("<b>%s</b>" % GLib.markup_escape_text(name))
+    title.set_xalign(0)
+    head.pack_start(title, True, True, 0)
+    box.pack_start(head, False, False, 0)
+
+    status = Gtk.Label(label="This Android app will be installed into ORBIT.")
+    status.set_xalign(0)
+    status.set_line_wrap(True)
+    box.pack_start(status, True, True, 0)
+
+    buttons = Gtk.Box(spacing=8)
+    buttons.set_halign(Gtk.Align.END)
+    cancel = Gtk.Button(label="Cancel")
+    go = Gtk.Button(label="Install")
+    openbtn = Gtk.Button(label="Open")
+    openbtn.set_no_show_all(True)
+    buttons.pack_start(cancel, False, False, 0)
+    buttons.pack_start(openbtn, False, False, 0)
+    buttons.pack_start(go, False, False, 0)
+    box.pack_start(buttons, False, False, 0)
+
+    package = {"id": None}
+
+    def on_cancel(_b):
+        win.close()
+
+    def worker():
+        ok, text = install(path)
+        GLib.idle_add(finish, ok, text)
+
+    def finish(ok, text):
+        status.set_text(text)
+        go.set_sensitive(True)
+        if ok:
+            go.hide()
+            openbtn.show()
+            cancel.set_label("Close")
+        return False
+
+    def on_go(_b):
+        go.set_sensitive(False)
+        status.set_text("Installing…")
+        threading.Thread(target=worker, daemon=True).start()
+
+    def on_open(_b):
+        # the package name is in the tile the installer just wrote
+        for line in os.popen("%s list 2>/dev/null" % CLI).read().splitlines():
+            if line.startswith("ORIONANDROID list package "):
+                package["id"] = line.split()[-1]
+        win.close()
+        subprocess.Popen([CLI, "launch", package["id"] or ""],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    cancel.connect("clicked", on_cancel)
+    go.connect("clicked", on_go)
+    openbtn.connect("clicked", on_open)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    openbtn.hide()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

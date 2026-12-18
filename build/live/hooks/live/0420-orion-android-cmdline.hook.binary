@@ -1,0 +1,51 @@
+#!/bin/sh
+# Two kernel parameters the Android runtime needs, on every entry this disc boots with.
+#
+#   psi=1    binder registers pressure-stall information, and Waydroid's session manager fails
+#            with "Service manager /dev/binder has died" on a kernel where PSI is compiled in
+#            but not enabled on the command line.
+#   ibt=off  on kernels 5.18 and newer the binder driver oopses with Indirect Branch Tracking
+#            enabled. ORBIT ships Debian's 6.1, so it applies.
+#
+# It runs after the menu is written (0210 writes the entries; hooks run in order) and sweeps
+# every append/linux line in the binary tree, so an entry the menu lane adds later still gets
+# them without knowing this file exists. Idempotent: a second run changes nothing.
+#
+# awk rather than sed: a sed that appends to a line has to know what the line already ends
+# with, and the first version of this used a placeholder token that would have shipped inside
+# a boot entry if any substitution had failed.
+set -e
+LOG=/tmp/orion-android-cmdline.log
+: > "$LOG"
+B=""
+for c in binary . ../binary "$(pwd)/binary"; do
+  if [ -d "$c/isolinux" ] || [ -d "$c/boot/grub" ]; then B="$c"; break; fi
+done
+[ -n "$B" ] || { echo "no binary tree found; nothing to add" >> "$LOG"; cat "$LOG"; exit 0; }
+
+files=0
+for f in "$B"/isolinux/*.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
+  [ -f "$f" ] || continue
+  before=$(md5sum "$f" | cut -d' ' -f1)
+  awk -v params="psi=1 ibt=off" '
+    /^[[:space:]]*(append|linux)[[:space:]]/ {
+      line = $0
+      n = split(params, p, " ")
+      for (i = 1; i <= n; i++) {
+        m = split(line, w, /[[:space:]]+/)
+        found = 0
+        for (j = 1; j <= m; j++) if (w[j] == p[i]) found = 1
+        if (!found) line = line " " p[i]
+      }
+      print line
+      next
+    }
+    { print }
+  ' "$f" > "$f.orion-new" && mv "$f.orion-new" "$f"
+  after=$(md5sum "$f" | cut -d' ' -f1)
+  [ "$before" != "$after" ] && files=$((files + 1))
+  echo "== $f" >> "$LOG"
+  grep -nE "^[[:space:]]*(append|linux)" "$f" >> "$LOG" 2>&1 || true
+done
+echo "boot entries updated in $files file(s)" >> "$LOG"
+cat "$LOG"

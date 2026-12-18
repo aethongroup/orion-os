@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android package files, so the file manager knows what an .apk is and offers to install it
+     instead of showing a zip. shared-mime-info may already carry this type; this file makes
+     the association the image's own rather than a distribution's guess. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.android.package-archive">
+    <comment>Android package</comment>
+    <comment xml:lang="ar">حزمة أندرويد</comment>
+    <glob pattern="*.apk"/>
+    <sub-class-of type="application/zip"/>
+  </mime-type>
+</mime-info>

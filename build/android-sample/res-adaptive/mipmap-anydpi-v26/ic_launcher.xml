@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An adaptive icon: two layers, drawn by the launcher, not a picture. It is here so the
+     fallback path is measured against a real one instead of being described. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/bg" />
+    <foreground android:drawable="@drawable/fg" />
+</adaptive-icon>
