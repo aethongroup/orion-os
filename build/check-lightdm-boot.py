@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Prove the rebuilt ISO's display manager, user session and visible desktop in QEMU."""
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -71,23 +72,38 @@ def lit_pixels(name):
                    if rgb.getpixel((x, y)) != (0, 0, 0))
 
 
-def read_guest(command, end, attempts=3):
-    start = end.replace("_END", "_BEGIN")
-    reason = ""
-    for attempt in range(1, attempts + 1):
-        r = subprocess.run([sys.executable, str(HERE / "serial-run.py"), str(sock), str(log),
-                            "--send", command, "--wait", end, "--timeout", str(reply_timeout),
-                            "--connect-timeout", "4"],
-                           capture_output=True, timeout=reply_timeout + 12, check=False)
-        data = log.read_text(errors="replace").replace("\r", "\n")
-        m = re.search(r"(?s)(?:^|\n)" + start + r"\n(.*?)\n" + end + r"(?:\n|$)", data)
-        if r.returncode == 0 and m:
-            return m.group(1)
-        lines = (r.stdout + r.stderr).strip().splitlines()
-        reason = lines[-1] if lines else f"exit {r.returncode}"
-        print(f"guest reply {end} attempt {attempt}/{attempts} did not arrive: {reason}")
-        time.sleep(10)
-    return ""
+spec = importlib.util.spec_from_file_location("measure", HERE / "serial-measure.py")
+measure = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(measure)
+
+
+def ask(tag, command, need=()):
+    """Read one guest command through the framed transport and return its output.
+
+    serial-measure.py wraps the reply in a nonce frame and base64, so a serial byte that
+    arrives duplicated or changed invalidates the frame instead of quietly editing a
+    fact. That is not hypothetical here: on 18 Dec the plain transport handed back
+    "user=oriion" and the check called a finished desktop incomplete. A reply is used
+    only when its frame is intact, the same command is asked twice, and both copies
+    agree; a reply that lacks one of `need` is asked again rather than believed.
+    """
+    previous = None
+    for attempt in range(1, 5):
+        status, report = measure.probe(sock, log, tag, command, reply_timeout)
+        output = report.get("output", "")
+        if status != 0 or not output.strip():
+            print(f"guest probe {tag} attempt {attempt}: {report.get('state')} "
+                  f"{report.get('reason', '')}".rstrip())
+            previous = None
+            continue
+        if need and not all(re.search(pattern, output) for pattern in need):
+            print(f"guest probe {tag} attempt {attempt}: reply lacks one of {list(need)}; asking again")
+            previous = output
+            continue
+        if previous == output:
+            return output
+        previous = output
+    return previous or ""
 
 
 def no_escape(text):
@@ -134,8 +150,16 @@ with (out / "qemu.log").open("wb") as host:
         if not prompt:
             sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no live serial shell; "
                               "see boot-serial.txt, qemu.log and the frames"))
-        counts = read_guest(
-            "K=ORION_DISPLAY_CONTROL; printf '\\n%s_BEGIN\\n' \"$K\"; "
+        # A known answer first: if the channel itself does not carry text faithfully,
+        # nothing the guest says afterwards is a fact about the desktop.
+        control = ask("control", "printf '%s' orion-serial-known-answer")
+        control_ok = control.strip() == "orion-serial-known-answer"
+        (out / "serial-control.txt").write_text(control)
+        if not control_ok:
+            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the serial transport changed a "
+                              f"known answer ({control.strip()!r}), so no guest reply is trustworthy"))
+        counts = ask(
+            "status",
             "printf 'user=%s\\n' \"$(id -un)\"; printf 'graphical=%s\\n' \"$(systemctl is-active graphical.target)\"; "
             "printf 'manager=%s\\n' \"$(systemctl is-active lightdm.service)\"; "
             "printf 'shell_pids=%s\\n' \"$(pgrep -U orion -f '[o]rion-shell[.]py' | paste -sd ,)\"; "
@@ -143,22 +167,24 @@ with (out / "qemu.log").open("wb") as host:
             "printf 'greeter_pids=%s\\n' \"$(pgrep -f '[l]ightdm-gtk-greeter' | paste -sd ,)\"; "
             "printf 'xorg_pids=%s\\n' \"$(pgrep -x Xorg | paste -sd ,)\"; "
             "printf 'xorg_user=%s\\n' \"$(ps -o user= -C Xorg | tr -d ' ' | paste -sd ,)\"; "
-            "printf '%s_END\\n' \"$K\"", "ORION_DISPLAY_CONTROL_END")
+            "printf 'failed_units=%s\\n' \"$(systemctl --failed --no-legend | tr '\\n' ';')\"",
+            need=(r"^user=", r"^graphical=", r"^manager="))
         # The whole boot, filtered to the lines that decide this: who started the display
         # manager, what the session did, whether X came up, and what failed.
-        journal = read_guest(
-            "K=ORION_DISPLAY_JOURNAL; printf '\\n%s_BEGIN\\n' \"$K\"; "
+        journal = ask(
+            "journal",
             "printf '%s\\n' live | sudo -S journalctl -b --no-pager -o short-monotonic "
-            "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -80; "
-            "printf 'FAILED_UNITS: '; systemctl --failed --no-legend | tr '\\n' ';'; printf '\\n'; "
-            "printf '%s_END\\n' \"$K\"", "ORION_DISPLAY_JOURNAL_END")
+            "| grep -E 'lightdm|orion-session|orion-display-fallback|Xorg|xinit|logind|graphical|orion-shell' | tail -80",
+            need=(r"lightdm",))
         counts, journal = no_escape(counts), no_escape(journal)
+        timings.append(f"serial_control={'ok' if control_ok else 'corrupt'}")
+        (out / "timings.txt").write_text("\n".join(timings) + "\n")
         (out / "guest-status.txt").write_text(counts)
         (out / "guest-journal.txt").write_text(journal)
         if not counts or not journal:
             missing = " and ".join(n for n, v in (("status", counts), ("journal", journal)) if not v)
-            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): the guest did not answer "
-                              f"for {missing} in {reply_timeout}s per attempt, 3 attempts; "
+            sys.exit(claim(3, f"UNMEASURED ({accel}, {wall}s wall): no intact framed reply for "
+                              f"{missing} in {reply_timeout}s per attempt, 4 attempts; "
                               "see boot-serial.txt"))
         values = dict(line.split("=", 1) for line in counts.splitlines() if "=" in line)
         matched = (values.get("user") == "orion" and values.get("graphical") == "active" and
@@ -169,9 +195,15 @@ with (out / "qemu.log").open("wb") as host:
         if not (ready and frame_pixels and matched and unit_started and session_line):
             broken = values.get("manager") == "failed" or "ORION_SESSION_ERROR" in journal
             label = "FAIL: the guest reported a display/session failure" if broken else "UNMEASURED: desktop proof is incomplete"
+            # The raw reply goes in the verdict beside the parsed values: a field that
+            # looks wrong should be readable as a transport artefact without anyone
+            # opening a second file to find out.
+            raw = " | ".join(line for line in counts.splitlines() if line.strip())[:600]
+            (out / "guest-status-raw.txt").write_text(counts)
             sys.exit(claim(1 if broken else 3,
                            f"{label} ({accel}, {wall}s wall, desktop ready={ready_at or 'never'}, "
-                           f"final frame lit pixels={frame_pixels}); see guest-status.txt, guest-journal.txt and frames"))
+                           f"final frame lit pixels={frame_pixels}, unit_started={unit_started}, "
+                           f"session_line={session_line}); raw reply: {raw}"))
         sys.exit(claim(0, f"PASS ({accel}): graphical.target active, LightDM active, visible ORION window "
                           f"owned by orion, desktop at {ready_at}s wall ({wall}s total), "
                           f"final frame {frame_pixels} lit samples"))
