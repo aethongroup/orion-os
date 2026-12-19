@@ -169,6 +169,15 @@ add_install_iso() {
   # is visible in its frames, because nomodeset stops the mode-setting driver and vgacon takes
   # the display back to a text mode. The guided entry now asks for the same thing. It stays a
   # text installer: nothing here needs a framebuffer, and a black screen needs no driver.
+  #
+  # Then two runs ruled out the order. With nomodeset the frames came back 720x400, a text mode the
+  # fail-safe entry proves is visible, and still black with a cursor while the serial carried the
+  # dialog - in run 50402495680 with "console=ttyS0,115200 console=tty0" and in run 50439170827 with
+  # "console=tty0 console=ttyS0,115200". The serial console takes /dev/console whenever it is named
+  # at all, whichever end of the line it sits on, and the installer draws its dialog on /dev/console.
+  # So the guided entry names tty0 and nothing else. What that costs is the kernel log on the serial
+  # for this one entry; what it buys is the questions where the person is looking, and the frames are
+  # this entry's evidence anyway. The unattended entry is untouched: the test drives it over serial.
   cat > "$B/isolinux/install.cfg" <<EOT
 label orion-install-auto
 	menu label Install $NAME (erases disk 1 - type orion)
@@ -181,7 +190,7 @@ label orion-install-guided
 	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append console=tty0 console=ttyS0,115200 nomodeset --- quiet
+	append console=tty0 nomodeset --- quiet
 
 EOT
   echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
@@ -204,7 +213,7 @@ add_install_grub() {
   # serial line still carries the kernel log.
   cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
-	linux	/install/vmlinuz console=tty0 console=ttyS0,115200 nomodeset --- quiet
+	linux	/install/vmlinuz console=tty0 nomodeset --- quiet
 	initrd	/install/initrd.gz
 }
 EOT
