@@ -1473,6 +1473,19 @@ class Shell:
                 "var d=document.getElementById('desktop');"
                 "s.desktopClass=d?String(d.className):null;"
                 "s.deskBuilt=(typeof deskBuilt==='undefined')?null:!!deskBuilt;"
+                # The page binds 'search' to Super+Space and Ctrl+Space, so the keys arriving and the
+                # palette not opening has exactly two shapes: the handler saw no modifier (and returned
+                # at its own gate), or it saw the combo and openSearch did nothing. The page's own probe
+                # posts the key and not the modifiers, so this listener records them, from outside the
+                # page, without changing a byte of it.
+                "if(!window.__orionKeys){window.__orionKeys=[];"
+                "document.addEventListener('keydown',function(e){try{window.__orionKeys.push("
+                "{k:String(e.key),code:String(e.code||''),ctrl:!!e.ctrlKey,meta:!!e.metaKey,"
+                "alt:!!e.altKey,shift:!!e.shiftKey,at:Date.now(),"
+                "search:!!document.querySelector('#search,#cmd,#palette,[data-search]'),"
+                "launcher:!!document.getElementById('launcher')});"
+                "if(window.__orionKeys.length>8)window.__orionKeys.shift()}catch(_){}},true)}"
+                "s.keys=window.__orionKeys.slice(-5);"
                 "return JSON.stringify(s)}catch(e){return 'err:'+e}})()",
                 lambda out: self.emit("ORION_KEYPAGE %s %s" % (where, out or "empty")))
 
@@ -1925,8 +1938,23 @@ class Shell:
                                       % (line, ",".join(sorted(self.COMMANDS))))
                             continue
 
-                        def done(out, name=line):
+                        # A command that reaches the page and is never answered used to leave
+                        # nothing behind at all, and the boot test read that silence as "the command
+                        # was swallowed" without being able to say which half swallowed it. So the
+                        # dispatch is announced, and a command that has not been answered three
+                        # seconds later says so in its own line.
+                        box = {"done": False}
+
+                        def done(out, name=line, box=box):
+                            box["done"] = True
                             self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
+
+                        def watch(box=box, name=line):
+                            if not box["done"]:
+                                self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
+                            return False
+                        self.emit("ORION_SHELL command=%s dispatched=yes" % line)
+                        GLib.timeout_add(3000, watch)
                         GLib.idle_add(self.js, script, done)
             except Exception as exc:
                 self.emit("ORION_SHELL fifo=error %s" % exc)

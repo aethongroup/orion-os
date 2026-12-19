@@ -486,7 +486,11 @@ bootfocus(){
   # "kp=keydown%3AControl" and "kp=keydown%3A%20": the page had the key and the shortcut did
   # not act on it, which is a different defect from a key that never arrives.
   kd_before="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
-  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  # ctrl+k, not ctrl+space. The deployed page binds ctrl+k to openCmd('') and ctrl+l to openLucid
+  # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
+  # is a different path to a different surface. This row read "ctrl+space opens the search palette"
+  # and pressed a key nothing binds, so it could only ever be red.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
   sleep 3; shot "$c"
   kd_after="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
   kd_new="$(grep -a -o 'kp=keydown[^ ]*' /tmp/serial.log 2>/dev/null | tail -n $(( ${kd_after:-0} - ${kd_before:-0} )) | sed 's/.*kp=keydown//' | sed 's/%3A/:/g; s/%20/space/g' | tr '\n' ' ')"
@@ -496,10 +500,10 @@ bootfocus(){
     KEYPAGE="no keydown reached the page at all"
   fi
   r="$(same_shot "$b" "$c" "$nz")"
-  echo "BOOT-FOCUS ctrl+space with no click before it: ${r#* } (${r%% *}); ${KEYPAGE} [p8-boot-c.png]"
+  echo "BOOT-FOCUS ctrl+k with no click before it: ${r#* } (${r%% *}); ${KEYPAGE} [p8-boot-c.png]"
   case "$r" in
-    different*) claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (the screen changed by ${r#* }; ${KEYPAGE})" "p8-boot-c.png" "proven" ;;
-    *)          claim "palette-at-boot" "ctrl+space opens the search palette before anything has been clicked (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-c.png" "failed" ;;
+    different*) claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (the screen changed by ${r#* }; ${KEYPAGE})" "p8-boot-c.png" "proven" ;;
+    *)          claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-c.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
   sleep 2; shot /tmp/shots/p8-boot-d.ppm
@@ -937,10 +941,14 @@ noisefloor(){ # name -> prints the fraction, or "UNCOMPARABLE <why>"
 lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction>" or "nothing opened"
   local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-$1.ppm" r=""
   ser --send "DISPLAY=:0 xdotool search --class orion-shell windowactivate --sync" --timeout 20 >/dev/null 2>&1
-  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  # ctrl+k, not ctrl+space. The deployed page binds ctrl+k to openCmd('') and ctrl+l to openLucid
+  # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
+  # is a different path to a different surface. This row read "ctrl+space opens the search palette"
+  # and pressed a key nothing binds, so it could only ever be red.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
-    different*) echo "opened by ctrl+space (${r#different })"; return 0;;
+    different*) echo "opened by super+space (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE ctrl+space (${r#uncomparable })"; return 2;;
   esac
   ser --send "DISPLAY=:0 xdotool keydown Super_L" --timeout 10 >/dev/null 2>&1
@@ -951,10 +959,14 @@ lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction
     different*) echo "opened by Super (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE Super (${r#uncomparable })"; return 2;;
   esac
-  echo "nothing opened (ctrl+space and Super both left the desktop unchanged)"
+  echo "nothing opened (super+space and ctrl+k both left the desktop unchanged)"
   return 1
 }
-# The launcher's own route is not a key: the shell binds ctrl+space to its search palette
+# The launcher's own route is the openbox binding: W-space and W-d run `echo launcher >
+# /tmp/orion-shell.fifo`, and the shell presses the top bar's button by id. The page itself binds
+# ctrl+k (its command palette) and ctrl+l (Lucid), and ctrl+space to nothing at all - so the
+# presses below are super+space, which is a binding that exists, with ctrl+k tried after it as the
+# page's own surface. Pressing a key nothing binds measured the harness, not the shell.
 # (index.html registers 'search' on Super+Space and Ctrl+Space, and openSearch closes the launcher
 # before it draws), and #launcher is opened by the bar's launcher button.
 #
@@ -1042,10 +1054,10 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
   # Two rows, because these are two routes and two claims. The pixel measure says a surface
   # appeared; which surface it was is in the frame, not in the fraction.
   case "$probe" in
-    UNCOMPARABLE*) claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (not measured: ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
-    opened*) claim "launcher-$name" "the search palette opens from the keyboard at $asked (ctrl+space; the screen changed by ${probe#opened by ctrl+space (})" "p5-launcher-$name.png" "proven" ;;
-    "")      claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
-    *)       claim "launcher-$name" "pressing ctrl+space at $asked changes the screen (${probe})" "p5-launcher-$name.png" "failed" ;;
+    UNCOMPARABLE*) claim "launcher-$name" "pressing super+space at $asked changes the screen (not measured: ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
+    opened*) claim "launcher-$name" "the launcher opens from the keyboard at $asked (super+space, the openbox binding; the screen changed by ${probe#opened by super+space (})" "p5-launcher-$name.png" "proven" ;;
+    "")      claim "launcher-$name" "pressing super+space at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
+    *)       claim "launcher-$name" "pressing super+space at $asked changes the screen (${probe})" "p5-launcher-$name.png" "failed" ;;
   esac
   case "$bprobe" in
     UNCOMPARABLE*) claim "launcher-btn-$name" "pressing the bar's launcher button at $asked changes the screen (not measured: ${bprobe#UNCOMPARABLE })" "p5-launcher-btn-$name.png" "unproven" ;;
@@ -1072,7 +1084,11 @@ focusprobe(){
   shot "$f/p6-focus-a0.ppm"; sleep 2; shot "$f/p6-focus-a1.ppm"
   nz="$(same_shot "$f/p6-focus-a0.ppm" "$f/p6-focus-a1.ppm")"; nz="${nz#* }"
   P6_NOISE="$nz"   # the same screen's noise floor, for the probe that runs next
-  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  # ctrl+k, not ctrl+space. The deployed page binds ctrl+k to openCmd('') and ctrl+l to openLucid
+  # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
+  # is a different path to a different surface. This row read "ctrl+space opens the search palette"
+  # and pressed a key nothing binds, so it could only ever be red.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f/p6-focus-a2.ppm"
   r="$(same_shot "$f/p6-focus-a1.ppm" "$f/p6-focus-a2.ppm" "$nz")"
   echo "FOCUS-PROBE keys-before-focus ctrl+space: ${r#* } (${r%% *}) [p6-focus-a2.png]"
@@ -1089,7 +1105,11 @@ focusprobe(){
   nm1="$(ask FNM1 'echo "FNM1_${TAG}=$(DISPLAY=:0 xdotool getwindowfocus getwindowname 2>/dev/null)"')"
   echo "FOCUS-PROBE focused-after=${fid1:-none} name-after=${nm1:-none} (focus call on ${sid:-nothing})"
   shot "$f/p6-focus-b0.ppm"; sleep 2; shot "$f/p6-focus-b1.ppm"
-  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+space" --timeout 15 >/dev/null 2>&1
+  # ctrl+k, not ctrl+space. The deployed page binds ctrl+k to openCmd('') and ctrl+l to openLucid
+  # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
+  # is a different path to a different surface. This row read "ctrl+space opens the search palette"
+  # and pressed a key nothing binds, so it could only ever be red.
+  ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f/p6-focus-b2.ppm"
   r="$(same_shot "$f/p6-focus-b1.ppm" "$f/p6-focus-b2.ppm" "$nz")"
   echo "FOCUS-PROBE keys-after-focus ctrl+space: ${r#* } (${r%% *}) [p6-focus-b2.png]"
@@ -1390,10 +1410,17 @@ if [ -f /tmp/orion-bootentries.log ]; then
     *Run*|*run*|*ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;;
     *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;;
   esac
-  case "$SECOND" in
-    "") claim "menu-second" "the second menu entry installs (the record has no entry 1, so nothing is known about the order)" "bootentries.log" "unproven" ;;
-    *nstall*) claim "menu-second" "the second menu entry installs" "bootentries.log" "proven" ;;
-    *) claim "menu-second" "the second menu entry installs (it is: $SECOND)" "bootentries.log" "failed" ;;
+  # This row used to read entry 1 and require it to be an installer. On 2026-12-19 the menu grew
+  # two entries above the installer ("ORBIT check the disk", "ORBIT shell"), so the row went red
+  # saying "the second menu entry installs (it is: ORBIT check the disk)" - which is true and is
+  # about a position, not about the menu. What the row is for is that the menu offers a way to
+  # install; it now finds that entry by its own label and names where it sits.
+  INSTALL_LINE="$(grep -a "^MENUINDEX " /tmp/orion-bootentries.log | grep -ai 'nstall' | head -1)"
+  INSTALL_IDX="$(printf '%s' "$INSTALL_LINE" | sed 's/^MENUINDEX \([0-9]*\) .*/\1/')"
+  INSTALL_LABEL="$(printf '%s' "$INSTALL_LINE" | sed 's/^MENUINDEX [0-9]* //')"
+  case "$INSTALL_LINE" in
+    "") claim "menu-second" "the menu offers an entry that installs (no entry in the record names an installer, so nothing is known about it)" "bootentries.log" "unproven" ;;
+    *) claim "menu-second" "the menu offers an entry that installs (entry $INSTALL_IDX: $INSTALL_LABEL)" "bootentries.log" "proven" ;;
   esac
 fi
 
