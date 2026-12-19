@@ -1,1 +1,1 @@
-{"at":"2026-12-19T03:00:57Z","run":"50402495680","job":"build","phase":"stage 8: reboot and pick the previous kernel from the menu","stage":"whichnew","elapsed":9689}
+{"at":"2026-12-19T03:08:06Z","run":"50402495680","job":"build","phase":"guest step setup, up to 120s","stage":"guest step setup, up to 120s","elapsed":315}
