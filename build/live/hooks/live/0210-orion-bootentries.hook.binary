@@ -184,7 +184,7 @@ label orion-install-auto
 	menu passwd orion
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 --- quiet
+	append auto=true priority=critical preseed/file=/cdrom/install/preseed-auto.cfg console=ttyS0,115200 --- quiet
 
 label orion-install-guided
 	menu label Install $NAME (asks the questions)

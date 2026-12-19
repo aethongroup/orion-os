@@ -166,9 +166,14 @@ python3 "$HERE/stick-files.py" || echo "WARNING: the stick's file list could not
 mkdir -p config/includes.binary
 cp -a "$ROOT/build/live/includes.binary/." config/includes.binary/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
-mkdir -p config/preseed config/includes.installer
-cp "$ROOT/build/live/installer/preseed.cfg" config/preseed/orion.cfg
-cp "$ROOT/build/live/installer/preseed.cfg" config/includes.installer/preseed.cfg
+mkdir -p config/includes.installer
+# NOT config/preseed/. live-build copies a preseed from config/preseed/ into the installer as the
+# one it loads by itself, on every entry, and that is what made the entry labelled "asks the
+# questions" run the unattended answers: its serial log began with ORION_EARLY_COMMAND_RAN, the
+# first line of the unattended preseed, and that preseed answers partman/confirm itself. On a
+# machine with a disk that entry would have written it without asking. Both preseeds are now
+# files the entries name explicitly and nothing loads on its own.
+cp "$ROOT/build/live/installer/preseed.cfg" config/includes.installer/preseed-auto.cfg
 # The entry that asks the questions gets its own answers - the network ones only, so it cannot
 # stop on hardware the install does not need. See the file for why.
 cp "$ROOT/build/live/installer/preseed-guided.cfg" config/includes.installer/preseed-guided.cfg

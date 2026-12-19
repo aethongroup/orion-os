@@ -58,7 +58,20 @@ if python3 "$HERE/kvm-ready.py"; then ACCEL="kvm"; CPU="host"; fi
 if [ "$ACCEL" = tcg ]; then SECS=$((SECS * 3)); fi
 echo "entry $NAME: photographing for ${SECS}s (${SECS_KVM}s would be the KVM window)"
 echo "entry $NAME: accel $ACCEL, cpu $CPU, iso $(basename "$ISO") $(stat -c%s "$ISO") bytes"
+# A disk, unless the caller says otherwise. The asking installer's whole point is the question it
+# puts before it writes, and a machine with no disk never gets asked it: the frames from
+# 50497245440 end at "[!!] Detect disks - No disk drive was detected" after sixteen minutes of
+# waiting, which is honest and answers the wrong question. This is a sparse 20 GB image in /tmp;
+# it is thrown away with the run, and an installer that writes to it without asking is exactly
+# what this harness is for.
+DISK="${ORION_NO_DISK:-/tmp/disk-$NAME.qcow2}"
+DISKARG=""
+if [ -z "${ORION_NO_DISK:-}" ]; then
+  rm -f "$DISK"; qemu-img create -q -f qcow2 "$DISK" 20G >/dev/null 2>&1 || DISK=""
+  [ -n "$DISK" ] && DISKARG="-drive file=$DISK,if=virtio,format=qcow2,cache=unsafe"
+fi
 qemu-system-x86_64 -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
+  $DISKARG \
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot \
   -nic user,model=e1000 &
 QPID=$!
