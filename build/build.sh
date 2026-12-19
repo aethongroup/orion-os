@@ -173,10 +173,19 @@ mkdir -p config/includes.installer
 # first line of the unattended preseed, and that preseed answers partman/confirm itself. On a
 # machine with a disk that entry would have written it without asking. Both preseeds are now
 # files the entries name explicitly and nothing loads on its own.
-cp "$ROOT/build/live/installer/preseed.cfg" config/includes.installer/preseed-auto.cfg
+# config/includes.binary/ is copied to the ISO's root, so these land at /install/<name> and an
+# entry can name them by that path. config/includes.installer/ does NOT: it goes into the
+# installer image, and the first attempt put preseed-auto.cfg there, where /cdrom/install/ does
+# not have it - run 50505647943's automatic install then had no answers and stopped at the first
+# question ("install-finish: the installer reported that it ran to the end (it stopped
+# responding)"). config/preseed/ stays empty on purpose: live-build bakes a preseed from there
+# into the installer itself, which is how the entry labelled "asks the questions" came to answer
+# its own questions.
+mkdir -p config/includes.binary/install
+cp "$ROOT/build/live/installer/preseed.cfg" config/includes.binary/install/preseed-auto.cfg
 # The entry that asks the questions gets its own answers - the network ones only, so it cannot
 # stop on hardware the install does not need. See the file for why.
-cp "$ROOT/build/live/installer/preseed-guided.cfg" config/includes.installer/preseed-guided.cfg
+cp "$ROOT/build/live/installer/preseed-guided.cfg" config/includes.binary/install/preseed-guided.cfg
 cp "$ROOT/build/live/installer/late.sh" config/includes.installer/orion-late.sh
 chmod +x config/includes.installer/orion-late.sh
 chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
@@ -360,6 +369,26 @@ printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 # command answers it on every build from now on, in the same place as the size and the
 # hash, so nobody has to download 2.59 GB to find out. It is read from the image that was
 # just built, so it cannot go stale.
+# The entries name their preseeds by path, so the paths have to be on the image. A build that
+# names a file it did not stage is a build whose installer asks questions nobody is there to
+# answer, and it costs three hours to find out (50505647943). This refuses here instead.
+echo "== the installer's answers are on the image =="
+PRESEED_MISSING=""
+for f in install/preseed-auto.cfg install/preseed-guided.cfg; do
+  if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -find "/$f" 2>/dev/null | grep -q "/$f"; then
+    echo "PRESEED ok /$f"
+  else
+    echo "PRESEED MISSING /$f" >&2
+    PRESEED_MISSING="$PRESEED_MISSING /$f"
+  fi
+done
+if [ -n "$PRESEED_MISSING" ]; then
+  echo "STOP: the menu names preseed files this image does not carry:$PRESEED_MISSING" >&2
+  echo "      The automatic entry would boot an installer with no answers, and the entry that asks" >&2
+  echo "      would have nothing of its own to ask with. Fix build.sh's staging, not this check." >&2
+  exit 1
+fi
+
 echo "== the image's boot entries =="
 if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
   cat "$OUT/EL-TORITO.txt"

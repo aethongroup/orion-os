@@ -76,6 +76,13 @@ def main():
     for need in (GUIDED, "preseed.cfg"):
         if need not in staged:
             bad.append("build/live/installer/%s does not exist, so no entry can name it" % need)
+    # The entries name /cdrom/install/<name>, and only config/includes.binary/install/ puts a
+    # file there. config/includes.installer/ goes into the installer image instead, which is
+    # where the first attempt staged them: the automatic install then had no answers at all.
+    for need in (AUTO, GUIDED):
+        if "includes.binary/install/%s" % need not in build:
+            bad.append("build.sh does not stage %s into config/includes.binary/install/, so the "
+                       "image would not carry the file its entry names" % need)
 
     if bad:
         print("FAIL: %d problem(s) between the menu and the installer's answers:" % len(bad))
