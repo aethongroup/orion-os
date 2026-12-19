@@ -1414,6 +1414,14 @@ class Shell:
             GLib.timeout_add(4000, lambda: (self.read_keyprobe("4s"), False)[1])
             GLib.timeout_add(30000, lambda: (self.read_keyprobe("30s"), False)[1])
             GLib.timeout_add(60000, lambda: (self.read_keyprobe("60s"), False)[1])
+            # And then once a minute for fifteen minutes. The three reads above are all before a
+            # boot test types anything: run 50439296358 pressed ctrl+space well after the 60s read,
+            # so the trace that records what the palette did was filled in and never printed - the
+            # probe answered "trace":[] at 4s, 30s and 60s and the press was minutes later. A probe
+            # nobody reads at the right moment measures the moment, not the key.
+            for _m in range(2, 16):
+                GLib.timeout_add(_m * 60000,
+                                 lambda m=_m: (self.read_keyprobe("%dm" % m), False)[1])
             # Say which it is, so a log shows whether a boot carried the harness instead
             # of leaving "no self-test lines" to be read as a shell that never drew.
             if selftest_wanted():
