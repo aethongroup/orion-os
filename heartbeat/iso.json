@@ -1,1 +1,1 @@
-{"at":"2026-12-19T06:53:07Z","run":"50439170827","job":"build","phase":"stage 4d: the same disk on a link so slow it makes no progress","stage":"firstboot-usable","elapsed":4374}
+{"at":"2026-12-19T06:57:03Z","run":"50439170827","job":"build","phase":"stage 4e: the same disk on a normal link, to the end","stage":"firstboot-slow-network","elapsed":4610}
