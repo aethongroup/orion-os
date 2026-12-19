@@ -190,7 +190,7 @@ label orion-install-guided
 	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append console=tty0 nomodeset --- quiet
+	append console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
 
 EOT
   echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
@@ -213,7 +213,7 @@ add_install_grub() {
   # serial line still carries the kernel log.
   cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
-	linux	/install/vmlinuz console=tty0 nomodeset --- quiet
+	linux	/install/vmlinuz console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
 	initrd	/install/initrd.gz
 }
 EOT

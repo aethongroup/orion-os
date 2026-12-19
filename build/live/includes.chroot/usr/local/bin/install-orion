@@ -44,7 +44,7 @@ say "Starting the installer. The disk is not touched until it asks you to confir
 say "It will ask the same questions as the boot menu's \"Install $NAME (asks the questions)\" entry."
 kexec -l "$MEDIUM/install/vmlinuz" \
       --initrd="$MEDIUM/install/initrd.gz" \
-      --append="console=tty0 nomodeset --- quiet" \
+      --append="console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet" \
   || {
     say "The installer kernel would not load."
     say "Restart the computer and choose \"Install $NAME\" in the boot menu."

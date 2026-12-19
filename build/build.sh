@@ -169,6 +169,9 @@ cp -a "$ROOT/build/live/hooks/." config/hooks/
 mkdir -p config/preseed config/includes.installer
 cp "$ROOT/build/live/installer/preseed.cfg" config/preseed/orion.cfg
 cp "$ROOT/build/live/installer/preseed.cfg" config/includes.installer/preseed.cfg
+# The entry that asks the questions gets its own answers - the network ones only, so it cannot
+# stop on hardware the install does not need. See the file for why.
+cp "$ROOT/build/live/installer/preseed-guided.cfg" config/includes.installer/preseed-guided.cfg
 cp "$ROOT/build/live/installer/late.sh" config/includes.installer/orion-late.sh
 chmod +x config/includes.installer/orion-late.sh
 chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
