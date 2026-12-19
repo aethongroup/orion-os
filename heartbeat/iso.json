@@ -1,1 +1,1 @@
-{"at":"2026-12-19T17:15:19Z","run":"50493527253","job":"build","phase":"stage 4b2: whether this machine can host Android at all","stage":"performance","elapsed":4023}
+{"at":"2026-12-19T17:16:00Z","run":"50493527253","job":"build","phase":"stage 4c: the first boot with no network at all","stage":"shell","elapsed":4064}
