@@ -1,1 +1,1 @@
-{"at":"2026-12-19T13:11:34Z","run":"50489231597","job":"probe","phase":"waiting for the ORION desktop (up to 1500s)","stage":"waiting for the ORION desktop (up to 1500s)","elapsed":135}
+{"at":"2026-12-19T13:12:59Z","run":"50470544643","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-open-exe","elapsed":8101}
