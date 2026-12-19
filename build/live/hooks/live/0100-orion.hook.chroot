@@ -319,7 +319,7 @@ rm -rf /var/lib/apt/lists/*
 
 # ---------- installer (Calamares) ----------
 cat > /etc/sudoers.d/011_orion-installer <<'EOSI'
-orion ALL=(root) NOPASSWD: /usr/bin/calamares, /usr/bin/gdebi-gtk
+orion ALL=(root) NOPASSWD: /usr/bin/calamares, /usr/bin/gdebi-gtk, /usr/local/bin/install-orion
 EOSI
 chmod 440 /etc/sudoers.d/011_orion-installer
 if [ -f /etc/calamares/settings.conf ]; then

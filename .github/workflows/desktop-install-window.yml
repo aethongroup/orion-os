@@ -1,0 +1,68 @@
+name: Press the desktop's Install button and photograph it
+
+# The boot menu's install entry has been photographed. The desktop's Install ORBIT button is a
+# different route to the same installer, and it was never pressed: a person in the live session
+# presses it, orion-welcome execs install-orion, and install-orion kexecs the question entry.
+# Each step can fail on its own - the button runs as the orion user and kexec needs root, the
+# payload must be on the medium, the kexec'd kernel must draw on tty0 - so this boots the live
+# session, types the button's own command into the guest's console, and keeps the frames and the
+# console's words.
+#
+# It borrows the ISO from a run that already built one, so it costs the press and not another
+# build.
+on:
+  workflow_dispatch:
+    inputs:
+      iso_run:
+        description: Run id whose orion-iso- artifact to boot
+        required: true
+      seconds:
+        description: Photograph window in seconds after the press (tripled under TCG)
+        required: false
+        default: "240"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: desktop-install-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  press:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: QEMU and the frame tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+      - name: The ISO to boot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 build/fetch-iso.py "${{ inputs.iso_run }}" /tmp/iso
+      - name: Boot the live session, press the button, keep what the screen does
+        env:
+          ORION_ISO: /tmp/iso/orbit-os-0.9-amd64.iso
+          ORION_SHOTS: /tmp/desktop-install-shots
+          ORION_STAGE_FILE: ${{ runner.temp }}/desktop-install-stage.txt
+        run: |
+          ls -l /tmp/iso
+          echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
+          bash tools/ci/no-silence.sh --minutes 45 -- \
+            bash build/desktop-install-frame.sh "${{ inputs.seconds }}" || true
+      - name: Keep every frame and the console's words
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-install-window
+          path: |
+            /tmp/desktop-install-shots/*.png
+            /tmp/desktop-install-shots/*.log
+          if-no-files-found: warn
+          retention-days: 7

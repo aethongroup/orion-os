@@ -13,6 +13,14 @@
 # the dialog goes to a port nobody is looking at), and nomodeset, because the live session's
 # graphics state survives the kexec.
 set -e
+# The button that starts this lives in the session, and the session runs as the orion user.
+# kexec needs root, so a plain call from the desktop failed at "kexec -l" with a permission
+# error and printed "The installer kernel would not load" - a button that could not work.
+# The image grants orion exactly this one command in /etc/sudoers.d/011_orion-installer,
+# so this puts itself back under root rather than making every caller remember to.
+if [ "$(id -u)" -ne 0 ]; then
+  exec sudo -n /usr/local/bin/install-orion "$@"
+fi
 NAME=ORION
 [ -r /usr/share/orion/brand/brand.env ] && . /usr/share/orion/brand/brand.env && NAME="${PRODUCT_NAME:-$NAME}"
 
