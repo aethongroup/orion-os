@@ -302,6 +302,17 @@ python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr
 # made the workspace advertise a newer shell than the ISO actually carried.
 bash "$HERE/check-selected-shell-keys.sh" --verify "$ORION_SHELL_KEY_LOCK"
 cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
+# A chroot hook cannot see this script's environment. live-build runs it inside the chroot, where
+# only what is on disk exists, and ORION_ANDROID_IMAGE was read by exactly such a hook
+# (0400-orion-android.hook.chroot). So the flag never arrived, the staging branch never ran, and
+# the image built with the flag had no system image in it - the guest said so itself: "images
+# missing /usr/share/orion/android/images" (run 50493119929). The flags a chroot hook needs are
+# written here, after the tree is copied, so they are on disk where the hook looks.
+mkdir -p config/includes.chroot/etc/orion
+{
+  echo "android_image=${ORION_ANDROID_IMAGE:-0}"
+} > config/includes.chroot/etc/orion/build-flags
+echo "chroot flags: $(tr '\n' ' ' < config/includes.chroot/etc/orion/build-flags)"
 SHELL_EXPECTED_INDEX="$(sha256sum config/includes.chroot/usr/share/orion/shell/index.html | cut -d' ' -f1)"
 
 echo "== lb build =="

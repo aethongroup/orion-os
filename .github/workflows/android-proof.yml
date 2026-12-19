@@ -98,10 +98,17 @@ jobs:
           BOOT_WAIT: ${{ inputs.proof_timeout }}
         run: |
           set -uo pipefail
+          RC=0
           bash tools/ci/no-silence.sh --minutes 90 -- \
-            bash build/android-proof.sh output/orbit-os-0.9-amd64.iso screenshots-android || true
+            bash build/android-proof.sh output/orbit-os-0.9-amd64.iso screenshots-android || RC=$?
           echo "== the proof's own verdict lines =="
           grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true
+          # The proof's exit code is the proof. The first version of this step ended with "|| true",
+          # so run 50493119929 went green with one claim line reading "CLAIM failed android-binder"
+          # underneath it - a green tick over a red claim is the exact defect this lane exists to
+          # stop, and it was mine. 0 proven, 1 the claim failed, 3 could not measure.
+          echo "proof exit: $RC"
+          exit "$RC"
 
       - name: Keep the frames, the console and the claims
         if: always()

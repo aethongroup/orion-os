@@ -123,13 +123,30 @@ STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n
 echo "orion-android status: ${STATUS:-unread}"
 VER="$(ask AVER 'echo "AVER_${TAG}=$(tr "\n" " " < /usr/share/orion/android/VERSION 2>/dev/null | cut -c1-300)"')"
 echo "VERSION: ${VER:-unread}"
-KO="$(ask AKO 'echo "AKO_${TAG}=$(modinfo -F vermagic binder_linux 2>/dev/null || echo none)"')"
-echo "binder module vermagic: ${KO:-unread}"
-if [ "${KO:-none}" = "none" ] || [ -z "${KO:-}" ]; then
-  claim failed "android-binder" "the image carries a binder module for its own kernel (it does not: ${KO:-unread})" "serial-android.log"
-  exit 1
-fi
-claim proven "android-binder" "binder_linux is on the disc and matches this kernel (${KO})" "serial-android.log"
+# The claim is "the image carries a binder module for its own kernel", so it is measured against
+# the module file the image names in /usr/share/orion/android/VERSION, not against depmod's index.
+# The first version asked `modinfo -F vermagic binder_linux` by name and got "none" on an image
+# whose own VERSION line names the module and whose /dev/binder existed - a red that said the
+# module was missing when what was missing was its index entry (run 50493119929). Both facts are
+# now read, and the index is reported without deciding the claim on its own.
+KOPATH="$(ask AKP 'echo "AKP_${TAG}=$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
+KOFILE="$(ask AKF 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKF_${TAG}=$([ -n "$p" ] && [ -f "$p" ] && echo present || echo missing)"')"
+KO="$(ask AKO 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKO_${TAG}=$([ -n "$p" ] && modinfo -F vermagic "$p" 2>/dev/null || echo none)"')"
+KOIDX="$(ask AKI 'echo "AKI_${TAG}=$(modinfo -k "$(uname -r)" binder_linux >/dev/null 2>&1 && echo indexed || echo not-indexed)"')"
+KRELG="$(ask AKR 'echo "AKR_${TAG}=$(uname -r)"')"
+echo "binder module: path=${KOPATH:-unread} file=${KOFILE:-unread} vermagic=${KO:-unread} index=${KOIDX:-unread} kernel=${KRELG:-unread}"
+case "${KOFILE:-missing}" in
+  *present*) : ;;
+  *)
+    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names})" "serial-android.log"
+    exit 1 ;;
+esac
+case "${KO:-none}" in
+  none|"")
+    claim failed "android-binder" "the module file is on the disc but says nothing about which kernel it was built for (vermagic ${KO:-unread}, kernel ${KRELG:-unread})" "serial-android.log"
+    exit 1 ;;
+esac
+claim proven "android-binder" "binder_linux is on the disc at ${KOPATH} and was built for ${KO} (this kernel: ${KRELG:-unread}, depmod index: ${KOIDX:-unread})" "serial-android.log"
 
 # ---- 2. the driver loads and Android's device appears ----
 orion_phase "loading binder"

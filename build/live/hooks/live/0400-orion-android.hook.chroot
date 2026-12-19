@@ -158,7 +158,17 @@ update-mime-database /usr/share/mime >/dev/null 2>&1 || say "the MIME database w
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || say "the desktop database was not rebuilt (update-desktop-database failed)"
 
 # ---------- the Android system image, only when a proof asks for it ----------
-if [ "${ORION_ANDROID_IMAGE:-0}" = "1" ]; then
+# This is a chroot hook: the build script's environment is not here, so the flag is read from
+# the file build.sh writes into the chroot. The environment is still honoured, because a person
+# running the hook by hand has one and no file.
+ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}"
+if [ -r /etc/orion/build-flags ]; then
+  # shellcheck disable=SC1091
+  . /etc/orion/build-flags
+  ANDROID_IMAGE="${android_image:-$ANDROID_IMAGE}"
+fi
+say "android image staging: ANDROID_IMAGE=$ANDROID_IMAGE"
+if [ "$ANDROID_IMAGE" = "1" ]; then
   say "== staging the Android system image (offline machine: ORION_ANDROID_IMAGE=1) =="
   if ! waydroid init -f > /tmp/waydroid-init.log 2>&1; then
     tail -5 /tmp/waydroid-init.log | tee -a "$LOG"
