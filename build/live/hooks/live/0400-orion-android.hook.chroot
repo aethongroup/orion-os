@@ -194,7 +194,12 @@ if [ "$ANDROID_IMAGE" = "1" ]; then
     for pair in "system:system.img" "vendor:vendor.img"; do
       chan="${pair%%:*}"; want="${pair##*:}"
       url="${ORION_WAYDROID_OTA:-https://ota.waydro.id}/$chan"
-      if ! curl -fsSL --retry 3 --max-time 900 -o "/tmp/wd-ota/$chan.dl" "$url" >>"$LOG" 2>&1; then
+      # curl's own words, not just "could not be fetched": the first attempt failed in under a
+      # second (50542629415) and the build log said nothing about why. A browser user agent
+      # because the OTA endpoint redirects to a mirror that refuses obvious downloaders.
+      if ! curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) ORBIT-build" --retry 3 --max-time 900 \
+             -o "/tmp/wd-ota/$chan.dl" "$url" 2>/tmp/wd-curl.err; then
+        say "curl for $url said: $(tr '\n' ' ' < /tmp/wd-curl.err | cut -c1-300)"
         soft_fail "the Android $chan image could not be fetched from $url"
         ok=0; break
       fi
