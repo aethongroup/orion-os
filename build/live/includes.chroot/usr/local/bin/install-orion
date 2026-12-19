@@ -1,14 +1,17 @@
 #!/bin/sh
 # Start the installer from inside the running live session.
 #
-# The installer that has actually been proven on this image is the one on the boot
-# menu: Debian's installer with our preseed, which is what the boot menu's
-# "Install ORION" entry runs. That entry boots a separate kernel, so this hands the
-# machine over to it without a reboot through the firmware: kexec loads the same
-# kernel and initrd the menu entry uses, with the same preseed, and jumps to it.
+# This hands the machine to the boot menu's "asks the questions" entry: kexec loads the
+# same kernel and initrd that entry uses, with the same arguments, and jumps to it.
 #
-# Nothing is written to any disk here. The installer asks for the typed word before
-# it erases anything, exactly as the menu entry does.
+# It deliberately does NOT load the preseeded install. That preseed answers the erase
+# confirmation itself (partman/confirm true), so a button on the desktop would wipe the
+# disk without ever asking. The question entry asks, so this loads the question entry.
+#
+# What a person sees here has to be what they see from the menu, so the console arguments
+# are the menu's too: tty0 and nothing else (a named serial console takes /dev/console and
+# the dialog goes to a port nobody is looking at), and nomodeset, because the live session's
+# graphics state survives the kexec.
 set -e
 NAME=ORION
 [ -r /usr/share/orion/brand/brand.env ] && . /usr/share/orion/brand/brand.env && NAME="${PRODUCT_NAME:-$NAME}"
@@ -30,9 +33,10 @@ if ! command -v kexec >/dev/null 2>&1; then
 fi
 
 say "Starting the installer. The disk is not touched until it asks you to confirm."
+say "It will ask the same questions as the boot menu's \"Install $NAME (asks the questions)\" entry."
 kexec -l "$MEDIUM/install/vmlinuz" \
       --initrd="$MEDIUM/install/initrd.gz" \
-      --append="auto=true priority=critical preseed/file=/cdrom/install/preseed.cfg console=ttyS0,115200 vga=788 --- quiet" \
+      --append="console=tty0 nomodeset --- quiet" \
   || {
     say "The installer kernel would not load."
     say "Restart the computer and choose \"Install $NAME\" in the boot menu."
