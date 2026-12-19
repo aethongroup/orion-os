@@ -2,16 +2,9 @@
   "assets": [
     "assets/media/orion-mark.webm",
     "assets/progs/NOTICE.md",
-    "assets/ui-android-icons.js",
-    "assets/ui-gnome-icons.js",
     "assets/ui-gnome.css",
-    "assets/ui-gnome.js",
-    "assets/ui-macos-icons.js",
     "assets/ui-macos.css",
-    "assets/ui-macos.js",
-    "assets/ui-win-icons.js",
-    "assets/ui-win.css",
-    "assets/ui-win.js"
+    "assets/ui-win.css"
   ],
   "ids": [
     "-",
@@ -172,6 +165,7 @@
     "menu",
     "mi",
     "mic",
+    "mix",
     "mix-2-6",
     "mm",
     "modal",
@@ -230,6 +224,7 @@
     "pop2",
     "prism",
     "prl",
+    "probestrip",
     "prod:",
     "progdir",
     "progelse",
@@ -353,6 +348,7 @@
     "orion.drafts",
     "orion.iconfam",
     "orion.lang.switch",
+    "orion.probe",
     "orion.set",
     "orion.snaps",
     "orion.stage",
