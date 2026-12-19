@@ -1584,7 +1584,20 @@ echo ORIONSTEP_fb_desk
 EOS
   DESK_AFTER="$(grep -o 'DESK_AFTER=[0-9]*s' "$CURLOG" | tail -1 | cut -d= -f2)"
   echo "no network: a window was there after ${DESK_AFTER:-?}"
-  shot2 "$SHOTS/32-no-network.ppm"
+  # A window existing is not the screen being painted. On 50470544643 both frames named by this
+  # row were taken while the machine still showed the ORBIT logo on a black field - 32 is a
+  # cursor on black, 32b is the splash - and the setup card, which the window list already had,
+  # did not appear on screen until later (install-34-installing.png shows it complete, with the
+  # desktop behind it). So the frames are taken until the screen is actually painted, and how
+  # long that took is part of what this row says.
+  PAINT_WAIT=0; C=0
+  for _try in $(seq 1 24); do
+    shot2 "$SHOTS/32-no-network.ppm"
+    C="$(frame_colours "$SHOTS/32-no-network.ppm")"
+    [ "${C:-0}" -ge 500 ] && break
+    PAINT_WAIT=$((PAINT_WAIT + 5)); sleep 5
+  done
+  echo "no network: the screen was painted after ${PAINT_WAIT}s more (${C:-0} colours)"
   sleep 5
   shot2 "$SHOTS/32b-no-network.ppm"
   # Pixels from the machine itself. A qemu screendump that comes back black says nothing
