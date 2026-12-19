@@ -119,11 +119,20 @@ jobs:
         # be blocked by it. The harness stamps every frame with the build the tree carries, so a
         # frame from such a run cannot be read as the live shell.
         env:
+          # The build asks the GitHub API for the programs the first boot installs, and it refuses
+          # to build without a token rather than write every program down as having no Linux build
+          # (resolve-apps exit 4). Run 50485328305 died exactly there: the ISO lane passes a token
+          # and this step did not, so the probe never reached the image it was dispatched for.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '' }}
-          # Preserved through sudo -E, which is how the hook sees it. Empty when the input is false, so a run
-          # that did not ask for the Android runtime builds exactly the image it built before this input existed.
           ORION_ANDROID_IMAGE: ${{ inputs.android_image && '1' || '' }}
-        run: sudo -E bash build/build.sh
+        # sudo -E carries the environment, but naming what the build needs on the sudo line is how
+        # the ISO lane does it and how a variable that silently did not arrive becomes visible.
+        run: |
+          sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
+            ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" \
+            ORION_ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}" \
+            bash build/build.sh
 
       - name: Inspect ISO
         run: |

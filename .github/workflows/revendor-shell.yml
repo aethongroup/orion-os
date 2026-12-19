@@ -92,7 +92,17 @@ jobs:
           git config user.email "ci@aethongroup.example"
           git add build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json
           git commit -m "shell: re-vendor the deployed shell ($(cat /tmp/revendor.txt)) [skip ci]"
-          git push origin HEAD:main
+          # This run fetched the tree a minute ago, and anything pushed to main since then makes the
+          # push a non-fast-forward. Run 50485281919 failed exactly that way at 12:08:08, eight
+          # seconds after another push landed: the commit was made and never reached main, so the pin
+          # stayed behind and every later build would have refused it. Rebase onto what is there now
+          # and try once more; a second rejection is a real conflict and is left to fail loudly.
+          if ! git push origin HEAD:main; then
+            echo "push rejected; rebasing onto main and trying once more"
+            git fetch --depth=1 origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
 
       - name: The tree is one generation, or say which check broke
         run: |
