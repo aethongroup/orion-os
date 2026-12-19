@@ -6,6 +6,7 @@
 /_headers
 /_redirects
 /accent.js
+/after-430.png
 /app-error/index.html
 /apple-touch-icon.png
 /apps.d/registry.json
@@ -1540,6 +1541,7 @@
 /preview/build-standalone.py
 /preview/orbit-shell-review.html
 /preview/ref-shell.html
+/probe.html
 /requirements.txt
 /sw.js
 /tests/accent-pick.py
