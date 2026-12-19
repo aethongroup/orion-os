@@ -1499,6 +1499,12 @@ class Shell:
                 "var d=document.getElementById('desktop');"
                 "s.desktopClass=d?String(d.className):null;"
                 "s.deskBuilt=(typeof deskBuilt==='undefined')?null:!!deskBuilt;"
+                # And the palette's own path, as far as it can be seen from outside the page: whether
+                # the shortcut table exists and how long it is. The handler is an anonymous listener
+                # inside the vendored index.html, so this does not say it ran - only what it would
+                # have had to read, and whether there was a table to match against at all.
+                "s.mix=!!window.__mix;"
+                "try{s.sc=(window.__mix&&window.__mix.SC)?window.__mix.SC.length:-1}catch(e2){s.sc=-2}"
                 "return JSON.stringify(s)}catch(e){return 'err:'+e}})()",
                 lambda out: self.emit("ORION_KEYPAGE %s %s" % (where, out or "empty")))
 
