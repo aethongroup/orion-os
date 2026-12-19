@@ -1,1 +1,1 @@
-{"at":"2026-12-19T20:54:18Z","run":"50505647943","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":1534}
+{"at":"2026-12-19T20:54:52Z","run":"50505647943","job":"build","phase":"reading what the failed install actually left on the disk","stage":"install-finish","elapsed":1568}
