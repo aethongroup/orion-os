@@ -31,6 +31,8 @@ CHECKS = [
     ("the shell's commands are implemented", ["python3", "build/check-shell-commands.py"]),
     ("the credits name what the image ships", ["python3", "build/check-credit.py"]),
     ("the Android runtime's tree half", ["python3", "build/check-android-runtime.py"]),
+    # A step that runs a proof may not throw its exit code away without saying why.
+    ("a workflow does not discard a step's verdict", ["python3", "build/check-workflow-hygiene.py"]),
 ]
 
 
