@@ -129,6 +129,19 @@
     },
     src: function (id, theme) {
       var f = api.get(api.current()), th = theme || api.theme();
+      /* A FACE PACK CARRIES THE TWENTY SYSTEM APPS AND NOTHING ELSE. The eight company marks (legal,
+         lucid, prism, cortex, eon, forge, sentrix, redline) are the product's own artwork and stay the
+         same on every face, so an id the family does not carry resolves to the pack that does - the
+         shape set in assets/orion, which carries all twenty-eight. Without this a face built the path
+         assets/face-win/legal-l.svg, which nothing writes; the ORBIT set has the same hole, since it
+         carries the twenty and no more. Measured 2026-12-19 on the deployed site: no surface requested
+         one of those paths in any of the four faces (zero icon 404s at 412x684 and at 1440x900), so
+         this closes a hole rather than a reported blank - paint() rewrites every img.oi to the current
+         family, and any surface that draws a company program that way would have gone blank. */
+      if (f && f.ids && f.ids.indexOf(id) < 0) {
+        var alt = api.get('ink');
+        if (alt && alt.ids && alt.ids.indexOf(id) >= 0) f = alt;
+      }
       if (f && typeof f.src === 'function') return f.src(BASE, id, th);
       return BASE + f.key + '/' + id + '-' + th + '.svg';
     },
