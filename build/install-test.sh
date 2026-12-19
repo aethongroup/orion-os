@@ -2178,13 +2178,18 @@ EOS
     # says how many opened and how many did not, by name.
     MISS_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
     FAIL_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
+    # A name on its own cannot be worked through. "capcut did not open" and "gimp did not open" are
+    # different debts - one is a program with no Linux build on this base, the other is something
+    # installed that does not start - and the row printed both in the same sentence. The reason the
+    # check itself gave now goes beside each name, so the list says which it is checking.
+    FAIL_DETAIL="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail [^|]*' "$CURLOG" | sed 's/^ORIONLAUNCH //; s/ fail /: /' | sort | tr '\n' ' ' | cut -c1-700)"
     if [ "$MISS" -gt 0 ]; then
       claim "programs-launch-not-shipped" "no Linux build of these products exists on this base, so there was nothing to launch: ${MISS_NAMES:-unnamed} (${MISS} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
     fi
     if [ "$OKN" -ge 10 ] && [ "$FAILN" -eq 0 ]; then
       claim "programs-launch" "every program the first boot installed that has a Linux build opens a window on the installed system (${OKN} opened, 0 did not; ${MISS} have no Linux build and are named in programs-launch-not-shipped)" "install-35-ready.png" "proven"
     elif [ "$OKN" -ge 10 ]; then
-      claim "programs-launch" "programs that have a Linux build open a window on the installed system: ${OKN} did, ${FAILN} did not - ${FAIL_NAMES:-unnamed} (${MISS} more have no Linux build and are named in programs-launch-not-shipped)" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch" "programs that have a Linux build open a window on the installed system: ${OKN} did, ${FAILN} did not - ${FAIL_DETAIL:-${FAIL_NAMES:-unnamed}} (${MISS} more have no Linux build and are named in programs-launch-not-shipped)" "install-logs/serial-boot-net.log" "failed"
     else
       claim "programs-launch" "programs open a window on the installed system (only ${OKN} did; ${FAIL_NAMES:-none named} did not)" "install-logs/serial-boot-net.log" "failed"
     fi

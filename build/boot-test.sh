@@ -28,13 +28,23 @@ case "$KVM" in
   *tcg*) DESK_READY_WAIT=900; SELFTEST_WAIT=900 ;;
 esac
 echo "booting $ISO (accelerator flags: $KVM)"
+# The machine has no network card unless a caller asks for one. That is right for most of this
+# test - the apps must come from the image - but it makes one row unmeasurable rather than red:
+# the update feed is a request to the internet, and a machine with no card cannot make it. Run
+# 50470544643's upd-feed row read "HTTP 000000; no body", which is what curl says when there is
+# no interface at all. ORION_NIC=1 boots the same image with a card so that row can be measured,
+# and the row itself now says "unmeasured" when the machine has no interface instead of calling
+# it a defect in the feed.
+NICARG="-nic none"
+[ "${ORION_NIC:-0}" = "1" ] && NICARG="-nic user,model=e1000"
+echo "network card: ${NICARG}"
 
 qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d -vga std -display none \
   -monitor unix:/tmp/qmon,server,nowait \
   -chardev "socket,id=ser0,path=/tmp/ser.sock,server=on,wait=off,logfile=/tmp/serial.log" \
   -serial chardev:ser0 -no-reboot \
-  -nic none &   # network OFF: the apps must come from the image
+  $NICARG &   # network OFF by default: the apps must come from the image
 
 QPID=$!
 cleanup(){
@@ -1344,7 +1354,15 @@ UPD_BODY="$(ask UPDBODY 'printf "UPDBODY_${TAG}=%s\n" "$(head -c 120 /tmp/u.json
 echo "update feed: code=${UPD_CODE:-nothing} err=${UPD_ERR:-none} body=${UPD_BODY:-none}"
 case "${UPD_CODE:-}" in
   200) claim "upd-feed" "the machine reaches the update feed the shell asks, and it answers 200 (${UPD_BODY:-no body})" "serial.log" "proven" ;;
-  000|"") claim "upd-feed" "the machine can reach the update feed (it could not: ${UPD_ERR:-the request did not complete and said nothing})" "serial.log" "failed" ;;
+  000|"")
+    # No interface at all and a feed that will not answer are different findings, and the harness
+    # used to print the second for the first.
+    IFACE="$(ask IFACE 'printf "IFACE_${TAG}=%s\n" "$(ip -o link show 2>/dev/null | awk -F": " "\$2 ~ /^(eth|en|wl)/ {print \$2}" | tr "\n" "," )"')"
+    case "${IFACE:-}" in
+      ""|"unread") claim "upd-feed" "the machine can reach the update feed (this harness boots it with no network card, so the feed was never asked - nothing is known about it)" "serial.log" "unproven" ;;
+      *) claim "upd-feed" "the machine can reach the update feed (it could not, with ${IFACE} present: ${UPD_ERR:-the request did not complete and said nothing})" "serial.log" "failed" ;;
+    esac ;;
+
   *) claim "upd-feed" "the update feed answers the machine (HTTP ${UPD_CODE}; ${UPD_BODY:-no body})" "serial.log" "failed" ;;
 esac
 
