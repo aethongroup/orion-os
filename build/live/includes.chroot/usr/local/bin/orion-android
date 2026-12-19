@@ -47,6 +47,9 @@ LOG = os.environ.get("ORION_ANDROID_LOG", "/tmp/orion-android.log")
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 # The APK reader lives beside the shell's other helpers; a test can point this elsewhere.
+# no __pycache__ beside a shipped file: the tree must not collect build droppings, and a
+# read-only /usr/lib on a live system would refuse the write anyway
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.environ.get("ORION_ANDROID_LIB", "/usr/lib/orion/android"))
 try:
     import apk as apkread

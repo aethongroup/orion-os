@@ -82,7 +82,7 @@ an APK has to be a zip with a manifest and compiled code). No `NOPASSWD: ALL` an
 
 | file | what it is |
 | --- | --- |
-| `build/android-sample/` | the proof app's source, manifest, build script and the APK it produced |
+| `build/android-sample/` | the proof app's source, manifest, build script and the APKs it produces (the script signs with a key it generates and deletes, so no private key is ever committed) |
 | `build/live/includes.chroot/usr/local/bin/orion-androidd` | the root half: binder, session, install, launch, list, status |
 | `build/live/includes.chroot/usr/local/bin/orion-android` | the session half: compositor, install with a launcher tile, launch with a window check |
 | `build/live/hooks/live/0400-orion-android.hook.chroot` | kernel module, waydroid repository, sudoers, optional image staging |
@@ -131,18 +131,23 @@ and requires the gate to catch each.
 
 ## Measured on 2026-12-18
 
+- **The APK is real, permission-free, and signed by a throwaway key.** The key is generated in
+  the build's work directory and dies with it; the script verifies the signature in the same
+  run. The first version kept a keystore in the tree and the ISO lane's no-keystores gate
+  refused the build, correctly - a private key in a public repository is not a test fixture.
 - **The APK is real and permission-free.** Built here with JDK 17 + build-tools 34
   (`javac -> d8 -> aapt2 link -> zipalign -> apksigner`), then read back with
   `aapt2 dump badging`: `package=dev.orion.sample`,
   `launchable-activity=dev.orion.sample.MainActivity`, **0 `uses-permission` lines**,
   12,685 bytes, sha256 `1b7a86f5...`, signed with a self-made key, `classes.dex` carrying
   `MainActivity` and its handler.
-- **The tree gate passes 35 checks**, and its self-test catches all ten planted defects
+- **The tree gate passes 37 checks**, and its self-test catches all eleven planted defects
   (module loaded without device names; a compiler error swallowed into a pass; a hook that
   takes the ISO down; a driver header not required by name; an APK with no compiled code; an
   APK that gains a permission; an APK whose file association was removed; an icon fallback
-  that stops saying why; boot entries that lose psi=1; a sudoers rule that hands out
-  unrestricted root). The permission check reads the APK's *binary* manifest, so it measures
+  that stops saying why; boot entries that lose psi=1; a keystore committed back into the tree;
+  a sudoers rule that hands out unrestricted root). The gate also refuses a tree carrying a
+  keystore or a `__pycache__`, which is how the second of those got caught here. The permission check reads the APK's *binary* manifest, so it measures
   the file that ships rather than the source it came from.
 - **The three programs pass 22 behavioural checks** against a stand-in runtime: a non-APK is
   refused and writes no tile; the real APK installs and its tile is executable; an

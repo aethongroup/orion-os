@@ -13,6 +13,14 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="${1:-$HERE/ORION-Sample.apk}"
+# --adaptive builds the second fixture: the same app with an adaptive (XML) icon, so the
+# fallback path is measured against a real one rather than described.
+MANIFEST="$HERE/AndroidManifest.xml"
+RESDIR="$HERE/res"
+if [ "${1:-}" = "--adaptive" ]; then
+  OUT="$HERE/ORBIT-AdaptiveIcon.apk"; MANIFEST="$HERE/AndroidManifest.adaptive.xml"
+  RESDIR="$HERE/res-adaptive"
+fi
 
 fail3() { echo "COULD NOT BUILD: $*" >&2; echo "This is not a pass: no APK was produced." >&2; exit 3; }
 die()   { echo "FAILED: $*" >&2; exit 1; }
@@ -51,28 +59,41 @@ echo "== dex =="
   --output "$W/dex" $(find "$W/classes" -name '*.class') || die "d8"
 [ -s "$W/dex/classes.dex" ] || die "d8 produced no classes.dex"
 
+echo "== resources =="
+RES_ARGS=()
+# the icon is generated here, not checked in as a blob: make-icon.py writes the three densities
+if [ "$RESDIR" = "$HERE/res" ]; then
+  python3 "$HERE/make-icon.py" "$HERE/res" || die "make-icon.py"
+fi
+"$BT/aapt2" compile --dir "$RESDIR" -o "$W/res.zip" || die "aapt2 compile"
+RES_ARGS=("$W/res.zip")
+
 echo "== link the manifest into a base APK =="
 "$BT/aapt2" link -o "$W/apk/base.apk" -I "$PLATFORM_JAR" \
-  --manifest "$HERE/AndroidManifest.xml" \
-  --min-sdk-version 21 --target-sdk-version 33 || die "aapt2 link"
+  --manifest "$MANIFEST" \
+  --min-sdk-version 21 --target-sdk-version 33 "${RES_ARGS[@]}" || die "aapt2 link"
 
 cp "$W/apk/base.apk" "$W/apk/unsigned.apk"
 (cd "$W/dex" && zip -q -X "$W/apk/unsigned.apk" classes.dex) || die "adding classes.dex"
 
 echo "== align and sign =="
 "$BT/zipalign" -f 4 "$W/apk/unsigned.apk" "$W/apk/aligned.apk" || die "zipalign"
-# THE KEY IS THROWAWAY AND SO IS THE APK. This used to keep orion-sample.keystore in the tree, so every
-# rebuild signed with the same one - a real reason for a product, and the wrong reason for a key committed to
-# a public repository. The sample is built, installed and photographed inside one run; nothing updates over
-# it afterwards. So the key is generated here, into the temporary directory that is removed with this script,
-# and the signature changes with every build. tools/ci/no-keystores.sh refuses to let a key back into the tree.
-KS="$W/orion-sample.keystore"
+# The signing key is generated here and thrown away with the work directory. A keystore in the
+# tree is a private key in a public repository: the ISO lane's no-keystores gate refuses a build
+# that carries one, and it is right to. The APK is still signed and still verified in this same
+# run, so "signed" remains something this script proves rather than claims - it is just not
+# signed by a key anybody can keep.
+KS="$W/sample.keystore"
 "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS" -storepass orionsample -keypass orionsample \
-  -alias orion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ORION sample, O=DATUM" \
+  -alias orion -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ORBIT sample, O=DATUM" \
   >/dev/null 2>&1 || die "keytool"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:orionsample --key-pass pass:orionsample \
   --out "$OUT" "$W/apk/aligned.apk" || die "apksigner"
 "$BT/apksigner" verify "$OUT" || die "the APK it just signed does not verify"
+
+if ls "$HERE"/*.keystore "$HERE"/*.jks >/dev/null 2>&1; then
+  die "a keystore was written into $HERE; the signing key is throwaway and belongs in the work directory"
+fi
 
 echo "== measure what was built =="
 BADGING="$("$BT/aapt2" dump badging "$OUT" 2>/dev/null)"

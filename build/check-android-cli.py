@@ -99,6 +99,7 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
     e["ORION_ANDROID_XDOTOOL"] = "xdotool"
     e["ORION_ANDROID_LIB"] = str(APKLIB)
+    e["PYTHONDONTWRITEBYTECODE"] = "1"
     e["ORION_ANDROID_CLI"] = str(CLI)
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
     e["ORION_ANDROID_MODULES"] = str(tmp / "modules")

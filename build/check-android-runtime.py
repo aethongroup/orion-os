@@ -241,6 +241,31 @@ def tree_checks(root=ROOT):
         "the adaptive-icon case has a real APK to be measured against",
         "no adaptive-icon APK in the tree, so that fallback is only described"))
 
+    # 3d. no private key and no build droppings in the tree
+    # A keystore here is a private key in a public repository: tools/ci/no-keystores.sh refuses a
+    # build that carries one, and the first version of build/android-sample did carry one. The
+    # signing key is now generated in the work directory and dies with it.
+    # scanned where this lane puts files, not over the whole repository: rglob over every path
+    # in the tree cost more than everything else in this gate put together, and a keystore can
+    # only appear where something writes one.
+    stray = []
+    owned = [root / "android-sample", root / "live/includes.chroot/usr/lib",
+             root / "live/includes.chroot/usr/local/bin", root / "live/hooks"]
+    for base in owned:
+        if not base.exists():
+            continue
+        for pattern in ("*.keystore", "*.jks", "*.pyc"):
+            stray += [str(p.relative_to(root)) for p in base.rglob(pattern)]
+        stray += [str(p.relative_to(root)) for p in base.rglob("__pycache__")]
+    results.append(check(
+        not stray,
+        "the tree carries no keystore and no compiled python (the signing key is throwaway)",
+        "the tree carries files that must not ship: %s" % stray[:5]))
+    results.append(check(
+        "$W/sample.keystore" in (root / "android-sample" / "build.sh").read_text(),
+        "the sample APK is signed by a key generated in the work directory and deleted with it",
+        "build.sh does not sign with a throwaway key"))
+
     # 4b. opening an APK installs it: the association is the feature
     desktop = chroot / "usr/share/applications/orion-android-installer.desktop"
     mime_xml = chroot / "usr/share/mime/packages/orion-android.xml"
@@ -397,6 +422,8 @@ def self_test():
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", drop="classes.dex")),
         ("the APK gains a permission",
          lambda r: _rewrite_apk(r / "android-sample/ORION-Sample.apk", add_perm=True)),
+        ("a keystore is committed again",
+         lambda r: (r / "android-sample" / "leaked.keystore").write_text("private key")),
         ("the icon fallback stops saying why",
          lambda r: (r / "live/includes.chroot/usr/local/bin/orion-android").write_text(
              (r / "live/includes.chroot/usr/local/bin/orion-android").read_text()
@@ -417,9 +444,9 @@ def self_test():
         tmp = Path(tempfile.mkdtemp(prefix="orion-android-defect-"))
         try:
             shutil.copytree(ROOT / "live", tmp / "live")
-            (tmp / "android-sample").mkdir()
-            for f in ("AndroidManifest.xml", "ORION-Sample.apk"):
-                shutil.copy2(ROOT / "android-sample" / f, tmp / "android-sample" / f)
+            # the whole sample directory: the gate reads build.sh and both fixtures, so a copy
+            # that carried only the APK made every defect look caught for the wrong reason
+            shutil.copytree(ROOT / "android-sample", tmp / "android-sample")
             mutate(tmp)
             results = tree_checks(tmp)
             bad = [d for ok, d in results if not ok]
