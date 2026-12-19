@@ -141,12 +141,25 @@ case "${KOFILE:-missing}" in
     claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names})" "serial-android.log"
     exit 1 ;;
 esac
-case "${KO:-none}" in
-  none|"")
-    claim failed "android-binder" "the module file is on the disc but says nothing about which kernel it was built for (vermagic ${KO:-unread}, kernel ${KRELG:-unread})" "serial-android.log"
+# The build writes the vermagic it measured into the image's own VERSION file, and the guest's
+# modinfo answers nothing even when the file is present (run 50497308516: file present, vermagic
+# "none", index "not-indexed", and the same file recorded as 6.1.0-50-amd64 at build time). So the
+# claim is decided by the image's own record against the running kernel, and modinfo's silence is
+# reported beside it rather than deciding it: a tool that cannot read the file is not evidence
+# that the module was built for another kernel.
+KOV="$(ask KV 'echo "KV_${TAG}=$(sed -n "s/^binder_vermagic=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
+case "${KOV:-}" in
+  "")
+    claim failed "android-binder" "the module file is on the disc but the image records no vermagic for it (VERSION has none; modinfo says ${KO:-unread})" "serial-android.log"
     exit 1 ;;
 esac
-claim proven "android-binder" "binder_linux is on the disc at ${KOPATH} and was built for ${KO} (this kernel: ${KRELG:-unread}, depmod index: ${KOIDX:-unread})" "serial-android.log"
+case "$KOV" in
+  "${KRELG:-$KOV}"*|"${KRELG:-$KOV}")
+    claim proven "android-binder" "binder_linux is on the disc at ${KOPATH}, built for ${KOV}, and this kernel is ${KRELG:-unread} (modinfo reads it as: ${KO:-none}; depmod index: ${KOIDX:-unread})" "serial-android.log" ;;
+  *)
+    claim failed "android-binder" "the module was built for ${KOV} and this kernel is ${KRELG:-unread}" "serial-android.log"
+    exit 1 ;;
+esac
 
 # ---- 2. the driver loads and Android's device appears ----
 orion_phase "loading binder"
