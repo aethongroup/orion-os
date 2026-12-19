@@ -29,9 +29,22 @@ SECS_KVM="$SECS"
 # driver's verdict and serial even when selection or capture exits early.
 . "$HERE/../tools/ci/phase.sh"
 entry_cleanup(){
-  local status=$? result=unmeasured summary
-  if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ]; then result=pass; fi
-  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00}"
+  local status=$? result=unmeasured summary preseed=""
+  # The label and the append line are two statements of intent, and nothing compared them until
+  # 2026-12-19: the entry called "asks the questions" was loading the unattended preseed, because
+  # live-build loads a preseed from config/preseed/ on every entry, and its serial log said so in
+  # its first line. This reads that line back. ORION_EARLY_COMMAND_RAN is the unattended preseed's
+  # own early_command, so it appearing on any other entry is a failure, not a note: that entry
+  # would have written a disk without asking.
+  if grep -aq "ORION_EARLY_COMMAND_RAN" "/tmp/serial-$NAME.log" 2>/dev/null; then
+    case "$NAME" in
+      install-auto) preseed="unattended-preseed-as-intended" ;;
+      *) preseed="WRONG-PRESEED" ;;
+    esac
+  fi
+  if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ] && [ "$preseed" != "WRONG-PRESEED" ]; then result=pass; fi
+  [ "$preseed" = "WRONG-PRESEED" ] && result=fail
+  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} preseed=${preseed:-none}"
   mkdir -p "$OUT"
   printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
   if [ -n "${QPID:-}" ]; then
