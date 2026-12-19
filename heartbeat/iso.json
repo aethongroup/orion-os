@@ -1,1 +1,1 @@
-{"at":"2026-12-19T06:25:23Z","run":"50439296358","job":"build","phase":"stage 3: boot the installed system with the serial console enabled","stage":"serial-enable","elapsed":4136}
+{"at":"2026-12-19T06:26:50Z","run":"50439296358","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares","stage":"serial-shell","elapsed":4223}
