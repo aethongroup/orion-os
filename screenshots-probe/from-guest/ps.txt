@@ -1,0 +1,107 @@
+UID          PID    PPID  C STIME TTY          TIME CMD
+root           1       0  4 13:09 ?        00:00:17 /sbin/init components splash
+root           2       0  0 13:09 ?        00:00:00 [kthreadd]
+root           3       2  0 13:09 ?        00:00:00 [rcu_gp]
+root           4       2  0 13:09 ?        00:00:00 [rcu_par_gp]
+root           5       2  0 13:09 ?        00:00:00 [slub_flushwq]
+root           6       2  0 13:09 ?        00:00:00 [netns]
+root           8       2  0 13:09 ?        00:00:00 [kworker/0:0H-events_highpri]
+root          10       2  0 13:09 ?        00:00:00 [mm_percpu_wq]
+root          11       2  0 13:09 ?        00:00:00 [rcu_tasks_kthread]
+root          12       2  0 13:09 ?        00:00:00 [rcu_tasks_rude_kthread]
+root          13       2  0 13:09 ?        00:00:00 [rcu_tasks_trace_kthread]
+root          14       2  0 13:09 ?        00:00:00 [ksoftirqd/0]
+root          15       2  1 13:09 ?        00:00:05 [rcu_preempt]
+root          16       2  0 13:09 ?        00:00:00 [migration/0]
+root          17       2  0 13:09 ?        00:00:00 [kworker/0:1-events]
+root          18       2  0 13:09 ?        00:00:00 [cpuhp/0]
+root          19       2  0 13:09 ?        00:00:00 [cpuhp/1]
+root          20       2  0 13:09 ?        00:00:01 [migration/1]
+root          21       2  0 13:09 ?        00:00:01 [ksoftirqd/1]
+root          22       2  0 13:09 ?        00:00:00 [kworker/1:0-events]
+root          23       2  0 13:09 ?        00:00:00 [kworker/1:0H-events_highpri]
+root          26       2  0 13:09 ?        00:00:00 [kdevtmpfs]
+root          27       2  0 13:09 ?        00:00:00 [inet_frag_wq]
+root          28       2  0 13:09 ?        00:00:00 [kauditd]
+root          29       2  0 13:09 ?        00:00:00 [khungtaskd]
+root          30       2  0 13:09 ?        00:00:01 [kworker/u4:2-loop0]
+root          31       2  0 13:09 ?        00:00:00 [oom_reaper]
+root          32       2  0 13:09 ?        00:00:00 [writeback]
+root          33       2  0 13:09 ?        00:00:00 [kcompactd0]
+root          34       2  0 13:09 ?        00:00:00 [ksmd]
+root          35       2  0 13:09 ?        00:00:00 [kworker/1:1-mm_percpu_wq]
+root          36       2  0 13:09 ?        00:00:00 [khugepaged]
+root          37       2  0 13:09 ?        00:00:00 [kintegrityd]
+root          38       2  0 13:09 ?        00:00:00 [kblockd]
+root          39       2  0 13:09 ?        00:00:00 [blkcg_punt_bio]
+root          40       2  0 13:09 ?        00:00:00 [tpm_dev_wq]
+root          41       2  0 13:09 ?        00:00:00 [edac-poller]
+root          42       2  0 13:09 ?        00:00:00 [devfreq_wq]
+root          43       2  0 13:09 ?        00:00:00 [kworker/0:1H-kblockd]
+root          44       2  0 13:09 ?        00:00:00 [kswapd0]
+root          51       2  0 13:09 ?        00:00:00 [kthrotld]
+root          53       2  0 13:09 ?        00:00:00 [acpi_thermal_pm]
+root          55       2  0 13:09 ?        00:00:00 [mld]
+root          56       2  0 13:09 ?        00:00:00 [kworker/1:1H-kblockd]
+root          57       2  0 13:09 ?        00:00:00 [ipv6_addrconf]
+root          62       2  0 13:09 ?        00:00:00 [kstrp]
+root          67       2  0 13:09 ?        00:00:00 [zswap-shrink]
+root          68       2  0 13:09 ?        00:00:00 [kworker/u5:0]
+root         127       2  0 13:09 ?        00:00:00 [ata_sff]
+root         128       2  0 13:09 ?        00:00:00 [kworker/1:3-events]
+root         129       2  0 13:09 ?        00:00:00 [scsi_eh_0]
+root         130       2  0 13:09 ?        00:00:00 [scsi_tmf_0]
+root         131       2  0 13:09 ?        00:00:00 [scsi_eh_1]
+root         132       2  0 13:09 ?        00:00:00 [scsi_tmf_1]
+root         133       2  0 13:09 ?        00:00:00 [scsi_eh_2]
+root         134       2  0 13:09 ?        00:00:00 [scsi_tmf_2]
+root         135       2  0 13:09 ?        00:00:00 [scsi_eh_3]
+root         136       2  0 13:09 ?        00:00:00 [scsi_tmf_3]
+root         137       2  0 13:09 ?        00:00:00 [scsi_eh_4]
+root         138       2  0 13:09 ?        00:00:00 [scsi_tmf_4]
+root         139       2  0 13:09 ?        00:00:00 [scsi_eh_5]
+root         140       2  0 13:09 ?        00:00:00 [scsi_tmf_5]
+root         141       2  0 13:09 ?        00:00:00 [kworker/u4:4-loop0]
+root         142       2  0 13:09 ?        00:00:02 [kworker/u4:5-events_unbound]
+root         337       1  0 13:09 ?        00:00:01 /lib/systemd/systemd-journald
+root         356       1  0 13:09 ?        00:00:01 /lib/systemd/systemd-udevd
+root         358       2  0 13:09 ?        00:00:00 [kworker/0:3-mm_percpu_wq]
+root         492       2  0 13:10 ?        00:00:00 [watchdogd]
+avahi        985       1  0 13:10 ?        00:00:00 avahi-daemon: running [orion.local]
+root         986       1  0 13:10 ?        00:00:00 /usr/sbin/cron -f
+message+     987       1  1 13:10 ?        00:00:03 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+root         992       1  0 13:10 ?        00:00:00 /usr/bin/lxcfs /var/lib/lxcfs
+polkitd      997       1  0 13:10 ?        00:00:00 /usr/lib/polkit-1/polkitd --no-debug
+root         998       1  0 13:10 ?        00:00:01 /lib/systemd/systemd-logind
+root         999       1  0 13:10 ?        00:00:01 /usr/libexec/udisks2/udisksd
+root        1000       1  1 13:10 ?        00:00:03 /usr/bin/python3 /usr/bin/waydroid container start
+avahi       1006     985  0 13:10 ?        00:00:00 avahi-daemon: chroot helper
+root        1016       1  0 13:10 ?        00:00:02 /usr/sbin/NetworkManager --no-daemon
+root        1017       1  0 13:10 ?        00:00:00 /sbin/wpa_supplicant -u -s -O DIR=/run/wpa_supplicant GROUP=netdev
+root        1055       1  0 13:10 ?        00:00:01 /usr/sbin/ModemManager
+dnsmasq     1076       1  0 13:10 ?        00:00:00 dnsmasq --conf-file=/dev/null -u dnsmasq --strict-order --bind-interfaces --pid-file=/run/lxc/dnsmasq.pid --listen-address 10.0.3.1 --dhcp-range 10.0.3.2,10.0.3.254 --dhcp-lease-max=253 --dhcp-no-override --except-interface=lo --interface=lxcbr0 --dhcp-leasefile=/var/lib/misc/dnsmasq.lxcbr0.leases --dhcp-authoritative
+root        1117       1  0 13:10 ?        00:00:00 /usr/libexec/lxc/lxc-monitord --daemon
+root        1320       1  0 13:11 ?        00:00:00 /usr/sbin/lightdm
+root        1328    1320  7 13:11 tty7     00:00:22 /usr/lib/xorg/Xorg :0 -seat seat0 -auth /var/run/lightdm/root/:0 -nolisten tcp vt7 -novtswitch
+root        1329       1  0 13:11 ttyS0    00:00:00 /bin/login -f
+orion       1335       1  0 13:11 ?        00:00:01 /lib/systemd/systemd --user
+orion       1336    1335  0 13:11 ?        00:00:00 (sd-pam)
+orion       1355    1335  0 13:11 ?        00:00:00 /usr/bin/pipewire
+orion       1356    1335  0 13:11 ?        00:00:00 /usr/bin/pipewire-pulse
+orion       1358    1329  0 13:11 ttyS0    00:00:00 -bash
+orion       1362    1335  0 13:11 ?        00:00:00 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+root        1376    1320  0 13:11 ?        00:00:00 lightdm --session-child 14 17
+orion       1382    1376  0 13:11 ?        00:00:00 /bin/sh /home/orion/.xinitrc
+orion       1432    1382  0 13:11 ?        00:00:00 /usr/bin/ssh-agent /usr/local/bin/orion-lightdm-session
+orion       1439    1382 21 13:11 ?        00:00:56 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable
+orion       1441    1382  2 13:11 ?        00:00:07 python3 /usr/local/bin/orion-minheight
+orion       1463    1335  0 13:11 ?        00:00:00 /usr/libexec/at-spi-bus-launcher
+orion       1470    1463  0 13:11 ?        00:00:00 /usr/bin/dbus-daemon --config-file=/usr/share/defaults/at-spi2/accessibility.conf --nofork --print-address 11 --address=unix:path=/run/user/1000/at-spi/bus_0
+orion       1477    1335  0 13:11 ?        00:00:00 /usr/libexec/gvfsd
+orion       1486    1335  0 13:11 ?        00:00:00 /usr/libexec/gvfsd-fuse /run/user/1000/gvfs -f
+orion       1769    1335  0 13:12 ?        00:00:00 /usr/libexec/at-spi2-registryd --use-gnome-session
+orion       1917    1382  0 13:12 ?        00:00:01 python3 /usr/share/orion/shell/orion-appserver.py
+orion       1918    1382 13 13:12 ?        00:00:23 python3 /usr/share/orion/shell/orion-shell.py
+orion       1983    1918  2 13:13 ?        00:00:04 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 2 14 16
+orion       1991    1918 98 13:13 ?        00:02:37 /usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 16 19
+orion       3131    1358 91 13:15 ttyS0    00:00:00 ps -ef

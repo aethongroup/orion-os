@@ -1,0 +1,9 @@
+probe      /usr/share/orion/probe/probe.sh
+exit code  3
+timeout    1500s
+health     200 then 200
+subject    permission
+shell      tree 6f4cc97e7d2d, site serves 6f4cc97e7d2d
+stamp      applied to every frame kept (stamp exit 0, escape true)
+share      usable; probe.out in it: yes (copy exit 0)
+result     NOT MEASURED: exit 3, probe.out in the share: yes
