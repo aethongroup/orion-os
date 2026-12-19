@@ -143,7 +143,25 @@ else
   exit 1
 fi
 
-# ---- 3. the APK this repository built is in the image ----
+# ---- 3. the runtime starts ----
+# Its own step and its own claim: "binder compiled but waydroid did not start" and "waydroid
+# started but the APK did not" are different findings about different pieces, and one red
+# would send the next person to the wrong file.
+orion_phase "starting the Android session"
+RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
+START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-400)"')"
+STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+shot /tmp/shots-android/a2-session.ppm
+echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
+if [ "${RC_S:-1}" = "0" ] && printf '%s' "${STATUS2:-}" | grep -q "session running"; then
+  claim proven "android-waydroid-session" "waydroid's session is running on this machine (start exit 0)" "serial-android.log"
+else
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output})" "serial-android.log"
+  echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
+  exit 1
+fi
+
+# ---- 4. the APK this repository built is in the image ----
 APKSIZE="$(ask AAPK 'echo "AAPK_${TAG}=$(stat -c%s '"$APK"' 2>/dev/null || echo missing)"')"
 echo "APK: $APK -> ${APKSIZE:-unread} bytes"
 if [ -z "${APKSIZE:-}" ] || [ "${APKSIZE:-missing}" = "missing" ]; then
@@ -151,9 +169,9 @@ if [ -z "${APKSIZE:-}" ] || [ "${APKSIZE:-missing}" = "missing" ]; then
   exit 1
 fi
 claim proven "android-apk-in-image" "the APK built by build/android-sample/build.sh is in the image (${APKSIZE} bytes)" "serial-android.log"
-shot /tmp/shots-android/a2-before.ppm
+shot /tmp/shots-android/a3-before.ppm
 
-# ---- 4. install it from inside ORBIT, as the session user ----
+# ---- 5. install it from inside ORBIT, as the session user ----
 orion_phase "installing the APK inside ORBIT"
 RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
 INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
@@ -165,21 +183,21 @@ else
   exit 1
 fi
 
-# ---- 5. open it, and photograph it ----
+# ---- 6. open it, and photograph it ----
 orion_phase "opening the app"
 RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-launch.log 2>&1" 900)"
 LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null | cut -c1-300)"')"
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
-shot /tmp/shots-android/a3-opened.ppm
+shot /tmp/shots-android/a4-opened.ppm
 
-# ---- 6. the app's own words: two log lines, five seconds apart, with a moving counter ----
+# ---- 7. the app's own words: two log lines, five seconds apart, with a moving counter ----
 orion_phase "reading the app's own log"
 T1="$(ask AT1 'echo "AT1_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' >/dev/null 2>&1; waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
 sleep 5
 T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
 echo "log line 1: ${T1:-unread}"
 echo "log line 2: ${T2:-unread}"
-shot /tmp/shots-android/a4-running.ppm
+shot /tmp/shots-android/a5-running.ppm
 N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
@@ -187,6 +205,13 @@ if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
 else
   claim failed "android-app-running" "the app's own code runs inside ORBIT (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
 fi
+
+FRAMES=$(ls "$OUT"/*.png 2>/dev/null | wc -l)
+if [ "${FRAMES:-0}" -eq 0 ]; then
+  echo "COULD NOT LOOK: no frame was kept, so nothing about Android on this machine was measured."
+  exit 3
+fi
+echo "frames kept: $FRAMES"
 
 if [ "${RC_L:-1}" = "0" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
   echo "RESULT: an APK built here installed and ran inside ORBIT; frames in $OUT"
