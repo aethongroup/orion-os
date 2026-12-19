@@ -7,7 +7,7 @@
   "build": "222564e770df",
   "version": "0.5.11",
   "page_stamp": "orion-web-v756",
-  "fetched_at": "2026-12-19T19:11:48+02:00",
+  "fetched_at": "2026-12-19T19:48:02+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "404.html": {
@@ -17,6 +17,10 @@
     "accent.js": {
       "sha256": "5df1bf151622cf8bf362c5f1988354dd4f90aee8e0e6df198fcac2bd81ce08c5",
       "bytes": 16571
+    },
+    "after-430.png": {
+      "sha256": "b6c01212c22c544bf9f8e7885bc854ecff942f5cb1fc22045d7f13714cb56ae6",
+      "bytes": 408060
     },
     "apple-touch-icon.png": {
       "sha256": "781910b633fb57984c84a0fa35be648ec1a164550732e31aaeaf59c2e755e537",
@@ -6173,6 +6177,10 @@
     "orion-tile-96.png": {
       "sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55",
       "bytes": 12303
+    },
+    "probe.html": {
+      "sha256": "df6948704f8b33a120b46ac7f84366b237e1768a521bc9c856fadfad46162945",
+      "bytes": 14
     },
     "sw.js": {
       "sha256": "90f3a65f327f66874842811cabcbcd6c98ff79f03ac417e8d0d9bef9fc7d9307",
