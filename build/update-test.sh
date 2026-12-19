@@ -151,7 +151,17 @@ step(){
   # eight stages failed while the finished log held eight "=ok" markers, which is what reading
   # the file one instant after the marker arrived looks like.
   out="$(ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" 2>/dev/null)"
-  printf '%s\n' "$out" | grep -o "ORIONUP_$name=[a-z]*" | tail -1 | cut -d= -f2
+  v="$(printf '%s\n' "$out" | grep -o "ORIONUP_$name=[a-z]*" | tail -1 | cut -d= -f2)"
+  if [ -z "$v" ]; then
+    # Two sources, and the log says which one answered. The stream is the right one: QEMU owns
+    # the log file and writes to it on its own schedule. But run 50402495680 read the stream,
+    # found nothing, and its finished log held eight "=ok" markers, so the fallback is the file
+    # and the line below says what the stream said instead - an empty one, or a timeout whose
+    # message goes to stderr. Either way the next run's log names the source that worked.
+    v="$(grep -o "ORIONUP_$name=[a-z]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+    echo "step $name: the stream said \"${out:-nothing}\"; the log says ${v:-nothing}"
+  fi
+  printf '%s\n' "$v"
 }
 
 # 1. the machine is given the key and the channel
