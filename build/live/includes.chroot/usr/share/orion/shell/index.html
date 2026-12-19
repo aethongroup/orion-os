@@ -3808,6 +3808,17 @@ html.light{--sb:rgba(10,20,50,.24);--sbh:rgba(10,20,50,.38)}
 @media (max-height:560px){
  #shelf{max-height:calc(100% - 104px)!important;bottom:84px!important}
  #shelf .sbox{gap:6px;padding-bottom:10px}
+ #launcher .smwrap{padding-bottom:44px}
+ /* a short viewport is shorter than the card's own content, and a bottom-anchored flex card then pushed
+    its top row off the screen edge - the Esc chip hung half outside the panel at 844x364. min-height:0
+    lets height:100% win, so the panel stays inside the viewport and the list scrolls instead. */
+ #launcher .smcard{min-height:0!important;max-height:100%!important}
+ /* a short card holds barely one pinned row, so the row is drawn compact and the fade is 34px: a full
+    row plus a fade has to fit above the account shelf or the fade eats the row's own labels. */
+ #launcher .smwrap.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent calc(100% - 6px),transparent 100%)!important;mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent calc(100% - 6px),transparent 100%)!important}
+ #launcher .smtiles .lapp{padding:6px 6px 4px;gap:4px}
+ #launcher .smtiles .lapp .ico,#launcher .smtiles .lapp img.ico{width:28px!important;height:28px!important}
+ #launcher .smtiles .lapp .nm{font-size:.72em;line-height:1.15}
  #shelf .gl{margin:5px 0 0;font-size:.58em}
  #shelf .lgrid2{gap:4px;grid-template-columns:repeat(6,1fr)}
  #shelf .lapp{gap:3px;padding:2px;font-size:.66em}
@@ -11737,7 +11748,10 @@ html.light #launcher .smfoot{background:linear-gradient(180deg,rgba(15,23,42,.03
 /* The list stops above the guest bar, and it does not fade into it: a last row dimmed under a bar reads as
    a broken list even when the list scrolls. The bar is a surface - opaque enough that nothing shows through
    it - and the scroll area's own edge is where the rows end. */
-#launcher .smwrap.more{-webkit-mask-image:none!important;mask-image:none!important}
+/* v748: the no-fade rule that stood here was written for a list that fits, and it was !important, so
+   the fade below never applied and an overflowing list was cut hard at the bar: a half row of tiles sat
+   under the foot with its top showing. The fade is the rule that survives - it is drawn only while there
+   is more below (.more), so a list that fits still ends on its own last row. */
 #launcher .smfoot{position:relative;z-index:3;
  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05)),var(--glass2);
  backdrop-filter:blur(46px) saturate(1.75);-webkit-backdrop-filter:blur(46px) saturate(1.75);
@@ -11746,8 +11760,10 @@ html.light #launcher .smfoot{background:linear-gradient(180deg,rgba(15,23,42,.04
 /* v360: the bottom fade promises more rows below, so it is drawn only when there are. It used to be
    painted unconditionally, which dimmed the last real row (PDF viewer) on a list that already fit. */
 #launcher .smwrap.more{
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%)}
+  /* one row tall, not 26px: a tile is 105px and a list row 48px, and a 26px fade left the top of the
+     next tile legible under the bar, which is the slice that reads as a broken screen. */
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),transparent calc(100% - 18px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 120px),transparent calc(100% - 18px),transparent 100%)}
 #launcher .smsec{display:flex;align-items:baseline;gap:8px;margin:2px 0 11px}
 #launcher .smsec b{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--tx2);font-weight:700}
 #launcher .smsec span{font-size:11px;color:var(--tx2);opacity:.65;font-variant-numeric:tabular-nums}
@@ -11787,6 +11803,10 @@ html.light #launcher .lapp:hover{background:rgba(15,23,42,.06)}
 html.light #launcher .smrow:hover{background:rgba(15,23,42,.06)}
 html.light #launcher .smfoot{background:linear-gradient(180deg,rgba(15,23,42,.035),rgba(15,23,42,.02));border-top-color:rgba(15,23,42,.09)}
 html.light #launcher .smuser{background:rgba(15,23,42,.045);box-shadow:inset 0 0 0 1px rgba(15,23,42,.07)}
+/* the glass look paints the launcher's inherited text near-white (line 3223), and the account name has
+   no colour of its own, so in light theme it came out white on a white pill. The name takes the theme's
+   text colour; the host line already has its own. */
+html.light #launcher .smuid b{color:var(--tx)}
 @media (max-width:760px){
  #launcher .sm{padding:14px 8px var(--smbottom,88px)}
  #launcher .smhead .smkbd{display:none}

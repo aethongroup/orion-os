@@ -7,7 +7,18 @@
  *   after any setting  -> OrionIcons.onChange = rerender;
  */
 (function () {
+  var FACE_IDS = ['about','arc','browse','calc','cam','clock','edit','files','media','mon','net','notes','pdf','prod','set','shot','store','term','view','weather'];
+  var FACE_SYS = { windows: 'face-win', macos: 'face-mac', linux: 'face-linux', android: 'face-android' };
+  var FACE_KEY = 'face';
+  /* The resolver row is NOT a family with a directory of its own: it names a rule, and the gate that
+     checks every family has its files would ask for assets/face/ that nothing should write. It lives
+     beside the table and the picker draws it first. */
+  var FACE_ROW = { key: FACE_KEY, name: 'Each system its own', note: 'Windows face wears Windows icons, Mac Mac, Linux Linux, Android Android. ORBIT keeps its own.', face: true };
   var FAMILIES = [
+    { key: 'face-win', name: 'Windows icons', note: 'Windows 11 language: flat, one blue-steel family, no tile.', hidden: true, ids: FACE_IDS },
+    { key: 'face-mac', name: 'Mac icons', note: 'macOS language: each app its own colour, depth and gloss, no tile.', hidden: true, ids: FACE_IDS },
+    { key: 'face-linux', name: 'Linux icons', note: 'GNOME language: one colour per app, heavy keyline, no tile.', hidden: true, ids: FACE_IDS },
+    { key: 'face-android', name: 'Android icons', note: 'Material language: round, one colour per app, thick white detail, no tile.', hidden: true, ids: FACE_IDS },
     /* The pack this desktop actually draws: assets/icons5 - shape only, no tile, from the vector
        masters, so it stays sharp at every size. It is the default for a browser that has never
        chosen, and its key is a name rather than a number, so it cannot be read as family 5, which
@@ -55,6 +66,7 @@
 
   var api = {
     families: FAMILIES,
+    rows: function () { return [FACE_ROW].concat(FAMILIES); },
     onChange: null,
     writeSetting: function (k, v) { save(k, v); },      // ORBIT swaps in mxset
     theme: function () {                                  // ORBIT swaps in its theme test
@@ -63,8 +75,20 @@
       if (document.documentElement.dataset.theme === 'light') return 'l';
       return document.body && document.body.classList.contains('light') ? 'l' : 'd';
     },
+    face: function () {
+      var f = '';
+      try { f = document.documentElement.getAttribute('data-face') || ''; } catch (e) {}
+      return FACE_SYS[f] || 'orion';
+    },
+    setting: function () {
+      var k = store(KEY);
+      if (!k || k === FACE_KEY) return FACE_KEY;
+      for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].key === k) return k;
+      return FACE_KEY;
+    },
     current: function () {
       var k = store(KEY);
+      if (!k || k === FACE_KEY) return api.face();
       for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].key === k) return k;
       /* Shipped default: the ORBIT set, the marks this desktop draws - the pack whose marks are each
          app's own colour, which is the set he approved on 2026-12-14 and then asked for again
@@ -74,9 +98,24 @@
          every surface with it, which is what the picker has always claimed to do and did not. */
       return 'orion';
     },
-    init: function (key) { if (key && api.get(key)) save(KEY, key); return api.current(); },
+    init: function (key) {
+      /* The shell opens this with its own stored setting, whose default is 'orion'. Writing that
+         back would undo the per-face default every time Settings is opened, so a key that is only
+         the old default, with no pick behind it, is not written. */
+      var picked = '';
+      try { picked = store(KEY + '.picked') || ''; } catch (e) {}
+      if (key && api.get(key) && !(key === 'orion' && !picked)) save(KEY, key);
+      try {
+        if (!store(KEY) || (store(KEY) === 'orion' && !picked)) {
+          save(KEY, FACE_KEY);
+          if (typeof api.writeSetting === 'function') api.writeSetting(KEY, FACE_KEY);
+        }
+      } catch (e) {}
+      return api.current();
+    },
     set: function (key) {
-      if (!api.get(key)) return;
+      /* the resolver row is a real choice even though it is not a family with a directory */
+      if (key !== FACE_KEY && !api.get(key)) return;
       save(KEY, key);
       /* a pick, including a pick of the old default, is a choice and is never migrated afterwards */
       save(KEY + '.picked', '1');
@@ -91,7 +130,7 @@
     src: function (id, theme) {
       var f = api.get(api.current()), th = theme || api.theme();
       if (f && typeof f.src === 'function') return f.src(BASE, id, th);
-      return BASE + api.current() + '/' + id + '-' + th + '.svg';
+      return BASE + f.key + '/' + id + '-' + th + '.svg';
     },
     html: function (id, cls) {
       var f = api.get(api.current());
@@ -106,15 +145,20 @@
       wrap.className = 'oifam-wrap';
       var grid = document.createElement('div');
       grid.className = 'oifam-grid';
-      FAMILIES.forEach(function (f) {
+      api.rows().forEach(function (f) {
+        if (f.hidden) return;
         var card = document.createElement('button');
         card.type = 'button';
-        card.className = 'oifam-card' + (f.key === api.current() ? ' on' : '');
+        card.className = 'oifam-card' + (f.key === api.setting() ? ' on' : '');
         card.dataset.key = f.key;
         card.innerHTML =
           '<div class="oifam-row">' +
           PREVIEW.map(function (id) {
-            var src = typeof f.src === 'function' ? f.src(BASE, id, api.theme()) : BASE + f.key + '/' + id + '-' + api.theme() + '.svg';
+            /* the resolver row previews the pack of the face the shell is drawing, not a directory
+               called "face" - there is none, and a broken image is not a preview */
+            var fam = f.face ? api.face() : f.key;
+            var src = (typeof f.src === 'function' && !f.face) ? f.src(BASE, id, api.theme())
+                      : BASE + fam + '/' + id + '-' + api.theme() + SVGEXT;
             return '<img class="oifam-ico" src="' + src + '" alt="">';
           }).join('') +
           '</div><div class="oifam-name">' + f.key + ' &middot; ' + f.name + '</div><div class="oifam-note">' + f.note + '</div>';
@@ -130,7 +174,7 @@
       api.paint();
     },
     paint: function () {
-      var cur = api.current();
+      var cur = api.setting();
       Array.prototype.forEach.call(document.querySelectorAll('.oifam-card'), function (c) {
         c.classList.toggle('on', c.dataset.key === cur);
       });
@@ -153,6 +197,18 @@
     '.oifam-note{font-size:11px;opacity:.65;line-height:1.35;margin-top:2px}' +
     '.oifam-foot{font-size:11.5px;opacity:.6;margin:10px 0 0}';
   document.head.appendChild(css);
+
+  var lastFace = null;
+  try {
+    lastFace = document.documentElement.getAttribute('data-face') || '';
+    new MutationObserver(function () {
+      var f = document.documentElement.getAttribute('data-face') || '';
+      if (f === lastFace) return;
+      lastFace = f;
+      try { api.paint(); } catch (e) {}
+      try { if (typeof api.onChange === 'function') api.onChange(api.current()); } catch (e) {}
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-face'] });
+  } catch (e) {}
 
   window.OrionIcons = api;
 })();
