@@ -66,5 +66,5 @@ if [ "$code" != "204" ]; then
 fi
 sleep 6
 curl -sS -H "Authorization: Bearer $TOKEN" \
-  "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?per_page=1" \
+  "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=1" \
   | python3 -c 'import json,sys;r=json.load(sys.stdin)["workflow_runs"][0];print("DISPATCHED run %s on %s (%s): https://github.com/aethongroup/orion-os/actions/runs/%s" % (r["id"], r["head_sha"][:7], r["status"], r["id"]))'
