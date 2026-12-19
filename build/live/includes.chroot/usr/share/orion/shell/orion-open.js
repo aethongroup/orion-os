@@ -99,8 +99,9 @@
      no platform splash, the opening below is unchanged. */
   function inWrapper() {
     try {
-      if (navigator.userAgent && navigator.userAgent.indexOf('ORBIT-Android/') >= 0) return true;
-      if (window.ORBIT_HOST && typeof window.ORBIT_HOST.insets === 'function') return true;
+      if (navigator.userAgent && /ORBIT-Android\/|ORION-Android\//.test(navigator.userAgent)) return true;
+      var H = window.ORION_HOST || window.ORBIT_HOST;
+      if (H && typeof H.insets === 'function') return true;
     } catch (e) {}
     return false;
   }

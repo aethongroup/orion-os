@@ -1,6 +1,6 @@
 {
  "version": "0.5.7",
- "build": "ebf0ceb33f13",
+ "build": "66b94ffccae2",
  "notes": [
   {
    "en": "The product is now ORBIT. The name changes on every surface a person reads: the title, the About window, the app-set picker, the packs, the notifications and the boot screen. Nothing else moves. The addresses, the app's own file names and the update path stay exactly where they were, so an installed copy keeps updating and every old link keeps working.",
@@ -271,9 +271,9 @@
   "version": "0.3.3",
   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
  },
- "indexSha256": "52f187931a8185f4702bda75a1aef30de11d960ef13da81a71035c04dc032b31",
- "indexBytes": 1739814,
- "stamp": "orion-web-v720",
- "buildDigest": "ebf0ceb33f13",
+ "indexSha256": "535662d1c0fbb3d22c264e3c74244f574c688735e5d87e9102ee4622a2b55e19",
+ "indexBytes": 1740277,
+ "stamp": "orion-web-v721",
+ "buildDigest": "66b94ffccae2",
  "updated": "2026-12-09T12:21:00.732Z"
 }
