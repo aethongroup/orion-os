@@ -2385,6 +2385,11 @@ su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1
 sleep 60
 echo "WINE_${wid}_WINS=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | wc -l)"
 echo "WINE_${wid}_ALL=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | sed 's/ .*//' | wc -l)"
+# A second instrument for the same question. wmctrl reads the window manager's client list, and
+# on this image it has twice come back empty on a desktop that is visibly on screen; xdotool asks
+# the X server for the visible windows directly, so the two disagreeing is information. Neither is
+# believed alone: the row below uses whichever saw more, and says both numbers.
+echo "WINE_${wid}_XDO=$(su orion -s /bin/sh -c 'DISPLAY=:0 xdotool search --onlyvisible --name . 2>/dev/null' | wc -l)"
 echo "WINE_${wid}_LAUNCHER=$(test -x /usr/local/bin/orion-$wid && echo present || echo missing)"
 echo "WINE_${wid}_LOG=$(tail -3 /tmp/$wid.log 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
 echo ORIONSTEP_wine_$wid
@@ -2392,6 +2397,7 @@ EOS
     sleep 6
     shot2 "$SHOTS/38-$wid.ppm"
     WN="$(grep -o "WINE_${wid}_WINS=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    XD="$(grep -o "WINE_${wid}_XDO=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
     WALL="$(grep -o "WINE_${wid}_ALL=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
     WLN="$(grep -o "WINE_${wid}_LAUNCHER=[a-z]*" "$CURLOG" | tail -1 | cut -d= -f2)"
     WLOG="$(grep -o "WINE_${wid}_LOG=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
@@ -2405,12 +2411,12 @@ EOS
     # claim carries the launcher's own last words instead of pointing at a picture.
     if [ -z "${WN:-}" ] || [ -z "${WALL:-}" ]; then
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: the window list could not be read)" "install-38-$wid.png" "unproven"
-    elif [ "${WALL:-0}" -eq 0 ]; then
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: wmctrl listed no windows at all on a desktop that is on screen, so this instrument could not see anything - launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "unproven"
-    elif [ "${WN:-0}" -ge 1 ]; then
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; launcher ${WLN:-unknown})" "install-38-$wid.png" "proven"
+    elif [ "${WALL:-0}" -eq 0 ] && [ "${XD:-0}" -eq 0 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: neither wmctrl nor xdotool listed a single window on a desktop that is on screen, so both instruments were blind - launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "unproven"
+    elif [ "${WN:-0}" -ge 1 ] || [ "${XD:-0}" -ge 1 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; wmctrl ${WN:-0} window(s), xdotool ${XD:-0}, launcher ${WLN:-unknown})" "install-38-$wid.png" "proven"
     else
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: ${WALL} window(s) on screen, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: ${WALL} window(s) by wmctrl, ${XD:-0} by xdotool, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
     fi
     run_step "wine_kill_$wid" 120 <<EOS
 # The pattern used to be the bare program name, and this script's own command line is

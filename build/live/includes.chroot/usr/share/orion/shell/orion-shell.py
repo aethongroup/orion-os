@@ -712,7 +712,25 @@ class Shell:
         if(st.seen.length<40)st.seen.push(ev+(key?(':'+key):''));
         post({cmd:'keyprobe',ev:ev,key:String(key||''),active:st.active,hasFocus:st.hasFocus});
       }
-      addEventListener('keydown',function(e){rec('keydown',e.key)},true);
+      /* The palette's own path, read from the page rather than guessed at: the shortcut handler
+         lives in the vendored index.html and this host may not edit it, so what is recorded here
+         is what that handler can be seen to do. SC is the shortcut table (empty means the page
+         threw before it registered any), and #spot is the panel openSearch() appends - the id is
+         in panelShell('spot','spot'). Run 50402495680 had the gate open, deskBuilt true and both
+         keydowns arriving, and no palette; these three numbers say whether the table was there to
+         match and whether anything was appended. */
+      st.trace=[];
+      addEventListener('keydown',function(e){
+        rec('keydown',e.key);
+        var before=!!document.getElementById('spot');
+        setTimeout(function(){
+          try{
+            var sc=(window.__mix&&window.__mix.SC)?window.__mix.SC.length:-1;
+            st.trace.push({k:String(e.key||''),ctrl:!!e.ctrlKey,sc:sc,before:before,after:!!document.getElementById('spot')});
+            if(st.trace.length>8)st.trace.shift();
+          }catch(x){st.trace.push({err:String(x)})}
+        },200);
+      },true);
       setTimeout(function(){rec('idle-3s','')},3000);
       setTimeout(function(){rec('idle-6s','')},6000);
     })();"""
