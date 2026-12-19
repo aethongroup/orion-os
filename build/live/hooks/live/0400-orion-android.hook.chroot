@@ -170,15 +170,61 @@ fi
 say "android image staging: ANDROID_IMAGE=$ANDROID_IMAGE"
 if [ "$ANDROID_IMAGE" = "1" ]; then
   say "== staging the Android system image (offline machine: ORION_ANDROID_IMAGE=1) =="
-  if ! waydroid init -f > /tmp/waydroid-init.log 2>&1; then
+  # `waydroid init` cannot run here, and its own words say why (run 50509253477):
+  #
+  #   modprobe: FATAL: Module binder_linux not found in directory /lib/modules/7.0.0-1020-azure
+  #   ERROR: Binder node "binder" for waydroid not found
+  #
+  # It is a chroot: uname is the build host's kernel (7.0.0-1020-azure), so waydroid looks for the
+  # driver in the host's module directory, does not find it, and refuses to fetch anything. The
+  # module it wants is built here, for the image's kernel, and cannot be loaded on the host.
+  #
+  # What this build needs from `waydroid init` is the two image files, and those are a download
+  # from the project's own OTA channel. So it tries init first (it is the tool's own path and it
+  # writes the config as well), and when init refuses, it fetches the same two files from the
+  # same endpoints waydroid itself uses, and says which of the two paths produced the images.
+  STAGED_BY=""
+  if waydroid init -f > /tmp/waydroid-init.log 2>&1; then
+    STAGED_BY="waydroid init"
+  else
     tail -5 /tmp/waydroid-init.log | tee -a "$LOG"
-    soft_fail "waydroid init did not produce a system image: $(tail -1 /tmp/waydroid-init.log)"
+    say "waydroid init refused in the chroot; fetching the images from the OTA channel instead"
+    mkdir -p /tmp/wd-ota && rm -rf /tmp/wd-ota/* 
+    ok=1
+    for pair in "system:system.img" "vendor:vendor.img"; do
+      chan="${pair%%:*}"; want="${pair##*:}"
+      url="${ORION_WAYDROID_OTA:-https://ota.waydro.id}/$chan"
+      if ! curl -fsSL --retry 3 --max-time 900 -o "/tmp/wd-ota/$chan.dl" "$url" >>"$LOG" 2>&1; then
+        soft_fail "the Android $chan image could not be fetched from $url"
+        ok=0; break
+      fi
+      # The channel answers with a zip; some mirrors answer with the image itself.
+      if [ "$(head -c 2 "/tmp/wd-ota/$chan.dl")" = "PK" ]; then
+        # python3 rather than unzip: python3 is in the image for the runtime itself, and unzip is
+        # one more package that may or may not be in this chroot.
+        python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('/tmp/wd-ota')" \
+          "/tmp/wd-ota/$chan.dl" >>"$LOG" 2>&1 || { soft_fail "the Android $chan archive would not unpack"; ok=0; break; }
+        found="$(find /tmp/wd-ota -name "$want" -type f | head -1)"
+        [ -n "$found" ] || found="$(find /tmp/wd-ota -name '*.img' -type f | head -1)"
+      else
+        found="/tmp/wd-ota/$chan.dl"
+      fi
+      [ -n "$found" ] || { soft_fail "the Android $chan archive held no $want"; ok=0; break; }
+      install -m 0644 "$found" "$ANDROID/images/$want"
+    done
+    [ "$ok" = 1 ] && STAGED_BY="the OTA channel (waydroid init refused in the chroot)"
   fi
-  for f in system.img vendor.img; do
-    [ -f "/var/lib/waydroid/images/$f" ] || soft_fail "waydroid init produced no /var/lib/waydroid/images/$f"
-    cp -f "/var/lib/waydroid/images/$f" "$ANDROID/images/$f"
-  done
-  say "images: $(du -sh "$ANDROID/images" | cut -f1) in $ANDROID/images"
+  if [ -n "$STAGED_BY" ]; then
+    for f in system.img vendor.img; do
+      [ -f "$ANDROID/images/$f" ] || STAGED_BY=""
+    done
+  fi
+  if [ -z "$STAGED_BY" ]; then
+    soft_fail "no Android system image was staged: waydroid init refused and the OTA fetch did not produce both files"
+  else
+    say "images staged by $STAGED_BY: $(du -sh "$ANDROID/images" | cut -f1) in $ANDROID/images"
+    printf 'images=%s\n' "$STAGED_BY" >> "$ANDROID/VERSION"
+  fi
 else
   say "no Android system image in this build: it arrives over the network (two-part rule)"
 fi
