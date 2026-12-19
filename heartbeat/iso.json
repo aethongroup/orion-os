@@ -1,1 +1,1 @@
-{"at":"2026-12-19T04:51:09Z","run":"50439170827","job":"build","phase":"performance: does the booted image write perf.js for the shell's panel","stage":"performance: does the booted image write perf.js for the shell's panel","elapsed":771}
+{"at":"2026-12-19T04:51:19Z","run":"50439170827","job":"build","phase":"languages: does the booted image carry every pack the picker offers","stage":"languages: does the booted image carry every pack the picker offers","elapsed":781}
