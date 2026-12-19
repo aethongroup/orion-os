@@ -183,9 +183,19 @@ else
   say "no Android system image in this build: it arrives over the network (two-part rule)"
 fi
 
-# build-only packages go again; the module they produced stays
+# Build-only packages go again; the module they produced stays. The runtime itself must stay too,
+# and it did not: run 50493119929's build log shows the autoremove below taking waydroid,
+# python3-gbinder, libgbinder and libglibutil with it ("Del waydroid 1.6.3 [231 kB]" beside
+# "Del linux-source-6.1"), so the image said it carried a runtime and did not. 0100-orion.hook
+# learned the same lesson about grub-pc: mark what must survive manual, then check it did.
+apt-mark manual waydroid python3-gbinder libgbinder libglibutil >/dev/null 2>&1 || true
 apt-get purge -y linux-source-6.1 build-essential >/dev/null 2>&1 || true
 apt-get autoremove -y >/dev/null 2>&1 || true
+for p in waydroid python3-gbinder libgbinder; do
+  if ! dpkg -s "$p" >/dev/null 2>&1; then
+    soft_fail "the runtime's own cleanup removed $p: the build says the image carries Android and it does not"
+  fi
+done
 
 printf 'ready\n' > "$STATE"
 say "ready: the image carries binder, waydroid and the runtime's entry points"
