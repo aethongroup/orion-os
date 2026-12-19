@@ -1,1 +1,1 @@
-{"at":"2026-12-19T12:57:52Z","run":"50470544643","job":"build","phase":"stage 4f: every installed program has to open a window","stage":"firstboot-wine-default","elapsed":7194}
+{"at":"2026-12-19T13:05:08Z","run":"50444893081","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":11087}
