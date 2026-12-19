@@ -1,1 +1,1 @@
-{"at":"2026-12-19T13:05:08Z","run":"50444893081","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":11087}
+{"at":"2026-12-19T13:06:55Z","run":"50470544643","job":"build","phase":"stage 4g: Windows support turned on from the desktop entry","stage":"whatsapp-web","elapsed":7737}
