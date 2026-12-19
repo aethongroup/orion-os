@@ -556,6 +556,14 @@ class Shell:
         self.win.connect("destroy", Gtk.main_quit)
         self.view.load_uri(self.serve_shell())
         threading.Thread(target=self.fifo_loop, daemon=True).start()
+        # Commands arrive on the fifo thread and are run here, on the main loop, by a timer.
+        # They used to be handed over with GLib.idle_add and the page never answered one of
+        # them (50505647943 and 50542575693: "dispatched=yes" then "no-answer=3s", and not even
+        # the follow-up probe that asks the page about itself came back). Every probe that does
+        # work in this file is a GLib.timeout_add on this thread, so a command now travels the
+        # same road as the probes that are known to answer.
+        self._pending_cmds = []
+        GLib.timeout_add(200, self._drain_commands)
         GLib.timeout_add(4000, self.show_pending_notices)
         self.report_live()
 
@@ -1920,6 +1928,44 @@ class Shell:
         """The script a command runs, or None when the name is not one of ours."""
         return self.COMMANDS.get(name)
 
+    def _drain_commands(self):
+        """Run the commands the fifo thread has queued. Always returns True: this is a timer."""
+        while getattr(self, "_pending_cmds", None):
+            name, script = self._pending_cmds.pop(0)
+            box = {"done": False}
+
+            def done(out, name=name, box=box):
+                box["done"] = True
+                self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
+
+            def watch(box=box, name=name):
+                if box["done"]:
+                    return False
+                self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
+                self.js(
+                    "(()=>{try{var r={tl:!!document.getElementById('tl'),"
+                    "buildLauncher:typeof window.buildLauncher,"
+                    "openLauncher:typeof window.openLauncher,"
+                    "toggleLauncher:typeof window.toggleLauncher,"
+                    "openCmd:typeof window.openCmd,"
+                    "launcherBefore:!!document.getElementById('launcher'),"
+                    "desktop:!!document.getElementById('desktop')};"
+                    "try{var t=document.getElementById('tl');if(t){t.click();r.clicked=1;"
+                    "r.launcherAfter=!!document.getElementById('launcher')}}"
+                    "catch(e){r.err=String(e&&e.message||e)}"
+                    "return JSON.stringify(r)}catch(e){return 'outer:'+String(e)}})()",
+                    lambda out, name=name: self.emit(
+                        "ORION_LAUNCHERPROBE %s %s" % (name, out or "empty")))
+                return False
+
+            self.emit("ORION_SHELL command=%s dispatched=yes" % name)
+            GLib.timeout_add(3000, watch)
+            try:
+                self.js(script, done)
+            except Exception as exc:
+                self.emit("ORION_SHELL command=%s js-error=%s" % (name, exc))
+        return True
+
     def fifo_loop(self):
         while True:
             try:
@@ -1938,45 +1984,9 @@ class Shell:
                                       % (line, ",".join(sorted(self.COMMANDS))))
                             continue
 
-                        # A command that reaches the page and is never answered used to leave
-                        # nothing behind at all, and the boot test read that silence as "the command
-                        # was swallowed" without being able to say which half swallowed it. So the
-                        # dispatch is announced, and a command that has not been answered three
-                        # seconds later says so in its own line.
-                        box = {"done": False}
-
-                        def done(out, name=line, box=box):
-                            box["done"] = True
-                            self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
-
-                        def watch(box=box, name=line):
-                            if box["done"]:
-                                return False
-                            self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
-                            # No answer says the page did not come back, and that is all it says.
-                            # The next question is whether the web process is answering anything
-                            # at all or whether the page is alive and the control did nothing, so
-                            # the probe asks the page itself, in its own words, and tries the
-                            # click once more with the exception caught. If this line never
-                            # appears either, the web process is the one that is stuck.
-                            self.js(
-                                "(()=>{try{var r={tl:!!document.getElementById('tl'),"
-                                "buildLauncher:typeof window.buildLauncher,"
-                                "openLauncher:typeof window.openLauncher,"
-                                "toggleLauncher:typeof window.toggleLauncher,"
-                                "openCmd:typeof window.openCmd,"
-                                "launcherBefore:!!document.getElementById('launcher'),"
-                                "desktop:!!document.getElementById('desktop')};"
-                                "try{var t=document.getElementById('tl');if(t){t.click();r.clicked=1;"
-                                "r.launcherAfter=!!document.getElementById('launcher')}}"
-                                "catch(e){r.err=String(e&&e.message||e)}"
-                                "return JSON.stringify(r)}catch(e){return 'outer:'+String(e)}})()",
-                                lambda out, name=name: self.emit(
-                                    "ORION_LAUNCHERPROBE %s %s" % (name, out or "empty")))
-                            return False
-                        self.emit("ORION_SHELL command=%s dispatched=yes" % line)
-                        GLib.timeout_add(3000, watch)
-                        GLib.idle_add(self.js, script, done)
+                        # The command is queued for the main loop rather than handed to it from
+                        # this thread; see _drain_commands for why.
+                        self._pending_cmds.append((line, script))
             except Exception as exc:
                 self.emit("ORION_SHELL fifo=error %s" % exc)
                 time.sleep(1)
