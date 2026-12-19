@@ -1950,8 +1950,29 @@ class Shell:
                             self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
 
                         def watch(box=box, name=line):
-                            if not box["done"]:
-                                self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
+                            if box["done"]:
+                                return False
+                            self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
+                            # No answer says the page did not come back, and that is all it says.
+                            # The next question is whether the web process is answering anything
+                            # at all or whether the page is alive and the control did nothing, so
+                            # the probe asks the page itself, in its own words, and tries the
+                            # click once more with the exception caught. If this line never
+                            # appears either, the web process is the one that is stuck.
+                            self.js(
+                                "(()=>{try{var r={tl:!!document.getElementById('tl'),"
+                                "buildLauncher:typeof window.buildLauncher,"
+                                "openLauncher:typeof window.openLauncher,"
+                                "toggleLauncher:typeof window.toggleLauncher,"
+                                "openCmd:typeof window.openCmd,"
+                                "launcherBefore:!!document.getElementById('launcher'),"
+                                "desktop:!!document.getElementById('desktop')};"
+                                "try{var t=document.getElementById('tl');if(t){t.click();r.clicked=1;"
+                                "r.launcherAfter=!!document.getElementById('launcher')}}"
+                                "catch(e){r.err=String(e&&e.message||e)}"
+                                "return JSON.stringify(r)}catch(e){return 'outer:'+String(e)}})()",
+                                lambda out, name=name: self.emit(
+                                    "ORION_LAUNCHERPROBE %s %s" % (name, out or "empty")))
                             return False
                         self.emit("ORION_SHELL command=%s dispatched=yes" % line)
                         GLib.timeout_add(3000, watch)
