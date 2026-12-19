@@ -1749,12 +1749,15 @@ EOS
   yes)
   case "$NET_STATE" in
     "down no-network False"*)
+      # The seconds matter as much as the pixels: a card that appears a minute after the desktop
+      # is a person watching a black screen after their first install. The number is the row's.
       if [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ] && [ "${C32:-0}" -ge 500 ]; then
-        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen and it is the window on top (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
+        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen, it is the window on top, and it was painted ${PAINT_WAIT:-0}s after the desktop's first window appeared (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
       elif [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ]; then
+        :
         # The window list is a reading of the machine; the frame is what a person saw.
         # Run 48720017785 proved rows on a frame with two colours in it.
-        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is the window on top, but the frame it names has only ${C32:-0} colour(s), so it shows no card (a firmware screen has a handful)" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is the window on top, but the frame it names has only ${C32:-0} colour(s) after ${PAINT_WAIT:-0}s of waiting for the screen to paint, so it shows no card" "install-32-no-network.png" "failed"
       elif [ "${ONSCREEN:-}" = "on" ]; then
         claim "firstboot-no-network" "with no network the first boot says so plainly and the card is on screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
       else
