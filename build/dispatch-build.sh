@@ -13,7 +13,8 @@
 #   dispatch-build.sh [--allow-behind] [--android-image] [--stages all|tail] [--dry-run]
 #
 # Exit 0 a build was asked for (or a dry run passed), 1 the tree was refused, 3 no token, 4 the API
-# refused the dispatch.
+# refused the dispatch, 5 a newer run on the same ref took the dispatched one's place while it was
+# queued (the line it prints names the commit to dispatch on).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="aethongroup/orion-os"
@@ -65,6 +66,38 @@ if [ "$code" != "204" ]; then
   exit 4
 fi
 sleep 6
-curl -sS -H "Authorization: Bearer $TOKEN" \
+LINE="$(curl -sS -H "Authorization: Bearer $TOKEN" \
   "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=1" \
-  | python3 -c 'import json,sys;r=json.load(sys.stdin)["workflow_runs"][0];print("DISPATCHED run %s on %s (%s): https://github.com/aethongroup/orion-os/actions/runs/%s" % (r["id"], r["head_sha"][:7], r["status"], r["id"]))'
+  | python3 -c 'import json,sys;r=json.load(sys.stdin)["workflow_runs"][0];print("DISPATCHED run %s on %s (%s): https://github.com/aethongroup/orion-os/actions/runs/%s" % (r["id"], r["head_sha"][:7], r["status"], r["id"]))')"
+echo "$LINE"
+
+# A queued run is not a run. The concurrency group is per-ref, so anything that lands on main
+# between this dispatch and the moment a runner picks it up replaces it - and the caller finds out
+# twenty minutes later as "cancelled", which reads like a mystery and costs a second dispatch
+# anyway. Three dispatches were replaced that way in one afternoon. So look again once the queue has
+# had time to settle, and if a newer run has taken this one's place, name it and the commit to
+# re-dispatch on. This cannot prevent the replacement; it makes the replacement the last line
+# instead of the next surprise.
+OURS="$(printf '%s' "$LINE" | sed -n 's/^DISPATCHED run \([0-9]*\).*/\1/p')"
+if [ -n "$OURS" ]; then
+  sleep 20
+  OUT="$(curl -sS -H "Authorization: Bearer $TOKEN" \
+    "https://api.github.com/repos/$REPO/actions/workflows/$WORKFLOW/runs?per_page=5" \
+    | python3 -c '
+import json,sys
+ours=sys.argv[1]
+rs=json.load(sys.stdin)["workflow_runs"]
+i=next((n for n,r in enumerate(rs) if str(r["id"])==ours), None)
+if i is None:
+    print("NOTE: the dispatched run is not among the newest five; check it before re-dispatching"); raise SystemExit(0)
+if i == 0:
+    print("STILL THE NEWEST: nothing has taken its place yet"); raise SystemExit(0)
+n=rs[0]
+print("REPLACED: run %s on %s (%s, event %s) landed after this dispatch and takes its place." % (n["id"], n["head_sha"][:7], n["status"], n["event"]))
+print("          That commit is what main is now; dispatch again on it.")
+raise SystemExit(5)
+' "$OURS")"
+  RC=$?
+  printf '%s\n' "$OUT"
+  [ "$RC" = 5 ] && exit 5
+fi
