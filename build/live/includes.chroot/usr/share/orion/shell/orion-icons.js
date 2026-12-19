@@ -66,15 +66,20 @@
     current: function () {
       var k = store(KEY);
       for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].key === k) return k;
-      /* Shipped default: the ORBIT set, the marks this desktop draws. A browser that has never chosen
-         keeps exactly the look it shipped with; choosing another family moves every surface with it,
-         which is what the picker has always claimed to do and did not. */
+      /* Shipped default: the ORBIT set, the marks this desktop draws - the pack whose marks are each
+         app's own colour, which is the set he approved on 2026-12-14 and then asked for again
+         ("الايقونات اللي انا اخترتها لكل نظام"). It was 'ink' for a day and that was a mistake: ink is
+         a family nobody chose, and every one of the fifteen looks drew the same monochrome set.
+         A browser that has never chosen keeps the look it shipped with; choosing another family moves
+         every surface with it, which is what the picker has always claimed to do and did not. */
       return 'orion';
     },
     init: function (key) { if (key && api.get(key)) save(KEY, key); return api.current(); },
     set: function (key) {
       if (!api.get(key)) return;
       save(KEY, key);
+      /* a pick, including a pick of the old default, is a choice and is never migrated afterwards */
+      save(KEY + '.picked', '1');
       api.writeSetting(KEY, key);
       if (typeof api.onChange === 'function') api.onChange(key);
       api.paint();
