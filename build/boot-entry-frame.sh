@@ -9,6 +9,11 @@
 # selects the entry, photographs the screen every few seconds for a bounded time, and leaves the
 # pictures and the serial log behind for a person to read.
 #
+# The machine has a network card. It did not until now, and the cost was visible in the frames: the
+# asking installer stopped at "[!!] Detect network hardware" and never reached the disk question, so
+# the entry that exists to ask questions was photographed asking one question and nothing more. A
+# machine with no cable must still install, and that is a separate proof; this harness is for the
+# screen a person meets, and a person meets a machine with a card in it.
 # usage: boot-entry-frame.sh <name> <menu-label-substring> [seconds] [downs]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -54,7 +59,8 @@ if [ "$ACCEL" = tcg ]; then SECS=$((SECS * 3)); fi
 echo "entry $NAME: photographing for ${SECS}s (${SECS_KVM}s would be the KVM window)"
 echo "entry $NAME: accel $ACCEL, cpu $CPU, iso $(basename "$ISO") $(stat -c%s "$ISO") bytes"
 qemu-system-x86_64 -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga std -display none \
-  -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
+  -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot \
+  -nic user,model=e1000 &
 QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
 
