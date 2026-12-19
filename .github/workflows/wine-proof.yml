@@ -40,7 +40,7 @@ jobs:
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true   # cleanup: these paths may not exist on every runner
           df -h /
 
       - name: Install build tools
@@ -90,7 +90,7 @@ jobs:
         if: ${{ inputs.wine_on_disc == false }}
         run: |
           sed -i '/^wine$/d;/^wine64$/d' build/live/package-lists/orion.list.chroot
-          echo "wine lines left in the package list: $(grep -cE '^wine(64)?$' build/live/package-lists/orion.list.chroot || true)"
+          echo "wine lines left in the package list: $(grep -cE '^wine(64)?$' build/live/package-lists/orion.list.chroot || echo 0)"
           tail -3 build/live/package-lists/orion.list.chroot
 
       - name: Build the ISO
@@ -126,7 +126,7 @@ jobs:
           # only copy of the number is in a step log, and a step log is the one place a
           # person cannot open without a GitHub login.
           cp output/ISO-SIZE-BYTES.txt screenshots-wine/ 2>/dev/null || echo "no ISO size file to carry"
-          ls -la screenshots-wine || true
+          ls -la screenshots-wine || true   # a listing: a missing log or file is reported by the step that needs it
           git config user.name "ORION build"
           git config user.email "build@datumhq.pages.dev"
           git add -f screenshots-wine
@@ -168,7 +168,7 @@ jobs:
       - name: Put them on the evidence branch
         run: |
           ls -la screenshots-wine
-          cat screenshots-wine/WINE-PROOF.txt || true
+          cat screenshots-wine/WINE-PROOF.txt || true   # a listing: a missing log or file is reported by the step that needs it
           git config user.name "ORION build"
           git config user.email "build@datumhq.pages.dev"
           git add -f screenshots-wine

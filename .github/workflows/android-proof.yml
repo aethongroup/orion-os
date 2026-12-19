@@ -50,7 +50,7 @@ jobs:
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true   # cleanup: these paths may not exist on every runner
           df -h /
 
       - name: Install build tools
@@ -102,7 +102,7 @@ jobs:
           bash tools/ci/no-silence.sh --minutes 90 -- \
             bash build/android-proof.sh output/orbit-os-0.9-amd64.iso screenshots-android || RC=$?
           echo "== the proof's own verdict lines =="
-          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true
+          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true   # printing the claim lines; the verdict is the proof's exit code below
           # The proof's exit code is the proof. The first version of this step ended with "|| true",
           # so run 50493119929 went green with one claim line reading "CLAIM failed android-binder"
           # underneath it - a green tick over a red claim is the exact defect this lane exists to

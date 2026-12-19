@@ -121,14 +121,14 @@ jobs:
           export WINEPREFIX=/tmp/win/prefix WINEDEBUG=-all DISPLAY=:99
           Xvfb :99 -screen 0 1280x900x24 >/tmp/win/xvfb.log 2>&1 &
           sleep 2
-          wineboot -u >/tmp/win/wineboot.log 2>&1 || true
+          wineboot -u >/tmp/win/wineboot.log 2>&1 || true   # wine's first boot is allowed to complain; the install below is the measurement
           ARGS=""
           if [ "$SILENT" = "true" ]; then ARGS="/S"; fi
           echo "running: wine orion-setup.exe $ARGS"
           timeout 600 wine /tmp/win/orion-setup.exe $ARGS >/tmp/win/install.log 2>&1
           RC=$?
           echo "installer exit code: $RC"
-          tail -40 /tmp/win/install.log || true
+          tail -40 /tmp/win/install.log || true   # a listing: a missing log or file is reported by the step that needs it
           echo "--- what the installer wrote"
           find "$WINEPREFIX/drive_c" -maxdepth 6 -iname '*orion*' -o -iname '*.exe' 2>/dev/null | head -40
           echo "---"
@@ -160,10 +160,12 @@ jobs:
           echo "launching: $EXE"
           ( timeout 150 wine "$EXE" >/tmp/win/run.log 2>&1 & )
           sleep 45
+          # Two ways to take the screenshot and the second is the first's fallback; neither is the
+          # verdict - the colour count below is, and it fails the step when the screen is empty.
           import -window root /tmp/win/after-launch.png 2>/dev/null \
             || xwd -root -silent 2>/dev/null | convert xwd:- /tmp/win/after-launch.png 2>/dev/null \
-            || true
-          tail -20 /tmp/win/run.log || true
+            || true   # neither tool drawing is not the verdict: the colour count below fails the step
+          tail -20 /tmp/win/run.log || true   # a listing: a missing log or file is reported by the step that needs it
           FAIL=0
           SIZE=$(stat -c%s /tmp/win/after-launch.png 2>/dev/null || echo 0)
           COLOURS=$(identify -format '%k' /tmp/win/after-launch.png 2>/dev/null || echo 0)

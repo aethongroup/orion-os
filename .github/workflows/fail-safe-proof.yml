@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true   # cleanup: these paths may not exist on every runner
       - name: Install the ISO build and VM tools
         run: |
           sudo apt-get update -qq
@@ -38,7 +38,7 @@ jobs:
             qemu-system-x86 qemu-utils python3-pil p7zip-full fonts-dejavu-core fonts-noto-core
           wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
-          python3 build/kvm-ready.py || true
+          python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
       # The gate the main workflow runs, for the same reason it runs it: with no key lock
       # build.sh takes its other branch and fetches the DEPLOYED shell over the network
       # instead of packing the pinned tree. That is how a proof build can end up testing a
@@ -71,15 +71,24 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/fail-safe-stage.txt
         run: |
           mkdir -p screenshots
+          RC=0
           bash tools/ci/no-silence.sh --minutes 20 -- \
-            bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics" || true
+            bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics" || RC=$?
+          # The serial and the verdict are uploaded below either way. This row is red in the run
+          # today; it must be red here too, or the run says the entry announced itself when it did not.
+          echo "fallback announce exit: $RC"
+          exit "$RC"
       - name: What the fallback session draws
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/fail-safe-stage.txt
         run: |
           mkdir -p screenshots
+          RC=0
           bash tools/ci/no-silence.sh --minutes 30 -- \
-            bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 240 || true
+            bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 240 || RC=$?
+          # Frames are kept either way; the code is the frame verdict (3 = nothing drawn).
+          echo "fail-safe frame exit: $RC"
+          exit "$RC"
       - name: Keep the serials, the frames and the verdicts
         if: always()
         uses: actions/upload-artifact@v4

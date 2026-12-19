@@ -80,7 +80,7 @@ jobs:
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true   # cleanup: these paths may not exist on every runner
           df -h /
 
       - name: Install build tools
@@ -156,7 +156,7 @@ jobs:
         if: always()
         run: |
           mkdir -p screenshots-probe
-          ls -la screenshots-probe || true
+          ls -la screenshots-probe || true   # a listing: a missing log or file is reported by the step that needs it
           git config user.name "ORION build"
           git config user.email "build@datumhq.pages.dev"
           git add -f screenshots-probe

@@ -58,9 +58,15 @@ jobs:
         run: |
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
+          RC=0
           bash tools/ci/no-silence.sh --minutes 45 -- \
             bash build/boot-entry-frame.sh install-asks "asks the questions" \
-              "${{ inputs.seconds }}" "${{ inputs.downs }}" || true
+              "${{ inputs.seconds }}" "${{ inputs.downs }}" || RC=$?
+          # The frames are uploaded below either way. The exit code is the frame verdict: 0 the
+          # entry drew its screen, 3 it drew nothing in the whole window. Swallowing it is how a
+          # step goes green over frames a person can see are blank.
+          echo "entry window exit: $RC"
+          exit "$RC"
       - name: Keep every frame and the serial log
         if: always()
         uses: actions/upload-artifact@v4
