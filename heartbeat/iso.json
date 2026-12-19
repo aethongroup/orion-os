@@ -1,1 +1,1 @@
-{"at":"2026-12-19T13:19:04Z","run":"50444893081","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":528}
+{"at":"2026-12-19T13:20:48Z","run":"50470544643","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":8570}
