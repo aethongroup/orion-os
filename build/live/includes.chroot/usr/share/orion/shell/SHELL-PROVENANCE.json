@@ -7,7 +7,7 @@
   "build": "b1ba7795c161",
   "version": "0.5.22",
   "page_stamp": "orion-web-v767",
-  "fetched_at": "2026-12-20T18:29:23+02:00",
+  "fetched_at": "2026-12-20T19:31:56+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -2994,6 +2994,14 @@
     "assets/face-sources/linux.json": {
       "sha256": "a43ef700afa001d30dd1631e3c0c2d1c72c65f9e04f9eca52cfde4f91f130b0c",
       "bytes": 9147
+    },
+    "assets/face-sources/mac.json": {
+      "sha256": "0414aede748759fd9a2f48e1346015528ef6b70c0f546a7246a48dd562fa802c",
+      "bytes": 9125
+    },
+    "assets/face-sources/windows.json": {
+      "sha256": "21a49b5262842fc224a336e109c72d2c95b8054e0a6dc30c7d0c9a6f64367456",
+      "bytes": 9445
     },
     "assets/face-win/about-d.svg": {
       "sha256": "51bd517a0d9357d3d1e623b66c454c01daf551c961ca73fbee9ee02d6a67be57",
