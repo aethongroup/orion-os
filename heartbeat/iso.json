@@ -1,1 +1,1 @@
-{"at":"2026-12-20T18:26:10Z","run":"50659669756","job":"probe","phase":"running the probe","stage":"running the probe","elapsed":285}
+{"at":"2026-12-20T20:00:18Z","run":"50668150371","job":"probe","phase":"waiting for the console (up to 300s)","stage":"waiting for the console (up to 300s)","elapsed":0}
