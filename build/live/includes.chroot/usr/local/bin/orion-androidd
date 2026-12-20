@@ -168,6 +168,39 @@ def session_state(env=None):
     return "unknown", out.strip().replace("\n", " | ")[:200]
 
 
+FOCUS_WAIT = int(os.environ.get("ORION_ANDROID_FOCUS_WAIT", "60"))
+
+
+def focused_window(pkg, env=None):
+    """(mapped, detail) - does Android itself say a window of this package is focused?
+
+    "waydroid app launch returned 0" is a claim about a command, not about a screen: the app can
+    start and draw nothing, or draw behind another window. What is asked here is Android's own
+    window manager, which knows which window is on top. This is the same rule the native
+    launcher check follows: the effect is read out of the thing that owns it.
+    """
+    deadline = time.time() + FOCUS_WAIT
+    detail = ""
+    while time.time() < deadline:
+        rc, out = run([WAYDROID, "shell", "dumpsys", "window", "windows"], timeout=60, env=env)
+        if rc == 0 and out:
+            for line in out.splitlines():
+                if "mCurrentFocus" in line or "mFocusedApp" in line:
+                    detail = line.strip()[:160]
+                    if pkg in line:
+                        return True, detail
+        # Android 13 reports the resumed activity separately on some builds
+        rc2, out2 = run([WAYDROID, "shell", "dumpsys", "activity", "activities"], timeout=60, env=env)
+        if rc2 == 0 and out2:
+            for line in out2.splitlines():
+                if "mResumedActivity" in line:
+                    detail = detail or line.strip()[:160]
+                    if pkg in line:
+                        return True, detail
+        time.sleep(3)
+    return False, detail or "no window of %s was ever focused" % pkg
+
+
 def app_list():
     rc, out = run([WAYDROID, "app", "list"], timeout=120)
     if rc != 0:
@@ -360,7 +393,14 @@ def main(argv):
         if rc != 0:
             say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, out.strip()[:200]))
             return 1
-        say("launch", "ok", "package=%s" % arg)
+        # The command's exit code is a fact about the command. The claim is a window, so it is read
+        # out of Android's own window manager: the package this launched has to be the one focused.
+        mapped, detail = focused_window(arg)
+        if not mapped:
+            say("launch", "fail", "package=%s was launched and no window of it is focused (%s)"
+                % (arg, detail))
+            return 1
+        say("launch", "ok", "package=%s window=%s" % (arg, detail))
         return 0
 
     if verb == "list":

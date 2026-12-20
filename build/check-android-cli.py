@@ -66,6 +66,14 @@ case "$1 $2" in
   "app launch")
     grep -qx "$3" "$S/apps" 2>/dev/null || { echo "unknown package $3" >&2; exit 1; }
     exit 0 ;;
+  "shell dumpsys")
+    # Android's own answer to "what is in front": the focus line a launch is judged by. STUB_FOCUS is
+    # how a case makes it name a package that is not the one that was launched.
+    case "$3" in
+      window) printf '  mCurrentFocus=Window{1 u0 %s/.MainActivity}\n  mFocusedApp=AppWindowToken{%s}\n' "${STUB_FOCUS:-dev.orion.sample}" "${STUB_FOCUS:-dev.orion.sample}" ;;
+      activity) printf '  mResumedActivity: ActivityRecord{1 u0 %s/.MainActivity}\n' "${STUB_FOCUS:-dev.orion.sample}" ;;
+      *) exit 0 ;;
+    esac ;;
   "show-full-ui "|"show-full-ui")
     # the real client holds the Android screen until it is closed
     while :; do sleep 5; done ;;
@@ -341,6 +349,17 @@ def main():
         rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"])
         expect("launch reports the window", rc == 0 and "window=" in out,
                "rc=%s out=%s" % (rc, out.strip()[:400]))
+
+        # 8b. the window claim is about Android's own focus, not about the launch command: a launch
+        #     that returns 0 and leaves another package in front is not a window of this app
+        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"], STUB_FOCUS="com.example.other")
+        expect("a launch whose app window is not focused fails",
+               rc == 1 and "no window of it is focused" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
+        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"])
+        expect("a launch reports the focused app window",
+               rc == 0 and "launch ok package=dev.orion.sample window=" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
 
         # 9. a launch with no window on screen must fail - this is the claim that makes the
         #    proof a proof, so it gets its own case
