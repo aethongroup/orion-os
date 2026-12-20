@@ -1,1 +1,1 @@
-{"at":"2026-12-20T08:10:26Z","run":"50587216733","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it","stage":"install-write","elapsed":2826}
+{"at":"2026-12-20T08:17:00Z","run":"50587216733","job":"build","phase":"stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)","stage":"serial-gate","elapsed":3220}
