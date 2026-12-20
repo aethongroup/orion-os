@@ -193,7 +193,11 @@ def start_compositor():
         return 3
     # kiosk: the Android screen is the one surface, sized like an ORION program window rather
     # than the whole screen, so it does not take the desktop hostage
-    base = [COMPOSITOR, "--backend=x11", "--shell=kiosk", "--socket=" + SOCKET,
+    # --backend takes the module's file name, not the backend's name: weston 10 matches the value
+    # with strstr(backend, "x11-backend.so") and answers `Error: unknown backend "x11"` to anything
+    # else, which is what run 50598052132 recorded for both attempts. The compositor never started;
+    # the flag was wrong, and its own words said so in a line nobody had read yet.
+    base = [COMPOSITOR, "--backend=x11-backend.so", "--shell=kiosk", "--socket=" + SOCKET,
             "--width=1000", "--height=700", "--idle-time=0"]
     rt = runtime_dir()
     env = dict(os.environ)
@@ -222,7 +226,9 @@ def start_compositor():
             COMPOSITOR, sock, name, LOG, log_tail(LOG))
         if n < len(attempts):
             say("compositor", "retry", reason)
-    say("compositor", "fail", reason)
+    rc, ver = run([COMPOSITOR, "--version"], timeout=20)
+    say("compositor", "fail", "%s (compositor: %s)" % (reason, (ver or "").strip().splitlines()[0]
+                                                       if ver else "version unreadable"))
     return 1
 
 

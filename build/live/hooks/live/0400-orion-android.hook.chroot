@@ -38,7 +38,10 @@ WDIMAGES=/usr/share/waydroid-extra/images
 LOG="$ANDROID/BUILD-LOG.txt"
 STATE="$ANDROID/STATE"
 mkdir -p "$ANDROID/images" "$WDIMAGES"
-ln -sfn "$WDIMAGES" "$ANDROID/images"
+# -T, because the destination already exists: plain "ln -sfn" on an existing directory puts the
+# link *inside* it (images/images -> ...), and run 50598052132 then reported "images missing" on a
+# disc that carried 2.3G of them one directory away.
+ln -sfnT "$WDIMAGES" "$ANDROID/images"
 : > "$LOG"
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 

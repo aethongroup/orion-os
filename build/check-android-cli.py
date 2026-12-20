@@ -70,7 +70,21 @@ esac
 
 WESTON_STUB = r"""#!/bin/bash
 # a stand-in for the compositor: creates the socket it was asked for, then holds it
-for a in "$@"; do case "$a" in --socket=*) SOCK="${a#--socket=}" ;; esac; done
+# and it refuses a backend the way weston 10 does, because weston 10 takes the module's file name
+# ("x11-backend.so") and answers `Error: unknown backend "x11"` to the backend's name. That cost run
+# 50598052132 two attempts and a compositor that never started, so the stand-in now says it too.
+BACK=""
+for a in "$@"; do
+  case "$a" in
+    --socket=*) SOCK="${a#--socket=}" ;;
+    --backend=*) BACK="${a#--backend=}" ;;
+    --version) echo "weston 10.0.1 (stand-in)"; exit 0 ;;
+  esac
+done
+case "$BACK" in
+  *-backend.so) : ;;
+  *) echo "Error: unknown backend \"$BACK\"" >&2; exit 1 ;;
+esac
 [ -n "${SOCK:-}" ] || { echo "no --socket" >&2; exit 2; }
 : > "${XDG_RUNTIME_DIR:-/tmp}/$SOCK"
 # the Android window is the compositor's window, so the stub that holds the window is this
@@ -246,6 +260,14 @@ def main():
                rc == 0 and (tmp / "data" / "waydroid.cfg").exists()
                and "initialized from the images on the disc" in out,
                "rc=%s out=%s" % (rc, out.strip()[:300]))
+
+        # 6c. the stand-in has to be able to refuse a backend name, or the checks above would pass
+        #     with the compositor never starting - which is exactly what the machine did
+        wrong = subprocess.run([str(tmp / "bin" / "weston"), "--backend=x11", "--socket=s"],
+                               capture_output=True, text=True, env=env_for(tmp))
+        expect("the compositor stand-in refuses a backend named without its module file",
+               wrong.returncode == 1 and 'unknown backend "x11"' in wrong.stderr,
+               "rc=%s err=%s" % (wrong.returncode, wrong.stderr.strip()[:160]))
 
         # 7. start brings up compositor, session and a window
         rc, out = run(cli, tmp, args=["start"])
