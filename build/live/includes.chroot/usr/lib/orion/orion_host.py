@@ -338,11 +338,17 @@ def start_program(argv, app=""):
     # never listed it, and there was nowhere to read why, because this line threw its output away.
     log = None
     if app:
-        try:
-            os.makedirs(APP_LOG_DIR, exist_ok=True)
-            log = open(os.path.join(APP_LOG_DIR, "%s.log" % re.sub(r"[^A-Za-z0-9_.-]", "_", app)), "ab")
-        except OSError:
-            log = None
+        name = "%s.log" % re.sub(r"[^A-Za-z0-9_.-]", "_", app)
+        for where in (APP_LOG_DIR, "/tmp/orion-apps"):
+            try:
+                os.makedirs(where, exist_ok=True)
+                log = open(os.path.join(where, name), "ab")
+                break
+            except OSError:
+                log = None
+        # Never /dev/null for an app: run 50668150371 launched Files (pid 2484, still running), it drew
+        # no window, and there was no file to read because the first choice of directory did not exist
+        # and the fallback did not exist either. A program that fails has to leave its reason on disk.
     try:
         p = subprocess.Popen(argv, env=env, stdout=log or subprocess.DEVNULL,
                              stderr=log or subprocess.DEVNULL, start_new_session=True)

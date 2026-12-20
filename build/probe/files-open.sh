@@ -54,7 +54,7 @@ curl -s -o /dev/null -w 'OPEN_NOTOKEN=%{http_code}\n' --max-time 10 -X POST -d "
 
 echo "== what Files itself says about this machine"
 /usr/local/bin/orion-files --check 2>&1 | head -c 800; echo
-echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ 2>&1 | head -c 300)"
+echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ /tmp/orion-apps/ 2>&1 | tr '\n' '|' | head -c 400)"
 echo "WMCTRL_LX_BEFORE=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
 
 echo "== Files opens on the .deb, through the desktop's own launch route"
@@ -63,10 +63,11 @@ echo "LAUNCH_DEB=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\"
 sleep 30
 echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
 echo "FILES_PS=$(ps -eo pid,comm,args 2>/dev/null | grep -i orion-files | grep -v grep | head -c 300)"
+echo "BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
 echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
 echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
 echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
-echo "APP_LOG=$(tail -c 600 /home/orion/.cache/orion/apps/files.log 2>&1 | tr '\n' '|')"
+echo "APP_LOG=$( { cat /home/orion/.cache/orion/apps/files.log /tmp/orion-apps/files.log; } 2>&1 | tail -c 800 | tr '\n' '|')"
 
 echo "== the grant question, answered the way a person answers it"
 echo "GRANT=$(echo orion | sudo -S python3 - "$SOCK" <<'PY3' 2>/dev/null

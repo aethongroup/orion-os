@@ -11,6 +11,15 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export WEBKIT_DISABLE_COMPOSITING_MODE=1
 export WEBKIT_DISABLE_DMABUF_RENDERER=1
 export GDK_GL=disable
+# A session bus, before anything that needs one. Run 50668148641: waydroid's screen client asked for its
+# service and the machine answered with the system bus only ("system bus names with waydro in them:
+# id.waydro.Container"), because this session never started one - and the notifications service was
+# missing for the same reason. dbus-launch prints the environment; every program this session starts
+# inherits the address from here.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-launch >/dev/null 2>&1; then
+  eval "$(dbus-launch --sh-syntax)"
+  export DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID
+fi
 # this boot's accent, before anything draws: the desktop, the window decorations
 # and the programs all take their colour from it, and it is a different one each
 # boot. A failure here must not cost the session, so it is best-effort.
