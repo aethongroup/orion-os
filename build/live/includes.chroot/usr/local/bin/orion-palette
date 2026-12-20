@@ -144,10 +144,15 @@ def openbox_themerc(pal, mode):
     # The preview's window hairline is 1px of 10% white (--line in the shell's CSS). openbox takes
     # a solid colour, so it is mixed against the bar it sits on: the same line, in one number.
     line = mix(c["bg2"], "#ffffff", 0.10)
+    # The band is the preview's: .tb carries rgba(0,0,0,.18) over the window's --bg2, and openbox
+    # takes one solid colour, so the two are mixed here instead of stacked in the browser.
+    band = mix(c["bg2"], "#000000", 0.18)
+    band2 = mix(c["bg"], "#000000", 0.18)
     return (tpl.replace("@AC@", c["ac"]).replace("@AC2@", c["ac2"])
                .replace("@BG@", c["bg"]).replace("@BG2@", c["bg2"])
                .replace("@TX@", c["tx"]).replace("@TX2@", c["tx2"])
-               .replace("@AC3@", c["ac3"]).replace("@LINE@", line))
+               .replace("@AC3@", c["ac3"]).replace("@LINE@", line)
+               .replace("@BAND@", band).replace("@BAND2@", band2))
 
 
 def mix(a, b, t):

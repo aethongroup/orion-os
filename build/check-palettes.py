@@ -68,6 +68,14 @@ def themerc(cols):
                       ("bg2", "@BG2@"), ("tx", "@TX@"), ("tx2", "@TX2@")):
         tpl = tpl.replace(name, cols[key])
     tpl = tpl.replace("@LINE@", cols.get("line") or cols["bg2"])
+    # the band, the way the engine mixes it: the preview's rgba(0,0,0,.18) over --bg2, as one colour
+    def mix(a, b, t):
+        ra, ga, ba = [int(a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+        rb, gb, bb = [int(b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+        return "#%02x%02x%02x" % (round(ra + (rb - ra) * t), round(ga + (gb - ga) * t),
+                                  round(ba + (bb - ba) * t))
+    tpl = tpl.replace("@BAND@", mix(cols["bg2"], "#000000", 0.18))
+    tpl = tpl.replace("@BAND2@", mix(cols["bg"], "#000000", 0.18))
     return themerc_keys(tpl)
 
 
@@ -139,6 +147,74 @@ def theme_loads(quiet):
     return 0
 
 
+SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell/index.html")
+PICOM = os.path.join(HERE, "live/includes.chroot/etc/xdg/picom.conf")
+XINITRC = os.path.join(HERE, "live/includes.chroot/etc/skel/.xinitrc")
+PKGS = os.path.join(HERE, "live/package-lists/orion.list.chroot")
+
+
+def chrome_matches(quiet):
+    """The preview and the booted desktop have to agree on the two numbers a compositor can match.
+
+    He approves the look from the preview and then downloads the ISO, so a corner radius or a shadow
+    that differs between the two is a defect he finds himself. openbox cannot draw either - it paints
+    flat colours and a 1px frame - so the session runs a compositor for them, and this compares the
+    compositor's numbers with the ones the page draws.
+    """
+    import re
+    problems = []
+    try:
+        html = open(SHELL, encoding="utf-8").read()
+    except OSError as exc:
+        return ["no shell page to read the preview from: %s" % exc]
+    radius = re.search(r"--rs-win-r:\s*([0-9.]+)px", html)
+    shadow = re.search(r"--rs-win-shadow:\s*([0-9]+)px\s+([0-9]+)px\s+([0-9]+)px\s+([0-9]+)px\s+"
+                       r"rgba\([0-9]+,\s*[0-9]+,\s*[0-9]+,\s*([0-9.]+)\)", html)
+    if not radius:
+        problems.append("the preview no longer states a window corner radius")
+    if not shadow:
+        problems.append("the preview no longer states a window shadow")
+    try:
+        conf = open(PICOM, encoding="utf-8").read()
+    except OSError:
+        conf = ""
+    if not conf:
+        problems.append("no compositor config at %s" % PICOM)
+    def num(key, text):
+        m = re.search(r"^\s*%s\s*=\s*([0-9.]+)" % key, text, re.M)
+        return float(m.group(1)) if m else None
+    if radius and conf:
+        got = num("corner-radius", conf)
+        if got is None or abs(got - float(radius.group(1))) > 0.01:
+            problems.append("the preview rounds corners at %spx and the compositor at %s"
+                            % (radius.group(1), got))
+    if shadow and conf:
+        want = (float(shadow.group(1)), float(shadow.group(3)), float(shadow.group(5)))
+        got = (num("shadow-offset-x", conf), num("shadow-radius", conf), num("shadow-opacity", conf))
+        if any(g is None for g in got) or abs(got[0] - want[0]) > 0.01 \
+                or abs(got[1] - want[1]) > 0.01 or abs(got[2] - want[2]) > 0.011:
+            problems.append("the preview's shadow is %s and the compositor's is %s" % (want, got))
+    try:
+        pkgs = open(PKGS, encoding="utf-8").read().split()
+        session = open(XINITRC, encoding="utf-8").read()
+    except OSError as exc:
+        problems.append("cannot read the package list or the session: %s" % exc)
+        pkgs, session = [], ""
+    if "picom" not in pkgs:
+        problems.append("picom is not in the package list, so nothing draws the corners")
+    if "picom" not in session:
+        problems.append("the session never starts a compositor")
+    if problems:
+        if not quiet:
+            for why in problems:
+                print("        FAIL the preview and the boot: %s" % why)
+        return len(problems)
+    if not quiet:
+        print("the preview and the boot agree: %spx corners, the same shadow, and a compositor to draw "
+              "them" % radius.group(1))
+    return 0
+
+
 def main():
     quiet = "--quiet" in sys.argv
     doc = json.load(open(PALETTES))
@@ -194,6 +270,7 @@ def main():
                 if not o:
                     print("        FAIL %.2f < %.1f  %s" % (g, f, w))
     bad += theme_loads(quiet)
+    bad += chrome_matches(quiet)
     if bad:
         print("\n%d thing(s) about the palette set are wrong. A palette that cannot be read, or a "
               "decoration that does not load, is not shipped: fix it or take it out." % bad)

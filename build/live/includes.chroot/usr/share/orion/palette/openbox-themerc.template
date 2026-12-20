@@ -3,7 +3,7 @@
 # the accent) is the same on every boot, only the colours move.
 border.width: 1
 padding.width: 3
-padding.height: 9
+padding.height: 14
 window.handle.width: 0
 window.client.padding.width: 0
 window.client.padding.height: 0
@@ -11,9 +11,9 @@ window.client.padding.height: 0
 window.active.border.color: @LINE@
 window.inactive.border.color: @LINE@
 window.active.title.bg: Flat Solid
-window.active.title.bg.color: @BG2@
+window.active.title.bg.color: @BAND@
 window.inactive.title.bg: Flat Solid
-window.inactive.title.bg.color: @BG@
+window.inactive.title.bg.color: @BAND2@
 window.active.label.text.color: @TX@
 window.inactive.label.text.color: @TX2@
 window.label.text.justify: center
