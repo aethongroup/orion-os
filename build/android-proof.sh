@@ -228,6 +228,22 @@ LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
 shot /tmp/shots-android/a4-opened.ppm
 
+# ---- 6b. the window is on ORBIT's desktop, and it is the runtime's ----
+# A session that runs is the layer under the thing he asked for: ORBIT runs Android apps means an app
+# is open in a window on this desktop. `orion-android launch` names the window it accepted, and that
+# name is only an id it saw once - so the machine's own window list is asked whether the window is
+# still there, with a size, on this display. The claim is the window, not the launch's exit code.
+WINID="$(ask AWID 'echo "AWID_${TAG}=$(sed -n "s/.*window=\([^ ]*\).*/\1/p" /tmp/android-launch.log 2>/dev/null | tail -1)"')"
+WINLINE="$(ask AWIN 'echo "AWIN_${TAG}=$(DISPLAY=:0 wmctrl -lG 2>/dev/null | grep -F '"'"'"${WINID:-no-window-id}"'"'"' | head -1)"')"
+echo "window: ${WINID:-unread} -> ${WINLINE:-not in the window list}"
+WIN_OK=0
+if [ -n "${WINID:-}" ] && [ -n "${WINLINE:-}" ] && printf '%s' "${WINLINE}" | awk '{ if ($5 + 0 > 200 && $6 + 0 > 200) exit 0; exit 1 }'; then
+  WIN_OK=1
+  claim proven "android-window" "the app is open in a window on ORBIT's desktop (${WINID}: ${WINLINE})" "serial-android.log"
+else
+  claim failed "android-window" "the app is open in a window on ORBIT's desktop (launch said: ${LAUNCH_LOG:-no output}; window list: ${WINLINE:-nothing at ${WINID:-no id}})" "serial-android.log"
+fi
+
 # ---- 7. the app's own words: two log lines, five seconds apart, with a moving counter ----
 orion_phase "reading the app's own log"
 T1="$(ask AT1 'echo "AT1_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' >/dev/null 2>&1; waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
@@ -251,8 +267,10 @@ if [ "${FRAMES:-0}" -eq 0 ]; then
 fi
 echo "frames kept: $FRAMES"
 
-if [ "${RC_L:-1}" = "0" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
-  echo "RESULT: an APK built here installed and ran inside ORBIT; frames in $OUT"
+# The green has to mean the outcome, not the layer under it: installed, open in a window on this
+# desktop, and the app's own code moving. Any one of those missing is not "ORBIT runs Android apps".
+if [ "${RC_L:-1}" = "0" ] && [ "${WIN_OK:-0}" = "1" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
+  echo "RESULT: an APK built here installed, opened in a window on ORBIT's desktop and ran; frames in $OUT"
   exit 0
 fi
 echo "RESULT: the APK did not demonstrably run inside ORBIT; see $OUT/serial-android.log"
