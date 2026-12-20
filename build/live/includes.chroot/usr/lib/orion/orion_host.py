@@ -45,7 +45,7 @@ token to can use it until it expires. That is the same trust a person gives a pr
 opened, and the next step past it - a token bound to a single file and a single action - is not
 built.
 """
-import argparse, json, mimetypes, os, secrets, shutil, socket, struct, subprocess, sys, threading, time, urllib.parse
+import argparse, json, mimetypes, os, re, secrets, shutil, socket, struct, subprocess, sys, threading, time, urllib.parse
 
 try:
     import orion_permissions
@@ -97,6 +97,9 @@ def scope_roots():
 # one this host launched for that app, with the start time it had then, so a reused pid does not
 # inherit a dead app's credential.
 SOCK_ENV = "ORION_HOST_SOCK"
+# where a launched program's own output goes, so a window that never appears has a reason on disk
+APP_LOG_DIR = os.environ.get("ORION_APP_LOG_DIR") or os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "orion", "apps")
 LAUNCHED = {}          # pid -> (app id, process start time, when it was launched)
 GRANT_FILE = os.environ.get("ORION_GRANTS", "/var/lib/orion/grants.json")
 
@@ -330,11 +333,24 @@ def start_program(argv, app=""):
     if app:
         env["ORION_APP_ID"] = app
         env["ORION_HOST_SOCK"] = socket_path()
+    # The program's own words go to a file rather than to /dev/null. A program that starts and never
+    # draws a window is the case this is for: run 50655420689 launched Files (pid 2467) and wmctrl
+    # never listed it, and there was nowhere to read why, because this line threw its output away.
+    log = None
+    if app:
+        try:
+            os.makedirs(APP_LOG_DIR, exist_ok=True)
+            log = open(os.path.join(APP_LOG_DIR, "%s.log" % re.sub(r"[^A-Za-z0-9_.-]", "_", app)), "ab")
+        except OSError:
+            log = None
     try:
-        p = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(argv, env=env, stdout=log or subprocess.DEVNULL,
+                             stderr=log or subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
         return 0, str(exc)
+    finally:
+        if log is not None:
+            log.close()
     if app:
         remember_launch(p.pid, app)
     return p.pid, ""

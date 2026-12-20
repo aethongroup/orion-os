@@ -60,6 +60,43 @@ echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -l 2>/dev/null | tr '\n' '|' | head 
 echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
 echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
 echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
+echo "APP_LOG=$(tail -c 600 /home/orion/.cache/orion/apps/files.log 2>/dev/null | tr '\n' '|')"
+
+echo "== the grant question, answered the way a person answers it"
+echo "GRANT=$(echo orion | sudo -S python3 - "$SOCK" <<'PY3' 2>/dev/null
+import json, socket, sys
+try:
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(sys.argv[1])
+    c.sendall(b'{"cmd":"grant","app":"files","answer":"yes","roots":["~","/usr/share/orion/samples","/media","/run/media"]}\n')
+    raw = b""
+    while b"\n" not in raw:
+        chunk = c.recv(4096)
+        if not chunk:
+            break
+        raw += chunk
+    print(raw.split(b"\n", 1)[0].decode("utf-8", "replace"))
+except Exception as exc:
+    print(json.dumps({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}))
+PY3
+)"
+TOK2="$(echo orion | sudo -S python3 - "$SOCK" <<'PY2' 2>/dev/null
+import json, socket, sys
+try:
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(sys.argv[1])
+    c.sendall(b'{"cmd":"session","app":"files"}\n')
+    raw = b""
+    while b"\n" not in raw:
+        chunk = c.recv(4096)
+        if not chunk:
+            break
+        raw += chunk
+    print(json.loads(raw.split(b"\n", 1)[0].decode()).get("token", ""))
+except Exception:
+    print("")
+PY2
+)"
+echo "TOKEN2=$([ -n "$TOK2" ] && echo minted || echo none)"
+echo "FS_LIST_HOME=$(curl -s --max-time 10 -H "X-Orion-Token: $TOK2" 'http://127.0.0.1:8770/api/fs/list?path=/home/orion' | head -c 300)"
 
 echo "== and a .exe, in the person's own folder"
 if [ -f "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chmod 0644 "$EXE" 2>/dev/null; fi

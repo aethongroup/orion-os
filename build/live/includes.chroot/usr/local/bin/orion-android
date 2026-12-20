@@ -132,6 +132,25 @@ def log_tail(path, n=3):
     return " / ".join(lines[-n:])[:400]
 
 
+def waydroid_bus_names():
+    """What the system bus knows about waydroid, for a client that cannot find its service.
+
+    Run 50655239357 got a session that was RUNNING, a container that was RUNNING, and a screen client
+    that repeated "Failed to get service waydroidplatform, trying again..." until it gave up - with
+    nothing in the log saying whether the name was missing, or there and refused. This is that answer,
+    in the failure line where it is needed.
+    """
+    rc, out = run(["dbus-send", "--system", "--print-reply", "--dest=org.freedesktop.DBus",
+                   "/org/freedesktop/DBus", "org.freedesktop.DBus.ListNames"], timeout=20)
+    if rc is None:
+        return "cannot list the system bus (%s)" % out
+    if rc != 0:
+        return "listing the system bus exited %s: %s" % (rc, (out or "").strip()[:120])
+    names = [ln.split('"')[1] for ln in out.splitlines() if ln.count('"') >= 2]
+    hits = [n for n in names if "waydro" in n.lower()]
+    return "system bus names with waydro in them: %s" % (", ".join(sorted(hits)) or "none")
+
+
 def windows():
     """[(id, pid, title)] from the window manager, or [] when it cannot be asked."""
     rc, out = run([WMCTRL, "-lp"], timeout=20)
@@ -436,10 +455,12 @@ def ensure_screen():
             say("screen", "ok", "window=%s" % (live[0][2] or live[0][0]))
             return 0
         if ui.poll() is not None:
-            say("screen", "fail", "the Android screen closed before it drew (exit %s)" % ui.returncode)
+            say("screen", "fail", "the Android screen closed before it drew (exit %s; %s)"
+                % (ui.returncode, waydroid_bus_names()))
             print("Android's screen closed before it appeared. Its log is %s." % LOG)
             return 1
-    say("screen", "fail", "the Android screen did not appear within %ds" % WINDOW_WAIT)
+    say("screen", "fail", "the Android screen did not appear within %ds (%s)"
+        % (WINDOW_WAIT, waydroid_bus_names()))
     print("Android's screen did not appear within %d seconds. Its log is %s." % (WINDOW_WAIT, LOG))
     return 1
 
