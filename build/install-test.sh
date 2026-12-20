@@ -2342,16 +2342,24 @@ fi
 
 note "stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine"
 run_step filesopen 900 <<'EOS'
-echo "FS_LIST=$(curl -s --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples' | head -c 400)"
+# The filesystem routes take a token from /api/session and answer only inside the roots that
+# token carries. Asking without one used to be the whole test, which is why these three rows read
+# as product failures after a55a9a9 scoped the API: the test was still calling the old shape.
+TOK="$(curl -s --max-time 10 http://127.0.0.1:8770/api/session | python3 -c 'import json,sys;print(json.load(sys.stdin).get("token",""))' 2>/dev/null)"
+echo "TOKEN=${TOK:+minted}"
+echo "FS_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples')"
+echo "FS_OUTSIDE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/etc')"
+echo "OPEN_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
+echo "FS_LIST=$(curl -s --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples' | head -c 400)"
 echo "FS_HEALTH=$(curl -s --max-time 10 http://127.0.0.1:8770/api/health)"
-echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
+echo "OPEN_DEB=$(curl -s --max-time 15 -H "X-Orion-Token: $TOK" -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
 EXE="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
-echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
+echo "OPEN_EXE=$(curl -s --max-time 15 -H "X-Orion-Token: $TOK" -X POST -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
 echo ORIONSTEP_filesopen
@@ -2372,25 +2380,40 @@ else
   SAME_FRAME=""
 fi
 FS_LIST="$(grep -o 'FS_LIST=.*' "$CURLOG" | tail -1)"
+FS_NOTOKEN="$(grep -o 'FS_NOTOKEN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+FS_OUTSIDE="$(grep -o 'FS_OUTSIDE=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+OPEN_NOTOKEN="$(grep -o 'OPEN_NOTOKEN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+echo "files scope: no token=${FS_NOTOKEN:-?} outside-root=${FS_OUTSIDE:-?} open-without-token=${OPEN_NOTOKEN:-?}"
 DEB_WIN="$(grep -o 'DEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 EXE_WIN="$(grep -o 'EXE_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 WINE_STATE="$(grep -o 'WINE_STATE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?}"
-# These three rows ask the shell's host bridge for a filesystem it no longer serves. a55a9a9 removed
-# /api/fs/list, /api/fs/read and /api/open because they answered any path under / for any page or any
-# local process that asked, and named the shape that replaces them: an API scoped to the app that
-# needs it, with a token minted per app and roots the person granted. That shape is not built yet, so
-# these rows are blocked, not failed: the probe still runs and its answer is printed above, and the
-# row carries the reason in its own sentence until the API lands and the row is pointed at it.
-FS_API_WHY="the shell's host bridge serves no filesystem API: a55a9a9 removed the unscoped routes, and the scoped one (per-app token, roots the person grants) is not built yet"
+# These rows used to call /api/fs/list and /api/open with no token. a55a9a9 removed the unscoped
+# routes and put a token from /api/session in front of the scoped ones, and the rows were left
+# behind: they read as product failures for four runs while the API was doing what it was built to
+# do. They mint a token now, and the two refusals that make the scope worth having - no token, and a
+# path outside the token's roots - are rows of their own rather than an assumption.
+# The refusals are their own rows, because the scope is the thing that makes the API safe to
+# have: a listing without a token, and a listing outside the token's roots, both have to be
+# refused before anything is read. Neither is a pass for the listing itself.
+case "$FS_NOTOKEN" in
+  403) claim "files-scope" "the filesystem API refuses a listing with no token (403)" "-" "proven" ;;
+  "")  claim "files-scope" "the filesystem API refuses a listing with no token (not measured: the request did not answer)" "-" "unproven" ;;
+  *)   claim "files-scope" "the filesystem API refuses a listing with no token (it answered $FS_NOTOKEN)" "-" "failed" ;;
+esac
+case "$FS_OUTSIDE" in
+  403) claim "files-outside" "the filesystem API refuses a path outside the token's roots (/etc answered 403)" "-" "proven" ;;
+  "")  claim "files-outside" "the filesystem API refuses a path outside the token's roots (not measured: the request did not answer)" "-" "unproven" ;;
+  *)   claim "files-outside" "the filesystem API refuses a path outside the token's roots (/etc answered $FS_OUTSIDE, so the scope did not hold)" "-" "failed" ;;
+esac
 case "$FS_LIST" in
-  *orion-hello.deb*) claim "files-real-tree" "the shell's server lists a real directory of the real filesystem" "install-36-deb-open.png" "proven" ;;
-  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem (blocked: ${FS_API_WHY}; the server answered: $(echo "$FS_LIST" | head -c 80))" "install-36-deb-open.png" "blocked" ;;
+  *orion-hello.deb*) claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it" "install-36-deb-open.png" "proven" ;;
+  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it (the listing answered: $(echo "$FS_LIST" | head -c 80))" "install-36-deb-open.png" "failed" ;;
 esac
 if [ "${DEB_WIN:-0}" -ge 1 ]; then
   claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "proven"
 else
-  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer (blocked: ${FS_API_WHY})${SAME_FRAME}" "install-36-deb-open.png" "blocked"
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer${SAME_FRAME}" "install-36-deb-open.png" "failed"
 fi
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
@@ -2401,7 +2424,7 @@ elif [ "${WINE_STATE:-}" != "yes" ]; then
   # left interrupted. The claim was never tested, so it is unproven and it says why.
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
 else
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?}; blocked: ${FS_API_WHY})${SAME_FRAME}" "install-37-exe-open.png" "blocked"
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
 
   # ---- a photograph of each Windows program under Wine, not an exit code ----
