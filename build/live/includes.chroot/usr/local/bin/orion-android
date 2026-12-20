@@ -200,7 +200,12 @@ def start_compositor():
     # with strstr(backend, "x11-backend.so") and answers `Error: unknown backend "x11"` to anything
     # else, which is what run 50598052132 recorded for both attempts. The compositor never started;
     # the flag was wrong, and its own words said so in a line nobody had read yet.
-    base = [COMPOSITOR, "--backend=x11-backend.so", "--shell=kiosk", "--socket=" + SOCKET,
+    # --shell is a module file name too, by the same rule and for the same reason: weston loads it
+    # out of its module directory, and run 50625639149 read back
+    #   Failed to load module: /usr/lib/x86_64-linux-gnu/weston/kiosk: cannot open shared object file
+    # for `--shell=kiosk`, then started no compositor and no socket. Debian's weston carries
+    # kiosk-shell.so in that directory; the name is the file's, not the shell's.
+    base = [COMPOSITOR, "--backend=x11-backend.so", "--shell=kiosk-shell.so", "--socket=" + SOCKET,
             "--width=1000", "--height=700", "--idle-time=0"]
     rt = runtime_dir()
     env = dict(os.environ)
