@@ -41,6 +41,13 @@ case "$1 $2" in
       printf 'Session: STOPPED\nContainer: STOPPED\n'; fi ;;
   "session start") touch "$S/session"; exit 0 ;;
   "session stop") rm -f "$S/session" "$S/win.pid"; exit 0 ;;
+  "init -f"|"init ")
+    # what waydroid init does when the images are already on the disc: write the config and the
+    # rootfs directory, and reach for nothing over the network
+    D="${ORION_ANDROID_DATA:-/var/lib/waydroid}"
+    mkdir -p "$D/images" "$D/rootfs"
+    printf '[waydroid]\nimages_path = %s/images\n' "$D" > "$D/waydroid.cfg"
+    echo "init: config written at $D/waydroid.cfg"; exit 0 ;;
   "app list") touch "$S/apps"; cat "$S/apps"; exit 0 ;;
   "app install")
     [ -f "$3" ] || { echo "no such file: $3" >&2; exit 1; }
@@ -105,6 +112,7 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_MODULES"] = str(tmp / "modules")
     e["ORION_ANDROID_BINDER_DEV"] = str(tmp / "binder")
     e["ORION_ANDROID_IMAGES"] = str(tmp / "images")
+    e["ORION_ANDROID_DATA"] = str(tmp / "data")
     e["ORION_ANDROID_APPS_D"] = str(tmp / "apps.d")
     e["ORION_ANDROID_BINDIR"] = str(tmp / "bin")
     e["ORION_ANDROID_WINDOW_WAIT"] = "6"
@@ -119,6 +127,7 @@ def setup(tmp, cli=None):
     (tmp / "run").mkdir(exist_ok=True)
     (tmp / "state").mkdir(exist_ok=True)
     (tmp / "images").mkdir(exist_ok=True)
+    (tmp / "data").mkdir(exist_ok=True)
     for name, body in (("waydroid", WAYDROID_STUB), ("weston", WESTON_STUB),
                        ("wmctrl", WMCTRL_STUB), ("xdotool", XDOTOOL_STUB),
                        ("modprobe", "#!/bin/bash\nexit 0\n")):
@@ -225,6 +234,18 @@ def main():
         rc, out = run(cli, tmp, args=["launch", "com.example.missing"])
         expect("launching an uninstalled package fails", rc == 1 and "not installed" in out,
                "rc=%s out=%s" % (rc, out.strip()[:160]))
+
+        # 6b. a machine whose runtime was never initialized - which is every machine built
+        #     offline, because init cannot run in the build chroot - is initialized from the
+        #     images on the disc before the session is asked to start, and says so
+        (tmp / "state" / "session").unlink(missing_ok=True)   # nothing is running yet
+        shutil.rmtree(tmp / "data", ignore_errors=True)       # and nothing was ever initialized
+        (tmp / "data").mkdir()
+        rc, out = run(HELPER, tmp, args=["run", "session-start"])
+        expect("an uninitialized runtime is initialized from the disc",
+               rc == 0 and (tmp / "data" / "waydroid.cfg").exists()
+               and "initialized from the images on the disc" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
 
         # 7. start brings up compositor, session and a window
         rc, out = run(cli, tmp, args=["start"])

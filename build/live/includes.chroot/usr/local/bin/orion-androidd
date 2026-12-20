@@ -124,6 +124,33 @@ def images_present():
     return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
 
 
+def initialized():
+    """Waydroid's own definition of initialized: a config file and a rootfs directory."""
+    return (os.path.isfile(os.path.join(DATA, "waydroid.cfg"))
+            and os.path.isdir(os.path.join(DATA, "rootfs")))
+
+
+def _append(path, text):
+    try:
+        with open(path, "a") as fh:
+            fh.write(text)
+    except OSError:
+        pass
+
+
+def log_tail(path, n=3):
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - 2000))
+            text = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return "no log at %s" % path
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    return " / ".join(lines[-n:])[:400]
+
+
 def session_state():
     """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
     rc, out = run([WAYDROID, "status"], timeout=60)
@@ -231,6 +258,19 @@ def main(argv):
         if not images_present():
             say("session-start", "fail", "no Android system image at %s: nothing to start" % IMAGES)
             return 1
+        if not initialized():
+            # `waydroid init` refused inside the build chroot: the binder driver it checks for
+            # belongs to the image's kernel and cannot load on the build host. So the two images
+            # arrive on the disc, in waydroid's own preinstalled path, and init runs here instead,
+            # where the driver does load. With preinstalled images present, waydroid 1.6.3 writes
+            # its config, points at those images and returns without touching the network.
+            rc, out = run([WAYDROID, "init", "-f"], timeout=600)
+            _append(SESSION_LOG, out)
+            if rc != 0:
+                say("init", "fail", "waydroid init exit %s: %s"
+                    % (rc, out.strip().replace("\n", " | ")[-400:]))
+                return 1
+            say("init", "ok", "waydroid is initialized from the images on the disc")
         st, _ = session_state()
         if st == "running":
             say("session-start", "ok", "already running")
@@ -257,7 +297,8 @@ def main(argv):
                 return 0
             time.sleep(3)
         st, detail = session_state()
-        say("session-start", "fail", "not running after %ds: %s" % (SESSION_WAIT, detail))
+        say("session-start", "fail", "not running after %ds: %s | %s"
+            % (SESSION_WAIT, detail, log_tail(SESSION_LOG)))
         return 1
 
     if verb == "install":

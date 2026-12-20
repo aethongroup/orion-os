@@ -181,12 +181,20 @@ orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
 START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-400)"')"
 STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+# The two programs that can refuse here keep their reasons in their own logs, and the failure
+# line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
+# "weston did not create ... within 30s" with nothing saying why, which is not a verdict, it is
+# the absence of one. So the tail of each log goes into the evidence whatever the outcome.
+COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(tail -6 /tmp/orion-android.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tail -6 /var/log/orion-android-session.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
 shot /tmp/shots-android/a2-session.ppm
 echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
+echo "compositor log: ${COMPLOG:-unread}"
+echo "waydroid log: ${WDSESSLOG:-unread}"
 if [ "${RC_S:-1}" = "0" ] && printf '%s' "${STATUS2:-}" | grep -q "session running"; then
   claim proven "android-waydroid-session" "waydroid's session is running on this machine (start exit 0)" "serial-android.log"
 else
-  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output})" "serial-android.log"
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread})" "serial-android.log"
   echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
   exit 1
 fi
