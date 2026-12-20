@@ -277,8 +277,11 @@ async function readShell(url, lang) {
          openApp('set'); return 'opened'; })()`],
       ["monitor", `(() => { if (typeof openApp !== 'function') return 'openApp is not global';
          openApp('mon'); return 'opened'; })()`],
-      ["files", `(() => { if (typeof openApp !== 'function') return 'openApp is not global';
-         openApp('files'); return 'opened'; })()`],
+      // "files" is no longer a surface in this page. The shell's built-in Files app drew a tree
+      // out of the page's own storage and never asked the machine, so the image ships a real file
+      // manager instead (build/shell-patches/0001) and the id opens a GTK program this harness
+      // cannot read: a browser probe can only see the page. Reading it here would measure the
+      // desktop twice and call the second reading "files".
     ];
     const panels = [];
     for (const [name, code] of surfaces) {
