@@ -31,13 +31,21 @@ so they answer only for a token from /api/session, and only inside the roots tha
 carries (the person's home, the samples the image ships, removable media). Nothing outside
 those roots is listed, read or opened, with or without a token.
 
-What this does not do yet: tell one app on this machine from another. Every token carries
-the same roots because the shell is the only caller, and a local process can mint one for
-itself. The scope is the protection today; per-app roots arrive with the app that needs
-them, and the launcher below is the shape to copy, because it already refuses anything
-that is not a program this image ships.
+A token is minted on a unix socket, not on the HTTP port, and the host answers only a process
+it started itself for that app (or root, which can read the disk anyway). The kernel supplies
+the peer's pid, so a caller cannot claim another app's identity, and the pid has to match the
+start time recorded at launch, so a reused pid does not inherit a dead app's credential. Each
+token carries the roots that app was granted, and the grant is the person's answer, recorded in
+/var/lib/orion/grants.json: until they answer, an app reaches only the samples the image ships
+for it to open. Nothing outside a token's roots is listed, read or opened, with or without one.
+
+What this still does not do: tell one *process of the same app* from another. A program the host
+started for Files can mint Files' token as many times as it likes, and anything it hands that
+token to can use it until it expires. That is the same trust a person gives a program they
+opened, and the next step past it - a token bound to a single file and a single action - is not
+built.
 """
-import argparse, json, mimetypes, os, secrets, shutil, subprocess, sys, time, urllib.parse
+import argparse, json, mimetypes, os, secrets, shutil, socket, struct, subprocess, sys, threading, time, urllib.parse
 
 try:
     import orion_permissions
@@ -81,11 +89,102 @@ def scope_roots():
     return out
 
 
-def mint_session():
-    """A token for this shell, and the roots it carries. Not per app yet: see the docstring."""
+# ---------------------------------------------------------------- who is asking --
+# A token that any local process can mint for itself is a scope in name only: the scope says what
+# a token may reach, not who is holding it. So a token is minted on a unix socket, not on the HTTP
+# port, and the host answers only a process it started itself (or root, which can do anything
+# anyway). The kernel supplies the peer's pid - the caller cannot claim it - and the pid has to be
+# one this host launched for that app, with the start time it had then, so a reused pid does not
+# inherit a dead app's credential.
+SOCK_ENV = "ORION_HOST_SOCK"
+LAUNCHED = {}          # pid -> (app id, process start time, when it was launched)
+GRANT_FILE = os.environ.get("ORION_GRANTS", "/var/lib/orion/grants.json")
+
+# What each app may reach, before the person has said anything about it. The Files program asks
+# once, shows what it is asking for, and the answer is written where this host reads it: the
+# grant is the person's, and the host is what enforces it.
+APP_ROOTS = {
+    "files": ("~/", "/usr/share/orion/samples", "/media", "/run/media"),
+}
+# Until the person answers, an app reaches only what the image ships for it to open. A program
+# that asks and is refused can say so; a program that is quietly given the home directory because
+# nobody was asked yet is the failure this whole section exists to stop.
+APP_ROOTS_UNASKED = {
+    "files": ("/usr/share/orion/samples",),
+}
+
+
+def socket_path():
+    return os.environ.get(SOCK_ENV) or os.path.join(
+        os.environ.get("XDG_RUNTIME_DIR") or ("/run/user/%d" % os.getuid()),
+        "orion-host.sock")
+
+
+def grants():
+    try:
+        with open(GRANT_FILE, encoding="utf-8") as fh:
+            rows = json.load(fh)
+        return rows if isinstance(rows, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def granted_roots(app):
+    """(roots, asked) for an app: what the person granted, or what it gets until they do."""
+    row = grants().get(app) or {}
+    if row.get("answer") == "yes" and row.get("roots"):
+        out = []
+        for r in row["roots"]:
+            p = os.path.realpath(os.path.expanduser(r))
+            if p not in out:
+                out.append(p)
+        return out, True
+    return [os.path.realpath(os.path.expanduser(r)) for r in APP_ROOTS_UNASKED.get(app, ())], False
+
+
+def record_grant(app, answer, roots):
+    rows = grants()
+    rows[app] = {"answer": "yes" if answer == "yes" else "no",
+                 "roots": [r for r in (roots or [])] if answer == "yes" else [],
+                 "at": time.time()}
+    try:
+        os.makedirs(os.path.dirname(GRANT_FILE), exist_ok=True)
+        tmp = GRANT_FILE + ".new"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(rows, fh, indent=1, sort_keys=True)
+        os.replace(tmp, GRANT_FILE)
+    except OSError:
+        return False
+    return True
+
+
+def proc_start(pid):
+    """When this pid started, from the kernel. Used so a reused pid is not a credential."""
+    try:
+        with open("/proc/%d/stat" % pid) as fh:
+            return int(fh.read().rsplit(")", 1)[1].split()[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def remember_launch(pid, app):
+    LAUNCHED[pid] = (app, proc_start(pid), time.time())
+
+
+def launched_for(pid, app):
+    """True when this host started pid for app, and it is still that process."""
+    row = LAUNCHED.get(pid)
+    if not row or row[0] != app:
+        return False
+    return row[1] is not None and proc_start(pid) == row[1]
+
+
+def mint_session(app="shell"):
+    """A token for one app, carrying only the roots that app was granted."""
+    roots, asked = granted_roots(app)
     tok = secrets.token_hex(16)
-    SESSIONS[tok] = {"roots": scope_roots(), "at": time.time()}
-    return tok
+    SESSIONS[tok] = {"roots": roots, "at": time.time(), "app": app, "asked": asked}
+    return tok, roots, asked
 
 
 def in_scope(token, path):
@@ -212,21 +311,115 @@ def issues():
     return out
 
 
-def start_program(argv):
+def start_program(argv, app=""):
     """Start a program the image ships, detached from this server.
 
     Returns (pid, "") when it started, or (0, why) when it did not. The pid is the
     one the caller asked for, so a check can name that exact process instead of
     looking for it by name afterwards.
+
+    The pid is also recorded here, with the app id, because this is the only moment the host
+    knows which process is which app: it is the launch. The minting socket checks against this
+    table, so a program started any other way has no claim on the app's files and says so.
     """
     env = dict(os.environ)
     env.setdefault("DISPLAY", ":0")
+    # The app's own name in its environment, so a program can ask for the right token without
+    # guessing what it is; the credential itself is never in the environment, where any process
+    # running as this user could read it out of /proc.
+    if app:
+        env["ORION_APP_ID"] = app
+        env["ORION_HOST_SOCK"] = socket_path()
     try:
         p = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError as exc:
         return 0, str(exc)
+    if app:
+        remember_launch(p.pid, app)
     return p.pid, ""
+
+
+def _socket_answer(conn):
+    """One request, one answer, then hang up. The peer is the kernel's word, not the caller's."""
+    try:
+        conn.settimeout(10)
+        raw = b""
+        while b"\n" not in raw and len(raw) < 8192:
+            chunk = conn.recv(4096)
+            if not chunk:
+                break
+            raw += chunk
+        try:
+            msg = json.loads(raw.split(b"\n", 1)[0].decode("utf-8", "replace") or "{}")
+        except ValueError:
+            return {"ok": False, "error": "bad json"}
+        try:
+            pid, uid, _gid = struct.unpack("3i", conn.getsockopt(
+                socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+        except OSError as exc:
+            return {"ok": False, "error": "cannot read the peer: %s" % exc}
+        app = str(msg.get("app") or "")
+        if not app:
+            return {"ok": False, "error": "no app named"}
+        # root may ask for any app: root can read the disk directly, so refusing it would be
+        # theatre. Everyone else has to be a process this host started for that app.
+        if uid != 0 and not launched_for(pid, app):
+            return {"ok": False, "app": app, "pid": pid, "uid": uid,
+                    "error": "this process was not started by the host for %r, so it has no claim "
+                             "on that app's files" % app}
+        if msg.get("cmd") == "grant":
+            ok = record_grant(app, str(msg.get("answer") or "no"), msg.get("roots") or [])
+            roots, asked = granted_roots(app)
+            return {"ok": ok, "app": app, "roots": roots, "asked": asked}
+        tok, roots, asked = mint_session(app)
+        return {"ok": True, "app": app, "token": tok, "roots": roots, "asked": asked}
+    except Exception as exc:  # noqa: BLE001 - an answer, never a traceback into the caller
+        return {"ok": False, "error": str(exc)}
+
+
+def start_socket():
+    """Listen on the minting socket. Called by the shell and by a standalone host."""
+    path = socket_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        srv.bind(path)
+        # the person's own session only: this is the socket that hands out credentials
+        os.chmod(path, 0o600)
+        srv.listen(8)
+    except OSError as exc:
+        print("orion-host: cannot listen on %s: %s" % (path, exc), file=sys.stderr, flush=True)
+        return ""
+
+    def loop():
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except OSError:
+                return
+            def answer(c=conn):
+                # one request, one answer, then the connection goes: the answer is written before
+                # the close, or the caller sees an empty reply and cannot tell a refusal from a
+                # host that never spoke
+                try:
+                    c.sendall((json.dumps(_socket_answer(c)) + "\n").encode())
+                except OSError:
+                    pass
+                finally:
+                    try:
+                        c.close()
+                    except OSError:
+                        pass
+
+            threading.Thread(target=answer, daemon=True).start()
+
+    threading.Thread(target=loop, daemon=True).start()
+    return path
 
 
 # What /api/browse will hand to a browser. Only the web: a scheme that opens a local file
@@ -422,7 +615,26 @@ class H(BaseHTTPRequestHandler):
             real = safe(doc)
             if real and os.path.isfile(real):
                 argv.append(real)
-        pid, err = start_program(argv)
+        # A document the caller names, for an "open this file with this program" action - the
+        # same thing double-clicking a file does. The path has to be inside what that app may
+        # reach, checked here with the app's own grant, because this route starts a program on a
+        # path and must not become the unscoped open that was removed. A refused document is a
+        # sentence, not a launch that quietly opens the app on nothing.
+        asked = str(body.get("doc") or "").strip()
+        if asked:
+            roots = granted_roots(aid)[0]
+            real = os.path.realpath(os.path.expanduser(asked))
+            inside = any(real == r or real.startswith(r.rstrip("/") + "/") for r in roots)
+            if not inside:
+                return self._json(403, {"error": "%s is outside what %s may reach" % (asked, aid),
+                                        "roots": roots})
+            if not os.path.exists(real):
+                return self._json(404, {"error": "no such file: %s" % asked})
+            argv += ["--open", real]
+        # The app id travels with the launch: it is what makes the pid a credential the minting
+        # socket can check, so a program started from the launcher can ask for its own files and a
+        # program started some other way cannot ask for its neighbour's.
+        pid, err = start_program(argv, aid)
         if err:
             return self._json(500, {"error": err})
         return self._json(200, {"ok": True, "app": aid, "pid": pid})
@@ -498,10 +710,15 @@ class H(BaseHTTPRequestHandler):
             # page made up would be the one thing a battery indicator must never be.
             return self._json(200, power_state())
         if u.path == "/api/session":
-            # The token the filesystem routes need. It carries its own roots, so a caller
-            # cannot widen it by asking, and the answer says what it covers rather than
-            # leaving the caller to assume the whole disk.
-            return self._json(200, {"orion_host": 1, "token": mint_session(), "roots": scope_roots()})
+            # Tokens are minted on the unix socket, not here. Over HTTP this route answered any
+            # local process that asked, which made the scope a scope in name only: it said what a
+            # token may reach, never who was holding it. A request that arrives here now gets a
+            # refusal that names the socket, so an old caller learns where to go instead of
+            # silently going quiet.
+            return self._json(403, {
+                "error": "tokens are minted on the host's unix socket, for the process the host "
+                         "started for that app",
+                "socket": socket_path()})
         if u.path == "/api/fs/list":
             tok = self._token(q)
             real = in_scope(tok, q.get("path", ["~"])[0])
@@ -677,20 +894,111 @@ def selftest():
         if code != 403:
             fails.append("the open route answered %s without a token" % code)
 
+        # Over HTTP there is no token any more: any local process could ask for one, which made the
+        # scope a scope in name only. The refusal has to name where to go instead.
         code, body = ask("/api/session")
         checks[0] += 1
+        if code != 403 or b"socket" not in body:
+            fails.append("/api/session minted a token over HTTP: %s %r" % (code, body[:120]))
+
+        # And the socket itself: this process was not started by the host for any app, so it has
+        # no claim on one. That refusal is the whole point of the socket, so it is the first check
+        # against it - a minting route that answers any caller is the defect this replaced.
+        import socket as _sock
+        sockpath = os.path.join(tempfile.mkdtemp(prefix="orion-host-sock-"), "host.sock")
+        was_env = os.environ.get(SOCK_ENV)
+        os.environ[SOCK_ENV] = sockpath
         try:
-            tok = json.loads(body.decode())["token"]
-        except Exception:
+            got = start_socket()
+            checks[0] += 1
+            if not got:
+                fails.append("the minting socket did not listen at %s" % sockpath)
+
+            def mint(payload):
+                c = _sock.socket(_sock.AF_UNIX, _sock.SOCK_STREAM)
+                c.settimeout(5)
+                try:
+                    c.connect(sockpath)
+                    c.sendall((json.dumps(payload) + "\n").encode())
+                    raw = b""
+                    while b"\n" not in raw:
+                        chunk = c.recv(4096)
+                        if not chunk:
+                            break
+                        raw += chunk
+                    return json.loads(raw.split(b"\n", 1)[0].decode() or "{}")
+                except Exception as exc:  # noqa: BLE001 - reported, not raised
+                    return {"error": str(exc)}
+                finally:
+                    c.close()
+
+            ans = mint({"cmd": "session", "app": "files"})
+            checks[0] += 1
+            if ans.get("ok") or not ans.get("error"):
+                fails.append("the socket minted a token for a process the host never started: %r"
+                             % (ans,))
+            # root is allowed to ask, and the test runner is root: that is how a boot test gets a
+            # token without pretending to be the Files program
             tok = ""
-        if code != 200 or not tok:
-            fails.append("/api/session gave no token (%s)" % code)
+            if os.getuid() != 0:
+                # not root: the socket refused this process on purpose (that is the check above),
+                # so the rest of the surface is measured with a token minted in-process, which is
+                # what the host hands a program it launched
+                tok = mint_session("files")[0]
+            if os.getuid() == 0:
+                ans = mint({"cmd": "session", "app": "files"})
+                checks[0] += 1
+                if not ans.get("ok") or not ans.get("token"):
+                    fails.append("root could not mint a token on the socket: %r" % (ans,))
+                else:
+                    tok = ans["token"]
+                    if ans.get("asked") is not False and ans.get("roots") is None:
+                        fails.append("a token arrived with no roots and no word about asking: %r" % (ans,))
+            # a launch makes the pid a credential: the host starts a sleep for the app "files", and
+            # then a *different* process (this one) still cannot claim it
+            pid, err = start_program(["/bin/sleep", "5"], "files")
+            checks[0] += 1
+            if not pid or err:
+                fails.append("the host could not start a process to test the launch table: %s" % err)
+            checks[0] += 1
+            if pid and not launched_for(pid, "files"):
+                fails.append("a process the host started for an app was not recognised as that app")
+            checks[0] += 1
+            if pid and launched_for(pid, "browser"):
+                fails.append("a process started for one app was accepted as another")
+        finally:
+            if was_env is None:
+                os.environ.pop(SOCK_ENV, None)
+            else:
+                os.environ[SOCK_ENV] = was_env
 
         home = os.path.expanduser("~")
+        # Before the person has answered, an app reaches only what the image ships for it to open.
+        # The home directory is the thing a grant is for, so it is refused until there is one.
         code, body = ask("/api/fs/list?path=%s&t=%s" % (urllib.parse.quote(home), tok))
         checks[0] += 1
-        if code != 200:
-            fails.append("a token could not list the person's own home: %s" % code)
+        if code != 403:
+            fails.append("a token listed the home directory before the person granted it: %s" % code)
+        # and with the grant recorded, the same path answers
+        global GRANT_FILE
+        was_grants = GRANT_FILE
+        GRANT_FILE = os.path.join(tempfile.mkdtemp(prefix="orion-host-grants-"), "grants.json")
+        try:
+            record_grant("files", "yes", ["~/", "/usr/share/orion/samples"])
+            tok2, roots2, asked2 = mint_session("files")
+            checks[0] += 1
+            if not asked2 or os.path.realpath(home) not in roots2:
+                fails.append("a grant was recorded and the token did not carry it: %r" % (roots2,))
+            code, body = ask("/api/fs/list?path=%s&t=%s" % (urllib.parse.quote(home), tok2))
+            checks[0] += 1
+            if code != 200:
+                fails.append("a granted home directory could not be listed: %s" % code)
+            code, body = ask("/api/fs/list?path=/etc&t=%s" % tok2)
+            checks[0] += 1
+            if code != 403:
+                fails.append("a granted token reached /etc: %s" % code)
+        finally:
+            GRANT_FILE = was_grants
         code, body = ask("/api/fs/list?path=/etc&t=%s" % tok)
         checks[0] += 1
         if code != 403:
@@ -784,6 +1092,9 @@ def main():
     if a.selftest:
         sys.exit(selftest())
     WWW, FS_ROOT = os.path.realpath(a.www), os.path.realpath(a.fs_root)
+    sock = start_socket()
+    if sock:
+        print("orion-host minting socket: %s" % sock, flush=True)
     srv = ThreadingHTTPServer((a.host, a.port), H)
     print("orion-host on http://%s:%d www=%s root=%s" % (a.host, a.port, WWW, FS_ROOT), flush=True)
     srv.serve_forever()

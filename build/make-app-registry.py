@@ -68,6 +68,18 @@ def main():
                 listed.add(line)
 
     entries = []
+    # Programs this tree ships itself: a file under includes.chroot, not a package. They are the
+    # ones the image owns end to end, so the check is that the file is in the tree and executable
+    # where the entry says it runs from - not that apt has heard of it.
+    for row in man.get("own") or []:
+        exe = (row.get("exec") or "").strip()
+        if not exe.startswith("/"):
+            bad("%s: a program this tree ships needs the absolute path it runs from" % row.get("id"))
+        else:
+            shipped = os.path.join(chroot, exe.lstrip("/"))
+            if not os.path.isfile(shipped):
+                bad("%s: %s is not in the tree (includes.chroot%s)" % (row.get("id"), exe, exe))
+        entries.append(row)
     for row in man.get("apt") or []:
         if row["pkg"] not in listed:
             bad("%s: %s is not in package-lists/orion.list.chroot" % (row["id"], row["pkg"]))

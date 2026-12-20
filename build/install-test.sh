@@ -2342,28 +2342,61 @@ fi
 
 note "stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine"
 run_step filesopen 900 <<'EOS'
-# The filesystem routes take a token from /api/session and answer only inside the roots that
-# token carries. Asking without one used to be the whole test, which is why these three rows read
-# as product failures after a55a9a9 scoped the API: the test was still calling the old shape.
-TOK="$(curl -s --max-time 10 http://127.0.0.1:8770/api/session | python3 -c 'import json,sys;print(json.load(sys.stdin).get("token",""))' 2>/dev/null)"
+# The filesystem routes take a token, and a token is minted on the host's unix socket for the
+# process the host started for an app - not over HTTP, where any local process could ask. This
+# script runs as root, which the socket allows on purpose: root can read the disk anyway, and the
+# boot test needs a token without pretending to be the Files program.
+TOK="$(python3 - <<'PY2'
+import json, os, socket
+p = os.environ.get("ORION_HOST_SOCK") or "/run/user/1000/orion-host.sock"
+try:
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(p)
+    c.sendall(b'{"cmd":"session","app":"files"}\n')
+    raw = b""
+    while b"\n" not in raw:
+        chunk = c.recv(4096)
+        if not chunk: break
+        raw += chunk
+    print(json.loads(raw.split(b"\n",1)[0] or b"{}").get("token",""))
+except Exception:
+    print("")
+PY2
+)"
+echo "SESSION_HTTP=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:8770/api/session)"
 echo "TOKEN=${TOK:+minted}"
 echo "FS_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples')"
 echo "FS_OUTSIDE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/etc')"
 echo "OPEN_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
 echo "FS_LIST=$(curl -s --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples' | head -c 400)"
 echo "FS_HEALTH=$(curl -s --max-time 10 http://127.0.0.1:8770/api/health)"
-echo "OPEN_DEB=$(curl -s --max-time 15 -H "X-Orion-Token: $TOK" -X POST -d '{"path":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/open)"
+# The program a person actually uses. It is started through the host's own launch route, which is
+# the only thing that makes its pid a credential on the minting socket: a Files started some other
+# way has no claim on the app's files and says so in its window.
+echo "LAUNCH_FILES=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files"}' http://127.0.0.1:8770/api/apps)"
+sleep 25
+echo "FILES_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ciE "Files|الملفات" || true)"
+# Opened the way a person opens it: the host starts Files on the document, and Files hands it to
+# whatever the system says opens a .deb. The document has to be inside what Files may reach, which
+# is the same rule that stops it reading the rest of the disk.
+echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files","doc":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/apps)"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
-EXE="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
+# A Windows program where a person would have one - their own folder - rather than where the image
+# keeps Wine's: Files reaches the home directory and the samples, not /usr/lib, and a row that
+# opened an exe out of /usr/lib would be testing a permission the product does not give.
+EXE_SRC="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
+EXE=/home/orion/notepad.exe
+if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orion "$EXE" 2>/dev/null; fi
+[ -f "$EXE" ] || EXE=""
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
-echo "OPEN_EXE=$(curl -s --max-time 15 -H "X-Orion-Token: $TOK" -X POST -d "{\"path\":\"$EXE\"}" http://127.0.0.1:8770/api/open)"
+echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
 echo ORIONSTEP_filesopen
 EOS
+shot2 "$SHOTS/35-files-window.ppm"
 shot2 "$SHOTS/36-deb-open.ppm"
 sleep 4
 shot2 "$SHOTS/37-exe-open.ppm"
@@ -2378,6 +2411,16 @@ if [ -n "$SH36" ] && [ "$SH36" = "$SH37" ]; then
   SAME_FRAME=" - and the two frames are the same picture (sha256 ${SH36%${SH36#??????}}...), so the screen did not change between the two actions: whatever it shows, it cannot tell this row from files-open-deb"
 else
   SAME_FRAME=""
+fi
+FILES_WIN="$(grep -o 'FILES_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+LAUNCH_FILES="$(grep -o 'LAUNCH_FILES=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+echo "ORION's Files: launch=[$(echo "$LAUNCH_FILES" | head -c 100)] window=${FILES_WIN:-?}"
+# The row that closes this lane: a program a person opens, showing a real directory, with a frame
+# to look at. A 200 from curl is not that, and this row exists because the promise is the window.
+if [ "${FILES_WIN:-0}" -ge 1 ]; then
+  claim "files-window" "ORION's own Files opens from the launcher and lists a real directory of the machine (window present; launch said $(echo "$LAUNCH_FILES" | head -c 60))" "install-35-files-window.png" "proven"
+else
+  claim "files-window" "ORION's own Files opens from the launcher and lists a real directory of the machine (no Files window: the launch said $(echo "$LAUNCH_FILES" | head -c 120))" "install-35-files-window.png" "failed"
 fi
 FS_LIST="$(grep -o 'FS_LIST=.*' "$CURLOG" | tail -1)"
 FS_NOTOKEN="$(grep -o 'FS_NOTOKEN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"

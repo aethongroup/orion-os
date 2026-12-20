@@ -2,6 +2,19 @@
  "_note": "What the ORION image ships already installed, and how each one is made to open onto its work instead of onto a question. build/make-app-registry.py turns every row into the file the launcher reads (/usr/share/orion/apps.d/<id>.json for a program a person opens, /usr/share/orion/tools.d/<id>.json for a command-line tool) and into the first-run seed under /etc/skel, and the chroot hook installs the .deb rows. The three developer suites - Flutter, Android Studio, NetBeans - are deliberately NOT here: Android Studio opens a setup wizard and downloads an SDK on first launch and Flutter needs its own toolchain setup, so bundling 3.6 GB of download would buy a bigger ISO and still end at a first-run download. They stay one-click installs.",
  "base": "debian-bookworm",
  "_kind": "kind is the launcher's own vocabulary, because that is the field the shell reads: app and media and system become categories in the grid, cmd puts the row in Tools. A program whose kind is cmd is written to tools.d and is NOT read by the launcher: a tile that opens a bare command does nothing a person can see, so git and python live in the terminal where they work.",
+ "own": [
+  {
+   "id": "files",
+   "name": {
+    "en": "Files",
+    "ar": "الملفات"
+   },
+   "exec": "/usr/local/bin/orion-files",
+   "kind": "app",
+   "icon": "files.png",
+   "note": "ORION's own file manager: it lists the real filesystem and hands a file to whatever the system opens it with, using the scoped token the host mints for it. It ships in the tree rather than as a package, so this row is checked against includes.chroot instead of a package list."
+  }
+ ],
  "apt": [
   {
    "id": "git",

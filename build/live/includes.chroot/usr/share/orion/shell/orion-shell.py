@@ -936,6 +936,11 @@ class Shell:
             orion_host.WWW = SHELL_DIR
             srv = http.server.ThreadingHTTPServer(("127.0.0.1", HOST_PORT), ShellHandler)
             threading.Thread(target=srv.serve_forever, daemon=True).start()
+            # The socket apps mint their filesystem token on. It is not the HTTP port on purpose:
+            # the kernel supplies the peer's pid there, so a token can be tied to the process the
+            # host started for an app instead of to whoever asked first.
+            sock = orion_host.start_socket()
+            self.emit("ORION_SHELL host-socket=%s" % (sock or "none: no app can mint a filesystem token"))
             self.shell_port = HOST_PORT
             self.emit("ORION_SHELL served http://127.0.0.1:%d/ from %s (host bridge: real filesystem behind /api)"
                       % (HOST_PORT, SHELL_DIR))

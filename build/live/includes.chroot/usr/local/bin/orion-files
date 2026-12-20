@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""orion-files - the person's files, in a window, on the machine's own disk.
+
+The desktop's file manager. It shows a real directory of the real filesystem, opens a
+folder when you click it, and hands a file to whatever the system says opens it - which on
+this image means a .deb goes to gdebi and a .exe goes to Wine.
+
+Where its permission comes from: not from asking the host for a token, which any local
+process could do. The host starts this program, remembers the pid, and mints a token on a
+unix socket for exactly that pid and app; the kernel supplies the pid, so it cannot be
+claimed. The token carries the roots the person granted, and nothing outside them is listed,
+read or opened.
+
+The first time it runs it asks, in its own window, what it may reach, and shows the folders
+it is asking for. Until the person answers it can see only the samples the image ships - not
+the home directory - because a program that is quietly given the home folder because nobody
+was asked is the failure this whole design exists to prevent.
+
+    orion-files                  open at the person's home
+    orion-files PATH             open at PATH
+    orion-files --open FILE      open at FILE's folder and hand FILE to the system
+    orion-files --check          print what this machine answers, and exit
+
+Exit codes are build/GATES.md's: 0 measured and true, 1 measured and false, 3 could not
+measure. Lines beginning ORIONFILES are for machines.
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.dont_write_bytecode = True
+
+HOST = os.environ.get("ORION_FILES_HOST", "http://127.0.0.1:8770")
+SOCK = os.environ.get("ORION_HOST_SOCK", "")
+APP = os.environ.get("ORION_APP_ID", "files")
+TITLE = "Files"
+
+
+def say(verb, state, detail=""):
+    print("ORIONFILES %s %s %s" % (verb, state, detail.rstrip()), flush=True)
+
+
+def socket_path():
+    if SOCK:
+        return SOCK
+    rt = os.environ.get("XDG_RUNTIME_DIR") or ("/run/user/%d" % os.getuid())
+    return os.path.join(rt, "orion-host.sock")
+
+
+def ask_host(payload):
+    """One request to the host's minting socket: one line out, one line back."""
+    path = socket_path()
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    c.settimeout(10)
+    try:
+        c.connect(path)
+        c.sendall((json.dumps(payload) + "\n").encode())
+        raw = b""
+        while b"\n" not in raw:
+            chunk = c.recv(4096)
+            if not chunk:
+                break
+            raw += chunk
+    except OSError as exc:
+        return {"ok": False, "error": "no host socket at %s: %s" % (path, exc)}
+    finally:
+        c.close()
+    try:
+        return json.loads(raw.split(b"\n", 1)[0].decode() or "{}")
+    except ValueError:
+        return {"ok": False, "error": "the host answered %r" % raw[:120]}
+
+
+def http(path, token, method="GET", body=None):
+    """(code, parsed or bytes) from the host's HTTP side, with the token this app was given."""
+    req = urllib.request.Request(HOST + path, method=method, data=body)
+    req.add_header("X-Orion-Token", token)
+    if body:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            raw = r.read()
+            return r.getcode(), raw
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+    except Exception as exc:  # noqa: BLE001 - a refusal in words beats a traceback in a window
+        return 0, str(exc).encode()
+
+
+def listing(token, path):
+    code, raw = http("/api/fs/list?path=" + urllib.parse.quote(path), token)
+    if code != 200:
+        return None, (code, raw[:200].decode("utf-8", "replace"))
+    try:
+        return json.loads(raw.decode("utf-8", "replace")), None
+    except ValueError:
+        return None, (code, "the host's listing was not json")
+
+
+def open_file(token, path):
+    code, raw = http("/api/open", token, "POST", json.dumps({"path": path}).encode())
+    try:
+        return code, json.loads(raw.decode("utf-8", "replace") or "{}")
+    except ValueError:
+        return code, {"error": raw[:200].decode("utf-8", "replace")}
+
+
+def human_size(n):
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return ""
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return ("%d %s" % (n, unit)) if unit == "B" else ("%.1f %s" % (n, unit))
+        n /= 1024.0
+    return ""
+
+
+def check():
+    """What this machine answers, for a check or a person in a terminal."""
+    ans = ask_host({"cmd": "session", "app": APP})
+    if not ans.get("ok"):
+        say("session", "refused", str(ans.get("error") or ans))
+        return 1
+    token = ans.get("token") or ""
+    roots = ans.get("roots") or []
+    say("session", "ok", "app=%s roots=%d asked=%s" % (ans.get("app"), len(roots), ans.get("asked")))
+    for root in roots:
+        got, why = listing(token, root)
+        if got is None:
+            say("list", "fail", "%s -> %s" % (root, why))
+            return 1
+        say("list", "ok", "%s (%d entries)" % (root, len(got.get("entries") or [])))
+    got, why = listing(token, "/etc")
+    code = why[0] if why else 200
+    say("scope", "ok" if code == 403 else "fail", "/etc answered %s" % code)
+    return 0 if code == 403 else 1
+
+
+def gtk_app(start_path="", open_this=""):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk, Gdk, GLib, Pango
+
+    ans = ask_host({"cmd": "session", "app": APP})
+    token = ans.get("token") or ""
+    roots = ans.get("roots") or []
+    asked = bool(ans.get("asked"))
+    state = {"dir": start_path or (roots[0] if roots else ""), "token": token}
+
+    win = Gtk.Window(title=TITLE)
+    win.set_default_size(900, 620)
+    win.set_position(Gtk.WindowPosition.CENTER)
+    # ORION's own colours: a white window in the middle of a dark desktop reads as a program that
+    # came from somewhere else. The accent is the palette engine's, read from the same file the
+    # shell reads, and the rest is the dark surface the desktop already uses.
+    try:
+        settings = Gtk.Settings.get_default()
+        settings.set_property("gtk-application-prefer-dark-theme", True)
+        accent = "#7c8cff"
+        try:
+            with open(os.path.join(os.environ.get("XDG_CONFIG_HOME",
+                                                  os.path.expanduser("~/.config")),
+                                   "orion", "palette.json")) as fh:
+                idx = int(json.load(fh).get("index") or 0)
+            with open("/usr/share/orion/palette/palettes.json") as fh:
+                accent = (json.load(fh)["palettes"][idx].get("dark") or {}).get("ac") or accent
+        except Exception:
+            pass
+        css = Gtk.CssProvider()
+        css.load_from_data(("""
+            window, box { background-color: #14161f; color: #e8eaf2; }
+            treeview, treeview.view { background-color: #14161f; color: #e8eaf2; }
+            treeview.view:selected { background-color: %s; color: #0d0f16; }
+            entry { background-color: #1d2130; color: #e8eaf2; border-radius: 6px; }
+            button { background-image: none; background-color: #1d2130; color: #e8eaf2;
+                     border: 0; border-radius: 6px; padding: 4px 10px; }
+            button:hover { background-color: #262b3d; }
+            label { color: #aab0c6; }
+            treeview.view header button { background-color: #14161f; color: #aab0c6; }
+        """ % accent).encode())
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    except Exception as exc:  # a themed window that fails must still be a window
+        say("style", "unknown", str(exc))
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    win.add(outer)
+
+    bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    bar.set_border_width(8)
+    up = Gtk.Button(label="\u2191")
+    up.set_tooltip_text("Parent folder")
+    bar.pack_start(up, False, False, 0)
+    where = Gtk.Entry()
+    where.set_hexpand(True)
+    bar.pack_start(where, True, True, 0)
+    outer.pack_start(bar, False, False, 0)
+
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_hexpand(True)
+    scroll.set_vexpand(True)
+    store = Gtk.ListStore(str, str, str)      # name, size, kind
+    view = Gtk.TreeView(model=store)
+    for title, idx, width in (("Name", 0, 420), ("Size", 1, 110), ("Kind", 2, 160)):
+        col = Gtk.TreeViewColumn(title, Gtk.CellRendererText(), text=idx)
+        col.set_min_width(width)
+        view.append_column(col)
+    view.set_headers_visible(True)
+    scroll.add(view)
+    outer.pack_start(scroll, True, True, 0)
+
+    foot = Gtk.Label(label="")
+    foot.set_xalign(0)
+    foot.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+    foot.set_margin_start(8)
+    foot.set_margin_end(8)
+    foot.set_margin_top(6)
+    foot.set_margin_bottom(6)
+    outer.pack_start(foot, False, False, 0)
+
+    def kind_of(entry):
+        if entry.get("type") == "dir":
+            return "Folder"
+        ext = (entry.get("ext") or "").lstrip(".").upper()
+        return ("%s file" % ext) if ext else "File"
+
+    def load(path):
+        got, why = listing(state["token"], path)
+        if got is None:
+            code, detail = why
+            if code == 403:
+                foot.set_text("%s is outside what Files was granted. Ask again from Settings, or "
+                              "open a folder it may see: %s" % (path, ", ".join(roots) or "none yet"))
+            else:
+                foot.set_text("Cannot read %s: %s" % (path, detail))
+            say("list", "fail", "%s -> %s" % (path, why))
+            return False
+        store.clear()
+        real = got.get("path") or path
+        state["dir"] = real
+        where.set_text(real)
+        entries = got.get("entries") or []
+        # folders first, then files, each by name: the order a person expects, not the disk's
+        for entry in sorted(entries, key=lambda e: (0 if e.get("type") == "dir" else 1,
+                                                    (e.get("name") or "").lower())):
+            store.append([entry.get("name") or "?", human_size(entry.get("size")),
+                          kind_of(entry)])
+        foot.set_text("%d item%s in %s" % (len(entries), "" if len(entries) == 1 else "s", real))
+        say("list", "ok", "%s (%d entries)" % (real, len(entries)))
+        return True
+
+    def chosen():
+        model, it = view.get_selection().get_selected()
+        if it is None:
+            return None
+        return model[it][0]
+
+    def activate(_view, _path, _col):
+        name = chosen()
+        if not name:
+            return
+        full = os.path.join(state["dir"], name)
+        if os.path.isdir(full):
+            load(full)
+            return
+        code, ans2 = open_file(state["token"], full)
+        if code == 200 and ans2.get("ok"):
+            foot.set_text("Opened %s with %s" % (name, ans2.get("handler") or "the system's opener"))
+            say("open", "ok", "%s -> %s" % (full, ans2.get("handler") or "?"))
+        else:
+            foot.set_text("Could not open %s: %s" % (name, ans2.get("error") or code))
+            say("open", "fail", "%s -> %s %s" % (full, code, ans2.get("error") or ""))
+
+    view.connect("row-activated", activate)
+    up.connect("clicked", lambda *_: load(os.path.dirname(state["dir"].rstrip("/")) or "/"))
+    where.connect("activate", lambda *_: load(where.get_text()))
+    win.connect("destroy", Gtk.main_quit)
+
+    # The question, once, in this program's own window: the folders are named, and the answer is
+    # the host's to record. Nothing is granted by default except the samples the image ships.
+    if not asked and roots:
+        asked_roots = ["~", "/usr/share/orion/samples", "/media", "/run/media"]
+        dialog = Gtk.MessageDialog(transient_for=win, modal=True,
+                                   message_type=Gtk.MessageType.QUESTION,
+                                   buttons=Gtk.ButtonsType.NONE,
+                                   text="Let Files show your files?")
+        dialog.format_secondary_text(
+            "Files would be able to list and open files in:\n\n    %s\n\n"
+            "Nothing else on this machine. You can change this later."
+            % "\n    ".join(asked_roots))
+        dialog.add_button("Not now", Gtk.ResponseType.NO)
+        dialog.add_button("Allow", Gtk.ResponseType.YES)
+        reply = dialog.run()
+        dialog.destroy()
+        answer = "yes" if reply == Gtk.ResponseType.YES else "no"
+        got = ask_host({"cmd": "grant", "app": APP, "answer": answer, "roots": asked_roots})
+        say("grant", answer, "roots=%s" % (",".join(got.get("roots") or []) or "none"))
+        if got.get("ok"):
+            again = ask_host({"cmd": "session", "app": APP})
+            state["token"] = again.get("token") or state["token"]
+            roots = again.get("roots") or roots
+            if not state["dir"]:
+                state["dir"] = roots[0] if roots else ""
+
+    if not state["token"]:
+        # No token means no claim: say it in the window rather than showing an empty list that
+        # reads like an empty disk.
+        foot.set_text("Files has no permission from the host: %s" % (ans.get("error") or "no token"))
+        say("session", "refused", str(ans.get("error") or ans))
+    else:
+        if not load(state["dir"] or (roots[0] if roots else "")):
+            load(roots[0] if roots else "")
+
+    def open_now(path):
+        """Hand one file to the system once the window is up (used by --open)."""
+        code, got = open_file(state["token"], path)
+        if code == 200 and got.get("ok"):
+            foot.set_text("Opened %s with %s" % (os.path.basename(path),
+                                                 got.get("handler") or "the system's opener"))
+            say("open", "ok", "%s -> %s" % (path, got.get("handler") or "?"))
+        else:
+            foot.set_text("Could not open %s: %s" % (os.path.basename(path),
+                                                     got.get("error") or code))
+            say("open", "fail", "%s -> %s %s" % (path, code, got.get("error") or ""))
+        return False
+
+    win.show_all()
+    if open_this:
+        # after the window is mapped, so the frame a check takes shows the listing behind it
+        GLib.timeout_add(700, lambda: open_now(open_this))
+    Gtk.main()
+    return 0
+
+
+def main(argv):
+    args = [a for a in argv[1:]]
+    if "--check" in args:
+        return check()
+    open_this = ""
+    if "--open" in args:
+        i = args.index("--open")
+        if i + 1 >= len(args):
+            print("orion-files: --open needs a file", file=sys.stderr)
+            return 2
+        open_this = args[i + 1]
+        args = args[:i] + args[i + 2:]
+    start = args[0] if args else ""
+    if open_this and not start:
+        start = os.path.dirname(os.path.abspath(open_this))
+    if not os.environ.get("DISPLAY"):
+        # No display: the same question, answered in words. A program that exits 1 with nothing
+        # on screen looks like a crash to whoever started it.
+        return check()
+    try:
+        return gtk_app(start, open_this)
+    except Exception as exc:  # noqa: BLE001 - a window that cannot open is a measured failure
+        say("ui", "fail", str(exc))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
