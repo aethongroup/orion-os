@@ -238,7 +238,7 @@ What this work now does about that, and what it still does not:
 - Per-app windows (each app its own ORBIT window) are not started; the three options are
   recorded at the end of this file. Everything else in the kernel/image/session list is wired.
 
-## How the proof reports (four findings, never one red)
+## How the proof reports (six findings, never one red)
 
 `build/android-proof.sh` keeps four separate claims, in the order the machine is built up, and
 each one names the piece that failed:
@@ -248,6 +248,8 @@ each one names the piece that failed:
 | `android-binder` | the image carries no binder module for its own kernel - the build hook did not produce one |
 | `android-binder-device` | the module is there and did not load, or loaded without `/dev/binder` - the driver, not the runtime |
 | `android-waydroid-session` | binder is fine and waydroid did not start - the runtime, not the APK |
+| `android-compositor-window` | waydroid started and its compositor drew no window on the desktop - the display half |
+| `android-screen` | the compositor's window is there and Android never booted into it - the container, not the display |
 | `android-install` / `android-app-running` | the runtime is up and the APK did not install, open, or keep running |
 
 Exit 0 means the app's own counter moved between two frames five seconds apart. Exit 1 means a

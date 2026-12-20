@@ -84,6 +84,22 @@ if ! apt-get install -y --no-install-recommends waydroid python3-gbinder libgbin
 fi
 say "waydroid $(dpkg-query -W -f='${Version}' waydroid 2>/dev/null || echo 'version unread')"
 
+# ---------- the container's cgroup, which Android's init has to write ----------
+# waydroid's own LXC template mounts the container's cgroup read-only
+# (data/configs/config_base: "lxc.mount.auto = cgroup:ro sys:ro proc"). Android's init then
+# cannot make a process group: run 50685175676's kernel log is hundreds of
+# "Failed to make and chown /sys/fs/cgroup/uid_0: Read-only file system" lines, then
+# "exec 17 (/system/bin/flags_health_check BOOT_FAILURE)", and Android never finishes booting -
+# so the screen's client waits forever for the waydroidplatform binder service that only exists
+# after boot. The fix is the template's own mount line, changed to rw: not a bind mount laid on
+# top of it and not a namespace trick. The generated config is written from this template by
+# `waydroid init` at first boot, so this is the copy that decides it.
+for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/configs/config_base; do
+  [ -f "$cfg" ] || continue
+  sed -i 's/^lxc\.mount\.auto = cgroup:ro sys:ro proc$/lxc.mount.auto = cgroup:rw sys:ro proc/' "$cfg"
+  say "container cgroup: $(grep -m1 '^lxc.mount.auto' "$cfg") ($cfg)"
+done
+
 # ---------- binder, built for the kernel this image runs ----------
 say "== binder: driver source for $KREL =="
 if ! apt-get install -y --no-install-recommends "linux-headers-$KREL" linux-source-6.1 build-essential kmod > /tmp/binder-deps.log 2>&1; then

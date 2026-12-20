@@ -208,20 +208,41 @@ COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(tail -6 /tmp/orion-android.log 2>/dev
 # six lines: run 50646661644 cut the one line that would have said why the session stopped.
 WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null | cut -c1-1200) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null | cut -c1-400)"')"
 shot /tmp/shots-android/a2-session.ppm
+# The three rows the start can produce, read from the file the program writes them to. Asking
+# for them with a shell string through the console is what lost boot_completed and the process
+# count in run 50685175676; this is a cat.
+STATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /tmp/orion-android-state 2>/dev/null)"')"
 echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
 echo "compositor log: ${COMPLOG:-unread}"
 echo "waydroid log: ${WDSESSLOG:-unread}"
-if [ "${RC_S:-1}" = "0" ] && printf '%s' "${STATUS2:-}" | grep -q "session running"; then
-  claim proven "android-waydroid-session" "waydroid's session is running on this machine (start exit 0)" "serial-android.log"
+# Three rows, because they are three facts. "The session is running", "the compositor has a
+# window on the desktop" and "Android is on that window" fail in different places: run
+# 50685175676 had the first two and not the third, and the single row it used to have reported
+# all three as one red called "the screen did not appear" about a window that was on screen.
+if printf '%s' "${STATE:-}" | grep -q "session=ok"; then
+  claim proven "android-waydroid-session" "waydroid's session is running on this machine ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^session=ok'))" "serial-android.log"
 else
   claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread})" "serial-android.log"
-  # The client that shows Android asks a service the container provides. When that service is not
-  # there, the question is whether Android inside the container came up at all - and the container
-  # answers that itself, so it is asked here rather than guessed at from the client's error.
+fi
+
+if printf '%s' "${STATE:-}" | grep -q "compositor=ok"; then
+  claim proven "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^compositor=ok'))" "serial-android.log"
+else
+  claim failed "android-compositor-window" "the Android compositor's window is on ORBIT's desktop (nothing from the compositor: ${COMPLOG:-unread})" "serial-android.log"
+fi
+
+if printf '%s' "${STATE:-}" | grep -q "screen=ok"; then
+  claim proven "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=ok'))" "serial-android.log"
+else
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))" "serial-android.log"
+  # The client that shows Android waits for a binder service Android registers after boot. When
+  # that service is not there, the question is whether Android came up inside the container at
+  # all - and the container answers that itself, through the privileged half, in lines that are
+  # printed rather than quoted.
   echo "android inside the container:"
-  echo "  boot_completed: $(ask ABOOT 'echo "ABOOT_${TAG}=$(echo orion | sudo -S waydroid shell getprop sys.boot_completed 2>&1 | head -c 120)"')"
-  echo "  processes: $(ask APS 'echo "APS_${TAG}=$(echo orion | sudo -S waydroid shell "ps -A 2>/dev/null | wc -l" 2>&1 | head -c 120)"')"
-  echo "  waydroid log: $(ask AWLOG 'echo "AWLOG_${TAG}=$(echo orion | sudo -S tail -12 /var/lib/waydroid/waydroid.log 2>&1 | tr "\n" "|" | head -c 700)"')"
+  RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
+  echo "  container probe exit: ${RC_C:-no answer}"
+  tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
   echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
   exit 1
 fi

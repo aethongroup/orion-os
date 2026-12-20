@@ -256,9 +256,63 @@ def blocked_by_image(verb):
     return True
 
 
+LXC_DIR = os.environ.get("ORION_ANDROID_LXC_DIR", os.path.join(DATA, "lxc"))
+CONTAINER = os.environ.get("ORION_ANDROID_CONTAINER", "waydroid")
+
+
+def container_cmd(inner, timeout=25):
+    """Run one program inside the container, from a list - never a shell string.
+
+    The proof used to ask this through the serial console as a shell string, and its quotes were
+    eaten twice in run 50685175676: boot_completed came back empty and the process count came
+    back as 'lxc-attach: ... Failed to exec "ps -'. A list cannot lose a quote.
+    """
+    return run(["lxc-attach", "-P", LXC_DIR, "-n", CONTAINER, "--"] + list(inner), timeout=timeout)
+
+
+def cmd_container():
+    """What Android inside the container says about itself.
+
+    The screen's client waits for `waydroidplatform`, which is a binder service Android
+    registers once it has booted (waydroid's tools/interfaces/IPlatform.py, SERVICE_NAME). When
+    no screen appears, the question is whether Android came up at all, and only the container
+    answers that - so it is asked here rather than guessed from the client's error.
+    """
+    if blocked_by_image("container"):
+        return 1
+    rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"])
+    boot = out.strip().splitlines()[0][:60] if rc == 0 and out.strip() else ""
+    say("container", "boot", "boot_completed=%s"
+        % (boot or "unread (%s)" % (out.strip()[:80] or "no output")))
+    rc, out = container_cmd(["/system/bin/ps", "-A"])
+    if rc == 0:
+        say("container", "processes", "%d" % len([l for l in out.splitlines() if l.strip()]))
+    else:
+        say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
+    if rows:
+        f = rows[0].split()
+        say("container", "cgroup", "%s options=%s"
+            % (f[1] if len(f) > 1 else "?", f[3] if len(f) > 3 else "?"))
+    else:
+        say("container", "cgroup", "unread (%s)" % (out.strip()[:100] or "no output"))
+    # Android's init writes to this machine's kernel log, so its own words are readable without
+    # a shell inside the container at all.
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        init = [l.strip() for l in out.splitlines() if "init:" in l]
+        fail = [l for l in init if "BOOT_FAILURE" in l]
+        say("container", "init", (init[-1] if init else "nothing from init")[:170])
+        say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
+    else:
+        say("container", "init", "unread (%s)" % (out.strip()[:100] or "no output"))
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-ready|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|container|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
     if argv[1] != "run":
@@ -285,6 +339,9 @@ def main(argv):
             return 3
         ok = state == "ok" and images_present() and st in ("running", "stopped")
         return 0 if ok else 1
+
+    if verb == "container":
+        return cmd_container()
 
     if verb == "session-ready":
         if blocked_by_image("session-ready"):
