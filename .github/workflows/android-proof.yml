@@ -85,9 +85,17 @@ jobs:
             # first boot installs and refuses to build without one rather than record every
             # program as having no Linux build. It is named on the sudo line, the way the ISO
             # lane names it, so a variable that silently did not arrive is visible.
+            # The shell this commit carries, not a fresh fetch of the site. A proof measures the tree
+            # it was dispatched on, and on 2026-12-20 the site's own language packs were short of two
+            # keys its page asks for - which refuses a fetch (192 English keys into 96 packs) and had
+            # nothing to do with what this run measures. The lock is prepared and verified by the same
+            # gate the ISO lane uses, so a tree whose packs disagree with its page still refuses.
+            bash build/check-selected-shell-keys.sh --self-test
+            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
               ORION_ANDROID_IMAGE=1 \
               ORION_ALLOW_STALE_SHELL=1 \
+              ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
           fi
           ls -l output/*.iso
