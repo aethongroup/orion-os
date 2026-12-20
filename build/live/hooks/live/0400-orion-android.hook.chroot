@@ -201,7 +201,12 @@ if [ "$ANDROID_IMAGE" = "1" ]; then
       soft_fail "the pinned image list is not in the image ($PIN), so there is nothing to fetch"
       ok=0
     fi
-    if [ "${ok:-1}" = 1 ]; then
+    # ok is set here, not defaulted later: the first version of this block read "${ok:-0}" after
+    # the loop, so a run where both files downloaded and both digests matched still ended with
+    # "no Android system image was staged" (50590834692, where the log shows both sha256 lines and
+    # then the refusal). A default is not a state.
+    ok=1
+    if [ "$ok" = 1 ]; then
       mkdir -p /tmp/wd-ota
       for chan in system vendor; do
         URL="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))[sys.argv[2]];print(d['url'])" "$PIN" "$chan")"
@@ -227,7 +232,7 @@ if [ "$ANDROID_IMAGE" = "1" ]; then
         install -m 0644 "$found" "$ANDROID/images/$IMG"
       done
     fi
-    [ "${ok:-0}" = 1 ] && STAGED_BY="the pinned images (waydroid init refused in the chroot)"
+    [ "$ok" = 1 ] && STAGED_BY="the pinned images (waydroid init refused in the chroot)"
   fi
   if [ -n "$STAGED_BY" ]; then
     for f in system.img vendor.img; do
