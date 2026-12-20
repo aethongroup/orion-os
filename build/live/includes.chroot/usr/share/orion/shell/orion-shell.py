@@ -1404,6 +1404,15 @@ class Shell:
             GLib.timeout_add(4000, lambda: (self.read_keyprobe("4s"), False)[1])
             GLib.timeout_add(30000, lambda: (self.read_keyprobe("30s"), False)[1])
             GLib.timeout_add(60000, lambda: (self.read_keyprobe("60s"), False)[1])
+            # ...and every five minutes after that. Every probe in this file runs inside the first
+            # minute of the page's life, and the commands that fail run much later, so nothing
+            # could say whether the page was still answering at all by then. Two runs of "the
+            # command is dispatched and nothing comes back" could not tell a page that is stuck
+            # from a page that is alive and doing nothing, because the only readings were taken
+            # before the command was ever sent.
+            for _at in (120, 300, 600, 900, 1200, 1800, 2400):
+                GLib.timeout_add(_at * 1000,
+                                 lambda at=_at: (self.read_keyprobe("%ds" % at), False)[1])
             # Say which it is, so a log shows whether a boot carried the harness instead
             # of leaving "no self-test lines" to be read as a shell that never drew.
             if selftest_wanted():
