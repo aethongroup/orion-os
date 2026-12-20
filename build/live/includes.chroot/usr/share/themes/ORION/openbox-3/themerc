@@ -2,18 +2,18 @@
 ! ORION desktop belongs to it. No system default theme, no light blue title bar.
 border.width: 1
 padding.width: 3
-padding.height: 9
+padding.height: 14
 window.handle.width: 0
 window.client.padding.width: 0
 window.client.padding.height: 0
 window.active.border.color: #222533
 window.inactive.border.color: #222533
 window.active.title.bg: Flat Solid
-window.active.title.bg.color: #0a0d1c
+window.active.title.bg.color: #080b17
 window.active.title.separator.color: #1b2233
 window.active.label.text.color: #e9ecf3
 window.inactive.title.bg: Flat Solid
-window.inactive.title.bg.color: #07090f
+window.inactive.title.bg.color: #06070c
 window.inactive.title.separator.color: #10151f
 window.inactive.label.text.color: #8a93a6
 # The window's name is centred in its title bar, away from the buttons. It used to be

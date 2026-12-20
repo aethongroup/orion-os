@@ -18,6 +18,17 @@ export GDK_GL=disable
 # window manager: window management only, the shell draws the desktop
 openbox --config-file /usr/share/orion/openbox/rc.xml --sm-disable &
 sleep 1
+# A compositor, because the look he approves from the preview has 10px corners and a shadow and
+# openbox draws neither. Best effort on purpose: if it will not start, the desktop is the flat one
+# it was before and the session is not held hostage by a picture - the log says which happened.
+if command -v picom >/dev/null 2>&1; then
+  picom --config /etc/xdg/picom.conf >/var/log/orion-picom.log 2>&1 &
+  sleep 1
+  if ! pgrep -x picom >/dev/null 2>&1; then
+    echo "picom did not stay up; windows will be square (see /var/log/orion-picom.log)" \
+      >>/var/log/orion-picom.log 2>&1
+  fi
+fi
 # no window shorter than 640 px (openbox has no minimum-size rule); best effort
 /usr/local/bin/orion-minheight >/dev/null 2>&1 &
 # boot menu entries "safe mode" / "recovery": no desktop, no apps, just the state check
