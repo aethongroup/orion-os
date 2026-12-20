@@ -1354,7 +1354,11 @@ UPD_BODY="$(ask UPDBODY 'printf "UPDBODY_${TAG}=%s\n" "$(head -c 120 /tmp/u.json
 echo "update feed: code=${UPD_CODE:-nothing} err=${UPD_ERR:-none} body=${UPD_BODY:-none}"
 case "${UPD_CODE:-}" in
   200) claim "upd-feed" "the machine reaches the update feed the shell asks, and it answers 200 (${UPD_BODY:-no body})" "serial.log" "proven" ;;
-  000|"")
+  000|000*|"")
+    # 000000 is what this probe prints when curl never connected (its own "000" plus the fallback
+    # echo), so the pattern has to match the six-zero form too - the first version matched only
+    # "000" and the row fell through to the generic branch, which is why run 50542575693 still
+    # said "HTTP 000000; no body" after the interface check went in.
     # No interface at all and a feed that will not answer are different findings, and the harness
     # used to print the second for the first.
     IFACE="$(ask IFACE 'printf "IFACE_${TAG}=%s\n" "$(ip -o link show 2>/dev/null | awk -F": " "\$2 ~ /^(eth|en|wl)/ {print \$2}" | tr "\n" "," )"')"
