@@ -117,8 +117,12 @@ threading.Thread(target=lambda: [srv.accept() for _ in iter(int, 1)], daemon=Tru
 # the Android window is the compositor's window, so the stub that holds the window is this
 # process, and its command line still says "weston" when the check walks up the process tree
 if os.environ.get("STUB_NO_WINDOW") != "1":
+    # STUB_WIN_PID is how a case asks for a window that is not this program's: the pid written is the
+    # one the window manager will report, and the check has to refuse it. Writing it here rather than
+    # from the test keeps the two from racing - the compositor writes its pid once, when it starts.
+    pid = os.environ.get("STUB_WIN_PID") or str(os.getpid())
     with open(os.path.join(os.environ.get("STUB_STATE", "/tmp"), "win.pid"), "w") as fh:
-        fh.write(str(os.getpid()))
+        fh.write(pid)
 while True:
     time.sleep(5)
 """
@@ -356,17 +360,12 @@ def main():
         # below starts one, and the stub writes its own pid over the foreign one, so the case would
         # pass or fail on timing rather than on the thing it measures
         (tmp / "state" / "win.pid").unlink(missing_ok=True)
-        run(cli, tmp, args=["start"])
-        # the compositor writes its pid once, and the CLI returns as soon as the socket answers - so
-        # the write can land after this one and quietly replace the foreign pid with the compositor's,
-        # which is how this case passed and failed on timing in two runs
-        for _ in range(50):
-            if (tmp / "state" / "win.pid").exists():
-                break
-            time.sleep(0.1)
+        (tmp / "run" / "wayland-orion-android").unlink(missing_ok=True)
         other = subprocess.Popen(["sleep", "60"])
         try:
-            (tmp / "state" / "win.pid").write_text(str(other.pid))
+            # the compositor is told to report this pid as the window's, so the window on the list is
+            # a process that is not the runtime and must not be accepted as the Android screen
+            run(cli, tmp, args=["start"], STUB_WIN_PID=str(other.pid))
             rc_plain, out_plain = run(cli, tmp, args=["launch", "dev.orion.sample"])
         finally:
             other.kill()
