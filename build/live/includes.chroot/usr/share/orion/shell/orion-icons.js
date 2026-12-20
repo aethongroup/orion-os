@@ -23,8 +23,11 @@
        masters, so it stays sharp at every size. It is the default for a browser that has never
        chosen, and its key is a name rather than a number, so it cannot be read as family 5, which
        is a different set in assets/5 that only the appIcon lane ever drew. */
+    /* THE ORBIT SET CARRIES ALL TWENTY-EIGHT: the twenty system apps, the eight company programs and the
+       four glyphs redrawn for the silhouette test (pencil, ruled page, folded page with a seal, crop
+       marks). The four face packs carry the twenty and nothing else - 1b is ORBIT's pack, not theirs. */
     { key: 'orion', name: 'ORBIT set (this desktop)', note: 'The marks this desktop ships with: shape only, no tile.',
-      ids: ['about','arc','browse','calc','cam','clock','edit','files','media','mon','net','notes','pdf','prod','set','shot','store','term','view','weather'],
+      ids: ['about','arc','browse','calc','cam','clock','cortex','edit','eon','files','forge','legal','lucid','media','mon','net','notes','pdf','prism','prod','redline','sentrix','set','shot','store','term','view','weather'],
       src: function (base, id) { return base + 'icons5/svg/' + id + '-idle' + SVGEXT; } },
     /* THE SHAPE SET, keyed so the choice is real. assets/orion carries the shape-only marks and the
        picker's first row describes them - "shape only, no tile" - but that row is keyed 'orion' and draws
@@ -139,6 +142,10 @@
          this closes a hole rather than a reported blank - paint() rewrites every img.oi to the current
          family, and any surface that draws a company program that way would have gone blank. */
       if (f && f.ids && f.ids.indexOf(id) < 0) {
+        /* THE FALLBACK IS THE SHAPE SET, AND THE FACES KEEP THEIR OWN ART. 1b is ORBIT's pack and
+           ORBIT's only - he ruled that on 2026-12-20 - so a face that does not carry a company mark
+           resolves it the way it did on 0.5.16, through assets/orion. The ORBIT set carries the eight
+           itself, so nothing on that face falls through. */
         var alt = api.get('ink');
         if (alt && alt.ids && alt.ids.indexOf(id) >= 0) f = alt;
       }

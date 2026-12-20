@@ -1,0 +1,209 @@
+{
+ "face": "android",
+ "source_of_truth": "Google's own app icon from the app's Play listing where Google ships the app; AOSP where it does not; our drawing only where neither exists",
+ "count": {
+  "slots": 20,
+  "google": 10,
+  "aosp": 1,
+  "stand_in": 9
+ },
+ "ground_rule": "no icon shows a background plate behind it; where the plate is the mark itself it stays, and every row says which it is",
+ "slots": {
+  "browse": {
+   "app": "Chrome",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.android.chrome on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.android.chrome",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.android.chrome",
+   "source_sha256": "023908028c891dfc070f5142a11e777f5f515d76da5e3a72c8354f29688d5073",
+   "plate": "kept: the coloured circle is the mark itself",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/browse-d.svg"
+  },
+  "calc": {
+   "app": "Calculator",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.calculator on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.calculator",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.calculator",
+   "source_sha256": "6fe2c978ab8ee69cf76c04895257324ee675733137e3eb377c39d4348f3bdc62",
+   "plate": "kept: the green tile is the mark itself",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/calc-d.svg"
+  },
+  "cam": {
+   "app": "Camera",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.GoogleCamera on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.GoogleCamera",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.GoogleCamera",
+   "source_sha256": "fc72882bd0ed927dc3a84e297902945baea834a3d8f418a532044149356c6012",
+   "plate": "removed: a plain background behind the camera body",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/cam-d.svg"
+  },
+  "clock": {
+   "app": "Clock",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.deskclock on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.deskclock",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.deskclock",
+   "source_sha256": "dcd580fb8b4db8dfb34ddfe43061063def881d5ae343ab013f2b6245325cba9c",
+   "plate": "removed: a plain background behind the dial",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/clock-d.svg"
+  },
+  "edit": {
+   "app": "Text Editor",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.apps.docs.editors.docs on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.apps.docs.editors.docs",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.apps.docs.editors.docs",
+   "source_sha256": "a90127a59bba74f84d68f2b6cf3d2a3140905834347991fb4ab6ad587d72e3bb",
+   "plate": "removed: a plain background behind the page",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/edit-d.svg"
+  },
+  "files": {
+   "app": "Files",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.apps.nbu.files on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.apps.nbu.files",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.apps.nbu.files",
+   "source_sha256": "d460c65642e3998218f1588f8832073abd60b2b7f6497b1494f0108c6f96f671",
+   "plate": "removed: a plain background behind the folder",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/files-d.svg"
+  },
+  "media": {
+   "app": "Media player",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.youtube on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.youtube",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.youtube",
+   "source_sha256": "03f1055962f607406ba7349c270b1a685a9f56f90d1c060467a02121edf6fca2",
+   "plate": "kept: the red rounded rectangle is the mark itself",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/media-d.svg"
+  },
+  "notes": {
+   "app": "Notes",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.keep on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.keep",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.keep",
+   "source_sha256": "746a8494163acc34edbd41361a0fd561529ab287f58f1eba6fa627ecc22b220f",
+   "plate": "removed: a plain background behind the bulb",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/notes-d.svg"
+  },
+  "pdf": {
+   "app": "PDF viewer",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.apps.docs on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.apps.docs",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.apps.docs",
+   "source_sha256": "b268c129fd9ed9d78515b679fa03b020b14a670ce0da67ee0c165d7ba0c22aad",
+   "plate": "removed: a plain background behind the triangle",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/pdf-d.svg"
+  },
+  "view": {
+   "app": "Image viewer",
+   "real": true,
+   "publisher": "Google",
+   "source": "the icon Google publishes for com.google.android.apps.photos on its Play listing, fetched from the listing's own image URL at 512px",
+   "package": "com.google.android.apps.photos",
+   "listing_url": "https://play.google.com/store/apps/details?id=com.google.android.apps.photos",
+   "source_sha256": "4f058e4c8cc8fbaf7274bebb71d157c7a27ec3f55f4293af69b2de530326034b",
+   "plate": "removed: a plain background behind the pinwheel",
+   "licence": "Google's own artwork, shipped on his instruction",
+   "face_file": "../face-android/view-d.svg"
+  },
+  "set": {
+   "app": "Settings",
+   "real": true,
+   "publisher": "AOSP",
+   "source": "the Android Open Source Project tree, the Settings app's own launcher icon",
+   "source_url": "https://android.googlesource.com/platform/packages/apps/Settings/+/7c59825/res/mipmap-xxxhdpi/ic_launcher_settings.png",
+   "commit": "7c59825",
+   "licence": "Apache-2.0",
+   "source_px": 432,
+   "plate": "removed: a plain background behind the gear",
+   "face_file": "../face-android/set-d.svg"
+  },
+  "about": {
+   "app": "about",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "AOSP has no system-information app and Google ships none; About lives inside Settings.",
+   "face_file": "../face-android/about-d.svg"
+  },
+  "arc": {
+   "app": "arc",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "Neither AOSP nor Google ships a standalone archive manager.",
+   "face_file": "../face-android/arc-d.svg"
+  },
+  "mon": {
+   "app": "mon",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "No system-monitor app on Android from either.",
+   "face_file": "../face-android/mon-d.svg"
+  },
+  "net": {
+   "app": "net",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "Network is a Settings panel on Android, not an app.",
+   "face_file": "../face-android/net-d.svg"
+  },
+  "prod": {
+   "app": "prod",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "ORBIT has no Android counterpart.",
+   "face_file": "../face-android/prod-d.svg"
+  },
+  "shot": {
+   "app": "shot",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "Screenshot is a system gesture on Android, not an app.",
+   "face_file": "../face-android/shot-d.svg"
+  },
+  "store": {
+   "app": "store",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "Play Store is not listed on Play itself (com.android.vending returns 404), so there is no Google-published icon to take.",
+   "face_file": "../face-android/store-d.svg"
+  },
+  "term": {
+   "app": "term",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "AOSP's Terminal declares no launcher icon and Google ships no terminal app.",
+   "face_file": "../face-android/term-d.svg"
+  },
+  "weather": {
+   "app": "weather",
+   "real": false,
+   "stand_in": "our own Android-language drawing",
+   "why_not_real": "Google has no standalone weather app; weather is a card inside the Google app.",
+   "face_file": "../face-android/weather-d.svg"
+  }
+ },
+ "note": "Both themes (-d and -l) carry the same file. The eight company programs are not in this face and resolve to the shape set."
+}

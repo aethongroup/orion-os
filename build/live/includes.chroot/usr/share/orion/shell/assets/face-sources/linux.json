@@ -1,0 +1,210 @@
+{
+ "face": "linux",
+ "source_of_truth": "each app's own git repository on gitlab.gnome.org, icon taken at the commit named",
+ "slots": {
+  "files": {
+   "app": "Files",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/nautilus",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Nautilus.svg",
+   "commit": "a471b1b",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/files-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/nautilus/-/blob/a471b1b/data/icons/hicolor/scalable/apps/org.gnome.Nautilus.svg"
+  },
+  "calc": {
+   "app": "Calculator",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-calculator",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Calculator.svg",
+   "commit": "1ae29b4",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/calc-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-calculator/-/blob/1ae29b4/data/icons/hicolor/scalable/apps/org.gnome.Calculator.svg"
+  },
+  "edit": {
+   "app": "Text Editor",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-text-editor",
+   "path": "in-repo: data/icons/org.gnome.TextEditor.svg",
+   "commit": "385b97f",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/edit-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-text-editor/-/blob/385b97f/data/icons/org.gnome.TextEditor.svg"
+  },
+  "term": {
+   "app": "Terminal",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-terminal",
+   "path": "in-repo: data/icons/hicolor_apps_scalable_org.gnome.Terminal.svg",
+   "commit": "18605d5",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/term-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-terminal/-/blob/18605d5/data/icons/hicolor_apps_scalable_org.gnome.Terminal.svg"
+  },
+  "set": {
+   "app": "Settings",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-control-center",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Settings.svg",
+   "commit": "6363126",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/set-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-control-center/-/blob/6363126/data/icons/hicolor/scalable/apps/org.gnome.Settings.svg"
+  },
+  "weather": {
+   "app": "Weather",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-weather",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Weather.svg",
+   "commit": "3562504",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/weather-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-weather/-/blob/3562504/data/icons/hicolor/scalable/apps/org.gnome.Weather.svg"
+  },
+  "shot": {
+   "app": "Screenshot",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-screenshot",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Screenshot.svg",
+   "commit": "c04ddd5",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/shot-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-screenshot/-/blob/c04ddd5/data/icons/hicolor/scalable/apps/org.gnome.Screenshot.svg"
+  },
+  "store": {
+   "app": "Store",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-software",
+   "path": "in-repo: data/icons/hicolor/scalable/org.gnome.Software.svg",
+   "commit": "9d5367b",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/store-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-software/-/blob/9d5367b/data/icons/hicolor/scalable/org.gnome.Software.svg"
+  },
+  "mon": {
+   "app": "System Monitor",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-system-monitor",
+   "path": "in-repo: data/icons/public/hicolor/scalable/apps/org.gnome.SystemMonitor.svg",
+   "commit": "d464bed",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/mon-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-system-monitor/-/blob/d464bed/data/icons/public/hicolor/scalable/apps/org.gnome.SystemMonitor.svg"
+  },
+  "view": {
+   "app": "Image viewer",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/loupe",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Loupe.svg",
+   "commit": "caf0713",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/view-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/loupe/-/blob/caf0713/data/icons/hicolor/scalable/apps/org.gnome.Loupe.svg"
+  },
+  "media": {
+   "app": "Media player",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/showtime",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Showtime.svg",
+   "commit": "562edc8",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/media-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/showtime/-/blob/562edc8/data/icons/hicolor/scalable/apps/org.gnome.Showtime.svg"
+  },
+  "browse": {
+   "app": "Browser",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/epiphany",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Epiphany.svg",
+   "commit": "09e0d02",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/browse-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/epiphany/-/blob/09e0d02/data/icons/hicolor/scalable/apps/org.gnome.Epiphany.svg"
+  },
+  "arc": {
+   "app": "Archive",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/file-roller",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.FileRoller.svg",
+   "commit": "b3b07ce",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/arc-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/file-roller/-/blob/b3b07ce/data/icons/hicolor/scalable/apps/org.gnome.FileRoller.svg"
+  },
+  "pdf": {
+   "app": "PDF viewer",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/papers",
+   "path": "in-repo: data/icons/scalable/apps/org.gnome.Papers.svg",
+   "commit": "7f2252d",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/pdf-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/papers/-/blob/7f2252d/data/icons/scalable/apps/org.gnome.Papers.svg"
+  },
+  "cam": {
+   "app": "Camera",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/snapshot",
+   "path": "in-repo: data/icons/org.gnome.Snapshot.svg",
+   "commit": "6a81ba8",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/cam-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/snapshot/-/blob/6a81ba8/data/icons/org.gnome.Snapshot.svg"
+  },
+  "clock": {
+   "app": "Clock",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-clocks",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.clocks.svg",
+   "commit": "cb6f572",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/clock-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-clocks/-/blob/cb6f572/data/icons/hicolor/scalable/apps/org.gnome.clocks.svg"
+  },
+  "notes": {
+   "app": "Notes",
+   "real": true,
+   "repo": "https://gitlab.gnome.org/GNOME/gnome-notes",
+   "path": "in-repo: data/icons/hicolor/scalable/apps/org.gnome.Notes.svg",
+   "commit": "5ce5181",
+   "licence": "GPL (the app's own COPYING)",
+   "file": "../face-linux/notes-d.svg",
+   "source_url": "https://gitlab.gnome.org/GNOME/gnome-notes/-/blob/5ce5181/data/icons/hicolor/scalable/apps/org.gnome.Notes.svg"
+  },
+  "about": {
+   "app": "About ORBIT",
+   "real": false,
+   "repo": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme",
+   "path": "in-repo: Adwaita/scalable/devices/computer.svg",
+   "commit": "2066120",
+   "licence": "LGPL-3 / CC-BY-SA-3.0",
+   "file": "../face-linux/about-d.svg",
+   "why_not_real": "no GNOME app carries a system-info icon; Adwaita's own computer mark stands in",
+   "source_url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/blob/2066120/Adwaita/scalable/devices/computer.svg"
+  },
+  "net": {
+   "app": "Network",
+   "real": false,
+   "repo": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme",
+   "path": "in-repo: Adwaita/scalable/places/network-workgroup.svg",
+   "commit": "2066120",
+   "licence": "LGPL-3 / CC-BY-SA-3.0",
+   "file": "../face-linux/net-d.svg",
+   "why_not_real": "Network is a control-center panel, not an app; Adwaita's own workgroup mark stands in",
+   "source_url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/blob/2066120/Adwaita/scalable/places/network-workgroup.svg"
+  },
+  "prod": {
+   "app": "Product",
+   "real": false,
+   "repo": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme",
+   "path": "in-repo: Adwaita/scalable/mimetypes/application-x-executable.svg",
+   "commit": "2066120",
+   "licence": "LGPL-3 / CC-BY-SA-3.0",
+   "file": "../face-linux/prod-d.svg",
+   "why_not_real": "ORBIT has no GNOME equivalent; Adwaita's generic application mark stands in",
+   "source_url": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/blob/2066120/Adwaita/scalable/mimetypes/application-x-executable.svg"
+  }
+ },
+ "note": "Both themes (-d and -l) carry the same file. The eight company programs are not in this face: they resolve to the shape set, as they did before 1b."
+}
