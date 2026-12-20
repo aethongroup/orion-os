@@ -1,0 +1,101 @@
+Loading, please wait...
+Starting systemd-udevd version 252.39-1~deb12u2
+Begin: Loading essential drivers ... done.
+Begin: Running /scripts/init-premount ... 
+ORBIT Preview  orion  ttyS0
+
+orion login: orion (automatic login)
+
+Linux orion 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64
+
+  ORBIT Preview  -  by DATUM
+
+[?2004horion@orion:~$ N=p18601525605; TAG=${N}; echo live | sudo -S mkdir -p /mnt/probeout 2>/dev/null; R=$?; echo "MNT_${TAG}=$R"
+[?2004lMNT_p18601525605=0
+[?2004horion@orion:~$ N=p18601514496; TAG=${N}; echo live | sudo -S timeout 20 mount -t 9p -o trans=virtio,version=9p2000.L,access=any probeout /mnt/probeout 2>/tmp/mnt.err; R=$?; echo "MOUNT_${TAG}=$R"
+[?2004lMOUNT_p18601514496=0
+[?2004horion@orion:~$ N=p18601525206; TAG=${N}; echo "MNTERR_${TAG}=$(tail -c 200 /tmp/mnt.err 2>/dev/null | tr "\n" " ")"
+[?2004lMNTERR_p18601525206=
+[?2004horion@orion:~$ N=p18601530333; TAG=${N}; printf x > /mnt/probeout/.wtest 2>/dev/null; R=$?; rm -f /mnt/probeout/.wtest 2>/dev/null; echo "WRITE_${TAG}=$R"
+[?2004lWRITE_p18601530333=0
+[?2004horion@orion:~$ N=p18601510173; TAG=${N}; echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH_p18601510173=000000
+[?2004horion@orion:~$ N=p18601529767; TAG=${N}; echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH_p18601529767=000000
+[?2004horion@orion:~$ N=p18601522185; TAG=${N}; echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH_p18601522185=000000
+[?2004horion@orion:~$ N=p18601523880; TAG=${N}; echo "HEALTH_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH_p18601523880=000000
+[?2004horion@orion:~$ ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL seed host=orion disk=overlay 2GB user=orion lang=ar programs=48
+ORION_SHELL host-socket=/run/user/1000/orion-host.sock
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=overlay writable=yes disks=0 installer=yes medium=/run/live/medium
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+N=p18601518245; TAG=${N}; echo "HEALTH_${TAG}=$(curl -s -o /devv/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH_p18601518245=200
+[?2004horion@orion:~$ ORION_SHELL program-issues=2 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+N=p18601528643; TAG=${N}; echo "HEALTH2_${TAG}=$(curl -s -o /dev/null -w %{http_code} --max-time 4 http://127.0.0.1:8770/api/health 2>/dev/null || echo 000)"
+[?2004lHEALTH2_p18601528643=200
+[?2004horion@orion:~$ N=p18601519240; TAG=${N}; echo "PRESENT_${TAG}=$(test -f /usr/share/orion/probe/probe.sh && echo yes || echo no)"
+[?2004lPRESENT_p18601519240=yes
+[?2004horion@orion:~$ N=p18601521066; TAG=${N}; DISPLAY=:0 timeout 240 bash /usr/share/orion/probe/probe.sh >/tmp/probe.out 2>&1; R=$?; echo "PROBE_${TAG}=$R"
+[?2004lPROBE_p18601521066=0
+[?2004horion@orion:~$ N=p18601521143; TAG=${N}; cat /tmp/probe.out 2>/dev/null | tail -c 2000
+[?2004lhost for 'files', so it has no claim on that app's files
+
+APP_DIR=ls: cannot access '/home/orion/.cache/orion/apps/': No such file or directory|/tmp/orion-apps/:|total 0|lrwxrwxrwx 1 orion orion  28 Dec 20 23:41 aethon -> /usr/share/orion/apps/aethon|lrwxrwxrwx 1 orion orion 28 Dec 20 23:41 cortex -> /usr/share/orion/apps/cortex|lrwxrwxrwx 1 orion orion 25 Dec 20 23:41 eon -> /usr/share/orion/apps/eon|lrwxrwxrwx 1 orion orion 27 Dec 20 23:41 forge -> /usr/share/o
+WMCTRLL_LX_BEFORE=0x00600002 -1 orion-shell.py.Orion-shell.py  orion ORBIT Shell|
+== the grant question, answered the way a person answers it
+GRANT={"ok": true, "app": "files", "roots": ["/home/orion", "/usr/share/orion/samples", "/media", "/run/media"], "asked": true}
+TOKEN2=mintedd
+FS_LIST_HOME={"path": "/home/orion", "entries": [{"name": "ORBIT-README.txt", "type": "file", "size": 811, "mtime": 1797809122, "ext": "txt"}]}
+== Files opens on the .deb, through the desktop's own launch route, after the answer
+DEB_PRESENT=yes
+LAUNCH_DEB={"ok": true, "app": ""files", "pid": 2733}
+WINDOWS_AFTER_DEB=0x00600002 -1 orion-shell.py.Orion-shell.py  orion ORBIT Shell|0x00c00003  0 orion-files.Orion-files  orion Files|0x01000003  0 gdebi-gtk.Gdebi-gtk   orion Package Installer - orion-hello|
+FILES_PS=   2733 python3         python3 /usr/loccal/bin/orion-files --open /usr/share/orion/samples/orion-hello.deb
+BUS_ADDRESS=unix:path=/run/user/1000/bus
+DEB_WIN=1
+GDEBI_WIN=1
+FILES_WIN=1
+FILES_WINDOW=0x00c00003  0 orion-files.Orion-files  orion Files
+FILES_MAIN=1
+APP_LOG=ORIONFILES list ok /usr/share/orion/samples (3 enntries)|ORIONFILES open ok /usr/share/orion/samples/orion-hello.deb -> orion-deb-installer.desktop|cat: /tmp/orion-apps/files.log: No such file or directory|
+== and a .exe, in the person's own folder
+EXE=none
+LAUNCH_EXE={"error": "no such file: /home/orion/notepad.exe"}
+WINDOWS_AAFTER_EXE=0x00600002 -1 orion ORBIT Shell|0x00c00003  0 orion Files|0x01000003  0 orion Package Installer - orion-hello|
+EXE_WIN=0
+PROBE_DONE
+[?2004horion@orion:~$ ORION_DESKTOP_READY
+ORION_FOCUS reassert:load-finished active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
+ORION_FOCUS reassert:2.5s-after-load active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL boot-mode=normal
+ORION_KEYPAGE 4s {"alive":1,"at":1797810084632,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797810116808,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797810269525,"orion":true,"desktopClasss":"screen","deskBuilt":true,"keys":[]}
+ORION_KEYPAGE 30s {"alive":1,"at":1797810084632,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797810116808,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797810293747,"orion":true,"desktopClaass":"screen","deskBuilt":true,"keys":[]}
+N=p18601519448; TAG=${N}; cp -f /tmp/probe.out /mnt/probeout/probe.out 2>/dev/null; R=$?; echo "COPY_${TAG}=$R"
+[?2004lCOPY_p18601519448=0
+[?2004horion@orion:~$ ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
+N=p1860151112; TAG=${N}; cp -a /tmp/orion-perm-probe/*.png /mnt/probeout/ 2>/dev/null; cp -a /tmp/*.png /mnt/probeout/ 2>/dev/null; echo "PICS_${TAG}=ok"
+[?2004lPICS_p1860151112=ok
+[?2004horion@orion:~$ N=p18601519313; TAG=${N}; dmesg 2>/dev/null | tail -40 > /mnt/probeout/dmesg.txt 2>&1; R=$?; echo "DMESG_${TAG}=$R"
+[?2004lDMESG_p18601519313=0
+[?2004horion@orion:~$ N=p18601518546; TAG=${N}; journalctl -b --no-pager 2>/dev/null | tail -40 > /mnt/probeout/journal.txt 2>&1; R=$?; echo "JRNL_${TAG}=$R"
+[?2004lJRNL_p18601518546=0
+[?2004horion@orion:~$ N=p18601514123; TAG=${N}; ps -ef > /mnt/probeout/ps.txt 2>&1; R=$?; echo "PS_${TAG}=$R"
+[?2004lPS_p18601514123=0
+[?2004horion@orion:~$ N=p18601524948; TAG=${N}; ls -l /var/log/orion-shell.log /home/orion/.local/state/orion-shell.log > /mnt/probeout/shelllog-ls.txt 2>&1; R=$?; echo "SHELLLS_${TAG}=$R"
+[?2004lSHELLLS_p18601524948=2
+[?2004horion@orion:~$ N=p18601514568; TAG=${N}; tail -c 8000 /var/log/orion-shell.log > /mnt/probeout/shell.log 2>&1; R=$?; echo "SHELL2_${TAG}=$R"
+[?2004lSHELL2_p18601514568=1
+[?2004horion@orion:~$ ORION_KEYPAGE 60s {"alive":1,"at":1797810084632,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1797810116808,"active":"BODY","hasFocus":1},"posted":2,"postErr":"","fetchErr":"","hasFocus":1,"active":"BODY","now":1797810324548,"orion":true,"desktopClaass":"screen","deskBuilt":true,"keys":[]}
+N=p1860154951; TAG=${N}; echo live | sudo -S umount /mnt/probeout; R=$?; echo "UM_${TAG}=$R"
+[?2004lUM_p1860154951=0
+[?2004horion@orion:~$ 

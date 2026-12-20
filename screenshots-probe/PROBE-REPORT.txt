@@ -1,0 +1,9 @@
+probe      /usr/share/orion/probe/probe.sh
+exit code  0
+timeout    240s
+health     200 then 200
+subject    permission
+shell      tree b1ba7795c161, site serves 4fc9e11eb674 - THE FRAMES ARE OF THE PINNED SHELL, NOT THE LIVE ONE
+stamp      applied to every frame kept (stamp exit 0, escape true)
+share      usable; probe.out in it: yes (copy exit 0)
+result     the probe ran and exited 0; its output is from-guest/probe.out

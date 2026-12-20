@@ -1,0 +1,43 @@
+== the minting socket
+srw------- 1 orion orion 0 Dec 20 23:41 /run/user/1000/orion-host.sock
+
+SHELL_SOCKET_LINE=
+== a token for Files, minted as root - the same path the install test takes
+SESSION_ANSWER={"ok": true, "app": "files", "token": "f06d5f5dd168899bc4454a54cb2931ec", "roots": ["/usr/share/orion/samples"], "asked": false}
+TOKEN=minted
+== the scoped listing
+FS_LIST={"path": "/usr/share/orion/samples", "entries": [{"name": "ORBIT-AdaptiveIcon.apk", "type": "file", "size": 12898, "mtime": 1797809122, "ext": "apk"}, {"name": "orion-hello.deb", "type": "file", "size": 916, "mtime": 1797809122, "ext": "deb"}, {"name": "ORION-Sample.apk", "type": "file", "size": 12926, "mtime": 1797809122, "ext": "apk"}]}
+FS_NOTOKEN=403
+FS_OUTSIDE=403
+OPEN_NOTOKEN=403
+== Files run straight from the console, so its own errors are on the console
+FILES_DIRECT=ORIONFILES session refused this process was not started by the host for 'files', so it has no claim on that app's files
+DIRECT_WIN=1
+DIRECT_LOG=ORIONFILES session refused this process was not started by the host for 'files', so it has no claim on that app's files|
+== what Files itself says about this machine
+ORIONFILES session refused this process was not started by the host for 'files', so it has no claim on that app's files
+
+APP_DIR=ls: cannot access '/home/orion/.cache/orion/apps/': No such file or directory|/tmp/orion-apps/:|total 0|lrwxrwxrwx 1 orion orion 28 Dec 20 23:41 aethon -> /usr/share/orion/apps/aethon|lrwxrwxrwx 1 orion orion 28 Dec 20 23:41 cortex -> /usr/share/orion/apps/cortex|lrwxrwxrwx 1 orion orion 25 Dec 20 23:41 eon -> /usr/share/orion/apps/eon|lrwxrwxrwx 1 orion orion 27 Dec 20 23:41 forge -> /usr/share/o
+WMCTRL_LX_BEFORE=0x00600002 -1 orion-shell.py.Orion-shell.py  orion ORBIT Shell|
+== the grant question, answered the way a person answers it
+GRANT={"ok": true, "app": "files", "roots": ["/home/orion", "/usr/share/orion/samples", "/media", "/run/media"], "asked": true}
+TOKEN2=minted
+FS_LIST_HOME={"path": "/home/orion", "entries": [{"name": "ORBIT-README.txt", "type": "file", "size": 811, "mtime": 1797809122, "ext": "txt"}]}
+== Files opens on the .deb, through the desktop's own launch route, after the answer
+DEB_PRESENT=yes
+LAUNCH_DEB={"ok": true, "app": "files", "pid": 2733}
+WINDOWS_AFTER_DEB=0x00600002 -1 orion-shell.py.Orion-shell.py  orion ORBIT Shell|0x00c00003  0 orion-files.Orion-files  orion Files|0x01000003  0 gdebi-gtk.Gdebi-gtk   orion Package Installer - orion-hello|
+FILES_PS=   2733 python3         python3 /usr/local/bin/orion-files --open /usr/share/orion/samples/orion-hello.deb
+BUS_ADDRESS=unix:path=/run/user/1000/bus
+DEB_WIN=1
+GDEBI_WIN=1
+FILES_WIN=1
+FILES_WINDOW=0x00c00003  0 orion-files.Orion-files  orion Files
+FILES_MAIN=1
+APP_LOG=ORIONFILES list ok /usr/share/orion/samples (3 entries)|ORIONFILES open ok /usr/share/orion/samples/orion-hello.deb -> orion-deb-installer.desktop|cat: /tmp/orion-apps/files.log: No such file or directory|
+== and a .exe, in the person's own folder
+EXE=none
+LAUNCH_EXE={"error": "no such file: /home/orion/notepad.exe"}
+WINDOWS_AFTER_EXE=0x00600002 -1 orion ORBIT Shell|0x00c00003  0 orion Files|0x01000003  0 orion Package Installer - orion-hello|
+EXE_WIN=0
+PROBE_DONE
