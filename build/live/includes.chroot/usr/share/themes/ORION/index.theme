@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=ORION
+Comment=ORBIT's window chrome: a flat band in the boot's own palette, one hairline border
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=ORION
+MetacityTheme=ORION
+IconTheme=Adwaita
+ButtonLayout=:minimize,maximize,close
