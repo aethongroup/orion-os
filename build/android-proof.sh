@@ -35,7 +35,12 @@ SERSOCK=/tmp/android-ser.sock
 
 claim(){ printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"; }
 
-KVM="-accel tcg"
+# The CPU the guest is given is part of the instrument, and run 50629662999 showed it matters:
+# waydroid's init answered "ERROR: x86/x86_64 CPU must support SSSE3!" and refused, on a machine whose
+# host CPU has it. Under TCG with no -cpu, QEMU's default is qemu64, a 2003-era model without SSSE3 -
+# so the runtime was being measured on a CPU no x86_64 machine sold since 2006 has. -cpu max is what
+# TCG can offer; with KVM the host's own CPU is passed through, which is the machine being proven.
+KVM="-accel tcg -cpu max"
 if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
 echo "booting $ISO (accelerator flags: $KVM)"
 # 4 GB: the Android container is a second operating system inside this machine, and a guest
@@ -172,6 +177,11 @@ else
   claim failed "android-binder-device" "the driver loads and Android's device node appears (load exit ${RC_B:-?}, device ${DEV:-unread})" "serial-android.log"
   exit 1
 fi
+
+# What CPU the guest was given, printed with the evidence: a runtime that refuses a CPU feature is
+# telling us about the instrument, and that has to be visible without reading the QEMU line.
+CPUINFO="$(ask ACPU 'echo "ACPU_${TAG}=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | sed "s/^ *//") ssse3=$(grep -qm1 ssse3 /proc/cpuinfo && echo yes || echo no)"')"
+echo "guest CPU: ${CPUINFO:-unread}"
 
 # ---- 3. the runtime starts ----
 # Its own step and its own claim: "binder compiled but waydroid did not start" and "waydroid
