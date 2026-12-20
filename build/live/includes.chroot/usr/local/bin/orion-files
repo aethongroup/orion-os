@@ -37,7 +37,7 @@ sys.dont_write_bytecode = True
 
 HOST = os.environ.get("ORION_FILES_HOST", "http://127.0.0.1:8770")
 SOCK = os.environ.get("ORION_HOST_SOCK", "")
-APP = os.environ.get("ORION_APP_ID", "orion-files")
+APP = os.environ.get("ORION_APP_ID", "files")
 TITLE = "Files"
 
 

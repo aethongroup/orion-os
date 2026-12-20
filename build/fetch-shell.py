@@ -638,6 +638,40 @@ def source_index_matches(repo, commit, index_sha, token):
         return False
 
 
+def apply_declared_patches(shell, files, old_prov):
+    """Apply the patches this tree declares, and hand back the record of them.
+
+    The pin is the deployed shell plus these patches and nothing else. A patch that no longer
+    applies is an upstream page that changed under it, which is a thing to see rather than to
+    merge by hand, so this stops the re-vendor and says which patch and where.
+    """
+    out = []
+    for rec in (old_prov or {}).get("patches") or []:
+        rel = rec.get("path") or ""
+        name = rec.get("file") or ""
+        path = os.path.join(os.path.dirname(HERE), rel)
+        if not os.path.isfile(path):
+            sys.exit("declared patch %s is missing from the tree; the shell cannot be re-vendored "
+                     "without it" % rel)
+        upstream = (files.get(name) or {}).get("sha256", "")
+        r = subprocess.run(["patch", "-p1", "-i", os.path.abspath(path)], cwd=shell,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit("declared patch %s no longer applies to the fetched %s:\n%s\n"
+                     "The upstream page changed under it. Nothing was recorded."
+                     % (rel, name, (r.stdout + r.stderr).strip()[:800]))
+        body = open(os.path.join(shell, name), "rb").read()
+        files[name] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
+                       "upstream_sha256": upstream}
+        rec = dict(rec)
+        rec["upstream_sha256"] = upstream
+        rec["sha256"] = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        out.append(rec)
+        print("patched: %s applied to %s (upstream %s -> shipped %s)"
+              % (rel, name, (upstream or "")[:16], files[name]["sha256"][:16]))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
@@ -991,6 +1025,11 @@ def main():
                  "serve either, named above. Nothing was committed: a re-vendor that leaves "
                  "files out is how the tree stayed 94 files behind while every count-based "
                  "line looked plausible." % len(refused))
+    try:
+        old_prov = json.load(open(PROV))
+    except Exception:
+        old_prov = {}
+    patches = apply_declared_patches(SHELL, files, old_prov)
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
@@ -1009,6 +1048,7 @@ def main():
             "page_stamp": stamp,
             "fetched_at": now.isoformat(timespec="seconds"),
             "note": NOTE,
+            "patches": patches,
             "files": dict(sorted(files.items())),
         }, fh, indent=2)
         fh.write("\n")

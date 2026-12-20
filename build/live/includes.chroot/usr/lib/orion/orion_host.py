@@ -104,13 +104,13 @@ GRANT_FILE = os.environ.get("ORION_GRANTS", "/var/lib/orion/grants.json")
 # once, shows what it is asking for, and the answer is written where this host reads it: the
 # grant is the person's, and the host is what enforces it.
 APP_ROOTS = {
-    "orion-files": ("~/", "/usr/share/orion/samples", "/media", "/run/media"),
+    "files": ("~/", "/usr/share/orion/samples", "/media", "/run/media"),
 }
 # Until the person answers, an app reaches only what the image ships for it to open. A program
 # that asks and is refused can say so; a program that is quietly given the home directory because
 # nobody was asked yet is the failure this whole section exists to stop.
 APP_ROOTS_UNASKED = {
-    "orion-files": ("/usr/share/orion/samples",),
+    "files": ("/usr/share/orion/samples",),
 }
 
 
@@ -932,7 +932,7 @@ def selftest():
                 finally:
                     c.close()
 
-            ans = mint({"cmd": "session", "app": "orion-files"})
+            ans = mint({"cmd": "session", "app": "files"})
             checks[0] += 1
             if ans.get("ok") or not ans.get("error"):
                 fails.append("the socket minted a token for a process the host never started: %r"
@@ -944,9 +944,9 @@ def selftest():
                 # not root: the socket refused this process on purpose (that is the check above),
                 # so the rest of the surface is measured with a token minted in-process, which is
                 # what the host hands a program it launched
-                tok = mint_session("orion-files")[0]
+                tok = mint_session("files")[0]
             if os.getuid() == 0:
-                ans = mint({"cmd": "session", "app": "orion-files"})
+                ans = mint({"cmd": "session", "app": "files"})
                 checks[0] += 1
                 if not ans.get("ok") or not ans.get("token"):
                     fails.append("root could not mint a token on the socket: %r" % (ans,))
@@ -956,12 +956,12 @@ def selftest():
                         fails.append("a token arrived with no roots and no word about asking: %r" % (ans,))
             # a launch makes the pid a credential: the host starts a sleep for the app "files", and
             # then a *different* process (this one) still cannot claim it
-            pid, err = start_program(["/bin/sleep", "5"], "orion-files")
+            pid, err = start_program(["/bin/sleep", "5"], "files")
             checks[0] += 1
             if not pid or err:
                 fails.append("the host could not start a process to test the launch table: %s" % err)
             checks[0] += 1
-            if pid and not launched_for(pid, "orion-files"):
+            if pid and not launched_for(pid, "files"):
                 fails.append("a process the host started for an app was not recognised as that app")
             checks[0] += 1
             if pid and launched_for(pid, "browser"):
@@ -984,8 +984,8 @@ def selftest():
         was_grants = GRANT_FILE
         GRANT_FILE = os.path.join(tempfile.mkdtemp(prefix="orion-host-grants-"), "grants.json")
         try:
-            record_grant("orion-files", "yes", ["~/", "/usr/share/orion/samples"])
-            tok2, roots2, asked2 = mint_session("orion-files")
+            record_grant("files", "yes", ["~/", "/usr/share/orion/samples"])
+            tok2, roots2, asked2 = mint_session("files")
             checks[0] += 1
             if not asked2 or os.path.realpath(home) not in roots2:
                 fails.append("a grant was recorded and the token did not carry it: %r" % (roots2,))

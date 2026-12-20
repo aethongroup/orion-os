@@ -25,10 +25,45 @@ for name, rec in prov["files"].items():
     got = hashlib.sha256(open(path, "rb").read()).hexdigest()
     if got != rec["sha256"]:
         bad.append("%s is %s, recorded %s" % (name, got[:16], rec["sha256"][:16]))
+# A declared patch is part of the pin, not an exception to it. Each one is proved here, from local
+# bytes only: the shipped file, with the patch reversed, has to be the upstream file the record
+# names. That way "the shell in the ISO is the shell on the site" stays a checkable statement when
+# the image has to change one thing in it, instead of becoming a promise in a comment.
+import subprocess
+import tempfile
+
+for rec in prov.get("patches") or []:
+    name, patch_path = rec.get("file") or "", rec.get("path") or ""
+    shipped = os.path.join(SHELL, name)
+    patch_file = os.path.join(os.path.dirname(HERE), patch_path)
+    if not os.path.isfile(patch_file):
+        bad.append("declared patch %s is missing" % patch_path)
+        continue
+    got = hashlib.sha256(open(patch_file, "rb").read()).hexdigest()
+    if got != rec.get("sha256"):
+        bad.append("%s is %s, recorded %s" % (patch_path, got[:16], (rec.get("sha256") or "")[:16]))
+        continue
+    with tempfile.TemporaryDirectory(prefix="orion-shell-patch-") as td:
+        copy = os.path.join(td, name)
+        with open(shipped, "rb") as fh, open(copy, "wb") as out:
+            out.write(fh.read())
+        rev = subprocess.run(["patch", "-R", "-p1", "-i", patch_file], cwd=td,
+                             capture_output=True, text=True)
+        if rev.returncode != 0:
+            bad.append("%s does not reverse-apply to the shipped %s: %s"
+                       % (patch_path, name, (rev.stdout + rev.stderr).strip()[:200]))
+            continue
+        back = hashlib.sha256(open(copy, "rb").read()).hexdigest()
+        if back != rec.get("upstream_sha256"):
+            bad.append("%s reversed gives %s, not the upstream %s the record names"
+                       % (patch_path, back[:16], (rec.get("upstream_sha256") or "")[:16]))
+
 if bad:
     print("SHELL PROVENANCE FAILED:")
     for b in bad:
         print("  " + b)
     sys.exit(1)
-print("shell provenance ok: index.html %s (%d files from %s)"
-      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"]))
+print("shell provenance ok: index.html %s (%d files from %s%s)"
+      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"],
+         ", plus %d declared patch(es) proved against upstream" % len(prov.get("patches") or [])
+         if prov.get("patches") else ""))
