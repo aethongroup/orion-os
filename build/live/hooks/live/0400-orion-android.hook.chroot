@@ -37,11 +37,20 @@ ANDROID=/usr/share/orion/android
 WDIMAGES=/usr/share/waydroid-extra/images
 LOG="$ANDROID/BUILD-LOG.txt"
 STATE="$ANDROID/STATE"
-mkdir -p "$ANDROID/images" "$WDIMAGES"
-# -T, because the destination already exists: plain "ln -sfn" on an existing directory puts the
-# link *inside* it (images/images -> ...), and run 50598052132 then reported "images missing" on a
-# disc that carried 2.3G of them one directory away.
-ln -sfnT "$WDIMAGES" "$ANDROID/images"
+mkdir -p "$ANDROID" "$WDIMAGES"
+# The link, and the two ways this went wrong before, both from runs:
+#  - plain "ln -sfn" onto an existing directory puts the link *inside* it (images/images -> ...),
+#    and 50598052132 reported "images missing" on a disc carrying 2.3G one directory away;
+#  - "-T" fixes that, and does not let ln replace a directory: 50625639149's build log says
+#    "ln: /usr/share/orion/android/images: cannot overwrite directory", the empty directory
+#    survived, and the booted machine read "ORIONANDROID images missing" on a disc that had them.
+# So the directory is removed first (rm -rf on a symlink removes the link, never its target), and
+# the link's success is read here instead of assumed. The claim that the disc "points at" the
+# images is checked further down, through the link, where it can be false.
+rm -rf "$ANDROID/images"
+if ! ln -sfnT "$WDIMAGES" "$ANDROID/images"; then
+  soft_fail "the images link could not be made at $ANDROID/images"
+fi
 : > "$LOG"
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 
@@ -250,8 +259,10 @@ if [ "$ANDROID_IMAGE" = "1" ]; then
     [ "$ok" = 1 ] && STAGED_BY="the pinned images (waydroid init refused in the chroot)"
   fi
   if [ -n "$STAGED_BY" ]; then
+    # through the link, not beside it: the machine reads /usr/share/orion/android/images, so a
+    # claim that this disc carries the images is worth exactly what that path resolves to
     for f in system.img vendor.img; do
-      [ -f "$WDIMAGES/$f" ] || STAGED_BY=""
+      [ -f "$ANDROID/images/$f" ] || { say "$ANDROID/images/$f is not reachable ($(ls -ld "$ANDROID/images" 2>&1))"; STAGED_BY=""; }
     done
   fi
   if [ -z "$STAGED_BY" ]; then

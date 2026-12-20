@@ -76,16 +76,25 @@ WESTON_STUB = r"""#!/bin/bash
 # ("x11-backend.so") and answers `Error: unknown backend "x11"` to the backend's name. That cost run
 # 50598052132 two attempts and a compositor that never started, so the stand-in now says it too.
 BACK=""
+SHELLNAME=""
 for a in "$@"; do
   case "$a" in
     --socket=*) SOCK="${a#--socket=}" ;;
     --backend=*) BACK="${a#--backend=}" ;;
+    --shell=*) SHELLNAME="${a#--shell=}" ;;
     --version) echo "weston 10.0.1 (stand-in)"; exit 0 ;;
   esac
 done
 case "$BACK" in
   *-backend.so) : ;;
   *) echo "Error: unknown backend \"$BACK\"" >&2; exit 1 ;;
+esac
+# the shell is loaded the same way, out of the module directory, by file name. Run 50625639149
+# asked for `--shell=kiosk`, got "Failed to load module: .../weston/kiosk: cannot open shared
+# object file", and started no compositor at all - so the stand-in refuses that too.
+case "$SHELLNAME" in
+  *-shell.so|"") : ;;
+  *) echo "Failed to load module: /usr/lib/x86_64-linux-gnu/weston/$SHELLNAME: cannot open shared object file: No such file or directory" >&2; exit 1 ;;
 esac
 [ -n "${SOCK:-}" ] || { echo "no --socket" >&2; exit 2; }
 : > "${XDG_RUNTIME_DIR:-/tmp}/$SOCK"
@@ -273,6 +282,16 @@ def main():
                                capture_output=True, text=True, env=env_for(tmp))
         expect("the compositor stand-in refuses a backend named without its module file",
                wrong.returncode == 1 and 'unknown backend "x11"' in wrong.stderr,
+               "rc=%s err=%s" % (wrong.returncode, wrong.stderr.strip()[:160]))
+
+        # 6d. and the shell, which is the same kind of argument: run 50625639149 asked for
+        #     `--shell=kiosk`, the module is kiosk-shell.so, and the compositor never started
+        wrong = subprocess.run([str(tmp / "bin" / "weston"), "--backend=x11-backend.so",
+                                "--shell=kiosk", "--socket=s"],
+                               capture_output=True, text=True, env=env_for(tmp))
+        expect("the compositor stand-in refuses a shell named without its module file",
+               wrong.returncode == 1 and "Failed to load module" in wrong.stderr
+               and "weston/kiosk:" in wrong.stderr,
                "rc=%s err=%s" % (wrong.returncode, wrong.stderr.strip()[:160]))
 
         # 7. start brings up compositor, session and a window
