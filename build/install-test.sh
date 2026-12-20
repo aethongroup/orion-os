@@ -408,6 +408,9 @@ run_step(){
 FAILED=()
 UNPROVEN=()
 NAPPL=()
+# Blocked: the check has a subject and the machine could show it, but the piece of the product it
+# needs is not built. Named in the summary every run until it is.
+BLOCKED=()
 # Frames that came back as one flat colour. These are failures of the capture path,
 # not results about the stage, and the summary names them separately.
 CAPTURE_BLANK=()
@@ -456,7 +459,7 @@ print_summary(){
   # One line that makes a short test look short, and carries the mode so a count can never be
   # read against the wrong one. A single planned total would be a lie here: the modes ask for
   # different stages, and this script already emits explicit "not run in this mode" rows.
-  local _emitted=0 _measured=0 _unmeasured=0 _nappl=0 _row _a _b _d
+  local _emitted=0 _measured=0 _unmeasured=0 _nappl=0 _blocked=0 _row _a _b _d
   for _row in "${PROOF[@]:-}"; do
     [ -n "$_row" ] || continue
     _emitted=$((_emitted + 1))
@@ -464,10 +467,11 @@ print_summary(){
     case "$_d" in
       proven*|failed*|limit*) _measured=$((_measured + 1)) ;;
       not-applicable*) _nappl=$((_nappl + 1)) ;;
+      blocked*) _blocked=$((_blocked + 1)) ;;
       *) _unmeasured=$((_unmeasured + 1)) ;;
     esac
   done
-  local _line="STAGES mode=${STAGES} emitted=${_emitted} measured=${_measured} unmeasured=${_unmeasured} not-applicable=${_nappl}"
+  local _line="STAGES mode=${STAGES} emitted=${_emitted} measured=${_measured} unmeasured=${_unmeasured} not-applicable=${_nappl} blocked=${_blocked}"
   if [ -n "${MACHINE_LOST_AFTER:-}" ]; then
     _line="$_line; the machine stopped answering after ${MACHINE_LOST_AFTER} at ${SECONDS}s"
   else
@@ -516,9 +520,11 @@ print_summary(){
   if [ "${#FAILED[@]}" -gt 0 ] || [ "${#UNPROVEN[@]}" -gt 0 ]; then
     echo "ERROR: failed: ${FAILED[*]:-none}; unproven: ${UNPROVEN[*]:-none}" >&2
     [ "${#NAPPL[@]}" -gt 0 ] && echo "not applicable on this image: ${NAPPL[*]}" >&2
+    [ "${#BLOCKED[@]}" -gt 0 ] && echo "blocked on unbuilt work (not a failure, not a pass): ${BLOCKED[*]}" >&2
   else
     echo "OK: every stage produced its own proof"
     [ "${#NAPPL[@]}" -gt 0 ] && echo "not applicable on this image (no subject for the check, not a pass): ${NAPPL[*]}"
+    [ "${#BLOCKED[@]}" -gt 0 ] && echo "blocked on unbuilt work (not a pass): ${BLOCKED[*]}"
   fi
 }
 trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
@@ -588,12 +594,18 @@ claim(){
   case "$state" in
     # The table says not-applicable in full; the short form is only for the case below.
     na) PROOF+=("$stage|$what|${artifact:--}|not-applicable") ;;
+    blocked) PROOF+=("$stage|$what|${artifact:--}|blocked-on-unbuilt-work") ;;
     *)  PROOF+=("$stage|$what|${artifact:--}|$state$why") ;;
   esac
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}" ;;
+    # Blocked is its own verdict: the check has a subject, the machine would be able to show it,
+    # and the piece of the product it needs does not exist yet. That is not a product failure and
+    # it is not a pass - a red everyone learns to ignore costs more than no row at all. It is
+    # listed by name in the summary, every time, until the work lands and the row is pointed at it.
+    blocked) echo "CLAIM blocked   $stage: $what${artifact:+ [$artifact]}"; BLOCKED+=("$stage") ;;
     # Not applicable is its own verdict, not a failure and not a pass: the check had no
     # subject on this image. It is listed by name in the summary so it can never read as
     # green, and it never counts as a proven stage.
@@ -2364,14 +2376,21 @@ DEB_WIN="$(grep -o 'DEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 EXE_WIN="$(grep -o 'EXE_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 WINE_STATE="$(grep -o 'WINE_STATE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?}"
+# These three rows ask the shell's host bridge for a filesystem it no longer serves. a55a9a9 removed
+# /api/fs/list, /api/fs/read and /api/open because they answered any path under / for any page or any
+# local process that asked, and named the shape that replaces them: an API scoped to the app that
+# needs it, with a token minted per app and roots the person granted. That shape is not built yet, so
+# these rows are blocked, not failed: the probe still runs and its answer is printed above, and the
+# row carries the reason in its own sentence until the API lands and the row is pointed at it.
+FS_API_WHY="the shell's host bridge serves no filesystem API: a55a9a9 removed the unscoped routes, and the scoped one (per-app token, roots the person grants) is not built yet"
 case "$FS_LIST" in
   *orion-hello.deb*) claim "files-real-tree" "the shell's server lists a real directory of the real filesystem" "install-36-deb-open.png" "proven" ;;
-  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem" "install-36-deb-open.png" "failed" ;;
+  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem (blocked: ${FS_API_WHY}; the server answered: $(echo "$FS_LIST" | head -c 80))" "install-36-deb-open.png" "blocked" ;;
 esac
 if [ "${DEB_WIN:-0}" -ge 1 ]; then
   claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "proven"
 else
-  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer${SAME_FRAME}" "install-36-deb-open.png" "failed"
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer (blocked: ${FS_API_WHY})${SAME_FRAME}" "install-36-deb-open.png" "blocked"
 fi
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
@@ -2382,7 +2401,7 @@ elif [ "${WINE_STATE:-}" != "yes" ]; then
   # left interrupted. The claim was never tested, so it is unproven and it says why.
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
 else
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})${SAME_FRAME}" "install-37-exe-open.png" "failed"
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?}; blocked: ${FS_API_WHY})${SAME_FRAME}" "install-37-exe-open.png" "blocked"
 fi
 
   # ---- a photograph of each Windows program under Wine, not an exit code ----
@@ -2754,3 +2773,11 @@ if [ "${#NAPPL[@]}" -gt 0 ]; then
   echo "COULD NOT MEASURE: ${NAPPL[*]} - ${KERNEL_NA_WHY:-the stage had no subject on this image}; not a pass" >&2
   exit 3
 fi
+# Blocked rows are named in the summary every run and do not change this exit code. The gate is
+# about what this image does; a row whose feature does not exist yet would otherwise keep it red
+# for a reason no change to this image could fix, and a red everyone learns to ignore costs more
+# than the row. Each blocked row says, in its own sentence, what it is waiting for.
+if [ "${#BLOCKED[@]}" -gt 0 ]; then
+  echo "BLOCKED on unbuilt work: ${BLOCKED[*]} - named in the summary, not counted as a pass" >&2
+fi
+exit 0
