@@ -271,6 +271,12 @@ def ensure_session():
     rc = start_compositor()
     if rc != 0:
         return rc
+    # The window is named as soon as the compositor has one, not only when the Android screen
+    # arrives: run 50629662999's frame shows the compositor up and titled "Weston Compositor -
+    # screen0", because the session failed before ensure_screen ran. A person who starts the
+    # runtime and is told the session did not start should not be left looking at a window that
+    # announces somebody else's program.
+    name_window()
     os.environ["WAYLAND_DISPLAY"] = SOCKET
     rc, out = helper("session-start", runtime_dir(), SOCKET, timeout=240)
     for line in out.splitlines():
