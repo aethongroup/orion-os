@@ -39,6 +39,8 @@ case "$1 $2" in
   "status "|"status")
     if [ -f "$S/session" ]; then printf 'Session: RUNNING\nContainer: RUNNING\n'; else
       printf 'Session: STOPPED\nContainer: STOPPED\n'; fi ;;
+  "container start") touch "$S/container"; exit 0 ;;
+  "container stop") rm -f "$S/container"; exit 0 ;;
   "session start") touch "$S/session"; exit 0 ;;
   "session stop") rm -f "$S/session" "$S/win.pid"; exit 0 ;;
   "init -f"|"init ")
@@ -255,7 +257,11 @@ def main():
         (tmp / "state" / "session").unlink(missing_ok=True)   # nothing is running yet
         shutil.rmtree(tmp / "data", ignore_errors=True)       # and nothing was ever initialized
         (tmp / "data").mkdir()
-        rc, out = run(HELPER, tmp, args=["run", "session-start"])
+        # the session verb takes the runtime directory and the display as arguments, because sudo
+        # drops both from the environment and waydroid's session manager needs them to make a
+        # socket at all; the socket has to be there before the session is asked for
+        (tmp / "run" / "wayland-check").write_text("")
+        rc, out = run(HELPER, tmp, args=["run", "session-start", str(tmp / "run"), "wayland-check"])
         expect("an uninitialized runtime is initialized from the disc",
                rc == 0 and (tmp / "data" / "waydroid.cfg").exists()
                and "initialized from the images on the disc" in out,

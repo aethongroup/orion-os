@@ -75,12 +75,15 @@ def run(args, timeout=120, env=None):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
-def helper(verb, arg="", timeout=300):
-    """Ask the root half to do something. Returns (rc, output)."""
-    args = SUDO + [HELPER, "run", verb]
-    if arg:
-        args.append(arg)
-    return run(args, timeout=timeout)
+def helper(verb, *extra, timeout=300):
+    """Ask the root half to do something. Returns (rc, output).
+
+    Values go as arguments, not as environment: sudo drops the environment, and the runtime
+    directory and the Wayland display are exactly the two things Waydroid's session manager needs
+    before it will make a socket. A session started through sudo with neither died before it
+    created anything, which from outside looked like a broken compositor.
+    """
+    return run(SUDO + [HELPER, "run", verb] + [a for a in extra if a], timeout=timeout)
 
 
 def images_present():
@@ -264,7 +267,7 @@ def ensure_session():
     if rc != 0:
         return rc
     os.environ["WAYLAND_DISPLAY"] = SOCKET
-    rc, out = helper("session-start", timeout=240)
+    rc, out = helper("session-start", runtime_dir(), SOCKET, timeout=240)
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
