@@ -47,6 +47,24 @@ def ratio(a, b):
     return (hi + 0.05) / (lo + 0.05)
 
 
+THEMERC = os.path.join(HERE, "live/includes.chroot/usr/share/orion/palette/openbox-themerc.template")
+
+
+def themerc(cols):
+    """The window decoration a booted desktop gets: the template, filled the way orion-palette fills it."""
+    tpl = open(THEMERC).read()
+    for key, name in (("ac", "@AC@"), ("ac2", "@AC2@"), ("ac3", "@AC3@"), ("bg", "@BG@"),
+                      ("bg2", "@BG2@"), ("tx", "@TX@"), ("tx2", "@TX2@")):
+        tpl = tpl.replace(name, cols[key])
+    out = {}
+    for line in tpl.splitlines():
+        if line.strip().startswith("!") or ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+
 def main():
     quiet = "--quiet" in sys.argv
     doc = json.load(open(PALETTES))
@@ -70,6 +88,30 @@ def main():
                     if not ok:
                         bad += 1
                     worst.append((got, 3.0, ok, "tx on wall.%s" % key))
+            # The window buttons are xbm masks drawn in one colour. A booted desktop reads the
+            # template above, not the static theme, and the template lost these lines: run
+            # 50625542953's Files frame shows three empty rectangles where close, minimise and
+            # maximise should be. So the generated decoration is checked here, per palette, in both
+            # modes: the glyph has to be named, and it has to stand off the bar it is drawn on.
+            theme = themerc(cols)
+            for state, label in (("active", "a window's buttons"), ("inactive", "a background window's buttons")):
+                img = theme.get("window.%s.button.unpressed.image.color" % state)
+                bar = theme.get("window.%s.title.bg.color" % state)
+                if not img or not bar:
+                    bad += 1
+                    if not quiet:
+                        print("        FAIL %s: %s has no glyph colour in the decoration"
+                              % (name, label))
+                    continue
+                got = ratio(img, bar)
+                if got < 3.0:
+                    bad += 1
+                    if not quiet:
+                        print("        FAIL %.2f < 3.0  %s: %s on the title bar" % (got, name, label))
+            if not theme.get("window.active.button.hover.bg.color"):
+                bad += 1
+                if not quiet:
+                    print("        FAIL %s: the window buttons have no hover colour" % name)
             if quiet:
                 continue
             print("%-8s %-5s  %s" % (name, mode, "  ".join(
