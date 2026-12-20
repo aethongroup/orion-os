@@ -663,6 +663,24 @@ def apply_declared_patches(shell, files, old_prov):
         body = open(os.path.join(shell, name), "rb").read()
         files[name] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
                        "upstream_sha256": upstream}
+        # build.json carries the page's digest, and the ISO check compares the packed page against
+        # both. A patch that changes the page has to move this with it, or the image ships a page
+        # and a record that disagree.
+        bj_path = os.path.join(shell, "build.json")
+        if name == "index.html" and os.path.isfile(bj_path):
+            try:
+                with open(bj_path, encoding="utf-8") as fh:
+                    bj = json.load(fh)
+                bj["digest"] = files[name]["sha256"]
+                bj["bytes"] = len(body)
+                with open(bj_path, "w", encoding="utf-8") as fh:
+                    json.dump(bj, fh, indent=1)
+                    fh.write("\n")
+                files["build.json"] = {"sha256": hashlib.sha256(open(bj_path, "rb").read()).hexdigest(),
+                                       "bytes": os.path.getsize(bj_path)}
+                print("patched: build.json digest follows the page (%s)" % files[name]["sha256"][:16])
+            except (OSError, ValueError) as exc:
+                sys.exit("cannot update build.json after patching %s: %s" % (name, exc))
         rec = dict(rec)
         rec["upstream_sha256"] = upstream
         rec["sha256"] = hashlib.sha256(open(path, "rb").read()).hexdigest()

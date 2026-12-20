@@ -58,6 +58,19 @@ for rec in prov.get("patches") or []:
             bad.append("%s reversed gives %s, not the upstream %s the record names"
                        % (patch_path, back[:16], (rec.get("upstream_sha256") or "")[:16]))
 
+# build.json carries the page's own digest, and the ISO check compares the packed page against
+# both. A declared patch that changes the page has to move this with it, or the image ships a
+# page and a record that disagree - which is what run 50621637912 stopped on.
+try:
+    with open(os.path.join(SHELL, "build.json"), encoding="utf-8") as fh:
+        bj = json.load(fh)
+    shipped_index = hashlib.sha256(open(os.path.join(SHELL, "index.html"), "rb").read()).hexdigest()
+    if bj.get("digest") != shipped_index:
+        bad.append("build.json carries digest %s but index.html is %s"
+                   % ((bj.get("digest") or "")[:16], shipped_index[:16]))
+except (OSError, ValueError) as exc:
+    bad.append("cannot read the shell's build.json: %s" % exc)
+
 if bad:
     print("SHELL PROVENANCE FAILED:")
     for b in bad:
