@@ -271,38 +271,56 @@ def container_cmd(inner, timeout=25):
 
 
 def cmd_container():
-    """What Android inside the container says about itself.
+    """What Android inside the container says about itself, in the order that decides things.
 
-    The screen's client waits for `waydroidplatform`, which is a binder service Android
-    registers once it has booted (waydroid's tools/interfaces/IPlatform.py, SERVICE_NAME). When
-    no screen appears, the question is whether Android came up at all, and only the container
-    answers that - so it is asked here rather than guessed from the client's error.
+    The screen's client waits for `waydroidplatform`, a binder service Android registers once it
+    has booted (waydroid's tools/interfaces/IPlatform.py, SERVICE_NAME). When no screen appears,
+    the question is how far Android got - and each answer here makes the next one meaningful:
+    whether PID 1 is init, whether the property area exists, whether getprop can be asked at all
+    and what it says, which programs are running, and whether init named any of them as failed.
     """
     if blocked_by_image("container"):
         return 1
+
+    rc, out = container_cmd(["/system/bin/cat", "/proc/1/cmdline"])
+    said = (out or "").replace("\0", " ").strip()
+    say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
+
+    rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
+    said = (out or "").strip()
+    say("container", "properties", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0
+        else "rc=0 and nothing printed: /dev/__properties__ is not there")
+
+    # getprop answers in three different ways and they are three different machines:
+    # 127 / not found - the binary is not reachable, and nothing else read through it counts;
+    # non-zero with a message - the property service is not up, which is early boot;
+    # 0 with nothing - the property area exists and is empty, which points at the image.
     rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"])
     said = (out or "").strip()
-    boot = said.splitlines()[0][:60] if said else ""
-    route = "lxc-attach /system/bin/getprop"
+    boot, route = "", "lxc-attach /system/bin/getprop"
+    if rc == 0 and said:
+        boot = said.splitlines()[0][:60]
     if not boot:
-        # A second route, the one a person would type. Run 50690274307 had init starting late
-        # services and 59 processes inside the container while getprop said nothing at all, so
-        # "no answer" has to be reported as exactly that - with the exit code and which program
-        # was asked - instead of being read as boot_completed=0.
         rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
         said2 = (out2 or "").strip()
         if said2 and said2.splitlines()[0].strip() in ("0", "1"):
             boot, rc, said, route = said2.splitlines()[0].strip(), rc2, said2, "waydroid shell getprop"
-    say("container", "boot", "boot_completed=%s (%s exit %s, %s)"
-        % (boot or "unread", route, "?" if rc is None else rc,
-           "said nothing" if not said else said[:80].replace("\n", " ")))
+    if boot:
+        verdict = "boot_completed=%s" % boot
+    elif rc is None:
+        verdict = "could not run: %s" % (said or "no output")[:80]
+    elif rc == 127 or "not found" in said or "No such file" in said:
+        verdict = "the program is not reachable in that container (%s)" % said[:80]
+    elif rc != 0:
+        verdict = "the property service is not up (exit %s: %s)" % (rc, said[:80] or "no message")
+    else:
+        verdict = "the property area is there and empty (exit 0, no output)"
+    say("container", "boot", "%s (%s exit %s)" % (verdict, route, "?" if rc is None else rc))
+
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
         lines = [l for l in out.splitlines() if l.strip()]
         say("container", "processes", "%d" % len(lines))
-        # How far Android got, in the names of the programs that only exist at a given stage:
-        # a container with init alone and a container with zygote up are different machines, and
-        # "it did not boot" does not say which one this was.
         names = set()
         for line in lines[1:]:
             parts = line.split()
@@ -314,6 +332,7 @@ def cmd_container():
             "zygote, system_server")
     else:
         say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
+
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
     if rows:
@@ -322,6 +341,7 @@ def cmd_container():
             % (f[1] if len(f) > 1 else "?", f[3] if len(f) > 3 else "?"))
     else:
         say("container", "cgroup", "unread (%s)" % (out.strip()[:100] or "no output"))
+
     # Android's init writes to this machine's kernel log, so its own words are readable without
     # a shell inside the container at all.
     rc, out = run(["dmesg"], timeout=20)
@@ -330,6 +350,10 @@ def cmd_container():
         fail = [l for l in init if "BOOT_FAILURE" in l]
         say("container", "init", (init[-1] if init else "nothing from init")[:170])
         say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
+        # the line where init tried to start one of the programs that has to be there
+        missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
+                  and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
+        say("container", "initfail", (missed[-1] if missed else "none")[:170])
     else:
         say("container", "init", "unread (%s)" % (out.strip()[:100] or "no output"))
     return 0

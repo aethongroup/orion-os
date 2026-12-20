@@ -45,10 +45,10 @@ SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
 WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 # Android's first boot inside the container is minutes, not seconds: init starts the whole
 # Android userspace. This is how long the screen row waits for boot_completed=1, and it can
-# only pass on that answer - a blank compositor window never satisfies it. 420s is patience, not
-# a lower bar: run 50690274307 still had init starting late services when 240s ran out, so the
-# row was calling a machine that was still booting one that had stopped.
-BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "420"))
+# only pass on that answer - a blank compositor window never satisfies it. It is 240s, and when
+# that runs out the row says where the machine had got to rather than only that it had not
+# finished: a timeout that reports nothing is how a machine still booting reads as a broken one.
+BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "240"))
 COMPOSITOR_WAIT = int(os.environ.get("ORION_ANDROID_COMPOSITOR_WAIT", "90"))
 STATE_FILE = os.environ.get("ORION_ANDROID_STATE_FILE", "/tmp/orion-android-state")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
@@ -72,17 +72,31 @@ except Exception:          # the reader is optional: an install must still work 
 SUDO = os.environ.get("ORION_ANDROID_SUDO", "sudo -n").split()
 
 
+STATE_SEEN = {}
+STATE_CONFLICT = []
+
+
 def say(verb, state, detail=""):
     line = "ORIONANDROID %s %s %s" % (verb, state, detail.rstrip())
     print(line)
     # The rows the proof turns into claims are also written down, so reading them costs a `cat`
     # and not a shell string through the serial console - the shape that lost its quotes twice.
-    if verb in ("session", "compositor", "window", "screen"):
-        try:
-            with open(STATE_FILE, "a") as fh:
-                fh.write("%s=%s %s\n" % (verb, state, detail.rstrip()))
-        except OSError:
-            pass
+    if verb not in ("session", "compositor", "window", "screen"):
+        return
+    # One name, one row. Run 50690274307 wrote "compositor=ok" for the compositor's socket and
+    # "compositor=fail" for the missing window, and a claim that grepped for the first would
+    # have called the second proven. A second line under a name already used is refused and
+    # said out loud, and the run is then unmeasured rather than readable as a pass.
+    if verb in STATE_SEEN:
+        STATE_CONFLICT.append(verb)
+        print("ORIONANDROID state duplicate %s already recorded as: %s" % (verb, STATE_SEEN[verb]))
+        return
+    STATE_SEEN[verb] = "%s=%s %s" % (verb, state, detail.rstrip())
+    try:
+        with open(STATE_FILE, "a") as fh:
+            fh.write(STATE_SEEN[verb] + "\n")
+    except OSError:
+        pass
 
 
 def run(args, timeout=120, env=None):
@@ -233,16 +247,24 @@ def owns_compositor(wpid):
     return False
 
 
-def android_booted():
-    """sys.boot_completed, asked inside the container through the privileged half."""
-    rc, out = run(SUDO + ["orion-androidd", "run", "container"], timeout=90)
-    if rc != 0:
-        return ""
+def container_state():
+    """What the privileged half says about Android inside the container, verb by verb."""
+    rc, out = run(SUDO + ["orion-androidd", "run", "container"], timeout=180)
+    facts = {}
     for line in (out or "").splitlines():
-        if "container boot boot_completed=" in line:
-            val = line.split("boot_completed=", 1)[1].strip()
-            return val if val in ("0", "1") else ""
-    return ""
+        parts = line.split(None, 3)
+        if len(parts) >= 4 and parts[0] == "ORIONANDROID" and parts[1] == "container":
+            facts[parts[2]] = parts[3].strip()
+    if rc not in (0, None):
+        facts.setdefault("exit", str(rc))
+    return facts
+
+
+def android_booted(facts=None):
+    """sys.boot_completed, asked inside the container through the privileged half."""
+    facts = facts if facts is not None else container_state()
+    val = (facts.get("boot") or "").split("boot_completed=", 1)[-1].strip()
+    return val if val in ("0", "1") else ""
 
 
 def socket_live(path):
@@ -546,23 +568,30 @@ def ensure_screen():
     # the Android screen is still running: a client that cannot reach the session exits at
     # once, and that is the failure this has to catch.
     deadline = time.time() + BOOT_WAIT
-    boot = ""
+    boot, facts, next_ask = "", {}, 0.0
     while time.time() < deadline:
         time.sleep(5)
-        boot = android_booted()
-        if boot == "1":
-            report_window()
-            say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"
-                % int(BOOT_WAIT - (deadline - time.time())))
-            return 0
         if ui.poll() is not None:
             say("screen", "fail", "the Android client exited before Android booted (exit %s; "
                 "boot_completed=%s; %s)" % (ui.returncode, boot or "unread", waydroid_bus_names()))
             print("Android's screen closed before it appeared. Its log is %s." % LOG)
             return 1
+        # the container is asked every 30s, not every 5: each ask runs six programs inside it,
+        # and a machine busy booting Android is not helped by a probe every five seconds
+        if time.time() >= next_ask:
+            facts = container_state()
+            boot = android_booted(facts)
+            if boot == "1":
+                report_window()
+                say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"
+                    % int(BOOT_WAIT - (deadline - time.time())))
+                return 0
+            next_ask = time.time() + 30
     report_window()
-    say("screen", "fail", "Android did not finish booting within %ds (boot_completed=%s; %s)"
-        % (BOOT_WAIT, boot or "unread", waydroid_bus_names()))
+    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; processes: %s; "
+        "stages: %s; init: %s; %s)"
+        % (BOOT_WAIT, facts.get("boot", boot or "unread"), facts.get("processes", "unread"),
+           facts.get("stages", "unread"), facts.get("init", "unread"), waydroid_bus_names()))
     print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
@@ -577,7 +606,14 @@ def cmd_start():
     rc = ensure_session()
     if rc != 0:
         return rc
-    return ensure_screen()
+    rc = ensure_screen()
+    if STATE_CONFLICT:
+        # two rows wanted the same name: the file cannot be read as a set of answers, so this
+        # run measured nothing it can stand behind (GATES.md's 3, not 0 and not 1)
+        print("ORIONANDROID state conflict: %s - this run's rows cannot be read as answers"
+              % ", ".join(STATE_CONFLICT))
+        return 3
+    return rc
 
 
 def cmd_install(path, name=None):
