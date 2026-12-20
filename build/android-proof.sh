@@ -215,6 +215,13 @@ if [ "${RC_S:-1}" = "0" ] && printf '%s' "${STATUS2:-}" | grep -q "session runni
   claim proven "android-waydroid-session" "waydroid's session is running on this machine (start exit 0)" "serial-android.log"
 else
   claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread})" "serial-android.log"
+  # The client that shows Android asks a service the container provides. When that service is not
+  # there, the question is whether Android inside the container came up at all - and the container
+  # answers that itself, so it is asked here rather than guessed at from the client's error.
+  echo "android inside the container:"
+  echo "  boot_completed: $(ask ABOOT 'echo "ABOOT_${TAG}=$(echo orion | sudo -S waydroid shell getprop sys.boot_completed 2>&1 | head -c 120)"')"
+  echo "  processes: $(ask APS 'echo "APS_${TAG}=$(echo orion | sudo -S waydroid shell "ps -A 2>/dev/null | wc -l" 2>&1 | head -c 120)"')"
+  echo "  waydroid log: $(ask AWLOG 'echo "AWLOG_${TAG}=$(echo orion | sudo -S tail -12 /var/lib/waydroid/waydroid.log 2>&1 | tr "\n" "|" | head -c 700)"')"
   echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
   exit 1
 fi

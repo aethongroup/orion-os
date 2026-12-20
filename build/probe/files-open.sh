@@ -55,7 +55,12 @@ curl -s -o /dev/null -w 'OPEN_NOTOKEN=%{http_code}\n' --max-time 10 -X POST -d "
 echo "== Files run straight from the console, so its own errors are on the console"
 echo "FILES_DIRECT=$(DISPLAY=:0 timeout 15 /usr/local/bin/orion-files 2>&1 | head -c 600)"
 sleep 3
-echo "DIRECT_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -ci orion-files || true)"
+# in the background, so the window is looked for while the program is still running
+DISPLAY=:0 /usr/local/bin/orion-files >/tmp/direct-files.log 2>&1 &
+sleep 6
+echo "DIRECT_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -c 'orion-files\.' || true)"
+echo "DIRECT_LOG=$(head -c 400 /tmp/direct-files.log | tr '\n' '|')"
+pkill -f "/usr/local/bin/orion-files" 2>/dev/null || true
 
 echo "== what Files itself says about this machine"
 /usr/local/bin/orion-files --check 2>&1 | head -c 800; echo
@@ -70,8 +75,11 @@ echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head
 echo "FILES_PS=$(ps -eo pid,comm,args 2>/dev/null | grep -i orion-files | grep -v grep | head -c 300)"
 echo "BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
 echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
-echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
-echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
+echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -ci -e gdebi -e installer || true)"
+# by class, not by title: the window a program opens carries its class even when its title is
+# still empty, and counting titles is how 50668150371 reported "no window" about a window that was there
+echo "FILES_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -c 'orion-files\.' || true)"
+echo "FILES_WINDOW=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep 'orion-files\.' | head -1)"
 echo "APP_LOG=$( { cat /home/orion/.cache/orion/apps/files.log /tmp/orion-apps/files.log; } 2>&1 | tail -c 800 | tr '\n' '|')"
 
 echo "== the grant question, answered the way a person answers it"
