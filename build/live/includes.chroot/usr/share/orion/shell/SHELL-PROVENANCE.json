@@ -7,7 +7,7 @@
   "build": "0fca46ddd4c1",
   "version": "0.5.15",
   "page_stamp": "orion-web-v760",
-  "fetched_at": "2026-12-20T10:58:51+02:00",
+  "fetched_at": "2026-12-20T11:32:12+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "files": {
     "404.html": {
