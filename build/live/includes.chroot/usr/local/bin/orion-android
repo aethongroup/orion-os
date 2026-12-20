@@ -327,6 +327,23 @@ def plain(out):
     return ""
 
 
+def session_bus():
+    """The session bus this machine has, whether or not this shell was told about it.
+
+    Run 50676618476 started the session from a serial console: the desktop had a bus
+    (/run/user/1000/bus, started by .xinitrc), and the console shell had no DBUS_SESSION_BUS_ADDRESS, so
+    waydroid's screen client looked on the system bus and found only the container's name. The address is
+    a fact about the machine, not about who started the program.
+    """
+    addr = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+    if addr:
+        return addr
+    cand = "/run/user/%d/bus" % os.getuid()
+    if os.path.exists(cand):
+        return "unix:path=" + cand
+    return ""
+
+
 def session_running(env):
     """(True/False/None, waydroid's own words). None means it could not be asked."""
     rc, out = run([WAYDROID, "status"], timeout=60, env=env)
@@ -354,6 +371,9 @@ def ensure_session():
     env = dict(os.environ)
     env["XDG_RUNTIME_DIR"] = rt
     env["WAYLAND_DISPLAY"] = SOCKET
+    bus = session_bus()
+    if bus:
+        env["DBUS_SESSION_BUS_ADDRESS"] = bus
     # root does the three things only root can do: the driver, the image, the container
     rc, out = helper("session-ready", timeout=900)
     for line in out.splitlines():
@@ -427,6 +447,9 @@ def ensure_screen():
         return 0
     env = dict(os.environ)
     env["WAYLAND_DISPLAY"] = SOCKET
+    bus = session_bus()
+    if bus:
+        env["DBUS_SESSION_BUS_ADDRESS"] = bus
     try:
         log = open(LOG, "ab", buffering=0)
     except OSError as exc:

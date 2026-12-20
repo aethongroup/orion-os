@@ -52,6 +52,11 @@ curl -s -o /dev/null -w 'FS_NOTOKEN=%{http_code}\n' --max-time 10 "http://127.0.
 curl -s -o /dev/null -w 'FS_OUTSIDE=%{http_code}\n' --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/etc'
 curl -s -o /dev/null -w 'OPEN_NOTOKEN=%{http_code}\n' --max-time 10 -X POST -d "{\"path\":\"$DEB\"}" http://127.0.0.1:8770/api/open
 
+echo "== Files run straight from the console, so its own errors are on the console"
+echo "FILES_DIRECT=$(DISPLAY=:0 timeout 15 /usr/local/bin/orion-files 2>&1 | head -c 600)"
+sleep 3
+echo "DIRECT_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -ci orion-files || true)"
+
 echo "== what Files itself says about this machine"
 /usr/local/bin/orion-files --check 2>&1 | head -c 800; echo
 echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ /tmp/orion-apps/ 2>&1 | tr '\n' '|' | head -c 400)"
