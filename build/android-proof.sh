@@ -194,7 +194,9 @@ echo "guest CPU: ${CPUINFO:-unread}"
 # would send the next person to the wrong file.
 orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
-START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-400)"')"
+# 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,
+# and at 400 the answer run 50659667697 needed was cut off the end of the line.
+START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
 STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 # The two programs that can refuse here keep their reasons in their own logs, and the failure
 # line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
