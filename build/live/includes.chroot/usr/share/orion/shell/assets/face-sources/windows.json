@@ -1,0 +1,234 @@
+{
+ "face": "windows",
+ "source_of_truth": "the Windows 11 system icon set, extracted from Microsoft's own system files; every mark is Microsoft's own drawing, nothing redrawn",
+ "count": {
+  "slots": 20,
+  "vendor": 20,
+  "left_out": 0
+ },
+ "order": [
+  "File Explorer",
+  "Settings",
+  "Task Manager",
+  "Microsoft Store",
+  "Microsoft Edge",
+  "Mail",
+  "Calendar",
+  "Maps",
+  "Photos",
+  "Notepad",
+  "Paint",
+  "Media Player",
+  "Clock",
+  "Calculator",
+  "Snipping Tool",
+  "Terminal",
+  "Phone Link",
+  "Camera",
+  "Weather",
+  "Xbox"
+ ],
+ "slots": {
+  "files": {
+   "app": "File Explorer",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/folders/explorer-0.png",
+   "source": "the Windows 11 system icon set (explorer-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 256,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/files-d.svg"
+  },
+  "set": {
+   "app": "Settings",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/settings-0.png",
+   "source": "the Windows 11 system icon set (settings-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 256,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/set-d.svg"
+  },
+  "mon": {
+   "app": "Task Manager",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/taskmanager2-0.png",
+   "source": "the Windows 11 system icon set (taskmgr-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 256,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/mon-d.svg"
+  },
+  "store": {
+   "app": "Microsoft Store",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/store-7.png",
+   "source": "the Windows 11 system icon set (store-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/store-d.svg"
+  },
+  "browse": {
+   "app": "Microsoft Edge",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/edge-0.png",
+   "source": "the Windows 11 system icon set (edge-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 256,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/browse-d.svg"
+  },
+  "about": {
+   "app": "Mail",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/mail-7.png",
+   "source": "the Windows 11 system icon set (mail-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/about-d.svg"
+  },
+  "arc": {
+   "app": "Calendar",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/calendar-7.png",
+   "source": "the Windows 11 system icon set (calendar-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/arc-d.svg"
+  },
+  "net": {
+   "app": "Maps",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/maps-7.png",
+   "source": "the Windows 11 system icon set (maps-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/net-d.svg"
+  },
+  "view": {
+   "app": "Photos",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/photos-7.png",
+   "source": "the Windows 11 system icon set (photos-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/view-d.svg"
+  },
+  "notes": {
+   "app": "Notepad",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/notepad-7.png",
+   "source": "the Windows 11 system icon set (notepad-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/notes-d.svg"
+  },
+  "edit": {
+   "app": "Paint",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/paint-7.png",
+   "source": "the Windows 11 system icon set (paint-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/edit-d.svg"
+  },
+  "media": {
+   "app": "Media Player",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/movies-7.png",
+   "source": "the Windows 11 system icon set (media-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/media-d.svg"
+  },
+  "clock": {
+   "app": "Clock",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/alarm-7.png",
+   "source": "the Windows 11 system icon set (clock-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/clock-d.svg"
+  },
+  "calc": {
+   "app": "Calculator",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/calculator-7.png",
+   "source": "the Windows 11 system icon set (calc-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/calc-d.svg"
+  },
+  "shot": {
+   "app": "Snipping Tool",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/snipandsketch-7.png",
+   "source": "the Windows 11 system icon set (snipping-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/shot-d.svg"
+  },
+  "term": {
+   "app": "Terminal",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/terminal-7.png",
+   "source": "the Windows 11 system icon set (terminal-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/term-d.svg"
+  },
+  "prod": {
+   "app": "Phone Link",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/yourphone-7.png",
+   "source": "the Windows 11 system icon set (phonelink-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/prod-d.svg"
+  },
+  "cam": {
+   "app": "Camera",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/camera-7.png",
+   "source": "the Windows 11 system icon set (camera-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/cam-d.svg"
+  },
+  "weather": {
+   "app": "Weather",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://raw.githubusercontent.com/hesphoros/windows11-icons/main/applications/weather-7.png",
+   "source": "the Windows 11 system icon set (weather-0.png), extracted from Microsoft Windows 11 system files",
+   "source_px": 192,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/weather-d.svg"
+  },
+  "pdf": {
+   "app": "Xbox",
+   "real": true,
+   "publisher": "Microsoft",
+   "source_url": "https://apps.microsoft.com/detail/9mv0b5hzvk9z",
+   "source": "the Xbox app's own Microsoft Store listing icon",
+   "source_px": 512,
+   "licence": "the vendor's own artwork, shipped on his instruction",
+   "face_file": "../face-win/pdf-d.svg"
+  }
+ },
+ "note": "Both themes (-d and -l) carry the same file. The eight company programs are not in this face and resolve to the shape set."
+}
