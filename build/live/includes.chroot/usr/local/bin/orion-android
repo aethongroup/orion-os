@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -181,12 +182,39 @@ def ours(wpid):
     return False
 
 
+def socket_live(path):
+    """Is there a compositor behind this socket?
+
+    A socket is a file; the compositor is the process that answers on it. Run 50637550687 read
+    "compositor ok" off a weston that had already died - its log ends "LLVM ERROR: 64-bit code
+    requested on a subtarget that doesn't support it!" - and the Android session then had nothing
+    to draw on, which read as a session that would not start. Connecting is what tells the two
+    apart, and it is the only thing that does.
+    """
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(2)
+    try:
+        s.connect(path)
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
 def start_compositor():
     """Nest a Wayland compositor in this X11 session, if it is not already up."""
     sock = socket_path()
     if os.path.exists(sock):
-        say("compositor", "ok", "already up on %s" % sock)
-        return 0
+        if socket_live(sock):
+            say("compositor", "ok", "already up on %s" % sock)
+            return 0
+        # left behind by a compositor that died: if it stayed, every attempt below would find a
+        # socket and call it a success, and the session would be told to draw on nothing
+        try:
+            os.unlink(sock)
+        except OSError:
+            pass
     if shutil.which(COMPOSITOR) is None:
         say("compositor", "fail", "no %s on this machine: the Android runtime has nothing to draw on"
             % COMPOSITOR)
@@ -218,20 +246,32 @@ def start_compositor():
     for n, (name, args) in enumerate(attempts, 1):
         log = open(LOG, "ab", buffering=0)
         try:
-            subprocess.Popen(args, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
-                             start_new_session=True, env=env)
+            proc = subprocess.Popen(args, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                                    start_new_session=True, env=env)
         except Exception as exc:
             say("compositor", "fail", "could not start %s: %s" % (COMPOSITOR, exc))
             return 1
         deadline = time.time() + 30
         while time.time() < deadline:
-            if os.path.exists(sock):
+            if socket_live(sock):
                 say("compositor", "ok", "%s on %s (%s, runtime dir %s)"
                     % (COMPOSITOR, sock, name, rt))
                 return 0
+            if proc.poll() is not None:
+                break
             time.sleep(1)
-        reason = "%s did not create %s within 30s with %s (see %s): %s" % (
-            COMPOSITOR, sock, name, LOG, log_tail(LOG))
+        # the attempt is over: nothing it leaves behind may be read as this compositor
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=10)
+        if os.path.exists(sock):
+            try:
+                os.unlink(sock)
+            except OSError:
+                pass
+        exited = "" if proc.returncode is None else ", it exited %s" % proc.returncode
+        reason = "%s did not answer on %s within 30s with %s%s (see %s): %s" % (
+            COMPOSITOR, sock, name, exited, LOG, log_tail(LOG))
         if n < len(attempts):
             say("compositor", "retry", reason)
     rc, ver = run([COMPOSITOR, "--version"], timeout=20)

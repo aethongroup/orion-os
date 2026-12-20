@@ -35,12 +35,17 @@ SERSOCK=/tmp/android-ser.sock
 
 claim(){ printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"; }
 
-# The CPU the guest is given is part of the instrument, and run 50629662999 showed it matters:
-# waydroid's init answered "ERROR: x86/x86_64 CPU must support SSSE3!" and refused, on a machine whose
-# host CPU has it. Under TCG with no -cpu, QEMU's default is qemu64, a 2003-era model without SSSE3 -
-# so the runtime was being measured on a CPU no x86_64 machine sold since 2006 has. -cpu max is what
-# TCG can offer; with KVM the host's own CPU is passed through, which is the machine being proven.
-KVM="-accel tcg -cpu max"
+# The CPU the guest is given is part of the instrument, and two runs had to say so:
+#  - 50629662999: with no -cpu, QEMU's TCG default is qemu64, a 2003-era model without SSSE3, and
+#    waydroid's init answered "ERROR: x86/x86_64 CPU must support SSSE3!" - a CPU no x86_64 machine
+#    sold since 2006 has;
+#  - 50637550687: with -cpu max it got past that, and the compositor's log ends "LLVM ERROR: 64-bit
+#    code requested on a subtarget that doesn't support it!" - llvmpipe, the software renderer under
+#    weston, mis-built against the CPU max reports.
+# Nehalem is a real CPU (2008) with the features the runtime asks for - SSSE3, SSE4.1, SSE4.2,
+# popcnt - and no AVX for llvmpipe to trip over. With KVM the host's own CPU is passed through,
+# which is the machine being proven.
+KVM="-accel tcg -cpu Nehalem"
 if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
 echo "booting $ISO (accelerator flags: $KVM)"
 # 4 GB: the Android container is a second operating system inside this machine, and a guest

@@ -70,38 +70,54 @@ case "$1 $2" in
 esac
 """
 
-WESTON_STUB = r"""#!/bin/bash
-# a stand-in for the compositor: creates the socket it was asked for, then holds it
-# and it refuses a backend the way weston 10 does, because weston 10 takes the module's file name
-# ("x11-backend.so") and answers `Error: unknown backend "x11"` to the backend's name. That cost run
-# 50598052132 two attempts and a compositor that never started, so the stand-in now says it too.
-BACK=""
-SHELLNAME=""
-for a in "$@"; do
-  case "$a" in
-    --socket=*) SOCK="${a#--socket=}" ;;
-    --backend=*) BACK="${a#--backend=}" ;;
-    --shell=*) SHELLNAME="${a#--shell=}" ;;
-    --version) echo "weston 10.0.1 (stand-in)"; exit 0 ;;
-  esac
-done
-case "$BACK" in
-  *-backend.so) : ;;
-  *) echo "Error: unknown backend \"$BACK\"" >&2; exit 1 ;;
-esac
-# the shell is loaded the same way, out of the module directory, by file name. Run 50625639149
-# asked for `--shell=kiosk`, got "Failed to load module: .../weston/kiosk: cannot open shared
-# object file", and started no compositor at all - so the stand-in refuses that too.
-case "$SHELLNAME" in
-  *-shell.so|"") : ;;
-  *) echo "Failed to load module: /usr/lib/x86_64-linux-gnu/weston/$SHELLNAME: cannot open shared object file: No such file or directory" >&2; exit 1 ;;
-esac
-[ -n "${SOCK:-}" ] || { echo "no --socket" >&2; exit 2; }
-: > "${XDG_RUNTIME_DIR:-/tmp}/$SOCK"
+WESTON_STUB = r"""#!/usr/bin/env python3
+# a stand-in for the compositor. It answers the way weston 10 does where this program has been
+# wrong before, and it holds a real unix socket, because a socket file with nothing behind it is
+# exactly what a compositor that died leaves behind (run 50637550687 read one as "ok"):
+#   --backend=x11      -> Error: unknown backend "x11"           (50598052132)
+#   --shell=kiosk      -> Failed to load module ... weston/kiosk (50625639149)
+import os, socket, sys, threading, time
+args = sys.argv[1:]
+if "--version" in args:
+    print("weston 10.0.1 (stand-in)")
+    sys.exit(0)
+back = shell = sock = ""
+for a in args:
+    if a.startswith("--backend="):
+        back = a.split("=", 1)[1]
+    elif a.startswith("--shell="):
+        shell = a.split("=", 1)[1]
+    elif a.startswith("--socket="):
+        sock = a.split("=", 1)[1]
+if not back.endswith("-backend.so"):
+    print('Error: unknown backend "%s"' % back, file=sys.stderr)
+    sys.exit(1)
+if shell and not shell.endswith("-shell.so"):
+    print("Failed to load module: /usr/lib/x86_64-linux-gnu/weston/%s: cannot open shared object "
+          "file: No such file or directory" % shell, file=sys.stderr)
+    sys.exit(1)
+if not sock:
+    print("no --socket", file=sys.stderr)
+    sys.exit(2)
+path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), sock)
+if os.path.exists(path):
+    os.unlink(path)
+srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+srv.bind(path)
+srv.listen(8)
+# a compositor that dies the moment it has its socket: the shape 50637550687 met on the machine
+if os.environ.get("STUB_DIE_AFTER_SOCKET") == "1":
+    print("LLVM ERROR: 64-bit code requested on a subtarget that doesn't support it!",
+          file=sys.stderr)
+    sys.exit(1)
+threading.Thread(target=lambda: [srv.accept() for _ in iter(int, 1)], daemon=True).start()
 # the Android window is the compositor's window, so the stub that holds the window is this
 # process, and its command line still says "weston" when the check walks up the process tree
-[ "${STUB_NO_WINDOW:-0}" = "1" ] || echo $$ > "${STUB_STATE:-/tmp}/win.pid"
-while :; do sleep 5; done
+if os.environ.get("STUB_NO_WINDOW") != "1":
+    with open(os.path.join(os.environ.get("STUB_STATE", "/tmp"), "win.pid"), "w") as fh:
+        fh.write(str(os.getpid()))
+while True:
+    time.sleep(5)
 """
 
 XDOTOOL_STUB = r"""#!/bin/bash
@@ -293,6 +309,16 @@ def main():
                wrong.returncode == 1 and "Failed to load module" in wrong.stderr
                and "weston/kiosk:" in wrong.stderr,
                "rc=%s err=%s" % (wrong.returncode, wrong.stderr.strip()[:160]))
+
+        # 6e. a compositor that dies the instant it has its socket must not read as "ok": the
+        #     socket is a file, the compositor is the process behind it. Run 50637550687 read a
+        #     dead weston as ok ("LLVM ERROR: 64-bit code requested on a subtarget that doesn't
+        #     support it!" was the last line of its log) and blamed the session that followed.
+        (tmp / "run" / "wayland-orion-android").unlink(missing_ok=True)   # nothing is up yet
+        rc, out = run(cli, tmp, args=["start"], STUB_DIE_AFTER_SOCKET="1")
+        expect("a compositor that died with its socket up is not read as ok",
+               rc != 0 and "compositor fail" in out and "compositor ok" not in out,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
 
         # 7. start brings up compositor, session and a window
         rc, out = run(cli, tmp, args=["start"])
