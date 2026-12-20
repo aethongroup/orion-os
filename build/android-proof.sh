@@ -246,6 +246,17 @@ LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
 shot /tmp/shots-android/a4-opened.ppm
 
+# ---- 6a. Android's own window manager says this app is the one in front ----
+# The claim is the window, not the command: `waydroid app launch` can return 0 and draw nothing, or draw
+# behind something else. android-app-window reads Android's focus line; android-window below reads ORBIT's
+# own window list. Two claims, because they can disagree - and the app running in a window on this desktop
+# needs both.
+if [ "${RC_L:-1}" = "0" ]; then
+  claim proven "android-app-window" "a window of the app is mapped and focused in the Android runtime ($(printf '%s' "${LAUNCH_LOG}" | head -c 120))" "serial-android.log"
+else
+  claim failed "android-app-window" "a window of the app is mapped and focused in the Android runtime (launch exit ${RC_L:-?}: ${LAUNCH_LOG:-no output})" "serial-android.log"
+fi
+
 # ---- 6b. the window is on ORBIT's desktop, and it is the runtime's ----
 # A session that runs is the layer under the thing he asked for: ORBIT runs Android apps means an app
 # is open in a window on this desktop. `orion-android launch` names the window it accepted, and that
