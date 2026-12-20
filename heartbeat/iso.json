@@ -1,1 +1,1 @@
-{"at":"2026-12-20T16:44:05Z","run":"50625542953","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":9860}
+{"at":"2026-12-20T16:46:16Z","run":"50625542953","job":"build","phase":"stage 8: reboot and pick the previous kernel from the menu","stage":"whichnew","elapsed":9991}
