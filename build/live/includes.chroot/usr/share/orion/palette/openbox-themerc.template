@@ -16,6 +16,20 @@ window.inactive.title.bg.color: @BG@
 window.active.label.text.color: @TX@
 window.inactive.label.text.color: @TX2@
 window.label.text.justify: center
+# The window's buttons. They are xbm masks, so the glyph is drawn in one colour and it has to be
+# named: without this line openbox draws them in its own default, which is black, on a title bar
+# that is @BG2@ - three empty rectangles in the corner of every window, which is what run
+# 50625542953's frame shows. The static ORION theme always had these lines; this template, which is
+# what a booted desktop actually uses, did not. There is a check now: check-palettes fills this
+# template for every palette in both modes and measures the glyph against the bar it sits on.
+window.active.button.unpressed.image.color: @TX@
+window.inactive.button.unpressed.image.color: @TX2@
+window.active.button.hover.bg: Flat Solid
+window.active.button.hover.bg.color: @AC3@
+window.active.button.pressed.bg: Flat Solid
+window.active.button.pressed.bg.color: @AC@
+window.inactive.button.hover.bg: Flat Solid
+window.inactive.button.hover.bg.color: @BG2@
 menu.items.bg: Flat Solid
 menu.items.bg.color: @BG2@
 menu.items.text.color: @TX@
