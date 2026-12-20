@@ -142,25 +142,36 @@ echo "desktop up; the shell serves on loopback port ${SPORT:-unknown}"
 
 # a step runs as root over the serial line and reports one marker line
 step(){
-  local name="$1" tmo="$2" b64
+  local name="$1" tmo="$2" b64 out v rc err w
   orion_phase "guest step $name, up to ${tmo}s"
   b64="$(base64 -w0)"
   ser --send "echo $b64 | base64 -d > /tmp/$name.sh" --wait "orion@" --timeout 20 >/dev/null 2>&1
-  # Read the marker from the console stream this call just saw, not from the log file: QEMU
-  # owns that file and its writes land there on its own schedule. Run 50346410570 reported all
-  # eight stages failed while the finished log held eight "=ok" markers, which is what reading
-  # the file one instant after the marker arrived looks like.
-  out="$(ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" 2>/dev/null)"
+  # Both readers are used, and the line says which one answered. The console stream is the live
+  # one; the log file is the transcript QEMU owns and writes on its own schedule. A wait that
+  # reads only the stream has now called eight working stages failed twice (50346410570 and
+  # 50587216733), so the stream gets its timeout and the transcript gets the same one.
+  out="$(ser --send "echo live | sudo -S sh /tmp/$name.sh 2>&1" --wait "ORIONUP_$name=" --timeout "$tmo" 2>/tmp/ser-$name.err)"
+  rc=$?
+  err="$(tr '\n' ' ' < "/tmp/ser-$name.err" 2>/dev/null | cut -c1-200)"
   v="$(printf '%s\n' "$out" | grep -o "ORIONUP_$name=[a-z]*" | tail -1 | cut -d= -f2)"
-  echo "step $name: the stream said \"${out:-nothing}\"; the marker reads \"${v:-nothing}\""
+  echo "step $name: ser exit $rc${err:+ ($err)}; the stream said \"${out:-nothing}\"; the marker reads \"${v:-nothing}\""
   if [ -z "$v" ]; then
-    # Two sources, and the log says which one answered. The stream is the right one: QEMU owns
-    # the log file and writes to it on its own schedule. But run 50402495680 read the stream,
-    # found nothing, and its finished log held eight "=ok" markers, so the fallback is the file
-    # and the line below says what the stream said instead - an empty one, or a timeout whose
-    # message goes to stderr. Either way the next run's log names the source that worked.
-    v="$(grep -o "ORIONUP_$name=[a-z]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
-    echo "step $name: falling back to the log, which says ${v:-nothing}"
+    # The guest writes to the console and QEMU owns the file it writes to, so the socket stream
+    # this call watched is one reader of the transcript, not the transcript. Run 50587216733 read
+    # eight stages as eight failures while its own serial-update.log held eight "=ok" markers in
+    # order - the machine had done the work and the harness could not see it. So when the stream
+    # has nothing, the transcript is read for the marker for as long as the stage was allowed to
+    # take, and the line says which reader answered and why the other one did not.
+    w=0
+    while [ "$w" -lt "$tmo" ] && [ -z "$v" ]; do
+      sleep 2; w=$((w+2))
+      v="$(grep -o "ORIONUP_$name=[a-z]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+    done
+    if [ -n "$v" ]; then
+      echo "step $name: the transcript says ${v} after ${w}s, where the stream said nothing"
+      printf '%s\n' "$v"; return 0
+    fi
+    echo "step $name: neither the stream nor the transcript (${LOG}) carried a marker in ${tmo}s"
   fi
   printf '%s\n' "$v"
 }
