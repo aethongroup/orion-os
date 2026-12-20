@@ -2351,7 +2351,7 @@ import json, os, socket
 p = os.environ.get("ORION_HOST_SOCK") or "/run/user/1000/orion-host.sock"
 try:
     c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(p)
-    c.sendall(b'{"cmd":"session","app":"files"}\n')
+    c.sendall(b'{"cmd":"session","app":"orion-files"}\n')
     raw = b""
     while b"\n" not in raw:
         chunk = c.recv(4096)
@@ -2372,13 +2372,13 @@ echo "FS_HEALTH=$(curl -s --max-time 10 http://127.0.0.1:8770/api/health)"
 # The program a person actually uses. It is started through the host's own launch route, which is
 # the only thing that makes its pid a credential on the minting socket: a Files started some other
 # way has no claim on the app's files and says so in its window.
-echo "LAUNCH_FILES=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files"}' http://127.0.0.1:8770/api/apps)"
+echo "LAUNCH_FILES=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"orion-files"}' http://127.0.0.1:8770/api/apps)"
 sleep 25
 echo "FILES_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ciE "Files|الملفات" || true)"
 # Opened the way a person opens it: the host starts Files on the document, and Files hands it to
 # whatever the system says opens a .deb. The document has to be inside what Files may reach, which
 # is the same rule that stops it reading the rest of the disk.
-echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files","doc":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/apps)"
+echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"orion-files","doc":"/usr/share/orion/samples/orion-hello.deb"}' http://127.0.0.1:8770/api/apps)"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
@@ -2391,7 +2391,7 @@ if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orio
 [ -f "$EXE" ] || EXE=""
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
-echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
+echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"orion-files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
 echo ORIONSTEP_filesopen

@@ -4,15 +4,15 @@
  "_kind": "kind is the launcher's own vocabulary, because that is the field the shell reads: app and media and system become categories in the grid, cmd puts the row in Tools. A program whose kind is cmd is written to tools.d and is NOT read by the launcher: a tile that opens a bare command does nothing a person can see, so git and python live in the terminal where they work.",
  "own": [
   {
-   "id": "files",
+   "id": "orion-files",
    "name": {
-    "en": "Files",
-    "ar": "الملفات"
+    "en": "Files (disk)",
+    "ar": "الملفات (القرص)"
    },
    "exec": "/usr/local/bin/orion-files",
    "kind": "app",
    "icon": "files.png",
-   "note": "ORION's own file manager: it lists the real filesystem and hands a file to whatever the system opens it with, using the scoped token the host mints for it. It ships in the tree rather than as a package, so this row is checked against includes.chroot instead of a package list."
+   "note": "ORION's own file manager, on the machine's real disk. The id is not \"files\" because the deployed shell already has a built-in app with that id - a page-local tree, not the disk - and the shell refuses a registry entry that would take a built-in's id. Two Files tiles is the honest state until that is decided; the label says which one reads the disk."
   }
  ],
  "apt": [
