@@ -1,0 +1,71 @@
+#!/bin/bash
+# The Files rows, measured on the live image instead of after an install.
+#
+# Why this exists: the install test measures these rows on the installed system, five hours into a run,
+# and run 50625542953 came back with an empty token and three rows that blamed the product for it. This
+# probe asks the same questions in about twenty minutes, and prints every answer as it gets it:
+#
+#   - is the host's minting socket there, and does the shell say it made one;
+#   - can root mint a token for Files on it, and what does the host answer;
+#   - does a scoped listing of the samples answer with a real directory;
+#   - are the two refusals still refusals (no token, and a path outside the roots);
+#   - does a .deb opened through the desktop's own launch route land in the graphical installer, and a
+#     .exe in Wine.
+#
+# Nothing here is a pass: it prints what the machine said, and the frames the probe harness keeps are
+# the evidence. Run as the orion user on the live desktop.
+set -u
+SOCK=/run/user/1000/orion-host.sock
+SAMPLES=/usr/share/orion/samples
+DEB=$SAMPLES/orion-hello.deb
+EXE_SRC=/usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe
+EXE=/home/orion/notepad.exe
+
+echo "== the minting socket"
+ls -l "$SOCK" 2>&1 | head -c 200; echo
+echo "SHELL_SOCKET_LINE=$(grep -o 'host-socket=[^ ]*' /var/log/orion-shell.log 2>/dev/null | tail -1)"
+
+echo "== a token for Files, minted as root - the same path the install test takes"
+ANS="$(echo orion | sudo -S python3 - "$SOCK" <<'PY' 2>/dev/null
+import json, socket, sys
+try:
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); c.settimeout(5); c.connect(sys.argv[1])
+    c.sendall(b'{"cmd":"session","app":"files"}\n')
+    raw = b""
+    while b"\n" not in raw:
+        chunk = c.recv(4096)
+        if not chunk:
+            break
+        raw += chunk
+    print(raw.split(b"\n", 1)[0].decode("utf-8", "replace"))
+except Exception as exc:
+    print(json.dumps({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}))
+PY
+)"
+echo "SESSION_ANSWER=$(printf '%s' "$ANS" | head -c 400)"
+TOK="$(printf '%s' "$ANS" | python3 -c 'import json,sys;print(json.loads(sys.stdin.read() or "{}").get("token",""))' 2>/dev/null)"
+echo "TOKEN=$([ -n "$TOK" ] && echo minted || echo none)"
+
+echo "== the scoped listing"
+echo "FS_LIST=$(curl -s --max-time 10 -H "X-Orion-Token: $TOK" "http://127.0.0.1:8770/api/fs/list?path=$SAMPLES" | head -c 400)"
+curl -s -o /dev/null -w 'FS_NOTOKEN=%{http_code}\n' --max-time 10 "http://127.0.0.1:8770/api/fs/list?path=$SAMPLES"
+curl -s -o /dev/null -w 'FS_OUTSIDE=%{http_code}\n' --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/etc'
+curl -s -o /dev/null -w 'OPEN_NOTOKEN=%{http_code}\n' --max-time 10 -X POST -d "{\"path\":\"$DEB\"}" http://127.0.0.1:8770/api/open
+
+echo "== Files opens on the .deb, through the desktop's own launch route"
+echo "DEB_PRESENT=$([ -f "$DEB" ] && echo yes || echo no)"
+echo "LAUNCH_DEB=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$DEB\"}" http://127.0.0.1:8770/api/apps)"
+sleep 20
+echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -l 2>/dev/null | tr '\n' '|' | head -c 400)"
+echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
+echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
+echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
+
+echo "== and a .exe, in the person's own folder"
+if [ -f "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chmod 0644 "$EXE" 2>/dev/null; fi
+echo "EXE=$([ -f "$EXE" ] && echo "$EXE" || echo none)"
+echo "LAUNCH_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
+sleep 25
+echo "WINDOWS_AFTER_EXE=$(DISPLAY=:0 wmctrl -l 2>/dev/null | tr '\n' '|' | head -c 400)"
+echo "EXE_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci notepad || true)"
+echo PROBE_DONE
