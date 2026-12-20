@@ -188,36 +188,46 @@ if [ "$ANDROID_IMAGE" = "1" ]; then
     STAGED_BY="waydroid init"
   else
     tail -5 /tmp/waydroid-init.log | tee -a "$LOG"
-    say "waydroid init refused in the chroot; fetching the images from the OTA channel instead"
-    mkdir -p /tmp/wd-ota && rm -rf /tmp/wd-ota/* 
-    ok=1
-    for pair in "system:system.img" "vendor:vendor.img"; do
-      chan="${pair%%:*}"; want="${pair##*:}"
-      url="${ORION_WAYDROID_OTA:-https://ota.waydro.id}/$chan"
-      # curl's own words, not just "could not be fetched": the first attempt failed in under a
-      # second (50542629415) and the build log said nothing about why. A browser user agent
-      # because the OTA endpoint redirects to a mirror that refuses obvious downloaders.
-      if ! curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) ORBIT-build" --retry 3 --max-time 900 \
-             -o "/tmp/wd-ota/$chan.dl" "$url" 2>/tmp/wd-curl.err; then
-        say "curl for $url said: $(tr '\n' ' ' < /tmp/wd-curl.err | cut -c1-300)"
-        soft_fail "the Android $chan image could not be fetched from $url"
-        ok=0; break
-      fi
-      # The channel answers with a zip; some mirrors answer with the image itself.
-      if [ "$(head -c 2 "/tmp/wd-ota/$chan.dl")" = "PK" ]; then
-        # python3 rather than unzip: python3 is in the image for the runtime itself, and unzip is
-        # one more package that may or may not be in this chroot.
+    say "waydroid init refused in the chroot; fetching the pinned images instead"
+    # The URLs and their sha256 are in the tree (build/live/installer/waydroid-images.json), not
+    # in this hook, so the pin is a thing a person can read and change in one place. waydroid's own
+    # OTA endpoint answers 404 now, and SourceForge - where the files actually live - answers a
+    # scripted request with a Cloudflare challenge. These are the same two files from a GitHub
+    # mirror, and the digest is GitHub's own for the asset: a mirror serving different bytes fails
+    # the build rather than shipping a runtime nobody measured.
+    PIN="/usr/share/orion/android/waydroid-images.json"
+    [ -f "$PIN" ] || PIN="/usr/share/orion/installer/waydroid-images.json"
+    if [ ! -f "$PIN" ]; then
+      soft_fail "the pinned image list is not in the image ($PIN), so there is nothing to fetch"
+      ok=0
+    fi
+    if [ "${ok:-1}" = 1 ]; then
+      mkdir -p /tmp/wd-ota
+      for chan in system vendor; do
+        URL="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))[sys.argv[2]];print(d['url'])" "$PIN" "$chan")"
+        SUM="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))[sys.argv[2]];print(d['sha256'])" "$PIN" "$chan")"
+        IMG="$(python3 -c "import json,sys;d=json.load(open(sys.argv[1]))[sys.argv[2]];print(d['img'])" "$PIN" "$chan")"
+        if ! curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) ORBIT-build" --retry 3 --max-time 1800 \
+               -o "/tmp/wd-ota/$chan.zip" "$URL" 2>/tmp/wd-curl.err; then
+          say "curl for $URL said: $(tr '\n' ' ' < /tmp/wd-curl.err | cut -c1-300)"
+          soft_fail "the Android $chan image could not be fetched from $URL"
+          ok=0; break
+        fi
+        GOT="$(sha256sum "/tmp/wd-ota/$chan.zip" | cut -d' ' -f1)"
+        if [ "$GOT" != "$SUM" ]; then
+          soft_fail "the Android $chan image does not match its pinned sha256 (got $GOT, pinned $SUM)"
+          ok=0; break
+        fi
+        say "android $chan: sha256 ok ($GOT)"
         python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('/tmp/wd-ota')" \
-          "/tmp/wd-ota/$chan.dl" >>"$LOG" 2>&1 || { soft_fail "the Android $chan archive would not unpack"; ok=0; break; }
-        found="$(find /tmp/wd-ota -name "$want" -type f | head -1)"
+          "/tmp/wd-ota/$chan.zip" >>"$LOG" 2>&1 || { soft_fail "the Android $chan archive would not unpack"; ok=0; break; }
+        found="$(find /tmp/wd-ota -name "$IMG" -type f | head -1)"
         [ -n "$found" ] || found="$(find /tmp/wd-ota -name '*.img' -type f | head -1)"
-      else
-        found="/tmp/wd-ota/$chan.dl"
-      fi
-      [ -n "$found" ] || { soft_fail "the Android $chan archive held no $want"; ok=0; break; }
-      install -m 0644 "$found" "$ANDROID/images/$want"
-    done
-    [ "$ok" = 1 ] && STAGED_BY="the OTA channel (waydroid init refused in the chroot)"
+        [ -n "$found" ] || { soft_fail "the Android $chan archive held no $IMG"; ok=0; break; }
+        install -m 0644 "$found" "$ANDROID/images/$IMG"
+      done
+    fi
+    [ "${ok:-0}" = 1 ] && STAGED_BY="the pinned images (waydroid init refused in the chroot)"
   fi
   if [ -n "$STAGED_BY" ]; then
     for f in system.img vendor.img; do

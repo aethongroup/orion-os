@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "The two files waydroid needs to run Android apps, pinned by sha256.",
+    "",
+    "They used to come from waydroid's own tool: `waydroid init` downloads them from",
+    "https://ota.waydro.id/system and /vendor. That endpoint is gone - both answer 404 as of",
+    "2026-12-20, and the tool cannot run in a chroot anyway (it modprobes the build host's kernel).",
+    "The upstream files now live on SourceForge behind a Cloudflare challenge that answers a",
+    "scripted request with 403, so a build cannot fetch them from there either.",
+    "",
+    "These are the same two files, from the GitHub mirror akku1139/waydroid_ota, which republishes",
+    "the upstream images as release assets. The sha256 below is GitHub's own digest for the asset,",
+    "not a number typed by hand: a mirror that serves different bytes fails the build instead of",
+    "shipping a runtime nobody measured.",
+    "",
+    "The image is only staged when a proof asks for it (ORION_ANDROID_IMAGE=1). A normal image",
+    "carries none of this: it is 1 GB, and the runtime arrives over the network on a machine that",
+    "has one."
+  ],
+  "system": {
+    "name": "lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip",
+    "bytes": 847449341,
+    "sha256": "053552725bf4ae25e2d3f7e6f1947203294aa9d73dc17fe1f3abe646e5d3bd8a",
+    "url": "https://github.com/akku1139/waydroid_ota/releases/download/dl-053552725bf4ae25e2d3f7e6f1947203294aa9d73dc17fe1f3abe646e5d3bd8a/lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip",
+    "img": "system.img"
+  },
+  "vendor": {
+    "name": "lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip",
+    "bytes": 189818691,
+    "sha256": "91663c337013145208b6c533d7e1fa2a915a9864ddc8fc56966f40cd759648ac",
+    "url": "https://github.com/akku1139/waydroid_ota/releases/download/dl-91663c337013145208b6c533d7e1fa2a915a9864ddc8fc56966f40cd759648ac/lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip",
+    "img": "vendor.img"
+  }
+}
