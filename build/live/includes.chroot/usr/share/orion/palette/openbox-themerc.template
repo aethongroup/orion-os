@@ -3,12 +3,13 @@
 # the accent) is the same on every boot, only the colours move.
 border.width: 1
 padding.width: 3
-padding.height: 3
+padding.height: 9
 window.handle.width: 0
 window.client.padding.width: 0
 window.client.padding.height: 0
-window.active.border.color: @AC3@
-window.inactive.border.color: @BG2@
+# the hairline the preview draws: 1px of 10% white over the bar
+window.active.border.color: @LINE@
+window.inactive.border.color: @LINE@
 window.active.title.bg: Flat Solid
 window.active.title.bg.color: @BG2@
 window.inactive.title.bg: Flat Solid

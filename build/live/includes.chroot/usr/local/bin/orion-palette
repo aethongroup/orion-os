@@ -141,10 +141,13 @@ def openbox_themerc(pal, mode):
             tpl = fh.read()
     except OSError:
         return ""
+    # The preview's window hairline is 1px of 10% white (--line in the shell's CSS). openbox takes
+    # a solid colour, so it is mixed against the bar it sits on: the same line, in one number.
+    line = mix(c["bg2"], "#ffffff", 0.10)
     return (tpl.replace("@AC@", c["ac"]).replace("@AC2@", c["ac2"])
                .replace("@BG@", c["bg"]).replace("@BG2@", c["bg2"])
                .replace("@TX@", c["tx"]).replace("@TX2@", c["tx2"])
-               .replace("@AC3@", c["ac3"]).replace("@LINE@", c["ac3"]))
+               .replace("@AC3@", c["ac3"]).replace("@LINE@", line))
 
 
 def mix(a, b, t):

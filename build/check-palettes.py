@@ -50,19 +50,25 @@ def ratio(a, b):
 THEMERC = os.path.join(HERE, "live/includes.chroot/usr/share/orion/palette/openbox-themerc.template")
 
 
+def themerc_keys(text):
+    """A themerc as a dict: the keys openbox reads, with the comments and blanks dropped."""
+    out = {}
+    for line in text.splitlines():
+        if line.strip().startswith(("!", "#")) or ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+
 def themerc(cols):
     """The window decoration a booted desktop gets: the template, filled the way orion-palette fills it."""
     tpl = open(THEMERC).read()
     for key, name in (("ac", "@AC@"), ("ac2", "@AC2@"), ("ac3", "@AC3@"), ("bg", "@BG@"),
                       ("bg2", "@BG2@"), ("tx", "@TX@"), ("tx2", "@TX2@")):
         tpl = tpl.replace(name, cols[key])
-    out = {}
-    for line in tpl.splitlines():
-        if line.strip().startswith("!") or ":" not in line:
-            continue
-        k, v = line.split(":", 1)
-        out[k.strip()] = v.strip()
-    return out
+    tpl = tpl.replace("@LINE@", cols.get("line") or cols["bg2"])
+    return themerc_keys(tpl)
 
 
 ENGINE = os.path.join(HERE, "live/includes.chroot/usr/local/bin/orion-palette")
@@ -101,6 +107,27 @@ def theme_loads(quiet):
     for mask in MASKS:
         if not os.path.isfile(os.path.join(theme, "openbox-3", mask)):
             problems.append("no %s, so that button has nothing to draw" % mask)
+    # The shipped theme is what a session that never ran the engine falls back to, so it has to
+    # have the same shape: a band the same height, the same hairline, the buttons named. Two
+    # decorations that differ is how a screenshot and a booted machine stop agreeing.
+    static = os.path.join(THEME, "openbox-3/themerc")
+    try:
+        shipped = themerc_keys(open(static).read())
+    except OSError:
+        shipped = {}
+    try:
+        generated = themerc_keys(open(os.path.join(theme, "openbox-3/themerc")).read())
+    except OSError:
+        generated = {}
+    for key in ("padding.height", "border.width", "window.active.title.bg",
+                "window.active.button.unpressed.image.color",
+                "window.active.button.hover.bg.color",
+                "window.inactive.button.unpressed.image.color"):
+        if key not in shipped:
+            problems.append("the shipped theme has no %s" % key)
+        elif key in generated and shipped[key] != generated[key] and key == "padding.height":
+            problems.append("the shipped theme's %s is %s and the boot's is %s"
+                            % (key, shipped[key], generated[key]))
     if problems:
         if not quiet:
             for why in problems:
