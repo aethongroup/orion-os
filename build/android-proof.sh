@@ -201,7 +201,10 @@ STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run stat
 # "weston did not create ... within 30s" with nothing saying why, which is not a verdict, it is
 # the absence of one. So the tail of each log goes into the evidence whatever the outcome.
 COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(tail -6 /tmp/orion-android.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
-WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tail -6 /var/log/orion-android-session.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+# The session is started by the person's own session now, so its log is the user's (/tmp); the root
+# half's log still holds what init said. Both go into the evidence, and the user's is not tailed to
+# six lines: run 50646661644 cut the one line that would have said why the session stopped.
+WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null | cut -c1-1200) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null | cut -c1-400)"')"
 shot /tmp/shots-android/a2-session.ppm
 echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
 echo "compositor log: ${COMPLOG:-unread}"
