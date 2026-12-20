@@ -156,7 +156,11 @@ def session_state(env=None):
     rc, out = run([WAYDROID, "status"], timeout=60, env=env)
     if rc is None:
         return "unknown", out
-    low = out.lower()
+    # waydroid separates the two words with a tab ("Session:\tRUNNING"), and run 50651127090 had a
+    # session that was running - Session: RUNNING, Container: RUNNING, session user orion(1000),
+    # Wayland display wayland-orion-android - reported as "stopped" because this line looked for a
+    # space. Whitespace is not part of the answer.
+    low = " ".join(out.lower().split())
     if "session: running" in low and "container: running" in low:
         return "running", out.strip().replace("\n", " | ")[:200]
     if "session:" in low:

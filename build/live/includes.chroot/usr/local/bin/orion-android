@@ -313,7 +313,9 @@ def session_running(env):
     rc, out = run([WAYDROID, "status"], timeout=60, env=env)
     if rc is None:
         return None, out
-    low = out.lower()
+    # the words are separated by a tab in waydroid's own output, which is what made run 50651127090
+    # call a running session "not running" (see the root half's session_state)
+    low = " ".join(out.lower().split())
     return ("session: running" in low and "container: running" in low,
             out.strip().replace("\n", " | ")[:200])
 

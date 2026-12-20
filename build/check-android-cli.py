@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -37,8 +38,10 @@ S="$STUB_STATE"
 mkdir -p "$S"
 case "$1 $2" in
   "status "|"status")
-    if [ -f "$S/session" ]; then printf 'Session: RUNNING\nContainer: RUNNING\n'; else
-      printf 'Session: STOPPED\nContainer: STOPPED\n'; fi ;;
+    # tabs, because that is what waydroid prints and a space-only check passed here while the
+    # machine answered "Session:\tRUNNING" and was read as stopped (run 50651127090)
+    if [ -f "$S/session" ]; then printf 'Session:\tRUNNING\nContainer:\tRUNNING\n'; else
+      printf 'Session:\tSTOPPED\nContainer:\tSTOPPED\n'; fi ;;
   "container start") touch "$S/container"; exit 0 ;;
   "container stop") rm -f "$S/container"; exit 0 ;;
   "session start") touch "$S/session"; exit 0 ;;
@@ -354,6 +357,13 @@ def main():
         # pass or fail on timing rather than on the thing it measures
         (tmp / "state" / "win.pid").unlink(missing_ok=True)
         run(cli, tmp, args=["start"])
+        # the compositor writes its pid once, and the CLI returns as soon as the socket answers - so
+        # the write can land after this one and quietly replace the foreign pid with the compositor's,
+        # which is how this case passed and failed on timing in two runs
+        for _ in range(50):
+            if (tmp / "state" / "win.pid").exists():
+                break
+            time.sleep(0.1)
         other = subprocess.Popen(["sleep", "60"])
         try:
             (tmp / "state" / "win.pid").write_text(str(other.pid))
