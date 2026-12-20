@@ -65,6 +65,53 @@ def themerc(cols):
     return out
 
 
+ENGINE = os.path.join(HERE, "live/includes.chroot/usr/local/bin/orion-palette")
+THEME = os.path.join(HERE, "live/includes.chroot/usr/share/themes/ORION")
+MASKS = ("close.xbm", "iconify.xbm", "max.xbm", "max_toggled.xbm", "shade.xbm",
+         "shade_toggled.xbm", "unshade.xbm", "desk.xbm")
+
+
+def theme_loads(quiet):
+    """Does a boot's decoration end up a theme openbox can actually load?
+
+    Run the palette engine the way the session runs it - into a temporary HOME, from the shipped
+    theme - and then require what openbox requires: an index.theme beside openbox-3, a themerc, and
+    the xbm masks the buttons are drawn from. Run 50625542953's frame shows what is missing without
+    this: a black title band and three empty rectangles, because openbox did not load the theme and
+    fell back to its own.
+    """
+    import subprocess
+    import tempfile
+    home = tempfile.mkdtemp()
+    env = dict(os.environ, HOME=home, ORION_THEME_SRC=THEME,
+               XDG_CONFIG_HOME=os.path.join(home, ".config"),
+               ORION_PALETTE_DIR=os.path.join(HERE, "live/includes.chroot/usr/share/orion/palette"),
+               ORION_CALAMARES_DIR=os.path.join(home, "no-calamares-here"))
+    p = subprocess.run([sys.executable, ENGINE, "apply"], capture_output=True, text=True,
+                       env=env, timeout=120)
+    theme = os.path.join(home, ".themes/ORION")
+    problems = []
+    if p.returncode != 0:
+        problems.append("the palette engine exited %s: %s"
+                        % (p.returncode, (p.stderr or p.stdout).strip()[:200]))
+    if not os.path.isfile(os.path.join(theme, "index.theme")):
+        problems.append("no index.theme, so openbox does not load it as a theme")
+    if not os.path.isfile(os.path.join(theme, "openbox-3/themerc")):
+        problems.append("no openbox-3/themerc")
+    for mask in MASKS:
+        if not os.path.isfile(os.path.join(theme, "openbox-3", mask)):
+            problems.append("no %s, so that button has nothing to draw" % mask)
+    if problems:
+        if not quiet:
+            for why in problems:
+                print("        FAIL the decoration a boot gets: %s" % why)
+        return len(problems)
+    if not quiet:
+        print("the decoration a boot gets is a theme openbox can load: index.theme, themerc, "
+              "8 button masks")
+    return 0
+
+
 def main():
     quiet = "--quiet" in sys.argv
     doc = json.load(open(PALETTES))
@@ -119,9 +166,10 @@ def main():
             for g, f, o, w in worst:
                 if not o:
                     print("        FAIL %.2f < %.1f  %s" % (g, f, w))
+    bad += theme_loads(quiet)
     if bad:
-        print("\n%d contrast pairs are under their floor. A palette that cannot be read is "
-              "not shipped: fix the colours or take the palette out." % bad)
+        print("\n%d thing(s) about the palette set are wrong. A palette that cannot be read, or a "
+              "decoration that does not load, is not shipped: fix it or take it out." % bad)
         return 1
     print("\nall %d palettes legible in dark and light" % len(doc["palettes"]))
     return 0

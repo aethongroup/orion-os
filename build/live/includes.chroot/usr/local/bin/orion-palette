@@ -23,6 +23,8 @@ import sys
 PAL_DIR = os.environ.get("ORION_PALETTE_DIR", "/usr/share/orion/palette")
 PALETTES = os.path.join(PAL_DIR, "palettes.json")
 THEMERC = os.path.join(PAL_DIR, "openbox-themerc.template")
+# the shipped theme, where the window buttons' own xbm masks live
+THEME_SRC = os.environ.get("ORION_THEME_SRC", "/usr/share/themes/ORION")
 STATE_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or
                          os.path.expanduser("~/.config"), "orion")
 STATE = os.path.join(STATE_DIR, "palette.json")
@@ -185,7 +187,8 @@ def calamares_css(pal, mode):
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w") as fh:
+    # bytes for the window button masks, which are copied rather than generated
+    with open(tmp, "wb" if isinstance(text, bytes) else "w") as fh:
         fh.write(text)
     os.replace(tmp, path)
 
@@ -275,9 +278,29 @@ def apply():
     home = os.path.expanduser("~")
     write(os.path.join(home, ".config/gtk-3.0/gtk.css"), gtk_css(pal, mode))
     write(os.path.join(home, ".config/orion/palette.css"), shell_css(pal, mode) + "\n")
+    theme_dir = os.path.join(home, ".themes/ORION")
     themerc = openbox_themerc(pal, mode)
     if themerc:
-        write(os.path.join(home, ".themes/ORION/openbox-3/themerc"), themerc)
+        write(os.path.join(theme_dir, "openbox-3/themerc"), themerc)
+        # A theme directory without index.theme is not a theme openbox will load: it falls back to
+        # its own default, and run 50625542953's frame shows what that looks like - a black title
+        # band instead of the palette's, and three empty rectangles where the buttons belong,
+        # because the fallback has no masks for them. The masks are the shipped theme's own xbm
+        # files, and they belong beside the themerc that names their colours.
+        write(os.path.join(theme_dir, "index.theme"),
+              "[Desktop Entry]\nType=X-GNOME-Metatheme\nName=ORION\n"
+              "Comment=ORBIT's window chrome in this boot's palette\nEncoding=UTF-8\n"
+              "\n[X-GNOME-Metatheme]\nGtkTheme=ORION\nMetacityTheme=ORION\n"
+              "IconTheme=Adwaita\nButtonLayout=:minimize,maximize,close\n")
+        masks = os.path.join(THEME_SRC, "openbox-3")
+        try:
+            for name in sorted(os.listdir(masks)):
+                if name.endswith(".xbm"):
+                    with open(os.path.join(masks, name), "rb") as fh:
+                        data = fh.read()
+                    write(os.path.join(theme_dir, "openbox-3", name), data)
+        except OSError as exc:
+            print("the window button masks could not be copied: %s" % exc, file=sys.stderr)
     print("%s (%s)" % (pal["name"], mode))
     installer()
     return 0
