@@ -282,15 +282,20 @@ def main():
         (tmp / "state" / "session").unlink(missing_ok=True)   # nothing is running yet
         shutil.rmtree(tmp / "data", ignore_errors=True)       # and nothing was ever initialized
         (tmp / "data").mkdir()
-        # the session verb takes the runtime directory and the display as arguments, because sudo
-        # drops both from the environment and waydroid's session manager needs them to make a
-        # socket at all; the socket has to be there before the session is asked for
-        (tmp / "run" / "wayland-check").write_text("")
-        rc, out = run(HELPER, tmp, args=["run", "session-start", str(tmp / "run"), "wayland-check"])
+        # the root half does the three things only root can do, and nothing that needs the person's
+        # own session: run 50646661644 started waydroid's session as root and it stayed STOPPED,
+        # because a root process has no display and no session bus
+        rc, out = run(HELPER, tmp, args=["run", "session-ready"])
         expect("an uninitialized runtime is initialized from the disc",
                rc == 0 and (tmp / "data" / "waydroid.cfg").exists()
-               and "initialized from the images on the disc" in out,
+               and "initialized from the images on the disc" in out
+               and "the container is up" in out,
                "rc=%s out=%s" % (rc, out.strip()[:300]))
+        # and it refuses to be the thing that starts a session: the verb is not there
+        rc, out = run(HELPER, tmp, args=["run", "session-start", str(tmp / "run"), "wayland-check"])
+        expect("the root half has no verb that starts a session",
+               rc == 2 and "unknown verb" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:200]))
 
         # 6c. the stand-in has to be able to refuse a backend name, or the checks above would pass
         #     with the compositor never starting - which is exactly what the machine did
@@ -344,6 +349,11 @@ def main():
         #     has to be able to trip, or it is decoration
         # a window that exists and is not ours: the same shape as a program drawing something
         # else while the Android screen is not there
+        # the compositor is brought up first and on purpose: if one is not already live the launch
+        # below starts one, and the stub writes its own pid over the foreign one, so the case would
+        # pass or fail on timing rather than on the thing it measures
+        (tmp / "state" / "win.pid").unlink(missing_ok=True)
+        run(cli, tmp, args=["start"])
         other = subprocess.Popen(["sleep", "60"])
         try:
             (tmp / "state" / "win.pid").write_text(str(other.pid))
@@ -358,7 +368,7 @@ def main():
         rc, out = run(broken, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
         expect("a foreign window is not accepted as the Android screen",
                rc_plain == 1 and "screen ok" not in out_plain and "launch ok" not in out_plain,
-               "rc=%s out=%s" % (rc_plain, out_plain.strip()[:300]))
+               "rc=%s out=%s" % (rc_plain, out_plain.strip()[:400]))
         expect("the window test can fail (planted defect is caught)", rc == 0,
                "the copy that accepts any window still failed, so the check above proves nothing")
 

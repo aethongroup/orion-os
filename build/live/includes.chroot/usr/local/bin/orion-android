@@ -43,7 +43,9 @@ BINDIR = os.environ.get("ORION_ANDROID_BINDIR", "/usr/local/bin")
 IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
 SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
 WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
+SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
 LOG = os.environ.get("ORION_ANDROID_LOG", "/tmp/orion-android.log")
+SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG_USER", "/tmp/orion-android-session.log")
 
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
@@ -306,8 +308,18 @@ def plain(out):
     return ""
 
 
+def session_running(env):
+    """(True/False/None, waydroid's own words). None means it could not be asked."""
+    rc, out = run([WAYDROID, "status"], timeout=60, env=env)
+    if rc is None:
+        return None, out
+    low = out.lower()
+    return ("session: running" in low and "container: running" in low,
+            out.strip().replace("\n", " | ")[:200])
+
+
 def ensure_session():
-    """The compositor and the Android session, started if they are not already up."""
+    """The compositor, the container and the Android session, started if they are not up."""
     rc = start_compositor()
     if rc != 0:
         return rc
@@ -317,8 +329,12 @@ def ensure_session():
     # runtime and is told the session did not start should not be left looking at a window that
     # announces somebody else's program.
     name_window()
-    os.environ["WAYLAND_DISPLAY"] = SOCKET
-    rc, out = helper("session-start", runtime_dir(), SOCKET, timeout=240)
+    rt = runtime_dir()
+    env = dict(os.environ)
+    env["XDG_RUNTIME_DIR"] = rt
+    env["WAYLAND_DISPLAY"] = SOCKET
+    # root does the three things only root can do: the driver, the image, the container
+    rc, out = helper("session-ready", timeout=900)
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
@@ -328,7 +344,38 @@ def ensure_session():
     if rc != 0:
         print(plain(out))
         return rc
-    return 0
+    running, detail = session_running(env)
+    if running:
+        say("session", "ok", "already running")
+        return 0
+    # The session is the person's, not root's. Waydroid's own documentation says not to start it
+    # with sudo, and run 50646661644 measured why: started as root the session manager has neither
+    # a display nor a session bus ("Autolaunch error: X11 initialization failed." in its log), and
+    # it stays STOPPED while everything under it - binder, image, container, compositor - is right.
+    # So it is started here, in this session, with this session's display and bus.
+    try:
+        log = open(SESSION_LOG, "ab", buffering=0)
+    except OSError as exc:
+        say("session", "fail", "cannot write %s: %s" % (SESSION_LOG, exc))
+        return 1
+    try:
+        subprocess.Popen([WAYDROID, "session", "start"], stdout=log, stderr=log,
+                         stdin=subprocess.DEVNULL, start_new_session=True, env=env)
+    except Exception as exc:
+        say("session", "fail", "could not start the session: %s" % exc)
+        return 1
+    deadline = time.time() + SESSION_WAIT
+    while time.time() < deadline:
+        running, detail = session_running(env)
+        if running:
+            say("session", "ok", detail)
+            return 0
+        time.sleep(3)
+    running, detail = session_running(env)
+    say("session", "fail", "not running after %ds: %s | %s"
+        % (SESSION_WAIT, detail, log_tail(SESSION_LOG)))
+    print("The Android session did not start. Its log is %s." % SESSION_LOG)
+    return 1
 
 
 def name_window(title="ORBIT Android"):

@@ -151,13 +151,6 @@ def log_tail(path, n=3):
     return " / ".join(lines[-n:])[:400]
 
 
-# An absolute path with no spaces or shell metacharacters. Production is /run/user/1000; a test
-# harness uses a temporary directory, and both are the same thing to Waydroid: a directory the
-# session user owns that holds the compositor's socket.
-RUNTIME_DIR_RE = re.compile(r"^/[A-Za-z0-9._/-]+$")
-DISPLAY_RE = re.compile(r"^wayland-[A-Za-z0-9_.-]+$")
-
-
 def session_state(env=None):
     """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
     rc, out = run([WAYDROID, "status"], timeout=60, env=env)
@@ -228,7 +221,7 @@ def blocked_by_image(verb):
 
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-start|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
     if argv[1] != "run":
@@ -256,37 +249,20 @@ def main(argv):
         ok = state == "ok" and images_present() and st in ("running", "stopped")
         return 0 if ok else 1
 
-    if verb == "session-start":
-        if blocked_by_image("session-start"):
+    if verb == "session-ready":
+        if blocked_by_image("session-ready"):
             return 1
-        # Waydroid's own source says it in one line: "please don't start a Waydroid session with
-        # 'sudo'". sudo drops XDG_RUNTIME_DIR and WAYLAND_DISPLAY, so a session asked for as root
-        # dies before it makes a socket - and a dead session looks exactly like a broken
-        # compositor from outside. The caller passes both as arguments, they are validated here,
-        # and the same environment goes to every waydroid call this verb makes.
-        # argv is [program, "run", "session-start", runtime_dir, display]
-        runtime_dir = argv[3] if len(argv) > 3 else ""
-        display = argv[4] if len(argv) > 4 else ""
-        if not RUNTIME_DIR_RE.match(runtime_dir):
-            say("session-start", "fail",
-                "a runtime directory like /run/user/1000 is required (got %r)" % runtime_dir)
-            return 2
-        if not DISPLAY_RE.match(display):
-            say("session-start", "fail",
-                "a Wayland display name like wayland-orion-android is required (got %r)" % display)
-            return 2
-        if not os.path.exists(os.path.join(runtime_dir, display)):
-            say("session-start", "fail", "no Wayland socket at %s/%s: nothing to draw on yet"
-                % (runtime_dir, display))
-            return 1
-        env = dict(os.environ)
-        env["XDG_RUNTIME_DIR"] = runtime_dir
-        env["WAYLAND_DISPLAY"] = display
+        # Everything the session needs that only root can do: the driver, the image on the disc, and
+        # the container. The session itself is not here, and that is the point - see orion-android's
+        # ensure_session. Waydroid's own documentation says not to start a session with sudo, and run
+        # 50646661644 measured what that costs: started as root, the session manager has neither a
+        # display nor a session bus ("Autolaunch error: X11 initialization failed.") and the session
+        # stays STOPPED while everything under it is correct.
         rc = load_binder()
         if rc != 0:
             return rc
         if not images_present():
-            say("session-start", "fail", "no Android system image at %s: nothing to start" % IMAGES)
+            say("session-ready", "fail", "no Android system image at %s: nothing to start" % IMAGES)
             return 1
         if not initialized():
             # `waydroid init` refused inside the build chroot: the binder driver it checks for
@@ -301,42 +277,15 @@ def main(argv):
                     % (rc, out.strip().replace("\n", " | ")[-400:]))
                 return 1
             say("init", "ok", "waydroid is initialized from the images on the disc")
-        st, _ = session_state(env)
-        if st == "running":
-            say("session-start", "ok", "already running")
-            return 0
-        # The container first: a session with no container is a socket with nothing behind it,
-        # and waydroid starts them as two services for that reason.
-        rc, out = run([WAYDROID, "container", "start"], timeout=180, env=env)
+        # The container first: a session with no container is a socket with nothing behind it, and
+        # waydroid starts them as two services for that reason.
+        rc, out = run([WAYDROID, "container", "start"], timeout=180)
         if rc is None or rc != 0:
-            say("session-start", "fail", "waydroid container start exited %s: %s"
+            say("session-ready", "fail", "waydroid container start exited %s: %s"
                 % (rc, (out or "").strip().replace("\n", " | ")[:300]))
             return 1
-        # the session is a daemon; it is started detached and then asked, not assumed
-        try:
-            log = open(SESSION_LOG, "ab", buffering=0)
-        except OSError as exc:
-            # said plainly rather than as a traceback: the caller asked for a state, and the
-            # state is "the session could not be started, and here is why"
-            say("session-start", "fail", "cannot open %s: %s" % (SESSION_LOG, exc))
-            return 1
-        try:
-            subprocess.Popen([WAYDROID, "session", "start"], stdout=log, stderr=log,
-                             stdin=subprocess.DEVNULL, start_new_session=True, env=env)
-        except Exception as exc:
-            say("session-start", "fail", "could not start the session: %s" % exc)
-            return 1
-        deadline = time.time() + SESSION_WAIT
-        while time.time() < deadline:
-            st, detail = session_state(env)
-            if st == "running":
-                say("session-start", "ok", detail)
-                return 0
-            time.sleep(3)
-        st, detail = session_state(env)
-        say("session-start", "fail", "not running after %ds: %s | %s"
-            % (SESSION_WAIT, detail, log_tail(SESSION_LOG)))
-        return 1
+        say("session-ready", "ok", "binder loaded, the image is on the disc, the container is up")
+        return 0
 
     if verb == "install":
         if not arg:
