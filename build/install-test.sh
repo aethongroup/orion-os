@@ -2346,7 +2346,10 @@ run_step filesopen 900 <<'EOS'
 # process the host started for an app - not over HTTP, where any local process could ask. This
 # script runs as root, which the socket allows on purpose: root can read the disk anyway, and the
 # boot test needs a token without pretending to be the Files program.
-TOK="$(python3 - <<'PY2'
+# The answer, not just the token: run 50625542953 got an empty token here, the three rows below
+# reported it as the product refusing a scoped listing, and the reason was never printed. Whatever
+# the host says now goes on the console, and a token that was never minted is an unmeasured row.
+ANS="$(python3 - <<'PY2'
 import json, os, socket
 p = os.environ.get("ORION_HOST_SOCK") or "/run/user/1000/orion-host.sock"
 try:
@@ -2357,11 +2360,15 @@ try:
         chunk = c.recv(4096)
         if not chunk: break
         raw += chunk
-    print(json.loads(raw.split(b"\n",1)[0] or b"{}").get("token",""))
-except Exception:
-    print("")
+    print(raw.split(b"\n",1)[0].decode("utf-8","replace"))
+except Exception as exc:
+    print(json.dumps({"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}))
 PY2
 )"
+TOK="$(printf '%s' "$ANS" | python3 -c 'import json,sys;print(json.loads(sys.stdin.read() or "{}").get("token",""))' 2>/dev/null)"
+echo "SESSION_ANSWER=$(printf '%s' "$ANS" | head -c 300)"
+echo "SESSION_SOCKET=$([ -S /run/user/1000/orion-host.sock ] && echo present || echo missing) $(ls -l /run/user/1000/orion-host.sock 2>&1 | head -c 120)"
+echo "SHELL_SOCKET_LINE=$(grep -o 'host-socket=[^ ]*' /var/log/orion-shell.log 2>/dev/null | tail -1)"
 echo "SESSION_HTTP=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:8770/api/session)"
 echo "TOKEN=${TOK:+minted}"
 echo "FS_NOTOKEN=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:8770/api/fs/list?path=/usr/share/orion/samples')"
@@ -2391,7 +2398,9 @@ if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orio
 [ -f "$EXE" ] || EXE=""
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
-echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"orion-files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
+# "files", not "orion-files": the host knows the app by the id the registry gives it, and an id it
+# does not know is a launch that never happened - which would read as "ORION cannot open a .exe".
+echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
 echo ORIONSTEP_filesopen
@@ -2429,6 +2438,12 @@ OPEN_NOTOKEN="$(grep -o 'OPEN_NOTOKEN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)
 echo "files scope: no token=${FS_NOTOKEN:-?} outside-root=${FS_OUTSIDE:-?} open-without-token=${OPEN_NOTOKEN:-?}"
 DEB_WIN="$(grep -o 'DEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 EXE_WIN="$(grep -o 'EXE_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+SESSION_ANSWER="$(grep -o 'SESSION_ANSWER=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+TOK_MINTED="$(grep -o 'TOKEN=minted' "$CURLOG" | tail -1)"
+OPEN_DEB="$(grep -o 'OPEN_DEB=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+OPEN_EXE="$(grep -o 'OPEN_EXE=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+echo "files opens: deb=[$(echo "$OPEN_DEB" | head -c 120)] exe=[$(echo "$OPEN_EXE" | head -c 120)]"
+echo "files token: ${TOK_MINTED:-none} answer=[$(echo "$SESSION_ANSWER" | head -c 200)]"
 WINE_STATE="$(grep -o 'WINE_STATE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
 echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?}"
 # These rows used to call /api/fs/list and /api/open with no token. a55a9a9 removed the unscoped
@@ -2449,17 +2464,30 @@ case "$FS_OUTSIDE" in
   "")  claim "files-outside" "the filesystem API refuses a path outside the token's roots (not measured: the request did not answer)" "-" "unproven" ;;
   *)   claim "files-outside" "the filesystem API refuses a path outside the token's roots (/etc answered $FS_OUTSIDE, so the scope did not hold)" "-" "failed" ;;
 esac
+# A token that was never minted is not the product refusing a scoped listing - that is what run
+# 50625542953 reported, with the host's answer thrown away. Without a token nothing here was
+# measured, and the row says so and says what the host said instead.
 case "$FS_LIST" in
   *orion-hello.deb*) claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it" "install-36-deb-open.png" "proven" ;;
-  *)                 claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it (the listing answered: $(echo "$FS_LIST" | head -c 80))" "install-36-deb-open.png" "failed" ;;
+  *) if [ -z "${TOK_MINTED:-}" ]; then
+       claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it (not measured: no token was minted on the host's socket - the host answered: $(echo "${SESSION_ANSWER:-nothing}" | head -c 200))" "install-36-deb-open.png" "unproven"
+     else
+       claim "files-real-tree" "the shell's server lists a real directory of the real filesystem, for a token scoped to it (the listing answered: $(echo "$FS_LIST" | head -c 80))" "install-36-deb-open.png" "failed"
+     fi ;;
 esac
 if [ "${DEB_WIN:-0}" -ge 1 ]; then
   claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer" "install-36-deb-open.png" "proven"
+elif [ -z "${TOK_MINTED:-}" ]; then
+  # Files cannot read the document without its token, so this row could not be measured either;
+  # the launch's own answer goes in the sentence so the next run does not have to guess.
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer (not measured: Files had no token, and the launch answered $(echo "${OPEN_DEB:-nothing}" | head -c 140))" "install-36-deb-open.png" "unproven"
 else
-  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer${SAME_FRAME}" "install-36-deb-open.png" "failed"
+  claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer (the launch answered $(echo "${OPEN_DEB:-nothing}" | head -c 140))${SAME_FRAME}" "install-36-deb-open.png" "failed"
 fi
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
+elif [ -z "${TOK_MINTED:-}" ]; then
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Files had no token, and the launch answered $(echo "${OPEN_EXE:-nothing}" | head -c 140))" "install-37-exe-open.png" "unproven"
 elif [ "${WINE_STATE:-}" != "yes" ]; then
   # Nothing to open the .exe with. A row that says "failed" here reads as "ORION cannot
   # open a Windows program" when what happened is that the first boot never installed
