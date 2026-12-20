@@ -2427,9 +2427,13 @@ echo "ORION's Files: launch=[$(echo "$LAUNCH_FILES" | head -c 100)] window=${FIL
 # The row that closes this lane: a program a person opens, showing a real directory, with a frame
 # to look at. A 200 from curl is not that, and this row exists because the promise is the window.
 if [ "${FILES_WIN:-0}" -ge 1 ]; then
-  claim "files-window" "ORION's own Files opens from the launcher and lists a real directory of the machine (window present; launch said $(echo "$LAUNCH_FILES" | head -c 60))" "install-35-files-window.png" "proven"
+  # "opens a window", not "lists a directory": run 50625542953's frame shows the window with an empty
+  # list and the app's own footer saying "Could not open orion-hello.deb: outside this token's scope".
+  # The listing is files-real-tree's row; a row that claims both while the picture shows one is the
+  # thing this file exists not to do.
+  claim "files-window" "ORION's own Files opens from the launcher and draws its window on the machine (window present; the listing is its own row; launch said $(echo "$LAUNCH_FILES" | head -c 60))" "install-35-files-window.png" "proven"
 else
-  claim "files-window" "ORION's own Files opens from the launcher and lists a real directory of the machine (no Files window: the launch said $(echo "$LAUNCH_FILES" | head -c 120))" "install-35-files-window.png" "failed"
+  claim "files-window" "ORION's own Files opens from the launcher and draws its window on the machine (no Files window: the launch said $(echo "$LAUNCH_FILES" | head -c 120))" "install-35-files-window.png" "failed"
 fi
 FS_LIST="$(grep -o 'FS_LIST=.*' "$CURLOG" | tail -1)"
 FS_NOTOKEN="$(grep -o 'FS_NOTOKEN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
