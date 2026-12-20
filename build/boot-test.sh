@@ -1159,14 +1159,21 @@ fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
   ser --send "printf 'launcher\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
   sleep 3; shot "$b"
   out1="$(grep -a -o 'ORION_SHELL command=launcher result=[a-z:#]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  # Whether the page was still answering when the command arrived, and whether its own process
+  # died before it. Run 50587216733 recorded "dispatched=yes" and then nothing at all, and the log
+  # had no way to say that the page had stopped minutes earlier.
+  local alive dead
+  alive="$(grep -a -o 'ORION_SHELL command=launcher page-alive=[a-z0-9]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  dead="$(grep -a -o 'ORION_SHELL web-process-terminated[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
   r="$(same_shot "$a" "$b" "$noise")"
-  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] [p7-fifo-b.png]"
+  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] alive=[${alive:-nothing}] dead=[${dead:-nothing}] [p7-fifo-b.png]"
   ser --send "printf 'not-a-command\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
   sleep 2; shot "$c"
   out2="$(grep -a -o 'ORION_SHELL command=not-a-command refused=unknown[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
   echo "FIFO-PROBE unknown: log=[${out2:-nothing}] [p7-fifo-c.png]"
   case "$out1" in
     *result=opened*) claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1}; the screen changed by ${r#* })" "p7-fifo-b.png" "proven" ;;
+    *page-dead*)     claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (the page had stopped answering before the command was sent: ${out1}${alive:+; ${alive}}${dead:+; ${dead}})" "p7-fifo-b.png" "failed" ;;
     "")              claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (nothing was written to the shell's log: the command was swallowed, which is the defect this row exists for)" "p7-fifo-b.png" "failed" ;;
     *)               claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1})" "p7-fifo-b.png" "failed" ;;
   esac

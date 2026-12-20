@@ -436,6 +436,24 @@ jobs:
           if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
           exit "${statuses[1]}"
 
+      # The launcher row has been red on the machine and green nowhere. The page's own click path
+      # can be measured without a VM, in a browser, in five seconds - so it is, before a boot test
+      # spends half an hour on a machine-side fault that looks like a page-side one.
+      - name: The launcher command opens the launcher in a browser
+        id: launchercmd
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/launcher-stage.txt
+        run: |
+          . tools/ci/phase.sh
+          mkdir -p screenshots
+          orion_phase "launcher: run the shell's own command against the page in a browser"
+          set +e
+          node build/check-launcher-command.mjs 2>&1 | tee screenshots/launcher-command.log
+          statuses=("${PIPESTATUS[@]}")
+          orion_phase "launcher command exited ${statuses[0]}; evidence writer exited ${statuses[1]}"
+          if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
+          exit "${statuses[1]}"
+
       - name: Keep the ISO in the run's artifacts, whatever the claims say
         if: always()
         uses: actions/upload-artifact@v4

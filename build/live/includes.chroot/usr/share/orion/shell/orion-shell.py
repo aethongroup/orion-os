@@ -186,6 +186,19 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+# When the page last spoke for itself. The health probe is a request the page makes, so a
+# fresh value here is proof the page's own script is running; a stale one is the only evidence
+# that it is not. Run 50587216733 had no such reading: the page stopped answering somewhere
+# between its self-test and the launcher command, and the log could only say "no-answer=3s".
+LAST_PAGE_CONTACT = [0.0]
+
+
+def page_age():
+    """Seconds since the page last spoke, or None when it never has."""
+    last = LAST_PAGE_CONTACT[0]
+    return None if not last else max(0, int(time.time() - last))
+
+
 class ShellHandler(orion_host.H if orion_host else QuietHandler):
     def log_message(self, fmt, *args):
         try:
@@ -193,6 +206,7 @@ class ShellHandler(orion_host.H if orion_host else QuietHandler):
         except Exception:
             line = str(fmt)
         if "kp=" in line:
+            LAST_PAGE_CONTACT[0] = time.time()
             _serial("ORION_KEYPAGE fetch " + line)
 
     """The host bridge, except version.json, which tells the truth about the channel.
@@ -504,6 +518,14 @@ class Shell:
             self.view.connect("permission-request", self.on_permission_request)
         except Exception as exc:
             self.emit("ORION_PERM signal-error=%s" % exc)
+        # The page is a separate process. When it dies, the window keeps the last frame it
+        # painted, so the desktop still looks alive while nothing in it answers: no keys, no
+        # commands, no evaluations. Run 50587216733 recorded exactly that for four minutes and
+        # every line said "dispatched", because nothing was listening for this.
+        try:
+            self.view.connect("web-process-terminated", self.on_web_process_terminated)
+        except Exception as exc:
+            self.emit("ORION_SHELL webproc-signal-error=%s" % exc)
         try:
             self.view.set_background_color(Gdk.RGBA(0.02, 0.03, 0.06, 1.0))
         except Exception:
@@ -1401,6 +1423,7 @@ class Shell:
             # The page's half of the same question, read back by the host rather than
             # waited for: at 4s the script has run and the idle lines are past, and at
             # 30s a key typed by the boot test has had time to arrive.
+            self.start_heartbeat()
             GLib.timeout_add(4000, lambda: (self.read_keyprobe("4s"), False)[1])
             GLib.timeout_add(30000, lambda: (self.read_keyprobe("30s"), False)[1])
             GLib.timeout_add(60000, lambda: (self.read_keyprobe("60s"), False)[1])
@@ -1433,6 +1456,35 @@ class Shell:
                 # that, because a live image has no writable place to put it before the
                 # session starts.
                 GLib.timeout_add_seconds(2, self._poll_selftest)
+
+    def on_web_process_terminated(self, _view, reason):
+        """The page's own process died. Say so in the machine's words, and put it back."""
+        try:
+            name = {0: "crashed", 1: "oom", 2: "terminated-by-api"}.get(int(reason), str(reason))
+        except Exception:
+            name = str(reason)
+        self._webproc_deaths = getattr(self, "_webproc_deaths", 0) + 1
+        self.emit("ORION_SHELL web-process-terminated reason=%s death=%d page-alive-before=%s"
+                  % (name, self._webproc_deaths, page_age()))
+        # Twice, not forever: a page that dies on every load is a defect to read, not to
+        # restart in a loop, and the log has to keep the first death as the interesting one.
+        if self._webproc_deaths <= 2:
+            self.emit("ORION_SHELL web-process-restart attempt=%d" % self._webproc_deaths)
+            try:
+                self.view.reload()
+            except Exception as exc:
+                self.emit("ORION_SHELL web-process-restart-error=%s" % exc)
+
+    def start_heartbeat(self):
+        """Ask the page to say it is alive every ten seconds, through the channel it has.
+
+        A page with nothing to do and a page that is dead look the same from outside. This is
+        one fetch on a timer, so a boot log shows the second the page stopped - and the command
+        path below refuses to dispatch into a page that has already stopped.
+        """
+        self.send("(function(){try{if(window.__orionHb)return;window.__orionHb=1;"
+                  "setInterval(function(){try{fetch('/api/health?kp=hb',{cache:'no-store'})}"
+                  "catch(e){}},10000)}catch(e){}})()")
 
     def _poll_selftest(self):
         if selftest_wanted():
@@ -1950,7 +2002,9 @@ class Shell:
             def watch(box=box, name=name):
                 if box["done"]:
                     return False
-                self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes" % name)
+                age = page_age()
+                self.emit("ORION_SHELL command=%s no-answer=3s dispatched=yes page-alive=%s"
+                          % (name, "never" if age is None else "%ds" % age))
                 self.js(
                     "(()=>{try{var r={tl:!!document.getElementById('tl'),"
                     "buildLauncher:typeof window.buildLauncher,"
@@ -1967,6 +2021,15 @@ class Shell:
                         "ORION_LAUNCHERPROBE %s %s" % (name, out or "empty")))
                 return False
 
+            age = page_age()
+            self.emit("ORION_SHELL command=%s page-alive=%s"
+                      % (name, "never" if age is None else "%ds" % age))
+            if age is None or age > 30:
+                # Sending an evaluation to a page that has stopped only produces a three-second
+                # silence that reads like a broken command. Say what it is.
+                self.emit("ORION_SHELL command=%s page-dead last-contact=%s refused=yes"
+                          % (name, "never" if age is None else "%ds" % age))
+                continue
             self.emit("ORION_SHELL command=%s dispatched=yes" % name)
             GLib.timeout_add(3000, watch)
             try:
