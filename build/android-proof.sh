@@ -225,10 +225,13 @@ else
   claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread})" "serial-android.log"
 fi
 
-if printf '%s' "${STATE:-}" | grep -q "compositor=ok"; then
-  claim proven "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^compositor=ok'))" "serial-android.log"
+# the window row is its own verb (window=), not the compositor's socket line: run 50690274307
+# wrote "compositor=ok" for the socket and "compositor=fail" for the missing window, and a claim
+# that greps for compositor=ok would have called that row proven off the wrong sentence
+if printf '%s' "${STATE:-}" | grep -q "window=ok"; then
+  claim proven "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^window=ok'))" "serial-android.log"
 else
-  claim failed "android-compositor-window" "the Android compositor's window is on ORBIT's desktop (nothing from the compositor: ${COMPLOG:-unread})" "serial-android.log"
+  claim failed "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^window=fail' || echo "no window line: ${COMPLOG:-unread}"))" "serial-android.log"
 fi
 
 if printf '%s' "${STATE:-}" | grep -q "screen=ok"; then

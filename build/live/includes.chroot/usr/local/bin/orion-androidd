@@ -281,12 +281,37 @@ def cmd_container():
     if blocked_by_image("container"):
         return 1
     rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"])
-    boot = out.strip().splitlines()[0][:60] if rc == 0 and out.strip() else ""
-    say("container", "boot", "boot_completed=%s"
-        % (boot or "unread (%s)" % (out.strip()[:80] or "no output")))
+    said = (out or "").strip()
+    boot = said.splitlines()[0][:60] if said else ""
+    route = "lxc-attach /system/bin/getprop"
+    if not boot:
+        # A second route, the one a person would type. Run 50690274307 had init starting late
+        # services and 59 processes inside the container while getprop said nothing at all, so
+        # "no answer" has to be reported as exactly that - with the exit code and which program
+        # was asked - instead of being read as boot_completed=0.
+        rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
+        said2 = (out2 or "").strip()
+        if said2 and said2.splitlines()[0].strip() in ("0", "1"):
+            boot, rc, said, route = said2.splitlines()[0].strip(), rc2, said2, "waydroid shell getprop"
+    say("container", "boot", "boot_completed=%s (%s exit %s, %s)"
+        % (boot or "unread", route, "?" if rc is None else rc,
+           "said nothing" if not said else said[:80].replace("\n", " ")))
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
-        say("container", "processes", "%d" % len([l for l in out.splitlines() if l.strip()]))
+        lines = [l for l in out.splitlines() if l.strip()]
+        say("container", "processes", "%d" % len(lines))
+        # How far Android got, in the names of the programs that only exist at a given stage:
+        # a container with init alone and a container with zygote up are different machines, and
+        # "it did not boot" does not say which one this was.
+        names = set()
+        for line in lines[1:]:
+            parts = line.split()
+            if parts:
+                names.add(parts[-1])
+        stages = [n for n in ("servicemanager", "surfaceflinger", "zygote", "zygote64",
+                              "system_server", "bootanim", "netd") if n in names]
+        say("container", "stages", ", ".join(stages) or "none of servicemanager, surfaceflinger, "
+            "zygote, system_server")
     else:
         say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])

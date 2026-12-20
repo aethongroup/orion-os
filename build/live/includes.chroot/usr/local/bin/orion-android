@@ -45,8 +45,10 @@ SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
 WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 # Android's first boot inside the container is minutes, not seconds: init starts the whole
 # Android userspace. This is how long the screen row waits for boot_completed=1, and it can
-# only pass on that answer - a blank compositor window never satisfies it.
-BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "240"))
+# only pass on that answer - a blank compositor window never satisfies it. 420s is patience, not
+# a lower bar: run 50690274307 still had init starting late services when 240s ran out, so the
+# row was calling a machine that was still booting one that had stopped.
+BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "420"))
 COMPOSITOR_WAIT = int(os.environ.get("ORION_ANDROID_COMPOSITOR_WAIT", "90"))
 STATE_FILE = os.environ.get("ORION_ANDROID_STATE_FILE", "/tmp/orion-android-state")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
@@ -75,7 +77,7 @@ def say(verb, state, detail=""):
     print(line)
     # The rows the proof turns into claims are also written down, so reading them costs a `cat`
     # and not a shell string through the serial console - the shape that lost its quotes twice.
-    if verb in ("session", "compositor", "screen"):
+    if verb in ("session", "compositor", "window", "screen"):
         try:
             with open(STATE_FILE, "a") as fh:
                 fh.write("%s=%s %s\n" % (verb, state, detail.rstrip()))
@@ -478,6 +480,31 @@ def name_window(title="ORBIT Android"):
             return
 
 
+def report_window():
+    """Is the compositor's window on the desktop? A display fact, said as its own row.
+
+    Its own verb, not "compositor": that word is already used for the compositor's socket, and
+    run 50690274307's state file ended up with "compositor=ok" (the socket) beside
+    "compositor=fail" (no window) - a row that would have read proven off the wrong sentence.
+    Measured after the wait, too: on this machine weston's X11 window appears well after the
+    compositor's socket is up, and a check made at the start reports its absence as a fault.
+    """
+    comp = [w for w in windows() if owns_compositor(w[1])]
+    waited = 0
+    while not comp and waited < COMPOSITOR_WAIT:
+        time.sleep(2)
+        waited += 2
+        comp = [w for w in windows() if owns_compositor(w[1])]
+    if comp:
+        name_window()
+        say("window", "ok", "window=%s (%ds after the client started)"
+            % (comp[0][2] or comp[0][0], waited))
+        return True
+    say("window", "fail", "no window from %s on the desktop after %ds"
+        % (os.path.basename(COMPOSITOR), waited))
+    return False
+
+
 def ensure_screen():
     """The Android screen is up: the compositor holds a window and Android booted into it.
 
@@ -488,20 +515,9 @@ def ensure_screen():
     screen did not appear". The compositor's window is a display fact; Android on it is a boot
     fact, and only boot_completed=1 makes the second true.
     """
-    comp = [w for w in windows() if owns_compositor(w[1])]
-    waited = 0
-    while not comp and waited < COMPOSITOR_WAIT:
-        time.sleep(2)
-        waited += 2
-        comp = [w for w in windows() if owns_compositor(w[1])]
-    if comp:
-        name_window()
-        say("compositor", "ok", "window=%s (%ds)" % (comp[0][2] or comp[0][0], waited))
-    else:
-        say("compositor", "fail", "no window from %s on the desktop after %ds"
-            % (os.path.basename(COMPOSITOR), waited))
     live = [w for w in windows() if ours(w[1])]
     if live and android_booted() == "1":
+        report_window()
         name_window()
         say("screen", "ok", "window=%s, boot_completed=1" % (live[0][2] or live[0][0]))
         return 0
@@ -535,6 +551,7 @@ def ensure_screen():
         time.sleep(5)
         boot = android_booted()
         if boot == "1":
+            report_window()
             say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"
                 % int(BOOT_WAIT - (deadline - time.time())))
             return 0
@@ -543,6 +560,7 @@ def ensure_screen():
                 "boot_completed=%s; %s)" % (ui.returncode, boot or "unread", waydroid_bus_names()))
             print("Android's screen closed before it appeared. Its log is %s." % LOG)
             return 1
+    report_window()
     say("screen", "fail", "Android did not finish booting within %ds (boot_completed=%s; %s)"
         % (BOOT_WAIT, boot or "unread", waydroid_bus_names()))
     print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
