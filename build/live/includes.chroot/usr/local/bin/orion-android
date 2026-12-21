@@ -278,7 +278,13 @@ def android_booted(facts=None):
     reports it as bootprop. A row named "did Android finish booting" must never be answered by a
     program that could not read anything.
     """
-    facts = facts if facts is not None else container_state()
+    if facts is None:
+        # the cheap verb, not the fifteen-program probe: this is called from the boot loop
+        rc, out = run(SUDO + ["orion-androidd", "run", "boot"], timeout=90)
+        facts = {}
+        for line in (out or "").splitlines():
+            if line.startswith("ORIONANDROID boot "):
+                facts["boot"] = line.split("boot_completed=", 1)[-1].strip()
     for key in ("bootprop", "boot"):
         text = facts.get(key) or ""
         if "sys.boot_completed=" in text:
@@ -618,11 +624,12 @@ def ensure_screen():
                 "boot_completed=%s; %s)" % (ui.returncode, boot or "unread", waydroid_bus_names()))
             print("Android's screen closed before it appeared. Its log is %s." % LOG)
             return 1
-        # the container is asked every 30s, not every 5: each ask runs six programs inside it,
-        # and a machine busy booting Android is not helped by a probe every five seconds
+        # the cheap question every 30s, the full probe never in the loop: run 50720407756's loop
+        # called the fifteen-program probe each time and the start step ran for 55 minutes, which
+        # is how the window row came to read "3323s after the client started"
         if time.time() >= next_ask:
-            facts = container_state()
-            boot = android_booted(facts)
+            boot = android_booted()
+            facts = {}
             if boot == "1":
                 report_window(seen_window, started)
                 say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"

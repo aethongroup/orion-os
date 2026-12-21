@@ -403,10 +403,15 @@ def cmd_container():
         "no waydroid line in any init .rc (exit %s)" % rc))
 
     # Android's own crash record, not a grep over the kernel log.
-    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "12"], timeout=45)
+    # Android's own crash record, and the header line is the one that names the process: the
+    # backtrace alone says which library faulted, not who was running it.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "60"], timeout=45)
     said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    say("container", "crashlog", ("; ".join(said[-4:])[:240] if said else
-        "the crash buffer is empty or unreadable (exit %s)" % rc))
+    named = [l for l in said if ">>>" in l or "pid:" in l or "Abort message" in l
+             or "FATAL EXCEPTION" in l]
+    say("container", "crashlog", ("; ".join(named[-3:])[:260] if named else
+        ("the crash buffer has %d lines and none of them names a process" % len(said))
+        if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
 
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
@@ -460,9 +465,27 @@ def cmd_container():
     return 0
 
 
+def cmd_boot():
+    """One cheap answer: is Android's sys.boot_completed 1 yet?
+
+    The screen loop asks this every 30s while Android boots, and the full container probe runs
+    fifteen programs - run 50720407756's start step took 55 minutes because that probe was in the
+    loop and each call outlived the 240s deadline several times over. This reads one property file
+    and nothing else.
+    """
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    val = said[1].strip() if len(said) > 1 else ""
+    say("boot", "ok" if val in ("0", "1") else "unread", "boot_completed=%s" % (val or "not found"))
+    return 0 if val in ("0", "1") else 3
+
+
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-ready|container|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|container|boot|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
     if argv[1] != "run":
@@ -492,6 +515,9 @@ def main(argv):
 
     if verb == "container":
         return cmd_container()
+
+    if verb == "boot":
+        return cmd_boot()
 
     if verb == "session-ready":
         if blocked_by_image("session-ready"):
