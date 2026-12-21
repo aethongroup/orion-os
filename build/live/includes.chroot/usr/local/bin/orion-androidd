@@ -301,6 +301,23 @@ def cmd_container():
     said = (out or "").replace("\0", " ").strip()
     say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
 
+    # Whether Android's /data was ever made. Run 50789101365's vold failed on
+    # /data/system_ce/0, /data/misc_ce/0 and /data/media/0 not existing, keystore2 reported user 0
+    # missing, and init then took the container down on vold's reboot_on_failure - so the run read
+    # as "boot did not finish", which is the shutdown path's wording and not the cause. This lists
+    # the same tree from inside the container and from the host, so the next run says whether the
+    # data tree exists instead of leaving it to be inferred from a shutdown.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo /data:; ls -A /data 2>&1 | tr '\n' ' '; echo; "
+        "for d in system_ce misc_ce media metadata; do "
+        "[ -d /data/$d ] && echo \"$d present\" || echo \"$d MISSING\"; done"], timeout=30)
+    say("container", "datatree", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    try:
+        host = sorted(os.listdir(DATA))
+    except OSError as exc:
+        host = ["cannot list: %s" % (exc.strerror or exc)]
+    say("container", "datahost", ("%s: %s" % (DATA, " ".join(host)[:300]) if host else "%s: empty" % DATA))
+
     # Before any reading through lxc-attach means anything: which machine is it on? Three things
     # that cannot be true on the host - PID 1's name, the root field of the container's own /, and
     # the hostname - because a measurement taken on the wrong side of a namespace is not a wrong
