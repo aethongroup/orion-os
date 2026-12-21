@@ -234,17 +234,26 @@ def ours(wpid):
     return False
 
 
-def owns_compositor(wpid):
-    """Is this window the compositor's own? Asked by process tree, never by title."""
-    for pid in ancestors(wpid)[:6]:
-        try:
-            with open("/proc/%d/cmdline" % pid, "rb") as fh:
-                line = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
-        except Exception:
-            continue
-        if os.path.basename(COMPOSITOR) in line:
-            return True
-    return False
+def owns_compositor(wpid, wtitle=""):
+    """Is this window the compositor's own?
+
+    By process tree first, and by title when there is no process to ask. Run 50703308411's own
+    window list is the reason: "0x00c00005 pid=0 'Weston Compositor - screen0'" - the compositor's
+    window carries no _NET_WM_PID on this machine, so a test that only walks the process tree can
+    never match it, and the row said "no window" three times about the window that is in every
+    frame. A pid of 0 is the absence of an answer, not a window belonging to nothing.
+    """
+    if wpid:
+        for pid in ancestors(wpid)[:6]:
+            try:
+                with open("/proc/%d/cmdline" % pid, "rb") as fh:
+                    line = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+            except Exception:
+                continue
+            if os.path.basename(COMPOSITOR) in line:
+                return True
+    # no pid to ask: the compositor's X11 window names itself after the compositor
+    return bool(wtitle) and os.path.basename(COMPOSITOR) in wtitle.lower()
 
 
 def container_state():
@@ -261,10 +270,22 @@ def container_state():
 
 
 def android_booted(facts=None):
-    """sys.boot_completed, asked inside the container through the privileged half."""
+    """sys.boot_completed, as the container reports it.
+
+    Two routes, and the second is the one that works: getprop prints nothing from outside
+    Android's SELinux context even when the property area holds 268 files (run 50703308411), so
+    the privileged half also reads the value straight out of the property area's own files and
+    reports it as bootprop. A row named "did Android finish booting" must never be answered by a
+    program that could not read anything.
+    """
     facts = facts if facts is not None else container_state()
-    val = (facts.get("boot") or "").split("boot_completed=", 1)[-1].strip()
-    return val if val in ("0", "1") else ""
+    for key in ("bootprop", "boot"):
+        text = facts.get(key) or ""
+        if "sys.boot_completed=" in text:
+            val = text.split("sys.boot_completed=", 1)[1].strip().split()[0].strip()
+            if val in ("0", "1"):
+                return val
+    return ""
 
 
 def socket_live(path):
@@ -504,7 +525,7 @@ def name_window(title="ORBIT Android"):
 
 def find_window():
     """The compositor's window on the desktop, or None. One look, no waiting."""
-    comp = [w for w in windows() if owns_compositor(w[1])]
+    comp = [w for w in windows() if owns_compositor(w[1], w[2])]
     return comp[0] if comp else None
 
 
@@ -609,10 +630,11 @@ def ensure_screen():
                 return 0
             next_ask = time.time() + 30
     report_window(seen_window, started)
-    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; processes: %s; "
-        "stages: %s; init: %s; %s)"
-        % (BOOT_WAIT, facts.get("boot", boot or "unread"), facts.get("processes", "unread"),
-           facts.get("stages", "unread"), facts.get("init", "unread"), waydroid_bus_names()))
+    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; bootprop: %s; "
+        "services: %s; processes: %s; stages: %s; crash: %s; %s)"
+        % (BOOT_WAIT, facts.get("boot", boot or "unread"), facts.get("bootprop", "unread"),
+           facts.get("services", "unread"), facts.get("processes", "unread"),
+           facts.get("stages", "unread"), facts.get("crash", "unread"), waydroid_bus_names()))
     print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 

@@ -338,6 +338,49 @@ def cmd_container():
         verdict = "the property area is there and empty (exit 0, no output)"
     say("container", "boot", "%s (%s exit %s)" % (verdict, route, "?" if rc is None else rc))
 
+    # waydroidplatform is a binder service: without a binder device inside the container nothing
+    # can register and the client's wait is explained without looking at system_server at all.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/binder", "/dev/binderfs"])
+    say("container", "binderdev", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "binder" in l.lower()]
+    say("container", "bindermount",
+        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts mentions binder"))
+
+    # The client waits for waydroidplatform, a binder name registered with servicemanager.
+    # Whether that name exists is the question that decides the Android lane, and servicemanager
+    # answers it directly. activity and package are asked too, so "servicemanager is not answering
+    # at all" and "servicemanager is fine and waydroid's service is not there" stay different rows.
+    rc, out = container_cmd(["/system/bin/service", "list"], timeout=40)
+    said = (out or "").strip()
+    if said:
+        lines = [l.strip() for l in said.splitlines() if l.strip()]
+        for want in ("waydroid", "activity", "package"):
+            hits = [l for l in lines if want in l.lower()]
+            say("container", "service-" + want, ("; ".join(hits)[:170] if hits else "none"))
+        say("container", "services", "%d names in all" % len(lines))
+    else:
+        say("container", "services", "service list said nothing (exit %s)" % rc)
+
+    # The platform service is an init service in the container, so init's own record of it is the
+    # answer: init.svc.<name> is running, stopped, or absent. Read from the property area, because
+    # getprop cannot read it from here.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "cat /dev/__properties__/u:object_r:* 2>/dev/null | tr '\\0' '\\n' "
+        "| grep -A1 -E 'waydroid|^init\\.svc\\.'"], timeout=40)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "waydroidprops", ("; ".join(said[:12])[:220] or "no waydroid or init.svc keys in the property area"))
+
+    # getprop cannot resolve its own SELinux context from outside Android and prints nothing, so
+    # the value is read the way the property area stores it: key and value as plain strings.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "cat /dev/__properties__/u:object_r:* 2>/dev/null | tr '\\0' '\\n' "
+        "| grep -A1 -m1 '^sys.boot_completed$'"], timeout=40)
+    said = (out or "").strip().splitlines()
+    val = said[1].strip() if len(said) > 1 else ""
+    say("container", "bootprop", ("sys.boot_completed=%s (read from the property area)" % val[:20])
+        if val else "sys.boot_completed not found in the property area (exit %s)" % rc)
+
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
         lines = [l for l in out.splitlines() if l.strip()]
@@ -377,6 +420,12 @@ def cmd_container():
         say("container", "initfail", (missed[-1] if missed else "none")[:170])
         props = [l.strip() for l in out.splitlines()
                  if "propert" in l.lower() or "build.prop" in l]
+        crash = [l.strip() for l in out.splitlines()
+                 if ("system_server" in l or "zygote" in l)
+                 and any(w in l.lower() for w in ("died", "crash", "fatal", "killed",
+                                                  "restart", "abort", "signal 6", "signal 11"))]
+        say("container", "crash", (crash[-1] if crash
+            else "nothing in the kernel log says system_server or zygote died")[:170])
         say("container", "propertylog",
             (props[-1] if props else "nothing in the kernel log mentions properties")[:170])
     else:
