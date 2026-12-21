@@ -239,7 +239,11 @@ KO="$(ask AKO 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSI
 KOIDX="$(ask AKI 'echo "AKI_${TAG}=$(modinfo -k "$(uname -r)" binder_linux >/dev/null 2>&1 && echo indexed || echo not-indexed)"')"
 KRELG="$(ask AKR 'echo "AKR_${TAG}=$(uname -r)"')"
 echo "binder module: path=${KOPATH:-unread} file=${KOFILE:-unread} vermagic=${KO:-unread} index=${KOIDX:-unread} kernel=${KRELG:-unread}"
-case "${KOFILE:-missing}" in
+# The serial console doubles a letter now and then, and run 50903383391 answered "preesent" -
+# which this case read as "missing" and turned into a red at claim 1, voiding the whole run before
+# it reached a single row about Android. Squeezed before matching, the same way CROWS_SQ already is.
+KOFILE_SQ="$(printf '%s' "${KOFILE:-missing}" | tr -s 'a-z')"
+case "${KOFILE_SQ}" in
   *present*) : ;;
   *)
     claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names})" "serial-android.log"
@@ -404,23 +408,33 @@ else
   # answered. Runs of the same letter are squeezed before matching. No row name or service name
   # looked for here contains a doubled letter, so squeezing cannot invent a match.
   CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
-  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
-  PROPS_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container propread ' | tail -1)"
-  SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
+  # One way to read a row. The console doubles a letter at random, so a caller that greps $CROWS
+  # directly can miss a row that is there - which is how "service-platfform" read as unmeasured on
+  # a machine that had answered, and how "preesent" turned a binder module into a red at claim 1.
+  # row() asks the raw stream first and the squeezed one second and returns whichever answered, so
+  # no check can be written that forgets the squeeze.
+  row() {
+    _hit="$(printf '%s\n' "${CROWS:-}" | grep -a "$1" | tail -1)"
+    if [ -z "$_hit" ]; then
+      _hit="$(printf '%s\n' "${CROWS_SQ:-}" | grep -a "$1" | tail -1)"
+    fi
+    printf '%s' "$_hit"
+  }
+  PROPS_ROW="$(row ' container propread ')"
+  SVC_ROW="$(row ' container services ')"
   # The names servicemanager does hold, so a missing registration is read against the list rather
   # than asserted from a count: run 50877561522 said "49 names in all" and nothing about which.
-  SVC_LIST_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container serviceslist ' | tail -1)"
+  SVC_LIST_ROW="$(row ' container serviceslist ')"
   # The crash buffer beside the service count. Run 50842607319 said "34 names in all" and nothing
   # about zygote aborting six times on a reset session socket, which was the reason the count was
   # 34; the answer sat in the evidence and not in the verdict.
-  CRASH_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container crashcount ' | tail -1)"
-  PLAT_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container service-platform ' | tail -1)"
-  PLAT_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container service-platform ' | tail -1)"
+  CRASH_ROW="$(row ' container crashcount ')"
+  PLAT_ROW="$(row ' container service-platform ')"
   if [ -z "${CROWS:-}" ]; then
     claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
     claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
   else
-    case "${PROPS_ROW_SQ:-}" in
+    case "${PROPS_ROW:-}" in
       *"no value"*)
         claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
       "")
@@ -431,11 +445,10 @@ else
     # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
     # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
     # claim with its own lines, and the fix is a policy rule, never permissive.
-    AVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container avc ' | tail -1)"
-  AVC_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container avc ' | tail -1)"
-    PROPREAD_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
-    PROPSER_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propserial ' | tail -1)"
-    case "${AVC_ROW_SQ:-}" in
+    AVC_ROW="$(row ' container avc ')"
+    PROPREAD_ROW="$(row ' container propread ')"
+    PROPSER_ROW="$(row ' container propserial ')"
+    case "${AVC_ROW:-}" in
       *avc:*|*denied*)
         claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
       *"no avc denial"*)
@@ -443,7 +456,7 @@ else
       *)
         claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
     esac
-    case "${PLAT_ROW_SQ:-}" in
+    case "${PLAT_ROW:-}" in
       *waydroidplatform*)
         claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
       *none*)
