@@ -1,0 +1,541 @@
+#!/bin/bash
+# Prove that an APK installs and opens inside ORBIT itself.
+#
+# A package list is a claim about bytes. This boots the built ISO in QEMU with the network OFF
+# (-nic none, so nothing can be downloaded), types into the machine's own console the way a
+# person would, installs a permission-free APK that this repository built from its own source,
+# opens it, and photographs the screen while it runs. It also reads the app's own log line out
+# of the runtime twice, five seconds apart, because a photograph of a window proves something
+# drew and a counter that moves proves something is running.
+#
+# Three outcomes, kept apart on purpose (build/GATES.md):
+#   exit 0  the APK was installed and its window was on screen, and the frames are kept
+#   exit 1  it was not, and the console log says where it stopped
+#   exit 3  the machine or its console never came up, so nothing was measured
+#
+# The image must have been built with ORION_ANDROID_IMAGE=1, which stages the Android system
+# image: a machine with no network cannot download 1.3 GB while it is being measured.
+set -uo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
+orion_phase_start
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+OUT="${2:-$HERE/../screenshots-android}"
+BOOT_WAIT="${BOOT_WAIT:-1800}"
+APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"
+PKG="${ANDROID_PKG:-dev.orion.sample}"
+
+if [ ! -f "$ISO" ]; then echo "ERROR: no ISO at $ISO" >&2; exit 3; fi
+mkdir -p "$OUT" /tmp/shots-android
+rm -f /tmp/android-serial.log /tmp/android-qmon /tmp/android-ser.sock
+: > /tmp/android-serial.log
+LOG=/tmp/android-serial.log
+QMON=/tmp/android-qmon
+SERSOCK=/tmp/android-ser.sock
+
+CLAIMS_FILE=/tmp/android-claims.txt
+: > "$CLAIMS_FILE"
+claim(){
+  printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"
+  printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$CLAIMS_FILE"
+}
+# Every claim, in order, at the end of the log, and the verdict written into the tree as JSON. A
+# run whose answer lives only inside an artifact is a run nobody without repository rights can
+# check: run 50681236366 failed at "Boot it with no network and install the APK" and its frames
+# answered HTTP 401 and its log bundle 403.
+summary(){
+  local rc="${1:-$?}"
+  echo "== PROOF SUMMARY =="
+  awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
+  echo "== END PROOF SUMMARY =="
+  write_verdict "$rc"
+}
+write_verdict(){
+  local rc="$1" out="${ORION_PROOF_JSON:-proof/last-run.json}" said="" wrc=0 got=""
+  # Run 50808657888 published run 50789101365's verdict under its own tag. The writer it called was
+  # the older copy, so it answered "unrecognized arguments: --host-kvm ..." and exited 2; the
+  # `|| echo` here swallowed that, proof/last-run.json was therefore still the file the checkout
+  # carried, the publish step only replaces a verdict that is ABSENT, and the release uploaded the
+  # old file under the new run's name. A writer that fails says so in the log and in an
+  # annotation, and leaves a record that names THIS run.
+  said="$(python3 "$HERE/write-proof-verdict.py" \
+    --claims "$CLAIMS_FILE" \
+    --rc "$rc" \
+    --frames-dir "${OUT:-}" \
+    --host-kvm "${HOST_KVM:-unread}" \
+    --host-cores "${HOST_CORES:-unread}" \
+    --host-model "${HOST_MODEL:-unread}" \
+    --boot-seconds "${waited:-0}" \
+    --iso "${ISO:-}" \
+    --out "$out" 2>&1)" || wrc=$?
+  echo "$said"
+  if [ "$wrc" -ne 0 ]; then
+    echo "::error title=this run wrote no verdict::write-proof-verdict.py exited ${wrc} - $(printf '%s' "$said" | tr '\n' ' ' | cut -c1-400)"
+    python3 - "$out" "$rc" "$said" <<'PYVERDICT' || true
+import json, os, sys, time
+out, rc, said = sys.argv[1], sys.argv[2], sys.argv[3]
+doc = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+       "run_id": os.environ.get("GITHUB_RUN_ID") or "local",
+       "head_sha": os.environ.get("GITHUB_SHA") or "",
+       "verdict": "crashed",
+       "exit_code": None,
+       "proof_exit": rc,
+       "claims": [],
+       "frames": [],
+       "note": "the proof could not write its own verdict: " + (said.strip().splitlines() or [""])[0][:300]}
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+open(out, "w").write(json.dumps(doc, indent=2) + "\n")
+PYVERDICT
+  fi
+  # Whatever happened above, the file in the tree has to name this run.
+  if [ -n "${GITHUB_RUN_ID:-}" ]; then
+    got="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("run_id",""))' "$out" 2>/dev/null)"
+    [ "$got" = "$GITHUB_RUN_ID" ] || echo "::error title=the verdict names another run::$out carries run_id '${got:-unread}', not $GITHUB_RUN_ID"
+  fi
+}
+
+# The CPU the guest is given is part of the instrument, and two runs had to say so:
+#  - 50629662999: with no -cpu, QEMU's TCG default is qemu64, a 2003-era model without SSSE3, and
+#    waydroid's init answered "ERROR: x86/x86_64 CPU must support SSSE3!" - a CPU no x86_64 machine
+#    sold since 2006 has;
+#  - 50637550687: with -cpu max it got past that, and the compositor's log ends "LLVM ERROR: 64-bit
+#    code requested on a subtarget that doesn't support it!" - llvmpipe, the software renderer under
+#    weston, mis-built against the CPU max reports.
+# Nehalem is a real CPU (2008) with the features the runtime asks for - SSSE3, SSE4.1, SSE4.2,
+# popcnt - and no AVX for llvmpipe to trip over. With KVM the host's own CPU is passed through,
+# which is the machine being proven.
+KVM="-accel tcg -cpu Nehalem"
+HOST_KVM=no
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; HOST_KVM=yes; fi
+# What this proof is claiming on. Android's audioserver aborts on a TimeCheck timeout under a slow
+# emulated machine, and that abort tears the container down - run 50789101365 had 36 services where
+# run 50776373125 had 118, with no code change between them. A verdict whose red or green depends
+# on how fast the host happened to be that minute has to say so on its face.
+HOST_CORES="$(nproc 2>/dev/null || echo unread)"
+HOST_MODEL="$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
+echo "host: kvm=${HOST_KVM} cores=${HOST_CORES} model=${HOST_MODEL:-unread}"
+echo "booting $ISO (accelerator flags: $KVM)"
+# 4 GB: the Android container is a second operating system inside this machine, and a guest
+# that runs out of memory would report the app as not starting when what ran out was RAM.
+qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
+  -cdrom "$ISO" -boot d -vga std -display none \
+  -monitor unix:$QMON,server,nowait \
+  -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
+  -serial chardev:ser0 -no-reboot \
+  -nic none &
+QPID=$!
+trap 'kill $QPID 2>/dev/null' EXIT
+
+shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
+flush_shots(){
+  python3 - "$OUT" <<'PYF'
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+for ppm in sorted(glob.glob('/tmp/shots-android/*.ppm')):
+    name = os.path.basename(ppm)[:-4] + '.png'
+    try:
+        im = Image.open(ppm).convert('RGB')
+    except Exception as exc:
+        print('cannot read %s: %s' % (ppm, exc)); continue
+    im.save(os.path.join(out, name))
+    px = list(im.resize((200, 120)).getdata())
+    lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
+    print('%-22s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+PYF
+  cp -f "$LOG" "$OUT/serial-android.log" 2>/dev/null || true
+  # The serial console truncates an exception to "FATAL EXCEPTION IN SYSTEM PROCESS" - three runs
+  # read the same service count without ever seeing the stack behind it. logcat has the whole
+  # line and the frames below it, so it is captured beside the console log and travels in the same
+  # artifact. A run where the container never came up is not a failure of the proof, so this says
+  # why it could not be read and carries on.
+  LXC="${ORION_ANDROID_LXC_DIR:-/var/lib/waydroid/lxc}"
+  CONTAINER="${ORION_ANDROID_CONTAINER:-waydroid}"
+  if timeout 60 lxc-attach -P "$LXC" -n "$CONTAINER" -- \
+       /system/bin/logcat -d -b crash -b system -b main -v threadtime \
+       > "$OUT/logcat-android.log" 2>"$OUT/logcat-android.err"; then
+    echo "logcat captured: $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
+  else
+    echo "logcat could not be read (exit $?): $(tr '\n' ' ' < "$OUT/logcat-android.err" | cut -c1-300)"
+    rm -f "$OUT/logcat-android.log"
+  fi
+}
+# flush_shots first: the verdict file lists the frames it kept, and a verdict written before
+# the frames were flushed named none of them (run 50759890093 published frames: []). The exit
+# status is captured before anything else runs, so the verdict still carries the proof's own.
+trap 'rc=$?; flush_shots; summary "$rc"; kill $QPID 2>/dev/null' EXIT
+
+ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
+ask(){
+  local tag="$1"; shift
+  local n="a$$$RANDOM" v=""
+  ser --send "N=$n; TAG=\${N}; $*" --wait "${tag}_${n}=" --timeout "${ASK_TIMEOUT:-120}" >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    v="$(grep -a -o "${tag}_${n}=.*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+    [ -n "$v" ] && break
+    sleep 0.5
+  done
+  [ -n "$v" ] && printf '%s\n' "$v"
+  return 0
+}
+run_rc(){  # <nonce> <command> [timeout]
+  local n="$1"; shift
+  local t="${2:-600}"
+  ser --send "N=$n; $1; echo Z_\${N}_RC=\$?" --wait "Z_${n}_RC=" --timeout "$t" >/dev/null 2>&1
+  grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2
+}
+
+orion_phase "waiting for the ORBIT desktop (up to ${BOOT_WAIT}s)"
+ready=0; waited=15
+while [ "$waited" -lt "$BOOT_WAIT" ]; do
+  if grep -qa ORION_DESKTOP_READY "$LOG" 2>/dev/null; then ready=1; break; fi
+  if ! kill -0 "$QPID" 2>/dev/null; then echo "ERROR: the machine exited at ${waited}s"; break; fi
+  sleep 15; waited=$((waited + 15))
+done
+shot /tmp/shots-android/a0-boot.ppm
+if [ "$ready" != 1 ]; then
+  echo "ERROR: the desktop never reported ready, so nothing about Android was measured"
+  claim unproven "android-desktop" "the ISO boots to the ORBIT desktop" "serial-android.log"
+  exit 3
+fi
+echo "desktop ready after ~${waited}s"
+sleep 20
+shot /tmp/shots-android/a1-desktop.ppm
+
+tail_clean="$(tail -c 4000 "$LOG" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[a-zA-Z]//g' -e 's/\r//g')"
+pos_shell="$(printf '%s' "$tail_clean" | grep -aboE '@orion[^[:cntrl:]]*[$#]' | tail -1 | cut -d: -f1)"
+pos_login="$(printf '%s' "$tail_clean" | grep -abo 'login:' | tail -1 | cut -d: -f1)"
+if [ -n "${pos_shell:-}" ] && { [ -z "${pos_login:-}" ] || [ "${pos_shell:-0}" -gt "${pos_login:-0}" ]; }; then
+  echo "console: already at a shell"
+else
+  ser --send "orion" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
+  ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
+fi
+
+# ---- 1. the runtime is on the disc, and it says so itself ----
+# Before anything about Android: what kind of machine is this, and can its timing-sensitive paths be
+# believed? An emulated machine without KVM runs the guest perhaps twenty times slower, and
+# audioserver's TimeCheck then fires on a timeout that has nothing to do with Android being wrong.
+if [ "${HOST_KVM:-no}" = "yes" ]; then
+  claim proven "host-speed" "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, ${HOST_CORES:-?} cores, ${HOST_MODEL:-unread})" "serial-android.log"
+else
+  claim unmeasured "host-speed" "the machine runs the guest fast enough for the timing-sensitive paths (kvm=no: this is emulation, ${HOST_CORES:-?} cores, ${HOST_MODEL:-unread} - a TimeCheck timeout in the container may be this, not Android)" "serial-android.log"
+fi
+
+orion_phase "asking the machine what it carries"
+STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+echo "orion-android status: ${STATUS:-unread}"
+VER="$(ask AVER 'echo "AVER_${TAG}=$(tr "\n" " " < /usr/share/orion/android/VERSION 2>/dev/null | cut -c1-300)"')"
+echo "VERSION: ${VER:-unread}"
+# The claim is "the image carries a binder module for its own kernel", so it is measured against
+# the module file the image names in /usr/share/orion/android/VERSION, not against depmod's index.
+# The first version asked `modinfo -F vermagic binder_linux` by name and got "none" on an image
+# whose own VERSION line names the module and whose /dev/binder existed - a red that said the
+# module was missing when what was missing was its index entry (run 50493119929). Both facts are
+# now read, and the index is reported without deciding the claim on its own.
+KOPATH="$(ask AKP 'echo "AKP_${TAG}=$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
+KOFILE="$(ask AKF 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKF_${TAG}=$([ -n "$p" ] && [ -f "$p" ] && echo present || echo missing)"')"
+KO="$(ask AKO 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKO_${TAG}=$([ -n "$p" ] && modinfo -F vermagic "$p" 2>/dev/null || echo none)"')"
+KOIDX="$(ask AKI 'echo "AKI_${TAG}=$(modinfo -k "$(uname -r)" binder_linux >/dev/null 2>&1 && echo indexed || echo not-indexed)"')"
+KRELG="$(ask AKR 'echo "AKR_${TAG}=$(uname -r)"')"
+echo "binder module: path=${KOPATH:-unread} file=${KOFILE:-unread} vermagic=${KO:-unread} index=${KOIDX:-unread} kernel=${KRELG:-unread}"
+case "${KOFILE:-missing}" in
+  *present*) : ;;
+  *)
+    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names})" "serial-android.log"
+    exit 1 ;;
+esac
+# The build writes the vermagic it measured into the image's own VERSION file, and the guest's
+# modinfo answers nothing even when the file is present (run 50497308516: file present, vermagic
+# "none", index "not-indexed", and the same file recorded as 6.1.0-50-amd64 at build time). So the
+# claim is decided by the image's own record against the running kernel, and modinfo's silence is
+# reported beside it rather than deciding it: a tool that cannot read the file is not evidence
+# that the module was built for another kernel.
+KOV="$(ask KV 'echo "KV_${TAG}=$(sed -n "s/^binder_vermagic=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
+case "${KOV:-}" in
+  "")
+    claim failed "android-binder" "the module file is on the disc but the image records no vermagic for it (VERSION has none; modinfo says ${KO:-unread})" "serial-android.log"
+    exit 1 ;;
+esac
+case "$KOV" in
+  "${KRELG:-$KOV}"*|"${KRELG:-$KOV}")
+    claim proven "android-binder" "binder_linux is on the disc at ${KOPATH}, built for ${KOV}, and this kernel is ${KRELG:-unread} (modinfo reads it as: ${KO:-none}; depmod index: ${KOIDX:-unread})" "serial-android.log" ;;
+  *)
+    claim failed "android-binder" "the module was built for ${KOV} and this kernel is ${KRELG:-unread}" "serial-android.log"
+    exit 1 ;;
+esac
+
+# ---- 2. the driver loads and Android's device appears ----
+orion_phase "loading binder"
+RC_B="$(run_rc b1 'sudo -n orion-androidd run binder' 180)"
+DEV="$(ask ADEV 'echo "ADEV_${TAG}=$(ls -l /dev/binder 2>/dev/null | cut -d" " -f1,9- || echo missing)"')"
+echo "binder load exit: ${RC_B:-no answer}; device: ${DEV:-unread}"
+# The driver's own words. "Loaded and no device" is two different faults - the node was never
+# created, or it was created somewhere the session cannot see it - and the kernel log is what
+# tells them apart without another run. Asked after the load, so the insert line is in it.
+BLOG="$(ask ABL 'echo "ABL_${TAG}=$(dmesg 2>/dev/null | grep -i -m2 binder | tr -d "\r" | tr "\n" ";")"')"
+echo "binder kernel log: ${BLOG:-unread}"
+# Three answers, not two. A probe that did not answer is not a missing device: run 50758462705
+# failed this claim with no readable detail, and if what failed was the console rather than the
+# driver, the proof said "binder is broken" about its own instrument.
+if printf '%s' "${DEV:-}" | grep -q binder; then
+  claim proven "android-binder-device" "the driver loads and Android's device node appears (${DEV})" "serial-android.log"
+elif [ -z "${DEV:-}" ] && [ -z "${RC_B:-}" ]; then
+  claim unmeasured "android-binder-device" "neither the load nor the device read answered: load exit '${RC_B:-}', device '${DEV:-}' - this is the instrument, not the driver" "serial-android.log"
+  exit 3
+else
+  claim failed "android-binder-device" "the driver loads and Android's device node appears (load exit ${RC_B:-?}, device ${DEV:-unread}, kernel log ${BLOG:-unread})" "serial-android.log"
+  exit 1
+fi
+
+# What CPU the guest was given, printed with the evidence: a runtime that refuses a CPU feature is
+# telling us about the instrument, and that has to be visible without reading the QEMU line.
+CPUINFO="$(ask ACPU 'echo "ACPU_${TAG}=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | sed "s/^ *//") ssse3=$(grep -qm1 ssse3 /proc/cpuinfo && echo yes || echo no)"')"
+echo "guest CPU: ${CPUINFO:-unread}"
+
+# ---- 3. the runtime starts ----
+# Its own step and its own claim: "binder compiled but waydroid did not start" and "waydroid
+# started but the APK did not" are different findings about different pieces, and one red
+# would send the next person to the wrong file.
+# The experiment run 50736536115 earned: audioserver aborted on a TimeCheck timeout and init tore
+# the system down after it. The container's config carries a later init file that declares
+# audioserver disabled, so this run answers "is audio the whole cause" by booting. The row says
+# whether the file is in the image and whether the container's config mounts it.
+echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
+
+# waydroid keeps its per-user state in ~/.local/share/waydroid. Run 50808657888's session start
+# answered "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'" because the
+# image had created that tree as root; the container then never got an init pid and every
+# container probe read "Failed to get init pid". Record the ownership before the start, so the
+# next run names the cause instead of leaving a bare Errno 13.
+HOMEDATA="$(ask AHOMED 'echo "AHOMED_${TAG}=$(ls -ld /home/orion/.local /home/orion/.local/share /home/orion/.local/share/waydroid /home/orion/.local/share/waydroid/data 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+echo "waydroid home tree: ${HOMEDATA:-unread}"
+orion_phase "starting the Android session"
+RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
+# 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,
+# and at 400 the answer run 50659667697 needed was cut off the end of the line.
+START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
+STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+# The two programs that can refuse here keep their reasons in their own logs, and the failure
+# line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
+# "weston did not create ... within 30s" with nothing saying why, which is not a verdict, it is
+# the absence of one. So the tail of each log goes into the evidence whatever the outcome.
+COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(tail -6 /tmp/orion-android.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+# The session is started by the person's own session now, so its log is the user's (/tmp); the root
+# half's log still holds what init said. Both go into the evidence, and the user's is not tailed to
+# six lines: run 50646661644 cut the one line that would have said why the session stopped.
+WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null | cut -c1-1200) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null | cut -c1-400)"')"
+shot /tmp/shots-android/a2-session.ppm
+# The three rows the start can produce, read from the file the program writes them to. Asking
+# for them with a shell string through the console is what lost boot_completed and the process
+# count in run 50685175676; this is a cat.
+STATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /tmp/orion-android-state 2>/dev/null)"')"
+echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
+# The experiment's proof-of-load comes after the start, not before it: run 50758462705 asked before
+# the container had ever been created, so there was no config to read and the row said "no
+# container config at any of" about a machine that had not made one yet.
+RC_N="$(run_rc n1 "sudo -n orion-androidd run noaudio 2>&1" 120)"
+echo "noaudio probe exit: ${RC_N:-no answer}"
+tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID noaudio ' | tail -4 | sed 's/^/  /'"
+echo "compositor log: ${COMPLOG:-unread}"
+echo "waydroid log: ${WDSESSLOG:-unread}"
+# Three rows, because they are three facts. "The session is running", "the compositor has a
+# window on the desktop" and "Android is on that window" fail in different places: run
+# 50685175676 had the first two and not the third, and the single row it used to have reported
+# all three as one red called "the screen did not appear" about a window that was on screen.
+if printf '%s' "${STATE:-}" | grep -q "session=ok"; then
+  claim proven "android-waydroid-session" "waydroid's session is running on this machine ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^session=ok'))" "serial-android.log"
+else
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread})" "serial-android.log"
+fi
+
+# the window row is its own verb (window=), not the compositor's socket line: run 50690274307
+# wrote "compositor=ok" for the socket and "compositor=fail" for the missing window, and a claim
+# that greps for compositor=ok would have called that row proven off the wrong sentence
+if printf '%s' "${STATE:-}" | grep -q "window=ok"; then
+  claim proven "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^window=ok'))" "serial-android.log"
+else
+  claim failed "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^window=fail' || echo "no window line: ${COMPLOG:-unread}"))" "serial-android.log"
+fi
+
+if printf '%s' "${STATE:-}" | grep -q "screen=ok"; then
+  claim proven "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=ok'))" "serial-android.log"
+else
+  # The client's own sentence goes into the claim. Run 50817576078's screen row said "the Android
+  # client exited before Android booted (exit 0)" and the reason - waydroid's "[Errno 13]
+  # Permission denied: '/home/orion/.local/share/applications'" - sat in the session log, one hop
+  # away from the verdict. The verdict is where a person reads it.
+  SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cut -c1-220)"
+  SCREEN_NOTE=""
+  if [ -n "${SCREEN_ERR:-}" ]; then SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"; fi
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}" "serial-android.log"
+  # The client that shows Android waits for a binder service Android registers after boot. When
+  # that service is not there, the question is whether Android came up inside the container at
+  # all - and the container answers that itself, through the privileged half, in lines that are
+  # printed rather than quoted.
+  echo "android inside the container:"
+  RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
+  echo "  container probe exit: ${RC_C:-no answer}"
+  tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
+  # Two claims the container probe can settle on its own, each with three answers, because
+  # "Android is broken" and "my instrument cannot read Android" have now both happened this week.
+  # Run 50759890093's log had "the property area is there and empty (exit 0, no output)" while
+  # /dev/__properties__ held 268 entries, and servicemanager listed waydroidhardware and
+  # waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
+  # servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
+  CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
+  # The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
+  # outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
+  # (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
+  # for the instrument. bootprop reads the key out of the area the way Android stores it.
+  # The serial console doubles a character now and then: one run's log carries "waydrro",
+  # "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
+  # last one made the platform claim read unmeasured on a machine where servicemanager had
+  # answered. Runs of the same letter are squeezed before matching. No row name or service name
+  # looked for here contains a doubled letter, so squeezing cannot invent a match.
+  CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
+  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
+  PROPS_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container propread ' | tail -1)"
+  SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
+  # The crash buffer beside the service count. Run 50842607319 said "34 names in all" and nothing
+  # about zygote aborting six times on a reset session socket, which was the reason the count was
+  # 34; the answer sat in the evidence and not in the verdict.
+  CRASH_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container crashcount ' | tail -1)"
+  PLAT_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container service-platform ' | tail -1)"
+  PLAT_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container service-platform ' | tail -1)"
+  if [ -z "${CROWS:-}" ]; then
+    claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
+    claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
+  else
+    case "${PROPS_ROW_SQ:-}" in
+      *"no value"*)
+        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+      "")
+        claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
+      *)
+        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+    esac
+    # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
+    # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
+    # claim with its own lines, and the fix is a policy rule, never permissive.
+    AVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container avc ' | tail -1)"
+  AVC_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container avc ' | tail -1)"
+    PROPREAD_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
+    PROPSER_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propserial ' | tail -1)"
+    case "${AVC_ROW_SQ:-}" in
+      *avc:*|*denied*)
+        claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+      *"no avc denial"*)
+        claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
+      *)
+        claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+    esac
+    case "${PLAT_ROW_SQ:-}" in
+      *waydroidplatform*)
+        claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
+      *none*)
+        if [ -n "${SVC_ROW:-}" ]; then
+          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}" "serial-android.log"
+        else
+          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
+        fi ;;
+      *)
+        claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
+    esac
+  fi
+  # Run 50832174073: this branch said "the runtime did not start. This is waydroid, not the APK"
+  # and exited. By then the session was RUNNING, the container held 224 services and
+  # waydroidplatform was registered at pid 216 - the sentence was false, and the exit meant the APK
+  # was never installed or opened, so the window this proof exists to photograph could not happen
+  # even on a machine where it would. The screen claim has already said what failed. The install
+  # and the launch are separate facts, and they are measured next.
+  echo "FINDING: the screen claim failed. The install and the launch are measured anyway: a screen row and an install are not the same fact."
+fi
+
+# ---- 4. the APK this repository built is in the image ----
+APKSIZE="$(ask AAPK 'echo "AAPK_${TAG}=$(stat -c%s '"$APK"' 2>/dev/null || echo missing)"')"
+echo "APK: $APK -> ${APKSIZE:-unread} bytes"
+if [ -z "${APKSIZE:-}" ] || [ "${APKSIZE:-missing}" = "missing" ]; then
+  claim failed "android-apk-in-image" "the self-built APK is in the image (it is not: ${APKSIZE:-unread})" "serial-android.log"
+  exit 1
+fi
+claim proven "android-apk-in-image" "the APK built by build/android-sample/build.sh is in the image (${APKSIZE} bytes)" "serial-android.log"
+shot /tmp/shots-android/a3-before.ppm
+
+# ---- 5. install it from inside ORBIT, as the session user ----
+orion_phase "installing the APK inside ORBIT"
+RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
+INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
+echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
+if [ "${RC_I:-1}" = "0" ]; then
+  claim proven "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit 0)" "serial-android.log"
+else
+  claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
+  exit 1
+fi
+
+# ---- 6. open it, and photograph it ----
+orion_phase "opening the app"
+RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-launch.log 2>&1" 900)"
+LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null | cut -c1-300)"')"
+echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
+shot /tmp/shots-android/a4-opened.ppm
+
+# ---- 6a. Android's own window manager says this app is the one in front ----
+# The claim is the window, not the command: `waydroid app launch` can return 0 and draw nothing, or draw
+# behind something else. android-app-window reads Android's focus line; android-window below reads ORBIT's
+# own window list. Two claims, because they can disagree - and the app running in a window on this desktop
+# needs both.
+if [ "${RC_L:-1}" = "0" ]; then
+  claim proven "android-app-window" "a window of the app is mapped and focused in the Android runtime ($(printf '%s' "${LAUNCH_LOG}" | head -c 120))" "serial-android.log"
+else
+  claim failed "android-app-window" "a window of the app is mapped and focused in the Android runtime (launch exit ${RC_L:-?}: ${LAUNCH_LOG:-no output})" "serial-android.log"
+fi
+
+# ---- 6b. the window is on ORBIT's desktop, and it is the runtime's ----
+# A session that runs is the layer under the thing he asked for: ORBIT runs Android apps means an app
+# is open in a window on this desktop. `orion-android launch` names the window it accepted, and that
+# name is only an id it saw once - so the machine's own window list is asked whether the window is
+# still there, with a size, on this display. The claim is the window, not the launch's exit code.
+WINID="$(ask AWID 'echo "AWID_${TAG}=$(sed -n "s/.*window=\([^ ]*\).*/\1/p" /tmp/android-launch.log 2>/dev/null | tail -1)"')"
+WINLINE="$(ask AWIN 'echo "AWIN_${TAG}=$(DISPLAY=:0 wmctrl -lG 2>/dev/null | grep -F '"'"'"${WINID:-no-window-id}"'"'"' | head -1)"')"
+echo "window: ${WINID:-unread} -> ${WINLINE:-not in the window list}"
+WIN_OK=0
+if [ -n "${WINID:-}" ] && [ -n "${WINLINE:-}" ] && printf '%s' "${WINLINE}" | awk '{ if ($5 + 0 > 200 && $6 + 0 > 200) exit 0; exit 1 }'; then
+  WIN_OK=1
+  claim proven "android-window" "the app is open in a window on ORBIT's desktop (${WINID}: ${WINLINE})" "serial-android.log"
+else
+  claim failed "android-window" "the app is open in a window on ORBIT's desktop (launch said: ${LAUNCH_LOG:-no output}; window list: ${WINLINE:-nothing at ${WINID:-no id}})" "serial-android.log"
+fi
+
+# ---- 7. the app's own words: two log lines, five seconds apart, with a moving counter ----
+orion_phase "reading the app's own log"
+T1="$(ask AT1 'echo "AT1_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' >/dev/null 2>&1; waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+sleep 5
+T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+echo "log line 1: ${T1:-unread}"
+echo "log line 2: ${T2:-unread}"
+shot /tmp/shots-android/a5-running.ppm
+N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
+N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
+if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
+  claim proven "android-app-running" "the app's own code runs inside ORBIT (its counter went ${N1} -> ${N2} five seconds apart)" "serial-android.log"
+else
+  claim failed "android-app-running" "the app's own code runs inside ORBIT (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
+fi
+
+FRAMES=$(ls "$OUT"/*.png 2>/dev/null | wc -l)
+if [ "${FRAMES:-0}" -eq 0 ]; then
+  echo "COULD NOT LOOK: no frame was kept, so nothing about Android on this machine was measured."
+  exit 3
+fi
+echo "frames kept: $FRAMES"
+
+# The green has to mean the outcome, not the layer under it: installed, open in a window on this
+# desktop, and the app's own code moving. Any one of those missing is not "ORBIT runs Android apps".
+if [ "${RC_L:-1}" = "0" ] && [ "${WIN_OK:-0}" = "1" ] && [ "${N2:-0}" -gt "${N1:-0}" ] 2>/dev/null; then
+  echo "RESULT: an APK built here installed, opened in a window on ORBIT's desktop and ran; frames in $OUT"
+  exit 0
+fi
+echo "RESULT: the APK did not demonstrably run inside ORBIT; see $OUT/serial-android.log"
+exit 1

@@ -635,7 +635,9 @@ def cmd_container():
     # are different fixes, so the path, the owner and the holders are printed.
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "echo sockets:; ls -l /dev/socket 2>&1 | grep -iE 'zygote|usap' | cut -c1-110; "
-        "echo unix:; grep -iE 'zygote|usap' /proc/net/unix 2>&1 | head -4 | cut -c1-130"],
+        # 200 characters, not 130: run 50866368317 printed a socket path as
+        # "/data/system/unsolzygot" and cut the name that decides which fix applies.
+        "echo unix:; grep -iE 'zygote|usap' /proc/net/unix 2>&1 | head -4 | cut -c1-200"],
         timeout=45)
     said = out or ""
     detail = said.strip().replace("\n", " | ")[:400] or "nothing printed"
@@ -676,7 +678,7 @@ def cmd_container():
         detail += " | no process holds those sockets"
     else:
         detail += " | no zygote socket line to trace"
-    say("container", "zygotesocket", detail[:600])
+    say("container", "zygotesocket", detail[:700])
 
     # init's side of the same death, and zygote's own log: what init said while restarting zygote
     # ("service media.tuner not found" appeared on zygote's onrestart in run 50842607319) and the

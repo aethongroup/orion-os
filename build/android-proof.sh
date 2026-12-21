@@ -329,7 +329,12 @@ shot /tmp/shots-android/a2-session.ppm
 # The three rows the start can produce, read from the file the program writes them to. Asking
 # for them with a shell string through the console is what lost boot_completed and the process
 # count in run 50685175676; this is a cat.
-STATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /tmp/orion-android-state 2>/dev/null)"')"
+# The rows, filtered to the rows. Run 50866368317's state read came back as
+# "[489.578256] init: failed to set task profiles" - kernel messages interleaved into the console
+# stream while the file was being catted - so the proof reported "no window line" and "no screen
+# line" about a run whose own program had printed "ORIONANDROID window ok window=Weston Compositor".
+# A grep for the three names cannot be polluted by a line that does not start with one of them.
+STATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(grep -aE "^(session|window|screen)=" /tmp/orion-android-state 2>/dev/null | tr "\n" "|")"')"
 echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
 # The experiment's proof-of-load comes after the start, not before it: run 50758462705 asked before
 # the container had ever been created, so there was no config to read and the row said "no
