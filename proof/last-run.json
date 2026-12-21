@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-21T22:49:07Z",
-  "head_sha": "2ee2e1254dcbcaaa02b33614de022616e767e640",
-  "run_id": "50911732787",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50911732787",
+  "generated_at": "2026-12-21T23:59:40Z",
+  "head_sha": "711675039261ea22eb358ec0131835f09956f13e",
+  "run_id": "50923788484",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50923788484",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -27,12 +27,12 @@
     {
       "name": "android-binder",
       "verdict": "proven",
-      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt  mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
+      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
     },
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 22:38 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 23:43 /dev/binder)"
     },
     {
       "name": "android-waydroid-session",
@@ -42,45 +42,14 @@
     {
       "name": "android-compositor-window",
       "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (244s after the client started))"
-    },
-    {
-      "name": "android-screen",
-      "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; waydroidplatform: not registered; client relaunches: 5, last exit 0; system buus names with waydro in them: id.waydro.Container; the container probe follows in this run's evidence))"
-    },
-    {
-      "name": "android-properties",
-      "verdict": "proven",
-      "detail": "Android's properties can be read inside the container (rc=0 TQ3A.230901.001)"
-    },
-    {
-      "name": "android-properties-selinux",
-      "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: )"
-    },
-    {
-      "name": "android-platform-service",
-      "verdict": "failed",
-      "detail": "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: 29 names in all) :: crash buffer: zygote x2 :: holds: Found 28 services: / 0\tSurfaceFlinger: [android.ui.ISurfaceComposer] / 1\tSurfaceFlingerAIDL:: [android.gui[  591.200656] init: failed to set task profiles"
-    },
-    {
-      "name": "android-apk-in-image",
-      "verdict": "proven",
-      "detail": "the APK built by build/android-sample/build.sh is in the image (12926 bytes)"
-    },
-    {
-      "name": "android-install",
-      "verdict": "failed",
-      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install fail the runtime installed dev.orion.sample and does not list it after 60s (the container listed 0 packages; boot_ccomple[  667.065665] init: failed to set task profiles)"
+      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (241s after the client started))"
     }
   ],
   "frames": [
     "a0-boot.png",
     "a1-desktop.png",
-    "a2-session.png",
-    "a3-before.png"
+    "a2-session.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50911732787",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50923788484",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
