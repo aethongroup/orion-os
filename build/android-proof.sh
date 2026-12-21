@@ -33,7 +33,32 @@ LOG=/tmp/android-serial.log
 QMON=/tmp/android-qmon
 SERSOCK=/tmp/android-ser.sock
 
-claim(){ printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"; }
+CLAIMS_FILE=/tmp/android-claims.txt
+: > "$CLAIMS_FILE"
+claim(){
+  printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"
+  printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$CLAIMS_FILE"
+}
+# Every claim, in order, at the end of the log, and the verdict written into the tree as JSON. A
+# run whose answer lives only inside an artifact is a run nobody without repository rights can
+# check: run 50681236366 failed at "Boot it with no network and install the APK" and its frames
+# answered HTTP 401 and its log bundle 403.
+summary(){
+  local rc=$?
+  echo "== PROOF SUMMARY =="
+  awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
+  echo "== END PROOF SUMMARY =="
+  write_verdict "$rc"
+}
+write_verdict(){
+  local rc="$1"
+  python3 "$HERE/write-proof-verdict.py" \
+    --claims "$CLAIMS_FILE" \
+    --rc "$rc" \
+    --frames-dir "${OUT:-}" \
+    --iso "${ISO:-}" \
+    --out "${ORION_PROOF_JSON:-proof/last-run.json}" || echo "could not write the verdict file"
+}
 
 # The CPU the guest is given is part of the instrument, and two runs had to say so:
 #  - 50629662999: with no -cpu, QEMU's TCG default is qemu64, a 2003-era model without SSSE3, and
@@ -78,7 +103,7 @@ for ppm in sorted(glob.glob('/tmp/shots-android/*.ppm')):
 PYF
   cp -f "$LOG" "$OUT/serial-android.log" 2>/dev/null || true
 }
-trap 'flush_shots; kill $QPID 2>/dev/null' EXIT
+trap 'summary; flush_shots; kill $QPID 2>/dev/null' EXIT
 
 ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
 ask(){

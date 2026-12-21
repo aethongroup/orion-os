@@ -29,7 +29,11 @@ on:
         default: "1800"
 
 permissions:
-  contents: read
+  # write, because the verdict is published into the tree and the frames are published as a
+  # release: a proof whose answer only exists inside an artifact nobody can download is not a
+  # proof. It writes one file (proof/last-run.json) on its own branch and one release per run.
+  # actions: read is not a write - it is how a run fetches the ISO artifact when iso_run names one.
+  contents: write
   actions: read
 
 concurrency:
@@ -72,6 +76,22 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             qemu-system-x86 qemu-utils python3-pil p7zip-full
+
+      # The two steps above are complementary: one installs the toolchain and the frame tools when
+      # the ISO is built here, the other installs only the frame tools when a built ISO is fetched.
+      # Whichever branch the run takes, the proof needs the same four things, and a skipped step
+      # above a failing one is how a proof ends up running without them and reporting the absence
+      # as a failure. So the tools are checked rather than assumed.
+      - name: The proof's own tools are present
+        run: |
+          set -uo pipefail
+          rc=0
+          for tool in qemu-system-x86_64 qemu-img; do
+            if command -v "$tool" >/dev/null 2>&1; then echo "have $tool: $(command -v "$tool")"; else echo "MISSING $tool"; rc=1; fi
+          done
+          if python3 -c 'import PIL, sys; sys.exit(0 if PIL.__version__ else 1)'; then echo "have python3-pil $(python3 -c 'import PIL;print(PIL.__version__)')"; else echo "MISSING python3-pil"; rc=1; fi
+          if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
+          exit "$rc"
 
       - name: The ISO to prove
         env:
@@ -128,3 +148,97 @@ jobs:
             /tmp/android-serial.log
           if-no-files-found: warn
           retention-days: 14
+
+      # The verdict must be readable by anyone with the code, not only by someone holding the
+      # artifact. Run 50681236366 failed at "Boot it with no network and install the APK" and its
+      # frames and serial log were reachable only through an artifact that answers HTTP 401 to an
+      # anonymous reader (the log bundle answers 403). So the proof writes proof/last-run.json and
+      # this step commits it on the branch it ran from.
+      - name: Publish the verdict into the tree
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p proof
+          if [ ! -f proof/last-run.json ]; then
+            # The proof died before it could write its own verdict. Say that in the tree rather
+            # than leaving the last good run looking like this one.
+            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict file: it stopped before it could reach a claim"\n}\n' \
+              "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > proof/last-run.json
+            echo "the proof wrote no verdict file; recorded that instead"
+          fi
+          echo "== proof/last-run.json =="
+          cat proof/last-run.json
+          echo "== end =="
+          git config user.name "orion-proof"
+          git config user.email "orion-proof@users.noreply.github.com"
+          git add proof/last-run.json
+          if git diff --cached --quiet; then
+            echo "the verdict file did not change"
+          else
+            git commit -m "proof: the verdict for run $GITHUB_RUN_ID [skip ci]"
+            # A verdict that could not be published is a failed publish, not a quiet pass.
+            if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+              # A protected branch rejects this push. The verdict is still in this log, in the
+              # artifact and in proof/last-run.json, and the release step below runs anyway
+              # because it is if: always() - the frames survive and the verdict does not vanish
+              # with them. The step fails so the publishing gap is visible, not silent.
+              echo "PUBLISH FAILED: proof/last-run.json could not be pushed to $GITHUB_REF_NAME (branch protection, or no write token)."
+              echo "The frames and this verdict still publish as release proof-$GITHUB_RUN_ID, because the release step is if: always()."
+              echo "To put the verdict in the tree, allow Actions to push proof/last-run.json to $GITHUB_REF_NAME, or publish it to a proof/$GITHUB_REF_NAME side branch."
+              exit 1
+            fi
+            echo "published to $GITHUB_REF_NAME"
+          fi
+
+      # The frames go where a URL returns them without authentication: a release asset on this
+      # public repository. The artifact stays as well; this is the copy anyone can open.
+      - name: Publish the frames where a URL returns them
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          tag="proof-$GITHUB_RUN_ID"
+          {
+            echo "Android proof for run [$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`$GITHUB_SHA\`."
+            echo
+            echo '```'
+            cat proof/last-run.json 2>/dev/null || echo "no verdict file"
+            echo '```'
+          } > /tmp/proof-notes.md
+          gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
+            --notes-file /tmp/proof-notes.md --target "$GITHUB_SHA" || echo "release $tag already exists or could not be created"
+          shopt -s nullglob
+          files=(screenshots-android/* /tmp/android-serial.log proof/last-run.json)
+          if [ ${#files[@]} -gt 0 ]; then
+            gh release upload "$tag" "${files[@]}" --clobber || echo "could not attach every file to $tag"
+            echo "frames at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
+          else
+            echo "nothing to attach to $tag"
+          fi
+
+      # One release per run, at roughly a megabyte of frames, would fill this repository within a
+      # month and turn the evidence into a liability. The last five are kept and the rest are
+      # deleted oldest first, with their tags.
+      - name: Prune old proof releases
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          keep=5
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("proof-")) | [.createdAt, .tagName] | @tsv' \
+            | awk -F'\t' '$2 ~ /^proof-[0-9]+$/' \
+            | sort | head -n "-$keep" > /tmp/old-proofs.tsv || true
+          if [ ! -s /tmp/old-proofs.tsv ]; then
+            echo "nothing to prune: at most $keep proof releases"
+          else
+            while IFS="$(printf '\t')" read -r created tag; do
+              [ -n "$tag" ] || continue
+              echo "pruning $tag ($created)"
+              gh release delete "$tag" --yes --cleanup-tag || echo "could not prune $tag"
+            done < /tmp/old-proofs.tsv
+          fi
