@@ -75,6 +75,7 @@ def check_tree(root):
     proof = read(os.path.join(root, "build", "android-proof.sh"))
     writer_path = os.path.join(root, "build", "write-proof-verdict.py")
     daemon = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
+    client = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-android"))
 
     print("the verdict is written by the proof")
     check(os.path.exists(writer_path), "the verdict writer exists", writer_path)
@@ -102,6 +103,23 @@ def check_tree(root):
           "the screen claim carries the session log's own error line",
           "run 50817576078: the verdict said the client exited 0 and the Errno 13 that explains "
           "it sat one hop away in the session log")
+
+    print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
+    check('if verb == "platform":' in daemon and 'waydroidplatform' in daemon,
+          "the root half can ask whether waydroidplatform is registered",
+          "run 50832174073: getprop printed nothing and servicemanager held "
+          "'216 waydroidplatform', which was the only boot signal that answered")
+    check("def android_platform()" in client and 'run", "platform"' in client,
+          "the session side asks that question")
+    check('say("screenretry", "retry"' in client and 'say("screen", "retry"' not in client,
+          "a relaunch is not written under the screen name",
+          "say() gives screen one row per run, so a retry under that name would claim it")
+    check("relaunches += 1" in client and "starting it again" in client,
+          "the client that exits early is started again rather than ending the screen",
+          "run 50832174073: the client asked for waydroidplatform six times, exited 0, and the "
+          "screen claim read that exit as the verdict while Android booted behind it")
+    check('platform = "" if boot == "1" else android_platform()' in client,
+          "the success path accepts the registered service as the boot signal")
 
     print("\na verdict that names another run is not this run's")
     check('if [ "$wrote" != "$GITHUB_RUN_ID" ]; then' in workflow,
@@ -424,6 +442,14 @@ def self_test(root):
         ("the verdict drops the session log's own line", proof,
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("the client's early exit ends the screen again", "build/live/includes.chroot/usr/local/bin/orion-android",
+         "            relaunches += 1", "            return 1"),
+        ("a relaunch claims the screen name", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'say("screenretry", "retry"', 'say("screen", "retry"'),
+        ("the boot signal falls back to nothing", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'platform = "" if boot == "1" else android_platform()', 'platform = ""'),
+        ("the root half stops answering the platform question", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'if verb == "platform":', 'if False:'),
         ("the session claim stops carrying the ownership", proof,
          " :: home ${HOMEDATA:-unread}", ""),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -436,7 +462,8 @@ def self_test(root):
         try:
             for relative in (workflow, proof, writer, "build/ANDROID.md",
                              "build/live/includes.chroot/usr/local/bin/orion-androidd",
-                             "build/live/hooks/live/0400-orion-android.hook.chroot"):
+                             "build/live/hooks/live/0400-orion-android.hook.chroot",
+                             "build/live/includes.chroot/usr/local/bin/orion-android"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue
