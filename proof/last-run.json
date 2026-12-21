@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-12-21T10:53:47Z",
+  "head_sha": "0a7fa0678c7e22627c6d8e88f3789666fe7b87c2",
+  "run_id": "50776373125",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50776373125",
+  "exit_code": 1,
+  "verdict": "failed",
+  "green_exit_over_a_failed_claim": false,
+  "iso": {
+    "name": "orbit-os-0.9-amd64.iso",
+    "bytes": 4421910528
+  },
+  "claims": [
+    {
+      "name": "android-binder",
+      "verdict": "proven",
+      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
+    },
+    {
+      "name": "android-binder-device",
+      "verdict": "proven",
+      "detail": "the driver loads and Android's device node appears (crw------- 10:36 /dev/binder)"
+    },
+    {
+      "name": "android-waydroid-session",
+      "verdict": "proven",
+      "detail": "waydroid's session is running on this machine (session=ok Session:\tRUNNING )"
+    },
+    {
+      "name": "android-compositor-window",
+      "verdict": "proven",
+      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (253s after the client started))"
+    },
+    {
+      "name": "android-screen",
+      "verdict": "failed",
+      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; system bus names with waydrro in them: id.waydro.Container; the container probe follows in this run's evidence))"
+    },
+    {
+      "name": "android-properties",
+      "verdict": "failed",
+      "detail": "Android's properties can be read inside the container (the property area is there and empty (exit 0, no output) (lxc-attach /system/bin/getprop exit 0))"
+    },
+    {
+      "name": "android-platform-service",
+      "verdict": "failed",
+      "detail": "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: 118 names in all)"
+    }
+  ],
+  "frames": [
+    "a0-boot.png",
+    "a1-desktop.png",
+    "a2-session.png"
+  ],
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50776373125",
+  "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+}
