@@ -304,7 +304,11 @@ else
   # waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
   # servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
   CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
-  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container boot ' | tail -1)"
+  # The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
+  # outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
+  # (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
+  # for the instrument. bootprop reads the key out of the area the way Android stores it.
+  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container bootprop ' | tail -1)"
   SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
   PLAT_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container service-platform ' | tail -1)"
   if [ -z "${CROWS:-}" ]; then
@@ -312,12 +316,26 @@ else
     claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
   else
     case "${PROPS_ROW:-}" in
-      *empty*|*"no output"*|*unread*)
-        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container boot })" "serial-android.log" ;;
+      *"not found"*|*unread*)
+        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container bootprop })" "serial-android.log" ;;
       "")
-        claim unmeasured "android-properties" "Android's properties can be read inside the container (no boot row: the probe did not get that far)" "serial-android.log" ;;
+        claim unmeasured "android-properties" "Android's properties can be read inside the container (no bootprop row: the probe did not get that far)" "serial-android.log" ;;
       *)
-        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container boot })" "serial-android.log" ;;
+        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container bootprop })" "serial-android.log" ;;
+    esac
+    # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
+    # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
+    # claim with its own lines, and the fix is a policy rule, never permissive.
+    AVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container avc ' | tail -1)"
+    PROPREAD_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
+    PROPSER_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propserial ' | tail -1)"
+    case "${AVC_ROW:-}" in
+      *avc:*|*denied*)
+        claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+      *"no avc denial"*)
+        claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
+      *)
+        claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
     esac
     case "${PLAT_ROW:-}" in
       *waydroidplatform*)

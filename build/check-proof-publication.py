@@ -119,6 +119,29 @@ def check_tree(root):
     check("SERVICE_NAME = \"waydroidplatform\"" in read(os.path.join(root, "build", "ANDROID.md")),
           "the known-issue line says what waydroidplatform actually is")
 
+    print("a denial that is swallowed is not an empty property area")
+    # The quick fix for a denial is permissive mode, which would make every claim pass on a runtime
+    # we could not ship. So the denial is a failed claim with its own lines, and the probe asks for
+    # one property by name and reads the serial file rather than trusting a bare getprop.
+    check('claim failed "android-properties-selinux"' in proof,
+          "an SELinux denial on the property area is a failed claim with its lines")
+    check('claim unmeasured "android-properties-selinux"' in proof,
+          "an unreadable dmesg reads unmeasured")
+    check("permissive" in proof, "the claim says a policy fix, not permissive mode")
+    check("container propread" in proof and "container propserial" in proof,
+          "the proof reads the named-property and serial rows")
+    program_text = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
+    # The row itself, not the word: "avc" also appears in the filter that builds the row, so a
+    # check for the word passed while the row was renamed out of existence.
+    check('say("container", "propread"' in program_text,
+          "the container probe prints the propread row")
+    # The denial branch itself: the row name alone appears in three branches, so a check for the
+    # name passed while the branch that carries the denial lines had been renamed away.
+    check('say("container", "avc", "; ".join(d[:110] for d in denials[:3]))' in program_text,
+          "the container probe prints the denial lines themselves")
+    check('"ro.build.id"' in program_text and 'properties_serial' in program_text,
+          "and it asks for a named property and the serial file, not a bare getprop")
+
     print("the verdict is published into the tree")
     check("Publish the verdict into the tree" in workflow, "the workflow has a verdict step")
     check("proof/last-run.json" in workflow, "the workflow names proof/last-run.json")
@@ -303,6 +326,10 @@ def self_test(root):
         ("a broken probe is blamed on the driver", proof,
          'elif [ -z "${DEV:-}" ] && [ -z "${RC_B:-}" ]; then', 'elif false; then'),
         ("a failed device claim drops the driver's log", proof, "kernel log ${BLOG:-unread}", ""),
+        ("a denied property read is reported as an empty area", proof,
+         'claim failed "android-properties-selinux"', 'claim proven "android-properties-selinux"'),
+        ("the probe stops reading the kernel's denials", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("container", "avc", "; ".join(', 'say("container", "nope", "; ".join('),
         ("a silent container probe is called broken Android", proof,
          'if [ -z "${CROWS:-}" ]; then', 'if false; then'),
         ("the platform claim accepts any waydroid service", proof, '*waydroidplatform*)', '*waydroid*)'),

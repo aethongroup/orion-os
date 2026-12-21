@@ -345,6 +345,29 @@ def cmd_container():
     rc, out = container_cmd(["/system/bin/ls", "-l", "/system/build.prop"])
     say("container", "buildprop", ((out or "").strip().replace("\n", " ")[:140] or "nothing printed"))
 
+    # getprop printing nothing with exit 0 is not the same as getprop refusing: run 50776373125
+    # had "the property area is there and empty (exit 0, no output)" while /dev/__properties__
+    # held 268 entries with real sizes. So ask for one property by name, read the serial file the
+    # client needs, and read the kernel's record of a denial - a read that is denied and swallowed
+    # looks exactly like an empty property area from outside.
+    rc, out = container_cmd(["/system/bin/getprop", "ro.build.id"])
+    said = (out or "").strip()
+    say("container", "propread", ("rc=%s %s" % (rc, said[:60])) if said or rc != 0
+        else "rc=0 and no value for ro.build.id")
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/dev/__properties__/properties_serial"])
+    said = (out or "").strip()
+    say("container", "propserial", ("rc=%s %s" % (rc, said[:120])) if said or rc != 0
+        else "rc=0 and nothing printed")
+    rc, out = container_cmd(["/system/bin/dmesg"], timeout=30)
+    denials = [l.strip() for l in (out or "").splitlines()
+               if "avc:" in l.lower() or "denied" in l.lower()]
+    if denials:
+        say("container", "avc", "; ".join(d[:110] for d in denials[:3]))
+    elif out:
+        say("container", "avc", "no avc denial in dmesg (rc=%s)" % rc)
+    else:
+        say("container", "avc", "dmesg unread (rc=%s)" % rc)
+
     # getprop answers in three different ways and they are three different machines:
     # 127 / not found - the binary is not reachable, and nothing else read through it counts;
     # non-zero with a message - the property service is not up, which is early boot;
@@ -368,7 +391,8 @@ def cmd_container():
     elif rc != 0:
         verdict = "the property service is not up (exit %s: %s)" % (rc, said[:80] or "no message")
     else:
-        verdict = "the property area is there and empty (exit 0, no output)"
+        verdict = ("getprop printed nothing and exited 0, which is this program being unable to "
+                   "resolve its own SELinux context - the property area itself is read as bootprop")
     say("container", "boot", "%s (%s exit %s)" % (verdict, route, "?" if rc is None else rc))
 
     # waydroidplatform is a binder service: without a binder device inside the container nothing

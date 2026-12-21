@@ -237,7 +237,7 @@ jobs:
           gh release list --limit 200 --json tagName,createdAt \
             --jq '.[] | select(.tagName | startswith("proof-")) | [.createdAt, .tagName] | @tsv' \
             | awk -F'\t' '$2 ~ /^proof-[0-9]+$/' \
-            | sort | head -n "-$keep" > /tmp/old-proofs.tsv || true
+            | sort | head -n "-$keep" > /tmp/old-proofs.tsv || true  # an empty list is normal here and the next line tests for exactly that; the pipeline's exit status is gh's, not the list's
           if [ ! -s /tmp/old-proofs.tsv ]; then
             echo "nothing to prune: at most $keep proof releases"
           else
