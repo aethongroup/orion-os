@@ -277,3 +277,22 @@ machine and a 64 GB disk is a two-partition one. Both are real machines, so both
 A green `split` job is not a licence to publish: publishing happens inside the build job,
 before this job finishes. It is a proof that runs beside the gate, and a failure in it
 turns the run red without being able to stop an upload that already happened.
+
+## When a probe can answer from something that lies, it must answer from the thing that cannot
+
+`modinfo -F vermagic binder_linux` said "none" on an image whose own VERSION line named the module
+and whose `/dev/binder` existed (run 50493119929). The claim "the image carries a binder module for
+its own kernel" was then decided by a tool that could not read the file, and the red it produced
+sent the next person to the wrong file. The row now reads the image's own record and reports
+modinfo beside it instead of letting it decide.
+
+The same shape, three more times in one night: `getprop` exiting 0 with no output while
+`/dev/__properties__` held 268 files (50703308411); `wmctrl` giving the compositor's window
+`pid=0`, so a process-tree test could never match it (50703308411, 50690274307, 50685175676); and
+a shell string through a serial console losing its quotes, which reported an empty `boot_completed`
+and a process count of `Failed to exec "ps -` (50685175676).
+
+So: when two sources could answer a row, use the one that cannot be silently wrong. Read the file
+the image wrote, not the tool that parses it. Read the mount's own root field, not its fstype.
+Pass a list to a program, not a quoted shell string. And when the honest answer is "this program
+cannot read that", the row says that, rather than a zero that looks like a measurement.
