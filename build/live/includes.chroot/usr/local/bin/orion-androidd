@@ -324,6 +324,19 @@ def cmd_container():
         "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
     say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
 
+    # Two programs disagreed about one path in run 50817576078: "ls: /data/metadata: Invalid
+    # argument" and "stat: '/data/metadata': No such file or directory". A plain absence gives
+    # ENOENT from both, so this is not a directory nobody made - the path resolves differently
+    # depending on how it is opened, which is the shape of a broken entry rather than a missing
+    # one. Each way of asking is reported separately so the next run can say which it is.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo readlink:; readlink /data/metadata 2>&1; "
+        "echo statL:; /system/bin/stat -L -c '%F %a %u:%g' /data/metadata 2>&1; "
+        "echo ls-d:; ls -ld /data/metadata 2>&1; "
+        "echo mountinfo:; grep -i metadata /proc/self/mountinfo 2>&1 | head -3; "
+        "echo df:; df /data/metadata 2>&1 | tail -1"], timeout=30)
+    say("container", "metadatalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
     # Who owns the two data trees, and who is asking. Run 50798038217's session died with
     # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
     # while the root half was working in /var/lib/waydroid - two trees, one per identity. The
