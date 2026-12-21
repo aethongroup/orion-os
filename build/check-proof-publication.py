@@ -124,6 +124,12 @@ def check_tree(root):
           "run 50842607319: zygote aborted six times on a reset session socket and the verdict "
           "never said where that socket was or who held it")
 
+    check('say("session-ready", "metadatacreate"' in daemon
+          and 'container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)' in daemon,
+          "the runtime makes /data/metadata before init reaches vold, and says what it made",
+          "run 50866368317: vold failed to opendir and keystore2 reported user 0 missing, while "
+          "/data/metadata was the one top-level directory the image did not have")
+
     print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
     screen_seg = ""
     if "android-screen" in proof and "# ---- 4. the APK this repository built is in the image ----" in proof:
@@ -473,6 +479,9 @@ def self_test(root):
         ("the verdict drops the session log's own line", proof,
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("the metadata directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)',
+         'container_cmd(["/system/bin/true"], timeout=30)'),
         ("the zygote probe stops finding the holders", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'if os.readlink(os.path.join(fddir, fd)) != want:', 'if False:'),
         ("the service count loses its boot_completed", "build/live/includes.chroot/usr/local/bin/orion-androidd",

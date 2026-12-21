@@ -940,6 +940,20 @@ def main(argv):
                 % (rc, (out or "").strip().replace("\n", " | ")[:300]))
             return 1
         say("session-ready", "ok", "binder loaded, the image is on the disc, the container is up")
+
+        # The bet. vold fails at 236s with "Failed to opendir" before it can create user 0,
+        # keystore2 says the same independently, and /data/metadata is the one top-level directory
+        # Android 10+ requires that this image does not have. Made here, from inside the
+        # container's own context and before init reaches vold, so its labels are Android's own.
+        # If vold gets past opendir afterwards, this was the wall; if it fails with an AVC instead,
+        # the label is wrong and the row says so.
+        rc, out = container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)
+        rc2, out2 = container_cmd(["/system/bin/sh", "-c",
+            "ls -ldZ /data/metadata 2>&1; echo user0:; ls -d /data/system_ce/0 2>&1"], timeout=30)
+        say("session-ready", "metadatacreate",
+            "mkdir exit %s (%s); %s" % ("?" if rc is None else rc,
+                                        (out or "").strip().replace("\n", " ")[:120] or "no output",
+                                        (out2 or "").strip().replace("\n", " | ")[:260] or "nothing printed"))
         return 0
 
     if verb == "install":
