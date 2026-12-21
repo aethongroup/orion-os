@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-21T10:53:47Z",
-  "head_sha": "0a7fa0678c7e22627c6d8e88f3789666fe7b87c2",
-  "run_id": "50776373125",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50776373125",
+  "generated_at": "2026-12-21T12:05:29Z",
+  "head_sha": "b72af3306b689c6b33874c21df872cd691761c9a",
+  "run_id": "50789101365",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50789101365",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -19,7 +19,7 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 10:36 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 11:46 /dev/binder)"
     },
     {
       "name": "android-waydroid-session",
@@ -28,23 +28,28 @@
     },
     {
       "name": "android-compositor-window",
-      "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (253s after the client started))"
+      "verdict": "failed",
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: [12:01:11] Failed to get service waydroidplatform, trying again..."
     },
     {
       "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; system bus names with waydrro in them: id.waydro.Container; the container probe follows in this run's evidence))"
+      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; system bus names with waydro in them: id.waydro.Container; the container probe follows in this run's evidence))"
     },
     {
       "name": "android-properties",
-      "verdict": "failed",
-      "detail": "Android's properties can be read inside the container (the property area is there and empty (exit 0, no output) (lxc-attach /system/bin/getprop exit 0))"
+      "verdict": "unmeasured",
+      "detail": "Android's properties can be read inside the container (no bootprop row: the probe did not get that far)"
+    },
+    {
+      "name": "android-properties-selinux",
+      "verdict": "proven",
+      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 2026-12-21 11:56 /dev/__properties__/properties_serial)"
     },
     {
       "name": "android-platform-service",
-      "verdict": "failed",
-      "detail": "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: 118 names in all)"
+      "verdict": "unmeasured",
+      "detail": "Android registered waydroidplatform with its servicemanager (no platform row)"
     }
   ],
   "frames": [
@@ -52,6 +57,6 @@
     "a1-desktop.png",
     "a2-session.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50776373125",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50789101365",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
