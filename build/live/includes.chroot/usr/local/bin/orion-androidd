@@ -450,6 +450,7 @@ def cmd_container():
     # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "grep -E ' /data ' /proc/mounts || echo '/data is not a mount of its own'; "
+        "grep -E ' /data ' /proc/self/mountinfo | head -1; "
         "ls -ld /data; touch /data/.orion-probe 2>&1 && echo writable && rm -f /data/.orion-probe; "
         "ls /data 2>&1 | head -6"], timeout=30)
     say("container", "data", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
@@ -474,6 +475,17 @@ def cmd_container():
         say("container", "init", (" || ".join(l[-70:] for l in init[-60:]) if init
             else "nothing from init")[:900])
         say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
+        # The reboot announcement is not the reboot's cause. These are the lines immediately
+        # before it: run 50731464361's sixty-line window ended before the reboot it was looking
+        # for, and this one is anchored on the reboot itself.
+        lines = out.splitlines()
+        at = [i for i, l in enumerate(lines) if "Reboot ending" in l]
+        if at:
+            start = max(0, at[-1] - 25)
+            say("container", "initreboot", (" || ".join(l.strip()[-80:]
+                for l in lines[start:at[-1] + 1]))[:800])
+        else:
+            say("container", "initreboot", "no Reboot ending in the kernel log")
         # the line where init tried to start one of the programs that has to be there
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
                   and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
