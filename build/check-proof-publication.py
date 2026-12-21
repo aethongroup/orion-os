@@ -74,6 +74,7 @@ def check_tree(root):
     workflow = read(workflow_path)
     proof = read(os.path.join(root, "build", "android-proof.sh"))
     writer_path = os.path.join(root, "build", "write-proof-verdict.py")
+    daemon = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
 
     print("the verdict is written by the proof")
     check(os.path.exists(writer_path), "the verdict writer exists", writer_path)
@@ -97,19 +98,34 @@ def check_tree(root):
     check('"host": {' in read(writer_path),
           "the verdict says which machine measured it")
 
+    check("SCREEN_NOTE" in proof and "the session log says:" in proof,
+          "the screen claim carries the session log's own error line",
+          "run 50817576078: the verdict said the client exited 0 and the Errno 13 that explains "
+          "it sat one hop away in the session log")
+
     print("\na verdict that names another run is not this run's")
     check('if [ "$wrote" != "$GITHUB_RUN_ID" ]; then' in workflow,
           "the publish step refuses a verdict that names another run",
           "run 50808657888 released run 50789101365's verdict under its own tag")
+    check('os.makedirs(os.path.join(homedata, "share/applications"), exist_ok=True)' in daemon,
+          "the runtime makes the applications directory waydroid writes its desktop entries into",
+          "run 50817576078: the client died on Errno 13 for that path")
     check("/home/orion/.local/share/waydroid/data 2>&1" in proof
           and "home ${HOMEDATA:-unread}" in proof,
           "the proof records who owns the user's waydroid tree, and carries it into the session claim",
           "run 50808657888 left a bare Errno 13 on that path with no ownership in the evidence")
+    check("pwd.getpwnam(SESSION_USER)" in daemon
+          and "os.chown(base, owner.pw_uid, owner.pw_gid)" in daemon
+          and 'say("homedata", "ok"' in daemon,
+          "the root half hands the user's waydroid tree back before it starts the session",
+          "run 50808657888: the session user could not create "
+          "/home/orion/.local/share/waydroid/data, and whoever made that tree, the runtime must "
+          "hand it over before `waydroid init` and `waydroid container start`")
     hook = read(os.path.join(root, "build", "live", "hooks", "live", "0400-orion-android.hook.chroot"))
-    check(bool(re.search(r"^\s*chown -R .*\.local/share/waydroid", hook, re.M)),
-          "the waydroid tree the hook creates for the user belongs to the user",
-          "run 50808657888: waydroid session start died on Errno 13 for "
-          "/home/orion/.local/share/waydroid/data, a path the hook had created as root")
+    check(bool(re.search(r'^\s*chown -R "\$OWNER" "\$home/\.local"$', hook, re.M)),
+          "the whole of the user's .local belongs to the user, not only waydroid's subtree",
+          "run 50817576078: the session started and the client then died on Errno 13 for "
+          "/home/orion/.local/share/applications, one directory over from the chown")
     check("CLAIMS_FILE" in proof and "claim(){" in proof,
           "the proof records every claim to a file the writer can read")
     check("write_verdict" in proof, "the proof calls the writer")
@@ -401,10 +417,17 @@ def self_test(root):
         ("a stale verdict ships as this run's", workflow,
          'if [ "$wrote" != "$GITHUB_RUN_ID" ]; then', 'if false; then'),
         ("the user's waydroid tree is left root-owned", "build/live/hooks/live/0400-orion-android.hook.chroot",
-         'chown -R "$OWNER" "$home/.local/share/waydroid"', 'true # chown -R "$OWNER" "$home/.local/share/waydroid"'),
+         'chown -R "$OWNER" "$home/.local"', 'true # chown -R "$OWNER" "$home/.local"'),
+        ("the applications directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'os.makedirs(os.path.join(homedata, "share/applications"), exist_ok=True)',
+         'pass'),
+        ("the verdict drops the session log's own line", proof,
+         'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
         ("the session claim stops carrying the ownership", proof,
          " :: home ${HOMEDATA:-unread}", ""),
+        ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]
 
     caught = 0

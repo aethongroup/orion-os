@@ -23,6 +23,7 @@ Nothing here downloads anything: the Android system image is either already in t
 it is not, and the caller is told which.
 """
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -50,6 +51,10 @@ SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-androi
 # Written by the build hook. When the image was built without a working runtime, this file says
 # why, and every verb reports that reason instead of failing somewhere further in.
 STATE = os.environ.get("ORION_ANDROID_STATE", "/usr/share/orion/android/STATE")
+# The session user. waydroid keeps its per-user state under this person's home, and that tree has
+# to belong to them or the session cannot make its own data directory inside it (run 50808657888).
+SESSION_USER = os.environ.get("ORION_ANDROID_USER", "orion")
+SESSION_HOME = os.environ.get("ORION_ANDROID_HOME", "/home/orion")
 
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
@@ -765,6 +770,30 @@ def main(argv):
         if not images_present():
             say("session-ready", "fail", "no Android system image at %s: nothing to start" % IMAGES)
             return 1
+        # Run 50808657888: the user's own `waydroid session start` died on
+        # "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'", so the tree
+        # that path sits in was not the session user's to write. Whoever made it - this root half
+        # running `waydroid init` below, or the image build - the session user has to own it, so
+        # the root half hands it back here, before it starts anything. The row says what it found.
+        # The whole of the user's .local, not only waydroid's subtree. Run 50817576078 got the
+        # session RUNNING and then the client died on the next root-owned path one directory over:
+        # "[Errno 13] Permission denied: '/home/orion/.local/share/applications'". waydroid writes
+        # its desktop entries there, so that directory is made here and handed over with the rest.
+        homedata = os.path.join(SESSION_HOME, ".local")
+        try:
+            owner = pwd.getpwnam(SESSION_USER)
+            made = "present" if os.path.isdir(homedata) else "created"
+            os.makedirs(os.path.join(homedata, "share/applications"), exist_ok=True)
+            os.makedirs(os.path.join(homedata, "share/waydroid"), exist_ok=True)
+            for base, dirs, files in os.walk(homedata):
+                os.chown(base, owner.pw_uid, owner.pw_gid)
+                for name in dirs + files:
+                    os.chown(os.path.join(base, name), owner.pw_uid, owner.pw_gid)
+            say("homedata", "ok", "%s was %s; now owned by %s (uid %d), with share/applications"
+                % (homedata, made, SESSION_USER, owner.pw_uid))
+        except Exception as exc:
+            say("homedata", "fail", "could not hand %s to the session user: %s" % (homedata, exc))
+
         if not initialized():
             # `waydroid init` refused inside the build chroot: the binder driver it checks for
             # belongs to the image's kernel and cannot load on the build host. So the two images

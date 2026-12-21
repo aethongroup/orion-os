@@ -346,7 +346,14 @@ fi
 if printf '%s' "${STATE:-}" | grep -q "screen=ok"; then
   claim proven "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=ok'))" "serial-android.log"
 else
-  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))" "serial-android.log"
+  # The client's own sentence goes into the claim. Run 50817576078's screen row said "the Android
+  # client exited before Android booted (exit 0)" and the reason - waydroid's "[Errno 13]
+  # Permission denied: '/home/orion/.local/share/applications'" - sat in the session log, one hop
+  # away from the verdict. The verdict is where a person reads it.
+  SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cut -c1-220)"
+  SCREEN_NOTE=""
+  if [ -n "${SCREEN_ERR:-}" ]; then SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"; fi
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}" "serial-android.log"
   # The client that shows Android waits for a binder service Android registers after boot. When
   # that service is not there, the question is whether Android came up inside the container at
   # all - and the container answers that itself, through the privileged half, in lines that are

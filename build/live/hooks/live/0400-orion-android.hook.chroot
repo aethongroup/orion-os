@@ -123,8 +123,13 @@ for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/c
     # created that path as root, so the session user could not make its own data directory inside
     # it, the container never got an init pid, and every container probe answered
     # "Failed to get init pid". The tree created for the user is the user's.
+    # Run 50817576088's session then died one directory over: "[Errno 13] Permission denied:
+    # '/home/orion/.local/share/applications'", because `install -d` above had created
+    # /home/orion/.local and /home/orion/.local/share as root and the chown only covered the
+    # waydroid subtree. waydroid writes desktop entries into .local/share/applications, so the
+    # whole of the user's .local is the user's.
     if [ "$home" = /home/orion ]; then
-      chown -R "$OWNER" "$home/.local/share/waydroid"
+      chown -R "$OWNER" "$home/.local"
     fi
     say "container audio: rc placed in $home/.local/share/waydroid/{overlay_rw,overlay}/system/etc/init/"
   done
