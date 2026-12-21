@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-21T20:34:47Z",
-  "head_sha": "b901e993170c27581f6722b7c4a255f830625007",
-  "run_id": "50885896959",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50885896959",
+  "generated_at": "2026-12-21T22:01:48Z",
+  "head_sha": "114dfffca287117796ce7e26740e8216b0afc7b1",
+  "run_id": "50903383391",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50903383391",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -26,61 +26,14 @@
     },
     {
       "name": "android-binder",
-      "verdict": "proven",
-      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
-    },
-    {
-      "name": "android-binder-device",
-      "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 20:25 /dev/binder)"
-    },
-    {
-      "name": "android-waydroid-session",
-      "verdict": "proven",
-      "detail": "waydroid's session is running on this machine (session=ok Session:\tRUNNING )"
-    },
-    {
-      "name": "android-compositor-window",
-      "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (241s after the client started))"
-    },
-    {
-      "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; waydroidplatform: not registered; client relaunches: 5, last exit 0; system buus names with waydro in them: id.waydro.Container; the container probe follows in this run's evidence))"
-    },
-    {
-      "name": "android-properties",
-      "verdict": "proven",
-      "detail": "Android's properties can be read inside the container (rc=0 TQ3A.230901.001)"
-    },
-    {
-      "name": "android-properties-selinux",
-      "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 2026-12-21 20:29 /dev/__properties__/properties_serial)"
-    },
-    {
-      "name": "android-platform-service",
-      "verdict": "failed",
-      "detail": "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: 37 names in all) :: crash buffer: zygote x3; /system/bin/audioserver x1 :: holds: Found 36 services: / 0\tSurfaceFlinger: [android.ui.ISurfaceComposer] / 1\tSurfaceFlingerAIDL: [android.gui.ISurfaceComposer] / 2\tadbroot_service: [android.adbroot.IADBRootService] / 3\t\tandroid.security.apc: [android.security.apc.IProtectedConfirmation] / 4\tandroid.security.authorization: [android.security.authorization.IKeystoreAuthorization] / 5\tandroid.security.compat: [android.security.compat.IKeystoreCompatService] / 6\tandroid.security.identity: [android..security.identity.ICredentialStoreFactory] / 7\tandroid.security.legacykeystore: [android.security.legacykeystore.ILegacyKeystore] / 8\tandroid.security.maintenance: [android.security.maintenance.IKeystoreMaintenance] / 9\tandroid.security.metrics: [android.security.metrics.IKeysttoreMetrics] / 10\tandroid.service.gatekeeper.IGateKeeperService: [android.service.gatekeeper.IGateKeeperService] / 11\tandroid.system.keystore2.IKeystoreService/default: [android.system.keystore2.IKeystoreService] / 12\tandroid.system.suspend.ISystemSuspend/default: [android.systeem.suspend.ISystemSuspend] / 13\tdnsresolver: [android.net.IDnsResolver] / 14\tgpu: [android.graphicsenv.IGpuService] / 15\tidmap: [android.os.IIdmap2] / 16\tincident: [android.os.IIncidentManager] / 17\tinstalld: [android.os.IInstalld] / 18\tmanager: [android.os.IServiceManager] / 199\tmdns: [android.net.mdns.aidl.IMDns] / 20\tmedia.audio_flinger: [android.media.IAudioFlingerService] / 21\tmedia.extractor: [android.IMediaExtractorService] / 22\tmedia.metrics: [android.media.IMediaMetricsService] / 23\tmedia.player: [android.media.IMediaPlayerService] / 24\tmedia..resource_manager: [android.media.IResourceManagerService] / 25\tmedia.resource_observer: [android.media.IResourceObserverService] / 26\tnetd: [android.net.INetd] / 27\tstats: [android.os.IStatsd] / 28\tstoraged: [android.os.IStoraged] / 29\tstoraged_pri: [android.os.storaged.IStorageedPrivate] / 30\tsuspend_control: [android.system.suspend.ISuspendControlService] / 31\tsuspend_control_internal: [android.system.suspend.internal.ISuspendControlServiceInternal] / 32\tvold: [android.os.IVold] / 33\twaydroidhardware: [lineageos.waydroid.IHardware] / 34\twaydroidusermoonitor: [lineageos.waydroid.IUserMonitor[  514.344382] init: Could not restart 'vendor.audio-hal-2-0': Cannot find '/vendor/bin/hw/android.hardware.audio@2.0-service': No such file or directory"
-    },
-    {
-      "name": "android-apk-in-image",
-      "verdict": "proven",
-      "detail": "the APK built by build/android-sample/build.sh is in the image (12926 bytes)"
-    },
-    {
-      "name": "android-install",
-      "verdict": "failed",
-      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install fail the runtime installed dev.orion.sample and does not list it afterwards"
+      "detail": "the image carries a binder module for its own kernel (no module file at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko)"
     }
   ],
   "frames": [
     "a0-boot.png",
-    "a1-desktop.png",
-    "a2-session.png",
-    "a3-before.png"
+    "a1-desktop.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50885896959",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50903383391",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
