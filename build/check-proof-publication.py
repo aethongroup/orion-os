@@ -52,7 +52,13 @@ def run_writer(root, claims_text, rc):
         out = os.path.join(work, "last-run.json")
         done = subprocess.run(
             [sys.executable, os.path.join(root, "build", "write-proof-verdict.py"),
-             "--claims", claims, "--rc", str(rc), "--frames-dir", frames, "--out", out],
+             "--claims", claims, "--rc", str(rc), "--frames-dir", frames, "--out", out,
+             # The proof passes these as well. The gate used to call the writer with a shorter
+             # argument list than the proof did, so it stayed green while the proof's own call
+             # exited 2 on "unrecognized arguments: --host-kvm" and run 50808657888 published the
+             # previous run's verdict under its own tag.
+             "--host-kvm", "yes", "--host-cores", "4", "--host-model", "gate", "--boot-seconds", "90",
+             "--iso", os.path.join(work, "x.iso")],
             capture_output=True, text=True, timeout=60)
         if not os.path.exists(out):
             return None, done
@@ -71,6 +77,39 @@ def check_tree(root):
 
     print("the verdict is written by the proof")
     check(os.path.exists(writer_path), "the verdict writer exists", writer_path)
+
+    print("\nthe call the proof makes is the call the writer accepts")
+    block = re.search(r"write_verdict\(\)\{\n(.*?)\n\}", proof, re.S)
+    passed = sorted(set(re.findall(r"--[a-z][a-z-]+", block.group(1)))) if block else []
+    help_out = subprocess.run([sys.executable, writer_path, "--help"],
+                              capture_output=True, text=True, timeout=60).stdout
+    missing = [flag for flag in passed if flag not in help_out]
+    check(bool(passed) and not missing,
+          "the writer accepts every flag the proof passes it",
+          "the proof passes %s; the writer does not take %s"
+          % (", ".join(passed) or "nothing", ", ".join(missing)))
+    check('|| echo "could not write the verdict file"' not in proof,
+          "a failed writer is not swallowed",
+          "the proof still ends the writer call with || echo")
+    check('if [ "$wrc" -ne 0 ]; then' in proof
+          and "::error title=this run wrote no verdict::" in proof,
+          "a failed writer names itself in an annotation")
+    check('"host": {' in read(writer_path),
+          "the verdict says which machine measured it")
+
+    print("\na verdict that names another run is not this run's")
+    check('if [ "$wrote" != "$GITHUB_RUN_ID" ]; then' in workflow,
+          "the publish step refuses a verdict that names another run",
+          "run 50808657888 released run 50789101365's verdict under its own tag")
+    check("/home/orion/.local/share/waydroid/data 2>&1" in proof
+          and "home ${HOMEDATA:-unread}" in proof,
+          "the proof records who owns the user's waydroid tree, and carries it into the session claim",
+          "run 50808657888 left a bare Errno 13 on that path with no ownership in the evidence")
+    hook = read(os.path.join(root, "build", "live", "hooks", "live", "0400-orion-android.hook.chroot"))
+    check(bool(re.search(r"^\s*chown -R .*\.local/share/waydroid", hook, re.M)),
+          "the waydroid tree the hook creates for the user belongs to the user",
+          "run 50808657888: waydroid session start died on Errno 13 for "
+          "/home/orion/.local/share/waydroid/data, a path the hook had created as root")
     check("CLAIMS_FILE" in proof and "claim(){" in proof,
           "the proof records every claim to a file the writer can read")
     check("write_verdict" in proof, "the proof calls the writer")
@@ -356,6 +395,16 @@ def self_test(root):
          '        "verdict": verdict,', '        "verdict": "proven",'),
         ("the writer drops the frames", writer, '"frames": frames_in(args.frames_dir),', '"frames": [],'),
         ("the writer stops carrying the claims", writer, '"claims": claims,', '"claims": [],'),
+        ("the proof passes a flag the writer does not take", proof,
+         '--host-kvm "${HOST_KVM:-unread}" \\', '--host-kvmm "${HOST_KVM:-unread}" \\'),
+        ("a failed writer is swallowed again", proof, 'if [ "$wrc" -ne 0 ]; then', 'if false; then'),
+        ("a stale verdict ships as this run's", workflow,
+         'if [ "$wrote" != "$GITHUB_RUN_ID" ]; then', 'if false; then'),
+        ("the user's waydroid tree is left root-owned", "build/live/hooks/live/0400-orion-android.hook.chroot",
+         'chown -R "$OWNER" "$home/.local/share/waydroid"', 'true # chown -R "$OWNER" "$home/.local/share/waydroid"'),
+        ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("the session claim stops carrying the ownership", proof,
+         " :: home ${HOMEDATA:-unread}", ""),
     ]
 
     caught = 0
@@ -363,7 +412,8 @@ def self_test(root):
         work = tempfile.mkdtemp()
         try:
             for relative in (workflow, proof, writer, "build/ANDROID.md",
-                             "build/live/includes.chroot/usr/local/bin/orion-androidd"):
+                             "build/live/includes.chroot/usr/local/bin/orion-androidd",
+                             "build/live/hooks/live/0400-orion-android.hook.chroot"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue

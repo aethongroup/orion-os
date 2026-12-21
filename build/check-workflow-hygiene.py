@@ -27,7 +27,13 @@ ROOT = os.path.dirname(HERE)
 
 # (file, the line as written, why it is allowed). A comment cannot live inside $( ), which is the
 # only reason this list exists; everything else belongs on the line itself.
-EXEMPT_INSIDE_SUBSTITUTION = []
+# A "|| true" inside a command substitution cannot carry a trailing "#" reason - the closing
+# quote comes first - so the reason for these is recorded here instead, where it can still be read.
+EXEMPT_INSIDE_SUBSTITUTION = [
+    (".github/workflows/android-proof.yml", 'wrote="$(jq -r',
+     "the verdict file may be absent or unreadable; an empty answer is handled by the comparison "
+     "on the next line, which treats it as 'not this run'"),
+]
 
 
 def main():

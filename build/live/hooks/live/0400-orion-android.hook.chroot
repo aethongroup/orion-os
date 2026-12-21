@@ -111,12 +111,21 @@ for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/c
     sed -i '/zz-orion-noaudio/d' "$cfg"
     say "container audio: removed the stale bind-mount entry for the audioserver rc ($cfg)"
   fi
+  OWNER="$(id -u orion 2>/dev/null || echo 1000):$(id -g orion 2>/dev/null || echo 1000)"
   for home in /home/orion /root; do
     for layer in overlay_rw overlay; do
       install -d -m 0755 "$home/.local/share/waydroid/$layer/system/etc/init"
       install -m 0644 /usr/share/orion/android/noaudio/zz-orion-noaudio.rc \
         "$home/.local/share/waydroid/$layer/system/etc/init/zz-orion-noaudio.rc"
     done
+    # Run 50808657888: `waydroid session start` as orion died on
+    # "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'". This loop had
+    # created that path as root, so the session user could not make its own data directory inside
+    # it, the container never got an init pid, and every container probe answered
+    # "Failed to get init pid". The tree created for the user is the user's.
+    if [ "$home" = /home/orion ]; then
+      chown -R "$OWNER" "$home/.local/share/waydroid"
+    fi
     say "container audio: rc placed in $home/.local/share/waydroid/{overlay_rw,overlay}/system/etc/init/"
   done
 done

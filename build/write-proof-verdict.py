@@ -64,6 +64,10 @@ def main():
     parser.add_argument("--frames-dir", default="")
     parser.add_argument("--iso", default="")
     parser.add_argument("--out", default="proof/last-run.json")
+    parser.add_argument("--host-kvm", default="unread")
+    parser.add_argument("--host-cores", default="unread")
+    parser.add_argument("--host-model", default="unread")
+    parser.add_argument("--boot-seconds", default="0")
     args = parser.parse_args()
 
     rc = args.rc
@@ -99,6 +103,19 @@ def main():
         "iso": {
             "name": os.path.basename(iso),
             "bytes": os.path.getsize(iso) if iso and os.path.exists(iso) else None,
+        },
+        "host": {
+            "kvm": args.host_kvm,
+            "cores": args.host_cores,
+            "model": args.host_model,
+            "boot_seconds": args.boot_seconds,
+            # A red or a green that depends on how fast the host happened to be is not a verdict.
+            # Without KVM the guest runs emulated, audioserver's TimeCheck fires on a timeout, and
+            # the container is torn down with the services it had registered.
+            "timing_trustworthy": args.host_kvm == "yes",
+            "timing_note": ("this run measured on a host with KVM" if args.host_kvm == "yes"
+                            else "no KVM on this host: the guest was emulated, so a TimeCheck timeout "
+                                 "inside Android may be the machine's speed rather than Android's fault"),
         },
         "claims": claims,
         "frames": frames_in(args.frames_dir),

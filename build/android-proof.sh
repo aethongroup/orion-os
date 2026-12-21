@@ -51,8 +51,14 @@ summary(){
   write_verdict "$rc"
 }
 write_verdict(){
-  local rc="$1"
-  python3 "$HERE/write-proof-verdict.py" \
+  local rc="$1" out="${ORION_PROOF_JSON:-proof/last-run.json}" said="" wrc=0 got=""
+  # Run 50808657888 published run 50789101365's verdict under its own tag. The writer it called was
+  # the older copy, so it answered "unrecognized arguments: --host-kvm ..." and exited 2; the
+  # `|| echo` here swallowed that, proof/last-run.json was therefore still the file the checkout
+  # carried, the publish step only replaces a verdict that is ABSENT, and the release uploaded the
+  # old file under the new run's name. A writer that fails says so in the log and in an
+  # annotation, and leaves a record that names THIS run.
+  said="$(python3 "$HERE/write-proof-verdict.py" \
     --claims "$CLAIMS_FILE" \
     --rc "$rc" \
     --frames-dir "${OUT:-}" \
@@ -61,7 +67,31 @@ write_verdict(){
     --host-model "${HOST_MODEL:-unread}" \
     --boot-seconds "${waited:-0}" \
     --iso "${ISO:-}" \
-    --out "${ORION_PROOF_JSON:-proof/last-run.json}" || echo "could not write the verdict file"
+    --out "$out" 2>&1)" || wrc=$?
+  echo "$said"
+  if [ "$wrc" -ne 0 ]; then
+    echo "::error title=this run wrote no verdict::write-proof-verdict.py exited ${wrc} - $(printf '%s' "$said" | tr '\n' ' ' | cut -c1-400)"
+    python3 - "$out" "$rc" "$said" <<'PYVERDICT' || true
+import json, os, sys, time
+out, rc, said = sys.argv[1], sys.argv[2], sys.argv[3]
+doc = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+       "run_id": os.environ.get("GITHUB_RUN_ID") or "local",
+       "head_sha": os.environ.get("GITHUB_SHA") or "",
+       "verdict": "crashed",
+       "exit_code": None,
+       "proof_exit": rc,
+       "claims": [],
+       "frames": [],
+       "note": "the proof could not write its own verdict: " + (said.strip().splitlines() or [""])[0][:300]}
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+open(out, "w").write(json.dumps(doc, indent=2) + "\n")
+PYVERDICT
+  fi
+  # Whatever happened above, the file in the tree has to name this run.
+  if [ -n "${GITHUB_RUN_ID:-}" ]; then
+    got="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("run_id",""))' "$out" 2>/dev/null)"
+    [ "$got" = "$GITHUB_RUN_ID" ] || echo "::error title=the verdict names another run::$out carries run_id '${got:-unread}', not $GITHUB_RUN_ID"
+  fi
 }
 
 # The CPU the guest is given is part of the instrument, and two runs had to say so:
@@ -258,6 +288,13 @@ echo "guest CPU: ${CPUINFO:-unread}"
 # whether the file is in the image and whether the container's config mounts it.
 echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
 
+# waydroid keeps its per-user state in ~/.local/share/waydroid. Run 50808657888's session start
+# answered "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'" because the
+# image had created that tree as root; the container then never got an init pid and every
+# container probe read "Failed to get init pid". Record the ownership before the start, so the
+# next run names the cause instead of leaving a bare Errno 13.
+HOMEDATA="$(ask AHOMED 'echo "AHOMED_${TAG}=$(ls -ld /home/orion/.local /home/orion/.local/share /home/orion/.local/share/waydroid /home/orion/.local/share/waydroid/data 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+echo "waydroid home tree: ${HOMEDATA:-unread}"
 orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
 # 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,
@@ -294,7 +331,7 @@ echo "waydroid log: ${WDSESSLOG:-unread}"
 if printf '%s' "${STATE:-}" | grep -q "session=ok"; then
   claim proven "android-waydroid-session" "waydroid's session is running on this machine ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^session=ok'))" "serial-android.log"
 else
-  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread})" "serial-android.log"
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread})" "serial-android.log"
 fi
 
 # the window row is its own verb (window=), not the compositor's socket line: run 50690274307

@@ -195,6 +195,18 @@ jobs:
               "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > proof/last-run.json
             echo "the proof wrote no verdict file; recorded that instead"
           fi
+          # Run 50808657888 uploaded run 50789101365's verdict under its own tag: the proof's writer
+          # failed, the checkout's old file was still there, this step only replaced an ABSENT file,
+          # and "the verdict file did not change" was the whole story. A verdict that names another
+          # run is not this run's verdict, so it is replaced and the reason is annotated.
+          if [ -f proof/last-run.json ]; then
+            wrote="$(jq -r '.run_id // empty' proof/last-run.json 2>/dev/null || true)"  # absent or unreadable gives an empty answer, which the comparison below already treats as "not this run"
+            if [ "$wrote" != "$GITHUB_RUN_ID" ]; then
+              echo "::error title=this run published no verdict of its own::proof/last-run.json names run '${wrote:-unread}', not $GITHUB_RUN_ID - the proof's verdict writer did not write it"
+              printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run %s"\n}\n' \
+                "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "${wrote:-unread}" > proof/last-run.json
+            fi
+          fi
           echo "== proof/last-run.json =="
           cat proof/last-run.json
           echo "== end =="
