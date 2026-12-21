@@ -46,6 +46,8 @@ MODULES = os.environ.get("ORION_ANDROID_MODULES", "/proc/modules")
 DATA = os.environ.get("ORION_ANDROID_DATA", "/var/lib/waydroid")
 IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
+# How long the install verb waits for the package manager to list a package it just took.
+INSTALL_LIST_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_LIST_WAIT", "60"))
 BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
 # Written by the build hook. When the image was built without a working runtime, this file says
@@ -61,6 +63,20 @@ PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 def say(verb, state, detail=""):
     print("ORIONANDROID %s %s %s" % (verb, state, detail.rstrip()))
+
+
+def clip(text, limit):
+    """Text for a row, and a word when the row was cut.
+
+    A cap belongs to bulk capture, not to a row that decides something: run 50877561522's
+    metadatacreate row ended mid-word at "mkdir exit 1 (lxc-a" and a reader could not tell whether
+    the line had ended or been ended. Every row that carries a verdict goes through here, and says
+    so in its own text when it was cut.
+    """
+    flat = (text or "").strip().replace("\n", " | ")
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit] + " ...[cut at %d]" % limit
 
 
 def run(args, timeout=120, env=None):
@@ -327,7 +343,7 @@ def cmd_container():
         "if [ -e /data/$d ]; then echo \"$d yes\"; else echo \"$d NO\"; fi; done; "
         "echo open-metadata:; ls -ld /data/metadata 2>&1; "
         "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
-    say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    say("container", "datalook", (clip(out, 400) or "nothing printed"))
 
     # Two programs disagreed about one path in run 50817576078: "ls: /data/metadata: Invalid
     # argument" and "stat: '/data/metadata': No such file or directory". A plain absence gives
@@ -682,7 +698,7 @@ def cmd_container():
         detail += " | no process holds those sockets"
     else:
         detail += " | no zygote socket line to trace"
-    say("container", "zygotesocket", detail[:700])
+    say("container", "zygotesocket", clip(detail, 700))
 
     # init's side of the same death, and zygote's own log: what init said while restarting zygote
     # ("service media.tuner not found" appeared on zygote's onrestart in run 50842607319) and the
@@ -692,7 +708,7 @@ def cmd_container():
         "| tail -5 | cut -c1-140; "
         "echo zygote-log:; /system/bin/logcat -d -s zygote zygote64 2>&1 | tail -4 | cut -c1-140"],
         timeout=30)
-    say("container", "zygoteinit", ((out or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
+    say("container", "zygoteinit", (clip(out, 600) or "nothing printed"))
 
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
@@ -769,6 +785,19 @@ def cmd_container():
     return 0
 
 
+def boot_completed():
+    """sys.boot_completed as the container reports it, or "" when it cannot be read.
+
+    One reader, so the install row and the boot row can never disagree about the same moment.
+    """
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    return said[1].strip() if len(said) > 1 and said[1].strip() in ("0", "1") else ""
+
+
 def cmd_boot():
     """One cheap answer: is Android's sys.boot_completed 1 yet?
 
@@ -777,14 +806,9 @@ def cmd_boot():
     loop and each call outlived the 240s deadline several times over. This reads one property file
     and nothing else.
     """
-    rc, out = container_cmd(["/system/bin/sh", "-c",
-        "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
-        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
-        "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
-    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    val = said[1].strip() if len(said) > 1 else ""
-    say("boot", "ok" if val in ("0", "1") else "unread", "boot_completed=%s" % (val or "not found"))
-    return 0 if val in ("0", "1") else 3
+    val = boot_completed()
+    say("boot", "ok" if val else "unread", "boot_completed=%s" % (val or "not found"))
+    return 0 if val else 3
 
 
 def cmd_noaudio():
@@ -957,12 +981,25 @@ def main(argv):
         # probe. So the container's init pid and its own state are printed first, and an attach
         # that did not reach the container is a row of its own that leaves the metadata question
         # unjudged instead of answering it wrongly.
-        prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
-        irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+        # Run 50885896959 answered the "too early" fork in lxc-info's own words: "waydroid doesn't
+        # exist" immediately after `waydroid container start` returned 0, while the session was
+        # RUNNING with 37 services a minute later. Waiting on the mkdir cannot fix that - the
+        # attach has no target to reach. So the container's existence is waited for, bounded, and
+        # only then is the attach judged. Without this the metadata question is unjudged on every
+        # run by construction, which reads as a red about vold.
+        prc, pout, irc, iout, waited = None, "", None, "", 0
+        for attempt in range(1, 13):
+            prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+            irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+            if (pout or "").strip().isdigit():
+                waited = (attempt - 1) * 10
+                break
+            if attempt < 12:
+                time.sleep(10)
         say("session-ready", "attachtarget",
-            "init pid %s (exit %s); lxc-info: %s"
-            % ((pout or "").strip() or "none", prc,
-               (iout or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+            "init pid %s after %ds (exit %s); lxc-info: %s"
+            % ((pout or "").strip() or "none", waited, prc,
+               clip(iout, 240) or "nothing printed"))
         rc, out = container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)
         said = (out or "")
         attach_failed = (rc is None) or ("lxc-attach" in said) or ("Connection refused" in said) \
@@ -978,8 +1015,8 @@ def main(argv):
             "echo user0end:"], timeout=30)
         say("session-ready", "metadatacreate",
             "mkdir exit %s (%s); %s" % ("?" if rc is None else rc,
-                                        said.strip().replace("\n", " ")[:160] or "no output",
-                                        (out2 or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
+                                        clip(said, 160) or "no output",
+                                        clip(out2, 600) or "nothing printed"))
         return 0
 
     if verb == "install":
@@ -1013,19 +1050,33 @@ def main(argv):
         if rc != 0:
             say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
             return 1
+        # One look is not an answer. Run 50885896959's install returned 0 and the list did not
+        # carry the package a moment later, while the container was still booting (boot_completed
+        # read unread at the time). The package manager adds it when it gets there, so the list is
+        # polled, and the row says how long it waited and what boot state it was reading.
         after, out2 = app_list()
+        waited = 0
+        while declared and after is not None and declared not in after \
+                and waited < INSTALL_LIST_WAIT:
+            time.sleep(10)
+            waited += 10
+            after, out2 = app_list()
         if after is None:
             say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
             return 1
         if declared and declared in after:
-            say("install", "ok", "package=%s" % declared)
+            say("install", "ok", "package=%s (listed after %ds; boot_completed=%s)"
+                % (declared, waited, boot_completed() or "unread"))
             return 0
         new = [p for p in after if p not in before]
         if len(new) == 1:
             say("install", "ok", "package=%s" % new[0])
             return 0
         if declared:
-            say("install", "fail", "the runtime installed %s and does not list it afterwards" % declared)
+            say("install", "fail",
+                "the runtime installed %s and does not list it after %ds (the container listed %d "
+                "packages; boot_completed=%s at that moment)"
+                % (declared, waited, len(after or []), boot_completed() or "unread"))
             return 1
         if not new:
             say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"

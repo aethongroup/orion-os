@@ -130,6 +130,31 @@ def check_tree(root):
           "run 50866368317: vold failed to opendir and keystore2 reported user 0 missing, while "
           "/data/metadata was the one top-level directory the image did not have")
 
+    check("def clip(" in daemon and " ...[cut at %d]" in daemon,
+          "a row that was cut says so in its own text",
+          "run 50877561522: the metadatacreate row ended mid-word at 'mkdir exit 1 (lxc-a' and a "
+          "reader could not tell whether the line had ended or been ended")
+    for row in ("datalook", "zygotesocket", "zygoteinit"):
+        check('say("container", "%s", (clip(' % row in daemon or 'say("container", "%s", clip(' % row in daemon,
+              "the %s row goes through clip()" % row)
+    check("for attempt in range(1, 13):" in daemon
+          and "init pid %s after %ds" in daemon,
+          "the container's existence is waited for before the attach is judged",
+          "run 50885896959: lxc-info answered 'waydroid doesn't exist' right after container "
+          "start returned 0, while the session was RUNNING with 37 services a minute later")
+    check('say("session-ready", "attachfail"' in daemon
+          and "the metadata question is unjudged" in daemon,
+          "an attach that never reached the container leaves the metadata question unjudged",
+          "run 50877561522 called the mkdir once right after container start, got lxc-attach exit 1, "
+          "and the run still reported metadata NO as if it were a fact about vold")
+
+    check("INSTALL_LIST_WAIT" in daemon and "and waited < INSTALL_LIST_WAIT" in daemon,
+          "the install waits for the package manager to list what it just installed",
+          "run 50885896959: install returned 0 and the package was not listed a moment later, "
+          "while the container was still booting")
+    check('boot_completed=%s at that moment' in daemon and "def boot_completed()" in daemon,
+          "the install row says what boot state it was listing at")
+
     print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
     screen_seg = ""
     if "android-screen" in proof and "# ---- 4. the APK this repository built is in the image ----" in proof:
@@ -479,6 +504,14 @@ def self_test(root):
         ("the verdict drops the session log's own line", proof,
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("the install lists once again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         "and waited < INSTALL_LIST_WAIT:", "and waited < 0:"),
+        ("the install row drops the boot state", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'boot_completed=%s at that moment', 'boot=%s at that moment'),
+        ("the container's existence is not waited for", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         "for attempt in range(1, 13):", "for attempt in range(1, 2):"),
+        ("a cut row stops saying it was cut", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'return flat[:limit] + " ...[cut at %d]" % limit', 'return flat[:limit]'),
         ("the metadata directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)',
          'container_cmd(["/system/bin/true"], timeout=30)'),
