@@ -565,9 +565,37 @@ def cmd_boot():
     return 0 if val in ("0", "1") else 3
 
 
+def cmd_noaudio():
+    """Did the audioserver experiment actually take effect?
+
+    A run where the experiment did not load must never be read as a run where disabling audio did
+    not help. Three answers: the mount entry in the container's own config, the file as the
+    container sees it, and whether audioserver is in the process list at all.
+    """
+    cfg = os.path.join(LXC_DIR, CONTAINER, "config")
+    try:
+        with open(cfg) as fh:
+            text = fh.read()
+    except OSError as exc:
+        say("noaudio", "unknown", "cannot read %s: %s" % (cfg, exc))
+        return 3
+    mounted = [l for l in text.splitlines() if "zz-orion-noaudio" in l]
+    say("noaudio", "config", (mounted[0][:170] if mounted
+        else "no zz-orion-noaudio mount entry in %s" % cfg))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/etc/init/zz-orion-noaudio.rc"],
+                            timeout=25)
+    say("noaudio", "inside", ((out or "").strip().replace("\n", " ")[:170]
+        or "not visible inside the container (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/ps", "-A"], timeout=25)
+    aud = [l.strip() for l in (out or "").splitlines() if "audioserver" in l]
+    say("noaudio", "audioserver", (("running: " + aud[0][:100]) if aud
+        else "audioserver is not in the process list"))
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-ready|container|boot|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|container|boot|noaudio|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
     if argv[1] != "run":
@@ -600,6 +628,9 @@ def main(argv):
 
     if verb == "boot":
         return cmd_boot()
+
+    if verb == "noaudio":
+        return cmd_noaudio()
 
     if verb == "session-ready":
         if blocked_by_image("session-ready"):

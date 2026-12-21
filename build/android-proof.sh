@@ -196,8 +196,11 @@ echo "guest CPU: ${CPUINFO:-unread}"
 # the system down after it. The container's config carries a later init file that declares
 # audioserver disabled, so this run answers "is audio the whole cause" by booting. The row says
 # whether the file is in the image and whether the container's config mounts it.
-NOAUDIO="$(ask ANOA 'echo "ANOA_${TAG}=$(ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120) :: $(grep -c zz-orion-noaudio /var/lib/waydroid/lxc/waydroid/config 2>/dev/null || echo 0) in the container config"')"
-echo "noaudio: ${NOAUDIO:-unread}"
+echo "noaudio:"
+echo "  file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
+RC_N="$(run_rc n1 "sudo -n orion-androidd run noaudio 2>&1" 120)"
+echo "  noaudio probe exit: ${RC_N:-no answer}"
+tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID noaudio ' | tail -4 | sed 's/^/  /'"
 
 orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"

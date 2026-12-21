@@ -637,11 +637,12 @@ def ensure_screen():
                 return 0
             next_ask = time.time() + 30
     report_window(seen_window, started)
-    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; bootprop: %s; "
-        "services: %s; processes: %s; stages: %s; crash: %s; %s)"
-        % (BOOT_WAIT, facts.get("boot", boot or "unread"), facts.get("bootprop", "unread"),
-           facts.get("services", "unread"), facts.get("processes", "unread"),
-           facts.get("stages", "unread"), facts.get("crash", "unread"), waydroid_bus_names()))
+    # Only the cheap answer here: the proof runs the twenty-program container probe itself, right
+    # after this returns, into the same evidence. Calling it from here is what made run
+    # 50743320918's start step take three quarters of an hour while the container was busy booting.
+    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; %s; the container "
+        "probe follows in this run's evidence)"
+        % (BOOT_WAIT, boot or "unread", waydroid_bus_names()))
     print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
