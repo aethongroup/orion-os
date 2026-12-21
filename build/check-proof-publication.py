@@ -84,7 +84,40 @@ def check_tree(root):
         check("write_verdict" in body or "summary" in body,
               "the EXIT trap in force writes the verdict", body)
         check("flush_shots" in body, "the same trap still flushes the frames", body)
+        check(body.find("flush_shots") < body.find("summary"),
+              "the frames are flushed before the verdict lists them", body)
+        check("rc=$?" in body, "the exit status is captured before the flush runs", body)
         check("kill" in body, "the same trap still stops the emulator", body)
+
+    print("a claim about the machine does not blame the machine for a broken probe")
+    # Run 50758462705 failed android-binder-device with no readable detail. If what failed was the
+    # console rather than the driver, the proof must say unmeasured, not "binder is broken".
+    # The operative branch, not the message: planting "elif false" left the message in place and
+    # the first version of this check passed on a line that could never run.
+    check('elif [ -z "${DEV:-}" ] && [ -z "${RC_B:-}" ]; then' in proof,
+          "an unanswering probe takes the unmeasured branch")
+    check('claim unmeasured "android-binder-device"' in proof,
+          "and it says so in words")
+    check("kernel log ${BLOG:-unread}" in proof,
+          "a failed device claim carries the driver's own kernel log line")
+    check("[ -e /dev/binder ]" not in proof,
+          "the proof does not test the runner's own /dev for the guest's device")
+
+    print("the container claims keep a silent probe apart from a broken Android")
+    # Run 50759890093's container probe said "the property area is there and empty" while
+    # /dev/__properties__ held 268 entries, and servicemanager had waydroidhardware but not
+    # waydroidplatform. Both are claims now, and both must have an unmeasured answer.
+    check('claim unmeasured "android-properties"' in proof,
+          "a container probe that printed nothing reads unmeasured for the properties")
+    check('claim unmeasured "android-platform-service"' in proof,
+          "and the same for the platform service")
+    check('if [ -z "${CROWS:-}" ]; then' in proof,
+          "the unmeasured branch is the operative one, not a dead line")
+    # waydroid's own IPlatform.py asks servicemanager for exactly "waydroidplatform"; a substring
+    # match would accept waydroidhardware, which is registered even when the platform is not.
+    check('*waydroidplatform*)' in proof, "the platform claim matches the exact service name")
+    check("SERVICE_NAME = \"waydroidplatform\"" in read(os.path.join(root, "build", "ANDROID.md")),
+          "the known-issue line says what waydroidplatform actually is")
 
     print("the verdict is published into the tree")
     check("Publish the verdict into the tree" in workflow, "the workflow has a verdict step")
@@ -144,6 +177,9 @@ def check_tree(root):
     check("still publish as release proof-" in workflow,
           "and says the frames publish anyway")
 
+    print("a resident module is not mistaken for a load")
+    check_binder_reload(root)
+
     print("the writer says what happened")
     doc, done = run_writer(root, "android-binder|proven|binder_linux.ko on the disc\n", 0)
     check(doc is not None, "the writer produces a file", done.stderr[-300:] if done else "")
@@ -154,6 +190,15 @@ def check_tree(root):
               "the claims are carried with their names")
         check(doc.get("frames") == ["a2-session.png"], "the frames it kept are named", str(doc.get("frames")))
         check("head_sha" in doc and "run_id" in doc, "the head and the run are recorded")
+
+    # The proof writes verdict|name|detail. Run 50759890093's verdict file said
+    # {"name": "proven", "verdict": "android-binder"}, a file that answers the question backwards.
+    doc, _ = run_writer(root, "proven|android-binder|the module is on the disc\n", 0)
+    if check(bool(doc) and doc.get("claims"), "the proof's own claim order is read"):
+        first = doc["claims"][0]
+        check(first.get("name") == "android-binder",
+              "the name is the name, not the verdict", str(first))
+        check(first.get("verdict") == "proven", "the verdict is the verdict", str(first))
 
     doc, _ = run_writer(root, "android-binder|proven|disc\nandroid-window|failed|no window mapped\n", 1)
     check(bool(doc) and doc.get("verdict") == "failed", "a failed claim reads failed",
@@ -171,6 +216,69 @@ def check_tree(root):
           "and it says that is what happened")
 
     return not FAIL
+
+
+def check_binder_reload(root):
+    """A resident module makes modprobe a no-op that exits 0 and creates nothing.
+
+    Run 50758462705 failed android-binder-device on 2026-12-21 and the code could not tell "the
+    driver inserted and made no node" from "the driver was already there and nothing ran". This
+    runs load_binder() against a stub modprobe and requires the unload before the load.
+    """
+    program = os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd")
+    if not os.path.exists(program):
+        return check(False, "orion-androidd is in the tree", program)
+    work = tempfile.mkdtemp()
+    try:
+        stub = os.path.join(work, "modprobe")
+        with open(stub, "w", encoding="utf-8") as handle:
+            handle.write("""#!/bin/sh
+echo "modprobe $*" >> "$BT/log"
+if [ "$1" = "-r" ]; then
+  grep -v '^binder_linux ' "$BT/modules" > "$BT/modules.tmp" || true
+  mv "$BT/modules.tmp" "$BT/modules"
+  exit 0
+fi
+case "$*" in
+  *devices=binder*) printf 'binder_linux 1 0 - Live 0x0\n' >> "$BT/modules"; : > "$BT/binder"; exit 0 ;;
+esac
+printf 'binder_linux 1 0 - Live 0x0\n' >> "$BT/modules"
+exit 0
+""")
+        os.chmod(stub, 0o755)
+        run_dir = os.path.join(work, "run")
+        os.makedirs(run_dir)
+        with open(os.path.join(run_dir, "modules"), "w", encoding="utf-8") as handle:
+            handle.write("binder_linux 1 0 - Live 0x0\n")
+        log = os.path.join(run_dir, "log")
+        open(log, "w").close()
+        probe = os.path.join(work, "probe.py")
+        with open(probe, "w", encoding="utf-8") as handle:
+            handle.write("""import importlib.util, sys
+from importlib.machinery import SourceFileLoader
+loader = SourceFileLoader("od", sys.argv[1])
+spec = importlib.util.spec_from_loader("od", loader)
+module = importlib.util.module_from_spec(spec)
+loader.exec_module(module)
+print("exit:", module.load_binder())
+""")
+        env = dict(os.environ, BT=run_dir, ORION_ANDROID_MODPROBE=stub,
+                   ORION_ANDROID_MODULES=os.path.join(run_dir, "modules"),
+                   ORION_ANDROID_BINDER_DEV=os.path.join(run_dir, "binder"))
+        done = subprocess.run([sys.executable, probe, program], capture_output=True, text=True,
+                              timeout=120, env=env)
+        calls = open(log, encoding="utf-8").read()
+        unload = calls.find("modprobe -r binder_linux")
+        load = calls.find("modprobe binder_linux devices=")
+        check(unload != -1, "a resident module with no device is unloaded first",
+              calls.strip() or done.stderr[-200:])
+        check(load != -1 and (unload == -1 or unload < load),
+              "and the load with its parameters follows the unload", calls.strip())
+        check("exit: 0" in done.stdout, "and the device is then there", done.stdout.strip()[-200:])
+        check("reload" in done.stdout, "the log says it unloaded a resident module",
+              done.stdout.strip()[:200])
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def self_test(root):
@@ -192,12 +300,28 @@ def self_test(root):
         ("the old releases are never pruned", workflow, 'gh release delete "$tag" --yes --cleanup-tag', 'echo "would delete $tag"'),
         ("pruning deletes the newest instead", workflow, 'head -n "-$keep"', 'head -n "$keep"'),
         ("pruning can reach a non-proof release", workflow, "proof-[0-9]+$", "proof-.*"),
+        ("a broken probe is blamed on the driver", proof,
+         'elif [ -z "${DEV:-}" ] && [ -z "${RC_B:-}" ]; then', 'elif false; then'),
+        ("a failed device claim drops the driver's log", proof, "kernel log ${BLOG:-unread}", ""),
+        ("a silent container probe is called broken Android", proof,
+         'if [ -z "${CROWS:-}" ]; then', 'if false; then'),
+        ("the platform claim accepts any waydroid service", proof, '*waydroidplatform*)', '*waydroid*)'),
+        ("the known-issue line is gone", "build/ANDROID.md",
+         'SERVICE_NAME = "waydroidplatform"', 'SERVICE_NAME = something else'),
+        ("the verdict lists frames that were not flushed yet", proof,
+         "trap 'rc=$?; flush_shots; summary \"$rc\"; kill $QPID 2>/dev/null' EXIT",
+         "trap 'summary; flush_shots; kill $QPID 2>/dev/null' EXIT"),
+        ("the claims reader swaps the name and the verdict", writer,
+         "                if parts[0] in VERDICT_WORDS:", "                if False:"),
+        ("a resident module is never unloaded", "build/live/includes.chroot/usr/local/bin/orion-androidd", '    if state == "no-device":', '    if False:'),
+        ("the guest's device is read off the runner", proof,
+         'if printf \'%s\' "${DEV:-}" | grep -q binder; then', 'if [ -e /dev/binder ] || printf \'%s\' "${DEV:-}" | grep -q binder; then'),
         ("a failed push takes the frames with it", workflow,
          "      - name: Publish the frames where a URL returns them\n        if: always()",
          "      - name: Publish the frames where a URL returns them\n        if: success()"),
         ("the proof stops writing a verdict", proof,
-         "trap 'summary; flush_shots; kill $QPID 2>/dev/null' EXIT",
-         "trap 'flush_shots; kill $QPID 2>/dev/null' EXIT"),
+         "trap 'rc=$?; flush_shots; summary \"$rc\"; kill $QPID 2>/dev/null' EXIT",
+         "trap 'rc=$?; flush_shots; kill $QPID 2>/dev/null' EXIT"),
         ("the writer always says proven", writer,
          '        "verdict": verdict,', '        "verdict": "proven",'),
         ("the writer drops the frames", writer, '"frames": frames_in(args.frames_dir),', '"frames": [],'),
@@ -208,7 +332,8 @@ def self_test(root):
     for name, target, old, new in defects:
         work = tempfile.mkdtemp()
         try:
-            for relative in (workflow, proof, writer):
+            for relative in (workflow, proof, writer, "build/ANDROID.md",
+                             "build/live/includes.chroot/usr/local/bin/orion-androidd"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue

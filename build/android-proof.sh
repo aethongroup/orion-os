@@ -44,7 +44,7 @@ claim(){
 # check: run 50681236366 failed at "Boot it with no network and install the APK" and its frames
 # answered HTTP 401 and its log bundle 403.
 summary(){
-  local rc=$?
+  local rc="${1:-$?}"
   echo "== PROOF SUMMARY =="
   awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
   echo "== END PROOF SUMMARY =="
@@ -103,7 +103,10 @@ for ppm in sorted(glob.glob('/tmp/shots-android/*.ppm')):
 PYF
   cp -f "$LOG" "$OUT/serial-android.log" 2>/dev/null || true
 }
-trap 'summary; flush_shots; kill $QPID 2>/dev/null' EXIT
+# flush_shots first: the verdict file lists the frames it kept, and a verdict written before
+# the frames were flushed named none of them (run 50759890093 published frames: []). The exit
+# status is captured before anything else runs, so the verdict still carries the proof's own.
+trap 'rc=$?; flush_shots; summary "$rc"; kill $QPID 2>/dev/null' EXIT
 
 ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
 ask(){
@@ -201,10 +204,21 @@ orion_phase "loading binder"
 RC_B="$(run_rc b1 'sudo -n orion-androidd run binder' 180)"
 DEV="$(ask ADEV 'echo "ADEV_${TAG}=$(ls -l /dev/binder 2>/dev/null | cut -d" " -f1,9- || echo missing)"')"
 echo "binder load exit: ${RC_B:-no answer}; device: ${DEV:-unread}"
-if [ -e /dev/binder ] || printf '%s' "${DEV:-}" | grep -q binder; then
+# The driver's own words. "Loaded and no device" is two different faults - the node was never
+# created, or it was created somewhere the session cannot see it - and the kernel log is what
+# tells them apart without another run. Asked after the load, so the insert line is in it.
+BLOG="$(ask ABL 'echo "ABL_${TAG}=$(dmesg 2>/dev/null | grep -i -m2 binder | tr -d "\r" | tr "\n" ";")"')"
+echo "binder kernel log: ${BLOG:-unread}"
+# Three answers, not two. A probe that did not answer is not a missing device: run 50758462705
+# failed this claim with no readable detail, and if what failed was the console rather than the
+# driver, the proof said "binder is broken" about its own instrument.
+if printf '%s' "${DEV:-}" | grep -q binder; then
   claim proven "android-binder-device" "the driver loads and Android's device node appears (${DEV})" "serial-android.log"
+elif [ -z "${DEV:-}" ] && [ -z "${RC_B:-}" ]; then
+  claim unmeasured "android-binder-device" "neither the load nor the device read answered: load exit '${RC_B:-}', device '${DEV:-}' - this is the instrument, not the driver" "serial-android.log"
+  exit 3
 else
-  claim failed "android-binder-device" "the driver loads and Android's device node appears (load exit ${RC_B:-?}, device ${DEV:-unread})" "serial-android.log"
+  claim failed "android-binder-device" "the driver loads and Android's device node appears (load exit ${RC_B:-?}, device ${DEV:-unread}, kernel log ${BLOG:-unread})" "serial-android.log"
   exit 1
 fi
 
@@ -283,6 +297,41 @@ else
   RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
   echo "  container probe exit: ${RC_C:-no answer}"
   tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
+  # Two claims the container probe can settle on its own, each with three answers, because
+  # "Android is broken" and "my instrument cannot read Android" have now both happened this week.
+  # Run 50759890093's log had "the property area is there and empty (exit 0, no output)" while
+  # /dev/__properties__ held 268 entries, and servicemanager listed waydroidhardware and
+  # waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
+  # servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
+  CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
+  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container boot ' | tail -1)"
+  SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
+  PLAT_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container service-platform ' | tail -1)"
+  if [ -z "${CROWS:-}" ]; then
+    claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
+    claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
+  else
+    case "${PROPS_ROW:-}" in
+      *empty*|*"no output"*|*unread*)
+        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container boot })" "serial-android.log" ;;
+      "")
+        claim unmeasured "android-properties" "Android's properties can be read inside the container (no boot row: the probe did not get that far)" "serial-android.log" ;;
+      *)
+        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container boot })" "serial-android.log" ;;
+    esac
+    case "${PLAT_ROW:-}" in
+      *waydroidplatform*)
+        claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
+      *none*)
+        if [ -n "${SVC_ROW:-}" ]; then
+          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })" "serial-android.log"
+        else
+          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
+        fi ;;
+      *)
+        claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
+    esac
+  fi
   echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
   exit 1
 fi

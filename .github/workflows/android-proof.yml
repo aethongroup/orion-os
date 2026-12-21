@@ -179,17 +179,22 @@ jobs:
           else
             git commit -m "proof: the verdict for run $GITHUB_RUN_ID [skip ci]"
             # A verdict that could not be published is a failed publish, not a quiet pass.
-            if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
-              # A protected branch rejects this push. The verdict is still in this log, in the
-              # artifact and in proof/last-run.json, and the release step below runs anyway
-              # because it is if: always() - the frames survive and the verdict does not vanish
-              # with them. The step fails so the publishing gap is visible, not silent.
-              echo "PUBLISH FAILED: proof/last-run.json could not be pushed to $GITHUB_REF_NAME (branch protection, or no write token)."
-              echo "The frames and this verdict still publish as release proof-$GITHUB_RUN_ID, because the release step is if: always()."
-              echo "To put the verdict in the tree, allow Actions to push proof/last-run.json to $GITHUB_REF_NAME, or publish it to a proof/$GITHUB_REF_NAME side branch."
-              exit 1
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              echo "published to $GITHUB_REF_NAME"
+              echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/$GITHUB_REF_NAME/proof/last-run.json"
+            else
+              # A protected branch rejects this push. Run 50759890093 wrote its verdict and could
+              # not put it on android-shell-and-link, so the answer stayed inside a log while the
+              # file itself existed. The side branch is the fallback that keeps it readable.
+              echo "the verdict could not be pushed to $GITHUB_REF_NAME (branch protection, or no write token); publishing it on proof/$GITHUB_REF_NAME instead"
+              if git push origin "HEAD:proof/$GITHUB_REF_NAME"; then
+                echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/proof/$GITHUB_REF_NAME/proof/last-run.json"
+              else
+                echo "PUBLISH FAILED: proof/last-run.json could not be pushed to $GITHUB_REF_NAME or to proof/$GITHUB_REF_NAME."
+                echo "The frames and this verdict still publish as release proof-$GITHUB_RUN_ID, because the release step is if: always()."
+                exit 1
+              fi
             fi
-            echo "published to $GITHUB_REF_NAME"
           fi
 
       # The frames go where a URL returns them without authentication: a release asset on this

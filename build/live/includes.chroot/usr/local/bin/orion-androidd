@@ -105,6 +105,21 @@ def load_binder():
     if state == "unknown":
         say("binder", "unknown", detail)
         return 3
+    # A module that is already resident makes modprobe a no-op: it exits 0, creates no device, and
+    # "modprobe succeeded" is then not a load. Run 50758462705 failed android-binder-device on
+    # 2026-12-21 and this code could not tell "the driver inserted and made no node" from "the
+    # driver was already there and nothing ran". If the module is loaded and the device is not,
+    # unload it first and then load it with the parameters that create the nodes.
+    if state == "no-device":
+        rc, out = run([MODPROBE, "-r", "binder_linux"], timeout=60)
+        said = (out or "").strip()[:120]
+        say("binder", "reload",
+            "binder_linux was resident with no device, so it was unloaded before loading it with "
+            "its parameters (modprobe -r exit %s%s)" % (rc, ": " + said if said else ""))
+        if rc != 0:
+            say("binder", "warn",
+                "modprobe -r exited %s, so the module may still be resident and the load below "
+                "will be a no-op" % rc)
     rc, out = run([MODPROBE, "binder_linux", "devices=binder,hwbinder,vndbinder"], timeout=60)
     if rc is None:
         say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, out))
@@ -376,6 +391,11 @@ def cmd_container():
         for want in ("waydroid", "activity", "package"):
             hits = [l for l in lines if want in l.lower()]
             say("container", "service-" + want, ("; ".join(hits)[:170] if hits else "none"))
+        # waydroid's own IPlatform.py asks servicemanager for exactly this name over gbinder
+        # (SERVICE_NAME = "waydroidplatform", INTERFACE = "lineageos.waydroid.IPlatform"), so it
+        # gets its own row instead of riding on a substring that truncates at 170 characters.
+        exact = [l for l in lines if "waydroidplatform" in l.lower()]
+        say("container", "service-platform", ("; ".join(exact)[:170] if exact else "none"))
         say("container", "services", "%d names in all" % len(lines))
     else:
         say("container", "services", "service list said nothing (exit %s)" % rc)

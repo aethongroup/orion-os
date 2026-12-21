@@ -26,6 +26,9 @@ def git(*argv):
         return ""
 
 
+VERDICT_WORDS = ("proven", "failed", "unmeasured", "unproven")
+
+
 def read_claims(path):
     claims = []
     if not path or not os.path.exists(path):
@@ -34,7 +37,17 @@ def read_claims(path):
         for line in handle:
             parts = line.rstrip("\n").split("|")
             if len(parts) >= 3:
-                claims.append({"name": parts[0], "verdict": parts[1], "detail": parts[2]})
+                # claim() writes verdict|name|detail. The first version of this reader had the two
+                # the other way round, so run 50759890093's own verdict file said
+                # {"name": "proven", "verdict": "android-binder"} - a file that answers the
+                # question backwards. The verdict word is known, so it decides the order.
+                if parts[0] in VERDICT_WORDS:
+                    verdict, name = parts[0], parts[1]
+                elif parts[1] in VERDICT_WORDS:
+                    verdict, name = parts[1], parts[0]
+                else:
+                    verdict, name = "unmeasured", parts[1]
+                claims.append({"name": name, "verdict": verdict, "detail": parts[2]})
     return claims
 
 
