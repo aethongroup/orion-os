@@ -520,6 +520,10 @@ def cmd_container():
         exact = [l for l in lines if "waydroidplatform" in l.lower()]
         say("container", "service-platform", ("; ".join(exact)[:170] if exact else "none"))
         say("container", "services", "%d names in all" % len(lines))
+        # THE NAMES, NOT JUST THE COUNT. Run 50877561522 read 49 names and the verdict could only
+        # say waydroidplatform was not among them; what servicemanager does hold is the thing a
+        # missing registration has to be read against, so the list goes in its own row.
+        say("container", "serviceslist", " | ".join(lines)[:4000])
         # The count alone cannot say whether the boot stopped or was cut off: a probe taken later
         # in a progressing boot and a probe taken early in a stopped one both read as "34 names".
         # This row carries the moment and Android's own boot_completed beside the count, so a
@@ -947,13 +951,35 @@ def main(argv):
         # container's own context and before init reaches vold, so its labels are Android's own.
         # If vold gets past opendir afterwards, this was the wall; if it fails with an AVC instead,
         # the label is wrong and the row says so.
+        # THE ATTACH IS WHAT FAILED IN RUN 50877561522. lxc-attach answered "Connection refused -
+        # Failed to get init pid", so the mkdir never ran inside the container - and the run still
+        # reported "metadata NO", which reads as a fact about vold when it is a fact about the
+        # probe. So the container's init pid and its own state are printed first, and an attach
+        # that did not reach the container is a row of its own that leaves the metadata question
+        # unjudged instead of answering it wrongly.
+        prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+        irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+        say("session-ready", "attachtarget",
+            "init pid %s (exit %s); lxc-info: %s"
+            % ((pout or "").strip() or "none", prc,
+               (iout or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
         rc, out = container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)
+        said = (out or "")
+        attach_failed = (rc is None) or ("lxc-attach" in said) or ("Connection refused" in said) \
+            or ("Failed to get init pid" in said) or ("Failed to get attach context" in said)
+        if attach_failed:
+            say("session-ready", "attachfail",
+                "the attach did not reach the container, so the metadata question is unjudged: %s"
+                % (said.strip().replace("\n", " | ")[:300] or "no output"))
+            return 0
         rc2, out2 = container_cmd(["/system/bin/sh", "-c",
-            "ls -ldZ /data/metadata 2>&1; echo user0:; ls -d /data/system_ce/0 2>&1"], timeout=30)
+            "ls -ldZ /data/metadata 2>&1; echo user0:; "
+            "for p in system_ce/0 misc_ce/0 media/0; do printf '%s: ' \"$p\"; ls -d \"/data/$p\" 2>&1; done; "
+            "echo user0end:"], timeout=30)
         say("session-ready", "metadatacreate",
             "mkdir exit %s (%s); %s" % ("?" if rc is None else rc,
-                                        (out or "").strip().replace("\n", " ")[:120] or "no output",
-                                        (out2 or "").strip().replace("\n", " | ")[:260] or "nothing printed"))
+                                        said.strip().replace("\n", " ")[:160] or "no output",
+                                        (out2 or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
         return 0
 
     if verb == "install":

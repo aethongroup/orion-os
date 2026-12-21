@@ -402,6 +402,9 @@ else
   PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
   PROPS_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container propread ' | tail -1)"
   SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
+  # The names servicemanager does hold, so a missing registration is read against the list rather
+  # than asserted from a count: run 50877561522 said "49 names in all" and nothing about which.
+  SVC_LIST_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container serviceslist ' | tail -1)"
   # The crash buffer beside the service count. Run 50842607319 said "34 names in all" and nothing
   # about zygote aborting six times on a reset session socket, which was the reason the count was
   # 34; the answer sat in the evidence and not in the verdict.
@@ -440,7 +443,7 @@ else
         claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
       *none*)
         if [ -n "${SVC_ROW:-}" ]; then
-          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}" "serial-android.log"
+          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
         else
           claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
         fi ;;
