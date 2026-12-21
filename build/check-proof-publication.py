@@ -168,7 +168,10 @@ def check_tree(root):
     print("the frames are published where a URL returns them")
     check("Publish the frames where a URL returns them" in workflow, "the workflow has a frames step")
     check("gh release create" in workflow, "the frames go to a release")
-    check(bool(re.search(r"^\s*gh release upload .*--clobber", workflow, re.M)),
+    # Guarded or not: the upload may sit behind "if ! " so that a failed upload is a failed step,
+    # which is stronger than the bare call this check was written against - run 50797343216's
+    # upload failed against a release that had never been created and the step went green.
+    check(bool(re.search(r"^\s*(?:if ! )?gh release upload .*--clobber", workflow, re.M)),
           "the frames are attached to it")
     check("screenshots-android/*" in workflow, "the screenshots are among them")
     check("android-serial.log" in workflow, "the console log is among them")

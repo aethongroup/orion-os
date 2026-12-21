@@ -82,35 +82,6 @@ jobs:
       # Whichever branch the run takes, the proof needs the same four things, and a skipped step
       # above a failing one is how a proof ends up running without them and reporting the absence
       # as a failure. So the tools are checked rather than assumed.
-      # KVM, because without it every timing-sensitive path inside Android is a coin flip. GitHub's
-      # changelog of 2024-04-02 put hardware-accelerated virtualisation on standard Linux x64
-      # runners, but the runner user is not in the kvm group and usermod cannot fix that mid-job, so
-      # /dev/kvm exists and cannot be opened. Run after run on 2026-12-21 booted the guest as
-      # "Intel Core i7 9xx (Nehalem Class Core i7)" - QEMU's TCG model - while audioserver's
-      # TimeCheck fired and tore the container down, and the verdict read as Android failing.
-      # This step makes KVM usable, then says out loud whether it worked; the proof records the
-      # answer in its verdict and the host-speed claim, so a run at TCG speed is never read as a
-      # verdict about Android.
-      - name: KVM for this job
-        run: |
-          set -uo pipefail
-          if [ ! -e /dev/kvm ]; then
-            echo "no /dev/kvm on this runner: the proof will run emulated, and its verdict will say so"
-            exit 0
-          fi
-          echo "kvm node: $(ls -l /dev/kvm)"
-          printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
-          sudo udevadm control --reload-rules || true  # no udev daemon on a bare runner is not a failure; kvm-ready.py is what decides
-          sudo udevadm trigger --name-match=kvm || true  # same: the trigger is a convenience, the probe is the answer
-          sudo chmod 666 /dev/kvm || true  # may be refused on a locked-down runner; kvm-ready.py still has the last word
-          echo "after the rule: $(ls -l /dev/kvm)"
-          if python3 build/kvm-ready.py; then
-            echo "KVM: usable, the proof will run accelerated"
-          else
-            echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
-          fi
-
       - name: The proof's own tools are present
         run: |
           set -uo pipefail
@@ -121,6 +92,33 @@ jobs:
           if python3 -c 'import PIL, sys; sys.exit(0 if PIL.__version__ else 1)'; then echo "have python3-pil $(python3 -c 'import PIL;print(PIL.__version__)')"; else echo "MISSING python3-pil"; rc=1; fi
           if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
           exit "$rc"
+
+      # KVM, because without it every timing-sensitive path inside Android is a coin flip. GitHub's
+      # changelog of 2024-04-02 put hardware-accelerated virtualisation on standard Linux x64
+      # runners, but the runner user is not in the kvm group and usermod cannot fix that mid-job, so
+      # /dev/kvm exists and cannot be opened. Every run on 2026-12-21 booted the guest as "Intel
+      # Core i7 9xx (Nehalem Class Core i7)" - QEMU's TCG model - while audioserver's TimeCheck
+      # fired and tore the container down, and the verdict read as Android failing.
+      - name: KVM for this job
+        run: |
+          set -uo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner: the proof will run emulated, and its verdict will say so"
+            exit 0
+          fi
+          echo "kvm node: $(ls -l /dev/kvm)"
+          echo "this user: $(id -un), groups: $(id -nG)"
+          printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules || true  # no udev daemon on a bare runner is not a failure; kvm-ready.py is what decides
+          sudo udevadm trigger --name-match=kvm || true  # the trigger is a convenience; the probe is the answer
+          sudo chmod 666 /dev/kvm || true  # may be refused on a locked-down runner; kvm-ready.py still has the last word
+          echo "after the rule: $(ls -l /dev/kvm)"
+          if python3 build/kvm-ready.py; then
+            echo "KVM: usable, the proof will run accelerated"
+          else
+            echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
+          fi
 
       - name: The ISO to prove
         env:
@@ -208,17 +206,22 @@ jobs:
           else
             git commit -m "proof: the verdict for run $GITHUB_RUN_ID [skip ci]"
             # A verdict that could not be published is a failed publish, not a quiet pass.
-            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+            if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/push.err; then
               echo "published to $GITHUB_REF_NAME"
               echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/$GITHUB_REF_NAME/proof/last-run.json"
             else
+              # The job log is not readable without repository rights, but annotations are. Run
+              # 50797343216 failed this step and its reason was invisible from outside; the push's
+              # own words go into an annotation so the next failure names itself.
+              echo "::error title=the verdict push was rejected::$(tr '\n' ' ' < /tmp/push.err | cut -c1-900)"
               # A protected branch rejects this push. Run 50759890093 wrote its verdict and could
               # not put it on android-shell-and-link, so the answer stayed inside a log while the
               # file itself existed. The side branch is the fallback that keeps it readable.
               echo "the verdict could not be pushed to $GITHUB_REF_NAME (branch protection, or no write token); publishing it on proof/$GITHUB_REF_NAME instead"
-              if git push origin "HEAD:proof/$GITHUB_REF_NAME"; then
+              if git push origin "HEAD:proof/$GITHUB_REF_NAME" 2>/tmp/side.err; then
                 echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/proof/$GITHUB_REF_NAME/proof/last-run.json"
               else
+                echo "::error title=the side-branch push was rejected too::$(tr '\n' ' ' < /tmp/side.err | cut -c1-900)"
                 echo "PUBLISH FAILED: proof/last-run.json could not be pushed to $GITHUB_REF_NAME or to proof/$GITHUB_REF_NAME."
                 echo "The frames and this verdict still publish as release proof-$GITHUB_RUN_ID, because the release step is if: always()."
                 exit 1
@@ -242,12 +245,29 @@ jobs:
             cat proof/last-run.json 2>/dev/null || echo "no verdict file"
             echo '```'
           } > /tmp/proof-notes.md
-          gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
-            --notes-file /tmp/proof-notes.md --target "$GITHUB_SHA" || echo "release $tag already exists or could not be created"
+          # Run 50797343216 reported this step green and created no release at all, because the
+          # create failed and the "|| echo" swallowed it - the same defect this lane keeps finding
+          # elsewhere. The release is the only readable channel when the push is rejected, so a
+          # missing release is a failed publish and the step says so, with gh's own words in an
+          # annotation.
+          if ! gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
+               --notes-file /tmp/proof-notes.md --target "$GITHUB_SHA" > /tmp/release.out 2>&1; then
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "release $tag already existed; uploading into it"
+            else
+              echo "::error title=the proof release was not created::$(tr '\n' ' ' < /tmp/release.out | cut -c1-900)"
+              echo "PUBLISH FAILED: no release $tag exists, so this run's frames and verdict are readable nowhere but the artifact"
+              exit 1
+            fi
+          fi
           shopt -s nullglob
           files=(screenshots-android/* /tmp/android-serial.log proof/last-run.json)
           if [ ${#files[@]} -gt 0 ]; then
-            gh release upload "$tag" "${files[@]}" --clobber || echo "could not attach every file to $tag"
+            if ! gh release upload "$tag" "${files[@]}" --clobber > /tmp/upload.out 2>&1; then
+              echo "::error title=the release assets were not attached::$(tr '\n' ' ' < /tmp/upload.out | cut -c1-900)"
+              echo "PUBLISH FAILED: release $tag exists but its assets were not attached"
+              exit 1
+            fi
             echo "frames at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
           else
             echo "nothing to attach to $tag"
