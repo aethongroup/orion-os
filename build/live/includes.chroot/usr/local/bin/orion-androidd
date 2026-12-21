@@ -290,6 +290,15 @@ def cmd_container():
     said = (out or "").strip()
     say("container", "properties", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0
         else "rc=0 and nothing printed: /dev/__properties__ is not there")
+    # "there and empty" is a different machine from "there and populated": Android's property
+    # area holds one file per property context, and boot_completed lives in it. Run 50697736734
+    # had init as PID 1, zygote and system_server running, and getprop printing nothing, so what
+    # is in that directory is the next thing that decides.
+    rc, out = container_cmd(["/system/bin/ls", "-a", "/dev/__properties__"])
+    entries = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() not in (".", "..")]
+    say("container", "properties-list", "rc=%s %d entries%s"
+        % (rc if rc is not None else "?", len(entries),
+           (": " + ", ".join(entries[:6])) if entries else " (nothing in it)"))
 
     # getprop answers in three different ways and they are three different machines:
     # 127 / not found - the binary is not reachable, and nothing else read through it counts;
@@ -354,6 +363,9 @@ def cmd_container():
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
                   and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
         say("container", "initfail", (missed[-1] if missed else "none")[:170])
+        props = [l.strip() for l in out.splitlines() if "propert" in l.lower()]
+        say("container", "propertylog",
+            (props[-1] if props else "nothing in the kernel log mentions properties")[:170])
     else:
         say("container", "init", "unread (%s)" % (out.strip()[:100] or "no output"))
     return 0

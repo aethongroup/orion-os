@@ -522,8 +522,13 @@ def report_window():
         say("window", "ok", "window=%s (%ds after the client started)"
             % (comp[0][2] or comp[0][0], waited))
         return True
-    say("window", "fail", "no window from %s on the desktop after %ds"
-        % (os.path.basename(COMPOSITOR), waited))
+    # A row that says "no window" has to show the list it looked at. This one has now said it
+    # twice about a window that is in the frame taken a moment later, and a bare absence is not
+    # evidence of anything.
+    rows = windows()
+    seen = "; ".join("%s pid=%s %r" % (r[0], r[1], r[2]) for r in rows[:4]) or "none"
+    say("window", "fail", "no window from %s on the desktop after %ds (wmctrl listed %d: %s)"
+        % (os.path.basename(COMPOSITOR), waited, len(rows), seen))
     return False
 
 
