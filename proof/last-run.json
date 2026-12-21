@@ -58,5 +58,6 @@
     "a2-session.png"
   ],
   "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50789101365",
-  "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+  "note": "this file is not this branch's newest verdict. It belongs to run 50789101365 (2026-12-21T12:05:29Z) and nothing has published a verdict since: runs 50797343216, 50798038217 and 50808657888 published nothing, so their results exist only in their own artifacts and releases. Read a proof-<run_id> release for a verdict that names the run that produced it; this file will be replaced by the next run that publishes.",
+  "is_current": false
 }
