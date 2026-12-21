@@ -315,6 +315,11 @@ RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.l
 # 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,
 # and at 400 the answer run 50659667697 needed was cut off the end of the line.
 START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
+# The start log is capped at 1200 characters, and run 50877561522's metadatacreate row - the one
+# that says whether /data/metadata was made and what label it got - was the line the cap cut, at
+# "mkdir exit 1 (lxc-a". A row whose answer is the reason the run exists gets its own grep.
+META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -a metadatacreate /tmp/android-start.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+echo "metadata row: ${META_ROW:-unread}"
 STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 # The two programs that can refuse here keep their reasons in their own logs, and the failure
 # line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
