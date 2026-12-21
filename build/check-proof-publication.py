@@ -104,6 +104,15 @@ def check_tree(root):
           "run 50817576078: the verdict said the client exited 0 and the Errno 13 that explains "
           "it sat one hop away in the session log")
 
+    print("\nthe probe rows another lane shipped are still in the file")
+    # My tar replaced orion-androidd whole, and the Windows lane's metadatalook row went with it.
+    # A row that vanishes in a merge is not a style problem: the next run then reports a red about
+    # a path nobody asked about. Each of these was shipped by that lane and must survive.
+    for row in ("metadatalook", "metadataupper", "systemwhere", "datalook", "owners", "identity"):
+        check('say("container", "%s"' % row in daemon,
+              "the %s row is still there" % row,
+              "run 50832174073 shipped without metadatalook: my tar replaced this file whole")
+
     print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
     screen_seg = ""
     if "android-screen" in proof and "# ---- 4. the APK this repository built is in the image ----" in proof:
@@ -453,6 +462,8 @@ def self_test(root):
         ("the verdict drops the session log's own line", proof,
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("another lane's probe row is dropped again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("container", "metadatalook"', 'say("container", "metadata-nope"'),
         ("a failed screen stops the proof before the install", proof,
          'echo "FINDING: the screen claim failed. The install and the launch are measured anyway',
          'exit 1; echo "FINDING: the screen claim failed. The install and the launch are measured anyway'),
