@@ -572,16 +572,27 @@ def cmd_noaudio():
     not help. Three answers: the mount entry in the container's own config, the file as the
     container sees it, and whether audioserver is in the process list at all.
     """
-    cfg = os.path.join(LXC_DIR, CONTAINER, "config")
-    try:
-        with open(cfg) as fh:
-            text = fh.read()
-    except OSError as exc:
-        say("noaudio", "unknown", "cannot read %s: %s" % (cfg, exc))
+    # waydroid keeps its data under the person's XDG data directory on this image - the container's
+    # own /data mountinfo line said /home/orion/.local/share/waydroid/data - so the generated
+    # container config is there, not under /var/lib/waydroid. Run 50750773273's verb looked only at
+    # /var/lib and reported "No such file", which is a wrong path and not a missing experiment.
+    tried, found, text = [], None, ""
+    for root in ("/home/orion/.local/share/waydroid", "/root/.local/share/waydroid",
+                 os.path.expanduser("~/.local/share/waydroid"), "/var/lib/waydroid"):
+        cfg = os.path.join(root, "lxc", CONTAINER, "config")
+        tried.append(cfg)
+        try:
+            with open(cfg) as fh:
+                text, found = fh.read(), cfg
+            break
+        except OSError:
+            continue
+    if found is None:
+        say("noaudio", "unknown", "no container config at any of: %s" % ", ".join(tried))
         return 3
     mounted = [l for l in text.splitlines() if "zz-orion-noaudio" in l]
-    say("noaudio", "config", (mounted[0][:170] if mounted
-        else "no zz-orion-noaudio mount entry in %s" % cfg))
+    say("noaudio", "config", ((mounted[0][:150] + " (" + found + ")") if mounted
+        else "no zz-orion-noaudio mount entry in %s" % found))
     rc, out = container_cmd(["/system/bin/ls", "-l", "/system/etc/init/zz-orion-noaudio.rc"],
                             timeout=25)
     say("noaudio", "inside", ((out or "").strip().replace("\n", " ")[:170]
