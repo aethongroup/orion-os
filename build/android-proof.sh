@@ -144,6 +144,21 @@ for ppm in sorted(glob.glob('/tmp/shots-android/*.ppm')):
     print('%-22s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
 PYF
   cp -f "$LOG" "$OUT/serial-android.log" 2>/dev/null || true
+  # The serial console truncates an exception to "FATAL EXCEPTION IN SYSTEM PROCESS" - three runs
+  # read the same service count without ever seeing the stack behind it. logcat has the whole
+  # line and the frames below it, so it is captured beside the console log and travels in the same
+  # artifact. A run where the container never came up is not a failure of the proof, so this says
+  # why it could not be read and carries on.
+  LXC="${ORION_ANDROID_LXC_DIR:-/var/lib/waydroid/lxc}"
+  CONTAINER="${ORION_ANDROID_CONTAINER:-waydroid}"
+  if timeout 60 lxc-attach -P "$LXC" -n "$CONTAINER" -- \
+       /system/bin/logcat -d -b crash -b system -b main -v threadtime \
+       > "$OUT/logcat-android.log" 2>"$OUT/logcat-android.err"; then
+    echo "logcat captured: $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
+  else
+    echo "logcat could not be read (exit $?): $(tr '\n' ' ' < "$OUT/logcat-android.err" | cut -c1-300)"
+    rm -f "$OUT/logcat-android.log"
+  fi
 }
 # flush_shots first: the verdict file lists the frames it kept, and a verdict written before
 # the frames were flushed named none of them (run 50759890093 published frames: []). The exit
