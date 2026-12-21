@@ -429,6 +429,13 @@ def cmd_container():
     else:
         say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
 
+    # A read-only or unmounted /data is the classic reason Android's init throws away a boot that
+    # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "mount | grep -E ' /data | /data ' ; ls -ld /data; touch /data/.orion-probe && "
+        "echo writable && rm -f /data/.orion-probe"], timeout=30)
+    say("container", "data", ((out or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
     if rows:
@@ -444,7 +451,10 @@ def cmd_container():
     if rc == 0:
         init = [l.strip() for l in out.splitlines() if "init:" in l]
         fail = [l for l in init if "BOOT_FAILURE" in l]
-        say("container", "init", (init[-1] if init else "nothing from init")[:170])
+        # the last lines, not the last line: run 50726412302's final init line was
+        # "Reboot ending, jumping to kernel" and the reason was somewhere just above it
+        say("container", "init", (" || ".join(l[-90:] for l in init[-6:]) if init
+            else "nothing from init")[:600])
         say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
         # the line where init tried to start one of the programs that has to be there
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
