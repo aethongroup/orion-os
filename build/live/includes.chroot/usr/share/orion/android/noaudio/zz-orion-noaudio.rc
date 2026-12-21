@@ -1,0 +1,19 @@
+# ORION: audioserver is disabled for one experiment, and this file is the experiment.
+#
+# Run 50736536115 named why Android reboots inside the container: audioserver aborted with
+# "TimeCheck timeout for IAudioFlinger::getInterfaceDescriptor", and init then took netd,
+# zygote_secondary, bootanim and cameraserver down with signal 9. This file replaces the
+# audioserver service with a disabled one, so the question "is audio the whole cause, or is
+# everything that talks to a HAL dying?" can be answered by booting rather than by reading a
+# binder transaction by hand.
+#
+# init reads this after /system/etc/init/audioserver.rc (the zz- prefix is why), and "override"
+# is what lets a later file replace a service another file declared. If the system stabilises
+# with this in place, audio is a feature to add later; if it still reboots, the abort was a
+# symptom and binder is the suspect.
+
+service audioserver /system/bin/audioserver
+    class core
+    user audioserver
+    disabled
+    override

@@ -192,6 +192,13 @@ echo "guest CPU: ${CPUINFO:-unread}"
 # Its own step and its own claim: "binder compiled but waydroid did not start" and "waydroid
 # started but the APK did not" are different findings about different pieces, and one red
 # would send the next person to the wrong file.
+# The experiment run 50736536115 earned: audioserver aborted on a TimeCheck timeout and init tore
+# the system down after it. The container's config carries a later init file that declares
+# audioserver disabled, so this run answers "is audio the whole cause" by booting. The row says
+# whether the file is in the image and whether the container's config mounts it.
+NOAUDIO="$(ask ANOA 'echo "ANOA_${TAG}=$(ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120) :: $(grep -c zz-orion-noaudio /var/lib/waydroid/lxc/waydroid/config 2>/dev/null || echo 0) in the container config"')"
+echo "noaudio: ${NOAUDIO:-unread}"
+
 orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
 # 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,

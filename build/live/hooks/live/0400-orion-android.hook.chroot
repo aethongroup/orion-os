@@ -98,6 +98,13 @@ for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/c
   [ -f "$cfg" ] || continue
   sed -i 's/^lxc\.mount\.auto = cgroup:ro sys:ro proc$/lxc.mount.auto = cgroup:rw sys:ro proc/' "$cfg"
   say "container cgroup: $(grep -m1 '^lxc.mount.auto' "$cfg") ($cfg)"
+  # One experiment, carried by the container's own config: a later init file that declares
+  # audioserver disabled. Run 50736536115 has audioserver aborting on a TimeCheck timeout and
+  # init tearing the system down after it, and this says whether audio is the whole cause.
+  if ! grep -q "zz-orion-noaudio" "$cfg"; then
+    printf '%s\n' 'lxc.mount.entry = /usr/share/orion/android/noaudio/zz-orion-noaudio.rc system/etc/init/zz-orion-noaudio.rc none bind,create=file,optional 0 0' >> "$cfg"
+  fi
+  say "container audio: $(grep -c 'zz-orion-noaudio' "$cfg") mount entry for the disabled-audioserver rc"
 done
 
 # ---------- binder, built for the kernel this image runs ----------
