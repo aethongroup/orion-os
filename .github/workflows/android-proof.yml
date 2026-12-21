@@ -223,7 +223,11 @@ jobs:
             # file. So: fetch and rebase onto the branch first, and treat a conflict as a rejection
             # rather than as a reason to drop the verdict - the release still carries it either way.
             if git fetch origin "$GITHUB_REF_NAME" 2>/tmp/fetch.err; then
-              if ! git rebase "origin/$GITHUB_REF_NAME" 2>/tmp/rebase.err; then
+              # FETCH_HEAD, not origin/<branch>: the checkout is a single-branch clone whose remote
+              # tracking ref for this branch may not exist, and run 50824499519's rebase failed
+              # with "fatal: invalid upstream" for exactly that reason - the push was then rejected
+              # as non-fast-forward and the verdict went to the release instead of the branch.
+              if ! git rebase FETCH_HEAD 2>/tmp/rebase.err; then
                 git rebase --abort || true  # the tree is left as it was; the release is the fallback
                 echo "::error title=the verdict could not be rebased onto $GITHUB_REF_NAME::$(tr '\n' ' ' < /tmp/rebase.err | cut -c1-900)"
               fi
