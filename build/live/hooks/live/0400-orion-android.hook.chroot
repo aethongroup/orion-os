@@ -133,6 +133,17 @@ for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/c
     fi
     say "container audio: rc placed in $home/.local/share/waydroid/{overlay_rw,overlay}/system/etc/init/"
   done
+  # And in the tree the container actually mounts. Run 50832174073's metadataupper row listed
+  # /var/lib/waydroid/overlay_rw as "system vendor", while the two directories above were
+  # installed into ~/.local/share/waydroid - a path this image's runtime does not use - so the rc
+  # was never in the container and the container said so: "ls: /system/etc/init/zz-orion-noaudio.rc:
+  # Invalid argument", which is Android's ls answering for a name that is not there at all.
+  for layer in overlay_rw overlay; do
+    install -d -m 0755 "/var/lib/waydroid/$layer/system/etc/init"
+    install -m 0644 /usr/share/orion/android/noaudio/zz-orion-noaudio.rc \
+      "/var/lib/waydroid/$layer/system/etc/init/zz-orion-noaudio.rc"
+  done
+  say "container audio: rc also placed in /var/lib/waydroid/{overlay_rw,overlay}/system/etc/init/, the tree the container mounts"
 done
 
 # ---------- binder, built for the kernel this image runs ----------

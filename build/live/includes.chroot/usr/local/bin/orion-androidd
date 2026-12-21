@@ -329,6 +329,50 @@ def cmd_container():
         "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
     say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
 
+    # Two programs disagreed about one path in run 50817576078: "ls: /data/metadata: Invalid
+    # argument" and "stat: '/data/metadata': No such file or directory". A plain absence gives
+    # ENOENT from both, so this is not a directory nobody made - the path resolves differently
+    # depending on how it is opened, which is the shape of a broken entry rather than a missing
+    # one. Each way of asking is reported separately so the next run can say which it is.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo readlink:; readlink /data/metadata 2>&1; "
+        "echo statL:; /system/bin/stat -L -c '%F %a %u:%g' /data/metadata 2>&1; "
+        "echo ls-d:; ls -ld /data/metadata 2>&1; "
+        "echo mountinfo:; grep -i metadata /proc/self/mountinfo 2>&1 | head -3; "
+        "echo df:; df /data/metadata 2>&1 | tail -1; "
+        "echo control:; ls /data/zzz-does-not-exist 2>&1; "
+        "echo data-listing:; ls -la /data 2>&1 | head -8; "
+        "echo data-mount:; grep ' /data ' /proc/self/mountinfo 2>&1 | head -2"], timeout=30)
+    say("container", "metadatalook", ((out or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
+
+    upper = os.path.join(DATA, "overlay_rw")
+    try:
+        names = sorted(os.listdir(upper))
+    except OSError as exc:
+        names = ["cannot list %s: %s" % (upper, exc.strerror or exc)]
+    hits = [n for n in names if "metadata" in n.lower()]
+    detail = "upper %s: %s" % (upper, " ".join(names)[:200] or "empty")
+    if hits:
+        for n in hits[:3]:
+            q = os.path.join(upper, n)
+            try:
+                st = os.lstat(q)
+                detail += " | %s mode=%o type=%s" % (n, st.st_mode, "dir" if os.path.isdir(q) else "other")
+            except OSError as exc:
+                detail += " | %s lstat failed: %s" % (n, exc.strerror or exc)
+    else:
+        detail += " | no entry named metadata in the upper directory"
+    say("container", "metadataupper", detail[:500])
+
+    # Which tree the container's /system comes from, and whether the audioserver rc is in it. The
+    # hook placed that rc in ~/.local/share/waydroid while the container mounts /var/lib/waydroid,
+    # so the file was never in the container and "Invalid argument" from ls was read as a broken
+    # mount for two runs. This row names the mounted tree and asks for the file in it.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo system-mount:; grep ' /system ' /proc/self/mountinfo 2>&1 | head -2; "
+        "echo rc-file:; ls -l /system/etc/init/zz-orion-noaudio.rc 2>&1"], timeout=30)
+    say("container", "systemwhere", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
     # Who owns the two data trees, and who is asking. Run 50798038217's session died with
     # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
     # while the root half was working in /var/lib/waydroid - two trees, one per identity. The
