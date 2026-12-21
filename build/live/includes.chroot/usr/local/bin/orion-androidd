@@ -312,6 +312,18 @@ def cmd_container():
         "for d in system_ce misc_ce media metadata; do "
         "[ -d /data/$d ] && echo \"$d present\" || echo \"$d MISSING\"; done"], timeout=30)
     say("container", "datatree", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    # Which of the directories vold needs are there, and what Android says when it opens the one
+    # most likely to be missing. Run 50797343216's /data had the whole top-level skeleton but no
+    # metadata between mediadrm and misc, vold failed to opendir before it ever reached user 0, and
+    # keystore2 reported user 0 missing. This asks the container rather than inferring it from a
+    # shutdown: existence, the stat line, and the error Android gives when it opens metadata.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for d in metadata vendor system_ce/0 misc_ce/0 media/0 property; do "
+        "if [ -e /data/$d ]; then echo \"$d yes\"; else echo \"$d NO\"; fi; done; "
+        "echo open-metadata:; ls -ld /data/metadata 2>&1; "
+        "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
+    say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
     try:
         host = sorted(os.listdir(DATA))
     except OSError as exc:
