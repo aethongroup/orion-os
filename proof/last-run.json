@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-21T12:05:29Z",
-  "head_sha": "b72af3306b689c6b33874c21df872cd691761c9a",
-  "run_id": "50789101365",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50789101365",
+  "generated_at": "2026-12-21T14:36:33Z",
+  "head_sha": "f2ca1cf00fd960aea932dbca938ab576b1ca5b26",
+  "run_id": "50817576078",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50817576078",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -10,7 +10,20 @@
     "name": "orbit-os-0.9-amd64.iso",
     "bytes": 4421910528
   },
+  "host": {
+    "kvm": "yes",
+    "cores": "4",
+    "model": "AMD EPYC 7763 64-Core Processor",
+    "boot_seconds": "90",
+    "timing_trustworthy": true,
+    "timing_note": "this run measured on a host with KVM"
+  },
   "claims": [
+    {
+      "name": "host-speed",
+      "verdict": "proven",
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 7763 64-Core Processor)"
+    },
     {
       "name": "android-binder",
       "verdict": "proven",
@@ -19,7 +32,7 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 11:46 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 14:32 /dev/binder)"
     },
     {
       "name": "android-waydroid-session",
@@ -29,27 +42,27 @@
     {
       "name": "android-compositor-window",
       "verdict": "failed",
-      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: [12:01:11] Failed to get service waydroidplatform, trying again..."
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line:                presentation clock: CLOCK_MONOTONIC_RAW, id 4"
     },
     {
       "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail Android did not finish booting within 240s (boot: unread; system bus names with waydro in them: id.waydro.Container; the container probe follows in this run's evidence))"
+      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail the Android client exited before Android booted (exit 0; boot_completed=unread; system bus names with waydro in them: id.waydro.Container))"
     },
     {
       "name": "android-properties",
-      "verdict": "unmeasured",
-      "detail": "Android's properties can be read inside the container (no bootprop row: the probe did not get that far)"
+      "verdict": "proven",
+      "detail": "Android's properties can be read inside the container (rc=0 TQ3A.230901.001)"
     },
     {
       "name": "android-properties-selinux",
       "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 2026-12-21 11:56 /dev/__properties__/properties_serial)"
+      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 2026-12-21 14:35 /dev/__properties__/properties_serial)"
     },
     {
       "name": "android-platform-service",
-      "verdict": "unmeasured",
-      "detail": "Android registered waydroidplatform with its servicemanager (no platform row)"
+      "verdict": "failed",
+      "detail": "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: 36 names in all)"
     }
   ],
   "frames": [
@@ -57,6 +70,6 @@
     "a1-desktop.png",
     "a2-session.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50789101365",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50817576078",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
