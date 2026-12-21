@@ -430,6 +430,38 @@ def cmd_container():
         "no waydroid line in any init .rc (exit %s)" % rc))
 
     # Android's own crash record, not a grep over the kernel log.
+    # Who aborts, and how often. Run 50736536115 had audioserver abort on a TimeCheck timeout for
+    # IAudioFlinger::getInterfaceDescriptor; if it is the only one, this is an audio HAL gap in the
+    # image, and if everything that talks to a HAL aborts it is binder itself.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash"], timeout=60)
+    said = [l for l in (out or "").splitlines() if ">>>" in l]
+    counts = {}
+    for line in said:
+        m = re.search(r">>>\s+(\S+)\s+<<<", line)
+        if m:
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    say("container", "crashcount", ("; ".join("%s x%d" % (k, v) for k, v in
+        sorted(counts.items(), key=lambda kv: -kv[1])[:6]) if counts else
+        "no abort names in the crash buffer (exit %s)" % rc))
+
+    # binder from the kernel's side: its own stats if debugfs is mounted in the container, and
+    # any line the driver printed that says a transaction failed.
+    rc, out = container_cmd(["/system/bin/cat", "/sys/kernel/debug/binder/stats"], timeout=30)
+    said = (out or "").strip()
+    if said and "No such file" not in said and "Permission denied" not in said:
+        lines = [l for l in said.splitlines()
+                 if any(w in l for w in ("failed", "undelivered", "transaction", "pending"))]
+        say("container", "binderstats", ("; ".join(lines[:8])[:300] or "stats readable, nothing failed"))
+    else:
+        say("container", "binderstats", "unreadable: %s" % (said[:100] or "no output"))
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        bad = [l.strip() for l in out.splitlines() if "binder" in l.lower()
+               and any(w in l.lower() for w in ("fail", "error", "undelivered", "timed out",
+                                                "dead", "abort"))]
+        say("container", "binderlog", (bad[-1][:170] if bad
+            else "no binder error in the kernel log"))
+
     # Android's own crash record, and the header line is the one that names the process: the
     # backtrace alone says which library faulted, not who was running it.
     rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "60"], timeout=45)
