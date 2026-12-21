@@ -382,12 +382,21 @@ else
   SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cut -c1-220)"
   SCREEN_NOTE=""
   if [ -n "${SCREEN_ERR:-}" ]; then SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"; fi
-  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}" "serial-android.log"
+  # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
+  # a verdict taken at a deadline is a fact about the deadline. So the boot state and the moment
+  # it was read travel with the screen claim instead of living in a row the verdict does not quote.
+  BOOT_AT="$(row ' container boot ')"
+  BOOT_AT="${BOOT_AT#*container boot }"
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
   # The client that shows Android waits for a binder service Android registers after boot. When
   # that service is not there, the question is whether Android came up inside the container at
   # all - and the container answers that itself, through the privileged half, in lines that are
   # printed rather than quoted.
   echo "android inside the container:"
+  # The moment this probe ran. The boot row itself carries no clock - it is printed by the
+  # privileged half, not by the kernel - so the time a claim quotes is the time it was read,
+  # and it says so rather than implying the row knows when Android finished booting.
+  PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
   echo "  container probe exit: ${RC_C:-no answer}"
   tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
@@ -430,6 +439,18 @@ else
   # 34; the answer sat in the evidence and not in the verdict.
   CRASH_ROW="$(row ' container crashcount ')"
   PLAT_ROW="$(row ' container service-platform ')"
+  BOOT_ROW="$(row ' container boot ')"
+  case "${BOOT_ROW:-}" in
+    *boot_completed=1*)
+      claim proven "android-boot" "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at ${PROBE_AT} and the row carries no clock of its own)" "serial-android.log" ;;
+    *boot_completed=0*)
+      claim failed "android-boot" "Android finished booting inside the container (boot_completed=0 when the probe ran at ${PROBE_AT}: Android was still starting)" "serial-android.log" ;;
+    "")
+      claim unmeasured "android-boot" "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at ${PROBE_AT})" "serial-android.log" ;;
+    *)
+      claim unmeasured "android-boot" "Android finished booting inside the container (${BOOT_ROW#*container boot }; probe ran at ${PROBE_AT})" "serial-android.log" ;;
+  esac
+
   if [ -z "${CROWS:-}" ]; then
     claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
     claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
