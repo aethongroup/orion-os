@@ -502,21 +502,33 @@ def name_window(title="ORBIT Android"):
             return
 
 
-def report_window():
+def find_window():
+    """The compositor's window on the desktop, or None. One look, no waiting."""
+    comp = [w for w in windows() if owns_compositor(w[1])]
+    return comp[0] if comp else None
+
+
+def report_window(found=None, since=None):
     """Is the compositor's window on the desktop? A display fact, said as its own row.
 
     Its own verb, not "compositor": that word is already used for the compositor's socket, and
     run 50690274307's state file ended up with "compositor=ok" (the socket) beside
     "compositor=fail" (no window) - a row that would have read proven off the wrong sentence.
-    Measured after the wait, too: on this machine weston's X11 window appears well after the
-    compositor's socket is up, and a check made at the start reports its absence as a fault.
+
+    And it is watched, not sampled. Three times in one night a row of mine said "nothing there"
+    about something that was in the frame taken a moment later; the common cause was one look
+    where a wait belonged. The boot loop looks for the window every 5s and passes what it saw
+    here, so this reports when it first appeared rather than whether it happened to be there at
+    one chosen second.
     """
-    comp = [w for w in windows() if owns_compositor(w[1])]
-    waited = 0
+    comp = [found] if found else None
+    waited = int(time.time() - since) if (found and since) else 0
     while not comp and waited < COMPOSITOR_WAIT:
         time.sleep(2)
         waited += 2
-        comp = [w for w in windows() if owns_compositor(w[1])]
+        hit = find_window()
+        if hit:
+            comp = [hit]
     if comp:
         name_window()
         say("window", "ok", "window=%s (%ds after the client started)"
@@ -573,9 +585,13 @@ def ensure_screen():
     # the Android screen is still running: a client that cannot reach the session exits at
     # once, and that is the failure this has to catch.
     deadline = time.time() + BOOT_WAIT
+    started = time.time()
     boot, facts, next_ask = "", {}, 0.0
+    seen_window = None
     while time.time() < deadline:
         time.sleep(5)
+        if seen_window is None:
+            seen_window = find_window()
         if ui.poll() is not None:
             say("screen", "fail", "the Android client exited before Android booted (exit %s; "
                 "boot_completed=%s; %s)" % (ui.returncode, boot or "unread", waydroid_bus_names()))
@@ -587,12 +603,12 @@ def ensure_screen():
             facts = container_state()
             boot = android_booted(facts)
             if boot == "1":
-                report_window()
+                report_window(seen_window, started)
                 say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"
                     % int(BOOT_WAIT - (deadline - time.time())))
                 return 0
             next_ask = time.time() + 30
-    report_window()
+    report_window(seen_window, started)
     say("screen", "fail", "Android did not finish booting within %ds (boot: %s; processes: %s; "
         "stages: %s; init: %s; %s)"
         % (BOOT_WAIT, facts.get("boot", boot or "unread"), facts.get("processes", "unread"),

@@ -299,6 +299,18 @@ def cmd_container():
     say("container", "properties-list", "rc=%s %d entries%s"
         % (rc if rc is not None else "?", len(entries),
            (": " + ", ".join(entries[:6])) if entries else " (nothing in it)"))
+    # An empty directory and a mounted tmpfs with nothing in it are different machines. Android's
+    # init mounts the property area in its first stage and creates one file per property context;
+    # a directory that is empty AND not a mount means the mount never happened, which is what a
+    # container handed /dev from outside looks like.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/__properties__"])
+    say("container", "properties-ls", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "propert" in l.lower()]
+    say("container", "properties-mount",
+        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts has 'propert' in it"))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/build.prop"])
+    say("container", "buildprop", ((out or "").strip().replace("\n", " ")[:140] or "nothing printed"))
 
     # getprop answers in three different ways and they are three different machines:
     # 127 / not found - the binary is not reachable, and nothing else read through it counts;
@@ -363,7 +375,8 @@ def cmd_container():
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
                   and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
         say("container", "initfail", (missed[-1] if missed else "none")[:170])
-        props = [l.strip() for l in out.splitlines() if "propert" in l.lower()]
+        props = [l.strip() for l in out.splitlines()
+                 if "propert" in l.lower() or "build.prop" in l]
         say("container", "propertylog",
             (props[-1] if props else "nothing in the kernel log mentions properties")[:170])
     else:
