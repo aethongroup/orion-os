@@ -221,11 +221,7 @@ echo "guest CPU: ${CPUINFO:-unread}"
 # the system down after it. The container's config carries a later init file that declares
 # audioserver disabled, so this run answers "is audio the whole cause" by booting. The row says
 # whether the file is in the image and whether the container's config mounts it.
-echo "noaudio:"
-echo "  file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
-RC_N="$(run_rc n1 "sudo -n orion-androidd run noaudio 2>&1" 120)"
-echo "  noaudio probe exit: ${RC_N:-no answer}"
-tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID noaudio ' | tail -4 | sed 's/^/  /'"
+echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
 
 orion_phase "starting the Android session"
 RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
@@ -248,6 +244,12 @@ shot /tmp/shots-android/a2-session.ppm
 # count in run 50685175676; this is a cat.
 STATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /tmp/orion-android-state 2>/dev/null)"')"
 echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
+# The experiment's proof-of-load comes after the start, not before it: run 50758462705 asked before
+# the container had ever been created, so there was no config to read and the row said "no
+# container config at any of" about a machine that had not made one yet.
+RC_N="$(run_rc n1 "sudo -n orion-androidd run noaudio 2>&1" 120)"
+echo "noaudio probe exit: ${RC_N:-no answer}"
+tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID noaudio ' | tail -4 | sed 's/^/  /'"
 echo "compositor log: ${COMPLOG:-unread}"
 echo "waydroid log: ${WDSESSLOG:-unread}"
 # Three rows, because they are three facts. "The session is running", "the compositor has a
