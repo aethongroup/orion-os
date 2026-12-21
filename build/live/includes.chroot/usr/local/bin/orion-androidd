@@ -363,23 +363,50 @@ def cmd_container():
         say("container", "services", "service list said nothing (exit %s)" % rc)
 
     # The platform service is an init service in the container, so init's own record of it is the
-    # answer: init.svc.<name> is running, stopped, or absent. Read from the property area, because
-    # getprop cannot read it from here.
+    # answer: init.svc.<name> is running, stopped, or absent. Read from the property area by the
+    # context files that hold it - reading all 268 of them through cat and tr took longer than the
+    # timeout in run 50708229494 and reported "timeout" where the machine had an answer.
     rc, out = container_cmd(["/system/bin/sh", "-c",
-        "cat /dev/__properties__/u:object_r:* 2>/dev/null | tr '\\0' '\\n' "
-        "| grep -A1 -E 'waydroid|^init\\.svc\\.'"], timeout=40)
-    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    say("container", "waydroidprops", ("; ".join(said[:12])[:220] or "no waydroid or init.svc keys in the property area"))
+        "for c in exported_system_prop system_prop exported_default_prop default_prop "
+        "init_svc_prop; do f=/dev/__properties__/u:object_r:${c}:s0; "
+        "[ -f \"$f\" ] && cat \"$f\" | tr '\\0' '\\n' "
+        "| grep -A1 -E 'sys\\.boot_completed|init\\.svc\\.|waydroid'; done"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() != "--"]
+    say("container", "waydroidprops", ("; ".join(said[:14])[:260] or
+        "no sys.boot_completed, init.svc. or waydroid key in the named context files (exit %s)" % rc))
 
-    # getprop cannot resolve its own SELinux context from outside Android and prints nothing, so
-    # the value is read the way the property area stores it: key and value as plain strings.
+    # Does this Android image even carry the platform service, and did init start it? The client
+    # asks servicemanager for a name that only that service registers.
+    # Stop at the first yes: a platform binary anywhere under /system or /vendor, then whether
+    # init started it, then - if there is no binary at all - which image this actually is.
+    # waydroid's platform service is added by waydroid's own image build, not by a vanilla
+    # Android or a plain GSI, so an image without it explains every symptom we have chased.
     rc, out = container_cmd(["/system/bin/sh", "-c",
-        "cat /dev/__properties__/u:object_r:* 2>/dev/null | tr '\\0' '\\n' "
-        "| grep -A1 -m1 '^sys.boot_completed$'"], timeout=40)
-    said = (out or "").strip().splitlines()
-    val = said[1].strip() if len(said) > 1 else ""
-    say("container", "bootprop", ("sys.boot_completed=%s (read from the property area)" % val[:20])
-        if val else "sys.boot_completed not found in the property area (exit %s)" % rc)
+        "find /system /vendor -name '*waydroid*' -type f 2>/dev/null | head -10"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "waydroidfind", ("; ".join(said)[:240] if said else
+        "no file named *waydroid* under /system or /vendor (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -E 'ro.build.fingerprint|ro.build.id|ro.build.version.release|"
+        "ro.lineage.version|ro.waydroid' /system/build.prop 2>/dev/null | head -6"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "image", ("; ".join(said)[:240] if said else
+        "build.prop said nothing about its own build (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "ls -l /system/bin /vendor/bin 2>/dev/null | grep -i waydroid"], timeout=30)
+    say("container", "waydroidbin", ((out or "").strip().replace("\n", " | ")[:220] or
+        "no waydroid program in /system/bin or /vendor/bin (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -n -i waydroid /system/etc/init/*.rc /vendor/etc/init/*.rc 2>/dev/null | head -8"],
+        timeout=30)
+    say("container", "waydroidrc", ((out or "").strip().replace("\n", " | ")[:260] or
+        "no waydroid line in any init .rc (exit %s)" % rc))
+
+    # Android's own crash record, not a grep over the kernel log.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "12"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "crashlog", ("; ".join(said[-4:])[:240] if said else
+        "the crash buffer is empty or unreadable (exit %s)" % rc))
 
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:
