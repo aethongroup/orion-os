@@ -424,8 +424,13 @@ else
         claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
     esac
   fi
-  echo "FINDING: binder is on the disc and the driver loaded; the runtime did not start. This is waydroid, not the APK."
-  exit 1
+  # Run 50832174073: this branch said "the runtime did not start. This is waydroid, not the APK"
+  # and exited. By then the session was RUNNING, the container held 224 services and
+  # waydroidplatform was registered at pid 216 - the sentence was false, and the exit meant the APK
+  # was never installed or opened, so the window this proof exists to photograph could not happen
+  # even on a machine where it would. The screen claim has already said what failed. The install
+  # and the launch are separate facts, and they are measured next.
+  echo "FINDING: the screen claim failed. The install and the launch are measured anyway: a screen row and an install are not the same fact."
 fi
 
 # ---- 4. the APK this repository built is in the image ----

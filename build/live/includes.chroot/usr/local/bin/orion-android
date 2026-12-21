@@ -269,6 +269,20 @@ def container_state():
     return facts
 
 
+def android_platform():
+    """Is waydroidplatform registered in Android's servicemanager?
+
+    The second boot signal, and the one that answered in run 50832174073: sys.boot_completed could
+    not be read at all, while servicemanager held "216 waydroidplatform". A screen that waits only
+    on a property nobody can read waits forever.
+    """
+    rc, out = run(SUDO + ["orion-androidd", "run", "platform"], timeout=60)
+    for line in (out or "").splitlines():
+        if line.startswith("ORIONANDROID platform ok"):
+            return line.split("platform ok", 1)[-1].strip()
+    return ""
+
+
 def android_booted(facts=None):
     """sys.boot_completed, as the container reports it.
 
@@ -615,34 +629,61 @@ def ensure_screen():
     started = time.time()
     boot, facts, next_ask = "", {}, 0.0
     seen_window = None
+    relaunches, last_exit = 0, None
     while time.time() < deadline:
         time.sleep(5)
         if seen_window is None:
             seen_window = find_window()
         if ui.poll() is not None:
-            say("screen", "fail", "the Android client exited before Android booted (exit %s; "
-                "boot_completed=%s; %s)" % (ui.returncode, boot or "unread", waydroid_bus_names()))
-            print("Android's screen closed before it appeared. Its log is %s." % LOG)
-            return 1
+            # Run 50832174073: the client asked for waydroidplatform six times over six seconds,
+            # said "Failed to get service waydroidplatform, trying again..." and exited 0, while
+            # Android finished booting behind it and registered the service at pid 216. The client
+            # exiting is not the screen's verdict; it is a client that arrived before the runtime
+            # was ready. So it is started again, and the window is judged by the window.
+            last_exit = ui.returncode
+            relaunches += 1
+            # Its own verb, not "screen": say() gives each of session/compositor/window/screen
+            # one row per run, so a retry written under "screen" would claim that name and the
+            # real screen row would be refused as a duplicate - the run would then read
+            # "screen=retry" for ever, which is neither a pass nor a failure.
+            say("screenretry", "retry", "the Android client exited %s before Android was ready; "
+                "starting it again (%d)" % (last_exit, relaunches))
+            if time.time() + 10 >= deadline:
+                break
+            time.sleep(10)
+            try:
+                ui = subprocess.Popen([WAYDROID, "show-full-ui"], env=env, stdout=log, stderr=log,
+                                      stdin=subprocess.DEVNULL, start_new_session=True)
+            except Exception as exc:
+                say("screen", "fail", "could not open the Android screen again: %s" % exc)
+                return 1
+            continue
         # the cheap question every 30s, the full probe never in the loop: run 50720407756's loop
         # called the fifteen-program probe each time and the start step ran for 55 minutes, which
         # is how the window row came to read "3323s after the client started"
         if time.time() >= next_ask:
             boot = android_booted()
-            facts = {}
-            if boot == "1":
-                report_window(seen_window, started)
-                say("screen", "ok", "boot_completed=1 after %ds; the compositor holds its window"
-                    % int(BOOT_WAIT - (deadline - time.time())))
-                return 0
+            platform = "" if boot == "1" else android_platform()
+            if boot == "1" or platform:
+                live_now = [w for w in windows() if ours(w[1])]
+                if live_now:
+                    report_window(live_now[0], started)
+                    name_window()
+                    say("screen", "ok", "window=%s, %s after %ds"
+                        % (live_now[0][2] or live_now[0][0],
+                           "boot_completed=1" if boot == "1" else "waydroidplatform registered",
+                           int(time.time() - started)))
+                    return 0
             next_ask = time.time() + 30
     report_window(seen_window, started)
     # Only the cheap answer here: the proof runs the twenty-program container probe itself, right
     # after this returns, into the same evidence. Calling it from here is what made run
     # 50743320918's start step take three quarters of an hour while the container was busy booting.
-    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; %s; the container "
-        "probe follows in this run's evidence)"
-        % (BOOT_WAIT, boot or "unread", waydroid_bus_names()))
+    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; waydroidplatform: "
+        "%s; client relaunches: %d, last exit %s; %s; the container probe follows in this run's "
+        "evidence)"
+        % (BOOT_WAIT, boot or "unread", (android_platform() or "not registered"),
+           relaunches, last_exit, waydroid_bus_names()))
     print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
