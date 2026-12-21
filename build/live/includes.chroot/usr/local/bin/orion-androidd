@@ -286,6 +286,16 @@ def cmd_container():
     said = (out or "").replace("\0", " ").strip()
     say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
 
+    # Before any reading through lxc-attach means anything: which machine is it on? Three things
+    # that cannot be true on the host - PID 1's name, the root field of the container's own /, and
+    # the hostname - because a measurement taken on the wrong side of a namespace is not a wrong
+    # number, it is a number about a different machine.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo pid1=$(cat /proc/1/comm); echo host=$(hostname); "
+        "awk '$5==\"/\" {print \"root=\"$4\" fstype=\"$9\" source=\"$10}' /proc/self/mountinfo "
+        "| head -1"], timeout=30)
+    say("container", "whereami", ((out or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+
     # First, before anything else: Android's init reboots a boot it considers failed, and a
     # missing binder node is the most common reason a container that looks healthy throws itself
     # away. If one of these is missing, that is the answer and the rest is confirmation.
