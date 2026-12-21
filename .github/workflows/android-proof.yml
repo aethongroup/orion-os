@@ -82,6 +82,35 @@ jobs:
       # Whichever branch the run takes, the proof needs the same four things, and a skipped step
       # above a failing one is how a proof ends up running without them and reporting the absence
       # as a failure. So the tools are checked rather than assumed.
+      # KVM, because without it every timing-sensitive path inside Android is a coin flip. GitHub's
+      # changelog of 2024-04-02 put hardware-accelerated virtualisation on standard Linux x64
+      # runners, but the runner user is not in the kvm group and usermod cannot fix that mid-job, so
+      # /dev/kvm exists and cannot be opened. Run after run on 2026-12-21 booted the guest as
+      # "Intel Core i7 9xx (Nehalem Class Core i7)" - QEMU's TCG model - while audioserver's
+      # TimeCheck fired and tore the container down, and the verdict read as Android failing.
+      # This step makes KVM usable, then says out loud whether it worked; the proof records the
+      # answer in its verdict and the host-speed claim, so a run at TCG speed is never read as a
+      # verdict about Android.
+      - name: KVM for this job
+        run: |
+          set -uo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner: the proof will run emulated, and its verdict will say so"
+            exit 0
+          fi
+          echo "kvm node: $(ls -l /dev/kvm)"
+          printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules || true  # no udev daemon on a bare runner is not a failure; kvm-ready.py is what decides
+          sudo udevadm trigger --name-match=kvm || true  # same: the trigger is a convenience, the probe is the answer
+          sudo chmod 666 /dev/kvm || true  # may be refused on a locked-down runner; kvm-ready.py still has the last word
+          echo "after the rule: $(ls -l /dev/kvm)"
+          if python3 build/kvm-ready.py; then
+            echo "KVM: usable, the proof will run accelerated"
+          else
+            echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
+          fi
+
       - name: The proof's own tools are present
         run: |
           set -uo pipefail

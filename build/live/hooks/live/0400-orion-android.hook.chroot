@@ -98,13 +98,27 @@ for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/c
   [ -f "$cfg" ] || continue
   sed -i 's/^lxc\.mount\.auto = cgroup:ro sys:ro proc$/lxc.mount.auto = cgroup:rw sys:ro proc/' "$cfg"
   say "container cgroup: $(grep -m1 '^lxc.mount.auto' "$cfg") ($cfg)"
-  # One experiment, carried by the container's own config: a later init file that declares
-  # audioserver disabled. Run 50736536115 has audioserver aborting on a TimeCheck timeout and
-  # init tearing the system down after it, and this says whether audio is the whole cause.
-  if ! grep -q "zz-orion-noaudio" "$cfg"; then
-    printf '%s\n' 'lxc.mount.entry = /usr/share/orion/android/noaudio/zz-orion-noaudio.rc system/etc/init/zz-orion-noaudio.rc none bind,create=file,optional 0 0' >> "$cfg"
+  # The audioserver experiment belongs in the image, not in a mount laid onto a running container.
+  # Run 50789101365 proved why: the mount entry above was in the config, the bind failed with
+  # "Invalid argument" ("noaudio inside ls: /system/etc/init/zz-orion-noaudio.rc: Invalid argument"),
+  # the file was therefore not in the container, audioserver ran, its TimeCheck fired, init tore
+  # the system down and the container went from 118 services to 36 - and the run read as "the
+  # experiment did not help" when the experiment had never loaded.
+  # So the rc is placed where waydroid itself applies /system content: its overlay directories,
+  # which are the only build-time lever on an Android image this project does not build. A stale
+  # mount entry from an earlier build is removed.
+  if grep -q "zz-orion-noaudio" "$cfg"; then
+    sed -i '/zz-orion-noaudio/d' "$cfg"
+    say "container audio: removed the stale bind-mount entry for the audioserver rc ($cfg)"
   fi
-  say "container audio: $(grep -c 'zz-orion-noaudio' "$cfg") mount entry for the disabled-audioserver rc"
+  for home in /home/orion /root; do
+    for layer in overlay_rw overlay; do
+      install -d -m 0755 "$home/.local/share/waydroid/$layer/system/etc/init"
+      install -m 0644 /usr/share/orion/android/noaudio/zz-orion-noaudio.rc \
+        "$home/.local/share/waydroid/$layer/system/etc/init/zz-orion-noaudio.rc"
+    done
+    say "container audio: rc placed in $home/.local/share/waydroid/{overlay_rw,overlay}/system/etc/init/"
+  done
 done
 
 # ---------- binder, built for the kernel this image runs ----------

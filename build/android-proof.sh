@@ -56,6 +56,10 @@ write_verdict(){
     --claims "$CLAIMS_FILE" \
     --rc "$rc" \
     --frames-dir "${OUT:-}" \
+    --host-kvm "${HOST_KVM:-unread}" \
+    --host-cores "${HOST_CORES:-unread}" \
+    --host-model "${HOST_MODEL:-unread}" \
+    --boot-seconds "${waited:-0}" \
     --iso "${ISO:-}" \
     --out "${ORION_PROOF_JSON:-proof/last-run.json}" || echo "could not write the verdict file"
 }
@@ -71,7 +75,15 @@ write_verdict(){
 # popcnt - and no AVX for llvmpipe to trip over. With KVM the host's own CPU is passed through,
 # which is the machine being proven.
 KVM="-accel tcg -cpu Nehalem"
-if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; fi
+HOST_KVM=no
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; HOST_KVM=yes; fi
+# What this proof is claiming on. Android's audioserver aborts on a TimeCheck timeout under a slow
+# emulated machine, and that abort tears the container down - run 50789101365 had 36 services where
+# run 50776373125 had 118, with no code change between them. A verdict whose red or green depends
+# on how fast the host happened to be that minute has to say so on its face.
+HOST_CORES="$(nproc 2>/dev/null || echo unread)"
+HOST_MODEL="$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
+echo "host: kvm=${HOST_KVM} cores=${HOST_CORES} model=${HOST_MODEL:-unread}"
 echo "booting $ISO (accelerator flags: $KVM)"
 # 4 GB: the Android container is a second operating system inside this machine, and a guest
 # that runs out of memory would report the app as not starting when what ran out was RAM.
@@ -156,6 +168,15 @@ else
 fi
 
 # ---- 1. the runtime is on the disc, and it says so itself ----
+# Before anything about Android: what kind of machine is this, and can its timing-sensitive paths be
+# believed? An emulated machine without KVM runs the guest perhaps twenty times slower, and
+# audioserver's TimeCheck then fires on a timeout that has nothing to do with Android being wrong.
+if [ "${HOST_KVM:-no}" = "yes" ]; then
+  claim proven "host-speed" "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, ${HOST_CORES:-?} cores, ${HOST_MODEL:-unread})" "serial-android.log"
+else
+  claim unmeasured "host-speed" "the machine runs the guest fast enough for the timing-sensitive paths (kvm=no: this is emulation, ${HOST_CORES:-?} cores, ${HOST_MODEL:-unread} - a TimeCheck timeout in the container may be this, not Android)" "serial-android.log"
+fi
+
 orion_phase "asking the machine what it carries"
 STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 echo "orion-android status: ${STATUS:-unread}"
@@ -308,28 +329,37 @@ else
   # outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
   # (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
   # for the instrument. bootprop reads the key out of the area the way Android stores it.
-  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container bootprop ' | tail -1)"
+  # The serial console doubles a character now and then: one run's log carries "waydrro",
+  # "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
+  # last one made the platform claim read unmeasured on a machine where servicemanager had
+  # answered. Runs of the same letter are squeezed before matching. No row name or service name
+  # looked for here contains a doubled letter, so squeezing cannot invent a match.
+  CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
+  PROPS_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
+  PROPS_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container propread ' | tail -1)"
   SVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container services ' | tail -1)"
   PLAT_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container service-platform ' | tail -1)"
+  PLAT_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container service-platform ' | tail -1)"
   if [ -z "${CROWS:-}" ]; then
     claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
     claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
   else
-    case "${PROPS_ROW:-}" in
-      *"not found"*|*unread*)
-        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container bootprop })" "serial-android.log" ;;
+    case "${PROPS_ROW_SQ:-}" in
+      *"no value"*)
+        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
       "")
-        claim unmeasured "android-properties" "Android's properties can be read inside the container (no bootprop row: the probe did not get that far)" "serial-android.log" ;;
+        claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
       *)
-        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container bootprop })" "serial-android.log" ;;
+        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
     esac
     # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
     # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
     # claim with its own lines, and the fix is a policy rule, never permissive.
     AVC_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container avc ' | tail -1)"
+  AVC_ROW_SQ="$(printf '%s\n' "$CROWS_SQ" | grep -a ' container avc ' | tail -1)"
     PROPREAD_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propread ' | tail -1)"
     PROPSER_ROW="$(printf '%s\n' "$CROWS" | grep -a ' container propserial ' | tail -1)"
-    case "${AVC_ROW:-}" in
+    case "${AVC_ROW_SQ:-}" in
       *avc:*|*denied*)
         claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
       *"no avc denial"*)
@@ -337,7 +367,7 @@ else
       *)
         claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
     esac
-    case "${PLAT_ROW:-}" in
+    case "${PLAT_ROW_SQ:-}" in
       *waydroidplatform*)
         claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
       *none*)

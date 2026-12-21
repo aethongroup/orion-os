@@ -400,3 +400,11 @@ back to the default mark with a sentence, which is the agreed behaviour rather t
   `build/live/package-lists/orion.list.chroot`, and the Waydroid repository carries no weston at
   all. Read the package that provides the thing before believing what its error message sounds
   like - the same lesson FERRY taught about a build that looked shipped.
+- **A guest that reports "Intel Core i7 9xx (Nehalem Class Core i7)" is running emulated, not
+  accelerated.** That is QEMU's TCG model, which `build/android-proof.sh` chooses when
+  `build/kvm-ready.py` cannot open `/dev/kvm`. GitHub's Linux x64 runners do have KVM, but the
+  runner user is not in the `kvm` group and `usermod` cannot fix that mid-job, so the node exists
+  and the open fails - the "KVM for this job" workflow step writes the udev rule and says whether
+  it worked. Without it, audioserver's TimeCheck fires on a timeout that is the machine's speed and
+  tears the container down (36 services where an accelerated run had 118), and the verdict reads as
+  Android failing. The verdict's `host` block and the `host-speed` claim carry the answer.
