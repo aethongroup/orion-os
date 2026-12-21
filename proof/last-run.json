@@ -58,6 +58,13 @@
     "a2-session.png"
   ],
   "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50789101365",
-  "note": "this file is not this branch's newest verdict. It belongs to run 50789101365 (2026-12-21T12:05:29Z) and nothing has published a verdict since: runs 50797343216, 50798038217 and 50808657888 published nothing, so their results exist only in their own artifacts and releases. Read a proof-<run_id> release for a verdict that names the run that produced it; this file will be replaced by the next run that publishes.",
-  "is_current": false
+  "note": "this file is not this branch's newest verdict. It belongs to run 50789101365 (2026-12-21T12:05:29Z). The newest verdict is run 50817576078 (head f2ca1cf), on release proof-50817576078 - six claims proven there, including host-speed with kvm=yes and android-properties. Read newest_verdict for where it lives; this file will be replaced by the next run whose push to the branch succeeds.",
+  "is_current": false,
+  "newest_verdict": {
+    "run_id": "50817576078",
+    "head_sha": "f2ca1cf",
+    "verdict": "failed",
+    "release": "https://github.com/aethongroup/orion-os/releases/tag/proof-50817576078",
+    "note": "the newest verdict this branch has, published as a release asset because that run's push to the branch was rejected. This file still carries run 50789101365's, which is the last one the branch itself accepted."
+  }
 }
