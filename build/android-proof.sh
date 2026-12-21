@@ -318,7 +318,7 @@ START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.lo
 # The start log is capped at 1200 characters, and run 50877561522's metadatacreate row - the one
 # that says whether /data/metadata was made and what label it got - was the line the cap cut, at
 # "mkdir exit 1 (lxc-a". A row whose answer is the reason the run exists gets its own grep.
-META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -a metadatacreate /tmp/android-start.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -aE "metadatacreate|attachfail" /tmp/android-start.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
 echo "metadata row: ${META_ROW:-unread}"
 STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 # The two programs that can refuse here keep their reasons in their own logs, and the failure
