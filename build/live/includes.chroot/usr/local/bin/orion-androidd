@@ -286,6 +286,14 @@ def cmd_container():
     said = (out or "").replace("\0", " ").strip()
     say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
 
+    # First, before anything else: Android's init reboots a boot it considers failed, and a
+    # missing binder node is the most common reason a container that looks healthy throws itself
+    # away. If one of these is missing, that is the answer and the rest is confirmation.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for n in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs; do "
+        "if [ -e \"$n\" ]; then ls -ld \"$n\"; else echo \"$n MISSING\"; fi; done"], timeout=30)
+    say("container", "devnodes", ((out or "").strip().replace("\n", " | ")[:300] or "nothing printed"))
+
     rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
     said = (out or "").strip()
     say("container", "properties", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0
@@ -375,6 +383,15 @@ def cmd_container():
     say("container", "waydroidprops", ("; ".join(said[:14])[:260] or
         "no sys.boot_completed, init.svc. or waydroid key in the named context files (exit %s)" % rc))
 
+    # init's own account of the reboot, rather than the last line it printed
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_default_prop default_prop bootconfig_prop system_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^ro.boot.bootreason$' && break; done"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "bootreason", ("ro.boot.bootreason=%s" % said[1].strip()[:80]) if len(said) > 1
+        else "ro.boot.bootreason is not in the property area (exit %s)" % rc)
+
     # Does this Android image even carry the platform service, and did init start it? The client
     # asks servicemanager for a name that only that service registers.
     # Stop at the first yes: a platform binary anywhere under /system or /vendor, then whether
@@ -432,9 +449,10 @@ def cmd_container():
     # A read-only or unmounted /data is the classic reason Android's init throws away a boot that
     # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
     rc, out = container_cmd(["/system/bin/sh", "-c",
-        "mount | grep -E ' /data | /data ' ; ls -ld /data; touch /data/.orion-probe && "
-        "echo writable && rm -f /data/.orion-probe"], timeout=30)
-    say("container", "data", ((out or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+        "grep -E ' /data ' /proc/mounts || echo '/data is not a mount of its own'; "
+        "ls -ld /data; touch /data/.orion-probe 2>&1 && echo writable && rm -f /data/.orion-probe; "
+        "ls /data 2>&1 | head -6"], timeout=30)
+    say("container", "data", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
 
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
@@ -453,8 +471,8 @@ def cmd_container():
         fail = [l for l in init if "BOOT_FAILURE" in l]
         # the last lines, not the last line: run 50726412302's final init line was
         # "Reboot ending, jumping to kernel" and the reason was somewhere just above it
-        say("container", "init", (" || ".join(l[-90:] for l in init[-6:]) if init
-            else "nothing from init")[:600])
+        say("container", "init", (" || ".join(l[-70:] for l in init[-60:]) if init
+            else "nothing from init")[:900])
         say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
         # the line where init tried to start one of the programs that has to be there
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
