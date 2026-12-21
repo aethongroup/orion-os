@@ -324,6 +324,27 @@ def cmd_container():
         "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
     say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
 
+    # Who owns the two data trees, and who is asking. Run 50798038217's session died with
+    # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
+    # while the root half was working in /var/lib/waydroid - two trees, one per identity. The
+    # owner is the fact that decides the fix, so it is printed rather than inferred.
+    who = []
+    for path in (DATA, "/var/lib/waydroid",
+                 "/home/orion/.local/share/waydroid",
+                 "/home/orion/.local/share/waydroid/data"):
+        try:
+            st = os.stat(path)
+            who.append("%s %s:%s %o" % (path, st.st_uid, st.st_gid, st.st_mode & 0o7777))
+        except OSError as exc:
+            who.append("%s MISSING (%s)" % (path, exc.strerror or exc))
+    say("container", "owners", ("; ".join(who))[:400])
+    import pwd
+    try:
+        me = pwd.getpwuid(os.geteuid()).pw_name
+    except KeyError:
+        me = str(os.geteuid())
+    say("container", "identity", "root half runs as %s (uid %d, euid %d)" % (me, os.getuid(), os.geteuid()))
+
     try:
         host = sorted(os.listdir(DATA))
     except OSError as exc:
