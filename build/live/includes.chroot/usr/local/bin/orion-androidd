@@ -520,6 +520,19 @@ def cmd_container():
         exact = [l for l in lines if "waydroidplatform" in l.lower()]
         say("container", "service-platform", ("; ".join(exact)[:170] if exact else "none"))
         say("container", "services", "%d names in all" % len(lines))
+        # The count alone cannot say whether the boot stopped or was cut off: a probe taken later
+        # in a progressing boot and a probe taken early in a stopped one both read as "34 names".
+        # This row carries the moment and Android's own boot_completed beside the count, so a
+        # rising count with boot_completed unread is a boot cut off, and a flat count is a boot
+        # that stopped where it was.
+        rc2, out2 = container_cmd(["/system/bin/sh", "-c",
+            "for c in exported_default_prop default_prop exported_system_prop system_prop; do "
+            "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+            "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=30)
+        bc = [l.strip() for l in (out2 or "").splitlines() if l.strip()]
+        bootv = bc[1].strip() if len(bc) > 1 else "unread"
+        say("container", "servicecount", "count=%d boot_completed=%s at %s"
+            % (len(lines), bootv, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
     else:
         say("container", "services", "service list said nothing (exit %s)" % rc)
 
@@ -614,6 +627,66 @@ def cmd_container():
     say("container", "crashlog", ("; ".join(named[-3:])[:260] if named else
         ("the crash buffer has %d lines and none of them names a process" % len(said))
         if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
+
+    # Where zygote's session socket is, and who holds it. Run 50842607319 aborted zygote six times
+    # with "ZygoteCommandBuffer ... session socket read failed: Connection reset by peer", which is
+    # a fact about a socket and not yet about a cause: a socket that exists and is reset points at
+    # the peer dying, a socket that never appears points at the namespace or the directory. Those
+    # are different fixes, so the path, the owner and the holders are printed.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo sockets:; ls -l /dev/socket 2>&1 | grep -iE 'zygote|usap' | cut -c1-110; "
+        "echo unix:; grep -iE 'zygote|usap' /proc/net/unix 2>&1 | head -4 | cut -c1-130"],
+        timeout=45)
+    said = out or ""
+    detail = said.strip().replace("\n", " | ")[:400] or "nothing printed"
+    # The inode is the field before the path in /proc/net/unix, and the host can see every fd in
+    # the container, so the holders are matched by inode rather than guessed from a process list.
+    inodes = []
+    for line in said.splitlines():
+        parts = line.split()
+        idx = next((i for i, tok in enumerate(parts) if tok.startswith("/")), None)
+        if idx and parts[idx - 1].isdigit():
+            inodes.append(parts[idx - 1])
+    holders = []
+    for inode in inodes[:4]:
+        want = "socket:[%s]" % inode
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            fddir = "/proc/%s/fd" % pid
+            try:
+                fds = os.listdir(fddir)
+            except OSError:
+                continue
+            for fd in fds:
+                try:
+                    if os.readlink(os.path.join(fddir, fd)) != want:
+                        continue
+                except OSError:
+                    continue
+                try:
+                    comm = open("/proc/%s/comm" % pid).read().strip()
+                except OSError:
+                    comm = "?"
+                holders.append("%s(%s)" % (comm, pid))
+                break
+    if holders:
+        detail += " | holders: " + " ".join(sorted(set(holders))[:6])
+    elif inodes:
+        detail += " | no process holds those sockets"
+    else:
+        detail += " | no zygote socket line to trace"
+    say("container", "zygotesocket", detail[:600])
+
+    # init's side of the same death, and zygote's own log: what init said while restarting zygote
+    # ("service media.tuner not found" appeared on zygote's onrestart in run 50842607319) and the
+    # last thing zygote said itself before it went.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo init-zygote:; /system/bin/dmesg 2>&1 | grep -iE 'zygote|media' "
+        "| tail -5 | cut -c1-140; "
+        "echo zygote-log:; /system/bin/logcat -d -s zygote zygote64 2>&1 | tail -4 | cut -c1-140"],
+        timeout=30)
+    say("container", "zygoteinit", ((out or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
 
     rc, out = container_cmd(["/system/bin/ps", "-A"])
     if rc == 0:

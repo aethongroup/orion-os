@@ -108,10 +108,21 @@ def check_tree(root):
     # My tar replaced orion-androidd whole, and the Windows lane's metadatalook row went with it.
     # A row that vanishes in a merge is not a style problem: the next run then reports a red about
     # a path nobody asked about. Each of these was shipped by that lane and must survive.
-    for row in ("metadatalook", "metadataupper", "systemwhere", "datalook", "owners", "identity"):
+    for row in ("metadatalook", "metadataupper", "systemwhere", "servicecount",
+                "zygotesocket", "zygoteinit", "datalook", "owners", "identity"):
         check('say("container", "%s"' % row in daemon,
               "the %s row is still there" % row,
               "run 50832174073 shipped without metadatalook: my tar replaced this file whole")
+
+    check('say("container", "servicecount", "count=%d boot_completed=%s at %s"' in daemon,
+          "the service count carries the moment and boot_completed with it",
+          "34, 36, 37 names on three accelerated runs against 216 on the one that booted: a count "
+          "alone cannot tell a boot cut off from a boot that stopped")
+
+    check('say("container", "zygotesocket"' in daemon and "os.readlink" in daemon,
+          "the zygote socket probe names the path, the owner and the holders",
+          "run 50842607319: zygote aborted six times on a reset session socket and the verdict "
+          "never said where that socket was or who held it")
 
     print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
     screen_seg = ""
@@ -462,6 +473,10 @@ def self_test(root):
         ("the verdict drops the session log's own line", proof,
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
+        ("the zygote probe stops finding the holders", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'if os.readlink(os.path.join(fddir, fd)) != want:', 'if False:'),
+        ("the service count loses its boot_completed", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         '"count=%d boot_completed=%s at %s"', '"count=%d at %s"'),
         ("another lane's probe row is dropped again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'say("container", "metadatalook"', 'say("container", "metadata-nope"'),
         ("a failed screen stops the proof before the install", proof,
