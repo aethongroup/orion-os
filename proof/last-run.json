@@ -1,75 +1,10 @@
 {
-  "generated_at": "2026-12-21T15:53:37Z",
-  "head_sha": "7a9465376ced72ea466f00cc20b273c5ad8acb74",
-  "run_id": "50832174073",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50832174073",
-  "exit_code": 1,
-  "verdict": "failed",
-  "green_exit_over_a_failed_claim": false,
-  "iso": {
-    "name": "orbit-os-0.9-amd64.iso",
-    "bytes": 4421910528
-  },
-  "host": {
-    "kvm": "yes",
-    "cores": "4",
-    "model": "AMD EPYC 9V74 80-Core Processor",
-    "boot_seconds": "90",
-    "timing_trustworthy": true,
-    "timing_note": "this run measured on a host with KVM"
-  },
-  "claims": [
-    {
-      "name": "host-speed",
-      "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 9V74 80-Core Processor)"
-    },
-    {
-      "name": "android-binder",
-      "verdict": "proven",
-      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
-    },
-    {
-      "name": "android-binder-device",
-      "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 15:48 /dev/binder)"
-    },
-    {
-      "name": "android-waydroid-session",
-      "verdict": "proven",
-      "detail": "waydroid's session is running on this machine (session=ok Session:\tRUNNING )"
-    },
-    {
-      "name": "android-compositor-window",
-      "verdict": "failed",
-      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: [15:52:59] Failed to get service waydroidplatform, trying again..."
-    },
-    {
-      "name": "android-screen",
-      "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail the Android client exited before Android booted (exit 0; boot_completed=unread; system bus names with waydro in them: id.waydro.Container))"
-    },
-    {
-      "name": "android-properties",
-      "verdict": "proven",
-      "detail": "Android's properties can be read inside the container (rc=0 TQ3A.230901.001)"
-    },
-    {
-      "name": "android-properties-selinux",
-      "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 2026-12-21 15:52 /dev/__properties__/properties_serial)"
-    },
-    {
-      "name": "android-platform-service",
-      "verdict": "proven",
-      "detail": "Android registered waydroidplatform with its servicemanager (216\twaydroidplatforrm: [lineageos.waydroid.IPlatform])"
-    }
-  ],
-  "frames": [
-    "a0-boot.png",
-    "a1-desktop.png",
-    "a2-session.png"
-  ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50832174073",
-  "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+  "run_id": "50842497643",
+  "head_sha": "2fc051fb8ef8ee45187fdf7ae9fe59d20f68f2ca",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50842497643",
+  "verdict": "crashed",
+  "exit_code": null,
+  "claims": [],
+  "frames": [],
+  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run 50832174073"
 }
