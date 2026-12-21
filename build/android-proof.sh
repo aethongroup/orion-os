@@ -514,12 +514,19 @@ orion_phase "installing the APK inside ORBIT"
 RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
 INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
 echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
-if [ "${RC_I:-1}" = "0" ]; then
-  claim proven "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit 0)" "serial-android.log"
-else
-  claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
-  exit 1
-fi
+# Three answers, not two. The root half answers 3 when the install could not be judged - it says
+# so in the row and names why - and mapping that to "failed" is the could-not-run-printed-as-FAIL
+# rule this proof has broken twice tonight. A claim that could not be measured is unmeasured, and
+# an unmeasured claim does not fail the run; only a measured failure does.
+case "${RC_I:-?}" in
+  0)
+    claim proven "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit 0)" "serial-android.log" ;;
+  3)
+    claim unmeasured "android-install" "a self-built APK installs into ORBIT's Android runtime (could not be judged: ${INSTALL_LOG:-no output})" "serial-android.log" ;;
+  *)
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
+    exit 1 ;;
+esac
 
 # ---- 6. open it, and photograph it ----
 orion_phase "opening the app"

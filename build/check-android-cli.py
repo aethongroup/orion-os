@@ -17,6 +17,7 @@ the image, by build/android-proof.sh, and this file says so in its own output.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,7 @@ case "$1 $2" in
     # the package the APK declares, read the same way a real runtime would report it
     P="$(python3 -c "import sys,os;sys.path.insert(0,os.environ['ORION_ANDROID_LIB']);import apk;print(apk.read(sys.argv[1]).get('package') or 'unknown.pkg')" "$3" 2>/dev/null)"
     [ -n "$P" ] || P=unknown.pkg
+    [ "${STUB_APP_DROP:-}" = "1" ] && exit 0
     grep -qx "$P" "$S/apps" 2>/dev/null || echo "$P" >> "$S/apps"
     exit 0 ;;
   "app launch")
@@ -173,10 +175,48 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_BINDIR"] = str(tmp / "bin")
     e["ORION_ANDROID_WINDOW_WAIT"] = "6"
     e["ORION_ANDROID_SESSION_WAIT"] = "6"
+    # The attach waits for Android's own boot_completed=1 with a ceiling that is generous in the
+    # image (480s). Here the stub boots or does not, so the ceiling is short and a case that needs
+    # a longer one asks for it.
+    e["ORION_ANDROID_BOOT_WAIT"] = "12"
     e["DISPLAY"] = ":0"
     e.update(extra)
     return e
 
+
+LXC_INFO_STUB = r"""#!/bin/bash
+# a stand-in for lxc-info: the container exists only when a case says so, and a case can make it
+# appear late, which is what run 50911732787 did five minutes after the session started.
+S="${STUB_STATE:?}"
+want_pid=""
+for a in "$@"; do [ "$a" = "-p" ] && want_pid=1; done
+if [ -f "$S/container_pid" ]; then
+  if [ -n "$want_pid" ]; then cat "$S/container_pid"; else echo "State: RUNNING"; fi
+  exit 0
+fi
+echo "lxc-info: waydroid doesn't exist" >&2
+exit 1
+"""
+
+LXC_ATTACH_STUB = r"""#!/bin/bash
+# a stand-in for lxc-attach: it answers the two questions the root half asks inside the container
+# - the boot property and the metadata mkdir - and nothing else. STUB_BOOT is the value getprop
+# answers; STUB_BOOT_AFTER makes Android boot late, after that many reads.
+S="${STUB_STATE:?}"
+case "$*" in
+  *"/system/bin/getprop sys.boot_completed"*)
+    if [ -f "$S/boot_reads" ]; then n=$(( $(cat "$S/boot_reads") + 1 )); else n=1; fi
+    echo "$n" > "$S/boot_reads"
+    if [ -n "${STUB_BOOT_AFTER:-}" ] && [ "$n" -le "$STUB_BOOT_AFTER" ]; then echo 0; exit 0; fi
+    echo "${STUB_BOOT:-1}"; exit 0 ;;
+  *"/system/bin/mkdir"*)
+    [ -f "$S/container_pid" ] || { echo "lxc-attach: waydroid: Failed to get init pid" >&2; exit 1; }
+    echo "mkdir" >> "$S/mkdir.log"; exit 0 ;;
+  *"ls -ldZ /data/metadata"*)
+    printf 'drwxr-xr-x 2 root root 40 /data/metadata\nuser0:\n'; exit 0 ;;
+  *) exit 0 ;;
+esac
+"""
 
 def setup(tmp, cli=None):
     (tmp / "bin").mkdir(parents=True, exist_ok=True)
@@ -186,6 +226,7 @@ def setup(tmp, cli=None):
     (tmp / "data").mkdir(exist_ok=True)
     for name, body in (("waydroid", WAYDROID_STUB), ("weston", WESTON_STUB),
                        ("wmctrl", WMCTRL_STUB), ("xdotool", XDOTOOL_STUB),
+                       ("lxc-info", LXC_INFO_STUB), ("lxc-attach", LXC_ATTACH_STUB),
                        ("modprobe", "#!/bin/bash\nexit 0\n")):
         p = tmp / "bin" / name
         p.write_text(body)
@@ -311,6 +352,67 @@ def main():
         expect("the root half has no verb that starts a session",
                rc == 2 and "unknown verb" in out,
                "rc=%s out=%s" % (rc, out.strip()[:200]))
+
+        # 6e. the attach waits for the event it needs - Android's own boot_completed=1 - and a
+        #     wait that ends without it reports the seconds and the attempts it really spent.
+        #     Run 50911732787 printed "after 0s" after polling for about 110 seconds, because the
+        #     elapsed time was only recorded on the path that succeeded: a row built to say "too
+        #     early" that instead said "did not wait".
+        for f in ("container_pid", "boot_reads", "mkdir.log"):
+            (tmp / "state" / f).unlink(missing_ok=True)
+        rc, out = run(HELPER, tmp, args=["run", "session-ready"], ORION_ANDROID_BOOT_WAIT="12")
+        expect("a container that never appears is a verdict with its seconds and attempts",
+               "attachwait" in out and "after 0s" not in out and "unjudged" in out
+               and re.search(r"waited \d+s over \d+ attempts", out) is not None,
+               "out=%s" % out.strip()[-400:])
+        expect("nothing is attached to when there is no container",
+               not (tmp / "state" / "mkdir.log").exists(),
+               "the mkdir ran with nothing to attach to")
+
+        # 6f. the container that arrives late is attached to once it has booted, not at a fixed
+        #     number of seconds. This is run 50911732787's case: up and booted minutes after the
+        #     session started, long after the old twelve-attempt bound had expired.
+        (tmp / "state" / "container_pid").write_text("4321\n")
+        (tmp / "state" / "boot_reads").write_text("0")
+        rc, out = run(HELPER, tmp, args=["run", "session-ready"],
+                      ORION_ANDROID_BOOT_WAIT="90", STUB_BOOT="1", STUB_BOOT_AFTER="1")
+        expect("a container that boots late is attached to when it boots",
+               "attachtarget" in out and "boot_completed=1 via lxc-attach getprop" in out
+               and "metadatacreate" in out and (tmp / "state" / "mkdir.log").exists(),
+               "out=%s" % out.strip()[-500:])
+        expect("the attach row says how long it waited and how many attempts it took",
+               re.search(r"after ([1-9]\d*)s and \d+ attempts", out) is not None,
+               "out=%s" % out.strip()[-400:])
+
+        # 6g. one reader for boot_completed. Two readers disagreeing inside one run is worse than
+        #     either being wrong: run 50911732787 read 1 through getprop at 22:43 and unread
+        #     through the property area at 22:47:49, and the install row inherited the unread.
+        src = HELPER.read_text()
+        expect("only one place in the root half reads sys.boot_completed from the property area",
+               src.count("grep -A1 -m1 '^sys.boot_completed$'") == 1,
+               "found %d property-area readers"
+               % src.count("grep -A1 -m1 '^sys.boot_completed$'"))
+        expect("the boot row and the service count name the reader that answered",
+               'say("container", "boot", "boot_completed=%s via %s"' in src
+               and '"count=%d boot_completed=%s via %s at %s"' in src,
+               "a boot row does not say which reader answered")
+
+        # 6h. an install polled while Android never booted is not a verdict about the package:
+        #     run 50911732787 called the package absent on a list taken with boot unread.
+        (tmp / "state" / "apps").write_text("")
+        (tmp / "state" / "boot_reads").write_text("0")
+        rc, out = run(HELPER, tmp, args=["run", "install", str(APK)],
+                      ORION_ANDROID_BOOT_WAIT="12", ORION_ANDROID_INSTALL_LIST_WAIT="10",
+                      STUB_BOOT="0", STUB_APP_DROP="1")
+        expect("an install that never sees a booted Android says unmeasured, not missing",
+               rc == 3 and "unmeasured" in out and "not a verdict about the package" in out,
+               "rc=%s out=%s" % (rc, out.strip()[-400:]))
+        rc, out = run(HELPER, tmp, args=["run", "install", str(APK)],
+                      ORION_ANDROID_BOOT_WAIT="12", ORION_ANDROID_INSTALL_LIST_WAIT="10",
+                      STUB_BOOT="1", STUB_APP_DROP="1")
+        expect("an install with Android booted and no listing is a real verdict",
+               rc == 1 and "with boot_completed=1 via lxc-attach getprop" in out,
+               "rc=%s out=%s" % (rc, out.strip()[-400:]))
 
         # 6c. the stand-in has to be able to refuse a backend name, or the checks above would pass
         #     with the compositor never starting - which is exactly what the machine did

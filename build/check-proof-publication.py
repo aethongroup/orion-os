@@ -114,8 +114,11 @@ def check_tree(root):
               "the %s row is still there" % row,
               "run 50832174073 shipped without metadatalook: my tar replaced this file whole")
 
-    check('say("container", "servicecount", "count=%d boot_completed=%s at %s"' in daemon,
-          "the service count carries the moment and boot_completed with it",
+    _sc = daemon.find('say("container", "servicecount"')
+    check('"count=%d boot_completed=%s via %s at %s"' in daemon and _sc > 0
+          and "boot_completed()" in daemon[max(0, _sc - 300):_sc],
+          "the service count carries the moment and boot_completed with it, read by the one "
+          "reader",
           "34, 36, 37 names on three accelerated runs against 216 on the one that booted: a count "
           "alone cannot tell a boot cut off from a boot that stopped")
 
@@ -137,9 +140,12 @@ def check_tree(root):
     for row in ("datalook", "zygotesocket", "zygoteinit"):
         check('say("container", "%s", (clip(' % row in daemon or 'say("container", "%s", clip(' % row in daemon,
               "the %s row goes through clip()" % row)
-    check("for attempt in range(1, 13):" in daemon
-          and "init pid %s after %ds" in daemon,
-          "the container's existence is waited for before the attach is judged",
+    check("ATTACH_BOOT_WAIT" in daemon and 'if bootv == "1":' in daemon
+          and 'say("session-ready", "attachwait"' in daemon
+          and "waited %ds over %d attempts" in daemon
+          and "for attempt in range(1, 13):" not in daemon,
+          "the container is waited for - by Android's own boot_completed, with a ceiling - before "
+          "the attach is judged, and a wait that ends without it says how long it looked",
           "run 50885896959: lxc-info answered 'waydroid doesn't exist' right after container "
           "start returned 0, while the session was RUNNING with 37 services a minute later")
     check('say("session-ready", "attachfail"' in daemon
@@ -148,12 +154,16 @@ def check_tree(root):
           "run 50877561522 called the mkdir once right after container start, got lxc-attach exit 1, "
           "and the run still reported metadata NO as if it were a fact about vold")
 
-    check("INSTALL_LIST_WAIT" in daemon and "and waited < INSTALL_LIST_WAIT" in daemon,
-          "the install waits for the package manager to list what it just installed",
+    check("INSTALL_LIST_WAIT" in daemon
+          and "since_boot is not None and now - since_boot >= INSTALL_LIST_WAIT" in daemon,
+          "the install waits for the package manager to list what it just installed, and only "
+          "counts a listing taken with Android booted",
           "run 50885896959: install returned 0 and the package was not listed a moment later, "
           "while the container was still booting")
-    check('boot_completed=%s at that moment' in daemon and "def boot_completed()" in daemon,
-          "the install row says what boot state it was listing at")
+    check('say("install", "unmeasured"' in daemon and "with boot_completed=1 via %s" in daemon
+          and "def boot_completed()" in daemon,
+          "the install row says what boot state it was listing at, and a listing taken before "
+          "boot_completed=1 is unmeasured rather than a missing package")
 
     print("\nthe screen waits for Android instead of reading a client's exit as its verdict")
     screen_seg = ""
@@ -505,11 +515,12 @@ def self_test(root):
          'SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"', 'SCREEN_NOTE=""'),
         ("the verdict stops saying which machine measured it", writer, '"host": {', '"machine": {'),
         ("the install lists once again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         "and waited < INSTALL_LIST_WAIT:", "and waited < 0:"),
+         "since_boot is not None and now - since_boot >= INSTALL_LIST_WAIT",
+         "since_boot is not None and now - since_boot >= 0"),
         ("the install row drops the boot state", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         'boot_completed=%s at that moment', 'boot=%s at that moment'),
+         'say("install", "unmeasured"', 'say("install", "fail"'),
         ("the container's existence is not waited for", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         "for attempt in range(1, 13):", "for attempt in range(1, 2):"),
+         'if bootv == "1":', 'if bootv == "never":'),
         ("a cut row stops saying it was cut", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'return flat[:limit] + " ...[cut at %d]" % limit', 'return flat[:limit]'),
         ("the metadata directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -518,7 +529,7 @@ def self_test(root):
         ("the zygote probe stops finding the holders", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'if os.readlink(os.path.join(fddir, fd)) != want:', 'if False:'),
         ("the service count loses its boot_completed", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         '"count=%d boot_completed=%s at %s"', '"count=%d at %s"'),
+         '"count=%d boot_completed=%s via %s at %s"', '"count=%d at %s"'),
         ("another lane's probe row is dropped again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'say("container", "metadatalook"', 'say("container", "metadata-nope"'),
         ("a failed screen stops the proof before the install", proof,

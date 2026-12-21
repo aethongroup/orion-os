@@ -48,6 +48,10 @@ IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
 # How long the install verb waits for the package manager to list a package it just took.
 INSTALL_LIST_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_LIST_WAIT", "60"))
+# How long the attach waits for Android's own boot_completed=1 before it calls the container
+# unreachable. A ceiling, not an estimate of the machine: the wait ends when the event happens,
+# so a slower runner costs time rather than a wrong verdict.
+ATTACH_BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "480"))
 BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
 # Written by the build hook. When the image was built without a working runtime, this file says
@@ -483,32 +487,14 @@ def cmd_container():
     else:
         say("container", "avc", "dmesg unread (rc=%s)" % rc)
 
-    # getprop answers in three different ways and they are three different machines:
-    # 127 / not found - the binary is not reachable, and nothing else read through it counts;
-    # non-zero with a message - the property service is not up, which is early boot;
-    # 0 with nothing - the property area exists and is empty, which points at the image.
-    rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"])
-    said = (out or "").strip()
-    boot, route = "", "lxc-attach /system/bin/getprop"
-    if rc == 0 and said:
-        boot = said.splitlines()[0][:60]
-    if not boot:
-        rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
-        said2 = (out2 or "").strip()
-        if said2 and said2.splitlines()[0].strip() in ("0", "1"):
-            boot, rc, said, route = said2.splitlines()[0].strip(), rc2, said2, "waydroid shell getprop"
-    if boot:
-        verdict = "boot_completed=%s" % boot
-    elif rc is None:
-        verdict = "could not run: %s" % (said or "no output")[:80]
-    elif rc == 127 or "not found" in said or "No such file" in said:
-        verdict = "the program is not reachable in that container (%s)" % said[:80]
-    elif rc != 0:
-        verdict = "the property service is not up (exit %s: %s)" % (rc, said[:80] or "no message")
-    else:
-        verdict = ("getprop printed nothing and exited 0, which is this program being unable to "
-                   "resolve its own SELinux context - the property area itself is read as bootprop")
-    say("container", "boot", "%s (%s exit %s)" % (verdict, route, "?" if rc is None else rc))
+    # One reader, shared with the service count, the attach wait and the install row, so two of
+    # them can never disagree about the same moment. Run 50911732787 is why that is not a
+    # stylistic point: this block read 1 through lxc-attach getprop at 22:43 while
+    # boot_completed()'s property-area grep read unread at 22:47:49 in the same run, and the
+    # install row inherited the unread. Two answers to one question is worse than either one
+    # being wrong, because the answers then have to be argued about instead of trusted.
+    boot, boot_route = boot_completed()
+    say("container", "boot", "boot_completed=%s via %s" % (boot or "unread", boot_route))
 
     # waydroidplatform is a binder service: without a binder device inside the container nothing
     # can register and the client's wait is explained without looking at system_server at all.
@@ -545,15 +531,10 @@ def cmd_container():
         # This row carries the moment and Android's own boot_completed beside the count, so a
         # rising count with boot_completed unread is a boot cut off, and a flat count is a boot
         # that stopped where it was.
-        rc2, out2 = container_cmd(["/system/bin/sh", "-c",
-            "for c in exported_default_prop default_prop exported_system_prop system_prop; do "
-            "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
-            "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=30)
-        bc = [l.strip() for l in (out2 or "").splitlines() if l.strip()]
-        bootv = bc[1].strip() if len(bc) > 1 else "unread"
-        say("container", "servicecount", "count=%d boot_completed=%s at %s"
-            % (len(lines), bootv, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
-    else:
+        bootv, boot_route = boot_completed()
+        say("container", "servicecount", "count=%d boot_completed=%s via %s at %s"
+            % (len(lines), bootv or "unread", boot_route,
+               time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
         say("container", "services", "service list said nothing (exit %s)" % rc)
 
     # The platform service is an init service in the container, so init's own record of it is the
@@ -786,16 +767,42 @@ def cmd_container():
 
 
 def boot_completed():
-    """sys.boot_completed as the container reports it, or "" when it cannot be read.
+    """sys.boot_completed as the container reports it, and which reader answered.
 
-    One reader, so the install row and the boot row can never disagree about the same moment.
+    One reader for the boot row, the service count, the attach wait and the install row, so two
+    of them can never disagree about the same moment. Run 50911732787 read 1 through lxc-attach
+    getprop at 22:43 and unread through the property area at 22:47:49, and the row that decided
+    the install was the one that could not see.
+
+    The routes are tried in the order that has answered on this machine. getprop through
+    lxc-attach comes first: it resolves its own SELinux context and answered 1 in run
+    50911732787. `waydroid shell` is the client's own route. The property area is last, because
+    it is a guess about which context file holds the key, and in run 50911732787 it guessed
+    wrong while Android was up - last means a wrong guess cannot outvote a route that answered.
+
+    Returns (value, route). value is "0", "1" or "" - never the word "unread", so a caller
+    cannot print a reader's silence as a fact about Android.
     """
-    rc, out = container_cmd(["/system/bin/sh", "-c",
+    rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    if rc == 0 and said and said[0] in ("0", "1"):
+        return said[0], "lxc-attach getprop"
+    rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
+    said2 = [l.strip() for l in (out2 or "").splitlines() if l.strip()]
+    if said2 and said2[0] in ("0", "1"):
+        return said2[0], "waydroid shell getprop"
+    rc3, out3 = container_cmd(["/system/bin/sh", "-c",
         "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
         "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
         "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
-    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    return said[1].strip() if len(said) > 1 and said[1].strip() in ("0", "1") else ""
+    said3 = [l.strip() for l in (out3 or "").splitlines() if l.strip()]
+    if len(said3) > 1 and said3[1] in ("0", "1"):
+        return said3[1], "property area"
+    return "", ("no reader answered (getprop exit %s: %s; waydroid shell exit %s: %s; "
+                "property area: %s)"
+                % (rc, clip(said[0] if said else "", 60), rc2,
+                   clip(said2[0] if said2 else "", 60),
+                   "nothing" if len(said3) < 2 else clip(said3[1], 20)))
 
 
 def cmd_boot():
@@ -803,14 +810,12 @@ def cmd_boot():
 
     The screen loop asks this every 30s while Android boots, and the full container probe runs
     fifteen programs - run 50720407756's start step took 55 minutes because that probe was in the
-    loop and each call outlived the 240s deadline several times over. This reads one property file
+    loop and each call outlived the 240s deadline several times over. This asks the one reader
     and nothing else.
     """
-    val = boot_completed()
-    say("boot", "ok" if val else "unread", "boot_completed=%s" % (val or "not found"))
+    val, route = boot_completed()
+    say("boot", "ok" if val else "unread", "boot_completed=%s via %s" % (val or "not found", route))
     return 0 if val else 3
-
-
 def cmd_noaudio():
     """Did the audioserver experiment actually take effect?
 
@@ -987,19 +992,43 @@ def main(argv):
         # attach has no target to reach. So the container's existence is waited for, bounded, and
         # only then is the attach judged. Without this the metadata question is unjudged on every
         # run by construction, which reads as a red about vold.
-        prc, pout, irc, iout, waited = None, "", None, "", 0
-        for attempt in range(1, 13):
+        # Wait for the event, not for a duration. Run 50911732787 showed why the old loop was
+        # wrong twice over: it polled twelve times over about 110 seconds and then printed
+        # "after 0s", because the elapsed time was only recorded on the path that succeeded, and
+        # the container was there five minutes later with boot_completed=1. A bound that guesses
+        # how slow the machine is cannot be right on a slower machine, so this waits for
+        # boot_completed=1 itself, with a ceiling. When it never comes, the row says how long it
+        # looked, how many times, and what it last read - a verdict with a name, not a zero.
+        began = time.monotonic()
+        attempts, pid, prc, iout, bootv, boot_route = 0, "", None, "", "", ""
+        while True:
+            attempts += 1
             prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
             irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
-            if (pout or "").strip().isdigit():
-                waited = (attempt - 1) * 10
+            pid = (pout or "").strip()
+            if pid.isdigit():
+                bootv, boot_route = boot_completed()
+                if bootv == "1":
+                    break
+            if time.monotonic() - began >= ATTACH_BOOT_WAIT:
                 break
-            if attempt < 12:
-                time.sleep(10)
-        say("session-ready", "attachtarget",
-            "init pid %s after %ds (exit %s); lxc-info: %s"
-            % ((pout or "").strip() or "none", waited, prc,
-               clip(iout, 240) or "nothing printed"))
+            time.sleep(10)
+        waited = int(time.monotonic() - began)
+        if pid.isdigit() and bootv == "1":
+            say("session-ready", "attachtarget",
+                "init pid %s after %ds and %d attempts; boot_completed=1 via %s; lxc-info: %s"
+                % (pid, waited, attempts, boot_route, clip(iout, 200) or "nothing printed"))
+        else:
+            if pid.isdigit():
+                why = ("the container had init pid %s but Android never reached boot_completed=1 "
+                       "(last read %s via %s)" % (pid, bootv or "unread", boot_route))
+            else:
+                why = "lxc-info never reported an init pid (exit %s)" % prc
+            say("session-ready", "attachwait",
+                "the metadata question is unjudged because there was no container to attach to: "
+                "%s; waited %ds over %d attempts; lxc-info: %s"
+                % (why, waited, attempts, clip(iout, 200) or "nothing printed"))
+            return 0
         rc, out = container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)
         said = (out or "")
         attach_failed = (rc is None) or ("lxc-attach" in said) or ("Connection refused" in said) \
@@ -1050,33 +1079,51 @@ def main(argv):
         if rc != 0:
             say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
             return 1
-        # One look is not an answer. Run 50885896959's install returned 0 and the list did not
-        # carry the package a moment later, while the container was still booting (boot_completed
-        # read unread at the time). The package manager adds it when it gets there, so the list is
-        # polled, and the row says how long it waited and what boot state it was reading.
+        # One look is not an answer, and a look taken while Android is still booting is not a
+        # verdict about the package. Run 50911732787's row said "the runtime installed
+        # dev.orion.sample and does not list it after 60s (the container listed 0 packages;
+        # boot_completed=unread at that moment)" - a red about the package whose own text says
+        # the package manager was not up. So the list is polled while the boot is still in
+        # progress, bounded by the same ceiling the attach waits with, and only a list taken with
+        # boot_completed=1 may call the package absent.
         after, out2 = app_list()
-        waited = 0
-        while declared and after is not None and declared not in after \
-                and waited < INSTALL_LIST_WAIT:
+        began = time.monotonic()
+        since_boot = None
+        bootv, boot_route = boot_completed()
+        while declared and after is not None and declared not in after:
+            now = time.monotonic()
+            if bootv == "1" and since_boot is None:
+                since_boot = now
+            if since_boot is not None and now - since_boot >= INSTALL_LIST_WAIT:
+                break
+            if bootv != "1" and now - began >= ATTACH_BOOT_WAIT:
+                break
             time.sleep(10)
-            waited += 10
             after, out2 = app_list()
+            bootv, boot_route = boot_completed()
+        waited = int(time.monotonic() - began)
         if after is None:
             say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
             return 1
         if declared and declared in after:
-            say("install", "ok", "package=%s (listed after %ds; boot_completed=%s)"
-                % (declared, waited, boot_completed() or "unread"))
+            say("install", "ok", "package=%s (listed after %ds; boot_completed=%s via %s)"
+                % (declared, waited, bootv or "unread", boot_route))
             return 0
         new = [p for p in after if p not in before]
         if len(new) == 1:
             say("install", "ok", "package=%s" % new[0])
             return 0
+        if declared and bootv != "1":
+            say("install", "unmeasured",
+                "the runtime took %s and the list did not carry it in %ds, but Android had not "
+                "reached boot_completed=1 (last read %s via %s), so this is not a verdict about "
+                "the package" % (declared, waited, bootv or "unread", boot_route))
+            return 3
         if declared:
             say("install", "fail",
-                "the runtime installed %s and does not list it after %ds (the container listed %d "
-                "packages; boot_completed=%s at that moment)"
-                % (declared, waited, len(after or []), boot_completed() or "unread"))
+                "the runtime installed %s and does not list it after %ds "
+                "with boot_completed=1 via %s (the container listed %d packages)"
+                % (declared, waited, boot_route, len(after or [])))
             return 1
         if not new:
             say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"
