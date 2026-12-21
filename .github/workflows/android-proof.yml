@@ -217,6 +217,19 @@ jobs:
             echo "the verdict file did not change"
           else
             git commit -m "proof: the verdict for run $GITHUB_RUN_ID [skip ci]"
+            # Any commit that lands while this run is live makes this push non-fast-forward, and a
+            # verdict that only lands on a quiet branch disappears exactly when the fleet is busy.
+            # Run 50817576078's verdict was rejected that way by a one-line commit about this very
+            # file. So: fetch and rebase onto the branch first, and treat a conflict as a rejection
+            # rather than as a reason to drop the verdict - the release still carries it either way.
+            if git fetch origin "$GITHUB_REF_NAME" 2>/tmp/fetch.err; then
+              if ! git rebase "origin/$GITHUB_REF_NAME" 2>/tmp/rebase.err; then
+                git rebase --abort || true  # the tree is left as it was; the release is the fallback
+                echo "::error title=the verdict could not be rebased onto $GITHUB_REF_NAME::$(tr '\n' ' ' < /tmp/rebase.err | cut -c1-900)"
+              fi
+            else
+              echo "::warning title=the branch could not be fetched::$(tr '\n' ' ' < /tmp/fetch.err | cut -c1-900)"
+            fi
             # A verdict that could not be published is a failed publish, not a quiet pass.
             if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/push.err; then
               echo "published to $GITHUB_REF_NAME"
