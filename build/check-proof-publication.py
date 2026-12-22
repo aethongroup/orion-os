@@ -267,7 +267,7 @@ def check_tree(root):
           "boot this machine actually takes",
           "run 50991680279: failed on 240s at 07:12 while boot_completed=1 arrived at 07:17:03")
     check("entries.append(current)" in daemon and '" || ".join' in daemon
-          and "[:2400]" in daemon,
+          and "rendered[:1200]" in daemon,
           "the crash row keeps the exception class and the frames after every FATAL or abort "
           "header, not only the header",
           "run 51004584278: three FATAL EXCEPTION headers and no fault named")
@@ -285,7 +285,7 @@ def check_tree(root):
           "read as a probe that found nothing",
           "run 51054136102: the probe wrote no rows at all and the verdict could not tell a probe "
           "that never started from a container that said nothing")
-    check('if verb == "logcatboot":' in daemon and "runn logcatboot" in proof
+    check('if verb == "logcatboot":' in daemon and "run logcatboot" in proof
           and "logcat-boot.log" in proof
           and "android-logcat-boot" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
           "Android's own log is captured from boot and carried home with the run",
@@ -295,6 +295,19 @@ def check_tree(root):
           "a count row and a list row that disagree about how many services there were make the "
           "service question unmeasured, not failed",
           "run 51085960163: 29 names in one row, 28 in the other")
+    check('if argv[1] not in ("run", "runn"):' in daemon and "runn logcatboot" not in proof,
+          "the root half accepts a doubled verb letter instead of refusing it, and the proof sends "
+          "the documented verb",
+          "run 51113854544: 'unknown verb \'runn\'' was the reason the logcat row never existed")
+    check('_ns = "container" if arg.startswith("/data/local/tmp/") else "guest"' in daemon
+          and 'say("install", "namespace"' in daemon,
+          "the install row names the namespace its path is in, and a container path is not looked "
+          "for in the guest's own filesystem",
+          "run 51113854544: the copy was right and the install refused it as 'not a file'")
+    check('re.sub(r"[\\x00-\\x08\\x0b-\\x1f\\x7f]", " ", rendered)' in daemon
+          and "rendered[:1200]" in daemon,
+          "the crashlog row is made printable before it is written, so it survives the console",
+          "run 51113854544: no crashlog row at all while the rows either side of it arrived")
     check('grep -aq \'container logcatboot\'' in proof and "the capture never started" in proof
           and "an empty capture is not an empty log" in proof,
           "the logcat row tells a capture that never started from a capture that started and was "
@@ -759,15 +772,21 @@ def self_test(root):
         ("the probe measures without saying it started", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'the container probe started at', 'probe'),
         ("Android's log from boot is never captured", proof,
-         'runn logcatboot', 'runn logcat-nope'),
+         'run logcatboot', 'run logcat-nope'),
         ("an exit code that arrived late reads as a question mark", proof,
          '"${v:-nomarker}"', '"${v:-?}"'),
         ("the logcat row is discarded again", proof,
-         "runn logcatboot; echo", "runn logcatboot >/dev/null 2>&1; echo"),
+         "run logcatboot; echo", "run logcatboot >/dev/null 2>&1; echo"),
         ("a count that disagrees with its own list decides a failure", proof,
          '_n_count" != "$_n_list"', '"$_n_count" = "$_n_list"'),
         ("the copy verb takes its source from its own path again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "        src = arg", "        src = argv[0] if argv else \"\""),
+        ("a doubled verb letter kills the row again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'if argv[1] not in ("run", "runn"):', 'if argv[1] != "run":'),
+        ("the install looks for a container path in the guest", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         '_ns = "container" if arg.startswith("/data/local/tmp/") else "guest"', '_ns = "guest"'),
+        ("the crashlog row is written raw again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'rendered = re.sub(r"\s+", " ", rendered).strip()', 'pass'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]

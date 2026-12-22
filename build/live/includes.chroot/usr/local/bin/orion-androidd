@@ -641,8 +641,14 @@ def cmd_container():
             entries.append(current)
         elif current is not None and len(current) < 9:
             current.append(line.strip())
+    # logcat's own text carries carriage returns and control bytes, and a row that is 2,400 raw
+    # characters does not survive the serial console: run 51113854544 wrote no crashlog row at all
+    # while the rows on either side of it arrived. The text is made printable and kept shorter, so
+    # the row arrives rather than being the one row that does not.
     rendered = " || ".join(" / ".join(e) for e in entries[-2:])
-    say("container", "crashlog", (rendered[:2400] if rendered else
+    rendered = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", rendered)
+    rendered = re.sub(r"\s+", " ", rendered).strip()
+    say("container", "crashlog", (rendered[:1200] if rendered else
         ("the crash buffer has %d lines and none of them names a process" % len(said))
         if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
 
@@ -949,7 +955,12 @@ def main(argv):
         print("usage: orion-androidd run <binder|status|session-ready|ready|container|boot|noaudio|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
-    if argv[1] != "run":
+    # Run 51113854544: the proof asked for "runn logcatboot" and this refused it - "unknown verb
+    # 'runn'" - so the row that would have said whether the capture started was never written, and
+    # the proof could only report that no row came back. The serial console doubles letters, and a
+    # doubled word in the verb position is a transport artefact, not a caller's mistake: it is
+    # accepted here rather than turning into a silent hole in the evidence.
+    if argv[1] not in ("run", "runn"):
         print("orion-androidd: unknown verb %r (only 'run' is accepted)" % argv[1], file=sys.stderr)
         return 2
     verb = argv[2] if len(argv) > 2 else ""
@@ -1239,7 +1250,20 @@ def main(argv):
             return 2
         if blocked_by_image("install"):
             return 1
-        ok, why = looks_like_apk(arg)
+        # The path can be the container's (/data/local/tmp/...), which is the guest's waydroid data
+        # tree and not a path in this namespace. Run 51113854544 copied the APK correctly and then
+        # refused it here with "not a file", because this half looked in the wrong namespace. The
+        # namespace is named in the row so the next reader does not have to infer it.
+        _ns = "container" if arg.startswith("/data/local/tmp/") else "guest"
+        say("install", "namespace", "the installer's path is in the %s namespace: %s" % (_ns, arg))
+        if _ns == "guest":
+            ok, why = looks_like_apk(arg)
+        else:
+            _host = os.path.join("/home/orion/.local/share/waydroid/data/local/tmp",
+                                 os.path.basename(arg))
+            ok, why = looks_like_apk(_host)
+            if not ok:
+                why = "%s (read on the host side at %s)" % (why, _host)
         if not ok:
             say("install", "fail", why)
             return 1

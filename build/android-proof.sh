@@ -482,7 +482,7 @@ RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.l
 # The daemon's own row is the only thing that can say whether the capture started, so it is not
 # discarded: run 51085960163 threw it away with >/dev/null and the verdict then could not tell a
 # capture that never started from a capture that started and stayed empty.
-ask LOGCATBOOT 'sudo -n orion-androidd runn logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
+ask LOGCATBOOT 'sudo -n orion-androidd run logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
 LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(head -60 /tmp/orion-android-logcat.log 2>/dev/null | tr "\n" "|" | cut -c1-3000)"')"
 if ! grep -aq 'container logcatboot' "$LOG" 2>/dev/null; then
   claim unmeasured "android-logcat-boot" "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured" "serial-android.log"
