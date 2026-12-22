@@ -43,6 +43,14 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga s
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
+# The window a marker gets is the window the entry needs on the machine it is running on. A flat
+# 600 s is a KVM-sized window: on run 50933423318 the fail-safe entry reached graphical.target at
+# 540 s under TCG, and the shell that writes its marker starts after that, so the row expired
+# while the boot it was watching was still going. The frame harness has scaled its window by
+# three under TCG since it was written; this one now does the same and says which it is using.
+WAIT="${ORION_WAIT:-600}"
+[ "$KVM" = "-accel tcg" ] && WAIT=$((WAIT * 3))
+echo "entry $NAME: waiting up to ${WAIT}s for $MARK (600s would be the KVM window)"
 # Wait for the selection bar (not just "something lit"), then stop the countdown
 # with an arrow key so the menu stays put while the arrows are counted.
 BAR=-1
@@ -71,7 +79,7 @@ python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # a person the log: run 48417774327's safe-mode and recovery entries each spent exactly ten
 # minutes here, and the previous run spent exactly ten minutes on each of them too. An exact
 # duration twice over is a fixed wait expiring, and the row said nothing about why.
-w=0; while [ $w -lt 600 ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; do
+w=0; while [ $w -lt "$WAIT" ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; do
   sleep 5; w=$((w+5))
   if [ $((w % 60)) -eq 0 ]; then
     echo "waiting for $MARK in the serial log: ${w}s so far, last line: $(tail -c 300 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1)"

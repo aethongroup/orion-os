@@ -18,8 +18,19 @@ Waiting for the screen to clear is how the menu and the splash are skipped, and 
 there is a clear. Run 50346410570 showed there need not be: the fail-safe entry goes from the
 menu straight into a text console and never blanks, so 108 frames of visible boot log were
 reported as "drew nothing" (peak_px=0 on a frame full of white text). When no frame goes
-below the floor, the menu is skipped by identity with the first frame instead, and the entry's
-own paint is measured from the first frame that differs from it.
+below the floor, the menu is skipped by identity with the menu frame the harness saved
+(menu-after.ppm) instead, and the entry's own paint is measured from the first frame that
+differs from it.
+
+That fallback used the FIRST frame as the menu, which fails the other way: on run 50933423318
+the Utilities entry opened its submenu and drew it perfectly - "Back...", "Hardware Detection
+Tool (HDT)", "Memory Diagnostic Tool (memtest86+)" - and every one of its 72 frames was
+identical, because a submenu that is waiting for a key does not change. Comparing frame 1
+with frame 1 skipped the lot and the verdict said nothing had been drawn (peak_px=0, mode=-)
+on a screen that was 92% lit. A static screen is a screen. So the anchor is the menu frame the
+harness already keeps, a frame counts as the entry's paint when it differs from that anchor by
+more than a cursor, and frames that never differ from it are reported as what they are: the
+entry never left the menu.
 
 Exit 0 when the entry drew something after the clear, 3 when it did not.
 
@@ -34,6 +45,34 @@ from PIL import Image
 # About a short line of text on a 1280x800 console, and far above a cursor or a blank
 # screen. See the module docstring for the two measurements this sits between.
 FLOOR_PX = 400
+
+# How many pixels a frame has to differ from the menu frame by before it is the entry's own
+# paint rather than the menu still on screen. Above a blinking cursor (about 100 px) and far
+# below a drawn submenu (tens of thousands), because the two are not close.
+MENU_DIFF_PX = 400
+
+# The frames the harness saves around the keypress, newest last. menu-after.ppm is the menu
+# with the selection bar on the chosen entry, which is what a frame still showing the menu
+# would look like.
+MENU_FRAMES = ("menu-after.ppm", "menu-ups.ppm", "menu.ppm")
+
+
+def menu_anchor(directory):
+    for name in MENU_FRAMES:
+        path = os.path.join(directory, name)
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def differs_from(path, anchor):
+    """Pixels in which two frames differ by more than the 16 the lit test calls not-black."""
+    with Image.open(path) as a, Image.open(anchor) as b:
+        a, b = a.convert("L"), b.convert("L")
+        if a.size != b.size:
+            return a.size[0] * a.size[1]
+        from PIL import ImageChops
+        return sum(ImageChops.difference(a, b).histogram()[17:])
 
 
 def lit_of(path):
@@ -62,14 +101,22 @@ def measure(directory):
     # The menu and the splash are lit screens that are not the entry's own paint, and the
     # screen clearing is what separates them from it. An entry that never clears has no such
     # separation, so the menu is skipped by identity with the first frame instead.
-    start, cleared = len(frames), False
+    start, cleared, left_menu = len(frames), False, "unknown"
     for i, (_p, lit, _w, _h, _sig) in enumerate(frames):
         if lit < FLOOR_PX:
             start, cleared = i + 1, True
             break
     if not cleared and frames:
-        menu = frames[0][4]
-        start = next((i for i, f in enumerate(frames) if f[4] != menu), len(frames))
+        anchor = menu_anchor(directory)
+        if anchor:
+            # the menu itself, by picture rather than by position: a frame that differs from
+            # it is the entry's paint, and a frame that never does is the menu still waiting
+            start = next((i for i, f in enumerate(frames)
+                          if differs_from(f[0], anchor) > MENU_DIFF_PX), len(frames))
+        else:
+            menu = frames[0][4]
+            start = next((i for i, f in enumerate(frames) if f[4] != menu), len(frames))
+        left_menu = "yes" if start < len(frames) else "no"
     first, best, best_px, best_mode = None, 0.0, 0, ""
     for path, lit, w, h, _sig in frames[start:]:
         frac = lit / float(w * h)
@@ -77,14 +124,15 @@ def measure(directory):
             best, best_px, best_mode = frac, lit, "%dx%d" % (w, h)
         if lit >= FLOOR_PX and first is None:
             first = os.path.basename(path)[:-4]
-    return len(frames), first, best, best_px, best_mode, cleared
+    return len(frames), first, best, best_px, best_mode, cleared, left_menu
 
 
 def main():
     directory, name = sys.argv[1], sys.argv[2]
-    frames, first, best, best_px, best_mode, cleared = measure(directory)
-    print("frames=%d first_drawn=%s peak_lit=%.2f peak_px=%d mode=%s after_clear=%s"
-          % (frames, first or "none", best, best_px, best_mode or "-", "yes" if cleared else "no"))
+    frames, first, best, best_px, best_mode, cleared, left_menu = measure(directory)
+    print("frames=%d first_drawn=%s peak_lit=%.2f peak_px=%d mode=%s after_clear=%s left_menu=%s"
+          % (frames, first or "none", best, best_px, best_mode or "-", "yes" if cleared else "no",
+             left_menu))
     return 0 if first else 3
 
 

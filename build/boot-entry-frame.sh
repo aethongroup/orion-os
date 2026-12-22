@@ -208,8 +208,15 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
 if [ "$FRAME_RC" -ne 0 ]; then
-  echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
-  echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png."
+  case "$VERDICT" in
+    *left_menu=no*)
+      echo "NOT MEASURED: $NAME never left the boot menu in ${SECS}s - every frame is the menu"
+      echo "still on screen, so the Return never took and nothing about this entry was exercised."
+      echo "That is a fact about the keypress, not about the entry: see entry-$NAME-menu-*.png." ;;
+    *)
+      echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
+      echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png." ;;
+  esac
   exit 3
 fi
 echo "MEASURED: $NAME booted and drew its screen (${VERDICT}). This proves the entry rendered;"
