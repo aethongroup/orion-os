@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-22T16:20:40Z",
-  "head_sha": "c78f3b44c40d8f95339d384bf09563875b825b76",
-  "run_id": "51085960163",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51085960163",
+  "generated_at": "2026-12-22T18:22:00Z",
+  "head_sha": "0a1bbff48f2e5c5f98d5b52866cbd3b4ba0d305b",
+  "run_id": "51113854544",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51113854544",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -27,12 +27,12 @@
     {
       "name": "android-iso-identity",
       "verdict": "proven",
-      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4321658880 bytes, sha256 7db76162a1afff96f36aa6267eec07b377e2cefed6e405a4193932a37b4d272f, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4321658880 bytes, sha256 7ba871da7936b72651f7602c74829f5e0b0e24bbc939b145a1ea8be45829c206, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
     },
     {
       "name": "android-iso-origin",
       "verdict": "proven",
-      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on c78f3b4 of android-shell-and-link)"
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on 0a1bbff of android-shell-and-link)"
     },
     {
       "name": "android-binder",
@@ -42,7 +42,7 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 15:08 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 17:09 /dev/binder)"
     },
     {
       "name": "android-runtime-in-image",
@@ -52,7 +52,7 @@
     {
       "name": "android-logcat-boot",
       "verdict": "unmeasured",
-      "detail": "Android's own log from boot could not be read back, so what system_server said before it failed to register its service is not measured"
+      "detail": "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured"
     },
     {
       "name": "android-waydroid-session",
@@ -61,13 +61,13 @@
     },
     {
       "name": "android-compositor-window",
-      "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (1802s after the client started))"
+      "verdict": "failed",
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: [17:46:48] Failed to get service waydroidplatform, trying again..."
     },
     {
       "name": "android-boot",
       "verdict": "proven",
-      "detail": "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at 2026-12-22T15:45:40Z and the row carries no clock of its own)"
+      "detail": "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at 2026-12-22T17:47:00Z and the row carries no clock of its own)"
     },
     {
       "name": "android-properties",
@@ -77,17 +77,17 @@
     {
       "name": "android-properties-selinux",
       "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: )"
+      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r-- 1 root root 131072 20266-12-22 17:16 /dev/__properties__/properties_serial)"
     },
     {
       "name": "android-platform-service",
-      "verdict": "unmeasured",
-      "detail": "Android registered waydroidplatform with its servicemanager (the service row could not be read: 29 names iin all)"
+      "verdict": "failed",
+      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 29 names in all) :: crash buffer: /system/bin/audioserver x1"
     },
     {
       "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail not yet at the deadline: Android had not finished booting when 1800s ran out (boot: unread; waydroidplatform: not registered; client relaaunches:[ 2226.355718] init: failed to set task profiles); boot at the probe: boot_completed=1 via lxc-attach getprop (probe ran at 2026-12-22T15:45:40Z)"
+      "detail": "Android is running on screen inside ORBIT's desktop (no screen line: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (gl, runtime dir /run/user/1000)"
     },
     {
       "name": "android-apk-in-image",
@@ -97,7 +97,7 @@
     {
       "name": "android-install",
       "verdict": "failed",
-      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install fail not a file: /data/local/tmp/orion-androidd"
+      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install fail not a file: /data/local/tmp/ORION-Sample.apk"
     },
     {
       "name": "android-app-window",
@@ -128,6 +128,6 @@
     "a4-opened.png",
     "a5-running.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51085960163",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51113854544",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
