@@ -48,9 +48,21 @@ F = lambda n, s: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/' + n, s)
 d = ImageDraw.Draw(bg)
 d.text((190, 34), NAME, font=F('DejaVuSans-Bold.ttf', 46), fill=(255, 255, 255))
 d.text((192, 92), 'by ' + HOUSE, font=F('DejaVuSans.ttf', 20), fill=(190, 185, 255))
-d.text((192, 128), 'Preview build', font=F('DejaVuSans.ttf', 14), fill=(215, 218, 235))
-d.text((192, 150), 'Built on Debian 12 (bookworm), Linux 6.1', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
-d.text((192, 168), 'Live system: runs from this disk, offline', font=F('DejaVuSans.ttf', 12), fill=(150, 155, 185))
+# A stamp, not sentences. This one image is the header for every language the menu offers, so
+# anything written here in words is English above a menu that is not: the French menu (run
+# 50953350886) had four English lines over it, which is the "not finished" feeling the product
+# is not supposed to give. What is left is proper nouns and numbers - nothing to translate, in
+# any of the 98 languages the stick's page offers.
+#
+# What the three sentences carried is not lost. "Runs from this disk, offline" is said in the
+# person's own language by the entry label ("opens the system, nothing is written"), which is
+# the line a person actually chooses. The base and the kernel are here. "Preview build" is
+# gone on purpose: the disc carries two version identities today - the file is orbit-os-0.9 and
+# brand.env says "Version 1.0 · Aurora" - and a first screen is the wrong place to pick one.
+# A date is gone for a duller reason: this image is committed, not generated at build time, so a
+# date in it would be the day someone ran this script rather than the day of the build.
+STAMP = 'Debian 12  ·  Linux 6.1'
+d.text((192, 132), STAMP, font=F('DejaVuSans.ttf', 15), fill=(215, 218, 235))
 
 # ---------- the same header in Arabic, on the right ----------
 # The stick greets in English and then boots an Arabic desktop, which is the seam a person notices.
@@ -74,7 +86,9 @@ else:
     # right-aligned against the same margin the English starts from on the left
     d.text((600, 40), ARABIC, font=A(30), fill=(255, 255, 255), anchor='ra')
     d.text((600, 82), 'بقلم ' + ('داتوم' if HOUSE == 'DATUM' else HOUSE), font=A(15), fill=(190, 185, 255), anchor='ra')
-    d.text((600, 108), 'إصدار معاينة', font=A(13), fill=(215, 218, 235), anchor='ra')
-    d.text((600, 128), 'يعمل من هذا القرص، بلا إنترنت', font=A(13), fill=(150, 155, 185), anchor='ra')
+    # the same stamp, in the same numerals, in the Latin font: the Arabic font has no Latin
+    # letters and draws every one of them as an empty box (first attempt, seen in the render),
+    # so the numbers and the proper nouns are drawn with the font that has them
+    d.text((600, 112), STAMP, font=F('DejaVuSans.ttf', 14), fill=(215, 218, 235), anchor='ra')
     print('make-splash: the header carries both languages (%s)' % os.path.basename(arabic_font))
 bg.save('live/includes.binary/isolinux/splash.png')
