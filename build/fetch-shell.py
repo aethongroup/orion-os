@@ -153,7 +153,7 @@ def refresh(args, page):
     A sibling that was redeployed looks exactly like one that was not: the crawl
     only ever hears about 404s. Comparing bodies is the only way to know.
     """
-    changed, kept, gone = [], [], []
+    changed, kept, gone, placeholders = [], [], [], []
     total = tree_files()
     for rel in total:
         body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
@@ -167,6 +167,18 @@ def refresh(args, page):
             continue
         dest = os.path.join(SHELL, rel)
         old = open(dest, "rb").read()
+        # A served body is not automatically this file. Measured 2026-12-22: the site answered 200 with a
+        # 338-byte generic icon at 196 asset paths where the tree holds the real artwork - arc-l.svg went
+        # from 826,625 bytes to 338 - and one sha256 (d5b95be6869fa63d) came back for dozens of unrelated
+        # names. A 404 is not the shape here; the site really serves that placeholder, so "is it the
+        # fallback page" cannot catch it. A shrink of this size is a placeholder, and writing it would ship
+        # one grey glyph for every app in the image while the count still balanced. The tree's copy is kept
+        # and the file is named, so the change is visible rather than merged.
+        if len(body) < 2048 and len(old) > 20480:
+            placeholders.append(rel)
+            print("refresh: %-40s the site serves %d bytes where the tree holds %d - a placeholder, kept "
+                  "the copy in the tree" % (rel, len(body), len(old)))
+            continue
         if old != body:
             open(dest, "wb").write(body)
             changed.append(rel)
@@ -174,6 +186,13 @@ def refresh(args, page):
                   % (rel, hashlib.sha256(body).hexdigest()[:16], len(body), len(old)))
     print("refresh: %d of %d file(s) changed, %d not served"
           % (len(changed), len(total), len(gone)))
+    if placeholders:
+        print("FINDING: %d file(s) the site serves as a placeholder - the artwork in this tree is the only "
+              "copy of it that exists, and it is not on the site" % len(placeholders))
+        for rel in placeholders[:12]:
+            print("  %s" % rel)
+        if len(placeholders) > 12:
+            print("  ... and %d more" % (len(placeholders) - 12))
     return changed
 
 
