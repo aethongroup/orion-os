@@ -1232,7 +1232,7 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p proof
-          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is this run\'s own verdict; the stage rows and frames are in the run\'s artifacts"\n}\n' \
+          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"\n}\n' \
             "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
             "$BUILD_RESULT" > proof/iso-last-run.json
           cat proof/iso-last-run.json
