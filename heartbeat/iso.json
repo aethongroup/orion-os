@@ -1,1 +1,1 @@
-{"at":"2026-12-22T14:21:50Z","run":"51059695215","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":629}
+{"at":"2026-12-22T14:25:13Z","run":"51050577696","job":"build","phase":"stage 4d: the same disk on a link so slow it makes no progress","stage":"firstboot-usable","elapsed":4002}
