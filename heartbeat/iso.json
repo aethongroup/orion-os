@@ -1,1 +1,1 @@
-{"at":"2026-12-22T19:52:18Z","run":"51121525607","job":"build","phase":"stage 4b: performance state, read back from the booted installed system","stage":"state","elapsed":4158}
+{"at":"2026-12-22T19:52:26Z","run":"51143937583","job":"build","phase":"languages: does the booted image carry every pack the picker offers","stage":"languages: does the booted image carry every pack the picker offers","elapsed":1009}
