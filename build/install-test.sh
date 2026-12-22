@@ -2240,7 +2240,7 @@ EOS
     # nothing look identical from the outside, so nothing is asserted until the state
     # says wine=yes with by=person.
     note "stage 4g: Windows support turned on from the desktop entry"
-    run_step wineon 1800 <<'EOS'
+    run_step wineon_click 300 <<'EOS'
 FB=/var/lib/orion/firstboot.json
 state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
 echo "WINEON_BEFORE=$(state)"
@@ -2259,6 +2259,20 @@ sleep 2
 su orion -s /bin/sh -c 'DISPLAY=:0 xdotool key --clearmodifiers Tab Return' >/dev/null 2>&1 || true
 sleep 20
 echo "WINEON_AFTER=$(state)"
+echo ORIONSTEP_wineon_click
+EOS
+    # The frame that is meant to show "its Add Windows support button was taken" used to be
+    # taken after the step killed the window, so it showed an empty desktop and proved nothing
+    # about the click. The click is its own step now and the frame is taken while the window is
+    # still up: what the click did - a spinner, an error, or the card still there - is visible.
+    shot2 "$SHOTS/36b-wine-on.ppm"
+    # read now, from the click step's own log: the wait step writes its own transcript and the
+    # window count only exists in the one before it
+    WINEON_WIN="$(grep -o 'WINEON_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINEON_AFTER="$(grep -o 'WINEON_AFTER=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
+    run_step wineon_wait 1800 <<'EOS'
+FB=/var/lib/orion/firstboot.json
+state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
 # The install is a 1 GB download, so the state is polled until it settles.
 n=0
 while [ $n -lt 50 ]; do
@@ -2269,11 +2283,10 @@ while [ $n -lt 50 ]; do
 done
 echo "WINEON_FINAL=$(state)"
 su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
-echo ORIONSTEP_wineon
+echo ORIONSTEP_wineon_wait
 EOS
     grep -o 'WINEON_[A-Z]*=[a-z0-9 ]*' "$CURLOG" | sed 's/^/  /' | tail -6
-    shot2 "$SHOTS/36b-wine-on.ppm"
-    WINEON_WIN="$(grep -o 'WINEON_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    shot2 "$SHOTS/36c-wine-final.ppm"
     WINEON_FINAL="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
     WINEON_BY="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f2)"
     echo "Windows support from the desktop: setup window=${WINEON_WIN:-?}, state=${WINEON_FINAL:-?}, by=${WINEON_BY:-?}"
