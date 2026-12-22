@@ -671,17 +671,23 @@ fi
 # arrived first or which console happened to be loud. The live system is still told apart by its
 # own marker: a boot that reached the desktop is not an install.
 what_started(){
+  # The entry names itself first, and that line is the answer. When it does not come, the
+  # installer's own words are the next best thing: a stage that gives up as soon as "something
+  # wrote to the serial" leaves the reason in an artifact nobody opens. So the window is the
+  # window, the tail of the serial goes into the log either way, and the caller gets a word that
+  # says what was seen rather than one that rounds it up to "installer".
   local i sz
-  for i in $(seq 1 90); do
+  for i in $(seq 1 48); do
     grep -aq "ORION_INSTALL_ENTRY=auto" "$LOG1" 2>/dev/null && { echo auto; return; }
     grep -aq "ORION_INSTALL_ENTRY=guided" "$LOG1" 2>/dev/null && { echo guided; return; }
     grep -qi 'ORION_DESKTOP_READY\|ORBIT Preview\|ORION Preview' "$LOG1" 2>/dev/null && { echo live; return; }
-    sz="$(stat -c%s "$LOG1" 2>/dev/null || echo 0)"
-    [ "$sz" -gt 200 ] && { echo installer; return; }
     kill -0 "$Q" 2>/dev/null || break
     sleep 5
   done
-  echo none
+  sz="$(stat -c%s "$LOG1" 2>/dev/null || echo 0)"
+  echo "installer serial tail (${sz} bytes):" >&2
+  tail -c 3000 "$LOG1" 2>/dev/null | tr -d '\r' | tail -30 >&2 || true
+  if [ "$sz" -gt 200 ]; then echo "installer-no-marker"; else echo none; fi
 }
 
 if ! unpack_installer; then
