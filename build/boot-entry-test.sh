@@ -85,6 +85,23 @@ w=0; while [ $w -lt "$WAIT" ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; d
     echo "waiting for $MARK in the serial log: ${w}s so far, last line: $(tail -c 300 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1)"
   fi
 done
+# The fail-safe entry announces its mode from boot, and the report that says what systemd did
+# about the session runs only after graphical.target - which is minutes later, not seconds. The
+# marker used to be the end of the test, so the machine was torn down before the report could
+# run and run 51121525607's serial had no ORION_FALLBACK_REPORT in it at all. Wait for the block
+# when the entry is the one that writes it, print it, and only then stop the machine.
+if [ "$MARK" = "boot-mode=fallback" ]; then
+  w2=0
+  while [ "$w2" -lt 300 ] && ! grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log; do
+    sleep 5; w2=$((w2+5))
+    if [ $((w2 % 60)) -eq 0 ]; then
+      echo "waiting for ORION_FALLBACK_REPORT: ${w2}s so far, last line: $(tail -c 200 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1 | cut -c1-120)"
+    fi
+  done
+  echo "--- the fail-safe report, as the machine printed it ---"
+  sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | head -40 || true
+  grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log || echo "(no report block after ${w2}s)"
+fi
 sleep 6; shot $D/3-running.ppm
 rm -f $D/probe.ppm
 python3 - "$NAME" "$OUT" <<'PY'
