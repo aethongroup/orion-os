@@ -125,6 +125,21 @@ if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; t
   exit 3
 fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
+# An optional second selection, for an entry that opens another menu instead of booting. The
+# Language row loads a submenu of languages, and the language a person wants there is a fixed number
+# of rows down - so the caller says how many. Off unless asked for: every other entry boots on the
+# first Return and nothing else must be pressed.
+if [ -n "${ORION_MENU_SECOND_DOWNS:-}" ]; then
+  sleep 6
+  shot "$D/second-before.ppm"
+  if [ "${ORION_MENU_SECOND_DOWNS}" -gt 0 ]; then
+    python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$ORION_MENU_SECOND_DOWNS" >/dev/null 2>&1
+  fi
+  sleep 1
+  shot "$D/second-after.ppm"
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
+  echo "second selection: $ORION_MENU_SECOND_DOWNS Down then Return, frames second-before/second-after kept"
+fi
 # Frames across the whole window, so what the entry does is visible even if it never settles.
 # The loop says where it has got to every minute: a window this long is silent otherwise, and a
 # silent step is what the watchdog stops - which would kill the very measurement a long window

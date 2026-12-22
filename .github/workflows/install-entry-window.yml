@@ -22,6 +22,18 @@ on:
         description: Down presses to reach the entry in the boot menu
         required: false
         default: "1"
+      match:
+        description: Menu-label substring to select, when it is not the asking installer
+        required: false
+        default: "asks the questions"
+      name:
+        description: Name this window is kept under in the frames and the verdict line
+        required: false
+        default: "install-asks"
+      second_downs:
+        description: For an entry that opens another menu instead of booting, Down presses to reach the row wanted there (empty means the first Return boots)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -55,12 +67,13 @@ jobs:
           ORION_ISO: /tmp/iso/orbit-os-0.9-amd64.iso
           ORION_SHOTS: /tmp/window-shots
           ORION_STAGE_FILE: ${{ runner.temp }}/window-stage.txt
+          ORION_MENU_SECOND_DOWNS: ${{ inputs.second_downs }}
         run: |
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
           RC=0
           bash tools/ci/no-silence.sh --minutes 45 -- \
-            bash build/boot-entry-frame.sh install-asks "asks the questions" \
+            bash build/boot-entry-frame.sh "${{ inputs.name }}" "${{ inputs.match }}" \
               "${{ inputs.seconds }}" "${{ inputs.downs }}" || RC=$?
           # The frames are uploaded below either way. The exit code is the frame verdict: 0 the
           # entry drew its screen, 3 it drew nothing in the whole window. Swallowing it is how a
