@@ -262,23 +262,24 @@ def site_file(path):
 # What the site served for each pack, so the fill below can be measured rather than assumed.
 SERVED_PACK_KEYS = {}
 
-# How many keys the fill may write before this stops the build.
-# The fill exists so a re-fetch does not regress the language gate, and it was doing that by
-# writing the English string into 2,612 keys across 96 packs in a single fetch - the About panel
-# family (ab_build, ab_cores, ab_engine, ab_host, ab_mem, ab_req...) that the site's packs do not
-# carry. That is a build repairing a gap at build time so nobody sees it, and the person who sees
-# the English is the user in Burmese. A new string landing in the shell a day before the packs
-# carry it is a handful; twenty is generous for that and a hundred and thirty times below what
-# this was doing, so a real gap stops the build and a normal new key does not.
-FILL_LIMIT = 20
+# The key gap is named here, never repaired here. This build used to write the English string into
+# every pack the site served short, with a count (twenty keys) as the only thing standing between a
+# handful and 2,612 cells of English in 96 packs - and on 2026-12-22 it was 2,112 cells of a_sec,
+# sec_*, ab_* and qs_* keys, which the count caught only because it happened to be large. A count is
+# not a judgement: twenty-two keys would have gone in without a word. fill-lang-keys.py now writes
+# nothing unless a person asks for it with --write-english, and the gap it names goes to
+# build/shell-lang-gap.json for whoever fixes the packs. What stops this build is a gap that cannot
+# be accounted for - a pack that will not parse, a locale the picker offers with no file, a key with
+# no English to name - and that is the only thing exit 4 means here.
 FILL_REFUSED = 4
 
 
 def report_pack_vintages():
     """What each pack carries here, against what the site served.
 
-    The fill writes the English string into a pack the site serves short, so after a re-fetch the
-    vendored file is a merge of the served pack and the fill - and "the tree's French" then means
+    Nothing in this build writes into a pack any more, so a vendored file that carries keys the site
+    does not serve was written by something else - a hand run of --write-english, or a tree carried
+    from a build that did - and "the tree's French" then means
     something nobody can name. It showed up as a count that did not add up: the vendored fr.json
     carried 962 keys, the site served 939, English carries 1090. This prints the merge instead of
     leaving it to be discovered: every pack whose vendored file holds keys the served one does not
@@ -298,7 +299,7 @@ def report_pack_vintages():
     if not merged:
         print("pack vintage: every pack carries exactly the keys the site served")
         return
-    print("pack vintage: %d pack(s) carry keys the site does not serve - the fill wrote them"
+    print("pack vintage: %d pack(s) carry keys the site does not serve - something wrote them"
           % len(merged))
     for code, served_n, here_n, extra in merged[:12]:
         print("  %-6s served %4d, here %4d, +%d not served: %s"
@@ -803,43 +804,21 @@ def main():
     scan = subprocess.run(["bash", os.path.join(HERE, "generate-shell-keys.sh"), SHELL])
     if scan.returncode:
         sys.exit(4)
-    # A re-fetch puts the site's packs back, and the site is short of keys English carries.
-    # Filling the ones that are not already frozen keeps a re-fetch from silently
-    # regressing the language gate; it fills only keys the frozen list does not cover.
-    r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py")],
+    # A re-fetch puts the site's packs back, and the site is short of keys English carries. This
+    # names that gap - the keys, the packs, the English each pack is missing - and writes nothing
+    # into a pack. Exit 4 only for a gap it cannot account for: a pack that will not parse, a locale
+    # the picker offers with no file, a key with no English to name. build.sh treats 4 as a verdict
+    # on the packs and does not fall back to the pinned tree, which is the point: the tree is fine.
+    gap_out = os.path.join(HERE, "shell-lang-gap.json")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py"),
+                        "--gate", "--gap-out", gap_out],
                        capture_output=True, text=True)
     print((r.stdout or r.stderr).strip())
     report_pack_vintages()
-
-    # The fill is a repair. A repair nobody is told about becomes the way the product ships, so
-    # the number is stated as a finding, and past FILL_LIMIT it stops the build instead of being
-    # written into the image. Exit 4 and not a plain failure: build.sh falls back to the pinned
-    # tree when the site cannot be reached, and this is not that - this is a verdict on the packs.
-    filled_n = 0
-    m = re.search(r"filled (\d+) key\(s\) in (\d+) pack", r.stdout or "")
-    if m:
-        filled_n, filled_packs = int(m.group(1)), int(m.group(2))
-        families = {}
-        for code, served_keys in SERVED_PACK_KEYS.items():
-            path = os.path.join(SHELL, "lang", "%s.json" % code)
-            try:
-                have = set(json.load(open(path, encoding="utf-8")))
-            except Exception:  # noqa: BLE001
-                continue
-            for key in have - served_keys:
-                fam = key.split("_")[0]
-                families[fam] = families.get(fam, 0) + 1
-        top = sorted(families.items(), key=lambda kv: -kv[1])[:6]
-        print("FINDING: the fill wrote %d key(s) into %d pack(s) - %s"
-              % (filled_n, filled_packs,
-                 ", ".join("%s (%d)" % (f, n) for f, n in top) or "no family names"))
-        if filled_n > FILL_LIMIT:
-            print("REFUSED: %d keys is more than the %d a build may repair." % (filled_n, FILL_LIMIT))
-            print("  A pack that needs English written into it at fetch time is a pack missing those keys")
-            print("  on the site. The fix belongs in the packs, not in the build: shipping this would put")
-            print("  English on the screen of whoever picked that language, and nobody here would see it.")
-            print("  Nothing was written to the image by this refusal; the tree is the fetched one.")
-            sys.exit(FILL_REFUSED)
+    if r.returncode == FILL_REFUSED:
+        sys.exit(FILL_REFUSED)
+    if r.returncode:
+        sys.exit(r.returncode)
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
     shell_manifest = {"source": args.source}

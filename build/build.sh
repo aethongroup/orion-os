@@ -214,11 +214,14 @@ else
   SHELL_FETCH_RC=0
   python3 "$ROOT/build/fetch-shell.py" > /tmp/shell-fetch.out 2>&1 || SHELL_FETCH_RC=$?
   if [ "$SHELL_FETCH_RC" -eq 4 ]; then
-    # The fetch itself was fine; the language packs are not. A build that has to write 2,612 English
-    # keys into 96 packs to make them complete is a build repairing a gap nobody will see until the
-    # user in Burmese does. It stops here, and it says what it found rather than falling back.
-    echo "REFUSED: the language packs are short of keys the shell carries, so this build stops here"
-    grep -E '^(FINDING|REFUSED|  )' /tmp/shell-fetch.out | head -20
+    # The fetch itself was fine; the packs it fetched cannot be accounted for - one that will not
+    # parse, a locale the picker offers with no file, a key the shell asks for that English does not
+    # define. That is not a key gap and not a site that is down: it is this build saying it cannot
+    # read what it was given, and it stops here rather than falling back to the pin. A key gap that
+    # CAN be accounted for does not stop the build; it is named in build/shell-lang-gap.json and the
+    # language gate reports it by name.
+    echo "REFUSED: the packs the site served cannot be accounted for, so this build stops here"
+    grep -E '^(REFUSED|  |lang:)' /tmp/shell-fetch.out | head -20
     exit 4
   elif [ "$SHELL_FETCH_RC" -eq 0 ]; then
     SHELL_FETCHED=1
