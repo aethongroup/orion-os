@@ -204,7 +204,7 @@ shellpin(){
       if [ "$live" = "$stamp" ]; then
         claim "shell-pin" "this image carries the deployed shell: ${stamp} (build ${build:-unrecorded}), which is what the site serves, so the rows below measure today's system" "-" "proven"
       else
-        claim "shell-pin" "this image carries ${stamp} (build ${build:-unrecorded}); the site serves ${live}${behind:+ - ${behind} builds apart -} and this build was allowed to be behind (allow_behind / ORION_ALLOW_STALE_SHELL=1), so every row below measures ${stamp} and not today's system" "-" "limit"
+        claim "shell-pin" "this image carries ${stamp} (build ${build:-unrecorded}); the site serves ${live}${behind:+ - ${behind} builds apart -} and this build was allowed to be behind (allow_behind / ORION_ALLOW_STALE_SHELL=1): being behind bounds this table rather than describing the product, so every row below measures ${stamp} and not today's system" "-" "limit"
       fi ;;
     *)
       claim "shell-pin" "this image carries ${stamp} (build ${build:-unrecorded}); the deployed shell was not read when it was built (${live:-no record}), so how far behind it is cannot be said from here" "-" "could-not-measure" ;;

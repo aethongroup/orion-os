@@ -9,6 +9,17 @@ name: The fail-safe entry, proved on the image
 # Dispatch-only: it costs a build, so it runs when someone is asking this question.
 on:
   workflow_dispatch:
+    inputs:
+      # This proof is about one boot-menu entry's kernel flags, not about which shell ships, so a
+      # shell deploy must not block it - the trade is stated where the build sets the switch.
+      # It is an input rather than the constant it used to be: a constant is a decision nobody
+      # can revisit without a commit, and it reads as a fact about the system rather than a
+      # choice. The build prints the drift on its own line either way, and the boot table's
+      # first row carries the stamps.
+      allow_behind:
+        description: "Build even though the tree's shell pin is behind the shell the site serves. On for this proof; turn it off when the measurement is about the shell itself."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -54,7 +65,7 @@ jobs:
           # with SHELL PIN BEHIND and never reaches the entry, which is what happened on the
           # first attempt. The refusal is right for a release and wrong for this question,
           # so the exception is stated here rather than removed from the gate.
-          ORION_ALLOW_STALE_SHELL: "1"
+          ORION_ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '0' }}
         run: |
           python3 build/make-menu-font.py --width 16 --height 32 --out build/live/includes.binary/isolinux/orion-menu.psf
           # sudo env does not inherit the step's environment, so every switch build.sh

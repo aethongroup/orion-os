@@ -27,6 +27,16 @@ on:
         description: "Seconds the proof is given once the machine is booted"
         type: string
         default: "1800"
+      # A proof run is about the Android staging, not about which shell ships, so a shell deploy
+      # must not block it - the same trade probe-in-image.yml makes. It is an input rather than a
+      # constant because a constant is a decision nobody can revisit without a commit, and it
+      # reads to the next person as a fact about the system rather than a choice someone made.
+      # The build prints the drift on its own line either way, and the boot table's first row
+      # carries the stamps.
+      allow_behind:
+        description: "Build even though the tree's shell pin is behind the shell the site serves. On for a proof run; turn it off when the measurement is about the shell itself."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -87,7 +97,7 @@ jobs:
             # lane names it, so a variable that silently did not arrive is visible.
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
               ORION_ANDROID_IMAGE=1 \
-              ORION_ALLOW_STALE_SHELL=1 \
+              ORION_ALLOW_STALE_SHELL="${{ inputs.allow_behind && '1' || '0' }}" \
               bash build/build.sh
           fi
           ls -l output/*.iso

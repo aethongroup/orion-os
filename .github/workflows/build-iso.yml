@@ -322,6 +322,12 @@ jobs:
       - name: The boot test's new instruments can report a bad frame, not only a good one
         run: python3 build/check-boot-instruments.py
 
+      # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
+      # that switch a dispatch-time choice with a stated default in every workflow that sets it,
+      # and keeps a push resolving to a current shell and a stale one unpublishable.
+      - name: Every stale-shell build is a choice somebody can turn off
+        run: python3 build/check-stale-shell-input.py
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
