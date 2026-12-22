@@ -627,11 +627,22 @@ def cmd_container():
 
     # Android's own crash record, and the header line is the one that names the process: the
     # backtrace alone says which library faulted, not who was running it.
-    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "60"], timeout=45)
-    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    named = [l for l in said if ">>>" in l or "pid:" in l or "Abort message" in l
-             or "FATAL EXCEPTION" in l]
-    say("container", "crashlog", ("; ".join(named[-3:])[:260] if named else
+    # The header line names the process; the lines after it name the fault. Run 51004584278 kept
+    # only the headers - three "*** FATAL EXCEPTION IN SYSTEM PROCESS: main" and nothing else - so
+    # the row could say that system_server died and not why, which is the difference between the
+    # image being broken and our app being broken. Every FATAL or abort header is kept with the
+    # lines that follow it: the exception class, its message, and the first frames.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-v", "brief"], timeout=60)
+    said = [l.rstrip() for l in (out or "").splitlines() if l.strip()]
+    entries, current = [], None
+    for line in said:
+        if ">>>" in line or "FATAL EXCEPTION" in line or "Abort message" in line:
+            current = [line.strip()]
+            entries.append(current)
+        elif current is not None and len(current) < 9:
+            current.append(line.strip())
+    rendered = " || ".join(" / ".join(e) for e in entries[-2:])
+    say("container", "crashlog", (rendered[:2400] if rendered else
         ("the crash buffer has %d lines and none of them names a process" % len(said))
         if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
 

@@ -260,12 +260,24 @@ def check_tree(root):
     # and android-app-log was listed as intended and never written, which turned a run of real
     # failures into "unmeasured" at exit 3.
     client = read(os.path.join(root, "build/live/includes.chroot/usr/local/bin/orion-android"))
-    check('ORION_ANDROID_BOOT_WAIT", "900"' in client
+    check('ORION_ANDROID_BOOT_WAIT", "1800"' in client
           and "not yet at the deadline" in client
           and "did not finish booting within %ds" not in client,
           "a screen deadline that expires says the deadline expired, and the bound is longer than a "
           "boot this machine actually takes",
           "run 50991680279: failed on 240s at 07:12 while boot_completed=1 arrived at 07:17:03")
+    check("entries.append(current)" in daemon and '" || ".join' in daemon
+          and "[:2400]" in daemon,
+          "the crash row keeps the exception class and the frames after every FATAL or abort "
+          "header, not only the header",
+          "run 51004584278: three FATAL EXCEPTION headers and no fault named")
+    check("container_visible_copy(path)" in client
+          and "could not be made visible inside the container" in client
+          and "/data/local/tmp/" in client,
+          "the APK is copied where the container can see it before the installer is handed a path, "
+          "and a copy that fails is the install's named reason",
+          "run 51004584278: 'inside the container that path is invisible', then 'exited 0: session "
+          "is stopped' - a failure reported as a success")
     check("cut -c1-900" not in proof and 'claim unmeasured "android-app-log"' in proof,
           "the row that says why zygote died is not capped, and the app-log row is written as "
           "unmeasured rather than left out",
@@ -704,11 +716,15 @@ def self_test(root):
         ("a disc whose record says no runtime measures on anyway", proof,
          'if [ "$ISO_ANDROID_IMAGE" = "0" ]; then', 'if false; then'),
         ("the screen gives up on Android in four minutes again", "build/live/includes.chroot/usr/local/bin/orion-android",
-         'ORION_ANDROID_BOOT_WAIT", "900"', 'ORION_ANDROID_BOOT_WAIT", "240"'),
+         'ORION_ANDROID_BOOT_WAIT", "1800"', 'ORION_ANDROID_BOOT_WAIT", "240"'),
         ("the app-log row is promised and never written", proof,
          'claim unmeasured "android-app-log"', 'claim proven "android-app-log"'),
         ("the worktree stays root-owned before the stash", workflow,
          'sudo chown -R "$(id -u):$(id -g)" .', 'true'),
+        ("the crash row keeps only the headers again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'elif current is not None and len(current) < 9:', 'elif False:'),
+        ("the APK is handed to the container as a host path", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'visible = container_visible_copy(path)', 'visible = path'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]

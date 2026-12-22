@@ -51,7 +51,7 @@ WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 # behind it, and the same row carried "boot at the probe: boot_completed=1" as evidence that it
 # had. The bound is now longer than a boot this slow, and a bound that expires says it was the
 # bound that expired, not that Android failed.
-BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "900"))
+BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "1800"))
 COMPOSITOR_WAIT = int(os.environ.get("ORION_ANDROID_COMPOSITOR_WAIT", "90"))
 STATE_FILE = os.environ.get("ORION_ANDROID_STATE_FILE", "/tmp/orion-android-state")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
@@ -718,6 +718,27 @@ def cmd_start():
     return rc
 
 
+DATA_TMP = os.environ.get("ORION_ANDROID_DATA_TMP",
+                          os.path.expanduser("~/.local/share/waydroid/data/local/tmp"))
+
+
+def container_visible_copy(path):
+    """Put the APK where the container can see it, and return that path.
+
+    The container's /data/local/tmp is the host's waydroid data tree, so a copy into it is a copy
+    into the container. Returns None when the copy cannot be made, and the caller says why.
+    """
+    try:
+        os.makedirs(DATA_TMP, exist_ok=True)
+        target = os.path.join(DATA_TMP, os.path.basename(path))
+        if os.path.abspath(target) != os.path.abspath(path):
+            shutil.copyfile(path, target)
+        return "/data/local/tmp/" + os.path.basename(path)
+    except Exception as exc:
+        print("could not copy %s into %s: %s: %s" % (path, DATA_TMP, type(exc).__name__, exc))
+        return None
+
+
 def cmd_install(path, name=None):
     if not path:
         say("install", "fail", "no APK named")
@@ -736,7 +757,17 @@ def cmd_install(path, name=None):
         if need not in names:
             say("install", "fail", "not an APK (no %s inside): %s" % (need, path))
             return 1
-    rc, out = helper("install", path, timeout=600)
+    # waydroid's own installer runs inside the container, where a host path does not exist:
+    # run 51004584278 said so in the row's own words - "inside the container that path is
+    # invisible" - and then reported "exit 0: session is stopped", which reads as a success.
+    # The APK goes where the container can see it first, and a copy that fails is the install's
+    # reason, named, rather than something the runtime is left to discover.
+    visible = container_visible_copy(path)
+    if visible is None:
+        say("install", "fail", "the APK could not be made visible inside the container, so the "
+            "installer would have been handed a path that does not exist there: %s" % path)
+        return 1
+    rc, out = helper("install", visible, timeout=600)
     pkg = ""
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
