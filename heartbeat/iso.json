@@ -1,1 +1,1 @@
-{"at":"2026-12-22T15:43:38Z","run":"51050577696","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":8707}
+{"at":"2026-12-22T16:01:02Z","run":"51059695215","job":"build","phase":"stage 4e: the Windows support question answers itself with not now","stage":"firstboot-card-return","elapsed":6581}
