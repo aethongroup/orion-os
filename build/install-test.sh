@@ -228,7 +228,9 @@ unpack_installer(){
   local k="$WORK/installer/vmlinuz" i="$WORK/installer/initrd.gz"
   [ -s "$k" ] && [ -s "$i" ] && return 0
   mkdir -p "$WORK/installer"
-  7z x -y -o"$WORK/installer" "$ISO" install/vmlinuz install/initrd.gz >/dev/null 2>&1 || return 1
+  # e, not x: the ISO keeps these at install/vmlinuz and install/initrd.gz, and x would
+  # recreate that directory under the output dir while the boot below names the flat paths.
+  7z e -y -o"$WORK/installer" "$ISO" install/vmlinuz install/initrd.gz >/dev/null 2>&1 || return 1
   [ -s "$k" ] && [ -s "$i" ]
 }
 start_install_vm(){
