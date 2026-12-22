@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+# The shell the image ships is a copy of the deployed site, and this gate is what keeps the copy
+# honest: the keys the page draws exist in the packs, and neither the page nor the packs changed
+# after the gate ran.
+#
+# On the pin itself, for whoever next finds it behind: the tree's copy is behind the deployment
+# today (v767 against v804) because the deployed packs miss about 22 keys per pack in the sec_*,
+# ab_* and qs_* families, and re-vendor refuses rather than ship a shell whose own page asks for
+# keys its packs do not carry. That is the language lane's fill, which is blocked on the door
+# truncating long keys.
+#
+# When the fill lands, RE-DERIVE the pin - run the re-vendor workflow, which fetches the deployed
+# tree and records its stamp in SHELL-PROVENANCE.json. Do not "fix" the pin by setting it to
+# whatever number the deployment happens to be on: a number typed in to make a gate pass is the
+# same defect as a hand-written provenance, and it is what makes the next reader believe the tree
+# is current when it is not.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SHELL_DIR="$HERE/live/includes.chroot/usr/share/orion/shell"
