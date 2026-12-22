@@ -1,1 +1,1 @@
-{"at":"2026-12-22T20:58:45Z","run":"51121525607","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-open-exe","elapsed":8145}
+{"at":"2026-12-22T20:59:21Z","run":"51143937583","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":932}
