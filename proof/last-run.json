@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-22T09:00:12Z",
-  "head_sha": "da3f57814ac4c5b3257c40c3500fbdc7c7314a4f",
-  "run_id": "51004584278",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51004584278",
+  "generated_at": "2026-12-22T13:48:01Z",
+  "head_sha": "a010191f6db9887afac1e727e490c3f55e36876e",
+  "run_id": "51054136102",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51054136102",
   "exit_code": 1,
   "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
@@ -13,8 +13,8 @@
   "host": {
     "kvm": "yes",
     "cores": "4",
-    "model": "Intel(R) Xeon(R) 6975P-C",
-    "boot_seconds": "75",
+    "model": "AMD EPYC 7763 64-Core Processor",
+    "boot_seconds": "90",
     "timing_trustworthy": true,
     "timing_note": "this run measured on a host with KVM"
   },
@@ -22,17 +22,17 @@
     {
       "name": "host-speed",
       "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, Intel(R) Xeon(R) 6975P-C)"
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 7763 64-Core Processor)"
     },
     {
       "name": "android-iso-identity",
       "verdict": "proven",
-      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4321658880 bytes, sha256 a0d6f4b6ae8376486dae73ed0daf1473ec034bb1bfb35cb474e1bf4e8cada0ff, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4321658880 bytes, sha256 c21b1e4146f4a89120dd7e1321b0816f84043f5316dca6df58fee7951d0f23ef, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
     },
     {
       "name": "android-iso-origin",
       "verdict": "proven",
-      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on da3f578 of android-shell-and-link)"
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on a010191 of android-shell-and-link)"
     },
     {
       "name": "android-binder",
@@ -42,7 +42,7 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 08:18 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 12:39 /dev/binder)"
     },
     {
       "name": "android-runtime-in-image",
@@ -51,38 +51,33 @@
     },
     {
       "name": "android-waydroid-session",
-      "verdict": "proven",
-      "detail": "waydroid's session is running on this machine (session=ok Session:\tRUNNING )"
+      "verdict": "failed",
+      "detail": "waydroid's session is running on this machine (start exit ?: no output :: compositor unread :: waydroid unread :: home ls: cannot access '/home/orion/.local/sharre/waydroid/data': No such file or directory"
     },
     {
       "name": "android-compositor-window",
-      "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (904s after the client started))"
+      "verdict": "failed",
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line: unread)"
     },
     {
       "name": "android-boot",
-      "verdict": "proven",
-      "detail": "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at 2026-12-22T08:40:11Z and the row carries no clock of its own)"
+      "verdict": "unmeasured",
+      "detail": "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at 2026-12-22T13:13:13Z)"
     },
     {
       "name": "android-properties",
-      "verdict": "proven",
-      "detail": "Android's properties can be read inside the container (rc=0 TQ3A.230901.001)"
-    },
-    {
-      "name": "android-properties-selinux",
-      "verdict": "proven",
-      "detail": "no SELinux denial stands between Android and its property area (no avc denial in dmesg (rc=0); propread: rc=0 TQ3A.230901.001; serial: rc=0 -r--r--r[ 1323.378168] init: failed to set task profiles)"
+      "verdict": "unmeasured",
+      "detail": "Android's properties can be read inside the container (the container probe printed nothing)"
     },
     {
       "name": "android-platform-service",
-      "verdict": "failed",
-      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 29 names in all) :: crash buffer: /system/bin/audioserver x1 :: holds: Found 28 services: / 0\tSurfaceFlinger: [android.ui.ISurfaceComposer] / 1\tSurfaceFlingerAIDL: [android.gui.ISurfaceComposser] / 2\tadbroot_service: [android.adbroot.IADBRootService] / 3\tandroid.security.apc: [android.security.apc.IProtectedConfirmation] / 4\tandroid.security.authorization: [android.security.authorization.IKeystoreAuthorization] / 5\tandroid.security.compat: [android.security.compat.IIKeystoreCompatService] / 6\tandroid.security.identity: [android.security.identity.ICredentialStoreFactory] / 7\tandroid.security.legacykeystore: [android.security.legacykeystore.ILegacyKeystore] / 8\tandroid.security.maintenance: [android.security.maintenance.IKeystoreMaintenance]] / 9\tandroid.security.metrics: [android.security.metrics.IKeystoreMetrics] / 10\tandroid.service.gatekeeper.IGateKeeperService: [android.service.gatekeeper.IGateKeeperService] / 11\tandroid.system.keystore2.IKeystoreService/default: [android.system.keystore2.IKeystoreService] / 112\tandroid.system.suspend.ISystemSuspend/default: [android.system.suspend.ISystemSuspend] / 13\tgpu: [android.graphicsenv.IGpuService] / 14\tidmap: [android.os.IIdmap2] / 15\tincident: [android.os.IIncidentManager] / 16\tinstalld: [android.os.IInstalld] / 17\tmanager: [android.os.ISeerviceManager] / 18\tmedia.extractor: [android.IMediaExtractorService] / 19\tmedia.metrics: [android.media.IMediaMetricsService] / 20\tstats: [android.os.IStatsd] / 21\tstoraged: [android.os.IStoraged] / 22\tstoraged_pri: [android.os.storaged.IStoragedPrivate] / 23\tsuspend_control: [[and[ 1325.637981] init: Could not restart 'vendor.audio-hal-2-0': Cannot find '/vendor/bin/hw/android.hardware.audio@2.0-service': No such file or directory"
+      "verdict": "unmeasured",
+      "detail": "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)"
     },
     {
       "name": "android-screen",
       "verdict": "failed",
-      "detail": "Android is running on screen inside ORBIT's desktop (screen=fail not yet at the deadline: Android had not finished booting when 900s ran out (boot: unread; waydroidplatform: not rregistered; client relaunches: 5, last exit 0; system bus names with waydro in them: id.waydro.Container; the container probe follows in this run's evidence)); boot at the probe: boot_completed=1 via lxc-attach getprop (probe ran at 2026-12-22T08:40:11Z)"
+      "detail": "Android is running on screen inside ORBIT's desktop (no screen line: no output); boot at the probe: no boot row (probe ran at 2026-12-22T13:13:13Z)"
     },
     {
       "name": "android-apk-in-image",
@@ -92,7 +87,7 @@
     {
       "name": "android-install",
       "verdict": "failed",
-      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install arg the installer was given /usr/share/orion/samples/ORION-Sample.apk (12926 bytes); inside the container that pathh is invisible"
+      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: could not copy /usr/share/orion/samples/ORION-Sample.apk into /home/orion/.local/share/waydroid/data/local/tmp: PermissionError: [Errno 133] Permission denied: '/home/orion/.local/share/waydroid/data/local/tmp/ORION-Sample.apk'"
     },
     {
       "name": "android-app-window",
@@ -102,7 +97,7 @@
     {
       "name": "android-window",
       "verdict": "failed",
-      "detail": "the app is open in a window on ORBIT's desktop (launch said: no output; window list: nothing at Weston)"
+      "detail": "the app is open in a window on ORBIT's desktop (launch said: no output; window list: nothing at no id)"
     },
     {
       "name": "android-app-log",
@@ -123,6 +118,6 @@
     "a4-opened.png",
     "a5-running.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51004584278",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51054136102",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
