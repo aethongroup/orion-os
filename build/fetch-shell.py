@@ -474,12 +474,13 @@ def _family_rows(mod_src):
             return None, None, "a FAMILIES row carries no key this script can read"
         key = key_m.group(1)
         ids_m = re.search(r"\bids:\s*\[(.*?)\]", chunk, re.S)
-        # A row that declares no ids is not a row that declares the global list. Measured 2026-12-22: thirteen
-        # numbered packs declare none, and reading them as the global list made this fetch demand
-        # assets/1/sec-l.svg and 25 more files that have never existed in any of those packs - the site 404s
-        # them, the tree has never held them, and the module says a family with no mark for an app falls back
-        # to the default pack. So an undeclared row is measured against the ids its own directory holds.
-        ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else None
+        # A row that declares no ids carries the global list - that is how the picker reads it, and a pack
+        # measured against its own directory can never be repaired, because what it lacks is exactly what the
+        # measurement refuses to ask for. Measured 2026-12-22: thirteen numbered packs carry no mark for
+        # 'sec', the site 404s assets/1/sec-l.svg, and the tree never held it, while the four face packs DO
+        # have it and the site serves it (face-mac/sec-l.svg, 343 bytes). So the fetch still asks for every
+        # id in every pack; a file the site does not serve is named as a FINDING and the build continues.
+        ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else global_ids
         src_m = re.search(r"\bsrc:\s*function\s*\(([^)]*)\)\s*\{\s*return\s+([^;]+);",
                           chunk, re.S)
         if src_m:
@@ -551,22 +552,6 @@ def fetch_families(args, page):
     want, seen = [], set()
     for row in rows:
         themes = ("l", "d") if row["themed"] else (None,)
-        if row["ids"] is None:
-            # What this pack actually offers: the ids its own directory carries.
-            d = os.path.dirname(_family_rel(row["parts"], row["key"], "x", themes[0]))
-            held = set()
-            try:
-                for name in os.listdir(os.path.join(SHELL, d)):
-                    m2 = re.match(r"(.+?)-(l|d)\.svg$", name)
-                    if m2:
-                        held.add(m2.group(1))
-            except OSError:
-                held = set()
-            row["ids"] = sorted(held) if held else list(global_ids)
-            row["undeclared"] = True
-            lacking = [i for i in global_ids if i not in held]
-            if held and lacking:
-                gaps.append((row["key"], lacking))
         for app in row["ids"]:
             for theme in themes:
                 rel = _family_rel(row["parts"], row["key"], app, theme)
@@ -1125,10 +1110,16 @@ def main():
           % (index_sha, len(files), len(added), len(changed)))
     if args.expect_build and build != args.expect_build:
         sys.exit("the tree carries build %r, expected %r" % (build, args.expect_build))
-    if fam_missing and not args.allow_missing_core:
-        sys.exit("families: %d of %d icon files the picker can ask for are not in the image "
-                 "(%s); a user who picks that family sees blank tiles"
-                 % (len(fam_missing), fam_total, ", ".join(fam_missing[:12])))
+    if fam_missing:
+        # Named, not fatal. The module's own rule is that a family with no mark for an app falls back to the
+        # default pack, so the tile is drawn - and this message used to say "a user who picks that family sees
+        # blank tiles", which was a cause nobody measured attached to a real count. A refusal prints what it
+        # measured and nothing more. What is measured here is that these files are absent and the site does
+        # not serve them either.
+        print("FINDING: %d of %d icon files the picker can ask for are absent from the tree and the site "
+              "serves none of them (%s); a pack without a mark falls back to the default pack's mark"
+              % (len(fam_missing), fam_total, ", ".join(fam_missing[:12])
+                 + ("" if len(fam_missing) <= 12 else " and %d more" % (len(fam_missing) - 12))))
     if core_missing and not args.allow_missing_core:
         sys.exit("core: %d of %d precache entries named by sw.js are not in the image (%s); "
                  "the service worker install 404s and the cache stays empty. Rerun with "
