@@ -93,6 +93,20 @@ jobs:
           if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
           exit "$rc"
 
+      # "Signed" was a claim this tree made twice without checking the chain, and apksigner is not
+      # on this runner, so the APK's own bytes are read instead: the signing block's schemes, the v1
+      # chain (.RSA over .SF, .SF over MANIFEST.MF, MANIFEST.MF over every entry) and the signer's
+      # certificate. A file that changed after signing fails here rather than at install, where it
+      # would read as the runtime refusing a package. The self-test runs first, because a gate that
+      # cannot be made to fail is not a gate. A run that fetches a built image has no APK in the
+      # tree; the step is skipped and the skip is not a pass.
+      - name: The APK's signer is checked, not assumed
+        if: ${{ hashFiles('build/android-sample/ORION-Sample.apk') != '' }}
+        run: |
+          set -euo pipefail
+          python3 build/check-apk-signer.py --self-test
+          python3 build/check-apk-signer.py build/android-sample/ORION-Sample.apk
+
       # KVM, because without it every timing-sensitive path inside Android is a coin flip. GitHub's
       # changelog of 2024-04-02 put hardware-accelerated virtualisation on standard Linux x64
       # runners, but the runner user is not in the kvm group and usermod cannot fix that mid-job, so

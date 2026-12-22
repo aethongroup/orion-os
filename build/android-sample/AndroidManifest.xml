@@ -4,6 +4,10 @@
   meant to be one: a permission-free APK is the only kind that can be installed into ORION's
   runtime without asking anybody anything, so the proof would be worthless if it needed one.
   build/check-android-runtime.py reads this file and fails if a permission ever appears here.
+
+  The activity is named in full rather than as ".MainActivity" so a build can rename the package
+  (ORION_SAMPLE_SUFFIX in build.sh) without the launcher entry pointing at a class that no longer
+  exists.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.orion.sample"
@@ -18,7 +22,7 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true">
         <activity
-            android:name=".MainActivity"
+            android:name="dev.orion.sample.MainActivity"
             android:exported="true"
             android:label="ORBIT Sample">
             <intent-filter>
