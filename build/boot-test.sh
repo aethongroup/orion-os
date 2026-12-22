@@ -62,7 +62,25 @@ cleanup(){
 }
 trap cleanup EXIT
 
-shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; }
+# Every frame carries the shell's own word about the keyboard at the moment it was taken.
+# Run 51121525607 shot twenty consecutive black frames at a desktop whose window state nothing
+# recorded, and its log could not say which of three things had happened: the page stopped
+# painting, the window lost the keyboard, or the capture returned nothing. Three different fixes,
+# one undifferentiated red. The shell answers `focus` on its control fifo without touching the
+# page, so this reading still arrives when the page is the thing that died - which is exactly the
+# case the reading is for. Until the desktop announces itself there is no shell to ask, and the
+# boot-menu frames are taken on a countdown, so nothing is asked before ORION_DESKTOP_READY.
+framefocus(){ # frame path -> <frame>.focus beside it, and one line in the log
+  local f="${1%.ppm}" line
+  grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log 2>/dev/null || return 0
+  ser --send "printf 'focus\n' > /tmp/orion-shell.fifo" --timeout 8 >/dev/null 2>&1 || true
+  sleep 0.6
+  line="$(grep -a 'ORION_FOCUS fifo:focus' /tmp/serial.log 2>/dev/null | tail -1)"
+  [ -n "$line" ] || line="ORION_FOCUS fifo:focus missing (the shell did not answer, so the keyboard state at this frame is unknown)"
+  printf '%s\n' "$line" > "$f.focus" 2>/dev/null || true
+  echo "frame $(basename "$f") $line"
+}
+shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; framefocus "$1"; }
 # The frames are .ppm in /tmp/shots; the artefact uploads $OUT/*.png. That conversion used to run
 # only near the end of this script, so any step that exited early took its frames with it - run
 # 48997371410 fail-fasted with the desktop photographed and the artefact carried no desktop frame
@@ -81,7 +99,16 @@ for ppm in sorted(glob.glob('/tmp/shots/*.ppm')):
     im.save(os.path.join(out, name))
     px = list(im.resize((200, 120)).getdata())
     lit = sum(1 for r, g, b in px if r + g + b > 45) / float(len(px))
-    print('%-18s %s lit=%.2f distinct_colors=%d' % (name, im.size, lit, len(set(px))))
+    # The keyboard state at the moment of the frame travels with it, so a black frame reads as
+    # "no focus / no repaint" or "capture returned nothing" instead of one undifferentiated red.
+    side = os.path.join('/tmp/shots', name[:-4] + '.focus')
+    focus = 'focus=unrecorded'
+    if os.path.exists(side):
+        try:
+            focus = open(side).read().strip().replace('ORION_FOCUS fifo:focus ', 'focus=') or 'focus=empty'
+        except Exception as exc:
+            focus = 'focus=unreadable(%s)' % exc
+    print('%-18s %s lit=%.2f distinct_colors=%d %s' % (name, im.size, lit, len(set(px)), focus))
 PYF
 }
 # A command typed into a console that is still printing is a command the shell may never
@@ -120,6 +147,11 @@ claim(){
   EMITTED+=("$stage"); LAST_ROW="$stage"
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
+    # A measurement the world refused to give is neither a pass nor a product failure. It is its
+    # own state, it counts as unmeasured, and it names what stopped it: run 51121525607 had the
+    # update host answer HTTP 429 and the row could only have been written as a red that blamed
+    # the image for the runner's egress.
+    could-not-measure) echo "CLAIM could-not-measure $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)) ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); MEASURED=$((MEASURED + 1)) ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)) ;;
@@ -272,6 +304,23 @@ ask(){  # tag, guest command (prints <tag>_${TAG}=value) -> the value, or nothin
   done
   [ -n "$v" ] && printf '%s\n' "$v"
   return 0
+}
+
+# A display mode the display is already in is a mode that does not need setting. This is
+# hygiene, not a diagnosis: run 51121525607 re-applied 1440x900 at 995s while the display was
+# already at 1440x900, and the screen was black before that call, so the re-apply is not what
+# made it black. It is still a thing the harness does to the system under test for no reason,
+# and a redundant mode set is a redraw the product is asked to survive on a machine a person
+# would never hand it.
+setmode(){ # WxH -> sets it only when the display is somewhere else, and says which it was
+  local want="$1" now
+  now="$(ask MODENOW 'printf "MODENOW_${TAG}=%s\n" "$(DISPLAY=:0 xdotool getdisplaygeometry 2>/dev/null | tr " " "x")"')"
+  if [ "${now:-}" = "$want" ]; then
+    echo "mode: already ${want}, not re-applied"
+    return 0
+  fi
+  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $want >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$want \$(cvt ${want%x*} ${want#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$want >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$want >/dev/null 2>&1)" --timeout 30 >/dev/null 2>&1
+  echo "mode: set to ${want} (the display was at ${now:-unread})"
 }
 
 # Shoot the boot menu itself while it is on screen. It waits ten seconds now, which
@@ -642,7 +691,7 @@ fi
 # against a 1440x900 one, the crop sizes differed, the comparison said 'unread' - and the claim
 # reported that as "the clock did not change", which is a could-not-measure wearing a product
 # failure's clothes. The two crops, read by eye, say ١٨:٢٣ and ١٨:٤٧: the clock moves.
-ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+setmode 1440x900
 sleep 6
 CLOCK_A_HOST="$(date +%s)"
 CLOCK_A="$(ask CLOCKA 'printf "CLOCKA_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
@@ -1005,7 +1054,7 @@ dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
   # Set the mode with no wait (it is fire-and-forget), then ask for the size that was
   # actually reached: two short lines instead of one long one that also waited for a
   # marker it contained.
-  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode $2 >/dev/null 2>&1 || (DISPLAY=:0 xrandr --newmode m$2 \$(cvt ${2%x*} ${2#*x} | sed -n 2p | cut -d' ' -f3-) >/dev/null 2>&1; DISPLAY=:0 xrandr --addmode ${XR_OUT:-Virtual-1} m$2 >/dev/null 2>&1; DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode m$2 >/dev/null 2>&1)" --timeout 30 >/dev/null 2>&1
+  setmode "$2"
   sleep 6
   shot "/tmp/shots/p5-dock-$1.ppm"
   local mode geom probe
@@ -1162,19 +1211,33 @@ fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
   # Whether the page was still answering when the command arrived, and whether its own process
   # died before it. Run 50587216733 recorded "dispatched=yes" and then nothing at all, and the log
   # had no way to say that the page had stopped minutes earlier.
-  local alive dead
+  local alive dead gate dispatched
   alive="$(grep -a -o 'ORION_SHELL command=launcher page-alive=[a-z0-9]*' /tmp/serial.log 2>/dev/null | tail -1)"
   dead="$(grep -a -o 'ORION_SHELL web-process-terminated[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  # The host's own gate, and whether it dispatched at all. Run 51121525607 wrote
+  # "command=launcher page-alive=272s" and nothing after it: the host refused to send the command
+  # because its liveness reading was stale, and this row called that "the command was swallowed".
+  # A row that names the launcher has to say whether the launcher was ever asked.
+  gate="$(grep -a -o 'ORION_SHELL command=launcher page-dead[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  dispatched="$(grep -a -o 'ORION_SHELL command=launcher dispatched=yes' /tmp/serial.log 2>/dev/null | tail -1)"
   r="$(same_shot "$a" "$b" "$noise")"
-  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] alive=[${alive:-nothing}] dead=[${dead:-nothing}] [p7-fifo-b.png]"
+  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] alive=[${alive:-nothing}] gate=[${gate:-none}] dead=[${dead:-nothing}] [p7-fifo-b.png]"
   ser --send "printf 'not-a-command\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
   sleep 2; shot "$c"
   out2="$(grep -a -o 'ORION_SHELL command=not-a-command refused=unknown[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
   echo "FIFO-PROBE unknown: log=[${out2:-nothing}] [p7-fifo-c.png]"
   case "$out1" in
     *result=opened*) claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1}; the screen changed by ${r#* })" "p7-fifo-b.png" "proven" ;;
-    *page-dead*)     claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (the page had stopped answering before the command was sent: ${out1}${alive:+; ${alive}}${dead:+; ${dead}})" "p7-fifo-b.png" "failed" ;;
-    "")              claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (nothing was written to the shell's log: the command was swallowed, which is the defect this row exists for)" "p7-fifo-b.png" "failed" ;;
+    *page-dead*)     claim "shell-command" "a line in the control fifo presses the launcher (the shell refused to send it, so the launcher was never asked: ${out1}${alive:+; ${alive}}${dead:+; ${dead}})" "p7-fifo-b.png" "could-not-measure" ;;
+    "")
+      if [ -n "$gate" ]; then
+        # The host's liveness gate, not the launcher, is what this run measured.
+        claim "shell-command" "a line in the control fifo presses the launcher (the shell's own liveness reading was stale, so it refused to dispatch and the launcher was never asked: ${gate}${alive:+; ${alive}})" "p7-fifo-b.png" "could-not-measure"
+      elif [ -n "$dispatched" ]; then
+        claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (it was dispatched to the page and the page answered nothing, which is the defect this row exists for: ${dispatched}${alive:+; ${alive}})" "p7-fifo-b.png" "failed"
+      else
+        claim "shell-command" "a line in the control fifo presses the launcher (the shell wrote nothing at all about it: not received, not dispatched, not refused)" "p7-fifo-b.png" "failed"
+      fi ;;
     *)               claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (${out1})" "p7-fifo-b.png" "failed" ;;
   esac
   case "$out2" in
@@ -1205,7 +1268,7 @@ lightdesk(){
   # Back to the desktop's own size first: the dock shots left the display at 1440x640, and two
   # frames of different sizes are not a like-for-like comparison. The reference frame is taken
   # here, in dark, seconds before the light one, so the only thing between them is the command.
-  ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+  setmode 1440x900
   sleep 6
   shot /tmp/shots/94-dark-reference.ppm
   # Ctrl+K is the shell's own command palette (bound in index.html, openCmd), and the terminal is
@@ -1260,7 +1323,7 @@ fi
 
 # The same mode again, for the same reason: the dock and light-theme stages in between move the
 # display, and two frames of different sizes are not a comparison.
-ser --send "DISPLAY=:0 xrandr --output ${XR_OUT:-Virtual-1} --mode 1440x900 >/dev/null 2>&1" --timeout 20 >/dev/null 2>&1
+setmode 1440x900
 sleep 6
 CLOCK_B_HOST="$(date +%s)"
 CLOCK_B="$(ask CLOCKB 'printf "CLOCKB_${TAG}=%s|%s|%s|%s|%s|%s" "$(date +%s)" "$(date -u +%H:%M:%S)" "$(date +%H:%M:%S)" "$(cat /etc/timezone 2>/dev/null)" "$(hwclock -r 2>/dev/null | tail -1)" "$(systemctl is-active systemd-timesyncd 2>&1)"')"
@@ -1353,7 +1416,8 @@ fi
 # feed the way the shell asks it - the shell builds <feed>/version/orion/<os>?t=<ms> - from inside the
 # machine, and records the status and the first bytes. A machine that cannot reach the internet is a
 # finding about the OS, not a reason to skip the row.
-ask UPDFEEDURL 'UPDU=https://aethon-dl.aethongroup.workers.dev/version/orion/linux-deb; printf "UPDFEEDURL_${TAG}=%s\n" "$UPDU"' >/dev/null
+UPD_URL="$(ask UPDFEEDURL 'UPDU=https://aethon-dl.aethongroup.workers.dev/version/orion/linux-deb; printf "UPDFEEDURL_${TAG}=%s\n" "$UPDU"')"
+UPD_HOST="$(printf '%s' "${UPD_URL:-}" | sed -e 's#^[a-z]*://##' -e 's#/.*##')"
 # three short lines, not one long one: the emulated UART mangles long commands
 UPD_CODE="$(ask UPDCODE 'printf "UPDCODE_${TAG}=%s\n" "$(curl -sS -o /tmp/u.json -w %{http_code} --max-time 25 "$UPDU" 2>/tmp/u.err || echo 000)"')"
 UPD_ERR="$(ask UPDERR 'printf "UPDERR_${TAG}=%s\n" "$(head -c 120 /tmp/u.err 2>/dev/null | tr "\n" " ")"')"
@@ -1374,6 +1438,12 @@ case "${UPD_CODE:-}" in
       *) claim "upd-feed" "the machine can reach the update feed (it could not, with ${IFACE} present: ${UPD_ERR:-the request did not complete and said nothing})" "serial.log" "failed" ;;
     esac ;;
 
+  # 429 and 5xx are the host refusing to serve this runner, not the image failing to reach it.
+  # Run 51121525607 was red on HTTP 429 with an HTML error page from the feed: the image did
+  # nothing wrong and the row blamed it. This state says which host said no and with what code,
+  # and it counts as unmeasured, so it is neither a red nor a silent pass.
+  429|5[0-9][0-9])
+    claim "upd-feed" "the update feed answered the machine, so the feed could not be measured: ${UPD_HOST:-the feed host} answered HTTP ${UPD_CODE}, which is that host refusing this runner and not a fact about the image" "serial.log" "could-not-measure" ;;
   *) claim "upd-feed" "the update feed answers the machine (HTTP ${UPD_CODE}; ${UPD_BODY:-no body})" "serial.log" "failed" ;;
 esac
 
@@ -1411,7 +1481,12 @@ WINS_DEB="$(ask WINSDEB 'echo "WINSDEB_${TAG}=$(wmctrl -l 2>/dev/null | tr "\n" 
 if printf '%s' "${WINS_DEB:-}" | grep -aqi "orion-hello"; then
   claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "proven"
 else
-  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "unproven"
+  # The installer's own words are the only record of why it did not open. gdebi-gtk died with
+  # Trace/breakpoint trap and the log that names the assert was thrown away by the redirect, so
+  # run 51121525607's row could say "unproven" and nothing else. Read it into the evidence.
+  GDEBI_LOG="$(ask GDEBILOG 'printf "GDEBILOG_${TAG}=%s\n" "$(tail -c 300 /tmp/gdebi.log 2>/dev/null | tr "\n" " ")"')"
+  echo "gdebi log: ${GDEBI_LOG:-nothing written}"
+  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer (it did not open; the installer's own log says: ${GDEBI_LOG:-it wrote nothing, so it died before it could})" "p2-gdebi.png" "unproven"
 fi
 # 3. and the install completes when the installer is told to go ahead
 ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1

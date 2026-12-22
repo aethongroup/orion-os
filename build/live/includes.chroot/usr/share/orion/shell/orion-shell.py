@@ -1328,6 +1328,23 @@ class Shell:
         this window the focus - and each repeat prints the same ORION_FOCUS line, so a boot log shows
         whether the caret was in the page at the moment a key was typed rather than only at startup.
         """
+        # A view that holds focus inside a toplevel that is not active receives nothing: the
+        # keyboard belongs to the window, and the window does not have it. Run 51121525607 read
+        # "active=False toplevel=False win_focus=WebKitWebView view_is_focus=True
+        # view_has_focus=False" at the moment a key was typed, and the grab below could not fix it
+        # by construction - the view was already focused, so the condition was false and nothing
+        # was done. Two different fixes, and only one of them was here. Ask the window for the
+        # keyboard first, then the view, then say what both of them answered.
+        try:
+            if not self.win.is_active():
+                self.win.present()
+                gdkwin = self.win.get_window()
+                if gdkwin is not None:
+                    gdkwin.focus(Gdk.CURRENT_TIME)
+                self.emit("ORION_SHELL window-reactivated where=%s active=%s"
+                          % (where, self.win.is_active()))
+        except Exception as exc:
+            self.emit("ORION_SHELL window-activate-error=%s where=%s" % (exc, where))
         try:
             if not self.view.is_focus():
                 self.view.grab_focus()
@@ -1364,7 +1381,18 @@ class Shell:
             Gtk.main_quit()
 
     def send(self, script):
-        self.view.run_javascript(script, None, None, None)
+        """Run a script in the page and say whether it ran.
+
+        This used to be run_javascript(script, None, None, None) - a call with no completion
+        callback, which is a call that cannot report anything back. The two things it drives are
+        the sysinfo answer and the ten-second heartbeat, and run 51121525607 had neither: not one
+        kp=hb line in twenty-seven minutes while the page was demonstrably alive and answering
+        keydowns. The probes that are known to answer in these logs all travel the callback road,
+        so this one does too, and the log now shows the page's own answer instead of a silence
+        that could equally be a script that failed and a script that never ran.
+        """
+        self.js(script, lambda out: self.emit("ORION_SHELL sent result=%s script=%s"
+                                              % (out or "empty", script[:40].replace("\n", " "))))
 
     # The fallback-graphics notice. A person who picked that entry because the normal one
     # failed has no way to know it worked as intended: the screen looks like a normal boot
@@ -2052,6 +2080,13 @@ class Shell:
                     for line in fh:
                         line = line.strip()
                         if not line:
+                            continue
+                        # The keyboard state on demand, answered by this process and not by
+                        # the page: a reading that still arrives when the page is exactly what
+                        # is in doubt. The boot test writes "focus" before every frame, so a
+                        # black frame carries the window's own word about the keyboard with it.
+                        if line == "focus":
+                            self.emit(self.focus_state("fifo:focus"))
                             continue
                         script = self.fifo_command(line)
                         if script is None:

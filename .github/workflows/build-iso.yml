@@ -315,6 +315,13 @@ jobs:
       - name: The boot-entry frame verdict cannot pass on a black screen
         run: python3 build/check-entry-frame-verdict.py
 
+      # The frame record, the could-not-measure state, the mode hygiene and the shell host's two
+      # fixes are instruments, and an instrument that cannot report a bad reading is worse than
+      # no instrument. This drives each of them with a stub and fails if one of them can only
+      # answer "fine". Run against the pre-change tree it names six of them.
+      - name: The boot test's new instruments can report a bad frame, not only a good one
+        run: python3 build/check-boot-instruments.py
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
