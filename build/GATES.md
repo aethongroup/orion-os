@@ -28,6 +28,26 @@ Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
 `check-stack-ghost.py`, `check-app-press.py`. The older checks
 in `build/` are being brought in line as they are touched.
 
+## A permission is proved by attempting the thing it permits
+
+A permission is proved by attempting the thing it permits, not by reading a field that
+describes it. A field can be about a different scope, a different subject, or a different
+moment, and all three look like an answer.
+
+The instance, 2026-12-22: the publish gate had been a variable check - is the release token
+secret set - and when it was replaced with `GET /repos/{repo}` and `.permissions.push`, that
+answered `false` for a token the runner itself reported as `Contents: write` three lines earlier
+(run 50965308127). It refused a publish that would have worked, and the refusal read exactly
+like a real one: a confident boolean and a sentence saying the token could not write.
+
+What replaced it attempts the capability with a write that cannot change anything: create a
+branch that already exists. `422 Reference already exists` means the token may write; `403`
+means it may not. Nothing is created either way, and it is the same authorization the release
+call needs a minute later. `publish-from-run.yml` step 3 is the worked example.
+
+The same shape decides how a gate reports: a check that could not attempt the thing says exit 3
+with the reason, and never infers the answer from a nearby field.
+
 ## A gate that claims a press did something
 
 This is the rule for every gate whose claim is "pressing X does Y", from 2026-12-15. Three vendored
