@@ -1111,15 +1111,27 @@ def main():
     if args.expect_build and build != args.expect_build:
         sys.exit("the tree carries build %r, expected %r" % (build, args.expect_build))
     if fam_missing:
-        # Named, not fatal. The module's own rule is that a family with no mark for an app falls back to the
-        # default pack, so the tile is drawn - and this message used to say "a user who picks that family sees
-        # blank tiles", which was a cause nobody measured attached to a real count. A refusal prints what it
-        # measured and nothing more. What is measured here is that these files are absent and the site does
-        # not serve them either.
-        print("FINDING: %d of %d icon files the picker can ask for are absent from the tree and the site "
-              "serves none of them (%s); a pack without a mark falls back to the default pack's mark"
-              % (len(fam_missing), fam_total, ", ".join(fam_missing[:12])
-                 + ("" if len(fam_missing) <= 12 else " and %d more" % (len(fam_missing) - 12))))
+        # Named, not fatal, and grouped rather than listed. The module's rule is that a family with no mark for
+        # an app falls back to the default pack, so the tile is drawn - and this message used to say "a user who
+        # picks that family sees blank tiles", a cause nobody measured attached to a real count. What is
+        # measured here is that these files are absent and the site serves none of them.
+        #
+        # One line per pack, with the ids it lacks, because 26 file paths printed on every run is a wall
+        # nobody reads and a fact nobody can watch change. This is a declared, dated gap that belongs to the
+        # icon-set work: when the marks are drawn the line disappears on its own.
+        by_pack = {}
+        for rel in fam_missing:
+            parts = rel.split("/")
+            pack = parts[1] if len(parts) > 2 and parts[0] == "assets" else rel
+            m2 = re.match(r"(.+?)-(l|d)\.svg$", parts[-1])
+            by_pack.setdefault(pack, set()).add(m2.group(1) if m2 else parts[-1])
+        print("FINDING: %d icon file(s) absent from %d pack(s), and the site serves none of them. Declared "
+              "2026-12-22 against the icon-set work: those packs carry their own set and have no mark for every "
+              "app id the shell carries. A pack without a mark falls back to the default pack's mark."
+              % (len(fam_missing), len(by_pack)))
+        for pack, ids in sorted(by_pack.items()):
+            print("  pack %-8s no mark for %d id(s): %s"
+                  % (pack, len(ids), ", ".join(sorted(ids))))
     if core_missing and not args.allow_missing_core:
         sys.exit("core: %d of %d precache entries named by sw.js are not in the image (%s); "
                  "the service worker install 404s and the cache stays empty. Rerun with "
