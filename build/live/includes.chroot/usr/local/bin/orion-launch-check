@@ -101,6 +101,39 @@ def is_ours(wpid, pid, marks):
     return False
 
 
+def resolve_binary(aid, binary):
+    """Where the program actually is, and the paths that were tried.
+
+    The toolkit's tarball programs unpack under /opt with their own bin - the catalogue says
+    "bin/node" for Node.js, relative to its own root - and shutil.which() answers None for any
+    name containing a slash unless it happens to be the current directory. Run 51050577696 read
+    twenty-three programs as "no-binary" for that reason: codium, bin/node, bin/flutter,
+    bin/netbeans, bin/studio.sh and the rest, every one of them a path the registry wrote
+    relative to an install root the reader never joined. So: a bare name is looked up on PATH, a
+    path is looked up where the registry meant it, and the answer names every place tried so a
+    program that is genuinely absent can be told from one that is merely misplaced.
+    """
+    tried = []
+    cands = []
+    if os.path.isabs(binary):
+        cands.append(binary)
+    else:
+        cands.append(binary)
+        if "/" in binary:
+            cands.append(os.path.join("/opt", aid, binary))
+            cands.append(os.path.join("/opt", binary))
+    for c in cands:
+        tried.append(c)
+        if "/" in c:
+            if os.path.isfile(c) and os.access(c, os.X_OK):
+                return c, tried
+        else:
+            w = shutil.which(c)
+            if w:
+                return w, tried
+    return None, tried
+
+
 def run_cli(path, env):
     for args in (["--version"], ["-version"], ["-v"], ["--help"]):
         try:
@@ -132,13 +165,13 @@ def main():
             print("ORIONLAUNCH %s missing %s" % (aid, (app.get("why") or "")[:90]))
             continue
         binary = app.get("bin") or aid
-        path = shutil.which(binary)
+        path, tried = resolve_binary(aid, binary)
         if not path:
             if app.get("kind") == "wine" and not wine:
                 print("ORIONLAUNCH %s missing needs-wine: Windows support was not added on this "
                       "machine, so %s has no launcher yet" % (aid, app.get("name") or aid))
                 continue
-            print("ORIONLAUNCH %s fail no-binary:%s" % (aid, binary))
+            print("ORIONLAUNCH %s fail no-binary:%s (tried %s)" % (aid, binary, ", ".join(tried)))
             rc = 1
             continue
         if app.get("cli"):
