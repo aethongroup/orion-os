@@ -7,7 +7,7 @@
   "build": "cc0d3080da1b",
   "version": "0.5.64",
   "page_stamp": "orion-web-v809",
-  "fetched_at": "2026-12-22T13:57:30+02:00",
+  "fetched_at": "2026-12-22T14:06:37+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -2619,6 +2619,14 @@
       "sha256": "572d2b90805b0d3c7cc9aac3c074e2994cba479444c0c3ac25b63f7280775c8c",
       "bytes": 410
     },
+    "assets/face-android/sec-d.svg": {
+      "sha256": "080d1a54ae354496176e271e403f31bd808dd8aed57910a00830638e46e9d86e",
+      "bytes": 362
+    },
+    "assets/face-android/sec-l.svg": {
+      "sha256": "080d1a54ae354496176e271e403f31bd808dd8aed57910a00830638e46e9d86e",
+      "bytes": 362
+    },
     "assets/face-android/set-d.svg": {
       "sha256": "647b81f45b5fb7bdcb10740f4edc94eb975f72bf3485c881ef91ec528e29076f",
       "bytes": 76265
@@ -2779,6 +2787,14 @@
       "sha256": "6e240f5c7a5ca3f891c0de6d7d898dadc7f8fac06569178a70ad01054b18c4e9",
       "bytes": 39257
     },
+    "assets/face-linux/sec-d.svg": {
+      "sha256": "4912b3197f3f925932e3cc33bced69b394c5e1165fe36f7a1b4a1b7dac82f3ec",
+      "bytes": 278
+    },
+    "assets/face-linux/sec-l.svg": {
+      "sha256": "4912b3197f3f925932e3cc33bced69b394c5e1165fe36f7a1b4a1b7dac82f3ec",
+      "bytes": 278
+    },
     "assets/face-linux/set-d.svg": {
       "sha256": "a2770438f695c2bf306699010ec9c0555bfdab885a9b3b37a31f7cc0a7d18638",
       "bytes": 55029
@@ -2938,6 +2954,14 @@
     "assets/face-mac/prod-l.svg": {
       "sha256": "2aadc376b507ba941bf426ce30a97e044122a1db2b85b4780e142434dfee916c",
       "bytes": 34025
+    },
+    "assets/face-mac/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/face-mac/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/face-mac/set-d.svg": {
       "sha256": "27bce3d52c3ce052c90ac2df6d6b69667094656cfb1a4058c0ca84190ff5ab0d",
@@ -3114,6 +3138,14 @@
     "assets/face-win/prod-l.svg": {
       "sha256": "a1573297ef8cf918012beaccb228e952abcba4b987c255cc29fb1809ecf003fd",
       "bytes": 273
+    },
+    "assets/face-win/sec-d.svg": {
+      "sha256": "699001822d39cb29577598b527319ed5ae573fe1d10adc1a6626a2b4c1d50ac7",
+      "bytes": 278
+    },
+    "assets/face-win/sec-l.svg": {
+      "sha256": "699001822d39cb29577598b527319ed5ae573fe1d10adc1a6626a2b4c1d50ac7",
+      "bytes": 278
     },
     "assets/face-win/set-d.svg": {
       "sha256": "80fc494569bbc199ba19ccba235f8c28d7ee65c59a0d7699234d7dda60834b31",
