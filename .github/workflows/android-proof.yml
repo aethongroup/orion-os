@@ -164,8 +164,13 @@ jobs:
         run: |
           set -uo pipefail
           RC=0
+          # Run 50963831065 died before the serial console existed, so /tmp/android-serial.log was
+          # never created and the only evidence left was two annotations about the tail. A proof
+          # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
+          # the step keeps its own output as a file that travels with the run.
           bash tools/ci/no-silence.sh --minutes 90 -- \
-            bash build/android-proof.sh output/$ISO_NAME screenshots-android || RC=$?
+            bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
+          RC=${PIPESTATUS[0]}
           echo "== the proof's own verdict lines =="
           grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true   # printing the claim lines; the verdict is the proof's exit code below
           # The proof's exit code is the proof. The first version of this step ended with "|| true",
@@ -183,6 +188,7 @@ jobs:
           path: |
             screenshots-android/*
             /tmp/android-serial.log
+            /tmp/android-proof-run.log
           if-no-files-found: warn
           retention-days: 14
 
