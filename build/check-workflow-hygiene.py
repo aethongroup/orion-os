@@ -33,6 +33,18 @@ EXEMPT_INSIDE_SUBSTITUTION = [
     (".github/workflows/android-proof.yml", 'wrote="$(jq -r',
      "the verdict file may be absent or unreadable; an empty answer is handled by the comparison "
      "on the next line, which treats it as 'not this run'"),
+    # The ISO's name is read from whatever is on disk, and at this point nothing may be: a run that
+    # fetches the disc has not written it yet. The next line falls back to brand.env's name and the
+    # line after that is what decides, so an empty answer here is a step, not a verdict.
+    (".github/workflows/android-proof.yml", "ISO_NAME=$(ls -1 output/*.iso",
+     "the ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the step "
+     "after it decides"),
+    (".github/workflows/desktop-install-window.yml", "ISO_NAME=$(ls -1 /tmp/iso/*.iso",
+     "the fetched ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the "
+     "step after it decides"),
+    (".github/workflows/install-entry-window.yml", "ISO_NAME=$(ls -1 /tmp/iso/*.iso",
+     "the fetched ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the "
+     "step after it decides"),
 ]
 
 
