@@ -474,7 +474,12 @@ def _family_rows(mod_src):
             return None, None, "a FAMILIES row carries no key this script can read"
         key = key_m.group(1)
         ids_m = re.search(r"\bids:\s*\[(.*?)\]", chunk, re.S)
-        ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else global_ids
+        # A row that declares no ids is not a row that declares the global list. Measured 2026-12-22: thirteen
+        # numbered packs declare none, and reading them as the global list made this fetch demand
+        # assets/1/sec-l.svg and 25 more files that have never existed in any of those packs - the site 404s
+        # them, the tree has never held them, and the module says a family with no mark for an app falls back
+        # to the default pack. So an undeclared row is measured against the ids its own directory holds.
+        ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else None
         src_m = re.search(r"\bsrc:\s*function\s*\(([^)]*)\)\s*\{\s*return\s+([^;]+);",
                           chunk, re.S)
         if src_m:
@@ -538,9 +543,30 @@ def fetch_families(args, page):
     if rows is None:
         print("families: %s" % why)
         return 0, 0, []
+    global_ids = []
+    mi = re.search(r"IDS\s*=\s*\[(.*?)\];", open(mod, encoding="utf-8").read(), re.S)
+    if mi:
+        global_ids = re.findall(r"'([^']+)'", mi.group(1))
+    gaps = []
     want, seen = [], set()
     for row in rows:
         themes = ("l", "d") if row["themed"] else (None,)
+        if row["ids"] is None:
+            # What this pack actually offers: the ids its own directory carries.
+            d = os.path.dirname(_family_rel(row["parts"], row["key"], "x", themes[0]))
+            held = set()
+            try:
+                for name in os.listdir(os.path.join(SHELL, d)):
+                    m2 = re.match(r"(.+?)-(l|d)\.svg$", name)
+                    if m2:
+                        held.add(m2.group(1))
+            except OSError:
+                held = set()
+            row["ids"] = sorted(held) if held else list(global_ids)
+            row["undeclared"] = True
+            lacking = [i for i in global_ids if i not in held]
+            if held and lacking:
+                gaps.append((row["key"], lacking))
         for app in row["ids"]:
             for theme in themes:
                 rel = _family_rel(row["parts"], row["key"], app, theme)
@@ -576,6 +602,16 @@ def fetch_families(args, page):
                                             pat, " x2" if themed else "", how)
                        for (pat, themed), keys in sorted(pats.items())
                        for how in [next(r["how"] for r in rows if r["key"] == keys[0])])))
+    if gaps:
+        # Not a refusal: the module says a family with no mark for an app falls back to the default pack, so
+        # the image draws the default's mark rather than a blank tile. It is still a pack that is short, and a
+        # short pack nobody is told about is how it stays short.
+        print("FINDING: %d pack(s) carry no mark for %d app id(s) the face packs carry - a person who picks "
+              "one of them sees the default pack's mark for those apps" % (len(gaps), len(gaps[0][1])))
+        for key, lacking in gaps[:6]:
+            print("  %-6s no mark for: %s" % (key, ", ".join(lacking[:8]) + ("" if len(lacking) <= 8 else ", ...")))
+        if len(gaps) > 6:
+            print("  ... and %d more pack(s)" % (len(gaps) - 6))
     print("families: %d of %d in the tree, %d added%s"
           % (have, len(want), added,
              "" if not missing else "; not served: " + ", ".join(missing[:12]) +
