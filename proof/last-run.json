@@ -1,55 +1,10 @@
 {
-  "generated_at": "2026-12-21T23:59:40Z",
-  "head_sha": "711675039261ea22eb358ec0131835f09956f13e",
-  "run_id": "50923788484",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50923788484",
-  "exit_code": 1,
-  "verdict": "failed",
-  "green_exit_over_a_failed_claim": false,
-  "iso": {
-    "name": "orbit-os-0.9-amd64.iso",
-    "bytes": 4421910528
-  },
-  "host": {
-    "kvm": "yes",
-    "cores": "4",
-    "model": "Intel(R) Xeon(R) 6975P-C",
-    "boot_seconds": "75",
-    "timing_trustworthy": true,
-    "timing_note": "this run measured on a host with KVM"
-  },
-  "claims": [
-    {
-      "name": "host-speed",
-      "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, Intel(R) Xeon(R) 6975P-C)"
-    },
-    {
-      "name": "android-binder",
-      "verdict": "proven",
-      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
-    },
-    {
-      "name": "android-binder-device",
-      "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 23:43 /dev/binder)"
-    },
-    {
-      "name": "android-waydroid-session",
-      "verdict": "proven",
-      "detail": "waydroid's session is running on this machine (session=ok Session:\tRUNNING )"
-    },
-    {
-      "name": "android-compositor-window",
-      "verdict": "proven",
-      "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (241s after the client started))"
-    }
-  ],
-  "frames": [
-    "a0-boot.png",
-    "a1-desktop.png",
-    "a2-session.png"
-  ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50923788484",
-  "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
+  "run_id": "50963831065",
+  "head_sha": "dea5aee742487c35ea08bbddd4ff6e70424ea145",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50963831065",
+  "verdict": "crashed",
+  "exit_code": null,
+  "claims": [],
+  "frames": [],
+  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run 50923788484"
 }
