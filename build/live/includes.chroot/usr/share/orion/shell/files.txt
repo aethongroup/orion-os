@@ -7,6 +7,7 @@
 /_redirects
 /accent.js
 /after-430.png
+/android-build.json
 /app-error/index.html
 /apple-touch-icon.png
 /apps.d/registry.json
