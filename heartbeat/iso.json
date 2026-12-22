@@ -1,1 +1,1 @@
-{"at":"2026-12-22T14:16:47Z","run":"51059695215","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":326}
+{"at":"2026-12-22T14:16:58Z","run":"51050577696","job":"build","phase":"stage 3c: the base and the changes are on separate partitions","stage":"installed-password","elapsed":3507}
