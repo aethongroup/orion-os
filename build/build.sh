@@ -169,6 +169,12 @@ cp -a "$ROOT/build/live/hooks/." config/hooks/
 # the boot menu's language generator travels beside the hook that calls it: a binary hook runs
 # in live-build's own tree, where this repository is not reachable
 cp "$HERE/menu-langs.py" config/hooks/live/menu-langs.py
+# A binary hook does not reliably inherit this script's environment, so the flag is written
+# into the copy live-build will run. The line it inserts is the first thing the hook reads.
+if [ "${ORION_MENU_LANGS:-0}" = "1" ]; then
+  sed -i '2i ORION_MENU_LANGS=1' config/hooks/live/0210-orion-bootentries.hook.binary
+  echo "menu languages: ORION_MENU_LANGS=1, the disc's menu will be written in six languages"
+fi
 mkdir -p config/includes.installer
 # NOT config/preseed/. live-build copies a preseed from config/preseed/ into the installer as the
 # one it loads by itself, on every entry, and that is what made the entry labelled "asks the

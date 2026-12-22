@@ -140,12 +140,22 @@ BACK = {
 WHERE = "All 98 languages are on the stick's page (ORBIT.html) and in the installed system"
 
 
-def plain(text, code, said):
+# The font the disc ships (build/make-menu-font.py, loaded by the hook's FONT line) indexes
+# glyphs by character code: ASCII at its own values, then Latin-1, then Arabic. So a label is
+# written in latin-1 and draws correctly - but only when that font is on the disc. Without it the
+# bootloader falls back to its built-in code-page-437 font, where a latin-1 byte draws as some
+# other letter entirely, so an accented label is written plain instead.
+ENCODING = "latin-1"
+
+
+def plain(text, code, said, accented=True):
     """The bytes the bootloader's font has, with a plain fallback where it has none."""
     out = []
     for ch in text:
         try:
-            ch.encode("cp437")
+            if not accented:
+                ch.encode("ascii")
+            ch.encode(ENCODING)
             out.append(ch)
         except UnicodeEncodeError:
             stripped = "".join(c for c in unicodedata.normalize("NFD", ch)
@@ -185,6 +195,12 @@ def main():
     live = open(paths["live.cfg"], encoding="utf-8", errors="replace").read()
 
     said = []
+    # The disc's own menu font carries Latin-1; the bootloader's built-in one does not.
+    font = os.path.join(iso, "orion-menu.psf")
+    accented = os.path.isfile(font)
+    if not accented:
+        said.append("no orion-menu.psf on the disc: the built-in font has no accented letters, "
+                    "so the labels are written plain")
     unknown = [l for l in labels_of(live)
                if (l[1:] if l.startswith("^") else l) not in LABELS
                and not l.lstrip("^").startswith(LANG_ROW.lstrip("^"))]
@@ -201,7 +217,7 @@ def main():
     # One row at the top of the main menu, so a person who cannot read English sees where to go.
     body = re.sub(r"^label orion-language\n(?:[ \t].*\n)*\n?", "", live, flags=re.M)
     row = ("label orion-language\n\tmenu label %s\n\tconfig /isolinux/langmenu.cfg\n\n"
-           % plain(LANG_ROW, "en", said))
+           % plain(LANG_ROW, "en", said, accented))
     cut = body.index("label ") if "label " in body else len(body)
     files["live.cfg"] = body[:cut] + row + body[cut:]
 
@@ -210,14 +226,14 @@ def main():
             continue
         t = live
         for english, table in LABELS.items():
-            translated = plain(table[code], code, said)
+            translated = plain(table[code], code, said, accented)
             t = re.sub(r"(^[ \t]*menu label[ \t]+)\^?%s([ \t]*$)" % re.escape(english),
                        lambda m: m.group(1) + "^" + translated + m.group(2), t, flags=re.M)
         t = re.sub(r"^label orion-language\n(?:[ \t].*\n)*\n?", "", t, flags=re.M)
         t += ("\nlabel orion-language\n\tmenu label %s\n\tconfig /isolinux/langmenu.cfg\n\n"
-              % plain(LANG_ROW, code, said))
+              % plain(LANG_ROW, code, said, accented))
         t += ("label orion-lang-back\n\tmenu label %s\n\tconfig /isolinux/isolinux.cfg\n"
-              % plain(BACK[code], code, said))
+              % plain(BACK[code], code, said, accented))
         files["lang-%s-live.cfg" % code] = t
         if menu:
             files["lang-%s-menu.cfg" % code] = retarget(menu, {"live.cfg": "lang-%s-live.cfg" % code})
@@ -241,7 +257,7 @@ def main():
 
     written = []
     for name, text in sorted(files.items()):
-        data = text.encode("cp437", errors="replace")
+        data = text.encode(ENCODING, errors="replace")
         path = os.path.join(iso, name)
         if a.check:
             if not os.path.isfile(path) or open(path, "rb").read() != data:
