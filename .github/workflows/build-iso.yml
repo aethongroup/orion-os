@@ -1048,33 +1048,12 @@ jobs:
             # One sums file for everything the release carries, from the same script the publish
             # workflow calls: the volumes and the image they join into, one rendering, one name.
             sh build/release-sums.sh "output/$ISO_NAME" output/parts > output/SHA256SUMS.txt
-            printf '%s\n' \
-              "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
-              "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
-              "" \
-              "On a PC with 7-Zip (or p7zip on Linux):" \
-              "  right-click $ISO_NAME.7z.001 and choose Extract, or" \
-              "  7z x $ISO_NAME.7z.001" \
-              "" \
-              "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
-              "  put every volume in one folder, tap $ISO_NAME.7z.001, Extract here" \
-              "" \
-              "You get $ISO_NAME back. SHA256SUMS.txt has one line per volume and one for the image" \
-              "you get back, so check whichever file you have against it, then write it to a" \
-              "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
-              "  sudo dd if=$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync" \
-              "" \
-              "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
-              "another 2.59 GB, so about 5.2 GB free at the same time. A volume that arrived broken" \
-              "is caught by its line in SHA256SUMS.txt before you extract anything." \
-              "" \
-              "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
-              "phone with this image yet, so if a step does not match what the app shows, say so." \
-              > output/parts/HOW-TO-JOIN.txt
+            # One rendering of the how-to, from the release's own name and volume count.
+            sh build/release-howto.sh "$ISO_NAME" "$N" > output/parts/HOW-TO-JOIN.txt
             ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
-            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
+            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt has a line for each volume and one for the image you get back.\n' \
               "$ISO_BYTES" "$N" >> /tmp/notes.md
           fi
           # Before the release exists, not after: every installed ORION measures itself against

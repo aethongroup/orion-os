@@ -167,24 +167,8 @@ jobs:
           # not two. See build/release-sums.sh for why it replaced the two split files.
           sh "$GITHUB_WORKSPACE/build/release-sums.sh" "$PWD/$ISO_NAME" "$PWD/parts" > SHA256SUMS.txt
           N=$(ls parts/$ISO_NAME.7z.0* | wc -l)
-          {
-            echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
-            echo "multi-volume 7z archive. Download every volume into one folder and do not rename them."
-            echo
-            echo "On a PC with 7-Zip (or p7zip on Linux):"
-            echo "  right-click $ISO_NAME.7z.001 and choose Extract, or"
-            echo "  7z x $ISO_NAME.7z.001"
-            echo
-            echo "On Android with ZArchiver (7zip is one of the formats its own page lists):"
-            echo "  put every volume in one folder, tap $ISO_NAME.7z.001, Extract here"
-            echo
-            echo "You get $ISO_NAME back. SHA256SUMS.txt has one line per volume and one for the image"
-            echo "you get back, so check whichever file you have against it."
-            echo
-            echo "Then write it to a USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or"
-            echo "Rufus on a PC, or"
-            echo "  sudo dd if=$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync"
-          } > parts/HOW-TO-JOIN.txt
+          # One rendering of the how-to, from the release's own name and volume count.
+          sh "$GITHUB_WORKSPACE/build/release-howto.sh" "$ISO_NAME" "$N" > parts/HOW-TO-JOIN.txt
           {
             echo "ORBIT Preview, by DATUM. Live ISO, x86_64."
             echo
