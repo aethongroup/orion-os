@@ -187,6 +187,26 @@ def labels_of(text):
     return [m.group(1) for m in re.finditer(r"^[ \t]*menu label[ \t]+(.*?)[ \t]*$", text, re.M)]
 
 
+def label_pattern(english):
+    """Match a label with its accelerator caret wherever the caret sits.
+
+    Debian's own installer group puts the caret inside a word - "Start ^installer" - and the
+    first version of this substitution allowed it only at the front. The menu-fr2 window (run
+    50953350886) photographed the result: every row of the French menu translated except that
+    one, which stayed "Start installer" in the middle of a French menu. The caret is a letter
+    of the label, so the pattern has to allow it before any character.
+    """
+    return r"\^?" + r"\^?".join(re.escape(c) for c in english)
+
+
+def with_caret(matched, translated):
+    """Put the accelerator where the English label had it, when the translation reaches."""
+    at = matched.find("^")
+    if at < 0 or at >= len(translated):
+        return translated
+    return translated[:at] + "^" + translated[at:]
+
+
 def retarget(text, mapping):
     """Point the includes at this language's copies of the files that carry the entries."""
     def one(m):
@@ -245,8 +265,9 @@ def main():
         t = live
         for english, table in LABELS.items():
             translated = plain(table[code], code, said, accented)
-            t = re.sub(r"(^[ \t]*menu label[ \t]+)\^?%s([ \t]*$)" % re.escape(english),
-                       lambda m: m.group(1) + "^" + translated + m.group(2), t, flags=re.M)
+            t = re.sub(r"(^[ \t]*menu label[ \t]+)(%s)([ \t]*$)" % label_pattern(english),
+                       lambda m: m.group(1) + with_caret(m.group(2), translated) + m.group(3),
+                       t, flags=re.M)
         t = re.sub(r"^label orion-language\n(?:[ \t].*\n)*\n?", "", t, flags=re.M)
         t += ("\nlabel orion-language\n\tmenu label %s\n\tconfig /isolinux/langmenu.cfg\n\n"
               % plain(LANG_ROW, code, said, accented))
@@ -255,13 +276,24 @@ def main():
         stock_path = os.path.join(iso, "install-stock.cfg")
         if os.path.isfile(stock_path):
             stock_text = open(stock_path, encoding="utf-8", errors="replace").read()
+            stock_original = labels_of(stock_text)
             for english, table in STOCK.items():
                 translated = plain(table[code], code, said, accented)
-                stock_text = re.sub(r"(^[ \t]*menu label[ \t]+)\^?%s([ \t]*$)" % re.escape(english),
-                                    lambda m: m.group(1) + "^" + translated + m.group(2),
+                stock_text = re.sub(r"(^[ \t]*menu label[ \t]+)(%s)([ \t]*$)" % label_pattern(english),
+                                    lambda m: m.group(1) + with_caret(m.group(2), translated) + m.group(3),
                                     stock_text, flags=re.M)
-            left = [l for l in labels_of(stock_text)
-                    if (l[1:] if l.startswith("^") else l) not in STOCK]
+            # Carets off before comparing, on both sides. The rows this table has no words for
+            # stay in English and are named here; the rows it does have words for must not be
+            # among them, and that is the second check - the one the inner-caret bug walked
+            # through on run 50953350886, where "Start installer" sat in the middle of a French
+            # menu and the first version of this check called the row it had just translated
+            # untranslated.
+            left = [l for l in stock_original if l.replace("^", "") not in STOCK]
+            still = [k for k in STOCK
+                     if any(l.replace("^", "") == k for l in labels_of(stock_text))]
+            if still:
+                said.append("%s: %d label(s) this table translates were left in English: %s"
+                            % (code, len(still), "; ".join(still)))
             if left:
                 said.append("%s: %d label(s) in Debian's own installer group stay in English: %s"
                             % (code, len(left), "; ".join(left[:6])))

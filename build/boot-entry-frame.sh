@@ -147,7 +147,16 @@ if [ -n "${ORION_MENU_SECOND_DOWNS:-}" ]; then
   sleep 1
   shot "$D/second-after.ppm"
   python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
-  echo "second selection: $ORION_MENU_SECOND_DOWNS Down then Return, frames second-before/second-after kept"
+  # The menu that opens is a menu like any other and it counts down. On run 50953350886 the
+  # French menu was on screen at t005 and had booted its default entry by t015, so the picture
+  # that proves the translation existed survived by one frame of luck. One arrow stops the
+  # countdown, exactly as the first menu's countdown is stopped; it also moves the bar one row,
+  # which the frame shows, and it is what a person reading the menu does anyway.
+  sleep 2
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
+  sleep 1
+  shot "$D/second-stopped.ppm"
+  echo "second selection: $ORION_MENU_SECOND_DOWNS Down then Return, countdown stopped with one Up"
 fi
 # Frames across the whole window, so what the entry does is visible even if it never settles.
 # The loop says where it has got to every minute: a window this long is silent otherwise, and a
@@ -173,8 +182,12 @@ d, out, name = sys.argv[1], sys.argv[2], sys.argv[3]
 files = sorted(glob.glob(os.path.join(d, 't*.ppm')))
 for f in files:
     Image.open(f).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, os.path.basename(f)[:-4])))
-# the menu itself, before and after the arrows: the record of which entry was selected
-for extra in ('menu-before.ppm', 'menu-after.ppm'):
+# the menus themselves, before and after the arrows: the record of which entry was selected,
+# and - for an entry that opens a second menu - the language list and the menu it opens. These
+# stayed in /tmp until run 50953350886, where the only frames that could say which row the
+# second selection landed on were the ones that were never kept.
+for extra in ('menu-before.ppm', 'menu-after.ppm', 'menu-ups.ppm',
+              'second-before.ppm', 'second-after.ppm', 'second-stopped.ppm'):
     p = os.path.join(d, extra)
     if os.path.exists(p):
         Image.open(p).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, extra[:-4])))

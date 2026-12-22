@@ -318,6 +318,15 @@ jobs:
       # honest: black frames are unmeasured, one lit frame is found and named.
       - name: The boot-entry frame verdict cannot pass on a black screen
         run: python3 build/check-entry-frame-verdict.py
+      # The translated menu is generated from Debian's labels and ours, and the first time it was
+      # photographed with a full installer group (run 50953350886) one row was still English:
+      # Debian writes its accelerator caret inside the word, "Start ^installer", and the
+      # substitution only allowed it at the front. The check that should have caught it was
+      # comparing translated labels against English keys, so it named the rows it had just
+      # translated. Both bugs are exercised here against a fixture built from Debian's own
+      # labels, and the fixture's caret-free rows are what prove the check can still speak.
+      - name: The menu's translations reach every label, carets included
+        run: python3 build/check-menu-langs.py
 
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
