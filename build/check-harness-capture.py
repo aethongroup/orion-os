@@ -30,7 +30,10 @@ TARGET = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'update-test.s
 
 STUB = r'''
 LOG="$WORK/serial.log"; : > "$LOG"
-orion_phase(){ :; }
+# the real orion_phase prints a PHASE line to stdout, and that is how eight working steps read
+# as eight failures: the caller captures everything the function writes to stdout. The stub says
+# the same thing the real one does, so a function that lets it through fails this check.
+orion_phase(){ printf 'PHASE 00:00:00 +0s :: %s\n' "$*"; }
 ser(){
   local wait="" mode="$STUB" arg
   while [ $# -gt 0 ]; do

@@ -143,7 +143,12 @@ echo "desktop up; the shell serves on loopback port ${SPORT:-unknown}"
 # a step runs as root over the serial line and reports one marker line
 step(){
   local name="$1" tmo="$2" b64 out v rc err w
-  orion_phase "guest step $name, up to ${tmo}s"
+  # to stderr: this function's stdout is the caller's answer. orion_phase prints its PHASE line
+  # to stdout, so with the note captured, R was "PHASE ... :: guest step setup, up to 120s" plus
+  # "ok" and never equalled "ok" - run 50996910714's guest said OK: ORIONUP_setup=ok and the row
+  # still read failed. The first fix sent step's own notes to stderr and missed this one because
+  # the check's stub for orion_phase printed nothing.
+  orion_phase "guest step $name, up to ${tmo}s" >&2
   b64="$(base64 -w0)"
   ser --send "echo $b64 | base64 -d > /tmp/$name.sh" --wait "orion@" --timeout 20 >/dev/null 2>&1
   # Both readers are used, and the line says which one answered. The console stream is the live
