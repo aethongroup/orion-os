@@ -1178,7 +1178,23 @@ def main(argv):
         if before is None:
             say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
             return 1
-        rc, out = run([WAYDROID, "app", "install", os.path.abspath(arg)], timeout=300)
+        # Run 50931525952 measured the package manager with boot_completed=1 beside it and got
+        # zero packages in total, not zero matching: the install never landed rather than landed
+        # late. The hypothesis that fits is that the installer was handed a path the container
+        # cannot see - a host path has no meaning inside it - so the exact argument, its size, and
+        # whether the container can reach it are rows of their own, and the install's own words
+        # are kept rather than reduced to an exit code.
+        apkpath = os.path.abspath(arg)
+        trc, tout = container_cmd(["/system/bin/sh", "-c",
+            'test -f "$1" && echo visible || echo invisible', "sh", apkpath], timeout=30)
+        seen = (tout or "").strip().splitlines()
+        say("install", "arg",
+            "the installer was given %s (%s bytes); inside the container that path is %s"
+            % (apkpath, os.path.getsize(apkpath) if os.path.exists(apkpath) else "unreadable",
+               (seen[0] if seen else "unread (exit %s)" % trc)))
+        rc, out = run([WAYDROID, "app", "install", apkpath], timeout=300)
+        say("install", "said", "waydroid app install exited %s: %s"
+            % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
         if rc != 0:
             say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
             return 1
@@ -1208,6 +1224,14 @@ def main(argv):
         if after is None:
             say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
             return 1
+        if declared and declared in before:
+            # It was there before this command ran, so this install proves nothing about
+            # installing: in a proof harness that is COULD NOT RUN with the reason, never a pass.
+            say("install", "unmeasured",
+                "the runtime already listed %s before this install ran, so this run cannot tell "
+                "installing from finding it there - the build has to carry a package name that "
+                "cannot already be present (ORION_SAMPLE_SUFFIX)" % declared)
+            return 3
         if declared and declared in after:
             say("install", "ok", "package=%s (listed after %ds; boot_completed=%s via %s)"
                 % (declared, waited, bootv or "unread", boot_route))
@@ -1216,6 +1240,16 @@ def main(argv):
         if len(new) == 1:
             say("install", "ok", "package=%s" % new[0])
             return 0
+        # Two lists, because they can disagree: `waydroid app list` is the client's own answer and
+        # `pm list packages` through lxc-attach is the package manager's. Zero packages in total
+        # from the first and a package from the second is the client being wrong, and the install
+        # row above would have called the package absent on the wrong one.
+        rawc, rawout = run([WAYDROID, "app", "list"], timeout=120)
+        pmc, pmout = container_cmd(["/system/bin/pm", "list", "packages"], timeout=60)
+        say("install", "listraw",
+            "waydroid app list exit %s: %s; pm list packages inside exit %s: %s"
+            % (rawc, clip((rawout or "").strip().replace("\n", " "), 220) or "nothing printed",
+               pmc, clip((pmout or "").strip().replace("\n", " "), 220) or "nothing printed"))
         if declared and bootv != "1":
             say("install", "unmeasured",
                 "the runtime took %s and the list did not carry it in %ds, but Android had not "
