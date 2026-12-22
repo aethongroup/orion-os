@@ -479,13 +479,18 @@ RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.l
 # and at 400 the answer run 50659667697 needed was cut off the end of the line.
 # Android's log from the earliest moment the container answers. The crash buffer only holds what
 # Android chose to keep; a system_server that never registers waydroidplatform says why here.
-ask LOGCATBOOT 'sudo -n orion-androidd runn logcatboot >/dev/null 2>&1; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
+# The daemon's own row is the only thing that can say whether the capture started, so it is not
+# discarded: run 51085960163 threw it away with >/dev/null and the verdict then could not tell a
+# capture that never started from a capture that started and stayed empty.
+ask LOGCATBOOT 'sudo -n orion-androidd runn logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
 LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(head -60 /tmp/orion-android-logcat.log 2>/dev/null | tr "\n" "|" | cut -c1-3000)"')"
-if [ -n "${LOGCAT_HEAD:-}" ]; then
+if ! grep -aq 'container logcatboot' "$LOG" 2>/dev/null; then
+  claim unmeasured "android-logcat-boot" "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured" "serial-android.log"
+elif [ -n "${LOGCAT_HEAD:-}" ]; then
   printf '%s\n' "$LOGCAT_HEAD" | tr '|' '\n' > "$OUT/logcat-boot.log"
   claim proven "android-logcat-boot" "Android's own log was captured from boot ($(printf '%s' "$LOGCAT_HEAD" | tr '|' '\n' | wc -l) lines kept in logcat-boot.log): $(printf '%s' "$LOGCAT_HEAD" | cut -c1-400)" "serial-android.log"
 else
-  claim unmeasured "android-logcat-boot" "Android's own log from boot could not be read back, so what system_server said before it failed to register its service is not measured" "serial-android.log"
+  claim unmeasured "android-logcat-boot" "Android's own log from boot: the capture started and the file came back empty, so what system_server said before it failed to register its service is not measured (an empty capture is not an empty log)" "serial-android.log"
 fi
 
 START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
@@ -673,7 +678,17 @@ else
         *"said nothing"*)
           claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the service list came back empty, so its absence is not a finding: ${SVC_ROW#*container services }; exit ${RC_C:-?})" "serial-android.log" ;;
         *"names in all"*)
-          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log" ;;
+          # The count row and the holds row are two readings of one list. Run 51085960163 reported
+          # 29 names in one and 28 in the other, and a claim cannot call a service absent while our
+          # own two rows disagree about how many services there were: that is could-not-measure,
+          # with both numbers in it, not a failure.
+          _n_count="$(printf '%s' "${SVC_ROW#*container services }" | sed -n 's/^\([0-9][0-9]*\) names in all.*/\1/p')"
+          _n_list="$(printf '%s' "${SVC_LIST_ROW:-}" | sed -n 's/.*Found \([0-9][0-9]*\) services.*/\1/p')"
+          if [ -n "$_n_count" ] && [ -n "$_n_list" ] && [ "$_n_count" != "$_n_list" ]; then
+            claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (our own rows disagree about how many services there were: the count said ${_n_count} and the list said ${_n_list}, so neither can say the name was absent)" "serial-android.log"
+          else
+            claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
+          fi ;;
         "")
           claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log" ;;
         *)

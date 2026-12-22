@@ -1199,7 +1199,9 @@ def main(argv):
         # copy with PermissionError [Errno 133] because the user-side client tried to write into
         # a directory it does not own. The copy belongs here, on the root side, and the container
         # path is what the installer is handed.
-        src = argv[0] if argv else ""
+        # argv[2] is the verb and argv[3] the argument; argv[0] is this program's own path, which
+        # is what the first version copied - run 51085960163 handed back /data/local/tmp/orion-androidd.
+        src = arg
         if not src or not os.path.isfile(src):
             say("install", "copyfail", "no file to copy: %s" % (src or "<none>"))
             print("COPYFAIL")
@@ -1210,6 +1212,17 @@ def main(argv):
             dest = os.path.join(dest_dir, os.path.basename(src))
             shutil.copyfile(src, dest)
             os.chmod(dest, 0o644)
+            # The copy must be the file it was handed. A path that names something else is refused
+            # with both paths in the row, so a wrong argument reads as a wrong argument.
+            if (os.path.basename(dest) != os.path.basename(src)
+                    or not os.path.isfile(dest)
+                    or os.path.getsize(dest) != os.path.getsize(src)):
+                say("install", "copyfail", "the copy is not the file it was handed: given %s (%s bytes), "
+                    "copied %s (%s bytes)"
+                    % (src, os.path.getsize(src) if os.path.isfile(src) else "no",
+                       dest, os.path.getsize(dest) if os.path.isfile(dest) else "no"))
+                print("COPYFAIL")
+                return 1
             say("install", "copy", "the APK was copied into the container at %s (%d bytes)"
                 % ("/data/local/tmp/" + os.path.basename(src), os.path.getsize(dest)))
             print("/data/local/tmp/" + os.path.basename(src))

@@ -291,6 +291,20 @@ def check_tree(root):
           "Android's own log is captured from boot and carried home with the run",
           "run 51054136102: the container was RUNNING and waydroidplatform never appeared; the "
           "crash buffer holds only what Android chose to keep")
+    check('"$_n_count" != "$_n_list"' in proof and "our own rows disagree about how many services" in proof,
+          "a count row and a list row that disagree about how many services there were make the "
+          "service question unmeasured, not failed",
+          "run 51085960163: 29 names in one row, 28 in the other")
+    check('grep -aq \'container logcatboot\'' in proof and "the capture never started" in proof
+          and "an empty capture is not an empty log" in proof,
+          "the logcat row tells a capture that never started from a capture that started and was "
+          "empty",
+          "run 51085960163: the verb's own row was thrown away and the verdict could not tell")
+    check("        src = arg" in daemon and "the copy is not the file it was handed" in daemon,
+          "the copy verb takes its source from its argument and refuses a copy that is not the file "
+          "it was handed, naming both paths",
+          "run 51085960163: argv[0] was the daemon's own path, so it handed back "
+          "/data/local/tmp/orion-androidd")
     check('"${v:-nomarker}"' in proof and 'run_rc s1' in proof and " 2100)" in proof,
           "a command's exit code is looked for after the wait returns, and the start's budget is "
           "longer than the client's own bound",
@@ -748,6 +762,12 @@ def self_test(root):
          'runn logcatboot', 'runn logcat-nope'),
         ("an exit code that arrived late reads as a question mark", proof,
          '"${v:-nomarker}"', '"${v:-?}"'),
+        ("the logcat row is discarded again", proof,
+         "runn logcatboot; echo", "runn logcatboot >/dev/null 2>&1; echo"),
+        ("a count that disagrees with its own list decides a failure", proof,
+         '_n_count" != "$_n_list"', '"$_n_count" = "$_n_list"'),
+        ("the copy verb takes its source from its own path again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         "        src = arg", "        src = argv[0] if argv else \"\""),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]
