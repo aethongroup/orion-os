@@ -21,6 +21,7 @@ Exit: 0 every one agrees, 1 one does not and the message says which and what it 
 import os
 import re
 import shlex
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,13 +92,22 @@ def main():
         else:
             no("the installer's slide reads %r, but the product name is %r" % (got, name))
 
-    # The image itself, which is the name most people will ever type.
-    build_sh = open(os.path.join(ROOT, "build", "build.sh"), encoding="utf-8",
-                    errors="replace").read()
-    if ("%s-os-" % name.lower()) in build_sh:
-        ok("build.sh writes %s-os-...iso" % name.lower())
+    # The image itself, which is the name most people will ever type. It is asked of the one place
+    # the name lives, build/iso-name.sh, which derives it from brand.env's VERSION - not grepped out
+    # of build/build.sh. build.sh's own output is live-image-amd64.hybrid.iso, an intermediate no
+    # person ever sees or types, so the old probe failed a tree whose downloaded file was named
+    # correctly, and the only way to satisfy it was to spell a name into a script that must not.
+    iso = subprocess.run(["sh", os.path.join(ROOT, "build", "iso-name.sh")],
+                         capture_output=True, text=True, timeout=60)
+    named = iso.stdout.strip()
+    if iso.returncode != 0 or not named:
+        no("build/iso-name.sh could not name the image, so the name a person downloads is "
+           "unmeasured: %s" % (iso.stderr.strip()[:200] or "it printed nothing"))
+    elif named.lower().startswith("%s-os-" % name.lower()):
+        ok("the file a person downloads is %s" % named)
     else:
-        no("build.sh does not write an ISO named %s-os-...iso" % name.lower())
+        no("the file a person downloads is %s, which does not carry the product name %s"
+           % (named, name))
 
     # And the check that reads the stick's names, because that is the one that broke: it was
     # looking for the previous product's files and failed a good image forty minutes in.
