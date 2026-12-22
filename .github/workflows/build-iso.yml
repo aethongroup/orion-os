@@ -1203,3 +1203,39 @@ jobs:
             /tmp/serial-smoke.log
           retention-days: 14
           if-no-files-found: warn
+
+  # The ISO lane's verdict is its own file. proof/last-run.json belongs to android-proof.yml, and
+  # on 22 Dec a reader following this lane's pointer got the Android run's verdict with the Android
+  # run's id - a verdict that names another run is worse than no verdict, because it reads as an
+  # answer. This job writes proof/iso-last-run.json for this run and nothing else, and
+  # build/verdict-read.py refuses any file whose run_id is not the run it was asked about.
+  verdict:
+    name: Publish this run's own verdict
+    needs: [build]
+    if: always()
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Write proof/iso-last-run.json and push it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -uo pipefail
+          mkdir -p proof
+          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is this run\'s own verdict; the stage rows and frames are in the run\'s artifacts"\n}\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
+            "$BUILD_RESULT" > proof/iso-last-run.json
+          cat proof/iso-last-run.json
+          git config user.name "orion-ci"
+          git config user.email "ci@orion.invalid"
+          git add proof/iso-last-run.json
+          git commit -m "verdict: build-iso run $GITHUB_RUN_ID ($BUILD_RESULT)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME" && git rebase "origin/$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          echo "::warning title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"

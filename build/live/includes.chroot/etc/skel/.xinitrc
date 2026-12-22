@@ -1,5 +1,11 @@
 #!/bin/sh
 # ORION OS graphical session
+# Say on the console that the graphical session is starting, and later how it ended. When a
+# session dies the journal holds the reason and the console holds nothing, which is why the
+# fail-safe entry read as a black box: it reached graphical.target, started session-1.scope, and
+# then went quiet. A handful of lines on the console is what makes that legible from outside.
+say_console() { printf '%s\n' "$*" >/dev/console 2>/dev/null || true; }
+say_console "ORION_SESSION x11 starting"
 xset -dpms
 xset s off
 xset s noblank
@@ -86,5 +92,7 @@ fi
 # off unless a gate asks: build/boot-test.sh drops /etc/orion/selftest once it has a
 # console, and the shell picks it up without a restart.
 python3 /usr/share/orion/shell/orion-shell.py
+shell_status=$?
+say_console "ORION_SESSION shell exited status=$shell_status"
 # never leave the user staring at a dead session
 exec xterm -fa Monospace -fs 11
