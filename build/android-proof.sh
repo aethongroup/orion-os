@@ -302,18 +302,38 @@ fi
 ISO_ORIGIN_FILE="$(dirname "$ISO")/iso-origin.txt"
 ISO_ORIGIN=""
 ISO_ORIGIN_SHA=""
+ISO_ANDROID_IMAGE=""
 if [ -s "$ISO_ORIGIN_FILE" ]; then
   ISO_ORIGIN="$(head -1 "$ISO_ORIGIN_FILE")"
   ISO_ORIGIN_SHA="$(sed -n 's/^checksum ok: //p' "$ISO_ORIGIN_FILE" | head -1)"
   ISO_ORIGIN_RUN="$(sed -n 's/.* from run \([0-9][0-9]*\).*/\1/p' "$ISO_ORIGIN_FILE" | head -1)"
   ISO_ORIGIN_ART="$(sed -n 's/^using artifact \([^ ]*\).*/\1/p' "$ISO_ORIGIN_FILE" | head -1)"
+  ISO_ANDROID_IMAGE="$(sed -n 's/^android_image=//p' "$ISO_ORIGIN_FILE" | head -1)"
+fi
+# build-iso.yml stages the Android runtime only when its android_image input is on, and that input
+# defaults to off. A disc built without it has no system images, no container and no package
+# manager: run 50980558579 booted one and spent twelve minutes producing eight rows that all read
+# as app failures, on a disc that could not have answered any of them. So the disc answers this
+# before anything boots, and a run on such a disc measures nothing rather than the wrong thing.
+if [ "$ISO_ANDROID_IMAGE" = "0" ]; then
+  claim failed "android-iso-origin" "this disc carries no Android runtime (android_image=0 in the record beside it: it was built without the runtime staged, ${ISO_ORIGIN_ART:+artifact $ISO_ORIGIN_ART }${ISO_ORIGIN_RUN:+from run $ISO_ORIGIN_RUN}), so nothing about Android can be measured on it and nothing was booted" "the ISO on disk"
+  echo "FINDING: this disc carries no Android runtime, so nothing about Android can be measured on it. Nothing was booted."
+  exit 3
+fi
+# The record either says the runtime was staged or it does not, and the row must not say it was
+# when the record is silent: a claim proven by the absence of a line is the defect this file keeps
+# finding. Only android_image=1 is the staging; anything else leaves the boot to answer it.
+if [ "$ISO_ANDROID_IMAGE" = "1" ]; then
+  ISO_IMAGE_NOTE="with the runtime staged (android_image=1)"
+else
+  ISO_IMAGE_NOTE="and whether the runtime was staged is not recorded (android_image=${ISO_ANDROID_IMAGE:-unrecorded}), so the boot has to answer it"
 fi
 if [ -z "$ISO_ORIGIN" ]; then
   claim unmeasured "android-iso-origin" "whether this disc was built by this run or fetched from another run's publish (nothing beside $ISO says which, so a verdict on this disc cannot say which)" "the ISO on disk"
 else
   case "$ISO_ORIGIN" in
     "built here by build/build.sh on "*)
-      claim proven "android-iso-origin" "this disc was built by this run ($ISO_ORIGIN)" "the ISO on disk" ;;
+      claim proven "android-iso-origin" "this disc was built by this run, $ISO_IMAGE_NOTE ($ISO_ORIGIN)" "the ISO on disk" ;;
     "fetched, not built here"*)
       if [ -z "${ISO_ORIGIN_SHA:-}" ] || [ -z "${ISO_SHA:-}" ]; then
         ISO_ORIGIN_GAP="the fetch printed no checksum"
@@ -322,12 +342,13 @@ else
       elif [ "$ISO_ORIGIN_SHA" != "$ISO_SHA" ]; then
         claim failed "android-iso-origin" "this disc is not the one that was fetched (the fetch printed checksum ok: $ISO_ORIGIN_SHA, the file on disk hashes to $ISO_SHA)" "the ISO on disk"
       else
-        claim proven "android-iso-origin" "this disc is another run's publish, not this branch's build (artifact ${ISO_ORIGIN_ART:-unread} from run ${ISO_ORIGIN_RUN:-unread}, checksum ok: $ISO_ORIGIN_SHA, and the file on disk matches it)" "the ISO on disk"
+        claim proven "android-iso-origin" "this disc is another run's publish, not this branch's build (artifact ${ISO_ORIGIN_ART:-unread} from run ${ISO_ORIGIN_RUN:-unread}, checksum ok: $ISO_ORIGIN_SHA, and the file on disk matches it), $ISO_IMAGE_NOTE" "the ISO on disk"
       fi ;;
     *)
       claim unmeasured "android-iso-origin" "whether this disc was built by this run or fetched from another run's publish (the record beside it says something this proof does not recognise: $ISO_ORIGIN)" "the ISO on disk" ;;
   esac
 fi
+
 
 orion_phase "asking the machine what it carries"
 STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"

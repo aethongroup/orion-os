@@ -221,6 +221,32 @@ def check_tree(root):
           "an origin",
           "a partial download would otherwise be named as the artifact it is not")
 
+    # build-iso.yml stages the Android runtime only when its android_image input is on, and that
+    # input defaults to false - "for a proof run only". So a disc from an ordinary ISO build has no
+    # Android in it, and a proof that boots it measures nothing: run 50980558579 spent twelve minutes
+    # and eight rows on exactly that disc. Three things keep it from happening again: the proof's own
+    # build names the value once and writes the same value into the record, a fetched disc carries
+    # the source run's own answer, and a record that says 0 stops the run before QEMU starts.
+    check('ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE"' in workflow
+          and "PROOF_ANDROID_IMAGE=1" in workflow
+          and '"${{ github.ref_name }}" "$PROOF_ANDROID_IMAGE"' in workflow,
+          "the proof's own build passes the runtime flag and records the value it passed, so a disc "
+          "cannot be built without the runtime while its record says it was built with it",
+          "build-iso.yml's android_image defaults to false; a proof that inherits a default builds a "
+          "disc with no runtime and finds out twelve minutes later")
+    check("tools/ci/source-run-image.py" in workflow
+          and 'printf \'android_image=%s' in workflow
+          and 'print(answer or "unknown")' in read(os.path.join(root, "tools/ci/source-run-image.py"))
+          and "return 0" in read(os.path.join(root, "tools/ci/source-run-image.py")),
+          "a fetched disc records whether the run it came from staged the runtime, and an unreadable "
+          "answer is unknown rather than a guess",
+          "run 50933423318 was an ordinary ISO build; nothing in the fetch path said so")
+    check('if [ "$ISO_ANDROID_IMAGE" = "0" ]; then' in proof
+          and "carries no Android runtime" in proof
+          and "Nothing was booted." in proof,
+          "a disc whose record says it carries no runtime stops the run before anything boots",
+          "run 50980558579 booted one and reported eight app failures that were all the same fact")
+
     # The disc's boot header greets in English and then boots an Arabic desktop, and make-splash
     # refuses to draw half of it: no Arabic face and there is no Arabic, no libraqm and it is drawn
     # unjoined. The ISO lane installs all three packages for that reason; this lane's own build
@@ -641,6 +667,12 @@ def self_test(root):
          'if [ "$ISO_ORIGIN_SHA" != "$ISO_SHA" ]; then', 'if false; then'),
         ("the proof's own build stops installing the Arabic font", workflow,
          '            fonts-dejavu-core fonts-noto-core libraqm0', '            fonts-dejavu-core'),
+        ("the proof's own build passes a value it does not record", workflow,
+         'ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \\', 'ORION_ANDROID_IMAGE=1 \\'),
+        ("a fetched disc stops asking its source run", workflow,
+         'python3 tools/ci/source-run-image.py "${{ inputs.iso_run }}"', 'echo 1'),
+        ("a disc with no runtime measures on anyway", proof,
+         'if [ "$ISO_ANDROID_IMAGE" = "0" ]; then', 'if false; then'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]

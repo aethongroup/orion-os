@@ -155,6 +155,13 @@ jobs:
               echo "fetched, not built here: the disc is another run's publish"
               python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
             } | tee output/iso-origin.txt
+            # Whether that disc carries the runtime at all. build-iso.yml's android_image input
+            # defaults to false and says "for a proof run only", so a disc from an ordinary ISO
+            # build has no Android in it: run 50933423318 was one, run 50980558579 booted it and
+            # spent twelve minutes producing eight rows that all read as app failures. The source
+            # run's own inputs answer it, before QEMU starts.
+            printf 'android_image=%s\n' "$(python3 tools/ci/source-run-image.py "${{ inputs.iso_run }}")" \
+              | tee -a output/iso-origin.txt
           else
             # The token is not optional here: the build asks the GitHub API for the programs the
             # first boot installs and refuses to build without one rather than record every
@@ -167,13 +174,17 @@ jobs:
             # gate the ISO lane uses, so a tree whose packs disagree with its page still refuses.
             bash build/check-selected-shell-keys.sh --self-test
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+            # Named once, and the same value goes into the build and into the origin record, so a
+            # disc cannot be built without the runtime while its record says it was built with it.
+            PROOF_ANDROID_IMAGE=1
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
-              ORION_ANDROID_IMAGE=1 \
+              ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
               ORION_ALLOW_STALE_SHELL=1 \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
-            printf 'built here by build/build.sh on %s of %s\n' \
-              "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" | tee output/iso-origin.txt
+            printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
+              "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" "$PROOF_ANDROID_IMAGE" \
+              | tee output/iso-origin.txt
           fi
           ls -l output/*.iso
           echo "which disc this is:"; cat output/iso-origin.txt
