@@ -193,7 +193,13 @@ jobs:
       # every step: the version lives in one place, and a step that spelled the name itself is
       # how the disc came to be 0.9 on the file and 1.0 on the install screen.
       - name: The image's name comes from brand.env
-        run: echo "ISO_NAME=$(sh build/iso-name.sh)" >> "$GITHUB_ENV"
+        run: |
+          echo "ISO_NAME=$(sh build/iso-name.sh)" >> "$GITHUB_ENV"
+          # The artifact name carries the product too. It was spelled "orion-iso-<run>-<sha>"
+          # here, which kept the product's old name in the one place a person downloads from,
+          # while the file inside was already orbit-os-<version>-amd64.iso. The stem comes from
+          # the same script the file name comes from, so the two cannot disagree.
+          echo "ISO_STEM=$(sh build/iso-name.sh | sed 's/-amd64\.iso$//')" >> "$GITHUB_ENV"
 
       - name: Free disk space
         run: |
@@ -497,7 +503,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: orion-iso-${{ github.run_number }}-${{ github.sha }}
+          name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}
           path: |
             # a glob, not the name: upload-artifact does not expand shell variables, and the
             # name is derived in the shell steps above
