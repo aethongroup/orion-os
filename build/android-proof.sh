@@ -46,7 +46,10 @@ CLAIMS_FILE=/tmp/android-claims.txt
 #      loses claims cannot end green or red, only unmeasured.
 HARNESS_LINE=0
 ASSERTED=0
-trap 'HARNESS_LINE=$LINENO' DEBUG
+# A trap runs with LINENO set to 1, so an EXIT trap's own first command would overwrite the record
+# of the line that actually failed with "1". Line 1 is the shebang and is never a command, so
+# skipping it costs nothing and the record keeps the failing line.
+trap 'if [ "$LINENO" != "1" ]; then HARNESS_LINE=$LINENO; fi' DEBUG
 harness_stop(){
   printf 'COULD NOT MEASURE: %s (line %s)\n' "$1" "$2" >&2
   printf 'unmeasured|harness|the harness could not measure this run (%s, line %s)|\n' "$1" "$2" >> "$CLAIMS_FILE"
@@ -70,11 +73,8 @@ HARNESS_RC=0
 harness_guard(){
   HARNESS_RC="${1:-0}"
   if [ "${ASSERTED:-0}" != "1" ] && [ "$HARNESS_RC" != "3" ]; then
-    # The number here is the guard's own place in the trap, not the line that failed: bash names
-    # the real one in its own message a line earlier in this log ("line 480: PROBE_AT: unbound
-    # variable"). Saying so beats a fourth mechanism to compute a number the log already carries.
-    printf 'COULD NOT MEASURE: the harness stopped before every claim this run intends to write was written (bash named the line above; %s is this guard'"'"'s own place, not the failing line)\n' "${HARNESS_LINE:-?}" >&2
-    printf 'unmeasured|harness|the harness could not measure this run (bash named the failing line above; the guard is at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
+    printf 'COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n' "${HARNESS_LINE:-?}" >&2
+    printf 'unmeasured|harness|the harness could not measure this run (stopped at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
     HARNESS_RC=3
   fi
   return 0
