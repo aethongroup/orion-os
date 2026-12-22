@@ -1166,5 +1166,8 @@
  "qs_batpct": "Battery percentage",
  "ab_measuring": "measuring…",
  "ab_boot_none": "the firmware’s boot mode is not readable from a page",
- "ab_disk_note": "available to ORBIT on this device"
+ "ab_disk_note": "available to ORBIT on this device",
+ "surf_web": "Web build",
+ "surf_sim": "Simulator",
+ "surf_android": "Android package"
 }

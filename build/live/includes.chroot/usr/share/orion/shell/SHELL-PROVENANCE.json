@@ -1,20 +1,20 @@
 {
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
-  "tag": "vcc0d3080da1b",
-  "commit": "2c9cdc5a2a163a99a73d389d63cb74094cac9d3c",
+  "tag": "v8edf59360523",
+  "commit": "9f33b5beca2f26c386e1444132f907d9b90010f2",
   "deployment": null,
-  "build": "cc0d3080da1b",
-  "version": "0.5.64",
-  "page_stamp": "orion-web-v809",
-  "fetched_at": "2026-12-22T14:20:54+02:00",
+  "build": "8edf59360523",
+  "version": "0.5.66",
+  "page_stamp": "orion-web-v811",
+  "fetched_at": "2026-12-22T15:29:25+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
       "file": "index.html",
       "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
       "sha256": "4f120891d178fe1370e5c2cb8246519ba32503e8c30b73fbb3e9ee22ce229350",
-      "upstream_sha256": "ab5222489a0a47eb532d89a39cdd90147fc48363c3cd51f972059484f120c4ea",
+      "upstream_sha256": "fedc2b138de749341c8195d0b6e47ab1564e110284fa7243a6697b742b7a4327",
       "why": "the deployed shell's built-in Files app drew a tree out of the page's own storage and never asked the machine; the image ships a real file manager under the same id, and the registry fills it once the built-in entry is gone",
       "derived": [
         "build.json"
@@ -2524,36 +2524,36 @@
       "bytes": 51045
     },
     "assets/face-android/browse-d.svg": {
-      "sha256": "8a9a8555a71dd6f06f4226be23d3709d6fc93a06bd9f70e96bc5645d5eb38fe9",
-      "bytes": 58949
+      "sha256": "79915a28813816587bf0b49f8ee8a031beab074f5317c147d591a7bf338b01dc",
+      "bytes": 142297
     },
     "assets/face-android/browse-l.svg": {
-      "sha256": "8a9a8555a71dd6f06f4226be23d3709d6fc93a06bd9f70e96bc5645d5eb38fe9",
-      "bytes": 58949
+      "sha256": "79915a28813816587bf0b49f8ee8a031beab074f5317c147d591a7bf338b01dc",
+      "bytes": 142297
     },
     "assets/face-android/calc-d.svg": {
-      "sha256": "1e393368129fd8a5d723abfba6d79778b26f7f2a8f1b258a1ae50ed27190ed41",
-      "bytes": 55697
+      "sha256": "bf465211366c227961e82153f2bd5b25529fd20144d993a5ba8a9f67b5e6ca83",
+      "bytes": 153593
     },
     "assets/face-android/calc-l.svg": {
-      "sha256": "1e393368129fd8a5d723abfba6d79778b26f7f2a8f1b258a1ae50ed27190ed41",
-      "bytes": 55697
+      "sha256": "bf465211366c227961e82153f2bd5b25529fd20144d993a5ba8a9f67b5e6ca83",
+      "bytes": 153593
     },
     "assets/face-android/cam-d.svg": {
-      "sha256": "23879d23a165217c64f28decf02162aadf964d18ebdec8287cede76073f5b31f",
-      "bytes": 27373
+      "sha256": "941e5f8d50b37e26ab2b6c511bfc878e83c17c0cc6304e04dec57a3004b0c9df",
+      "bytes": 69329
     },
     "assets/face-android/cam-l.svg": {
-      "sha256": "23879d23a165217c64f28decf02162aadf964d18ebdec8287cede76073f5b31f",
-      "bytes": 27373
+      "sha256": "941e5f8d50b37e26ab2b6c511bfc878e83c17c0cc6304e04dec57a3004b0c9df",
+      "bytes": 69329
     },
     "assets/face-android/clock-d.svg": {
-      "sha256": "735e4b7afb63a124e530d0538ede47f2153ccf10410e1b0716d1b1b4e778dd49",
-      "bytes": 96101
+      "sha256": "aa4a3bc93f829aca7201f93faa6234e63add15d2af3c307f3882958f9bbcd4b8",
+      "bytes": 169765
     },
     "assets/face-android/clock-l.svg": {
-      "sha256": "735e4b7afb63a124e530d0538ede47f2153ccf10410e1b0716d1b1b4e778dd49",
-      "bytes": 96101
+      "sha256": "aa4a3bc93f829aca7201f93faa6234e63add15d2af3c307f3882958f9bbcd4b8",
+      "bytes": 169765
     },
     "assets/face-android/edit-d.svg": {
       "sha256": "cdbe4bf57ccd276982202897f3736900de4889129059b385d075b83d8e630970",
@@ -2564,20 +2564,20 @@
       "bytes": 56609
     },
     "assets/face-android/files-d.svg": {
-      "sha256": "ec15aa95eff5402c01acedef05b0c53cf2b8f05a21abaa5e73b679a468f2b4a3",
-      "bytes": 33813
+      "sha256": "dd17985a5f4737fd8250c73196cb3eb13c0bb564a4e3a09f98f68cc7379c8ac5",
+      "bytes": 67753
     },
     "assets/face-android/files-l.svg": {
-      "sha256": "ec15aa95eff5402c01acedef05b0c53cf2b8f05a21abaa5e73b679a468f2b4a3",
-      "bytes": 33813
+      "sha256": "dd17985a5f4737fd8250c73196cb3eb13c0bb564a4e3a09f98f68cc7379c8ac5",
+      "bytes": 67753
     },
     "assets/face-android/media-d.svg": {
-      "sha256": "572d2b90805b0d3c7cc9aac3c074e2994cba479444c0c3ac25b63f7280775c8c",
-      "bytes": 410
+      "sha256": "3657576d747d3280ddeeea83c6b9176e70c9abaddb1dfb0c8bd3fa6f62a5320f",
+      "bytes": 33989
     },
     "assets/face-android/media-l.svg": {
-      "sha256": "572d2b90805b0d3c7cc9aac3c074e2994cba479444c0c3ac25b63f7280775c8c",
-      "bytes": 410
+      "sha256": "3657576d747d3280ddeeea83c6b9176e70c9abaddb1dfb0c8bd3fa6f62a5320f",
+      "bytes": 33989
     },
     "assets/face-android/mon-d.svg": {
       "sha256": "abfb8db8e4486147ca9896de7722ea20f19478aa18568920bf067fee54e13663",
@@ -2596,20 +2596,20 @@
       "bytes": 106081
     },
     "assets/face-android/notes-d.svg": {
-      "sha256": "da9ebf14ff50a2460cd64b0891a768b3a769484bc75be59f0c79b6db26ce7951",
-      "bytes": 87633
+      "sha256": "67478926b074703d4b91abd68bf237ed0ec46168a1d830b2ac7e1551e55e47ba",
+      "bytes": 166441
     },
     "assets/face-android/notes-l.svg": {
-      "sha256": "da9ebf14ff50a2460cd64b0891a768b3a769484bc75be59f0c79b6db26ce7951",
-      "bytes": 87633
+      "sha256": "67478926b074703d4b91abd68bf237ed0ec46168a1d830b2ac7e1551e55e47ba",
+      "bytes": 166441
     },
     "assets/face-android/pdf-d.svg": {
-      "sha256": "edbbe1b957c642777b257fe9fb7ac995e07606445ef45237314101ebe8b4efae",
-      "bytes": 70173
+      "sha256": "c22b2e1af8cf9cdec81200ebe409a7ff23443e49a73926f11e377286aeb09717",
+      "bytes": 139493
     },
     "assets/face-android/pdf-l.svg": {
-      "sha256": "edbbe1b957c642777b257fe9fb7ac995e07606445ef45237314101ebe8b4efae",
-      "bytes": 70173
+      "sha256": "c22b2e1af8cf9cdec81200ebe409a7ff23443e49a73926f11e377286aeb09717",
+      "bytes": 139493
     },
     "assets/face-android/prod-d.svg": {
       "sha256": "572d2b90805b0d3c7cc9aac3c074e2994cba479444c0c3ac25b63f7280775c8c",
@@ -2628,12 +2628,12 @@
       "bytes": 362
     },
     "assets/face-android/set-d.svg": {
-      "sha256": "647b81f45b5fb7bdcb10740f4edc94eb975f72bf3485c881ef91ec528e29076f",
-      "bytes": 76265
+      "sha256": "bb59a1769e7fb0e59c62c20e897fa108d87f7300c32c9cbb7581730dcf08c54c",
+      "bytes": 108393
     },
     "assets/face-android/set-l.svg": {
-      "sha256": "647b81f45b5fb7bdcb10740f4edc94eb975f72bf3485c881ef91ec528e29076f",
-      "bytes": 76265
+      "sha256": "bb59a1769e7fb0e59c62c20e897fa108d87f7300c32c9cbb7581730dcf08c54c",
+      "bytes": 108393
     },
     "assets/face-android/shot-d.svg": {
       "sha256": "b2647d4fb5d99fc763239ba253630064c36b1318799395d4815c73db869629f6",
@@ -2660,12 +2660,12 @@
       "bytes": 378
     },
     "assets/face-android/view-d.svg": {
-      "sha256": "705e67c99bddd13895ff21b2b4d980f9796726f4f426afdc650ed31a146e30a9",
-      "bytes": 54521
+      "sha256": "f571610bc6a63362d4dbbbfa039f0537475367bebfff646d8a43716962b54613",
+      "bytes": 114233
     },
     "assets/face-android/view-l.svg": {
-      "sha256": "705e67c99bddd13895ff21b2b4d980f9796726f4f426afdc650ed31a146e30a9",
-      "bytes": 54521
+      "sha256": "f571610bc6a63362d4dbbbfa039f0537475367bebfff646d8a43716962b54613",
+      "bytes": 114233
     },
     "assets/face-android/weather-d.svg": {
       "sha256": "18d10b04f3ccc27ffa7c729a09a795835721bded3b97bbd6d39127421fcbe26c",
@@ -2908,12 +2908,12 @@
       "bytes": 636733
     },
     "assets/face-mac/media-d.svg": {
-      "sha256": "d5b95be6869fa63df7172fec7828b06fc3f68cc064a53d27ea65594bc9a02b94",
-      "bytes": 338
+      "sha256": "6f4a7bebf003b78c3219bb87eb39c8ec4f83efe8cd6dfa92bb1444ba0c8d8c4c",
+      "bytes": 12409
     },
     "assets/face-mac/media-l.svg": {
-      "sha256": "d5b95be6869fa63df7172fec7828b06fc3f68cc064a53d27ea65594bc9a02b94",
-      "bytes": 338
+      "sha256": "6f4a7bebf003b78c3219bb87eb39c8ec4f83efe8cd6dfa92bb1444ba0c8d8c4c",
+      "bytes": 12409
     },
     "assets/face-mac/mon-d.svg": {
       "sha256": "8b8181db57169142d8e53636716024e57f74893d4556f5149d55235f0235922b",
@@ -5668,11 +5668,11 @@
       "bytes": 1257
     },
     "boot.html": {
-      "sha256": "d0f3083044bcb994cac7468d856033fa5df855c143f928a0bf4f28197cb8a092",
+      "sha256": "39ac56bc408e0a097efad1e0f2166e0b24479c6188caf1c7ddfd03437c60b04d",
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "0a2b181998466c269887883ba3244ced470db01fdbf024eba45b367ad777dc74",
+      "sha256": "e721a22352e4c36c38353d5f74389ed33683b1c966d800307a3a743f7c3551a6",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5740,9 +5740,9 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "34b49cf0e5810e857b10b003c48c3f7560bf483308e3df337dfda58eabdaa6e5",
-      "bytes": 1857368,
-      "upstream_sha256": "ab5222489a0a47eb532d89a39cdd90147fc48363c3cd51f972059484f120c4ea"
+      "sha256": "41d0e7dc19383fc19f539eb45c2dc97627086e3c71c3b709aae30723202f6d94",
+      "bytes": 1857443,
+      "upstream_sha256": "fedc2b138de749341c8195d0b6e47ab1564e110284fa7243a6697b742b7a4327"
     },
     "lang/af.json": {
       "sha256": "7b28b974475ecd0453991304dc3fc5f9c95b13c95cdee6dfaa59b28be27ebb60",
@@ -5753,8 +5753,8 @@
       "bytes": 67118
     },
     "lang/ar.json": {
-      "sha256": "3d0a1a16225385ee96180170d807165f1fe62157f17c8cd627cf66e09af24f61",
-      "bytes": 72714
+      "sha256": "f61fb689d4fba9f86a469f1aaefa34ac66c3b65fe45f698e29c7b3039e734fe5",
+      "bytes": 72827
     },
     "lang/az.json": {
       "sha256": "226523ee424cdc16e23b63e77fbefc1730085bd17eeb0654160d277224c10bf0",
@@ -5805,8 +5805,8 @@
       "bytes": 79094
     },
     "lang/en.json": {
-      "sha256": "c28964432840ab2dd7d926954afaba50bed7213a58ea46952b4761522c76740b",
-      "bytes": 50042
+      "sha256": "c5a5410d4792f32415f937363db710955324e96f9869f7ed29ba5edb7631be1f",
+      "bytes": 50130
     },
     "lang/eo.json": {
       "sha256": "cac5d99c6ef94d3c72601280bc4053e2812a95319438100b1dc7e1871cc7f0c9",
@@ -5893,7 +5893,7 @@
       "bytes": 50434
     },
     "lang/index.json": {
-      "sha256": "e521fe54896732e2506f525fc206a430b30892b4ac88a94069d6a584c42b7acd",
+      "sha256": "ee1dbe5d501cfbceaef949d2c13a5ec197410cd2dde9eb95a2d83cba941352e1",
       "bytes": 31895
     },
     "lang/is.json": {
@@ -6141,7 +6141,7 @@
       "bytes": 50498
     },
     "manifest-files.json": {
-      "sha256": "389fb3830bfc56f3169769f7f6516075decb65b0eddab634c060dae1a3e84e2c",
+      "sha256": "0f72cd8f903308af6be3951f3e5ad3b69af5d8b392897c81cf8555f654fc0783",
       "bytes": 161238
     },
     "manifest.webmanifest": {
@@ -6149,7 +6149,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "959418130a6ddb283b5fe7556f309d5a0959ad203e4c6dabc8fb73b78c5e6d22",
+      "sha256": "86585cb124bb0da94668c2f6a601bb7e20e08a4865e86ba7950c8182d8fe633c",
       "bytes": 5480
     },
     "og.png": {
@@ -6157,7 +6157,7 @@
       "bytes": 155980
     },
     "opening.html": {
-      "sha256": "613447136468380736e7b4de5593cecb478fd139e2df2db58cef4f919d0a9afd",
+      "sha256": "e0ae6f7f14a68ae62394a8ec246452b9dd7e2db48410d7b030e90473e613bebc",
       "bytes": 12048
     },
     "orion-bar-glyph-192.png": {
@@ -6341,12 +6341,12 @@
       "bytes": 14
     },
     "sw.js": {
-      "sha256": "29b0b319215bcd1d8d18604037d8077e1f6f19eb40d4161111e4003b34b29457",
+      "sha256": "b4df15b3cd6176794d2adf3b7fd9d9dfbb5340976ecaa11dbca74cbd68644cea",
       "bytes": 10333
     },
     "version.json": {
-      "sha256": "a6b8eb10ba46069f7c17ca4063af5e29c2bd4bdce3224ac26477310efa3c1eb9",
-      "bytes": 1105
+      "sha256": "57bb22ecfb4cc4f0dafeee8e1b9cff5a2792fed0f11e080de128912112b8e500",
+      "bytes": 1833
     },
     "wall/201-fold-sweep-dark.jpg": {
       "sha256": "e30d3e52029cfe7c07d15cc42ba18fb850895d90dda69f18e66db2a19e1dbb6f",
