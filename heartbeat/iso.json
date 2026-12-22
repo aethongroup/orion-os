@@ -1,1 +1,1 @@
-{"at":"2026-12-22T19:51:44Z","run":"51143937583","job":"build","phase":"updates: is the timer enabled, and does it actually fire","stage":"updates: is the timer enabled, and does it actually fire","elapsed":967}
+{"at":"2026-12-22T19:51:47Z","run":"51121525607","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":4127}
