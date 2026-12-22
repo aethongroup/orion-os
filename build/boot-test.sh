@@ -131,7 +131,7 @@ FAILED=()
 # that finished. This is the plan, in the order the rows are claimed, and the summary printed at
 # exit compares it against what came out. A row that is claimed but not in the plan says so, so a
 # stale plan cannot silently stop watching something.
-PLAN=( live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
+PLAN=( shell-pin live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
        focus-at-boot palette-at-boot typing-at-boot
        dock-1440x900 dock-inside-big launcher-big launcher-btn-big shell-command shell-command-refused
@@ -180,6 +180,38 @@ stages_summary(){
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "**${line}**" >> "$GITHUB_STEP_SUMMARY"
   return 0
 }
+# ---- which shell is this image carrying, and is it the one the site serves? ----
+# Run 51121525607 measured orion-web-v767 while the site served v821: fifty-four builds of drift
+# inside a branch's frozen copy, admitted on one NOTE line in the build log and nowhere in this
+# table. Every frame below is a measurement of the shell in the image, so the table has to say
+# which shell that is before it says anything else. The stamps come from the image's own
+# index.html, and the live tip from the SHELL-BUILD.txt the build wrote next to the ISO.
+# A shell that is behind is not a failure of this test - it is the bound on every row in it, so
+# the row is a limit and it names both stamps, the gap and the permission it was built under.
+shellpin(){
+  local idx="$HERE/live/includes.chroot/usr/share/orion/shell/index.html" rec="$HERE/../output/SHELL-BUILD.txt"
+  local stamp build live behind
+  stamp="$(grep -o 'content="orion-web-v[0-9]*"' "$idx" 2>/dev/null | head -1 | grep -o 'orion-web-v[0-9]*')"
+  build="$(grep -o 'content="[0-9a-f]\{12\}"' "$idx" 2>/dev/null | head -1 | grep -o '[0-9a-f]\{12\}')"
+  live="$(awk '$1 == "live_tip_at_build" {print $2}' "$rec" 2>/dev/null | head -1)"
+  behind="$(awk '$1 == "builds_behind_live" {print $2}' "$rec" 2>/dev/null | head -1)"
+  if [ -z "${stamp:-}" ]; then
+    claim "shell-pin" "which shell this image carries (the image has no shell index.html with a stamp, so nothing below is known to be a measurement of any particular shell)" "-" "could-not-measure"
+    return 0
+  fi
+  case "${live:-}" in
+    orion-web-v[0-9]*)
+      if [ "$live" = "$stamp" ]; then
+        claim "shell-pin" "this image carries the deployed shell: ${stamp} (build ${build:-unrecorded}), which is what the site serves, so the rows below measure today's system" "-" "proven"
+      else
+        claim "shell-pin" "this image carries ${stamp} (build ${build:-unrecorded}); the site serves ${live}${behind:+ - ${behind} builds apart -} and this build was allowed to be behind (allow_behind / ORION_ALLOW_STALE_SHELL=1), so every row below measures ${stamp} and not today's system" "-" "limit"
+      fi ;;
+    *)
+      claim "shell-pin" "this image carries ${stamp} (build ${build:-unrecorded}); the deployed shell was not read when it was built (${live:-no record}), so how far behind it is cannot be said from here" "-" "could-not-measure" ;;
+  esac
+}
+shellpin
+
 # What the guest was doing when this run ended: still there, or gone?
 # Three runs have ended this step at a length that cannot tell the two apart (run 145 at 24
 # minutes, run 150 at 30, against a 75-minute step timeout and no wall-clock cap in this

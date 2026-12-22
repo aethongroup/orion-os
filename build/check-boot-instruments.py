@@ -174,6 +174,41 @@ def check_shell_host(tree, fails):
                      'when the page is the thing in doubt')
 
 
+def check_shell_pin_row(tree, fails):
+    """The table says which shell it measured, and says so when that shell is behind."""
+    text = read(tree, BOOT)
+    pin = bash_function(text, 'shellpin')
+    claim = bash_function(text, 'claim')
+    if not pin:
+        fails.append('shellpin: not in boot-test.sh, so a table of rows measured against a stale '
+                     'shell cannot say so')
+        return
+    if 'shell-pin' not in text.split('PLAN=(', 1)[-1].split(')', 1)[0]:
+        fails.append('shell-pin: not the first row of PLAN, so it does not lead the table')
+    for stamp, live, behind, want, label in (
+            ('orion-web-v767', 'orion-web-v821', '54', 'limited', 'a behind shell is a limit'),
+            ('orion-web-v821', 'orion-web-v821', '0', 'proven', 'the deployed shell is proven'),
+            ('orion-web-v767', 'not measured', '', 'could-not-measure',
+             'an unread deployment is not a verdict')):
+        tmp = tempfile.mkdtemp(prefix='pin-')
+        try:
+            shell = os.path.join(tmp, 'build/live/includes.chroot/usr/share/orion/shell')
+            os.makedirs(shell)
+            with open(os.path.join(shell, 'index.html'), 'w') as fh:
+                fh.write('<meta name="build" content="b1ba7795c161">'
+                         '<meta name="stamp" content="%s">' % stamp)
+            os.makedirs(os.path.join(tmp, 'output'))
+            with open(os.path.join(tmp, 'output/SHELL-BUILD.txt'), 'w') as fh:
+                fh.write('live_tip_at_build   %s\nbuilds_behind_live  %s\n' % (live, behind))
+            script = ('set +e\nEMITTED=(); MEASURED=0; UNMEASURED=0; FAILED=()\nPLAN=(shell-pin)\n'
+                      '%s\n%s\nshellpin\n' % (claim, pin))
+            r = run(script, tmp, {'HERE': os.path.join(tmp, 'build')})
+            if ('CLAIM %s' % want) not in r.stdout:
+                fails.append('shell-pin: %s (got %r)' % (label, r.stdout.strip()[:120]))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tree', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -183,6 +218,7 @@ def main():
     check_claim_state(a.tree, fails)
     check_setmode(a.tree, fails)
     check_shell_host(a.tree, fails)
+    check_shell_pin_row(a.tree, fails)
     if fails:
         print('FAIL: %d instrument(s) cannot be shown to work' % len(fails))
         for f in fails:
