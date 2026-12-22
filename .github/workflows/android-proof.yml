@@ -237,12 +237,27 @@ jobs:
               # tracking ref for this branch may not exist, and run 50824499519's rebase failed
               # with "fatal: invalid upstream" for exactly that reason - the push was then rejected
               # as non-fast-forward and the verdict went to the release instead of the branch.
+              # Run 50963831065's verdict could not be rebased because the worktree had unstaged
+              # changes: a rebase refuses to start on a dirty tree, and the run then published no
+              # verdict at all. So the tree is made clean first, and what was stashed is named.
+              stashed=0
+              if [ -n "$(git status --porcelain)" ]; then
+                if git stash push --include-untracked -m "proof: worktree before the rebase" > /tmp/stash.out 2>&1; then
+                  stashed=1
+                  echo "::warning title=the worktree was dirty before the rebase::stashed: $(tr '\n' ' ' < /tmp/stash.out | cut -c1-300)"
+                else
+                  echo "::error title=the worktree was dirty and could not be stashed::$(tr '\n' ' ' < /tmp/stash.out | cut -c1-600)"
+                fi
+              fi
               if ! git rebase FETCH_HEAD 2>/tmp/rebase.err; then
                 git rebase --abort || true  # the tree is left as it was; the release is the fallback
                 echo "::error title=the verdict could not be rebased onto $GITHUB_REF_NAME::$(tr '\n' ' ' < /tmp/rebase.err | cut -c1-900)"
               fi
             else
               echo "::warning title=the branch could not be fetched::$(tr '\n' ' ' < /tmp/fetch.err | cut -c1-900)"
+            fi
+            if [ "${stashed:-0}" = "1" ]; then
+              git stash pop > /tmp/pop.out 2>&1 || echo "::warning title=the stashed worktree could not be restored::$(tr '\n' ' ' < /tmp/pop.out | cut -c1-400)"
             fi
             # A verdict that could not be published is a failed publish, not a quiet pass.
             if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/push.err; then
@@ -301,15 +316,49 @@ jobs:
           fi
           shopt -s nullglob
           files=(screenshots-android/* /tmp/android-serial.log proof/last-run.json)
-          if [ ${#files[@]} -gt 0 ]; then
-            if ! gh release upload "$tag" "${files[@]}" --clobber > /tmp/upload.out 2>&1; then
+          # A file whose content is an error page is not evidence. Run 50963831065 created its
+          # release, the upload failed, and a reader fetching the assets got three files
+          # containing "Not Found" - placeholders that look attached, the same family as a refusal
+          # that becomes a value. So every file is looked at before it is offered: empty is named,
+          # and an error page is named rather than uploaded.
+          uploadable=()
+          skipped=()
+          for f in "${files[@]}"; do
+            if [ ! -s "$f" ]; then skipped+=("$f (empty)"); continue; fi
+            if head -c 64 "$f" | tr -d '\r' | grep -qiE '^(404: )?not found$|^<!doctype html|^<html'; then
+              skipped+=("$f (its content is an error page: $(head -c 40 "$f" | tr -d '\n'))")
+              continue
+            fi
+            uploadable+=("$f")
+          done
+          for note in "${skipped[@]}"; do
+            echo "::warning title=an asset was not attached::${note}"
+          done
+          if [ ${#uploadable[@]} -gt 0 ]; then
+            if ! gh release upload "$tag" "${uploadable[@]}" --clobber > /tmp/upload.out 2>&1; then
               echo "::error title=the release assets were not attached::$(tr '\n' ' ' < /tmp/upload.out | cut -c1-900)"
               echo "PUBLISH FAILED: release $tag exists but its assets were not attached"
               exit 1
             fi
             echo "frames at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
           else
-            echo "nothing to attach to $tag"
+            echo "nothing to attach to $tag: every candidate was missing or was an error page"
+            echo "::error title=the proof release carries no evidence::no log, no frame and no verdict could be attached to $tag"
+            exit 1
+          fi
+          # The upload's exit code is not the answer: what was attached is. Run 50963831065's
+          # release exists with nothing in it, and only a reader who tried the URL found out.
+          if gh release view "$tag" --json assets --jq '.assets[].name' > /tmp/assets.txt 2>/dev/null; then
+            for f in "${uploadable[@]}"; do
+              base="$(basename "$f")"
+              if ! grep -qx "$base" /tmp/assets.txt; then
+                echo "::error title=an asset did not land::${base} was uploaded and is not on $tag"
+                exit 1
+              fi
+            done
+            echo "attached: $(tr '\n' ' ' < /tmp/assets.txt)"
+          else
+            echo "::warning title=the release's assets could not be listed::gh release view failed, so what was attached is unverified"
           fi
 
       # One release per run, at roughly a megabyte of frames, would fill this repository within a
