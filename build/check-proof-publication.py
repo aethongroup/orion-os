@@ -239,6 +239,7 @@ def check_tree(root):
     # disc answers for itself, out of the record build/build.sh wrote into the image.
     disc_flags = read(os.path.join(root, "tools/ci/disc-build-flags.sh"))
     check("tools/ci/disc-build-flags.sh" in workflow
+          and 'printf \'android_image=%s' in workflow
           and '7z x -so "$iso" live/filesystem.squashfs' in disc_flags
           and "etc/orion/build-flags" in disc_flags
           and "unknown" in disc_flags,
@@ -251,6 +252,28 @@ def check_tree(root):
           and "Nothing was booted." in proof,
           "a disc whose record says it carries no runtime stops the run before anything boots",
           "run 50980558579 booted one and reported eight app failures that were all the same fact")
+
+    # Run 50991680279: the screen row failed on its own 240s deadline while Android reached
+    # boot_completed=1 ten minutes after the client started, and the same row carried that later
+    # proof as evidence. A bound may expire; it may not report its own expiry as the machine's
+    # failure. The crashlog row that says why zygote died was cut at 900 characters mid-sentence,
+    # and android-app-log was listed as intended and never written, which turned a run of real
+    # failures into "unmeasured" at exit 3.
+    client = read(os.path.join(root, "build/live/includes.chroot/usr/local/bin/orion-android"))
+    check('ORION_ANDROID_BOOT_WAIT", "900"' in client
+          and "not yet at the deadline" in client
+          and "did not finish booting within %ds" not in client,
+          "a screen deadline that expires says the deadline expired, and the bound is longer than a "
+          "boot this machine actually takes",
+          "run 50991680279: failed on 240s at 07:12 while boot_completed=1 arrived at 07:17:03")
+    check("cut -c1-900" not in proof and 'claim unmeasured "android-app-log"' in proof,
+          "the row that says why zygote died is not capped, and the app-log row is written as "
+          "unmeasured rather than left out",
+          "run 50991680279: 'Abort message: ... sessio' cut mid-word, and android-app-log never written")
+    check('sudo chown -R "$(id -u):$(id -g)" .' in workflow,
+          "the worktree is given back to the runner's user before git is asked to stash it",
+          "run 50991680279: root-owned build files made the stash fail, so the rebase refused and "
+          "both pushes were rejected")
 
     # The disc's boot header greets in English and then boots an Arabic desktop, and make-splash
     # refuses to draw half of it: no Arabic face and there is no Arabic, no libraqm and it is drawn
@@ -680,6 +703,12 @@ def self_test(root):
          '7z x -so "$iso" live/filesystem.squashfs', 'true'),
         ("a disc whose record says no runtime measures on anyway", proof,
          'if [ "$ISO_ANDROID_IMAGE" = "0" ]; then', 'if false; then'),
+        ("the screen gives up on Android in four minutes again", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'ORION_ANDROID_BOOT_WAIT", "900"', 'ORION_ANDROID_BOOT_WAIT", "240"'),
+        ("the app-log row is promised and never written", proof,
+         'claim unmeasured "android-app-log"', 'claim proven "android-app-log"'),
+        ("the worktree stays root-owned before the stash", workflow,
+         'sudo chown -R "$(id -u):$(id -g)" .', 'true'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]
@@ -689,6 +718,7 @@ def self_test(root):
         work = tempfile.mkdtemp()
         try:
             for relative in (workflow, proof, writer, "build/ANDROID.md",
+                             "tools/ci/disc-build-flags.sh",
                              "build/live/includes.chroot/usr/local/bin/orion-androidd",
                              "build/live/hooks/live/0400-orion-android.hook.chroot",
                              "build/live/includes.chroot/usr/local/bin/orion-android",

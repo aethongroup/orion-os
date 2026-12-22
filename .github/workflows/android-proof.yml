@@ -293,6 +293,15 @@ jobs:
               # Run 50963831065's verdict could not be rebased because the worktree had unstaged
               # changes: a rebase refuses to start on a dirty tree, and the run then published no
               # verdict at all. So the tree is made clean first, and what was stashed is named.
+              # Run 50991680279 got further and failed here: the stash itself could not remove
+              # build/apps-vendor/aethon/icons/pc/cortex.png and its neighbours - "Permission
+              # denied" - because the build runs under sudo and leaves root-owned files in the
+              # worktree. The stash then left the tree dirty, the rebase refused ("cannot rebase:
+              # You have unstaged changes"), and both pushes were rejected. So the worktree is
+              # given back to the runner's user before git is asked to clean it: nothing about the
+              # verdict needs those files, and root ownership is not a reason to lose one.
+              sudo chown -R "$(id -u):$(id -g)" . 2>/dev/null || \
+                echo "::warning title=the worktree could not be given back to the runner user::chown failed, so a stash may still be refused"
               stashed=0
               if [ -n "$(git status --porcelain)" ]; then
                 if git stash push --include-untracked -m "proof: worktree before the rebase" > /tmp/stash.out 2>&1; then

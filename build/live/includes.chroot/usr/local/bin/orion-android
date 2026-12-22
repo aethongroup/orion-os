@@ -45,10 +45,13 @@ SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
 WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 # Android's first boot inside the container is minutes, not seconds: init starts the whole
 # Android userspace. This is how long the screen row waits for boot_completed=1, and it can
-# only pass on that answer - a blank compositor window never satisfies it. It is 240s, and when
-# that runs out the row says where the machine had got to rather than only that it had not
-# finished: a timeout that reports nothing is how a machine still booting reads as a broken one.
-BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "240"))
+# only pass on that answer - a blank compositor window never satisfies it. It was 240s, and run
+# 50991680279 measured a machine that reached boot_completed=1 at 07:17:03 after the client had
+# started at 07:05 - ten minutes - so the row failed on its own deadline while Android booted
+# behind it, and the same row carried "boot at the probe: boot_completed=1" as evidence that it
+# had. The bound is now longer than a boot this slow, and a bound that expires says it was the
+# bound that expired, not that Android failed.
+BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "900"))
 COMPOSITOR_WAIT = int(os.environ.get("ORION_ANDROID_COMPOSITOR_WAIT", "90"))
 STATE_FILE = os.environ.get("ORION_ANDROID_STATE_FILE", "/tmp/orion-android-state")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
@@ -684,12 +687,14 @@ def ensure_screen():
     # Only the cheap answer here: the proof runs the twenty-program container probe itself, right
     # after this returns, into the same evidence. Calling it from here is what made run
     # 50743320918's start step take three quarters of an hour while the container was busy booting.
-    say("screen", "fail", "Android did not finish booting within %ds (boot: %s; waydroidplatform: "
+    say("screen", "fail", "not yet at the deadline: Android had not finished booting when %ds ran "
+        "out (boot: %s; waydroidplatform: "
         "%s; client relaunches: %d, last exit %s; %s; the container probe follows in this run's "
         "evidence)"
         % (BOOT_WAIT, boot or "unread", (android_platform() or "not registered"),
            relaunches, last_exit, waydroid_bus_names()))
-    print("Android did not finish booting within %d seconds. Its log is %s." % (BOOT_WAIT, LOG))
+    print("Not yet at the deadline: Android had not finished booting when %d seconds ran out. "
+          "Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
 

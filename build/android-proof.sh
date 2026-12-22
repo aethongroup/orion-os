@@ -198,7 +198,7 @@ PYF
   # timeout: failed to run command 'lxc-attach': No such file or directory". So the crash buffer is
   # read the way everything else in the guest is read, as a row typed into its console, and what
   # travels is the head of it: the console carries a line, not a file.
-  LOGCAT_ROW="$(ask ALOGC 'echo "ALOGC_${TAG}=$(waydroid shell logcat -d -b crash -v brief 2>/dev/null | head -20 | tr "\n" "|" | cut -c1-900)"' 2>/dev/null || true)"
+  LOGCAT_ROW="$(ask ALOGC 'echo "ALOGC_${TAG}=$(waydroid shell logcat -d -b crash -v brief 2>/dev/null | head -20 | tr "\n" "|")"' 2>/dev/null || true)"
   printf '%s\n' "${LOGCAT_ROW#*ALOGC_}" | tr '|' '\n' > "$OUT/logcat-android.log" 2>/dev/null || true
   if [ -s "$OUT/logcat-android.log" ]; then
     echo "logcat (head of the crash buffer, read inside the guest): $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
@@ -759,6 +759,11 @@ T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/
 echo "log line 1: ${T1:-unread}"
 echo "log line 2: ${T2:-unread}"
 shot /tmp/shots-android/a5-running.ppm
+if [ -n "${T1:-}" ] && [ -n "${T2:-}" ]; then
+  claim proven "android-app-log" "the app's own log was read from inside the runtime ('${T1}' then '${T2}')" "serial-android.log"
+else
+  claim unmeasured "android-app-log" "the app's own log could not be read (the two reads came back '${T1:-unread}' and '${T2:-unread}'), so whether the app logged anything is not measured - which is not the same as the app having logged nothing" "serial-android.log"
+fi
 N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
