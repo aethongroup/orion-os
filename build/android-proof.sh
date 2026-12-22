@@ -70,8 +70,11 @@ HARNESS_RC=0
 harness_guard(){
   HARNESS_RC="${1:-0}"
   if [ "${ASSERTED:-0}" != "1" ] && [ "$HARNESS_RC" != "3" ]; then
-    printf 'COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n' "${HARNESS_LINE:-?}" >&2
-    printf 'unmeasured|harness|the harness could not measure this run (stopped at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
+    # The number here is the guard's own place in the trap, not the line that failed: bash names
+    # the real one in its own message a line earlier in this log ("line 480: PROBE_AT: unbound
+    # variable"). Saying so beats a fourth mechanism to compute a number the log already carries.
+    printf 'COULD NOT MEASURE: the harness stopped before every claim this run intends to write was written (bash named the line above; %s is this guard'"'"'s own place, not the failing line)\n' "${HARNESS_LINE:-?}" >&2
+    printf 'unmeasured|harness|the harness could not measure this run (bash named the failing line above; the guard is at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
     HARNESS_RC=3
   fi
   return 0
