@@ -154,6 +154,7 @@ def refresh(args, page):
     only ever hears about 404s. Comparing bodies is the only way to know.
     """
     changed, kept, gone, placeholders = [], [], [], []
+    gained = lost = kept_bytes = 0
     total = tree_files()
     for rel in total:
         body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
@@ -176,19 +177,27 @@ def refresh(args, page):
         # and the file is named, so the change is visible rather than merged.
         if len(body) < 2048 and len(old) > 20480:
             placeholders.append(rel)
+            kept_bytes += len(old)
             print("refresh: %-40s the site serves %d bytes where the tree holds %d - a placeholder, kept "
                   "the copy in the tree" % (rel, len(body), len(old)))
             continue
         if old != body:
             open(dest, "wb").write(body)
             changed.append(rel)
+            if len(body) > len(old):
+                gained += len(body) - len(old)
+            else:
+                lost += len(old) - len(body)
             print("refresh: %-40s %s %d bytes (was %d)"
                   % (rel, hashlib.sha256(body).hexdigest()[:16], len(body), len(old)))
-    print("refresh: %d of %d file(s) changed, %d not served"
-          % (len(changed), len(total), len(gone)))
+    # The count alone reads like work done. Measured 2026-12-22: a run printed "196 refreshed" while losing
+    # about a megabyte of artwork to the site's placeholders, and the number looked like progress. Bytes are
+    # printed beside the count, in both directions, so a shrink is a loss a reader can see.
+    print("refresh: %d of %d file(s) changed (+%d bytes, -%d bytes), %d not served, %d placeholder(s) kept"
+          % (len(changed), len(total), gained, lost, len(gone), len(placeholders)))
     if placeholders:
-        print("FINDING: %d file(s) the site serves as a placeholder - the artwork in this tree is the only "
-              "copy of it that exists, and it is not on the site" % len(placeholders))
+        print("FINDING: %d file(s) the site serves as a placeholder - %d bytes of artwork this tree keeps "
+              "because the site no longer serves it" % (len(placeholders), kept_bytes))
         for rel in placeholders[:12]:
             print("  %s" % rel)
         if len(placeholders) > 12:
@@ -1096,4 +1105,16 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Run 51046156736 exited 1 with nothing printed after its last line: the step's output stopped at the
+    # index.html summary and the runner reported "Process completed with exit code 1" eleven milliseconds
+    # later, with no message and no traceback anywhere in the log. A message on stderr can land above the
+    # buffered stdout lines that explain it, and a bare code lands nowhere at all. So the code is printed,
+    # on stdout, flushed, before anything else happens - the next run says which exit it was instead of
+    # leaving a reader to infer it from silence.
+    try:
+        main()
+    except SystemExit as e:
+        print("fetch: exiting with %r%s" % (e.code, (": " + str(e.code)) if isinstance(e.code, str) else ""),
+              flush=True)
+        raise
+    print("fetch: done", flush=True)
