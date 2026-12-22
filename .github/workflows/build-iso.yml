@@ -580,6 +580,12 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
+          # The machine gets a network card here, because one of the rows this step measures is
+          # "the machine reaches the update feed". With -nic none that row can only come out
+          # unproven, and a row that the harness made unmeasurable is a defect in the harness: run
+          # 50933423318 recorded "this harness boots it with no network card, so the feed was never
+          # asked". Everything else this step proves is unaffected by a card being present.
+          ORION_NIC: '1'
         run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
