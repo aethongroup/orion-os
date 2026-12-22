@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-21T23:59:40Z",
-  "head_sha": "711675039261ea22eb358ec0131835f09956f13e",
-  "run_id": "50923788484",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50923788484",
-  "exit_code": 1,
-  "verdict": "failed",
+  "generated_at": "2026-12-22T01:37:13Z",
+  "head_sha": "5398734f1aa1e38c4ebfbf943688b59502ec6002",
+  "run_id": "50940145459",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/50940145459",
+  "exit_code": 3,
+  "verdict": "unmeasured",
   "green_exit_over_a_failed_claim": false,
   "iso": {
     "name": "orbit-os-0.9-amd64.iso",
@@ -13,7 +13,7 @@
   "host": {
     "kvm": "yes",
     "cores": "4",
-    "model": "Intel(R) Xeon(R) 6975P-C",
+    "model": "AMD EPYC 9V74 80-Core Processor",
     "boot_seconds": "75",
     "timing_trustworthy": true,
     "timing_note": "this run measured on a host with KVM"
@@ -22,7 +22,7 @@
     {
       "name": "host-speed",
       "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, Intel(R) Xeon(R) 6975P-C)"
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 9V74 80-Core Processor)"
     },
     {
       "name": "android-binder",
@@ -32,7 +32,7 @@
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 23:43 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 01:25 /dev/binder)"
     },
     {
       "name": "android-waydroid-session",
@@ -43,6 +43,11 @@
       "name": "android-compositor-window",
       "verdict": "proven",
       "detail": "the Android compositor's window is on ORBIT's desktop (window=ok window=Weston Compositor - screen0 (241s after the client started))"
+    },
+    {
+      "name": "harness",
+      "verdict": "unmeasured",
+      "detail": "the harness could not measure this run (stopped at line 1)"
     }
   ],
   "frames": [
@@ -50,6 +55,6 @@
     "a1-desktop.png",
     "a2-session.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50923788484",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-50940145459",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof"
 }
