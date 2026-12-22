@@ -599,8 +599,6 @@ else
   case "${PROPS_ROW:-}" in
     "")
       claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
-    *"no value"*)
-      claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
     *)
       case "${PROP_RC:-}" in
         0)

@@ -155,13 +155,6 @@ jobs:
               echo "fetched, not built here: the disc is another run's publish"
               python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
             } | tee output/iso-origin.txt
-            # Whether that disc carries the runtime at all. build-iso.yml's android_image input
-            # defaults to false and says "for a proof run only", so a disc from an ordinary ISO
-            # build has no Android in it: run 50933423318 was one, run 50980558579 booted it and
-            # spent twelve minutes producing eight rows that all read as app failures. The source
-            # run's own inputs answer it, before QEMU starts.
-            printf 'android_image=%s\n' "$(python3 tools/ci/source-run-image.py "${{ inputs.iso_run }}")" \
-              | tee -a output/iso-origin.txt
           else
             # The token is not optional here: the build asks the GitHub API for the programs the
             # first boot installs and refuses to build without one rather than record every
@@ -185,6 +178,18 @@ jobs:
             printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
               "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" "$PROOF_ANDROID_IMAGE" \
               | tee output/iso-origin.txt
+          fi
+          # Does this disc carry the Android runtime? The source run's inputs cannot say - the API's
+          # run object carries no inputs field, so asking it could only ever answer "unknown", which
+          # is a check that passes by being unable to look. The disc is asked out of its own record
+          # instead: build/build.sh writes the flags a chroot hook cannot see into
+          # etc/orion/build-flags inside the image, and that file says whether the runtime was
+          # staged. Asked only when the record does not already say 1, since a disc built here says
+          # so in its own line.
+          if ! grep -qx 'android_image=1' output/iso-origin.txt 2>/dev/null; then
+            printf 'android_image=%s\n' \
+              "$(bash tools/ci/disc-build-flags.sh "$(ls -1 output/*.iso | head -1)")" \
+              | tee -a output/iso-origin.txt
           fi
           ls -l output/*.iso
           echo "which disc this is:"; cat output/iso-origin.txt

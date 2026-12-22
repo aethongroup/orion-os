@@ -234,13 +234,18 @@ def check_tree(root):
           "cannot be built without the runtime while its record says it was built with it",
           "build-iso.yml's android_image defaults to false; a proof that inherits a default builds a "
           "disc with no runtime and finds out twelve minutes later")
-    check("tools/ci/source-run-image.py" in workflow
-          and 'printf \'android_image=%s' in workflow
-          and 'print(answer or "unknown")' in read(os.path.join(root, "tools/ci/source-run-image.py"))
-          and "return 0" in read(os.path.join(root, "tools/ci/source-run-image.py")),
-          "a fetched disc records whether the run it came from staged the runtime, and an unreadable "
-          "answer is unknown rather than a guess",
-          "run 50933423318 was an ordinary ISO build; nothing in the fetch path said so")
+    # The run's inputs cannot answer this: the API's run object carries no inputs field, so a tool
+    # that asks it can only ever answer "unknown" - a check that passes by being unable to look. The
+    # disc answers for itself, out of the record build/build.sh wrote into the image.
+    disc_flags = read(os.path.join(root, "tools/ci/disc-build-flags.sh"))
+    check("tools/ci/disc-build-flags.sh" in workflow
+          and '7z x -so "$iso" live/filesystem.squashfs' in disc_flags
+          and "etc/orion/build-flags" in disc_flags
+          and "unknown" in disc_flags,
+          "a disc the workflow did not build is asked out of its own etc/orion/build-flags whether "
+          "the runtime was staged, and an unreadable disc is unknown rather than a guess",
+          "run 50933423318 was an ordinary ISO build; the run's inputs cannot say so - the API's run "
+          "object has no inputs field - and the disc can")
     check('if [ "$ISO_ANDROID_IMAGE" = "0" ]; then' in proof
           and "carries no Android runtime" in proof
           and "Nothing was booted." in proof,
@@ -669,9 +674,11 @@ def self_test(root):
          '            fonts-dejavu-core fonts-noto-core libraqm0', '            fonts-dejavu-core'),
         ("the proof's own build passes a value it does not record", workflow,
          'ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \\', 'ORION_ANDROID_IMAGE=1 \\'),
-        ("a fetched disc stops asking its source run", workflow,
-         'python3 tools/ci/source-run-image.py "${{ inputs.iso_run }}"', 'echo 1'),
-        ("a disc with no runtime measures on anyway", proof,
+        ("a disc the workflow did not build is never asked", workflow,
+         'bash tools/ci/disc-build-flags.sh', 'echo 1'),
+        ("the disc's own record is read without opening the disc", "tools/ci/disc-build-flags.sh",
+         '7z x -so "$iso" live/filesystem.squashfs', 'true'),
+        ("a disc whose record says no runtime measures on anyway", proof,
          'if [ "$ISO_ANDROID_IMAGE" = "0" ]; then', 'if false; then'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
@@ -684,7 +691,8 @@ def self_test(root):
             for relative in (workflow, proof, writer, "build/ANDROID.md",
                              "build/live/includes.chroot/usr/local/bin/orion-androidd",
                              "build/live/hooks/live/0400-orion-android.hook.chroot",
-                             "build/live/includes.chroot/usr/local/bin/orion-android"):
+                             "build/live/includes.chroot/usr/local/bin/orion-android",
+                             "tools/ci/disc-build-flags.sh"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue
