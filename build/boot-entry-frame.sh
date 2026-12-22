@@ -17,7 +17,7 @@
 # usage: boot-entry-frame.sh <name> <menu-label-substring> [seconds] [downs]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${ORION_ISO:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${ORION_ISO:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 NAME="${1:?name}"; MATCH="${2:?menu label substring}"; SECS="${3:-90}"; DOWNS="${4:-}"
 # SECS is the window a person would give this entry on a machine with KVM. Under TCG the same

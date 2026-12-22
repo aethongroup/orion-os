@@ -46,9 +46,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 build/fetch-iso.py "${{ inputs.iso_run }}" /tmp/iso
+      # The name of the file this job boots, taken from what is on disk: a fetched artifact
+      # carries the name of the run that built it. Nothing here spells the version.
+      - name: The image's name
+        run: |
+          set -e
+          ISO_NAME=$(ls -1 /tmp/iso/*.iso 2>/dev/null | head -1 | xargs -n1 basename || true)
+          [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
       - name: Boot the live session, press the button, keep what the screen does
         env:
-          ORION_ISO: /tmp/iso/orbit-os-0.9-amd64.iso
+          ORION_ISO: /tmp/iso/$ISO_NAME
           ORION_SHOTS: /tmp/desktop-install-shots
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-install-stage.txt
         run: |

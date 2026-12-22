@@ -189,6 +189,12 @@ jobs:
           echo "If this was the release gate, the next full run is the gate. If it was a"
           echo "tail run, dispatch it again once the queue is clear - it measured nothing."
 
+      # The image's file name is derived from brand.env (build/iso-name.sh), not typed into
+      # every step: the version lives in one place, and a step that spelled the name itself is
+      # how the disc came to be 0.9 on the file and 1.0 on the install screen.
+      - name: The image's name comes from brand.env
+        run: echo "ISO_NAME=$(sh build/iso-name.sh)" >> "$GITHUB_ENV"
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
@@ -203,7 +209,10 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             rsync cpio file xz-utils bzip2 wget apt-utils \
             qemu-system-x86 qemu-utils python3-pil p7zip-full \
-            fonts-dejavu-core fonts-noto-core
+            fonts-dejavu-core fonts-noto-core libraqm0
+          # libraqm is what lets PIL join Arabic letters; without it the boot header's
+          # Arabic column would be drawn as separated letters or not at all, and
+          # build/make-splash.py refuses to ship that rather than draw it wrong.
           # Ubuntu 24.04 ships live-build 3.0~a57 (2012), which cannot assemble a
           # bookworm ISO. Use the Debian bookworm live-build, the same one Debian
           # builds its own live images with.
@@ -327,6 +336,10 @@ jobs:
       # labels, and the fixture's caret-free rows are what prove the check can still speak.
       - name: The menu's translations reach every label, carets included
         run: python3 build/check-menu-langs.py
+      # The version lived in two places that disagreed, and a person who downloaded 0.9 was told
+      # they had 1.0. It lives in brand.env now; this refuses a build that writes it down again.
+      - name: One product, one version
+        run: python3 build/check-one-version.py
 
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
@@ -373,7 +386,7 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
           sha256sum output/*.iso | tee output/SHA256SUMS.txt
-          7z l output/orbit-os-0.9-amd64.iso | tail -25
+          7z l output/$ISO_NAME | tail -25
           # The stick carries its own menu for the machine it is plugged into while
           # that machine is running. Windows will not run it by itself, so what has
           # to be there is the file the person double-clicks, the page it opens, the
@@ -382,7 +395,7 @@ jobs:
           # separately, and nothing here claims Windows behaviour.
           echo "== what the stick carries at its root =="
           for f in autorun.inf ORBIT.ico ORBIT.html "Start ORBIT.cmd"; do
-            if 7z l output/orbit-os-0.9-amd64.iso | grep -qF "$f"; then
+            if 7z l output/$ISO_NAME | grep -qF "$f"; then
               echo "STICK ok      $f"
             else
               echo "STICK MISSING $f"
@@ -403,7 +416,7 @@ jobs:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
-        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/orbit-os-0.9-amd64.iso desktop-proof
+        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
 
       - name: Keep the desktop proof, pass or fail
         if: always()
@@ -477,7 +490,9 @@ jobs:
         with:
           name: orion-iso-${{ github.run_number }}-${{ github.sha }}
           path: |
-            output/orbit-os-0.9-amd64.iso
+            # a glob, not the name: upload-artifact does not expand shell variables, and the
+            # name is derived in the shell steps above
+            output/*.iso
             output/SHA256SUMS.txt
             output/ISO-SIZE-BYTES.txt
             output/SHELL-BUILD.txt
@@ -652,7 +667,9 @@ jobs:
         with:
           name: orion-os-build
           path: |
-            output/orbit-os-0.9-amd64.iso
+            # a glob, not the name: upload-artifact does not expand shell variables, and the
+            # name is derived in the shell steps above
+            output/*.iso
             output/SHA256SUMS.txt
           retention-days: 3
 
@@ -881,7 +898,7 @@ jobs:
               echo "ok: $1 ($(stat -c%s "$1") bytes, from $2)"
             fi
           }
-          check output/orbit-os-0.9-amd64.iso "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check output/$ISO_NAME "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check output/SHA256SUMS.txt "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check install-logs/serial-install.log "artifact orion-os-install-proof"
           check screenshots/install-30-installed-desktop.png "artifact orion-os-install-proof"
@@ -909,13 +926,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip jq
-          echo "the image:"; ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt
+          echo "the image:"; ls -l output/$ISO_NAME output/SHA256SUMS.txt
           echo "the install proof:"; ls -l install-logs/serial-install.log
           echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
 
       - name: Verify source provenance of the sealed ISO before release
         run: |
-          python3 build/packed-shell-provenance.py output/orbit-os-0.9-amd64.iso output/SHELL-BUILD.txt --check --require-source
+          python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
 
       - name: Publish release
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
@@ -946,7 +963,7 @@ jobs:
             echo "DRY RUN: the publish gate let this step through, so nothing will be uploaded."
             echo "DRY RUN: it would have published tag orion-v0.9.0-b${GITHUB_RUN_NUMBER} from commit ${GITHUB_SHA::7}"
             echo "DRY RUN: assets:"
-            ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true   # a listing: a missing log or file is reported by the step that needs it
+            ls -l output/$ISO_NAME output/SHA256SUMS.txt 2>/dev/null || true   # a listing: a missing log or file is reported by the step that needs it
             echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
             exit 0
           fi
@@ -1019,27 +1036,27 @@ jobs:
           # mechanism serves a phone and a computer. -mx0 stores the image rather than
           # compressing it: an ISO does not compress, and a stored volume set builds and
           # extracts faster than a compressed one.
-          ASSETS=("output/orbit-os-0.9-amd64.iso" output/SHA256SUMS.txt)
-          ISO_BYTES=$(stat -c%s output/orbit-os-0.9-amd64.iso)
+          ASSETS=("output/$ISO_NAME" output/SHA256SUMS.txt)
+          ISO_BYTES=$(stat -c%s output/$ISO_NAME)
           if [ "$ISO_BYTES" -ge 2147483648 ]; then
             rm -rf output/parts && mkdir -p output/parts
-            ( cd output/parts && 7z a -mx0 -v1900m orbit-os-0.9-amd64.iso.7z ../orbit-os-0.9-amd64.iso >/dev/null )
-            N=$(ls output/parts/orbit-os-0.9-amd64.iso.7z.0* | wc -l)
-            ( cd output/parts && sha256sum orbit-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
+            ( cd output/parts && 7z a -mx0 -v1900m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
+            N=$(ls output/parts/$ISO_NAME.7z.0* | wc -l)
+            ( cd output/parts && sha256sum $ISO_NAME.7z.0* > SHA256SUMS.parts )
             printf '%s\n' \
               "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
               "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
               "" \
               "On a PC with 7-Zip (or p7zip on Linux):" \
-              "  right-click orbit-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
-              "  7z x orbit-os-0.9-amd64.iso.7z.001" \
+              "  right-click $ISO_NAME.7z.001 and choose Extract, or" \
+              "  7z x $ISO_NAME.7z.001" \
               "" \
               "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
-              "  put every volume in one folder, tap orbit-os-0.9-amd64.iso.7z.001, Extract here" \
+              "  put every volume in one folder, tap $ISO_NAME.7z.001, Extract here" \
               "" \
-              "You get orbit-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
+              "You get $ISO_NAME back. Check it against SHA256SUMS.txt, then write it to a" \
               "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
-              "  sudo dd if=orbit-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
+              "  sudo dd if=$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync" \
               "" \
               "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
               "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
@@ -1048,7 +1065,7 @@ jobs:
               "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
               "phone with this image yet, so if a step does not match what the app shows, say so." \
               > output/parts/HOW-TO-JOIN.txt
-            ASSETS=(output/parts/orbit-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
             printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \

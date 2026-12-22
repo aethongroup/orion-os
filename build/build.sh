@@ -5,6 +5,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 WORK="${WORK:-/tmp/orion-build}"
 OUT="$ROOT/output"
+# The image's file name, from the one place the version lives. Everything below uses this.
+ISO_NAME="$(sh "$HERE/iso-name.sh")" || { echo "ERROR: cannot read the version from brand.env" >&2; exit 1; }
 mkdir -p "$OUT"
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -201,6 +203,13 @@ chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
 echo "== brand (one file names the product) =="
 python3 "$ROOT/build/make-brand.py" --check
+# The boot header, drawn here rather than committed: its version and its status word come from
+# brand.env, so a header that says "Preview build 0.9" is the header of THIS build. A committed
+# image would say whatever version was current the day someone ran the script - which is how the
+# first screen and the file name came to disagree. It fails the build if the Arabic font or the
+# shaping library is missing, because half a bilingual header is not a header.
+echo "== the boot header (a stamp, from brand.env) =="
+python3 "$HERE/make-splash.py"
 
 # The pin goes stale on the deployment clock, not the build clock. The shell lane shipped v604,
 # v606, v608 and v609 in one evening; every deploy made a queued build older than the site, and
@@ -353,13 +362,13 @@ if [ -z "$ISO" ]; then
   echo "ERROR: no ISO produced" >&2
   exit 1
 fi
-cp "$ISO" "$OUT/orbit-os-0.9-amd64.iso"
-cd "$OUT" && sha256sum orbit-os-0.9-amd64.iso > SHA256SUMS.txt
+cp "$ISO" "$OUT/$ISO_NAME"
+cd "$OUT" && sha256sum $ISO_NAME > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
 # Read the sealed file, compare it to what we meant to pack, and verify the
 # emitted sidecar against the measured hash from inside the ISO.
-python3 "$HERE/packed-shell-provenance.py" "$OUT/orbit-os-0.9-amd64.iso" "$OUT/SHELL-BUILD.txt" \
+python3 "$HERE/packed-shell-provenance.py" "$OUT/$ISO_NAME" "$OUT/SHELL-BUILD.txt" \
   --expected-index "$SHELL_EXPECTED_INDEX"
 SHELL_STAMP="$(awk '$1 == "stamp" {print $2}' "$OUT/SHELL-BUILD.txt")"
 SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
@@ -373,7 +382,7 @@ fi
     printf 'builds_behind_live  %s\n' "$(( 10#${SHELL_LIVE##*-v} - 10#${SHELL_STAMP##*-v} ))"
   fi
 } >> "$OUT/SHELL-BUILD.txt"
-ISO_BYTES="$(stat -c%s "$OUT/orbit-os-0.9-amd64.iso")"
+ISO_BYTES="$(stat -c%s "$OUT/$ISO_NAME")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 
@@ -390,7 +399,7 @@ printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 echo "== the installer's answers are on the image =="
 PRESEED_MISSING=""
 for f in install/preseed-auto.cfg install/preseed-guided.cfg; do
-  if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -find "/$f" 2>/dev/null | grep -q "/$f"; then
+  if xorriso -indev "$OUT/$ISO_NAME" -find "/$f" 2>/dev/null | grep -q "/$f"; then
     echo "PRESEED ok /$f"
   else
     echo "PRESEED MISSING /$f" >&2
@@ -405,7 +414,7 @@ if [ -n "$PRESEED_MISSING" ]; then
 fi
 
 echo "== the image's boot entries =="
-if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
+if xorriso -indev "$OUT/$ISO_NAME" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
   cat "$OUT/EL-TORITO.txt"
   if grep -qi 'efi' "$OUT/EL-TORITO.txt"; then
     echo "EL_TORITO=efi-and-bios"

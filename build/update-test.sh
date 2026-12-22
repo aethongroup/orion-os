@@ -17,7 +17,7 @@ set -uo pipefail
 . "$(cd "$(dirname "$0")" && pwd)/../tools/ci/phase.sh"
 orion_phase_start
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${2:-$HERE/../screenshots}"
 WORK=/tmp/orion-update-test
 CHAN=$WORK/channel

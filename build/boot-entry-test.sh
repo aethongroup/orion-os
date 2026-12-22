@@ -6,7 +6,7 @@
 # instead of being hardcoded here and going stale the next time the order changes.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${ORION_ISO:-$HERE/../output/orbit-os-0.9-amd64.iso}"; OUT="${ORION_SHOTS:-$HERE/../screenshots}"
+ISO="${ORION_ISO:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"; OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
 # The guest marker and the driver verdict are different records. Keep the
 # driver's verdict and serial even when selection or capture exits early.

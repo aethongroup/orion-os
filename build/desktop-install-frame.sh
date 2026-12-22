@@ -16,7 +16,7 @@
 # usage: desktop-install-frame.sh [seconds]        ORION_ISO=... ORION_SHOTS=...
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${ORION_ISO:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${ORION_ISO:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 SECS="${1:-240}"
 NAME=desktop-install

@@ -147,6 +147,16 @@ jobs:
           fi
           ls -l output/*.iso
 
+      # The name of the file this job will boot, taken from what is actually on disk: a fetched
+      # artifact carries the name of the run that built it, and a run that builds here takes it
+      # from brand.env. Nothing in this file spells the version.
+      - name: The image's name
+        run: |
+          set -e
+          ISO_NAME=$(ls -1 output/*.iso 2>/dev/null | head -1 | xargs -n1 basename || true)
+          [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
+
       - name: Boot it with no network and install the APK
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
@@ -155,7 +165,7 @@ jobs:
           set -uo pipefail
           RC=0
           bash tools/ci/no-silence.sh --minutes 90 -- \
-            bash build/android-proof.sh output/orbit-os-0.9-amd64.iso screenshots-android || RC=$?
+            bash build/android-proof.sh output/$ISO_NAME screenshots-android || RC=$?
           echo "== the proof's own verdict lines =="
           grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true   # printing the claim lines; the verdict is the proof's exit code below
           # The proof's exit code is the proof. The first version of this step ended with "|| true",

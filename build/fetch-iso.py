@@ -64,18 +64,27 @@ def main():
     with zipfile.ZipFile(archive) as z:
         z.extractall(out)
     os.unlink(archive)
-    # The name changed with the rename to ORBIT. A run built before that carries the old
-    # name, and borrowing its ISO is a normal thing to do - the photograph runs take an
-    # image another run built - so both names are accepted, newest first.
+    # The name is derived from brand.env by build/iso-name.sh, not typed here: the version lives
+    # in one place. A run built before the rename to ORBIT carries the old prefix, and borrowing
+    # its ISO is a normal thing to do - the photograph runs take an image another run built - so
+    # the old name is accepted too, newest first.
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        want = subprocess.run(["sh", os.path.join(here, "iso-name.sh")],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    except (subprocess.CalledProcessError, OSError) as exc:
+        print("ERROR: cannot read the version from brand.env: %s"
+              % (getattr(exc, "stderr", "") or exc), file=sys.stderr)
+        return 1
+    names = [want, want.replace("orbit-os-", "orion-os-", 1)]
     iso_path = None
-    for name in ("orbit-os-0.9-amd64.iso", "orion-os-0.9-amd64.iso"):
+    for name in names:
         candidate = os.path.join(out, name)
         if os.path.isfile(candidate):
             iso_path = candidate
             break
     if iso_path is None:
-        print("ERROR: the artifact contained neither orbit-os-0.9-amd64.iso nor "
-              "orion-os-0.9-amd64.iso", file=sys.stderr)
+        print("ERROR: the artifact contained neither %s" % " nor ".join(names), file=sys.stderr)
         return 1
     # The sums file in the artifact is written twice on the way out: build.sh writes it
     # from inside output/ as a bare name, and the "Inspect ISO" step overwrites it with

@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
-"""Draw the boot-menu title image (640x480). Run from build/: python3 make-splash.py"""
+"""Draw the boot-menu title image (640x480).
+
+Run by build/build.sh, every build, so the header cannot go stale: the version and the status
+word come from brand.env, the same file the ISO's file name and the installer's welcome screen
+come from. Paths are resolved from this file, so it runs from anywhere.
+"""
 import os
+import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CHROOT = os.path.join(HERE, 'live', 'includes.chroot')
+BINARY = os.path.join(HERE, 'live', 'includes.binary')
 # The name is read from brand.env, the same file every other surface reads. It used to be
 # typed into this file, which is how the boot menu kept saying ORION after the rename.
-ENV = 'live/includes.chroot/usr/share/orion/brand/brand.env'
+ENV = os.path.join(CHROOT, 'usr/share/orion/brand/brand.env')
 BRAND = {}
 for _line in open(ENV):
     _line = _line.strip()
@@ -14,6 +24,13 @@ for _line in open(ENV):
 NAME = BRAND.get('PRODUCT_NAME', 'ORBIT')
 ARABIC = BRAND.get('ARABIC_NAME', '')
 HOUSE = BRAND.get('HOUSE_NAME', 'DATUM')
+VERSION = BRAND.get('VERSION', '')
+STATUS_EN = BRAND.get('STATUS_EN', '')
+STATUS_AR = BRAND.get('STATUS_AR', '')
+if not VERSION:
+    sys.exit('make-splash: brand.env has no VERSION; the header would have to guess one')
+STATUS = ('%s %s' % (STATUS_EN, VERSION)).strip()
+STATUS_ARABIC = ('%s %s' % (STATUS_AR, VERSION)).strip()
 
 W, H = 640, 480
 bg = Image.new('RGB', (W, H), (7, 9, 22)); d = ImageDraw.Draw(bg)
@@ -28,7 +45,7 @@ bg = ImageChops.add(bg, glow.filter(ImageFilter.GaussianBlur(70)).point(lambda v
 # before was a recreation of his image, and he could see the difference.
 # The 1024 tile, once it is in the tree, wins; until then the 256 of his image.
 TILE_CANDIDATES = (
-    'live/includes.chroot/usr/share/orion/brand/orbit-tile-512.png',
+    os.path.join(CHROOT, 'usr/share/orion/brand/orbit-tile-512.png'),
 )
 tile_path = next((t for t in TILE_CANDIDATES if os.path.exists(t)), None)
 if not tile_path:
@@ -62,7 +79,8 @@ d.text((192, 92), 'by ' + HOUSE, font=F('DejaVuSans.ttf', 20), fill=(190, 185, 2
 # A date is gone for a duller reason: this image is committed, not generated at build time, so a
 # date in it would be the day someone ran this script rather than the day of the build.
 STAMP = 'Debian 12  ·  Linux 6.1'
-d.text((192, 132), STAMP, font=F('DejaVuSans.ttf', 15), fill=(215, 218, 235))
+d.text((192, 128), STATUS, font=F('DejaVuSans.ttf', 15), fill=(215, 218, 235))
+d.text((192, 150), STAMP, font=F('DejaVuSans.ttf', 13), fill=(150, 155, 185))
 
 # ---------- the same header in Arabic, on the right ----------
 # The stick greets in English and then boots an Arabic desktop, which is the seam a person notices.
@@ -77,18 +95,24 @@ ARABIC_FONTS = (
 )
 arabic_font = next((f for f in ARABIC_FONTS if os.path.exists(f)), None)
 if not arabic_font:
-    print('make-splash: no Arabic font in this build (looked for %s), so the header stays English only'
-          % ', '.join(os.path.basename(f) for f in ARABIC_FONTS))
-elif not ImageFont.core.HAVE_RAQM if hasattr(ImageFont.core, 'HAVE_RAQM') else True:
-    print('make-splash: this PIL has no libraqm, so Arabic would be drawn unjoined; header stays English only')
+    sys.exit('make-splash: no Arabic font on this machine (looked for %s). The header greets in '
+             'both languages; install fonts-noto-core rather than ship half of it.'
+             % ', '.join(os.path.basename(f) for f in ARABIC_FONTS))
+elif not (ImageFont.core.HAVE_RAQM if hasattr(ImageFont.core, 'HAVE_RAQM') else False):
+    sys.exit('make-splash: this PIL has no libraqm, so Arabic would be drawn unjoined. Install '
+             'libraqm0 (python3-pil uses it when it is there) rather than ship half a header.')
 else:
     A = lambda s: ImageFont.truetype(arabic_font, s)
     # right-aligned against the same margin the English starts from on the left
     d.text((600, 40), ARABIC, font=A(30), fill=(255, 255, 255), anchor='ra')
     d.text((600, 82), 'بقلم ' + ('داتوم' if HOUSE == 'DATUM' else HOUSE), font=A(15), fill=(190, 185, 255), anchor='ra')
-    # the same stamp, in the same numerals, in the Latin font: the Arabic font has no Latin
-    # letters and draws every one of them as an empty box (first attempt, seen in the render),
-    # so the numbers and the proper nouns are drawn with the font that has them
-    d.text((600, 112), STAMP, font=F('DejaVuSans.ttf', 14), fill=(215, 218, 235), anchor='ra')
+    # the status and the stamp, in the Latin font: the Arabic font has no Latin letters and
+    # draws every one of them as an empty box (first attempt, seen in the render), so the words
+    # and numbers that are not Arabic are drawn with the font that has them. The status word
+    # itself is Arabic, so it is drawn with the Arabic font and the version with the Latin one.
+    d.text((600, 106), STATUS_ARABIC, font=A(14), fill=(215, 218, 235), anchor='ra')
+    d.text((600, 132), STAMP, font=F('DejaVuSans.ttf', 13), fill=(150, 155, 185), anchor='ra')
     print('make-splash: the header carries both languages (%s)' % os.path.basename(arabic_font))
-bg.save('live/includes.binary/isolinux/splash.png')
+OUT = os.path.join(BINARY, 'isolinux', 'splash.png')
+bg.save(OUT)
+print('make-splash: wrote %s (%s / %s)' % (OUT, STATUS, STAMP))
