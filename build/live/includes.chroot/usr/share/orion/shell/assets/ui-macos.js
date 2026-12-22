@@ -602,6 +602,21 @@
       for (var i = 0; i < wins.length; i++) {
         var fm = wins[i].querySelector('.fm');
         if (fm && !fm.classList.contains('mf-on')) buildFinderDom(wins[i], fm);
+        /* THE APP'S TOOLBAR BELONGS TO THE APP'S ROWS, NOT TO THE CAPTION. Finder builds its navigation into
+           the caption strip after the window exists, so the shell's pass at creation never saw it: measured
+           2026-12-21 the strip held the lights, the navigation and the title together and the folder was
+           named twice. Moved under the menu row, where the order is caption, menu row, toolbar, content, and
+           the shell is asked to re-place the row so the two never fight. Guarded, so it happens once. */
+        try {
+          var tb_ = wins[i].querySelector('.tb');
+          var mt_ = tb_ ? tb_.querySelector('.mf-tool') : null;
+          var wb_ = wins[i].querySelector('.wb');
+          var row_ = wb_ ? wb_.querySelector('.wmrow') : null;
+          if (mt_ && wb_ && row_ && row_.parentNode === wb_ && row_.nextSibling !== mt_) {
+            wb_.insertBefore(mt_, row_.nextSibling);
+          }
+          if (mt_) for (var k = 0; k < WINS.length; k++) if (WINS[k].el === wins[i]) { winShdrEnsure(WINS[k]); break; }
+        } catch (e) { }
       }
     } catch (e) { }
   }

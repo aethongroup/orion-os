@@ -654,6 +654,8 @@
 /assets/face-android/pdf-l.svg
 /assets/face-android/prod-d.svg
 /assets/face-android/prod-l.svg
+/assets/face-android/sec-d.svg
+/assets/face-android/sec-l.svg
 /assets/face-android/set-d.svg
 /assets/face-android/set-l.svg
 /assets/face-android/shot-d.svg
@@ -694,6 +696,8 @@
 /assets/face-linux/pdf-l.svg
 /assets/face-linux/prod-d.svg
 /assets/face-linux/prod-l.svg
+/assets/face-linux/sec-d.svg
+/assets/face-linux/sec-l.svg
 /assets/face-linux/set-d.svg
 /assets/face-linux/set-l.svg
 /assets/face-linux/shot-d.svg
@@ -734,6 +738,8 @@
 /assets/face-mac/pdf-l.svg
 /assets/face-mac/prod-d.svg
 /assets/face-mac/prod-l.svg
+/assets/face-mac/sec-d.svg
+/assets/face-mac/sec-l.svg
 /assets/face-mac/set-d.svg
 /assets/face-mac/set-l.svg
 /assets/face-mac/shot-d.svg
@@ -746,7 +752,6 @@
 /assets/face-mac/view-l.svg
 /assets/face-mac/weather-d.svg
 /assets/face-mac/weather-l.svg
-/assets/face-sources/android.json
 /assets/face-sources/linux.json
 /assets/face-sources/mac.json
 /assets/face-sources/windows.json
@@ -778,6 +783,8 @@
 /assets/face-win/pdf-l.svg
 /assets/face-win/prod-d.svg
 /assets/face-win/prod-l.svg
+/assets/face-win/sec-d.svg
+/assets/face-win/sec-l.svg
 /assets/face-win/set-d.svg
 /assets/face-win/set-l.svg
 /assets/face-win/shot-d.svg
@@ -1405,6 +1412,7 @@
 /auth/index.html
 /boot.html
 /build.json
+/docs/framing-and-captures.md
 /docs/known-problems.md
 /favicon-16.png
 /favicon-32.png

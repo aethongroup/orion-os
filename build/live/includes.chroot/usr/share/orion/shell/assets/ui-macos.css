@@ -199,6 +199,22 @@ html[data-ui="macos"] .win .tb .tt{
   text-align:center!important;max-width:60%!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 html[data-ui="macos"] .win:not(.focus) .tb .tt{color:#a0a0a0!important}
+/* THE TRAFFIC LIGHTS PAINT ABOVE THE APP'S OWN CONTENT. The strip that carries them is the window's first
+   row, and an app that draws its own header paints over it - measured 2026-12-21: the three dots sat at
+   [20,20] with the right colours and were not in the picture, because the app's body covered them. */
+/* THE TRAFFIC LIGHTS FLOAT OVER THE WINDOW'S TOP LEFT, THE WAY macOS DRAWS THEM. They live in the strip,
+   and an app that draws its own header paints over the strip - measured 2026-12-21: the three dots sat at
+   [20,20] with the right colours and were absent from the picture. So on this face the dots are taken out of
+   the strip's flow and placed over the window's corner, above the app's own header. */
+/* THE STRIP PAINTS ABOVE THE APP'S OWN HEADER ON THIS FACE. The traffic lights live in the strip and an app
+   that draws its own header paints over it: measured 2026-12-21, the three dots sat at [20,20] with the right
+   colours and were absent from the picture. The strip is lifted above the body rather than the dots alone,
+   because a z-index inside the strip cannot lift it over a sibling body. */
+html[data-ui="macos"] .win .tb{position:relative!important;z-index:8!important}
+/* THE SHELL'S MENU ROW IS NOT A MAC WINDOW'S MENU. On this face the menu lives in the menu bar at the top of
+   the screen, which already carries Files, File, Edit, View, Go, Window and Help; a second menu row inside
+   every window is Windows wearing a mac coat, and it was painting under the traffic lights. */
+html[data-ui="macos"] .shdr{display:none!important}
 html[data-ui="macos"] .win .dots{
   position:absolute!important;inset-inline-start:20px!important;top:50%!important;transform:translateY(-50%)!important;
   display:flex!important;align-items:center!important;gap:8px!important;opacity:1!important;
@@ -628,3 +644,52 @@ html[data-ui="macos"] #mdock .mactrash{
 }
 html[data-ui="macos"] #mdock .mactrash svg{width:74%!important;height:74%!important;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 html[data-ui="macos"] #mdock .mactrash:hover{background:rgba(255,255,255,.12)!important}
+
+/* ---------------------------------------------------------------- desktop icons
+   A macOS desktop is not a grid of shortcut tiles. His pick for the icon pack was 1b - transparent, no tile
+   behind the icon - so on this face the desktop carries small bare icons with the label under them, and no
+   plate, no rounded shortcut box, no tile. The geometry stays where it is: this changes what an icon looks
+   like, not where the desktop keeps it. */
+html[data-ui="macos"] #homegrid .hg,
+html[data-ui="macos"] .homegrid .hg{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:2px 0!important}
+html[data-ui="macos"] #homegrid .hg img,
+html[data-ui="macos"] #homegrid .hg svg,
+html[data-ui="macos"] #homegrid .hg .dicon,
+html[data-ui="macos"] #homegrid .hg .dicon svg{width:34px!important;height:34px!important;border-radius:0!important;background:none!important;box-shadow:none!important;filter:none!important}
+html[data-ui="macos"] #homegrid .hg span{font-size:10px!important;line-height:1.2!important;max-width:80px!important;color:#f4f7ff!important;text-shadow:0 1px 2px rgba(0,0,0,.75)!important}
+/* a mac desktop fills from the top right, in even columns - measured 2026-12-21: the grid was anchored left
+   and left 3 icons in one column and 8 in the next, which reads as a scatter rather than a desktop. */
+/* the desktop fills from the top RIGHT and its columns fill evenly (macOS), so anchor with
+   physical right/left: the macos homegrid carries direction:rtl, where inset-inline-end resolves
+   to LEFT and sent the icons down the left edge. */
+html[data-ui="macos"] #homegrid{left:auto!important;right:20px!important;grid-auto-flow:column!important;
+ grid-auto-columns:96px!important;grid-auto-rows:104px!important;align-content:start!important;justify-content:start!important}
+
+/* THE MAC WINDOW IS THE SAME SHAPE AS THE OTHERS: CAPTION, MENU ROW, THEN THE APP'S ROWS.
+   Measured 2026-12-21 before this: the File/Help row sat inside the 52px caption band beside the traffic
+   lights, the app's toolbar started 22px down and its lower 30px were covered by the caption, and the
+   caption's own title was display:none - so the window had no name anywhere. The caption is now the whole
+   first row (lights at its left, the tab's name centred), the menu row is its own full-width line under it
+   with no inset, and the app's toolbar follows as the app's first row. */
+html[data-ui="macos"] .win .wb{display:flex!important;flex-direction:column!important;
+ padding-top:52px!important;box-sizing:border-box!important}
+html[data-ui="macos"] .win .wb>.fm{flex:1 1 auto!important;min-height:0!important}
+html[data-ui="macos"] .win .wb>.wmrow{margin-inline-start:0!important;margin-inline-end:0!important}
+html[data-ui="macos"] .win.mf-unified .tb .tt{display:block!important;position:absolute!important;
+ left:96px!important;right:96px!important;top:0!important;line-height:52px!important;height:52px!important;
+ max-width:none!important;text-align:center!important;pointer-events:none!important;z-index:2!important}
+/* ONE SET OF TRAFFIC LIGHTS. The strip drew its own three dots and the shell's cluster drew three more 13px
+   above them - measured 2026-12-21 at [20,20] and [9,7] - so the window wore six. The strip's are the ones
+   that go: they are decoration, and the shell's cluster is the one wired to close, minimise and zoom. */
+html[data-ui="macos"] .win .tb .dots{display:none!important}
+html[data-ui="macos"] .win .wctl{top:20px!important}
+/* the app's toolbar, now a row of the app rather than a passenger in the caption */
+html[data-ui="macos"] .win.mf-unified .wb>.mf-tool{height:52px!important;min-height:52px!important;
+ padding:0 12px!important;border-bottom:.5px solid rgba(0,0,0,.10)!important;
+ background:linear-gradient(180deg,#f7f7f7,#efefef)!important}
+
+/* THE CAPTION STATES THE NAME ONCE. The toolbar carried its own copy of the folder's name, so the window said
+   "guest" twice on two lines - measured 2026-12-21, the caption's title at [102,0] and .mf-title at [74,93].
+   The caption keeps it, because that is the row a person reads first, and the toolbar keeps the navigation
+   and the view controls. */
+html[data-ui="macos"] .win .wb>.mf-tool .mf-title{display:none!important}
