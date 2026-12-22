@@ -296,3 +296,16 @@ So: when two sources could answer a row, use the one that cannot be silently wro
 the image wrote, not the tool that parses it. Read the mount's own root field, not its fstype.
 Pass a list to a program, not a quoted shell string. And when the honest answer is "this program
 cannot read that", the row says that, rather than a zero that looks like a measurement.
+
+## A name that resolves by luck
+
+`orion-android` names the root half once, from `ORION_ANDROID_HELPER`, and three call sites spelled
+`"orion-androidd"` instead and let PATH resolve it. On the image both resolve to the same file, so
+nothing ever noticed; in a check, PATH is the check's own and the name is one it cannot control -
+`PermissionError: [Errno 13] Permission denied: 'orion-androidd'` came out of `cmd_launch` in a suite
+that exists to catch exactly that (2026-12-22). The same shape as the serial console's doubled
+letters: one thing, two spellings, and the copy a test can reach is not the copy that ships.
+
+So a program, a helper, a device and a property are each named in one place, and every use resolves
+through that name - never a bare word that happens to be on PATH, never a second reader kept "for
+consistency". When a test cannot reach the thing under test, the finding is the seam, not the test.
