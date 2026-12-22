@@ -107,6 +107,15 @@ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$D/menu.ppm" >/dev/null 2>&1 || tr
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
 sleep 1
 shot "$D/menu-before.ppm"
+# The entry a caller wants is sometimes ABOVE the default, not below it: the Language row sits at
+# the top of the menu and the default is the entry under it, so reaching it is one Up, not any
+# number of Downs.
+if [ -n "${ORION_MENU_UPS:-}" ] && [ "${ORION_MENU_UPS}" -gt 0 ]; then
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst up "$ORION_MENU_UPS" >/dev/null 2>&1
+  sleep 1
+  shot "$D/menu-ups.ppm"
+  echo "pressed Up $ORION_MENU_UPS time(s) to reach the entry above the default"
+fi
 echo "menu shown at bar $BAR, pressing Down $DOWNS time(s)"
 if [ "$DOWNS" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$DOWNS" >/dev/null 2>&1; fi
 sleep 1

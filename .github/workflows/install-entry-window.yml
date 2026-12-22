@@ -30,6 +30,10 @@ on:
         description: Name this window is kept under in the frames and the verdict line
         required: false
         default: "install-asks"
+      ups:
+        description: Up presses before the Down presses, for an entry that sits above the default (the Language row is at the top of the menu)
+        required: false
+        default: "0"
       second_downs:
         description: For an entry that opens another menu instead of booting, Down presses to reach the row wanted there (empty means the first Return boots)
         required: false
@@ -68,6 +72,7 @@ jobs:
           ORION_SHOTS: /tmp/window-shots
           ORION_STAGE_FILE: ${{ runner.temp }}/window-stage.txt
           ORION_MENU_SECOND_DOWNS: ${{ inputs.second_downs }}
+          ORION_MENU_UPS: ${{ inputs.ups }}
         run: |
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
