@@ -171,8 +171,29 @@ def check_tree(root):
           "counts a listing taken with Android booted",
           "run 50885896959: install returned 0 and the package was not listed a moment later, "
           "while the container was still booting")
-    check('say("install", "unmeasured"' in daemon and "with boot_completed=1 via %s" in daemon
-          and "def boot_completed()" in daemon,
+    # Run 50980558579 proved android-properties off "rc=1 lxc-attach ... get_attach_contex" and
+    # android-properties-selinux off "no avc denial in dmesg (rc=1)". A row is proven by a value,
+    # never by the absence of an error, so both claims have to read the row's own exit code.
+    check('PROP_RC="${PROPS_ROW#*propread rc=}"' in proof
+          and "the probe could not reach the container: " in proof,
+          "the properties claim is proven only by a row whose own exit code is 0",
+          "run 50980558579: PROVEN off the text of a failed lxc-attach")
+    check('AVC_RC="${AVC_ROW#*dmesg (rc=}"' in proof
+          and "dmesg was not read, so its silence says nothing" in proof,
+          "the SELinux claim needs dmesg to have been read, not merely to have said nothing",
+          "run 50980558579: PROVEN off 'no avc denial in dmesg (rc=1)'")
+    # Run 50980558579's disc carried the sample APK and none of the runtime's system images, so
+    # eight claims below the driver failed for one missing directory. The proof asks once, first.
+    check('claim failed "android-runtime-in-image"' in proof
+          and "this image cannot run Android" in proof
+          and "android-runtime-in-image" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          "a disc with no Android system images is named once, before anything is measured on it",
+          "run 50980558579: eight failures for one missing directory, which reads as eight problems")
+
+    check('if declared and bootv != "1":' in daemon
+          and 'say("install", "unmeasured"' in daemon
+          and "so this is not a verdict about " in daemon
+          and "with boot_completed=1 via %s" in daemon and "def boot_completed()" in daemon,
           "the install row says what boot state it was listing at, and a listing taken before "
           "boot_completed=1 is unmeasured rather than a missing package")
 
@@ -529,7 +550,7 @@ def self_test(root):
          "since_boot is not None and now - since_boot >= INSTALL_LIST_WAIT",
          "since_boot is not None and now - since_boot >= 0"),
         ("the install row drops the boot state", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         'say("install", "unmeasured"', 'say("install", "fail"'),
+         'if declared and bootv != "1":', 'if False:'),
         # The plant is the attach loop's gate, and it has to be the attach loop's: `if bootv == "1":`
         # now appears twice - once in the attach wait and once in ready's - and the self-test plants
         # by replacing the first occurrence only, so a plant on the bare line lands on ready's copy
@@ -557,6 +578,12 @@ def self_test(root):
          'say("screenretry", "retry"', 'say("screen", "retry"'),
         ("the boot signal falls back to nothing", "build/live/includes.chroot/usr/local/bin/orion-android",
          'platform = "" if boot == "1" else android_platform()', 'platform = ""'),
+        ("the properties claim stops reading the row's exit code", proof,
+         'PROP_RC="${PROPS_ROW#*propread rc=}"', 'PROP_RC="0"'),
+        ("the SELinux claim stops reading dmesg's exit code", proof,
+         'AVC_RC="${AVC_ROW#*dmesg (rc=}"', 'AVC_RC="0"'),
+        ("a disc with no system images measures on anyway", proof,
+         'echo "FINDING: this image cannot run Android', 'echo "FINDING: measuring anyway'),
         ("the root half stops answering the platform question", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'if verb == "platform":', 'if False:'),
         ("the readiness verb sleeps instead of waiting for the event", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -583,8 +610,16 @@ def self_test(root):
                 shutil.copy2(source, destination)
             path = os.path.join(work, target)
             text = read(path)
-            if old not in text:
+            hits = text.count(old)
+            if hits == 0:
                 print("  SKIP the defect could not be planted (%s): %r is not in %s" % (name, old, target))
+                continue
+            if hits > 1:
+                # A plant anchored on a string that is no longer unique lands on whichever
+                # occurrence comes first, leaves the real one alive, and the gate passes - a plant
+                # that breaks by passing. Count it as a miss so the self-test fails instead.
+                print("  AMBIGUOUS the anchor appears %d times (%s): %r in %s"
+                      % (hits, name, old, target))
                 continue
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text.replace(old, new, 1))

@@ -344,6 +344,25 @@ fi
 CPUINFO="$(ask ACPU 'echo "ACPU_${TAG}=$(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | sed "s/^ *//") ssse3=$(grep -qm1 ssse3 /proc/cpuinfo && echo yes || echo no)"')"
 echo "guest CPU: ${CPUINFO:-unread}"
 
+# ---- 2b. does this disc carry the runtime's own system images? ----
+# Run 50980558579 had the sample APK on the disc and no system images at
+# /usr/share/orion/android/images, so the session never started, the container never existed and
+# eight claims below the driver failed for one missing directory - which reads as eight problems
+# rather than one. This asks the question once, before anything is measured on top of it.
+orion_phase "does this image carry the Android system images"
+IMG_ROW="$(ask AIMG 'echo "AIMG_${TAG}=$(ls -1 /usr/share/orion/android/images/*.img 2>/dev/null | wc -l) images; $(ls -1 /usr/share/orion/android/images 2>&1 | head -4 | tr "\n" " ")"')"
+echo "system images: ${IMG_ROW:-unread}"
+case "${IMG_ROW:-}" in
+  "")
+    claim unmeasured "android-runtime-in-image" "the image carries the Android runtime's system images (the probe printed nothing, so nothing is known about this disc)" "serial-android.log" ;;
+  "0 images"*)
+    claim failed "android-runtime-in-image" "the image carries the Android runtime's system images (none in /usr/share/orion/android/images: ${IMG_ROW#*images; })" "serial-android.log"
+    echo "FINDING: this image cannot run Android - it carries no system images, so nothing below the driver can be measured on it."
+    exit 1 ;;
+  *)
+    claim proven "android-runtime-in-image" "the image carries the Android runtime's system images (${IMG_ROW#*images; })" "serial-android.log" ;;
+esac
+
 # ---- 3. the runtime starts ----
 # Its own step and its own claim: "binder compiled but waydroid did not start" and "waydroid
 # started but the APK did not" are different findings about different pieces, and one red
@@ -486,13 +505,30 @@ if [ -z "${CROWS:-}" ]; then
   claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
   claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
 else
+  # Run 50980558579 read this claim as PROVEN off the row "rc=1 lxc-attach: waydroid:
+  # ../src/lxc/attach.c: get_attach_contex": the case treated only "*no value*" as failed and ""
+  # as unmeasured, so the text of a failed attach sailed through to proven. A row is proven by a
+  # value, never by the absence of an error - and a failed command's output is not a value. The
+  # exit code the row carries decides it: 0 with a value is proven, 0 without one is failed, and
+  # anything else is unmeasured with the row quoted, because the probe never reached the container.
+  PROP_RC=""
   case "${PROPS_ROW:-}" in
-    *"no value"*)
-      claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+    *"propread rc="*) PROP_RC="${PROPS_ROW#*propread rc=}"; PROP_RC="${PROP_RC%% *}" ;;
+  esac
+  case "${PROPS_ROW:-}" in
     "")
       claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
+    *"no value"*)
+      claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
     *)
-      claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+      case "${PROP_RC:-}" in
+        0)
+          claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+        ''|*[!0-9]*)
+          claim unmeasured "android-properties" "Android's properties can be read inside the container (the row carries no exit code, so it proves nothing: ${PROPS_ROW#*container propread })" "serial-android.log" ;;
+        *)
+          claim unmeasured "android-properties" "Android's properties can be read inside the container (the probe could not reach the container: ${PROPS_ROW#*container propread })" "serial-android.log" ;;
+      esac ;;
   esac
   # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
   # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
@@ -500,13 +536,25 @@ else
   AVC_ROW="$(row ' container avc ')"
   PROPREAD_ROW="$(row ' container propread ')"
   PROPSER_ROW="$(row ' container propserial ')"
+  # Same defect, second claim: run 50980558579 proved this off "no avc denial in dmesg (rc=1)",
+  # where the rc says dmesg was never read. Silence from a command that failed is not an absence
+  # of denials, so the row's own exit code has to be 0 before its "no avc denial" means anything.
+  AVC_RC=""
   case "${AVC_ROW:-}" in
+    *"dmesg (rc="*) AVC_RC="${AVC_ROW#*dmesg (rc=}"; AVC_RC="${AVC_RC%%)*}" ;;
+  esac
+  case "${AVC_ROW:-}" in
+    "")
+      claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (no avc row: the probe did not get that far)" "serial-android.log" ;;
     *avc:*|*denied*)
       claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
-    *"no avc denial"*)
-      claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
     *)
-      claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+      case "${AVC_RC:-}" in
+        0)
+          claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
+        *)
+          claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (dmesg was not read, so its silence says nothing: ${AVC_ROW#*container avc })" "serial-android.log" ;;
+      esac ;;
   esac
   case "${PLAT_ROW:-}" in
     *waydroidplatform*)
@@ -654,7 +702,7 @@ echo "frames kept: $FRAMES"
 
 # Every claim this run intends to write. A claim missing from the file is not a claim that failed:
 # it is a fact this run did not measure, and the exit code has to say so.
-INTENDED_CLAIMS="host-speed android-binder android-binder-device android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
+INTENDED_CLAIMS="host-speed android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
 assert_claims(){
   _miss=""
   for _n in $INTENDED_CLAIMS; do
