@@ -61,6 +61,21 @@ need(){  # need VAR... : the variables a claim is about to quote
   [ -z "$_miss" ] || harness_stop "a claim would quote an unset variable:${_miss}" "${BASH_LINENO[0]:-?}"
 }
 trap 'rc=$?; if [ "${ASSERTED:-0}" != "1" ] && [ "${rc:-0}" != "3" ]; then printf "COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n" "${HARNESS_LINE:-?}" >&2; exit 3; fi' EXIT
+# Run 50931598308 proved the first version of that trap was not enough: the script installs two more
+# EXIT traps of its own (one when QEMU starts, one that flushes the frames and writes the verdict),
+# and a trap replaces the one before it - so the guard was gone by the time the run died, and the
+# verdict still said "failed" over a harness that never measured anything. The guard is a function
+# now, and the last EXIT trap in the file calls it before it writes anything.
+HARNESS_RC=0
+harness_guard(){
+  HARNESS_RC="${1:-0}"
+  if [ "${ASSERTED:-0}" != "1" ] && [ "$HARNESS_RC" != "3" ]; then
+    printf 'COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n' "${HARNESS_LINE:-?}" >&2
+    printf 'unmeasured|harness|the harness could not measure this run (stopped at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
+    HARNESS_RC=3
+  fi
+  return 0
+}
 claim(){
   printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"
   printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$CLAIMS_FILE"
@@ -150,7 +165,7 @@ qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
   -serial chardev:ser0 -no-reboot \
   -nic none &
 QPID=$!
-trap 'kill $QPID 2>/dev/null' EXIT
+trap 'rc=$?; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
 flush_shots(){
@@ -192,7 +207,7 @@ PYF
 # flush_shots first: the verdict file lists the frames it kept, and a verdict written before
 # the frames were flushed named none of them (run 50759890093 published frames: []). The exit
 # status is captured before anything else runs, so the verdict still carries the proof's own.
-trap 'rc=$?; flush_shots; summary "$rc"; kill $QPID 2>/dev/null' EXIT
+trap 'rc=$?; harness_guard "$rc"; flush_shots; summary "$HARNESS_RC"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
 ask(){
