@@ -1,1 +1,1 @@
-{"at":"2026-12-22T19:52:15Z","run":"51143937583","job":"build","phase":"performance: does the booted image write perf.js for the shell's panel","stage":"performance: does the booted image write perf.js for the shell's panel","elapsed":998}
+{"at":"2026-12-22T19:52:18Z","run":"51121525607","job":"build","phase":"stage 4b: performance state, read back from the booted installed system","stage":"state","elapsed":4158}
