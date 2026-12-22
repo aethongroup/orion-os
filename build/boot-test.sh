@@ -1432,12 +1432,20 @@ fi
 if [ -f /tmp/orion-bootentries.log ]; then
   echo "--- boot menu ---"
   grep -a "^MENUINDEX " /tmp/orion-bootentries.log || true
+  # By label, not by position. The menu now opens with a Language row that loads another config
+  # rather than booting anything, so entry 0 stopped being the run entry and this row went red
+  # saying "the first menu entry runs the system without installing (it is: ^Language / Sprache /
+  # ...)" - true about a position, false about the menu. The row is for "the menu offers a way to
+  # run the system without installing", and the entry that does it is the one whose own label says
+  # so, wherever it sits. The default is unchanged: live.cfg still carries "menu default" on it,
+  # which is why the countdown lands there in the boot frames.
+  RUN_LINE="$(grep -a "^MENUINDEX " /tmp/orion-bootentries.log | grep -aiE 'run |^MENUINDEX [0-9]+ .*(try|live)' | head -1)"
+  RUN_IDX="$(printf '%s' "$RUN_LINE" | sed 's/^MENUINDEX \([0-9]*\) .*/\1/')"
+  RUN_LABEL="$(printf '%s' "$RUN_LINE" | sed 's/^MENUINDEX [0-9]* //')"
   FIRST="$(grep -a "^MENUINDEX 0 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 0 //')"
-  SECOND="$(grep -a "^MENUINDEX 1 " /tmp/orion-bootentries.log | sed 's/^MENUINDEX 1 //')"
-  case "$FIRST" in
-    "") claim "menu-first" "the first menu entry runs the system without installing (the record has no entry 0, so nothing is known about the order)" "bootentries.log" "unproven" ;;
-    *Run*|*run*|*ry*|*Try*|*live*) claim "menu-first" "the first menu entry runs the system without installing" "bootentries.log" "proven" ;;
-    *) claim "menu-first" "the first menu entry runs the system without installing (it is: $FIRST)" "bootentries.log" "failed" ;;
+  case "$RUN_LINE" in
+    "") claim "menu-first" "the menu offers an entry that runs the system without installing (no entry's label says so; entry 0 is: ${FIRST:-none})" "bootentries.log" "failed" ;;
+    *) claim "menu-first" "the menu offers an entry that runs the system without installing (it is entry ${RUN_IDX}: ${RUN_LABEL})" "bootentries.log" "proven" ;;
   esac
   # This row used to read entry 1 and require it to be an installer. On 2026-12-19 the menu grew
   # two entries above the installer ("ORBIT check the disk", "ORBIT shell"), so the row went red
