@@ -26,6 +26,10 @@ on:
         description: "The tag to publish under, e.g. orion-v0.9.0-b158."
         type: string
         required: true
+      draft:
+        description: "Create it as a draft: the whole publish path runs - artifact, volumes, sums, notes, assets - and nothing is visible without push access. The channel step is skipped, because a channel that offers a draft is a published ISO with extra steps."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -174,7 +178,11 @@ jobs:
             echo
             echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.txt has one line per volume and one for the joined image."
           } > /tmp/notes.md
-          gh release create "$TAG" \
+          # A draft runs this whole step and stays invisible: it is how the sums file is proved
+          # against the bytes actually served without publishing an image that is the owner's call.
+          DRAFT=""
+          if [ "${{ inputs.draft }}" = "true" ]; then DRAFT="--draft"; echo "draft: nothing here becomes visible without push access"; fi
+          gh release create "$TAG" $DRAFT \
              --repo "${{ github.repository }}" \
              --title "ORBIT Preview ${{ inputs.tag }} (measured, not green)" \
              --notes-file /tmp/notes.md \
@@ -190,6 +198,9 @@ jobs:
       # what this release published, and that is a row here rather than a tool somebody has
       # to remember to call.
       - name: the channel offers the build this image carries
+        # A draft published nothing, so the channel must not offer it: that is the difference
+        # between a rehearsal and a release.
+        if: ${{ !inputs.draft }}
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
