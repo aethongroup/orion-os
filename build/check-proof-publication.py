@@ -190,6 +190,49 @@ def check_tree(root):
           "a disc with no Android system images is named once, before anything is measured on it",
           "run 50980558579: eight failures for one missing directory, which reads as eight problems")
 
+    # Run 55 booted a disc that carried the runtime's system images and run 59 one that did not, and
+    # neither can now be named: the ISO's name is a version that two builds share, nothing in the
+    # guest carries a build id, and the hash only ever went into fetch-iso's log. So the disc names
+    # itself in the verdict, and the name alone is not allowed to satisfy it.
+    check('claim proven "android-iso-identity"' in proof
+          and 'ISO_SHA="$(sha256sum "$ISO"' in proof
+          and 'SHA256SUMS.txt beside it' in proof
+          and "android-iso-identity" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          "the disc names itself in the verdict by a hash, not by a version name two builds share",
+          "runs 50931525952 and 50980558579 booted discs that cannot be told apart after the fact")
+
+    # Run 50980558579 proved a disc fetched from another run's publish and could not say so: the
+    # artifact line and the checksum existed only in a job log. A verdict on a disc that does not
+    # name its own origin reads as a verdict on this branch, which is what every proof since run 56
+    # reported. So the workflow writes the origin beside the disc and the proof claims it.
+    check("output/iso-origin.txt" in workflow
+          and "fetched, not built here" in workflow
+          and "built here by build/build.sh on" in workflow
+          and 'claim proven "android-iso-origin"' in proof
+          and 'claim unmeasured "android-iso-origin"' in proof
+          and "android-iso-origin" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          "the verdict says whether the disc it measured was built by this run or fetched from "
+          "another run's publish",
+          "run 50980558579 measured a published disc whose identity was only in a job log, and read "
+          "as a statement about the branch")
+    check('if [ "$ISO_ORIGIN_SHA" != "$ISO_SHA" ]; then' in proof
+          and 'claim failed "android-iso-origin"' in proof,
+          "a fetched disc whose bytes do not match the checksum the fetch printed is a failure, not "
+          "an origin",
+          "a partial download would otherwise be named as the artifact it is not")
+
+    # The disc's boot header greets in English and then boots an Arabic desktop, and make-splash
+    # refuses to draw half of it: no Arabic face and there is no Arabic, no libraqm and it is drawn
+    # unjoined. The ISO lane installs all three packages for that reason; this lane's own build
+    # installed none, and run 50963831065 died at make-splash before an ISO existed.
+    iso_workflow = read(os.path.join(root, ".github/workflows/build-iso.yml"))
+    font_packages = [p for p in ("fonts-dejavu-core", "fonts-noto-core", "libraqm0")
+                     if p in iso_workflow]
+    check(len(font_packages) == 3 and all(p in workflow for p in font_packages),
+          "the proof's own ISO build installs the same font packages the ISO lane installs, so the "
+          "disc's header can be drawn in both languages",
+          "run 50963831065: make-splash exited 'no Arabic font on this machine' before an ISO existed")
+
     check('if declared and bootv != "1":' in daemon
           and 'say("install", "unmeasured"' in daemon
           and "so this is not a verdict about " in daemon
@@ -590,6 +633,14 @@ def self_test(root):
          '            if bootv == "1":\n                break', '            if bootv == "never":\n                break'),
         ("the session claim stops carrying the ownership", proof,
          " :: home ${HOMEDATA:-unread}", ""),
+        ("the disc names itself by its version, which two builds share", proof,
+         'ISO_SHA="$(sha256sum "$ISO" 2>/dev/null | cut -d\' \' -f1)"', 'ISO_SHA="orbit"'),
+        ("the disc stops saying where it came from", proof,
+         'ISO_ORIGIN="$(head -1 "$ISO_ORIGIN_FILE")"', 'ISO_ORIGIN=""'),
+        ("a fetched disc is named the artifact it is not", proof,
+         'if [ "$ISO_ORIGIN_SHA" != "$ISO_SHA" ]; then', 'if false; then'),
+        ("the proof's own build stops installing the Arabic font", workflow,
+         '            fonts-dejavu-core fonts-noto-core libraqm0', '            fonts-dejavu-core'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]

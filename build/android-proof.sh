@@ -269,6 +269,66 @@ else
   claim unmeasured "host-speed" "the machine runs the guest fast enough for the timing-sensitive paths (kvm=no: this is emulation, ${HOST_CORES:-?} cores, ${HOST_MODEL:-unread} - a TimeCheck timeout in the container may be this, not Android)" "serial-android.log"
 fi
 
+# ---- 0b. which disc is this? ----
+# The ISO's name is a version - brand.env through build/iso-name.sh - so two builds of the same
+# version carry the same name, and nothing inside the guest carries a build id at all. The only
+# identity that distinguishes one disc from another is the hash. Run 55 booted a disc that had the
+# runtime's system images and run 59 one that did not, and neither can now be named: the name went
+# to stdout and the hash only into fetch-iso's log. So the disc names itself in the verdict.
+orion_phase "which disc this is"
+ISO_SHA=""
+ISO_NOTE=""
+ISO_BYTES="$(stat -c%s "$ISO" 2>/dev/null || echo unread)"
+if [ -f "$(dirname "$ISO")/SHA256SUMS.txt" ]; then
+  ISO_SHA="$(awk -v n="$(basename "$ISO")" \
+    '{ p = $2; sub(/^\*/, "", p); sub(/^.*\//, "", p); if (p == n) { print $1; exit } }' \
+    "$(dirname "$ISO")/SHA256SUMS.txt" 2>/dev/null)"
+  [ -n "$ISO_SHA" ] && ISO_NOTE="the hash that travelled with the build, from SHA256SUMS.txt beside it"
+fi
+if [ -z "$ISO_SHA" ]; then
+  ISO_SHA="$(sha256sum "$ISO" 2>/dev/null | cut -d' ' -f1)"
+  [ -n "$ISO_SHA" ] && ISO_NOTE="computed here, because no SHA256SUMS.txt beside the ISO named it"
+fi
+if [ -z "${ISO_SHA:-}" ]; then
+  claim unmeasured "android-iso-identity" "which disc this run booted (no hash could be read for $ISO, so nothing names the disc)" "the ISO on disk"
+else
+  claim proven "android-iso-identity" "which disc this run booted ($(basename "$ISO"), ${ISO_BYTES:-unread} bytes, sha256 $ISO_SHA, $ISO_NOTE)" "the ISO on disk"
+fi
+
+# Where the disc came from, beside the disc itself. Run 50980558579 proved a disc fetched from
+# another run's publish and could not say so: the artifact line and the checksum were printed to a
+# job log and nothing else. A verdict on a disc that does not name its own origin reads as a verdict
+# on this branch, and every proof since run 56 did exactly that.
+ISO_ORIGIN_FILE="$(dirname "$ISO")/iso-origin.txt"
+ISO_ORIGIN=""
+ISO_ORIGIN_SHA=""
+if [ -s "$ISO_ORIGIN_FILE" ]; then
+  ISO_ORIGIN="$(head -1 "$ISO_ORIGIN_FILE")"
+  ISO_ORIGIN_SHA="$(sed -n 's/^checksum ok: //p' "$ISO_ORIGIN_FILE" | head -1)"
+  ISO_ORIGIN_RUN="$(sed -n 's/.* from run \([0-9][0-9]*\).*/\1/p' "$ISO_ORIGIN_FILE" | head -1)"
+  ISO_ORIGIN_ART="$(sed -n 's/^using artifact \([^ ]*\).*/\1/p' "$ISO_ORIGIN_FILE" | head -1)"
+fi
+if [ -z "$ISO_ORIGIN" ]; then
+  claim unmeasured "android-iso-origin" "whether this disc was built by this run or fetched from another run's publish (nothing beside $ISO says which, so a verdict on this disc cannot say which)" "the ISO on disk"
+else
+  case "$ISO_ORIGIN" in
+    "built here by build/build.sh on "*)
+      claim proven "android-iso-origin" "this disc was built by this run ($ISO_ORIGIN)" "the ISO on disk" ;;
+    "fetched, not built here"*)
+      if [ -z "${ISO_ORIGIN_SHA:-}" ] || [ -z "${ISO_SHA:-}" ]; then
+        ISO_ORIGIN_GAP="the fetch printed no checksum"
+        [ -n "${ISO_ORIGIN_SHA:-}" ] && ISO_ORIGIN_GAP="no hash could be read for the file on disk"
+        claim unmeasured "android-iso-origin" "this disc is another run's publish (artifact ${ISO_ORIGIN_ART:-unread} from run ${ISO_ORIGIN_RUN:-unread}) but $ISO_ORIGIN_GAP, so whether the file on disk is that artifact is unverified" "the ISO on disk"
+      elif [ "$ISO_ORIGIN_SHA" != "$ISO_SHA" ]; then
+        claim failed "android-iso-origin" "this disc is not the one that was fetched (the fetch printed checksum ok: $ISO_ORIGIN_SHA, the file on disk hashes to $ISO_SHA)" "the ISO on disk"
+      else
+        claim proven "android-iso-origin" "this disc is another run's publish, not this branch's build (artifact ${ISO_ORIGIN_ART:-unread} from run ${ISO_ORIGIN_RUN:-unread}, checksum ok: $ISO_ORIGIN_SHA, and the file on disk matches it)" "the ISO on disk"
+      fi ;;
+    *)
+      claim unmeasured "android-iso-origin" "whether this disc was built by this run or fetched from another run's publish (the record beside it says something this proof does not recognise: $ISO_ORIGIN)" "the ISO on disk" ;;
+  esac
+fi
+
 orion_phase "asking the machine what it carries"
 STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 echo "orion-android status: ${STATUS:-unread}"
@@ -702,7 +762,7 @@ echo "frames kept: $FRAMES"
 
 # Every claim this run intends to write. A claim missing from the file is not a claim that failed:
 # it is a fact this run did not measure, and the exit code has to say so.
-INTENDED_CLAIMS="host-speed android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
+INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
 assert_claims(){
   _miss=""
   for _n in $INTENDED_CLAIMS; do

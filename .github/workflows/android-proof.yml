@@ -65,7 +65,13 @@ jobs:
             debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             rsync cpio file xz-utils bzip2 wget apt-utils \
-            qemu-system-x86 qemu-utils python3-pil p7zip-full
+            qemu-system-x86 qemu-utils python3-pil p7zip-full \
+            fonts-dejavu-core fonts-noto-core libraqm0
+          # The disc's boot header greets in English and then boots an Arabic desktop, and
+          # build/make-splash.py refuses to draw half of it: without an Arabic face there is no
+          # Arabic at all, and without libraqm PIL draws it unjoined, which reads as broken rather
+          # than as Arabic. The ISO lane installs these three for the same reason; this lane built
+          # its own ISO without them and run 50963831065 died at make-splash before one existed.
           wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
           dpkg -s live-build | grep -E "^(Version|Status)"
@@ -139,8 +145,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          # The disc names itself, and this file is how the proof knows whether the disc was built
+          # here or fetched from another run's publish. Run 50980558579 proved a disc somebody else
+          # published, whose artifact line and checksum existed only in a job log nobody keeps, so
+          # the verdict could not say which disc it had measured. Both branches write it.
+          mkdir -p output
           if [ -n "${{ inputs.iso_run }}" ]; then
-            python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+            {
+              echo "fetched, not built here: the disc is another run's publish"
+              python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+            } | tee output/iso-origin.txt
           else
             # The token is not optional here: the build asks the GitHub API for the programs the
             # first boot installs and refuses to build without one rather than record every
@@ -158,8 +172,11 @@ jobs:
               ORION_ALLOW_STALE_SHELL=1 \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
+            printf 'built here by build/build.sh on %s of %s\n' \
+              "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" | tee output/iso-origin.txt
           fi
           ls -l output/*.iso
+          echo "which disc this is:"; cat output/iso-origin.txt
 
       # The name of the file this job will boot, taken from what is actually on disk: a fetched
       # artifact carries the name of the run that built it, and a run that builds here takes it
