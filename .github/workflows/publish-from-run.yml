@@ -128,7 +128,14 @@ jobs:
           ISO_BYTES=$(stat -c%s $ISO_NAME)
           rm -rf parts && mkdir parts
           ( cd parts && 7z a -mx0 -v1343m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
-          ( cd parts && sha256sum $ISO_NAME.7z.0* > SHA256SUMS.parts )
+          # One sums file for everything a person downloads, written from the bytes being uploaded:
+          # the volumes and the image they join into. There used to be two - SHA256SUMS.parts for
+          # the volumes and SHA256SUM.iso.txt for the image - and the help page inside the image
+          # pointed at a third name that did not exist in any release at all. A pointer to a file
+          # that is not there is worse than the pasted digest it replaced: it reads as more
+          # trustworthy and gives the reader nothing.
+          ( cd parts && sha256sum $ISO_NAME.7z.0* ) > SHA256SUMS.txt
+          sha256sum $ISO_NAME >> SHA256SUMS.txt
           N=$(ls parts/$ISO_NAME.7z.0* | wc -l)
           {
             echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
@@ -141,8 +148,11 @@ jobs:
             echo "On Android with ZArchiver (7zip is one of the formats its own page lists):"
             echo "  put every volume in one folder, tap $ISO_NAME.7z.001, Extract here"
             echo
-            echo "You get $ISO_NAME back. Check it against SHA256SUM.iso.txt, then write it to a"
-            echo "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or"
+            echo "You get $ISO_NAME back. SHA256SUMS.txt has one line per volume and one for the image"
+            echo "you get back, so check whichever file you have against it."
+            echo
+            echo "Then write it to a USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or"
+            echo "Rufus on a PC, or"
             echo "  sudo dd if=$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync"
           } > parts/HOW-TO-JOIN.txt
           {
@@ -161,15 +171,15 @@ jobs:
             echo "- Windows support, WhatsApp Web and the installed programs' launch rows are unproven in this build, not proven working."
             echo
             echo "Image: $ISO_BYTES bytes"
-            echo "sha256 of the image you get back:"; cat SHA256SUM.iso.txt
+            echo "sha256 of every file this release carries:"; cat SHA256SUMS.txt
             echo
-            echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.parts has one line per volume."
+            echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.txt has one line per volume and one for the joined image."
           } > /tmp/notes.md
           gh release create "$TAG" \
              --repo "${{ github.repository }}" \
              --title "ORBIT Preview ${{ inputs.tag }} (measured, not green)" \
              --notes-file /tmp/notes.md \
-             parts/$ISO_NAME.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
+             parts/$ISO_NAME.7z.0* SHA256SUMS.txt parts/HOW-TO-JOIN.txt
           echo "published $TAG" >> $GITHUB_STEP_SUMMARY
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 

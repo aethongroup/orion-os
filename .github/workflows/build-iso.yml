@@ -1042,7 +1042,12 @@ jobs:
             rm -rf output/parts && mkdir -p output/parts
             ( cd output/parts && 7z a -mx0 -v1900m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
             N=$(ls output/parts/$ISO_NAME.7z.0* | wc -l)
-            ( cd output/parts && sha256sum $ISO_NAME.7z.0* > SHA256SUMS.parts )
+            # One sums file for everything the release carries: the volumes and the image they join
+            # into. It replaces the two files this used to write (one for the volumes, one for the
+            # image), because the help page inside the image points at this one name and a pointer
+            # to a file that lists only half of what a person downloaded answers the wrong question.
+            ( cd output/parts && sha256sum $ISO_NAME.7z.0* ) > output/SHA256SUMS.txt
+            ( cd output && sha256sum $ISO_NAME ) >> output/SHA256SUMS.txt
             printf '%s\n' \
               "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
               "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
@@ -1054,18 +1059,19 @@ jobs:
               "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
               "  put every volume in one folder, tap $ISO_NAME.7z.001, Extract here" \
               "" \
-              "You get $ISO_NAME back. Check it against SHA256SUMS.txt, then write it to a" \
+              "You get $ISO_NAME back. SHA256SUMS.txt has one line per volume and one for the image" \
+              "you get back, so check whichever file you have against it, then write it to a" \
               "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
               "  sudo dd if=$ISO_NAME of=/dev/sdX bs=4M status=progress oflag=sync" \
               "" \
               "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
-              "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
-              "volume, so a volume that arrived broken is caught before you extract anything." \
+              "another 2.59 GB, so about 5.2 GB free at the same time. A volume that arrived broken" \
+              "is caught by its line in SHA256SUMS.txt before you extract anything." \
               "" \
               "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
               "phone with this image yet, so if a step does not match what the app shows, say so." \
               > output/parts/HOW-TO-JOIN.txt
-            ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
             printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
