@@ -509,11 +509,23 @@ else
     *waydroidplatform*)
       claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
     *none*)
-      if [ -n "${SVC_ROW:-}" ]; then
-        claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
-      else
-        claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
-      fi ;;
+      # An empty list cannot stand for an absent service. "service list said nothing" is a fact
+      # about the list, not about Android, so it is COULD-NOT-RUN with the list as its reason -
+      # and the absence is only a finding when the list answered and the name was not in it, which
+      # is what the count row and the holds row are for. Run 50931525952 quoted "said nothing"
+      # beside a list that had answered, because the row was written in the wrong branch of the
+      # probe; that is fixed in the helper, and this claim no longer lets either case decide
+      # something it cannot.
+      case "${SVC_ROW:-}" in
+        *"said nothing"*)
+          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the service list came back empty, so its absence is not a finding: ${SVC_ROW#*container services }; exit ${RC_C:-?})" "serial-android.log" ;;
+        *"names in all"*)
+          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log" ;;
+        "")
+          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log" ;;
+        *)
+          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the service row could not be read: ${SVC_ROW#*container services })" "serial-android.log" ;;
+      esac ;;
     *)
       claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
   esac

@@ -535,6 +535,12 @@ def cmd_container():
         say("container", "servicecount", "count=%d boot_completed=%s via %s at %s"
             % (len(lines), bootv or "unread", boot_route,
                time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+    else:
+        # This line used to sit inside the branch above, so a list that DID answer was reported as
+        # "service list said nothing (exit 0)" - run 50931525952 quoted exactly that while holding
+        # the names. And a list that really was empty printed no row at all, which left the claim
+        # reading an absent row as an absent service. Now each case has its own row, and neither
+        # can stand for the other.
         say("container", "services", "service list said nothing (exit %s)" % rc)
 
     # The platform service is an init service in the container, so init's own record of it is the
