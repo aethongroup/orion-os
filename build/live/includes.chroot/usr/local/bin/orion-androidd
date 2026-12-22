@@ -975,6 +975,17 @@ def main(argv):
         return 0 if ok else 1
 
     if verb == "container":
+        # The first row of the probe, before any measurement. Run 51054136102's probe wrote no
+        # rows at all, and an empty file read exactly like a probe that found nothing - the two
+        # are different faults with different causes, and only this row tells them apart.
+        import getpass as _getpass
+        try:
+            _who = "%s(%d)" % (_getpass.getuser(), os.getuid())
+        except Exception:
+            _who = "uid %d" % os.getuid()
+        say("container", "probe", "the container probe started at %s as %s (pid %d); rows below "
+            "are what it measured, so no rows at all means it never started"
+            % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), _who, os.getpid()))
         return cmd_container()
 
     if verb == "boot":
@@ -998,6 +1009,27 @@ def main(argv):
             return 1
         say("platform", "unread", "service list said nothing (exit %s)" % rc)
         return 3
+
+    if verb == "logcatboot":
+        # Android's own log from the earliest moment the container will answer, kept in a file the
+        # proof can carry home. The crash buffer only holds what Android chose to keep; the first
+        # minutes of logcat are where a system_server that never registers its service says why.
+        path = "/tmp/orion-android-logcat.log"
+        try:
+            os.path.exists(path) and os.path.getsize(path) > 0 or None
+        except Exception:
+            pass
+        with open(path, "wb") as sink:
+            try:
+                proc = subprocess.Popen(["/usr/bin/waydroid", "shell", "logcat", "-b", "all",
+                                         "-v", "threadtime"], stdout=sink,
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+                say("container", "logcatboot", "capturing Android's log from boot to %s (pid %d)"
+                    % (path, proc.pid))
+            except Exception as exc:
+                say("container", "logcatboot", "could not start the log capture: %s: %s"
+                    % (type(exc).__name__, exc))
+        return 0
 
     if verb == "ready":
         return cmd_ready()
@@ -1161,6 +1193,32 @@ def main(argv):
                                         clip(said, 160) or "no output",
                                         clip(out2, 600) or "nothing printed"))
         return 0
+
+    if verb == "installcopy":
+        # The client runs as the user; waydroid's data tree is root's. Run 51054136102 failed the
+        # copy with PermissionError [Errno 133] because the user-side client tried to write into
+        # a directory it does not own. The copy belongs here, on the root side, and the container
+        # path is what the installer is handed.
+        src = argv[0] if argv else ""
+        if not src or not os.path.isfile(src):
+            say("install", "copyfail", "no file to copy: %s" % (src or "<none>"))
+            print("COPYFAIL")
+            return 1
+        dest_dir = "/home/orion/.local/share/waydroid/data/local/tmp"
+        try:
+            os.makedirs(dest_dir, exist_ok=True)
+            dest = os.path.join(dest_dir, os.path.basename(src))
+            shutil.copyfile(src, dest)
+            os.chmod(dest, 0o644)
+            say("install", "copy", "the APK was copied into the container at %s (%d bytes)"
+                % ("/data/local/tmp/" + os.path.basename(src), os.path.getsize(dest)))
+            print("/data/local/tmp/" + os.path.basename(src))
+            return 0
+        except Exception as exc:
+            say("install", "copyfail", "the APK could not be copied into the container: %s: %s"
+                % (type(exc).__name__, exc))
+            print("COPYFAIL")
+            return 1
 
     if verb == "install":
         if not arg:

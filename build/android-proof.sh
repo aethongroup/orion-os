@@ -229,7 +229,17 @@ run_rc(){  # <nonce> <command> [timeout]
   local n="$1"; shift
   local t="${2:-600}"
   ser --send "N=$n; $1; echo Z_\${N}_RC=\$?" --wait "Z_${n}_RC=" --timeout "$t" >/dev/null 2>&1
-  grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2
+  # Run 51054136102 printed "start exit ?" while the guest had printed Z_s1_RC=1: the marker
+  # arrived after the wait returned, and one grep at that moment found nothing. A question mark
+  # where a number exists is not a measurement, so the marker is looked for afterwards, for a
+  # while, and the answer is "no marker" when it truly never came.
+  local v="" _
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    v="$(grep -a -o "Z_${n}_RC=[0-9]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+    [ -n "$v" ] && break
+    sleep 15
+  done
+  printf '%s' "${v:-nomarker}"
 }
 
 orion_phase "waiting for the ORBIT desktop (up to ${BOOT_WAIT}s)"
@@ -462,9 +472,22 @@ echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-
 HOMEDATA="$(ask AHOMED 'echo "AHOMED_${TAG}=$(ls -ld /home/orion/.local /home/orion/.local/share /home/orion/.local/share/waydroid /home/orion/.local/share/waydroid/data 2>&1 | tr "\n" "|" | cut -c1-400)"')"
 echo "waydroid home tree: ${HOMEDATA:-unread}"
 orion_phase "starting the Android session"
-RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 900)"
+# The client now waits up to 1800s for Android before it gives up, so a 900s wait here could only
+# ever report a marker that had not been written yet.
+RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.log 2>&1" 2100)"
 # 1200 characters, not 400: the screen failure line ends with what the system bus knows about waydroid,
 # and at 400 the answer run 50659667697 needed was cut off the end of the line.
+# Android's log from the earliest moment the container answers. The crash buffer only holds what
+# Android chose to keep; a system_server that never registers waydroidplatform says why here.
+ask LOGCATBOOT 'sudo -n orion-androidd runn logcatboot >/dev/null 2>&1; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
+LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(head -60 /tmp/orion-android-logcat.log 2>/dev/null | tr "\n" "|" | cut -c1-3000)"')"
+if [ -n "${LOGCAT_HEAD:-}" ]; then
+  printf '%s\n' "$LOGCAT_HEAD" | tr '|' '\n' > "$OUT/logcat-boot.log"
+  claim proven "android-logcat-boot" "Android's own log was captured from boot ($(printf '%s' "$LOGCAT_HEAD" | tr '|' '\n' | wc -l) lines kept in logcat-boot.log): $(printf '%s' "$LOGCAT_HEAD" | cut -c1-400)" "serial-android.log"
+else
+  claim unmeasured "android-logcat-boot" "Android's own log from boot could not be read back, so what system_server said before it failed to register its service is not measured" "serial-android.log"
+fi
+
 START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
 # The start log is capped at 1200 characters, and run 50877561522's metadatacreate row - the one
 # that says whether /data/metadata was made and what label it got - was the line the cap cut, at
@@ -507,7 +530,7 @@ echo "waydroid log: ${WDSESSLOG:-unread}"
 if printf '%s' "${STATE:-}" | grep -q "session=ok"; then
   claim proven "android-waydroid-session" "waydroid's session is running on this machine ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^session=ok'))" "serial-android.log"
 else
-  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-?}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread})" "serial-android.log"
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-no marker}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread})" "serial-android.log"
 fi
 
 # the window row is its own verb (window=), not the compositor's socket line: run 50690274307
@@ -786,7 +809,7 @@ echo "frames kept: $FRAMES"
 
 # Every claim this run intends to write. A claim missing from the file is not a claim that failed:
 # it is a fact this run did not measure, and the exit code has to say so.
-INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
+INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
 assert_claims(){
   _miss=""
   for _n in $INTENDED_CLAIMS; do

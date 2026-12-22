@@ -271,13 +271,30 @@ def check_tree(root):
           "the crash row keeps the exception class and the frames after every FATAL or abort "
           "header, not only the header",
           "run 51004584278: three FATAL EXCEPTION headers and no fault named")
-    check("container_visible_copy(path)" in client
-          and "could not be made visible inside the container" in client
-          and "/data/local/tmp/" in client,
-          "the APK is copied where the container can see it before the installer is handed a path, "
-          "and a copy that fails is the install's named reason",
-          "run 51004584278: 'inside the container that path is invisible', then 'exited 0: session "
-          "is stopped' - a failure reported as a success")
+    check('helper("installcopy", path' in client
+          and "could not be put where the container can see it" in client
+          and 'if verb == "installcopy":' in daemon
+          and "/data/local/tmp/" in daemon,
+          "the APK is copied where the container can see it, on the root side, before the installer "
+          "is handed a path, and a copy that fails is the install's named reason",
+          "run 51004534278: 'inside the container that path is invisible'; run 51054136102: the "
+          "user-side copy died with PermissionError [Errno 133]")
+    check('say("container", "probe"' in daemon and "the container probe started at" in daemon
+          and "never started" in daemon,
+          "the probe writes a heartbeat before it measures anything, so an empty file cannot be "
+          "read as a probe that found nothing",
+          "run 51054136102: the probe wrote no rows at all and the verdict could not tell a probe "
+          "that never started from a container that said nothing")
+    check('if verb == "logcatboot":' in daemon and "runn logcatboot" in proof
+          and "logcat-boot.log" in proof
+          and "android-logcat-boot" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          "Android's own log is captured from boot and carried home with the run",
+          "run 51054136102: the container was RUNNING and waydroidplatform never appeared; the "
+          "crash buffer holds only what Android chose to keep")
+    check('"${v:-nomarker}"' in proof and 'run_rc s1' in proof and " 2100)" in proof,
+          "a command's exit code is looked for after the wait returns, and the start's budget is "
+          "longer than the client's own bound",
+          "run 51054136102: the guest printed Z_s1_RC=1 and the row said 'start exit ?'")
     check("cut -c1-900" not in proof and 'claim unmeasured "android-app-log"' in proof,
           "the row that says why zygote died is not capped, and the app-log row is written as "
           "unmeasured rather than left out",
@@ -723,8 +740,14 @@ def self_test(root):
          'sudo chown -R "$(id -u):$(id -g)" .', 'true'),
         ("the crash row keeps only the headers again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'elif current is not None and len(current) < 9:', 'elif False:'),
-        ("the APK is handed to the container as a host path", "build/live/includes.chroot/usr/local/bin/orion-android",
-         'visible = container_visible_copy(path)', 'visible = path'),
+        ("the APK is copied by the user instead of the root half", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'helper("installcopy", path', 'helper("installcopy-missing", path'),
+        ("the probe measures without saying it started", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'the container probe started at', 'probe'),
+        ("Android's log from boot is never captured", proof,
+         'runn logcatboot', 'runn logcat-nope'),
+        ("an exit code that arrived late reads as a question mark", proof,
+         '"${v:-nomarker}"', '"${v:-?}"'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
     ]
