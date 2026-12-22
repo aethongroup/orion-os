@@ -385,7 +385,10 @@ jobs:
           # build.sh runs as root, so hand the output back to the runner user
           sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
-          sha256sum output/*.iso | tee output/SHA256SUMS.txt
+          # Bare file names, the way a person has the file in their download folder: the sums file in
+          # the run's artifacts is checked with sha256sum -c, and "output/orion-os-...iso: FAILED open
+          # or read" is what a directory prefix costs.
+          ( cd output && sha256sum *.iso ) | tee output/SHA256SUMS.txt
           7z l output/$ISO_NAME | tail -25
           # The stick carries its own menu for the machine it is plugged into while
           # that machine is running. Windows will not run it by itself, so what has
@@ -1042,12 +1045,9 @@ jobs:
             rm -rf output/parts && mkdir -p output/parts
             ( cd output/parts && 7z a -mx0 -v1900m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
             N=$(ls output/parts/$ISO_NAME.7z.0* | wc -l)
-            # One sums file for everything the release carries: the volumes and the image they join
-            # into. It replaces the two files this used to write (one for the volumes, one for the
-            # image), because the help page inside the image points at this one name and a pointer
-            # to a file that lists only half of what a person downloaded answers the wrong question.
-            ( cd output/parts && sha256sum $ISO_NAME.7z.0* ) > output/SHA256SUMS.txt
-            ( cd output && sha256sum $ISO_NAME ) >> output/SHA256SUMS.txt
+            # One sums file for everything the release carries, from the same script the publish
+            # workflow calls: the volumes and the image they join into, one rendering, one name.
+            sh build/release-sums.sh "output/$ISO_NAME" output/parts > output/SHA256SUMS.txt
             printf '%s\n' \
               "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
               "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \

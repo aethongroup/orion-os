@@ -105,7 +105,10 @@ jobs:
           ISO_NAME=$(ls -1 *.iso | head -1)
           [ -n "$ISO_NAME" ] || { echo "ERROR: the artifact carries no ISO" >&2; exit 1; }
           echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
-          sha256sum "$ISO_NAME" | tee SHA256SUM.iso.txt
+          # The one sums file is written below, from the bytes that get uploaded. This used to drop a
+          # SHA256SUM.iso.txt here as well; two sums files with different names is how the help page
+          # came to point at a third name that existed in no release.
+          sha256sum "$ISO_NAME"
 
       - uses: actions/checkout@v4
         with:
@@ -128,14 +131,10 @@ jobs:
           ISO_BYTES=$(stat -c%s $ISO_NAME)
           rm -rf parts && mkdir parts
           ( cd parts && 7z a -mx0 -v1343m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
-          # One sums file for everything a person downloads, written from the bytes being uploaded:
-          # the volumes and the image they join into. There used to be two - SHA256SUMS.parts for
-          # the volumes and SHA256SUM.iso.txt for the image - and the help page inside the image
-          # pointed at a third name that did not exist in any release at all. A pointer to a file
-          # that is not there is worse than the pasted digest it replaced: it reads as more
-          # trustworthy and gives the reader nothing.
-          ( cd parts && sha256sum $ISO_NAME.7z.0* ) > SHA256SUMS.txt
-          sha256sum $ISO_NAME >> SHA256SUMS.txt
+          # One sums file for everything a person downloads, written from the bytes being uploaded by
+          # the same script the build's own publish step calls, so there is one rendering of it and
+          # not two. See build/release-sums.sh for why it replaced the two split files.
+          sh "$GITHUB_WORKSPACE/build/release-sums.sh" "$PWD/$ISO_NAME" "$PWD/parts" > SHA256SUMS.txt
           N=$(ls parts/$ISO_NAME.7z.0* | wc -l)
           {
             echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
