@@ -1,0 +1,16 @@
+[Unit]
+Description=ORION: on a fail-safe boot, say once what systemd did about the session
+# After the target is reached, because the question is what systemd did by then, not what it
+# intended. Only on the entry that asked for fail-safe graphics, and only once.
+After=graphical.target
+ConditionKernelCommandLine=xforcevesa
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
+ExecStart=/usr/local/bin/orion-fallback-report
+
+[Install]
+WantedBy=graphical.target

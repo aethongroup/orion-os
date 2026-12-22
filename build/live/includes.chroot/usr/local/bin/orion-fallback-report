@@ -1,0 +1,28 @@
+#!/bin/sh
+# On a boot that asked for fail-safe graphics, say once what systemd did about the session.
+#
+# The fail-safe entry reaches graphical.target and draws nothing, and its serial carries no
+# lightdm line, no session line and no failure line - so the question is not why X failed, it is
+# whether the display manager was ever reached. Three candidates produce that silence and one
+# dump separates them: a default target that never pulls display-manager.service, a condition
+# that excludes the unit, or a unit that is not enabled at all. If it shows enabled and active
+# with a silent serial, lightdm started and died before writing anything, and the answer moves
+# from systemd to X.
+#
+# This runs only when xforcevesa is on the command line, once per boot, and writes to the console
+# as well as the journal, because the journal never reaches a person or a harness looking at the
+# machine.
+say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || true; }
+{
+  echo "ORION_FALLBACK_REPORT begin"
+  echo "default target: $(systemctl get-default 2>&1)"
+  echo "display-manager.service enabled: $(systemctl is-enabled display-manager.service 2>&1)"
+  echo "display-manager.service active: $(systemctl is-active display-manager.service 2>&1)"
+  echo "lightdm.service active: $(systemctl is-active lightdm.service 2>&1)"
+  echo "--- status ---"
+  systemctl status display-manager --no-pager 2>&1 | head -20
+  echo "--- failed units ---"
+  systemctl list-units --failed --no-pager 2>&1 | head -20
+  echo "ORION_FALLBACK_REPORT end"
+} | while IFS= read -r line; do say "$line"; done
+exit 0
