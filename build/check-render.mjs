@@ -227,8 +227,15 @@ for (let i = 0; i < palettes.length; i++) {
     problems.push(`wallpaper rotation ${got.hueShift} deg (want ${wantShift.toFixed(0)})`);
   }
   if (problems.length) bad++;
+  /* WHICH PAGE IT READ, NOT ONLY HOW MANY ICONS IT FOUND. On 2026-12-22 every palette failed with
+     "icons 0/0, no wallpaper canvas" and the sentence said nothing about what had been loaded: the same
+     shell renders 28 images and 2 canvases in a plain browser, over file:// and over http, with and
+     without the palette seed. So the count alone cannot tell a broken shell from a check that read a page
+     that never painted. This prints the whole reading - the url, whether the desktop and the opening were
+     there, the accent and the image count - so the next run names its own evidence. */
   console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ") + ` (the seed it was served said ${seedAccent})`
     : `ok  icons ${got.loaded}/${got.images}  accent ${got.accent}  wallpaper +${got.hueShift.toFixed(0)} deg`}`);
+  if (problems.length) console.log(`         read: ${JSON.stringify(got)}`);
 }
 if (process.exitCode === 3) process.exit(3);
 if (bad) {
