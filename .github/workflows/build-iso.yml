@@ -340,6 +340,12 @@ jobs:
       # they had 1.0. It lives in brand.env now; this refuses a build that writes it down again.
       - name: One product, one version
         run: python3 build/check-one-version.py
+      # The update test's guest answered all eight of its steps with =ok in its own transcript
+      # (run 50946863610) while the harness called all eight failed: step() echoed its notes to
+      # stdout, and the caller compares the capture with "ok". The exercise runs the function as
+      # written against a stub console and refuses a capture that carries anything but the marker.
+      - name: The update test hears the machine and says only what it heard
+        run: python3 build/check-harness-capture.py
 
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and

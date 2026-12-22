@@ -154,7 +154,13 @@ step(){
   rc=$?
   err="$(tr '\n' ' ' < "/tmp/ser-$name.err" 2>/dev/null | cut -c1-200)"
   v="$(printf '%s\n' "$out" | grep -o "ORIONUP_$name=[a-z]*" | tail -1 | cut -d= -f2)"
-  echo "step $name: ser exit $rc${err:+ ($err)}; the stream said \"${out:-nothing}\"; the marker reads \"${v:-nothing}\""
+  # stdout is the marker and nothing else: every caller reads this function as
+  # R="$(step ...)" and compares R with "ok". The diagnostic used to be echoed to
+  # stdout, so R was the diagnostic plus the marker and never equalled "ok" - run
+  # 50946863610's guest answered all eight update steps with =ok in its own
+  # transcript and the harness called all eight failed. A reader's notes go to
+  # stderr; stdout carries the answer.
+  echo "step $name: ser exit $rc${err:+ ($err)}; the stream said \"${out:-nothing}\"; the marker reads \"${v:-nothing}\"" >&2
   if [ -z "$v" ]; then
     # The guest writes to the console and QEMU owns the file it writes to, so the socket stream
     # this call watched is one reader of the transcript, not the transcript. Run 50587216733 read
@@ -168,10 +174,10 @@ step(){
       v="$(grep -o "ORIONUP_$name=[a-z]*" "$LOG" 2>/dev/null | tail -1 | cut -d= -f2)"
     done
     if [ -n "$v" ]; then
-      echo "step $name: the transcript says ${v} after ${w}s, where the stream said nothing"
+      echo "step $name: the transcript says ${v} after ${w}s, where the stream said nothing" >&2
       printf '%s\n' "$v"; return 0
     fi
-    echo "step $name: neither the stream nor the transcript (${LOG}) carried a marker in ${tmo}s"
+    echo "step $name: neither the stream nor the transcript (${LOG}) carried a marker in ${tmo}s" >&2
   fi
   printf '%s\n' "$v"
 }
