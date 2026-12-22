@@ -35,6 +35,32 @@ SERSOCK=/tmp/android-ser.sock
 
 CLAIMS_FILE=/tmp/android-claims.txt
 : > "$CLAIMS_FILE"
+
+# ---- the harness's own failures are not claims (build/GATES.md) ----
+# Run 50923788484 died on "line 388: row: command not found" and "line 390: PROBE_AT: unbound
+# variable", and the verdict still read "failed". A claim that was never measured must not be
+# readable as a claim that was measured and found false, so three things hold that line:
+#   1. the last line the script ran is kept, so a crash can name it;
+#   2. every claim asserts, before it is written, that the variables it quotes exist;
+#   3. at the end, every claim this run intends to write must be in the claims file - a run that
+#      loses claims cannot end green or red, only unmeasured.
+HARNESS_LINE=0
+ASSERTED=0
+trap 'HARNESS_LINE=$LINENO' DEBUG
+harness_stop(){
+  printf 'COULD NOT MEASURE: %s (line %s)\n' "$1" "$2" >&2
+  printf 'unmeasured|harness|the harness could not measure this run (%s, line %s)|\n' "$1" "$2" >> "$CLAIMS_FILE"
+  exit 3
+}
+need(){  # need VAR... : the variables a claim is about to quote
+  _miss=""
+  for _v in "$@"; do
+    eval "_val=\${${_v}:-}"
+    [ -n "${_val:-}" ] || _miss="$_miss $_v"
+  done
+  [ -z "$_miss" ] || harness_stop "a claim would quote an unset variable:${_miss}" "${BASH_LINENO[0]:-?}"
+}
+trap 'rc=$?; if [ "${ASSERTED:-0}" != "1" ] && [ "${rc:-0}" != "3" ]; then printf "COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n" "${HARNESS_LINE:-?}" >&2; exit 3; fi' EXIT
 claim(){
   printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"
   printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$CLAIMS_FILE"
@@ -149,14 +175,17 @@ PYF
   # line and the frames below it, so it is captured beside the console log and travels in the same
   # artifact. A run where the container never came up is not a failure of the proof, so this says
   # why it could not be read and carries on.
-  LXC="${ORION_ANDROID_LXC_DIR:-/var/lib/waydroid/lxc}"
-  CONTAINER="${ORION_ANDROID_CONTAINER:-waydroid}"
-  if timeout 60 lxc-attach -P "$LXC" -n "$CONTAINER" -- \
-       /system/bin/logcat -d -b crash -b system -b main -v threadtime \
-       > "$OUT/logcat-android.log" 2>"$OUT/logcat-android.err"; then
-    echo "logcat captured: $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
+  # The container lives inside the guest and this script runs on the host, where lxc-attach does
+  # not exist - which is what run 50923788484 printed: "logcat could not be read (exit 127):
+  # timeout: failed to run command 'lxc-attach': No such file or directory". So the crash buffer is
+  # read the way everything else in the guest is read, as a row typed into its console, and what
+  # travels is the head of it: the console carries a line, not a file.
+  LOGCAT_ROW="$(ask ALOGC 'echo "ALOGC_${TAG}=$(waydroid shell logcat -d -b crash -v brief 2>/dev/null | head -20 | tr "\n" "|" | cut -c1-900)"' 2>/dev/null || true)"
+  printf '%s\n' "${LOGCAT_ROW#*ALOGC_}" | tr '|' '\n' > "$OUT/logcat-android.log" 2>/dev/null || true
+  if [ -s "$OUT/logcat-android.log" ]; then
+    echo "logcat (head of the crash buffer, read inside the guest): $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
   else
-    echo "logcat could not be read (exit $?): $(tr '\n' ' ' < "$OUT/logcat-android.err" | cut -c1-300)"
+    echo "logcat could not be read inside the guest: no ALOGC row came back"
     rm -f "$OUT/logcat-android.log"
   fi
 }
@@ -372,6 +401,109 @@ else
   claim failed "android-compositor-window" "the Android compositor's window is on ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^window=fail' || echo "no window line: ${COMPLOG:-unread}"))" "serial-android.log"
 fi
 
+# The client that shows Android waits for a binder service Android registers after boot. When
+# that service is not there, the question is whether Android came up inside the container at
+# all - and the container answers that itself, through the privileged half, in lines that are
+# printed rather than quoted.
+echo "android inside the container:"
+# The moment this probe ran. The boot row itself carries no clock - it is printed by the
+# privileged half, not by the kernel - so the time a claim quotes is the time it was read,
+# and it says so rather than implying the row knows when Android finished booting.
+PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
+echo "  container probe exit: ${RC_C:-no answer}"
+tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
+# Two claims the container probe can settle on its own, each with three answers, because
+# "Android is broken" and "my instrument cannot read Android" have now both happened this week.
+# Run 50759890093's log had "the property area is there and empty (exit 0, no output)" while
+# /dev/__properties__ held 268 entries, and servicemanager listed waydroidhardware and
+# waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
+# servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
+CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
+# The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
+# outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
+# (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
+# for the instrument. bootprop reads the key out of the area the way Android stores it.
+# The serial console doubles a character now and then: one run's log carries "waydrro",
+# "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
+# last one made the platform claim read unmeasured on a machine where servicemanager had
+# answered. Runs of the same letter are squeezed before matching. No row name or service name
+# looked for here contains a doubled letter, so squeezing cannot invent a match.
+CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
+# One way to read a row. The console doubles a letter at random, so a caller that greps $CROWS
+# directly can miss a row that is there - which is how "service-platfform" read as unmeasured on
+# a machine that had answered, and how "preesent" turned a binder module into a red at claim 1.
+# row() asks the raw stream first and the squeezed one second and returns whichever answered, so
+# no check can be written that forgets the squeeze.
+row() {
+  _hit="$(printf '%s\n' "${CROWS:-}" | grep -a "$1" | tail -1)"
+  if [ -z "$_hit" ]; then
+    _hit="$(printf '%s\n' "${CROWS_SQ:-}" | grep -a "$1" | tail -1)"
+  fi
+  printf '%s' "$_hit"
+}
+PROPS_ROW="$(row ' container propread ')"
+SVC_ROW="$(row ' container services ')"
+# The names servicemanager does hold, so a missing registration is read against the list rather
+# than asserted from a count: run 50877561522 said "49 names in all" and nothing about which.
+SVC_LIST_ROW="$(row ' container serviceslist ')"
+# The crash buffer beside the service count. Run 50842607319 said "34 names in all" and nothing
+# about zygote aborting six times on a reset session socket, which was the reason the count was
+# 34; the answer sat in the evidence and not in the verdict.
+CRASH_ROW="$(row ' container crashcount ')"
+PLAT_ROW="$(row ' container service-platform ')"
+BOOT_ROW="$(row ' container boot ')"
+case "${BOOT_ROW:-}" in
+  *boot_completed=1*)
+    claim proven "android-boot" "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at ${PROBE_AT} and the row carries no clock of its own)" "serial-android.log" ;;
+  *boot_completed=0*)
+    claim failed "android-boot" "Android finished booting inside the container (boot_completed=0 when the probe ran at ${PROBE_AT}: Android was still starting)" "serial-android.log" ;;
+  "")
+    claim unmeasured "android-boot" "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at ${PROBE_AT})" "serial-android.log" ;;
+  *)
+    claim unmeasured "android-boot" "Android finished booting inside the container (${BOOT_ROW#*container boot }; probe ran at ${PROBE_AT})" "serial-android.log" ;;
+esac
+
+if [ -z "${CROWS:-}" ]; then
+  claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
+  claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
+else
+  case "${PROPS_ROW:-}" in
+    *"no value"*)
+      claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+    "")
+      claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
+    *)
+      claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
+  esac
+  # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
+  # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
+  # claim with its own lines, and the fix is a policy rule, never permissive.
+  AVC_ROW="$(row ' container avc ')"
+  PROPREAD_ROW="$(row ' container propread ')"
+  PROPSER_ROW="$(row ' container propserial ')"
+  case "${AVC_ROW:-}" in
+    *avc:*|*denied*)
+      claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+    *"no avc denial"*)
+      claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
+    *)
+      claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
+  esac
+  case "${PLAT_ROW:-}" in
+    *waydroidplatform*)
+      claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
+    *none*)
+      if [ -n "${SVC_ROW:-}" ]; then
+        claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
+      else
+        claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
+      fi ;;
+    *)
+      claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
+  esac
+fi
+
 if printf '%s' "${STATE:-}" | grep -q "screen=ok"; then
   claim proven "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=ok'))" "serial-android.log"
 else
@@ -385,111 +517,10 @@ else
   # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
   # a verdict taken at a deadline is a fact about the deadline. So the boot state and the moment
   # it was read travel with the screen claim instead of living in a row the verdict does not quote.
+  need PROBE_AT
   BOOT_AT="$(row ' container boot ')"
   BOOT_AT="${BOOT_AT#*container boot }"
   claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
-  # The client that shows Android waits for a binder service Android registers after boot. When
-  # that service is not there, the question is whether Android came up inside the container at
-  # all - and the container answers that itself, through the privileged half, in lines that are
-  # printed rather than quoted.
-  echo "android inside the container:"
-  # The moment this probe ran. The boot row itself carries no clock - it is printed by the
-  # privileged half, not by the kernel - so the time a claim quotes is the time it was read,
-  # and it says so rather than implying the row knows when Android finished booting.
-  PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
-  echo "  container probe exit: ${RC_C:-no answer}"
-  tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
-  # Two claims the container probe can settle on its own, each with three answers, because
-  # "Android is broken" and "my instrument cannot read Android" have now both happened this week.
-  # Run 50759890093's log had "the property area is there and empty (exit 0, no output)" while
-  # /dev/__properties__ held 268 entries, and servicemanager listed waydroidhardware and
-  # waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
-  # servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
-  CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
-  # The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
-  # outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
-  # (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
-  # for the instrument. bootprop reads the key out of the area the way Android stores it.
-  # The serial console doubles a character now and then: one run's log carries "waydrro",
-  # "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
-  # last one made the platform claim read unmeasured on a machine where servicemanager had
-  # answered. Runs of the same letter are squeezed before matching. No row name or service name
-  # looked for here contains a doubled letter, so squeezing cannot invent a match.
-  CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
-  # One way to read a row. The console doubles a letter at random, so a caller that greps $CROWS
-  # directly can miss a row that is there - which is how "service-platfform" read as unmeasured on
-  # a machine that had answered, and how "preesent" turned a binder module into a red at claim 1.
-  # row() asks the raw stream first and the squeezed one second and returns whichever answered, so
-  # no check can be written that forgets the squeeze.
-  row() {
-    _hit="$(printf '%s\n' "${CROWS:-}" | grep -a "$1" | tail -1)"
-    if [ -z "$_hit" ]; then
-      _hit="$(printf '%s\n' "${CROWS_SQ:-}" | grep -a "$1" | tail -1)"
-    fi
-    printf '%s' "$_hit"
-  }
-  PROPS_ROW="$(row ' container propread ')"
-  SVC_ROW="$(row ' container services ')"
-  # The names servicemanager does hold, so a missing registration is read against the list rather
-  # than asserted from a count: run 50877561522 said "49 names in all" and nothing about which.
-  SVC_LIST_ROW="$(row ' container serviceslist ')"
-  # The crash buffer beside the service count. Run 50842607319 said "34 names in all" and nothing
-  # about zygote aborting six times on a reset session socket, which was the reason the count was
-  # 34; the answer sat in the evidence and not in the verdict.
-  CRASH_ROW="$(row ' container crashcount ')"
-  PLAT_ROW="$(row ' container service-platform ')"
-  BOOT_ROW="$(row ' container boot ')"
-  case "${BOOT_ROW:-}" in
-    *boot_completed=1*)
-      claim proven "android-boot" "Android finished booting inside the container (boot_completed=1, read by lxc-attach /system/bin/getprop; the probe ran at ${PROBE_AT} and the row carries no clock of its own)" "serial-android.log" ;;
-    *boot_completed=0*)
-      claim failed "android-boot" "Android finished booting inside the container (boot_completed=0 when the probe ran at ${PROBE_AT}: Android was still starting)" "serial-android.log" ;;
-    "")
-      claim unmeasured "android-boot" "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at ${PROBE_AT})" "serial-android.log" ;;
-    *)
-      claim unmeasured "android-boot" "Android finished booting inside the container (${BOOT_ROW#*container boot }; probe ran at ${PROBE_AT})" "serial-android.log" ;;
-  esac
-
-  if [ -z "${CROWS:-}" ]; then
-    claim unmeasured "android-properties" "Android's properties can be read inside the container (the container probe printed nothing)" "serial-android.log"
-    claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the container probe printed nothing)" "serial-android.log"
-  else
-    case "${PROPS_ROW:-}" in
-      *"no value"*)
-        claim failed "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
-      "")
-        claim unmeasured "android-properties" "Android's properties can be read inside the container (no propread row: the probe did not get that far)" "serial-android.log" ;;
-      *)
-        claim proven "android-properties" "Android's properties can be read inside the container (${PROPS_ROW#*container propread })" "serial-android.log" ;;
-    esac
-    # A denial that is swallowed looks like an empty property area, and the quick fix - permissive
-    # mode - would make this claim pass on a runtime we could not ship. So a denial is a failed
-    # claim with its own lines, and the fix is a policy rule, never permissive.
-    AVC_ROW="$(row ' container avc ')"
-    PROPREAD_ROW="$(row ' container propread ')"
-    PROPSER_ROW="$(row ' container propserial ')"
-    case "${AVC_ROW:-}" in
-      *avc:*|*denied*)
-        claim failed "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
-      *"no avc denial"*)
-        claim proven "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc }; propread: ${PROPREAD_ROW#*container propread }; serial: ${PROPSER_ROW#*container propserial })" "serial-android.log" ;;
-      *)
-        claim unmeasured "android-properties-selinux" "no SELinux denial stands between Android and its property area (${AVC_ROW#*container avc })" "serial-android.log" ;;
-    esac
-    case "${PLAT_ROW:-}" in
-      *waydroidplatform*)
-        claim proven "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW#*container service-platform })" "serial-android.log" ;;
-      *none*)
-        if [ -n "${SVC_ROW:-}" ]; then
-          claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (servicemanager answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
-        else
-          claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (no service list came back)" "serial-android.log"
-        fi ;;
-      *)
-        claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (${PLAT_ROW:-no platform row})" "serial-android.log" ;;
-    esac
-  fi
   # Run 50832174073: this branch said "the runtime did not start. This is waydroid, not the APK"
   # and exited. By then the session was RUNNING, the container held 224 services and
   # waydroidplatform was registered at pid 216 - the sentence was false, and the exit meant the APK
@@ -524,8 +555,9 @@ case "${RC_I:-?}" in
   3)
     claim unmeasured "android-install" "a self-built APK installs into ORBIT's Android runtime (could not be judged: ${INSTALL_LOG:-no output})" "serial-android.log" ;;
   *)
-    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log"
-    exit 1 ;;
+    # No exit here: the launch and the window are separate facts, and a run that stopped at the
+    # install would leave three claims unwritten with nothing saying why.
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log" ;;
 esac
 
 # ---- 6. open it, and photograph it ----
@@ -584,6 +616,19 @@ if [ "${FRAMES:-0}" -eq 0 ]; then
   exit 3
 fi
 echo "frames kept: $FRAMES"
+
+# Every claim this run intends to write. A claim missing from the file is not a claim that failed:
+# it is a fact this run did not measure, and the exit code has to say so.
+INTENDED_CLAIMS="host-speed android-binder android-binder-device android-waydroid-session android-compositor-window android-screen android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
+assert_claims(){
+  _miss=""
+  for _n in $INTENDED_CLAIMS; do
+    grep -q -E "^(proven|failed|unmeasured)\|${_n}\|" "$CLAIMS_FILE" || _miss="$_miss $_n"
+  done
+  [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
+  ASSERTED=1
+}
+assert_claims
 
 # The green has to mean the outcome, not the layer under it: installed, open in a window on this
 # desktop, and the app's own code moving. Any one of those missing is not "ORBIT runs Android apps".
