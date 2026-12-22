@@ -346,6 +346,49 @@ PYORD
 }
 order_menu
 
+# ---------- the language line ----------
+# The 98 languages live on the stick's page and in the installed system; the menu a person meets
+# first speaks one. It cannot speak Arabic, and that is a limit of the renderer, not of the
+# translation: syslinux draws with a code-page-437 VGA font that has no Arabic glyphs at all and
+# does no shaping and no bidi, and GRUB's gfxterm draws Arabic unjoined and left to right - which
+# is not a translated menu, it is a broken-looking one, and worse for an Arabic reader than a menu
+# they can read in English. So the BIOS menu stays English and says where the choice lives,
+# instead of offering a choice it cannot draw.
+#
+# ORION_MENU_LANGS=1 writes the menu in the Latin-script languages the font does carry (de, es,
+# fr, it, nl, pt) with a Language row at the top, by build/menu-langs.py. It stays off until a
+# boot photographs that menu: a wrong header in an isolinux config leaves a text prompt instead of
+# a menu, which this disc has done before, and a disc someone is shown is not the place to find out.
+add_language_line() {
+  [ -f "$B/isolinux/live.cfg" ] || return 0
+  if [ "${ORION_MENU_LANGS:-0}" = "1" ]; then
+    GEN="$(dirname "$0")/menu-langs.py"
+    if [ ! -f "$GEN" ]; then
+      echo "ERROR: ORION_MENU_LANGS=1 but $GEN is not beside this hook." >&2
+      exit 1
+    fi
+    if ! python3 "$GEN" "$B" --log "$LOG"; then
+      echo "ERROR: the menu's language files could not be written." >&2
+      echo "  The menu would be half English with nothing saying which half, so this build stops." >&2
+      exit 1
+    fi
+    echo "menu languages: written, $(ls "$B/isolinux"/lang-*.cfg 2>/dev/null | wc -l) language files" >> "$LOG"
+    return 0
+  fi
+  python3 - "$B/isolinux/live.cfg" <<'PYLANG'
+import re, sys
+path = sys.argv[1]
+line = "Language: on the stick's page, and in the installed system"
+text = open(path, encoding="utf-8", errors="replace").read()
+text = re.sub(r"^label orion-language\n(?:[ \t].*\n)*\n?", "", text, flags=re.M)
+row = ("label orion-language\n\tmenu label %s\n\tmenu disable\n\n" % line)
+cut = text.index("label ") if "label " in text else len(text)
+open(path, "w", encoding="cp437", errors="replace").write(text[:cut] + row + text[cut:])
+PYLANG
+  echo "menu languages: English only, with the line that says where the choice is" >> "$LOG"
+}
+add_language_line
+
 # ---------- does this bootloader take a font wider than 8 pixels? ----------
 # The entry labels are drawn by the built-in VGA font, which is 8 pixels wide and has no Arabic in
 # it at all. Arabic needs more width than 8 to be readable, so the question that decides whether the

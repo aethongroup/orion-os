@@ -166,6 +166,9 @@ python3 "$HERE/stick-files.py" || echo "WARNING: the stick's file list could not
 mkdir -p config/includes.binary
 cp -a "$ROOT/build/live/includes.binary/." config/includes.binary/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
+# the boot menu's language generator travels beside the hook that calls it: a binary hook runs
+# in live-build's own tree, where this repository is not reachable
+cp "$HERE/menu-langs.py" config/hooks/live/menu-langs.py
 mkdir -p config/includes.installer
 # NOT config/preseed/. live-build copies a preseed from config/preseed/ into the installer as the
 # one it loads by itself, on every entry, and that is what made the entry labelled "asks the
