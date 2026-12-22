@@ -39,18 +39,18 @@ LANGS = [
 
 LABELS = {
     "Run ORBIT - opens the system, nothing is written": {
-        "de": "ORBIT starten - \u00f6ffnet das System, nichts wird geschrieben",
-        "es": "Ejecutar ORBIT - abre el sistema, no se escribe nada",
+        "de": "ORBIT starten - \u00f6ffnet das System, schreibt nichts",
+        "es": "Ejecutar ORBIT - abre el sistema, no escribe nada",
         "fr": "Lancer ORBIT - ouvre le syst\u00e8me, rien n'est \u00e9crit",
-        "it": "Avvia ORBIT - apre il sistema, non viene scritto nulla",
-        "nl": "ORBIT starten - opent het systeem, er wordt niets geschreven",
+        "it": "Avvia ORBIT - apre il sistema, non scrive nulla",
+        "nl": "ORBIT starten - opent het systeem, schrijft niets",
         "pt": "Iniciar ORBIT - abre o sistema, nada \u00e9 escrito",
     },
     "Install ORBIT (erases disk 1 - type orion)": {
-        "de": "ORBIT installieren (l\u00f6scht Datentr\u00e4ger 1 - orion eingeben)",
+        "de": "ORBIT installieren (l\u00f6scht Datentr\u00e4ger 1 - orion)",
         "es": "Instalar ORBIT (borra el disco 1 - escriba orion)",
         "fr": "Installer ORBIT (efface le disque 1 - tapez orion)",
-        "it": "Installa ORBIT (cancella il disco 1 - digita orion)",
+        "it": "Installa ORBIT (cancella disco 1 - digita orion)",
         "nl": "ORBIT installeren (wist schijf 1 - typ orion)",
         "pt": "Instalar ORBIT (apaga o disco 1 - digite orion)",
     },
@@ -63,12 +63,12 @@ LABELS = {
         "pt": "Instalar ORBIT (faz as perguntas)",
     },
     "ORBIT safe mode (no desktop, no apps)": {
-        "de": "ORBIT abgesicherter Modus (kein Desktop, keine Apps)",
-        "es": "ORBIT modo seguro (sin escritorio, sin aplicaciones)",
-        "fr": "ORBIT mode sans \u00e9chec (pas de bureau, pas d'applications)",
-        "it": "ORBIT modalit\u00e0 provvisoria (senza desktop, senza applicazioni)",
-        "nl": "ORBIT veilige modus (geen bureaublad, geen apps)",
-        "pt": "ORBIT modo de seguran\u00e7a (sem \u00e1rea de trabalho, sem aplicativos)",
+        "de": "ORBIT abgesicherter Modus (kein Desktop)",
+        "es": "ORBIT modo seguro (sin escritorio ni apps)",
+        "fr": "ORBIT mode sans \u00e9chec (sans bureau ni applis)",
+        "it": "ORBIT modalit\u00e0 provvisoria (senza desktop)",
+        "nl": "ORBIT veilige modus (geen bureaublad)",
+        "pt": "ORBIT modo de seguran\u00e7a (sem \u00e1rea de trabalho)",
     },
     "ORBIT recovery (state check)": {
         "de": "ORBIT Wiederherstellung (Zustandspr\u00fcfung)",
@@ -79,20 +79,20 @@ LABELS = {
         "pt": "ORBIT recupera\u00e7\u00e3o (verifica\u00e7\u00e3o do estado)",
     },
     "ORBIT check the disk (a partition that is not in use)": {
-        "de": "ORBIT Datentr\u00e4ger pr\u00fcfen (eine unbenutzte Partition)",
+        "de": "ORBIT Datentr\u00e4ger pr\u00fcfen (unbenutzte Partition)",
         "es": "ORBIT revisar el disco (una partici\u00f3n sin usar)",
-        "fr": "ORBIT v\u00e9rifier le disque (une partition non utilis\u00e9e)",
-        "it": "ORBIT controlla il disco (una partizione non in uso)",
-        "nl": "ORBIT schijf controleren (een ongebruikte partitie)",
+        "fr": "ORBIT v\u00e9rifier le disque (partition non utilis\u00e9e)",
+        "it": "ORBIT controlla il disco (partizione non in uso)",
+        "nl": "ORBIT schijf controleren (ongebruikte partitie)",
         "pt": "ORBIT verificar o disco (uma parti\u00e7\u00e3o n\u00e3o usada)",
     },
     "ORBIT shell (no desktop, a plain terminal)": {
         "de": "ORBIT Shell (kein Desktop, ein einfaches Terminal)",
-        "es": "ORBIT consola (sin escritorio, una terminal simple)",
+        "es": "ORBIT consola (sin escritorio, terminal simple)",
         "fr": "ORBIT console (pas de bureau, un terminal simple)",
-        "it": "ORBIT terminale (senza desktop, un terminale semplice)",
+        "it": "ORBIT terminale (senza desktop, terminale)",
         "nl": "ORBIT shell (geen bureaublad, een gewone terminal)",
-        "pt": "ORBIT terminal (sem \u00e1rea de trabalho, um terminal simples)",
+        "pt": "ORBIT terminal (sem \u00e1rea de trabalho)",
     },
     "Also on this stick": {
         "de": "Auch auf diesem Stick",
@@ -111,12 +111,12 @@ LABELS = {
         "pt": "Teste de mem\u00f3ria (memtest86+)",
     },
     "Memory test (memtest86+, serial console 115200)": {
-        "de": "Speichertest (memtest86+, serielle Konsole 115200)",
-        "es": "Prueba de memoria (memtest86+, consola serie 115200)",
-        "fr": "Test de m\u00e9moire (memtest86+, console s\u00e9rie 115200)",
-        "it": "Test della memoria (memtest86+, console seriale 115200)",
-        "nl": "Geheugentest (memtest86+, seri\u00eble console 115200)",
-        "pt": "Teste de mem\u00f3ria (memtest86+, console serial 115200)",
+        "de": "Speichertest (memtest86+, seriell 115200)",
+        "es": "Prueba de memoria (memtest86+ serie)",
+        "fr": "Test de m\u00e9moire (memtest86+ s\u00e9rie 115200)",
+        "it": "Test della memoria (memtest86+ seriale)",
+        "nl": "Geheugentest (memtest86+ serie 115200)",
+        "pt": "Teste de mem\u00f3ria (memtest86+ serial)",
     },
     "ORBIT (fail-safe graphics)": {
         "de": "ORBIT (Grafik ohne Treiber)",
@@ -125,6 +125,24 @@ LABELS = {
         "it": "ORBIT (grafica di riserva)",
         "nl": "ORBIT (veilige grafische modus)",
         "pt": "ORBIT (gr\u00e1ficos de seguran\u00e7a)",
+    },
+}
+
+STOCK = {
+    "Start installer": {
+        "de": "Installation starten", "es": "Iniciar instalador", "fr": "D\u00e9marrer l'installateur",
+        "it": "Avvia l'installazione", "nl": "Installatie starten", "pt": "Iniciar instalador",
+    },
+    "Advanced install options": {
+        "de": "Erweiterte Installation", "es": "Opciones avanzadas", "fr": "Options avanc\u00e9es",
+        "it": "Opzioni avanzate", "nl": "Geavanceerde opties", "pt": "Op\u00e7\u00f5es avan\u00e7adas",
+    },
+    "Graphical install": {
+        "de": "Grafische Installation", "es": "Instalaci\u00f3n gr\u00e1fica", "fr": "Installation graphique",
+        "it": "Installazione grafica", "nl": "Grafische installatie", "pt": "Instala\u00e7\u00e3o gr\u00e1fica",
+    },
+    "Help": {
+        "de": "Hilfe", "es": "Ayuda", "fr": "Aide", "it": "Aiuto", "nl": "Hulp", "pt": "Ajuda",
     },
 }
 
@@ -234,6 +252,21 @@ def main():
               % plain(LANG_ROW, code, said, accented))
         t += ("label orion-lang-back\n\tmenu label %s\n\tconfig /isolinux/isolinux.cfg\n"
               % plain(BACK[code], code, said, accented))
+        stock_path = os.path.join(iso, "install-stock.cfg")
+        if os.path.isfile(stock_path):
+            stock_text = open(stock_path, encoding="utf-8", errors="replace").read()
+            for english, table in STOCK.items():
+                translated = plain(table[code], code, said, accented)
+                stock_text = re.sub(r"(^[ \t]*menu label[ \t]+)\^?%s([ \t]*$)" % re.escape(english),
+                                    lambda m: m.group(1) + "^" + translated + m.group(2),
+                                    stock_text, flags=re.M)
+            left = [l for l in labels_of(stock_text)
+                    if (l[1:] if l.startswith("^") else l) not in STOCK]
+            if left:
+                said.append("%s: %d label(s) in Debian's own installer group stay in English: %s"
+                            % (code, len(left), "; ".join(left[:6])))
+            files["lang-%s-install-stock.cfg" % code] = stock_text
+            t = retarget(t, {"install-stock.cfg": "lang-%s-install-stock.cfg" % code})
         files["lang-%s-live.cfg" % code] = t
         if menu:
             files["lang-%s-menu.cfg" % code] = retarget(menu, {"live.cfg": "lang-%s-live.cfg" % code})

@@ -49,9 +49,9 @@ on:
         type: boolean
         default: false
       menu_langs:
-        description: "Write the disc's own boot menu in the Latin-script languages the menu font carries (de, es, fr, it, nl, pt), with a Language row at the top. Off by default: a wrong header in an isolinux config leaves a text prompt instead of a menu, so it is turned on for a build whose menu is then photographed, not for a release."
+        description: "Write the disc's own boot menu in the Latin-script languages the menu font carries (de, es, fr, it, nl, pt), with a Language row at the top. On by default since run 50942762541 photographed it working; set it false to build a menu that is English only."
         type: boolean
-        default: false
+        default: true
 
 # actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
 # run's artifact, and naming contents alone sets every unnamed scope to none, which
@@ -339,7 +339,7 @@ jobs:
           ORION_ANDROID_IMAGE: ${{ inputs.android_image && '1' || '0' }}
           # The disc's menu in six languages. Off unless a run asks for it, because the thing that
           # decides whether it works is a photograph of a booted menu, not a build log.
-          ORION_MENU_LANGS: ${{ inputs.menu_langs && '1' || '0' }}
+          ORION_MENU_LANGS: ${{ inputs.menu_langs == false && '0' || '1' }}
         run: |
           if [ -n "${{ inputs.iso_run }}" ]; then
             python3 build/fetch-iso.py "${{ inputs.iso_run }}" output

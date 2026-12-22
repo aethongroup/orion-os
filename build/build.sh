@@ -171,7 +171,7 @@ cp -a "$ROOT/build/live/hooks/." config/hooks/
 cp "$HERE/menu-langs.py" config/hooks/live/menu-langs.py
 # A binary hook does not reliably inherit this script's environment, so the flag is written
 # into the copy live-build will run. The line it inserts is the first thing the hook reads.
-if [ "${ORION_MENU_LANGS:-0}" = "1" ]; then
+if [ "${ORION_MENU_LANGS:-1}" = "1" ]; then
   sed -i '2i ORION_MENU_LANGS=1' config/hooks/live/0210-orion-bootentries.hook.binary
   echo "menu languages: ORION_MENU_LANGS=1, the disc's menu will be written in six languages"
 fi

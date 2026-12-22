@@ -355,13 +355,15 @@ order_menu
 # they can read in English. So the BIOS menu stays English and says where the choice lives,
 # instead of offering a choice it cannot draw.
 #
-# ORION_MENU_LANGS=1 writes the menu in the Latin-script languages the font does carry (de, es,
-# fr, it, nl, pt) with a Language row at the top, by build/menu-langs.py. It stays off until a
-# boot photographs that menu: a wrong header in an isolinux config leaves a text prompt instead of
-# a menu, which this disc has done before, and a disc someone is shown is not the place to find out.
+# The menu is written in the Latin-script languages the font does carry (de, es, fr, it, nl, pt)
+# with a Language row at the top, by build/menu-langs.py. It is on by default now that a boot has
+# photographed it: run 50942762541 shows the Language row at the top, the language menu behind it,
+# and the menu itself reading "Lancer ORBIT - ouvre le systeme, rien n'est ecrit" with its accents
+# drawn. ORION_MENU_LANGS=0 turns it off, which is what to do if a build ever comes back with a
+# prompt instead of a menu.
 add_language_line() {
   [ -f "$B/isolinux/live.cfg" ] || return 0
-  if [ "${ORION_MENU_LANGS:-0}" = "1" ]; then
+  if [ "${ORION_MENU_LANGS:-1}" = "1" ]; then
     GEN="$(dirname "$0")/menu-langs.py"
     if [ ! -f "$GEN" ]; then
       echo "ERROR: ORION_MENU_LANGS=1 but $GEN is not beside this hook." >&2
