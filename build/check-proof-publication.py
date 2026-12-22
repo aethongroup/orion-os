@@ -295,6 +295,34 @@ def check_tree(root):
           "a count row and a list row that disagree about how many services there were make the "
           "service question unmeasured, not failed",
           "run 51085960163: 29 names in one row, 28 in the other")
+    # A row that carries device text must go through clip(), which strips control bytes before it
+    # considers length: run 51113854544 wrote no crashlog row at all while the rows either side of
+    # it arrived, because raw logcat text does not survive the console.
+    check('re.sub(r"[\\x00-\\x08\\x0b-\\x1f\\x7f]", " ", text or "")' in daemon
+          and 'clip(said, 90)' in daemon and 'clip(out, 300)' in daemon,
+          "every row that carries device text is made printable before it is written",
+          "run 51113854544: the crashlog row vanished while its neighbours arrived")
+    check("LOGCAT_SHAPED" in proof and "text that is not logcat" in proof
+          and 'grep -Eq \'^[0-9]{2}-[0-9]{2} ' in proof,
+          "a logcat capture is checked for logcat's own shape before it can be proven, so a tool's "
+          "usage message cannot count as Android's log",
+          "run 51138948050: 'usage: waydroid [-h] ...' was claimed as three lines of Android's log")
+    check("this row does not judge" in client
+          and '"boot: %s;' not in client,
+          "the screen row no longer judges the boot state, so one fact has one source: the probe's "
+          "boot row",
+          "run 51138948050: android-boot proven on boot_completed=1 while android-screen failed "
+          "with 'boot: unread', two readers of one fact disagreeing in one verdict")
+    check("def cut(text, limit):" in client and "...[cut at %d, %d more]" in client
+          and 'if _line.startswith("ORIONANDROID"):' in client,
+          "the client relays the copy's rows and marks every cut it makes with how much it dropped",
+          "run 51138948050: the install row ended at 'waydroid app i' and the copy row never arrived")
+    check('if verb == "vendorhal":' in daemon and 'claim proven "android-vendor-audio-hal"' in proof
+          and "not measured" in proof.split("android-vendor-audio-hal")[0][-600:],
+          "the vendor audio HAL is asked inside the container, and the row says whether it is "
+          "absent, unreadable, or there",
+          "run 51138948050: Android could not start android.hardware.audio@4.0 because "
+          "/vendor/bin/hw/android.hardware.audio@2.0-service does not exist")
     check('if argv[1] not in ("run", "runn"):' in daemon and "runn logcatboot" not in proof,
           "the root half accepts a doubled verb letter instead of refusing it, and the proof sends "
           "the documented verb",
@@ -781,6 +809,18 @@ def self_test(root):
          '_n_count" != "$_n_list"', '"$_n_count" = "$_n_list"'),
         ("the copy verb takes its source from its own path again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "        src = arg", "        src = argv[0] if argv else \"\""),
+        ("the screen row judges the boot state again", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'this row does not judge', 'boot: %s; waydroidplatform:'),
+        ("a cut in the client stops declaring itself", "build/live/includes.chroot/usr/local/bin/orion-android",
+         'return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)', 'return flat[:limit]'),
+        ("the copy's rows are swallowed again", "build/live/includes.chroot/usr/local/bin/orion-android",
+         '        if _line.startswith("ORIONANDROID"):\n            print(_line)', '        pass'),
+        ("a usage message counts as Android's log again", proof,
+         'LOGCAT_SHAPED=0', 'LOGCAT_SHAPED=1'),
+        ("the vendor audio HAL is never asked", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'if verb == "vendorhal":', 'if False:'),
+        ("a row carries raw device bytes again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         're.sub(r"[\\x00-\\x08\\x0b-\\x1f\\x7f]", " ", text or "")', 'text or ""'),
         ("a doubled verb letter kills the row again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'if argv[1] not in ("run", "runn"):', 'if argv[1] != "run":'),
         ("the install looks for a container path in the guest", "build/live/includes.chroot/usr/local/bin/orion-androidd",

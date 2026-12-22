@@ -77,7 +77,13 @@ def clip(text, limit):
     the line had ended or been ended. Every row that carries a verdict goes through here, and says
     so in its own text when it was cut.
     """
-    flat = (text or "").strip().replace("\n", " | ")
+    # Control bytes are removed before anything else. Run 51138948050's predecessor wrote no
+    # crashlog row at all because raw logcat text - carriage returns, escape bytes - did not
+    # survive the serial console, and a cap does not fix that: a 60-character row with a carriage
+    # return in it is still a row the console can lose. Every row that carries device text goes
+    # through here, so the text is printable before length is even considered.
+    clean = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text or "")
+    flat = re.sub(r"[ \t]+", " ", clean).strip().replace("\n", " | ")
     if len(flat) <= limit:
         return flat
     return flat[:limit] + " ...[cut at %d]" % limit
@@ -147,7 +153,7 @@ def load_binder():
                 "will be a no-op" % rc)
     rc, out = run([MODPROBE, "binder_linux", "devices=binder,hwbinder,vndbinder"], timeout=60)
     if rc is None:
-        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, out))
+        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, clip(out, 300)))
         return 1
     if rc != 0:
         say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, out.strip()[:160]))
@@ -324,7 +330,7 @@ def cmd_container():
 
     rc, out = container_cmd(["/system/bin/cat", "/proc/1/cmdline"])
     said = (out or "").replace("\0", " ").strip()
-    say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
+    say("container", "pid1", ("rc=%s %s" % (rc, clip(said, 90))) if said or rc != 0 else "nothing")
 
     # Whether Android's /data was ever made. Run 50789101365's vold failed on
     # /data/system_ce/0, /data/misc_ce/0 and /data/media/0 not existing, keystore2 reported user 0
@@ -440,7 +446,7 @@ def cmd_container():
 
     rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
     said = (out or "").strip()
-    say("container", "properties", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0
+    say("container", "properties", ("rc=%s %s" % (rc, clip(said, 90))) if said or rc != 0
         else "rc=0 and nothing printed: /dev/__properties__ is not there")
     # "there and empty" is a different machine from "there and populated": Android's property
     # area holds one file per property context, and boot_completed lives in it. Run 50697736734
@@ -471,11 +477,11 @@ def cmd_container():
     # looks exactly like an empty property area from outside.
     rc, out = container_cmd(["/system/bin/getprop", "ro.build.id"])
     said = (out or "").strip()
-    say("container", "propread", ("rc=%s %s" % (rc, said[:60])) if said or rc != 0
+    say("container", "propread", ("rc=%s %s" % (rc, clip(said, 60))) if said or rc != 0
         else "rc=0 and no value for ro.build.id")
     rc, out = container_cmd(["/system/bin/ls", "-l", "/dev/__properties__/properties_serial"])
     said = (out or "").strip()
-    say("container", "propserial", ("rc=%s %s" % (rc, said[:120])) if said or rc != 0
+    say("container", "propserial", ("rc=%s %s" % (rc, clip(said, 120))) if said or rc != 0
         else "rc=0 and nothing printed")
     rc, out = container_cmd(["/system/bin/dmesg"], timeout=30)
     denials = [l.strip() for l in (out or "").splitlines()
@@ -616,7 +622,7 @@ def cmd_container():
                  if any(w in l for w in ("failed", "undelivered", "transaction", "pending"))]
         say("container", "binderstats", ("; ".join(lines[:8])[:300] or "stats readable, nothing failed"))
     else:
-        say("container", "binderstats", "unreadable: %s" % (said[:100] or "no output"))
+        say("container", "binderstats", "unreadable: %s" % (clip(said, 100) or "no output"))
     rc, out = run(["dmesg"], timeout=20)
     if rc == 0:
         bad = [l.strip() for l in out.splitlines() if "binder" in l.lower()
@@ -1021,6 +1027,25 @@ def main(argv):
         say("platform", "unread", "service list said nothing (exit %s)" % rc)
         return 3
 
+    if verb == "vendorhal":
+        # Android's own record of the audio HAL, asked inside the container where /vendor exists.
+        # Run 51138948050: "Could not ctl.interface_start for
+        # 'android.hardware.audio@4.0::IDevicesFactory/default' ... Cannot find
+        # '/vendor/bin/hw/android.hardware.audio@2.0-service'". Whether that is a missing package
+        # or a version that does not match what was asked for is a fact about the image, and it is
+        # read here rather than inferred from the log.
+        rc, out = container_cmd(["/system/bin/sh", "-c",
+                                 "ls -l /vendor/bin/hw 2>&1 | grep -i audio; "
+                                 "getprop ro.hardware.audio 2>&1; "
+                                 "getprop ro.vendor.build.fingerprint 2>&1"], timeout=45)
+        said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+        audio = [l for l in said if "audio" in l.lower()]
+        say("container", "vendorhal", (clip("; ".join(audio), 600) if audio else
+            ("no audio HAL in /vendor/bin/hw (exit %s): %s" % (rc, clip("; ".join(said), 300))
+             if said else "could not read /vendor/bin/hw (exit %s), so whether the HAL is there is "
+             "not measured" % rc)))
+        return 0
+
     if verb == "logcatboot":
         # Android's own log from the earliest moment the container will answer, kept in a file the
         # proof can carry home. The crash buffer only holds what Android chose to keep; the first
@@ -1302,7 +1327,7 @@ def main(argv):
         say("install", "said", "waydroid app install exited %s: %s"
             % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
         if rc != 0:
-            say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
+            say("install", "fail", "waydroid app install exited %s: %s" % (rc, clip(out, 200)))
             return 1
         # One look is not an answer, and a look taken while Android is still booting is not a
         # verdict about the package. Run 50911732787's row said "the runtime installed

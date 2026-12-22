@@ -486,12 +486,38 @@ ask LOGCATBOOT 'sudo -n orion-androidd run logcatboot; echo "LOGCATBOOT_${TAG}=a
 LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(head -60 /tmp/orion-android-logcat.log 2>/dev/null | tr "\n" "|" | cut -c1-3000)"')"
 if ! grep -aq 'container logcatboot' "$LOG" 2>/dev/null; then
   claim unmeasured "android-logcat-boot" "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured" "serial-android.log"
+else
+# A capture that is the tool refusing to run is not a capture. Run 51138948050 proved this row on
+# three lines of "usage: waydroid [-h] ..." - a claim satisfied by a usage error, which is worse
+# than a red row because it removes the reason to look. logcat's own lines carry a date, a time,
+# a pid, a level and a tag; anything else is the tool talking, not Android.
+LOGCAT_SHAPED=0
+printf '%s' "${LOGCAT_HEAD:-}" | tr '|' '\n' | grep -Eq '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+ +[0-9]+ +[0-9]+ [VDIWEF] ' && LOGCAT_SHAPED=1
+if [ -n "${LOGCAT_HEAD:-}" ] && [ "$LOGCAT_SHAPED" = "0" ]; then
+  claim failed "android-logcat-boot" "Android's own log from boot was not captured: the capture holds text that is not logcat (${LOGCAT_HEAD%%|*}), so the tool that was asked for the log did not give it" "serial-android.log"
 elif [ -n "${LOGCAT_HEAD:-}" ]; then
   printf '%s\n' "$LOGCAT_HEAD" | tr '|' '\n' > "$OUT/logcat-boot.log"
   claim proven "android-logcat-boot" "Android's own log was captured from boot ($(printf '%s' "$LOGCAT_HEAD" | tr '|' '\n' | wc -l) lines kept in logcat-boot.log): $(printf '%s' "$LOGCAT_HEAD" | cut -c1-400)" "serial-android.log"
 else
   claim unmeasured "android-logcat-boot" "Android's own log from boot: the capture started and the file came back empty, so what system_server said before it failed to register its service is not measured (an empty capture is not an empty log)" "serial-android.log"
 fi
+fi
+
+# The audio HAL, asked inside the container: missing package, or a version that does not match what
+# Android asked for. Run 51138948050's own log named both halves - 4.0 asked for, 2.0-service looked
+# for - and this row says which it is.
+ask VENDORHAL 'sudo -n orion-androidd run vendorhal >/dev/null 2>&1; echo "VENDORHAL_${TAG}=asked"' >/dev/null
+VENDORHAL_ROW="$(grep -a -o 'container vendorhal .*' "$LOG" 2>/dev/null | tail -1)"
+case "${VENDORHAL_ROW:-}" in
+  "")
+    claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (the probe wrote no vendorhal row)" "serial-android.log" ;;
+  *"not measured"*)
+    claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+  *"no audio HAL"*)
+    claim failed "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+  *)
+    claim proven "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+esac
 
 START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
 # The start log is capped at 1200 characters, and run 50877561522's metadatacreate row - the one
@@ -824,7 +850,7 @@ echo "frames kept: $FRAMES"
 
 # Every claim this run intends to write. A claim missing from the file is not a claim that failed:
 # it is a fact this run did not measure, and the exit code has to say so.
-INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
+INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
 assert_claims(){
   _miss=""
   for _n in $INTENDED_CLAIMS; do

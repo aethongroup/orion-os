@@ -84,6 +84,20 @@ STATE_SEEN = {}
 STATE_CONFLICT = []
 
 
+def cut(text, limit):
+    """Text for a row, and a word when the row was cut.
+
+    Run 51138948050's install row ended at "waydroid app i" with nothing after it, and the reader
+    could not tell whether waydroid had said that or whether we had stopped listening. A cut that
+    does not declare itself removes the reason to look, so every cut here says how much it dropped.
+    """
+    flat = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text or "")
+    flat = re.sub(r"\s+", " ", flat).strip()
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)
+
+
 def say(verb, state, detail=""):
     line = "ORIONANDROID %s %s %s" % (verb, state, detail.rstrip())
     print(line)
@@ -687,14 +701,17 @@ def ensure_screen():
     # Only the cheap answer here: the proof runs the twenty-program container probe itself, right
     # after this returns, into the same evidence. Calling it from here is what made run
     # 50743320918's start step take three quarters of an hour while the container was busy booting.
-    say("screen", "fail", "not yet at the deadline: Android had not finished booting when %ds ran "
-        "out (boot: %s; waydroidplatform: "
-        "%s; client relaunches: %d, last exit %s; %s; the container probe follows in this run's "
-        "evidence)"
-        % (BOOT_WAIT, boot or "unread", (android_platform() or "not registered"),
-           relaunches, last_exit, waydroid_bus_names()))
-    print("Not yet at the deadline: Android had not finished booting when %d seconds ran out. "
-          "Its log is %s." % (BOOT_WAIT, LOG))
+    # The boot state is not this row's to judge. Run 51138948050 had android-boot PROVEN on
+    # "boot_completed=1 via lxc-attach getprop" and this row FAILED with "boot: unread" in the same
+    # proof: two readers of one fact, disagreeing, and neither saying which reader it was. The
+    # probe's boot row is the single source, and this row says only what it measured itself - the
+    # window, the deadline, and the client's own relaunches.
+    say("screen", "fail", "not yet at the deadline: no window within %ds (this row does not judge "
+        "the boot state; the probe's boot row is the source for it; client relaunches: "
+        "%d, last exit %s; %s; the container probe follows in this run's evidence)"
+        % (BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
+    print("Not yet at the deadline: no Android window within %d seconds. The probe's boot row "
+          "says whether Android booted. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
 
@@ -742,6 +759,9 @@ def cmd_install(path, name=None):
     # The APK goes where the container can see it first, and a copy that fails is the install's
     # reason, named, rather than something the runtime is left to discover.
     rc_c, out_c = helper("installcopy", path, timeout=180)
+    for _line in (out_c or "").splitlines():
+        if _line.startswith("ORIONANDROID"):
+            print(_line)
     visible = ""
     for line in out_c.splitlines():
         if line.strip().startswith("/data/local/tmp/"):
