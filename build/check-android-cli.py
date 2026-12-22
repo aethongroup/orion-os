@@ -327,10 +327,25 @@ def main():
                p2.returncode == 0 and "is installed" in (p2.stdout or ""),
                "rc=%s out=%s" % (p2.returncode, (p2.stdout or p2.stderr or "").strip()[:300]))
 
-        # 6. launching a package that is not installed fails
-        rc, out = run(cli, tmp, args=["launch", "com.example.missing"])
-        expect("launching an uninstalled package fails", rc == 1 and "not installed" in out,
-               "rc=%s out=%s" % (rc, out.strip()[:160]))
+        # 6. launching a package that is not installed fails - two facts, kept apart.
+        #    The helper is the half that knows about packages, and it is asked directly. The CLI
+        #    is asked too, but only for the thing it can answer without a screen: it must not
+        #    report a launch it could not make. Asking the CLI alone for "not installed" measures
+        #    its screen gate first (by design - "a person opening an app does not start a container
+        #    first"), and a stub that cannot draw a screen answers with the boot ceiling instead of
+        #    the package. That is how this check spent a night reading as a PermissionError and
+        #    hid a real fault: three call sites in the CLI resolved the helper through PATH
+        #    instead of naming it, so the check died on a name it could not control.
+        (tmp / "state" / "container_pid").write_text("4321\n")
+        (tmp / "state" / "boot_reads").write_text("0")
+        rc, out = run(HELPER, tmp, args=["run", "launch", "com.example.missing"],
+                      STUB_BOOT="1")
+        expect("the helper refuses a package that is not installed",
+               rc == 1 and "not installed" in out, "rc=%s out=%s" % (rc, out.strip()[:300]))
+        (tmp / "state" / "session").write_text("1")
+        rc, out = run(cli, tmp, args=["launch", "com.example.missing"], STUB_BOOT="1")
+        expect("the CLI never reports a launch it could not make", rc == 1,
+               "rc=%s out=%s" % (rc, out.strip()[:300]))
 
         # 6b. a machine whose runtime was never initialized - which is every machine built
         #     offline, because init cannot run in the build chroot - is initialized from the
@@ -383,6 +398,31 @@ def main():
         expect("the attach row says how long it waited and how many attempts it took",
                re.search(r"after ([1-9]\d*)s and \d+ attempts", out) is not None,
                "out=%s" % out.strip()[-400:])
+
+        # 6f2. the readiness verb: one cheap command that says whether the container comes up and
+        #      how long it took, so a bad start cannot eat a forty-minute run before its claims.
+        (tmp / "state" / "container_pid").write_text("4321\n")
+        (tmp / "state" / "boot_reads").write_text("0")
+        rc, out = run(HELPER, tmp, args=["run", "ready"], STUB_BOOT="1")
+        expect("ready on a container that comes up exits 0 and names what it started from",
+               rc == 0 and "readystate" in out and "readystart" in out
+               and "exited 0" in out and "the container is up" in out,
+               "rc=%s out=%s" % (rc, out.strip()[-400:]))
+        (tmp / "state" / "container_pid").unlink(missing_ok=True)
+        (tmp / "state" / "boot_reads").write_text("0")
+        rc, out = run(HELPER, tmp, args=["run", "ready"])
+        expect("ready on a container that never appears exits 1 and says how long it looked",
+               rc == 1 and "readystart" in out and "readystart2" in out
+               and "never appeared" in out and re.search(r"in \d+s over \d+ attempts", out) is not None,
+               "rc=%s out=%s" % (rc, out.strip()[-500:]))
+        expect("ready reports the first and the second start's exit codes beside the pid",
+               "the first container start exited" in out and "the second container start exited" in out
+               and "init pid right after" in out,
+               "out=%s" % out.strip()[-300:])
+        rc, out = run(HELPER, tmp, args=["run", "ready"], ORION_ANDROID_WAYDROID="waydroid-absent")
+        expect("ready without a runtime is measured and not ready, not unmeasured",
+               rc == 1 and "there is no runtime to bring up" in out,
+               "rc=%s out=%s" % (rc, out.strip()[-200:]))
 
         # 6g. one reader for boot_completed. Two readers disagreeing inside one run is worse than
         #     either being wrong: run 50911732787 read 1 through getprop at 22:43 and unread

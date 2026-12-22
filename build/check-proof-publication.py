@@ -140,7 +140,9 @@ def check_tree(root):
     for row in ("datalook", "zygotesocket", "zygoteinit"):
         check('say("container", "%s", (clip(' % row in daemon or 'say("container", "%s", clip(' % row in daemon,
               "the %s row goes through clip()" % row)
-    check("ATTACH_BOOT_WAIT" in daemon and 'if bootv == "1":' in daemon
+    _aw = daemon.find('say("session-ready", "attachwait"')
+    check("ATTACH_BOOT_WAIT" in daemon and _aw > 0
+          and 'if bootv == "1":' in daemon[max(0, _aw - 2000):_aw]
           and 'say("session-ready", "attachwait"' in daemon
           and "waited %ds over %d attempts" in daemon
           and "for attempt in range(1, 13):" not in daemon,
@@ -148,6 +150,15 @@ def check_tree(root):
           "the attach is judged, and a wait that ends without it says how long it looked",
           "run 50885896959: lxc-info answered 'waydroid doesn't exist' right after container "
           "start returned 0, while the session was RUNNING with 37 services a minute later")
+    _rw = daemon.find("def cmd_ready():")
+    check(_rw > 0 and 'if bootv == "1":' in daemon[_rw:_rw + 5000]
+          and "ATTACH_BOOT_WAIT" in daemon[_rw:_rw + 5000]
+          and 'say("readystart2"' in daemon,
+          "the readiness verb waits for Android's boot_completed=1 rather than for a duration, "
+          "and names the second start when the first left no container",
+          "a readiness run that sleeps and hopes is the fixed bound this file already learned "
+          "not to use")
+
     check('say("session-ready", "attachfail"' in daemon
           and "the metadata question is unjudged" in daemon,
           "an attach that never reached the container leaves the metadata question unjudged",
@@ -519,8 +530,13 @@ def self_test(root):
          "since_boot is not None and now - since_boot >= 0"),
         ("the install row drops the boot state", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'say("install", "unmeasured"', 'say("install", "fail"'),
+        # The plant is the attach loop's gate, and it has to be the attach loop's: `if bootv == "1":`
+        # now appears twice - once in the attach wait and once in ready's - and the self-test plants
+        # by replacing the first occurrence only, so a plant on the bare line lands on ready's copy
+        # and leaves the attach gate alive. That is how this defect passed as a green once.
         ("the container's existence is not waited for", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         'if bootv == "1":', 'if bootv == "never":'),
+         '                bootv, boot_route = boot_completed()\n                if bootv == "1":\n                    break',
+         '                bootv, boot_route = boot_completed()\n                break'),
         ("a cut row stops saying it was cut", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'return flat[:limit] + " ...[cut at %d]" % limit', 'return flat[:limit]'),
         ("the metadata directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -543,6 +559,8 @@ def self_test(root):
          'platform = "" if boot == "1" else android_platform()', 'platform = ""'),
         ("the root half stops answering the platform question", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'if verb == "platform":', 'if False:'),
+        ("the readiness verb sleeps instead of waiting for the event", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         '            if bootv == "1":\n                break', '            if bootv == "never":\n                break'),
         ("the session claim stops carrying the ownership", proof,
          " :: home ${HOMEDATA:-unread}", ""),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",

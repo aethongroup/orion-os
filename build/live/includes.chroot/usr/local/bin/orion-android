@@ -70,6 +70,11 @@ except Exception:          # the reader is optional: an install must still work 
 # "sudo -n" is what the session uses; it is a variable so a test can run the same program
 # without root, and so an administrator running it as root is not asked for a password.
 SUDO = os.environ.get("ORION_ANDROID_SUDO", "sudo -n").split()
+# The helper is named once, at line 38, and every call site uses that name. Three of them
+# spelled "orion-androidd" instead, so they resolved through PATH: on the image that
+# happened to be the same file, and in the cli check it was a name the test cannot
+# control - "PermissionError: [Errno 13] Permission denied: 'orion-androidd'" out of
+# cmd_launch, from a suite that exists to catch exactly this.
 
 
 STATE_SEEN = {}
@@ -258,7 +263,7 @@ def owns_compositor(wpid, wtitle=""):
 
 def container_state():
     """What the privileged half says about Android inside the container, verb by verb."""
-    rc, out = run(SUDO + ["orion-androidd", "run", "container"], timeout=180)
+    rc, out = run(SUDO + [HELPER, "run", "container"], timeout=180)
     facts = {}
     for line in (out or "").splitlines():
         parts = line.split(None, 3)
@@ -276,7 +281,7 @@ def android_platform():
     not be read at all, while servicemanager held "216 waydroidplatform". A screen that waits only
     on a property nobody can read waits forever.
     """
-    rc, out = run(SUDO + ["orion-androidd", "run", "platform"], timeout=60)
+    rc, out = run(SUDO + [HELPER, "run", "platform"], timeout=60)
     for line in (out or "").splitlines():
         if line.startswith("ORIONANDROID platform ok"):
             return line.split("platform ok", 1)[-1].strip()
@@ -294,7 +299,7 @@ def android_booted(facts=None):
     """
     if facts is None:
         # the cheap verb, not the fifteen-program probe: this is called from the boot loop
-        rc, out = run(SUDO + ["orion-androidd", "run", "boot"], timeout=90)
+        rc, out = run(SUDO + [HELPER, "run", "boot"], timeout=90)
         facts = {}
         for line in (out or "").splitlines():
             if line.startswith("ORIONANDROID boot "):

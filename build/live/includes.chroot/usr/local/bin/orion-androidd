@@ -51,7 +51,7 @@ INSTALL_LIST_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_LIST_WAIT", "60"))
 # How long the attach waits for Android's own boot_completed=1 before it calls the container
 # unreachable. A ceiling, not an estimate of the machine: the wait ends when the event happens,
 # so a slower runner costs time rather than a wrong verdict.
-ATTACH_BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "480"))
+ATTACH_BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "180"))
 BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
 # Written by the build hook. When the image was built without a working runtime, this file says
@@ -816,6 +816,78 @@ def cmd_boot():
     val, route = boot_completed()
     say("boot", "ok" if val else "unread", "boot_completed=%s via %s" % (val or "not found", route))
     return 0 if val else 3
+def cmd_ready():
+    """Is the Android container up and booted, and what did the start itself say?
+
+    A readiness run has to be cheap enough to repeat, so this does the start and the wait and
+    nothing else: no claims, no screen, no install. The proof's readiness run reads the exit code
+    and the rows; the screen run only starts when this exits 0.
+
+    Three rows, because the container's arrival is the unreliable part. The state before the first
+    start says whether we begin clean or from leftover; readystart carries the first start's exit
+    code beside the init pid lxc-info reports right after it; readystart2 carries the second
+    start's exit code when the first left no container. Run 50885896959's start returned 0 while
+    lxc-info said the container did not exist, so the disagreement between those two is the
+    measurement this run exists for.
+
+    0 ready, 1 measured and not ready, 3 could not measure - build/GATES.md's codes, the same
+    three every other verb here uses.
+    """
+    if blocked_by_image("ready"):
+        return 3
+    if shutil.which(WAYDROID) is None:
+        say("ready", "fail", "no %s on this machine: there is no runtime to bring up" % WAYDROID)
+        return 1
+    if shutil.which("lxc-info") is None:
+        say("ready", "unmeasured",
+            "lxc-info is not on this machine, so whether the container exists cannot be read")
+        return 3
+    state, detail = session_state()
+    say("readystate", "ok", "before the first start: session=%s (%s)" % (state, detail or "no detail"))
+    prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+    irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+    pid = (pout or "").strip()
+    rc1, out1 = run([WAYDROID, "container", "start"], timeout=180)
+    prc1, pout1 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+    pid1 = (pout1 or "").strip()
+    say("readystart", "ok" if rc1 == 0 else "fail",
+        "the first container start exited %s (%s); init pid right after: %s"
+        % (rc1, clip(out1, 200) or "no output", pid1 if pid1.isdigit() else "none"))
+    began = time.monotonic()
+    attempts, bootv, boot_route = 0, "", ""
+    if not pid1.isdigit():
+        rc2, out2 = run([WAYDROID, "container", "start"], timeout=180)
+        prc2, pout2 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+        pid2 = (pout2 or "").strip()
+        say("readystart2", "ok" if rc2 == 0 else "fail",
+            "the second container start exited %s (%s); init pid right after: %s"
+            % (rc2, clip(out2, 200) or "no output", pid2 if pid2.isdigit() else "none"))
+        pid1 = pid2
+    while True:
+        attempts += 1
+        if pid1.isdigit():
+            bootv, boot_route = boot_completed()
+            if bootv == "1":
+                break
+        if time.monotonic() - began >= ATTACH_BOOT_WAIT:
+            break
+        time.sleep(10)
+        prc3, pout3 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+        pid1 = (pout3 or "").strip()
+    waited = int(time.monotonic() - began)
+    if pid1.isdigit() and bootv == "1":
+        say("ready", "ok", "the container is up (init pid %s) and Android booted after %ds over %d attempts"
+            % (pid1, waited, attempts))
+        return 0
+    if pid1.isdigit():
+        say("ready", "fail", "the container has init pid %s but Android never reached boot_completed=1 in %ds over %d attempts (last read %s via %s)"
+            % (pid1, waited, attempts, bootv or "unread", boot_route))
+        return 1
+    say("ready", "fail", "the container never appeared: no init pid from lxc-info in %ds over %d attempts"
+        % (waited, attempts))
+    return 1
+
+
 def cmd_noaudio():
     """Did the audioserver experiment actually take effect?
 
@@ -857,7 +929,7 @@ def cmd_noaudio():
 
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-ready|container|boot|noaudio|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|ready|container|boot|noaudio|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
     if argv[1] != "run":
@@ -909,6 +981,9 @@ def main(argv):
             return 1
         say("platform", "unread", "service list said nothing (exit %s)" % rc)
         return 3
+
+    if verb == "ready":
+        return cmd_ready()
 
     if verb == "noaudio":
         return cmd_noaudio()
@@ -999,8 +1074,22 @@ def main(argv):
         # how slow the machine is cannot be right on a slower machine, so this waits for
         # boot_completed=1 itself, with a ceiling. When it never comes, the row says how long it
         # looked, how many times, and what it last read - a verdict with a name, not a zero.
+        # The start command's own success is not evidence of anything: run 50885896959 returned 0
+        # from `waydroid container start` while lxc-info said the container did not exist. Run
+        # 50911732787 saw the container at about 300s and run 50923788484 never saw it in 480s on
+        # the same tree, host and workflow - so the container is unreliable rather than slow, and
+        # that is a thing to measure: the state it started from, the first start's exit code, and
+        # whether a second start brings it up.
+        sess = os.path.join(SESSION_HOME, ".local/share/waydroid")
+        lxcdir = os.path.join(LXC_DIR, CONTAINER)
+        say("session-ready", "leftovers",
+            "session dir %s %s; lxc dir %s %s; waydroid.log %s"
+            % (sess, "present" if os.path.isdir(sess) else "absent",
+               lxcdir, "present" if os.path.isdir(lxcdir) else "absent",
+               clip(log_tail(os.path.join(DATA, "waydroid.log"), 3), 300) or "no log"))
         began = time.monotonic()
         attempts, pid, prc, iout, bootv, boot_route = 0, "", None, "", "", ""
+        retried = False
         while True:
             attempts += 1
             prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
@@ -1010,6 +1099,14 @@ def main(argv):
                 bootv, boot_route = boot_completed()
                 if bootv == "1":
                     break
+            if not pid.isdigit() and not retried and time.monotonic() - began >= 60:
+                retried = True
+                rc_r, out_r = run([WAYDROID, "container", "start"], timeout=180)
+                say("session-ready", "containerretry",
+                    "a second waydroid container start after %ds exited %s: %s"
+                    % (int(time.monotonic() - began), rc_r,
+                       clip(out_r, 240) or "no output"))
+                continue
             if time.monotonic() - began >= ATTACH_BOOT_WAIT:
                 break
             time.sleep(10)
