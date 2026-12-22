@@ -1,1 +1,1 @@
-{"at":"2026-12-22T22:56:57Z","run":"51181853565","job":"build","phase":"programs: can a person install and run something","stage":"programs: can a person install and run something","elapsed":1269}
+{"at":"2026-12-22T23:02:02Z","run":"51143937583","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":8293}
