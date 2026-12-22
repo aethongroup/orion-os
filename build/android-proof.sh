@@ -625,6 +625,11 @@ else
   claim failed "android-app-running" "the app's own code runs inside ORBIT (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
 fi
 
+# The frames are converted from the QEMU screen dump by flush_shots, which used to run only in the
+# EXIT trap - so this count read zero and the run said "no frame was kept, so nothing about Android
+# on this machine was measured" (exit 3) while the trap then kept six of them. Run 50931525952: 15
+# claims, a proven boot claim, and a verdict of unmeasured over a frame count taken one step early.
+flush_shots
 FRAMES=$(ls "$OUT"/*.png 2>/dev/null | wc -l)
 if [ "${FRAMES:-0}" -eq 0 ]; then
   echo "COULD NOT LOOK: no frame was kept, so nothing about Android on this machine was measured."
