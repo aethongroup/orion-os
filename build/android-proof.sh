@@ -424,7 +424,8 @@ echo "android inside the container:"
 # The moment this probe ran. The boot row itself carries no clock - it is printed by the
 # privileged half, not by the kernel - so the time a claim quotes is the time it was read,
 # and it says so rather than implying the row knows when Android finished booting.
-PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# BROKEN ON PURPOSE, this branch only: the moment a claim quotes is never set.
+#PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
 echo "  container probe exit: ${RC_C:-no answer}"
 tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
