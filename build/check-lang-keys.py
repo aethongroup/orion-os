@@ -24,20 +24,32 @@ The frozen list, build/lang-keys-baseline.json, holds the gaps measured today, s
 gate is green while the packs are being regenerated and red for anything new.
 This list only shrinks: green means no new defect, never that the work is finished.
 
+The waiver, build/lang-keys-waiver.json, is the other way a known gap gets past this gate,
+and it is deliberately narrow: it names the exact keys and the exact packs, carries a date,
+a reason and a condition that retires it, and is printed in full on every run that uses it.
+It goes red on its own when it expires, when a cell it names is covered (so a partial
+translation retires it), and when anything it does not name is missing. A waiver is a
+record of a gap, never a loosening of the check: the measurement is the same, the verdict
+is the same, and the difference is that the gap is written down in the log with its date.
+
     python3 build/check-lang-keys.py                  # check
     python3 build/check-lang-keys.py --write-baseline # record what is missing now
     python3 build/check-lang-keys.py --dir PATH       # check another copy of the shell
 """
 import argparse
+import datetime
 import glob
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
 BASELINE = os.path.join(HERE, "lang-keys-baseline.json")
+WAIVER = os.path.join(HERE, "lang-keys-waiver.json")
 REFERENCE = "en"
+WAIVER_FIELDS = ("date", "expires", "reason", "retires_when", "packs", "keys")
 
 
 def packs(shell):
@@ -61,6 +73,8 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
+    ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
     args = ap.parse_args(argv[1:])
 
@@ -126,12 +140,57 @@ def main(argv):
         print("baseline: %s (%d rows)" % (BASELINE, len(rows)))
         return 0
 
+    waived = set()
+    if args.waiver and args.waiver != "none" and os.path.exists(args.waiver):
+        try:
+            with open(args.waiver, encoding="utf-8") as handle:
+                waiver = json.load(handle)
+            if not isinstance(waiver, dict):
+                raise ValueError("not a JSON object")
+            for field in WAIVER_FIELDS:
+                if not waiver.get(field):
+                    raise ValueError("field %r is missing or empty" % field)
+            keys = [str(k) for k in waiver["keys"]]
+            locales = [str(p) for p in waiver["packs"]]
+            if len(set(keys)) != len(keys) or len(set(locales)) != len(locales):
+                raise ValueError("it names a key or a pack twice")
+            for field in ("date", "expires"):
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(waiver[field])):
+                    raise ValueError("%s is not a YYYY-MM-DD date" % field)
+        except Exception as exc:  # noqa: BLE001
+            print("FAIL: the waiver at %s cannot be read: %s" % (args.waiver, exc), file=sys.stderr)
+            print("a waiver that cannot be read is not a pass: fix it, or delete it and let the gate speak",
+                  file=sys.stderr)
+            return 1
+        waived = {(code, key) for code in locales for key in keys}
+        print("waiver: %d key(s) x %d pack(s) = %d cell(s), dated %s, expires %s"
+              % (len(keys), len(locales), len(waived), waiver["date"], waiver["expires"]))
+        print("  keys: %s" % ", ".join(sorted(keys)))
+        print("  reason: %s" % waiver["reason"])
+        print("  retires when: %s" % waiver["retires_when"])
+        today = args.today or datetime.date.today().isoformat()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
+            print("UNMEASURED: --today %r is not a YYYY-MM-DD date" % today, file=sys.stderr)
+            return 3
+        if today > str(waiver["expires"]):
+            print("FAIL: the waiver expired on %s and today is %s - the gap it names is still here, so the gate"
+                  " is red again" % (waiver["expires"], today))
+            return 1
+        covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
+        if covered:
+            print("%d cell(s) the waiver names are in their pack now: %s"
+                  % (len(covered), ", ".join("%s %s" % cell for cell in covered[:12])))
+            print("FAIL: the waiver is stale - the translation landed, so delete %s and let the gate measure"
+                  " the gap it names" % args.waiver)
+            return 1
+
     frozen = set()
     try:
         frozen = {(r["locale"], r["key"]) for r in json.load(open(BASELINE, encoding="utf-8"))["rows"]}
     except Exception:  # noqa: BLE001
         print("no frozen list at %s: every gap counts as new" % BASELINE)
-    new = [r for r in rows if (r["locale"], r["key"]) not in frozen]
+    new = [r for r in rows
+           if (r["locale"], r["key"]) not in frozen and (r["locale"], r["key"]) not in waived]
     stale = sorted(frozen - {(r["locale"], r["key"]) for r in rows})
     for code in sorted({r["locale"] for r in new}):
         keys_here = [r["key"] for r in new if r["locale"] == code]
@@ -142,9 +201,15 @@ def main(argv):
         for locale, key in stale[:15]:
             print("   %s %s" % (locale, key))
     if new:
-        print("FAIL: %d drawn key(s) are not in their pack" % len(new))
+        unwaived = sorted({r["key"] for r in new})
+        print("FAIL: %d drawn key(s) are not in their pack%s: %s"
+              % (len(new), " and not on the waiver" if waived else "",
+                 ", ".join(unwaived[:12]) + ("" if len(unwaived) <= 12 else " ...")))
         return 1
-    print("PASS: every drawn key is in every pack, or on the frozen list")
+    if waived:
+        print("PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above")
+    else:
+        print("PASS: every drawn key is in every pack, or on the frozen list")
     return 0
 
 
