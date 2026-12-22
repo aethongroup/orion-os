@@ -71,16 +71,30 @@ jobs:
           # to publish anything at all, which is why nobody noticed it could not.
           #
           # A guard that only checks a variable is set is decoration, so this one asks GitHub what
-          # the token may do: contents:write is what the permissions block above grants, and if that
-          # block is ever narrowed the answer comes back false and the publish stops here.
-          CAN=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
-                  "https://api.github.com/repos/${{ github.repository }}" \
-                | jq -r '.permissions.push // false')
-          echo "token can push to this repository: $CAN"
-          if [ "$CAN" != "true" ]; then
-            echo "REFUSING: this run's token cannot write contents here, so it cannot publish. Nothing was published." >&2
+          # the token may do. Reading .permissions.push from the repository was the first attempt
+          # and it answered false for a token the runner itself reported as "Contents: write"
+          # (run 50965308127), so it tested the wrong thing and refused a publish that would have
+          # worked. This asks by attempting a write that cannot change anything: create a branch
+          # that already exists. A token that may write gets 422 "Reference already exists"; one
+          # that may not gets 403. Nothing is created either way, and it is the same authorization
+          # the release call needs a minute later.
+          REPO="${{ github.repository }}"
+          MAIN_SHA=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+                       "https://api.github.com/repos/$REPO/git/ref/heads/main" \
+                     | jq -r '.object.sha // empty')
+          if [ -z "$MAIN_SHA" ]; then
+            echo "REFUSING: this run cannot even read the main branch, so it cannot publish. Nothing was published." >&2
             exit 1
           fi
+          CODE=$(curl -s -o /tmp/canary.json -w '%{http_code}' -X POST \
+                   -H "Authorization: Bearer $GH_TOKEN" \
+                   "https://api.github.com/repos/$REPO/git/refs" \
+                   -d "{\"ref\":\"refs/heads/main\",\"sha\":\"$MAIN_SHA\"}")
+          case "$CODE" in
+            422) echo "token can write to this repository (duplicate ref refused with 422, not forbidden)" ;;
+            *) echo "REFUSING: this run's token cannot write contents here (HTTP $CODE: $(jq -r '.message // ""' /tmp/canary.json)). Nothing was published." >&2
+               exit 1 ;;
+          esac
 
       - name: that run measured what it built
         env:
