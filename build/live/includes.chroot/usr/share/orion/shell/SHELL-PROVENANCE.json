@@ -1,20 +1,20 @@
 {
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
-  "tag": "vf8a9f99d71ff",
+  "tag": "vb8f03990e3d2",
   "commit": null,
   "deployment": null,
-  "build": "f8a9f99d71ff",
-  "version": "0.5.76",
-  "page_stamp": "orion-web-v821",
-  "fetched_at": "2026-12-22T21:21:47+02:00",
+  "build": "b8f03990e3d2",
+  "version": "0.5.77",
+  "page_stamp": "orion-web-v822",
+  "fetched_at": "2026-12-22T21:31:58+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
       "file": "index.html",
       "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
       "sha256": "4f120891d178fe1370e5c2cb8246519ba32503e8c30b73fbb3e9ee22ce229350",
-      "upstream_sha256": "26d86285c800153e0836c1803ad0497759159cc85e40f83168b785b75c024cc6",
+      "upstream_sha256": "1694a4f66b811649f415a21195eebaa5cac9c8cb42dde695c38ac937dce0fe08",
       "why": "the deployed shell's built-in Files app drew a tree out of the page's own storage and never asked the machine; the image ships a real file manager under the same id, and the registry fills it once the built-in entry is gone",
       "derived": [
         "build.json"
@@ -206,6 +206,14 @@
     "assets/1/redline-l.svg": {
       "sha256": "51642883a9625718f1dab9e01e3413fbaf263ba78cf55ef2ae75f6f70199e201",
       "bytes": 865
+    },
+    "assets/1/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/1/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/1/sentrix-d.svg": {
       "sha256": "5a6c1f74e2a630ef142e170d7af170e5769611522451b57de1e6699326458bd5",
@@ -431,6 +439,14 @@
       "sha256": "9a4c03d167c8a35e359e5f192cd2d71af0254a43a57c3d9dec185adeac6d43f8",
       "bytes": 1058
     },
+    "assets/10/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/10/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/10/sentrix-d.svg": {
       "sha256": "828feec9f12d5bc8ef83cf15a68479c80f19ee257afc098b8a7b91a547182a57",
       "bytes": 1048
@@ -654,6 +670,14 @@
     "assets/2/redline-l.svg": {
       "sha256": "ecd210d6a133324418b112249a95b85c9bc8f2ca8b473272d3c157f91eb16f33",
       "bytes": 975
+    },
+    "assets/2/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/2/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/2/sentrix-d.svg": {
       "sha256": "a97a3d96fe91ef60b1b34e48c28a59f859b0513c01b45fbf9217742f6bdcf13a",
@@ -879,6 +903,14 @@
       "sha256": "9b6ffcd7c4ad69edf418187061dd16408a7e35a4aafe30587c302fb4c77c7b59",
       "bytes": 570
     },
+    "assets/3/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/3/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/3/sentrix-d.svg": {
       "sha256": "a347bb980752b1f8c673b0838799081f8e6bdf48cfcec35a8f2b5e131e583a73",
       "bytes": 668
@@ -1102,6 +1134,14 @@
     "assets/4/redline-l.svg": {
       "sha256": "13d65098362808b3891170ef306d58fd739292703c8bc3d84771f090c6809e1c",
       "bytes": 1569
+    },
+    "assets/4/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/4/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/4/sentrix-d.svg": {
       "sha256": "a17270bded65e26e8f91c82785ab47554670934fdf67721eccc7501d47c5ed24",
@@ -1327,6 +1367,14 @@
       "sha256": "f7addcafced14edeb6ce97f85c92054690cd4b76f738a407d62fa6168d272601",
       "bytes": 1693
     },
+    "assets/4b/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/4b/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/4b/sentrix-d.svg": {
       "sha256": "df0d996c3a06c2336004517c0275a79b6b2c75f0002dfc6168229f9a1ca7abe1",
       "bytes": 1819
@@ -1550,6 +1598,14 @@
     "assets/5/redline-l.svg": {
       "sha256": "111531a7d5fcac03b0d65bd76eceae018733fb9ae93046975cc9b2ef0da30021",
       "bytes": 849
+    },
+    "assets/5/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/5/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/5/sentrix-d.svg": {
       "sha256": "019995ab877641b00eca52cb91b93a0252fd97f7bb2abcd52e8d553315108398",
@@ -1775,6 +1831,14 @@
       "sha256": "797a9784f141c87fcd17a820aec679b9de369938b1b594c202eb23b1d0ff3032",
       "bytes": 974
     },
+    "assets/6/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/6/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/6/sentrix-d.svg": {
       "sha256": "96628e50ec9f3a61d8479591941eabab4666eddebcad5da102f7ce3677d8742e",
       "bytes": 1100
@@ -1998,6 +2062,14 @@
     "assets/7/redline-l.svg": {
       "sha256": "b8cc81f30b9ef7c4c27d2d7d1b7fb005d7985a4f6e9e99640bc2dff3e8a58250",
       "bytes": 436
+    },
+    "assets/7/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/7/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/7/sentrix-d.svg": {
       "sha256": "5595dc6baac76c55ecb10a98742481762c80bd184eb7902a2564b2cda550fbe4",
@@ -2223,6 +2295,14 @@
       "sha256": "fdc65072e8ef148cbba6ecca6e3fed80437c0c702e6a9d0287b768fab1241fee",
       "bytes": 975
     },
+    "assets/8/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/8/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/8/sentrix-d.svg": {
       "sha256": "3d300b3507f26109ed971d578d8e3646aa1522d54e82fa3d2ac65bbe1d47e37f",
       "bytes": 1387
@@ -2446,6 +2526,14 @@
     "assets/9/redline-l.svg": {
       "sha256": "32f734142d4016235273658d6c1d11413580add27d576a97bb2fc4d9a969d1b7",
       "bytes": 975
+    },
+    "assets/9/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/9/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
     },
     "assets/9/sentrix-d.svg": {
       "sha256": "a06eef7927ad3d5ada3058698b2ddf21d4faa91294115433dee3e548eb5dc7fa",
@@ -5387,6 +5475,14 @@
       "sha256": "c3567d02c9c3d57651f0b3d74004e7b84178359390ce73b2be5f004d9dfffcf8",
       "bytes": 1368
     },
+    "assets/w18/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/w18/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/w18/sentrix-d.svg": {
       "sha256": "dc515694ddc0482a074fad8dc2b2ebc33ca97d6a4998a32c65c732e6a4abc6f4",
       "bytes": 1494
@@ -5611,6 +5707,14 @@
       "sha256": "9a8ab60cea4643285800dec2a0eaf04217568e3c628d6ae649bc7dff188a98e0",
       "bytes": 590
     },
+    "assets/w6/sec-d.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
+    "assets/w6/sec-l.svg": {
+      "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
+      "bytes": 343
+    },
     "assets/w6/sentrix-d.svg": {
       "sha256": "365de5f817eb0c4c932f81665009fc4295af361ca20a532c6c2b3f10c1808b37",
       "bytes": 618
@@ -5668,11 +5772,11 @@
       "bytes": 1257
     },
     "boot.html": {
-      "sha256": "b81724e54786bb5155fc04ece23ba7645999c9494bbc29c3b7c218f9e1005df1",
+      "sha256": "342376577e442852001965e9bf36bf4fa8c50406d547537f149f8e92d620a202",
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "2d72d716a425c2a9e3570deeb4a9d58c3d9494dc9429a39a1b36326ac578b7bc",
+      "sha256": "9565914f60f7726f8b690c5430d542c86db9909ac71ddbf44bb88f9e4844f914",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5740,9 +5844,9 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "8128820ff21c6c9dfa9a7e0552df22a43ee5aff684cff8f4405b0ea2eadd081a",
+      "sha256": "370d59a31641cd2b18db83ea97e12691763a94e0aed16bfa78eee5698d5c6ef2",
       "bytes": 1878285,
-      "upstream_sha256": "26d86285c800153e0836c1803ad0497759159cc85e40f83168b785b75c024cc6"
+      "upstream_sha256": "1694a4f66b811649f415a21195eebaa5cac9c8cb42dde695c38ac937dce0fe08"
     },
     "lang/af.json": {
       "sha256": "17a030ada6c7aac733dca584ed08c54f30fa621d11f7b13e66de7ed2191fff09",
@@ -6141,15 +6245,15 @@
       "bytes": 50943
     },
     "manifest-files.json": {
-      "sha256": "bf3be156a3ee1679c2a8cc2dc9bc8b5431438cc9da8fdd966d3cb75c9805a5b7",
-      "bytes": 161326
+      "sha256": "f7f2baee6b4e9dcd3a3264551ccc17a28b852eb9b25a650b471364665ed52862",
+      "bytes": 163624
     },
     "manifest.webmanifest": {
       "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "f49a862d74d55f97c8c025160653661f920058ecac43992a52bf91149ed83a38",
+      "sha256": "938d6045e75c3f4f51a011eef8668842be89843c3e129c8635cee8c3468f0dab",
       "bytes": 5480
     },
     "og.png": {
@@ -6157,7 +6261,7 @@
       "bytes": 155980
     },
     "opening.html": {
-      "sha256": "087976918122d62705ad3490a923e36179846990602d8ef80c39ab5febbfb91b",
+      "sha256": "3c1c2accd824a1d30463136f8be35a51193972d9313af3b6a147645d49301e81",
       "bytes": 12048
     },
     "orion-bar-glyph-192.png": {
@@ -6337,15 +6441,15 @@
       "bytes": 12303
     },
     "probe.html": {
-      "sha256": "124d57cc1e2df7ebab6c6bf4225d49da042c96885235e0297f7a0a85fb02f70e",
+      "sha256": "804628f54cf4d1ac7ae8a7bf5c101707d89782698119d83a71aa8675847d561f",
       "bytes": 1754228
     },
     "sw.js": {
-      "sha256": "e4eba01ccf56dc5c546bbc1b086751998a11eb36bcb16aaa762dc12cce94a1d0",
+      "sha256": "c2ccc76ea229a97ef58ec13897575ac2d2b708445e0905da4840846e2a029e79",
       "bytes": 10333
     },
     "version.json": {
-      "sha256": "a2e3e392b0bbe372cddc14830fcfba3bb1bb7d805e0a902565dcba18ca965d1e",
+      "sha256": "61cc0760757d88cfb758b3da30e8dbfb5b8cfe820c3037c9caaa6acf9d0072be",
       "bytes": 1819
     },
     "wall/201-fold-sweep-dark.jpg": {

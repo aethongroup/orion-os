@@ -53,6 +53,8 @@
 /assets/1/prod-l.svg
 /assets/1/redline-d.svg
 /assets/1/redline-l.svg
+/assets/1/sec-d.svg
+/assets/1/sec-l.svg
 /assets/1/sentrix-d.svg
 /assets/1/sentrix-l.svg
 /assets/1/set-d.svg
@@ -109,6 +111,8 @@
 /assets/10/prod-l.svg
 /assets/10/redline-d.svg
 /assets/10/redline-l.svg
+/assets/10/sec-d.svg
+/assets/10/sec-l.svg
 /assets/10/sentrix-d.svg
 /assets/10/sentrix-l.svg
 /assets/10/set-d.svg
@@ -165,6 +169,8 @@
 /assets/2/prod-l.svg
 /assets/2/redline-d.svg
 /assets/2/redline-l.svg
+/assets/2/sec-d.svg
+/assets/2/sec-l.svg
 /assets/2/sentrix-d.svg
 /assets/2/sentrix-l.svg
 /assets/2/set-d.svg
@@ -221,6 +227,8 @@
 /assets/3/prod-l.svg
 /assets/3/redline-d.svg
 /assets/3/redline-l.svg
+/assets/3/sec-d.svg
+/assets/3/sec-l.svg
 /assets/3/sentrix-d.svg
 /assets/3/sentrix-l.svg
 /assets/3/set-d.svg
@@ -277,6 +285,8 @@
 /assets/4/prod-l.svg
 /assets/4/redline-d.svg
 /assets/4/redline-l.svg
+/assets/4/sec-d.svg
+/assets/4/sec-l.svg
 /assets/4/sentrix-d.svg
 /assets/4/sentrix-l.svg
 /assets/4/set-d.svg
@@ -333,6 +343,8 @@
 /assets/4b/prod-l.svg
 /assets/4b/redline-d.svg
 /assets/4b/redline-l.svg
+/assets/4b/sec-d.svg
+/assets/4b/sec-l.svg
 /assets/4b/sentrix-d.svg
 /assets/4b/sentrix-l.svg
 /assets/4b/set-d.svg
@@ -389,6 +401,8 @@
 /assets/5/prod-l.svg
 /assets/5/redline-d.svg
 /assets/5/redline-l.svg
+/assets/5/sec-d.svg
+/assets/5/sec-l.svg
 /assets/5/sentrix-d.svg
 /assets/5/sentrix-l.svg
 /assets/5/set-d.svg
@@ -445,6 +459,8 @@
 /assets/6/prod-l.svg
 /assets/6/redline-d.svg
 /assets/6/redline-l.svg
+/assets/6/sec-d.svg
+/assets/6/sec-l.svg
 /assets/6/sentrix-d.svg
 /assets/6/sentrix-l.svg
 /assets/6/set-d.svg
@@ -501,6 +517,8 @@
 /assets/7/prod-l.svg
 /assets/7/redline-d.svg
 /assets/7/redline-l.svg
+/assets/7/sec-d.svg
+/assets/7/sec-l.svg
 /assets/7/sentrix-d.svg
 /assets/7/sentrix-l.svg
 /assets/7/set-d.svg
@@ -557,6 +575,8 @@
 /assets/8/prod-l.svg
 /assets/8/redline-d.svg
 /assets/8/redline-l.svg
+/assets/8/sec-d.svg
+/assets/8/sec-l.svg
 /assets/8/sentrix-d.svg
 /assets/8/sentrix-l.svg
 /assets/8/set-d.svg
@@ -613,6 +633,8 @@
 /assets/9/prod-l.svg
 /assets/9/redline-d.svg
 /assets/9/redline-l.svg
+/assets/9/sec-d.svg
+/assets/9/sec-l.svg
 /assets/9/sentrix-d.svg
 /assets/9/sentrix-l.svg
 /assets/9/set-d.svg
@@ -1340,6 +1362,8 @@
 /assets/w18/prod-l.svg
 /assets/w18/redline-d.svg
 /assets/w18/redline-l.svg
+/assets/w18/sec-d.svg
+/assets/w18/sec-l.svg
 /assets/w18/sentrix-d.svg
 /assets/w18/sentrix-l.svg
 /assets/w18/set-d.svg
@@ -1396,6 +1420,8 @@
 /assets/w6/prod-l.svg
 /assets/w6/redline-d.svg
 /assets/w6/redline-l.svg
+/assets/w6/sec-d.svg
+/assets/w6/sec-l.svg
 /assets/w6/sentrix-d.svg
 /assets/w6/sentrix-l.svg
 /assets/w6/set-d.svg
