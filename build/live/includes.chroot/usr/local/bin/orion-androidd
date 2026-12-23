@@ -86,7 +86,36 @@ def clip(text, limit):
     flat = re.sub(r"[ \t]+", " ", clean).strip().replace("\n", " | ")
     if len(flat) <= limit:
         return flat
-    return flat[:limit] + " ...[cut at %d]" % limit
+    return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)
+
+
+def firstn(items, n):
+    """The first N items, and a marker naming how many were left out.
+
+    A row that shows three of forty denials and says nothing about the other thirty-seven reads
+    like the whole list. The count is computed here from the list itself, never passed in by a
+    caller that has already cut it.
+    """
+    items = list(items or [])
+    if len(items) <= n:
+        return items
+    return items[:n] + ["[... %d more]" % (len(items) - n)]
+
+
+def tailcut(line, limit):
+    """The end of one log line, and how much of its front went missing."""
+    line = line or ""
+    if len(line) <= limit:
+        return line
+    return "...[%d cut]%s" % (len(line) - limit, line[-limit:])
+
+
+def lastlines(lines, limit):
+    """The last N lines, and how many were not shown."""
+    lines = list(lines or [])
+    if len(lines) <= limit:
+        return lines
+    return lines[-limit:] + ["...[%d earlier lines not shown]" % (len(lines) - limit)]
 
 
 def run(args, timeout=120, env=None):
@@ -143,7 +172,7 @@ def load_binder():
     # unload it first and then load it with the parameters that create the nodes.
     if state == "no-device":
         rc, out = run([MODPROBE, "-r", "binder_linux"], timeout=60)
-        said = (out or "").strip()[:120]
+        said = clip((out or "").strip(), 120)
         say("binder", "reload",
             "binder_linux was resident with no device, so it was unloaded before loading it with "
             "its parameters (modprobe -r exit %s%s)" % (rc, ": " + said if said else ""))
@@ -156,7 +185,7 @@ def load_binder():
         say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, clip(out, 300)))
         return 1
     if rc != 0:
-        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, out.strip()[:160]))
+        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, clip(out.strip(), 160)))
         return 1
     state, detail = binder_state()
     if state == "ok":
@@ -194,7 +223,7 @@ def log_tail(path, n=3):
     except OSError:
         return "no log at %s" % path
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    return " / ".join(lines[-n:])[:400]
+    return clip(" / ".join(lines[-n:]), 400)
 
 
 def session_state(env=None):
@@ -208,10 +237,10 @@ def session_state(env=None):
     # space. Whitespace is not part of the answer.
     low = " ".join(out.lower().split())
     if "session: running" in low and "container: running" in low:
-        return "running", out.strip().replace("\n", " | ")[:200]
+        return "running", clip(out.strip().replace("\n", " | "), 200)
     if "session:" in low:
-        return "stopped", out.strip().replace("\n", " | ")[:200]
-    return "unknown", out.strip().replace("\n", " | ")[:200]
+        return "stopped", clip(out.strip().replace("\n", " | "), 200)
+    return "unknown", clip(out.strip().replace("\n", " | "), 200)
 
 
 FOCUS_WAIT = int(os.environ.get("ORION_ANDROID_FOCUS_WAIT", "60"))
@@ -232,7 +261,7 @@ def focused_window(pkg, env=None):
         if rc == 0 and out:
             for line in out.splitlines():
                 if "mCurrentFocus" in line or "mFocusedApp" in line:
-                    detail = line.strip()[:160]
+                    detail = clip(line.strip(), 160)
                     if pkg in line:
                         return True, detail
         # Android 13 reports the resumed activity separately on some builds
@@ -240,7 +269,7 @@ def focused_window(pkg, env=None):
         if rc2 == 0 and out2:
             for line in out2.splitlines():
                 if "mResumedActivity" in line:
-                    detail = detail or line.strip()[:160]
+                    detail = detail or clip(line.strip(), 160)
                     if pkg in line:
                         return True, detail
         time.sleep(3)
@@ -342,7 +371,7 @@ def cmd_container():
         "echo /data:; ls -A /data 2>&1 | tr '\n' ' '; echo; "
         "for d in system_ce misc_ce media metadata; do "
         "[ -d /data/$d ] && echo \"$d present\" || echo \"$d MISSING\"; done"], timeout=30)
-    say("container", "datatree", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    say("container", "datatree", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
     # Which of the directories vold needs are there, and what Android says when it opens the one
     # most likely to be missing. Run 50797343216's /data had the whole top-level skeleton but no
     # metadata between mediadrm and misc, vold failed to opendir before it ever reached user 0, and
@@ -369,7 +398,7 @@ def cmd_container():
         "echo control:; ls /data/zzz-does-not-exist 2>&1; "
         "echo data-listing:; ls -la /data 2>&1 | head -8; "
         "echo data-mount:; grep ' /data ' /proc/self/mountinfo 2>&1 | head -2"], timeout=30)
-    say("container", "metadatalook", ((out or "").strip().replace("\n", " | ")[:600] or "nothing printed"))
+    say("container", "metadatalook", (clip((out or "").strip().replace("\n", " | "), 600) or "nothing printed"))
 
     upper = os.path.join(DATA, "overlay_rw")
     try:
@@ -377,9 +406,12 @@ def cmd_container():
     except OSError as exc:
         names = ["cannot list %s: %s" % (upper, exc.strerror or exc)]
     hits = [n for n in names if "metadata" in n.lower()]
-    detail = "upper %s: %s" % (upper, " ".join(names)[:200] or "empty")
+    detail = "upper %s: %s" % (upper, clip(" ".join(names), 200) or "empty")
     if hits:
-        for n in hits[:3]:
+        looked = hits[:3]
+        if len(hits) > len(looked):
+            detail += " | [... %d more entries named metadata, not looked at]" % (len(hits) - len(looked))
+        for n in looked:
             q = os.path.join(upper, n)
             try:
                 st = os.lstat(q)
@@ -388,7 +420,7 @@ def cmd_container():
                 detail += " | %s lstat failed: %s" % (n, exc.strerror or exc)
     else:
         detail += " | no entry named metadata in the upper directory"
-    say("container", "metadataupper", detail[:500])
+    say("container", "metadataupper", clip(detail, 500))
 
     # Which tree the container's /system comes from, and whether the audioserver rc is in it. The
     # hook placed that rc in ~/.local/share/waydroid while the container mounts /var/lib/waydroid,
@@ -397,7 +429,7 @@ def cmd_container():
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "echo system-mount:; grep ' /system ' /proc/self/mountinfo 2>&1 | head -2; "
         "echo rc-file:; ls -l /system/etc/init/zz-orion-noaudio.rc 2>&1"], timeout=30)
-    say("container", "systemwhere", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    say("container", "systemwhere", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
 
     # Who owns the two data trees, and who is asking. Run 50798038217's session died with
     # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
@@ -412,7 +444,7 @@ def cmd_container():
             who.append("%s %s:%s %o" % (path, st.st_uid, st.st_gid, st.st_mode & 0o7777))
         except OSError as exc:
             who.append("%s MISSING (%s)" % (path, exc.strerror or exc))
-    say("container", "owners", ("; ".join(who))[:400])
+    say("container", "owners", clip(("; ".join(who)), 400))
     import pwd
     try:
         me = pwd.getpwuid(os.geteuid()).pw_name
@@ -424,7 +456,7 @@ def cmd_container():
         host = sorted(os.listdir(DATA))
     except OSError as exc:
         host = ["cannot list: %s" % (exc.strerror or exc)]
-    say("container", "datahost", ("%s: %s" % (DATA, " ".join(host)[:300]) if host else "%s: empty" % DATA))
+    say("container", "datahost", ("%s: %s" % (DATA, clip(" ".join(host), 300)) if host else "%s: empty" % DATA))
 
     # Before any reading through lxc-attach means anything: which machine is it on? Three things
     # that cannot be true on the host - PID 1's name, the root field of the container's own /, and
@@ -434,7 +466,7 @@ def cmd_container():
         "echo pid1=$(cat /proc/1/comm); echo host=$(hostname); "
         "awk '$5==\"/\" {print \"root=\"$4\" fstype=\"$9\" source=\"$10}' /proc/self/mountinfo "
         "| head -1"], timeout=30)
-    say("container", "whereami", ((out or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+    say("container", "whereami", (clip((out or "").strip().replace("\n", " | "), 240) or "nothing printed"))
 
     # First, before anything else: Android's init reboots a boot it considers failed, and a
     # missing binder node is the most common reason a container that looks healthy throws itself
@@ -442,7 +474,7 @@ def cmd_container():
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "for n in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs; do "
         "if [ -e \"$n\" ]; then ls -ld \"$n\"; else echo \"$n MISSING\"; fi; done"], timeout=30)
-    say("container", "devnodes", ((out or "").strip().replace("\n", " | ")[:300] or "nothing printed"))
+    say("container", "devnodes", (clip((out or "").strip().replace("\n", " | "), 300) or "nothing printed"))
 
     rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
     said = (out or "").strip()
@@ -456,19 +488,19 @@ def cmd_container():
     entries = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() not in (".", "..")]
     say("container", "properties-list", "rc=%s %d entries%s"
         % (rc if rc is not None else "?", len(entries),
-           (": " + ", ".join(entries[:6])) if entries else " (nothing in it)"))
+           (": " + ", ".join(firstn(entries, 6))) if entries else " (nothing in it)"))
     # An empty directory and a mounted tmpfs with nothing in it are different machines. Android's
     # init mounts the property area in its first stage and creates one file per property context;
     # a directory that is empty AND not a mount means the mount never happened, which is what a
     # container handed /dev from outside looks like.
     rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/__properties__"])
-    say("container", "properties-ls", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    say("container", "properties-ls", (clip((out or "").strip().replace("\n", " | "), 220) or "nothing printed"))
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in (out or "").splitlines() if "propert" in l.lower()]
     say("container", "properties-mount",
-        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts has 'propert' in it"))
+        ("; ".join(clip(r, 90) for r in rows) or "nothing in /proc/mounts has 'propert' in it"))
     rc, out = container_cmd(["/system/bin/ls", "-l", "/system/build.prop"])
-    say("container", "buildprop", ((out or "").strip().replace("\n", " ")[:140] or "nothing printed"))
+    say("container", "buildprop", (clip((out or "").strip().replace("\n", " "), 140) or "nothing printed"))
 
     # getprop printing nothing with exit 0 is not the same as getprop refusing: run 50776373125
     # had "the property area is there and empty (exit 0, no output)" while /dev/__properties__
@@ -487,7 +519,7 @@ def cmd_container():
     denials = [l.strip() for l in (out or "").splitlines()
                if "avc:" in l.lower() or "denied" in l.lower()]
     if denials:
-        say("container", "avc", "; ".join(d[:110] for d in denials[:3]))
+        say("container", "avc", "; ".join(clip(d, 110) for d in firstn(denials, 3)))
     elif out:
         say("container", "avc", "no avc denial in dmesg (rc=%s)" % rc)
     else:
@@ -505,11 +537,11 @@ def cmd_container():
     # waydroidplatform is a binder service: without a binder device inside the container nothing
     # can register and the client's wait is explained without looking at system_server at all.
     rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/binder", "/dev/binderfs"])
-    say("container", "binderdev", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    say("container", "binderdev", (clip((out or "").strip().replace("\n", " | "), 220) or "nothing printed"))
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in (out or "").splitlines() if "binder" in l.lower()]
     say("container", "bindermount",
-        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts mentions binder"))
+        ("; ".join(clip(r, 90) for r in rows) or "nothing in /proc/mounts mentions binder"))
 
     # The client waits for waydroidplatform, a binder name registered with servicemanager.
     # Whether that name exists is the question that decides the Android lane, and servicemanager
@@ -519,19 +551,31 @@ def cmd_container():
     said = (out or "").strip()
     if said:
         lines = [l.strip() for l in said.splitlines() if l.strip()]
+        # waydroid's own listing opens with a header, "Found 33 services:", and that line is not a
+        # service. Run 51174837832 counted it: the count row said 34 names while the listing's own
+        # header said 33, and the platform claim had to call itself unmeasured over a difference the
+        # harness made. The header leaves the names here and waydroid's own number rides in the count
+        # row, so the count explains itself and the two numbers stay comparable.
+        declared = None
+        if lines:
+            _hm = re.match(r"Found (\d+) services:", lines[0])
+            if _hm:
+                declared = int(_hm.group(1))
+                lines = lines[1:]
         for want in ("waydroid", "activity", "package"):
             hits = [l for l in lines if want in l.lower()]
-            say("container", "service-" + want, ("; ".join(hits)[:170] if hits else "none"))
+            say("container", "service-" + want, (clip("; ".join(hits), 170) if hits else "none"))
         # waydroid's own IPlatform.py asks servicemanager for exactly this name over gbinder
         # (SERVICE_NAME = "waydroidplatform", INTERFACE = "lineageos.waydroid.IPlatform"), so it
         # gets its own row instead of riding on a substring that truncates at 170 characters.
         exact = [l for l in lines if "waydroidplatform" in l.lower()]
-        say("container", "service-platform", ("; ".join(exact)[:170] if exact else "none"))
-        say("container", "services", "%d names in all" % len(lines))
+        say("container", "service-platform", (clip("; ".join(exact), 170) if exact else "none"))
+        say("container", "services", "%d names in all (waydroid said %s)"
+            % (len(lines), "unread" if declared is None else declared))
         # THE NAMES, NOT JUST THE COUNT. Run 50877561522 read 49 names and the verdict could only
         # say waydroidplatform was not among them; what servicemanager does hold is the thing a
         # missing registration has to be read against, so the list goes in its own row.
-        say("container", "serviceslist", " | ".join(lines)[:4000])
+        say("container", "serviceslist", clip(" | ".join(lines), 4000))
         # The count alone cannot say whether the boot stopped or was cut off: a probe taken later
         # in a progressing boot and a probe taken early in a stopped one both read as "34 names".
         # This row carries the moment and Android's own boot_completed beside the count, so a
@@ -559,7 +603,7 @@ def cmd_container():
         "[ -f \"$f\" ] && cat \"$f\" | tr '\\0' '\\n' "
         "| grep -A1 -E 'sys\\.boot_completed|init\\.svc\\.|waydroid'; done"], timeout=60)
     said = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() != "--"]
-    say("container", "waydroidprops", ("; ".join(said[:14])[:260] or
+    say("container", "waydroidprops", (clip("; ".join(firstn(said, 14)), 260) or
         "no sys.boot_completed, init.svc. or waydroid key in the named context files (exit %s)" % rc))
 
     # init's own account of the reboot, rather than the last line it printed
@@ -568,7 +612,7 @@ def cmd_container():
         "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
         "| tr '\\0' '\\n' | grep -A1 -m1 '^ro.boot.bootreason$' && break; done"], timeout=30)
     said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    say("container", "bootreason", ("ro.boot.bootreason=%s" % said[1].strip()[:80]) if len(said) > 1
+    say("container", "bootreason", ("ro.boot.bootreason=%s" % clip(said[1].strip(), 80)) if len(said) > 1
         else "ro.boot.bootreason is not in the property area (exit %s)" % rc)
 
     # Does this Android image even carry the platform service, and did init start it? The client
@@ -580,22 +624,22 @@ def cmd_container():
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "find /system /vendor -name '*waydroid*' -type f 2>/dev/null | head -10"], timeout=60)
     said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    say("container", "waydroidfind", ("; ".join(said)[:240] if said else
+    say("container", "waydroidfind", (clip("; ".join(said), 240) if said else
         "no file named *waydroid* under /system or /vendor (exit %s)" % rc))
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "grep -E 'ro.build.fingerprint|ro.build.id|ro.build.version.release|"
         "ro.lineage.version|ro.waydroid' /system/build.prop 2>/dev/null | head -6"], timeout=30)
     said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-    say("container", "image", ("; ".join(said)[:240] if said else
+    say("container", "image", (clip("; ".join(said), 240) if said else
         "build.prop said nothing about its own build (exit %s)" % rc))
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "ls -l /system/bin /vendor/bin 2>/dev/null | grep -i waydroid"], timeout=30)
-    say("container", "waydroidbin", ((out or "").strip().replace("\n", " | ")[:220] or
+    say("container", "waydroidbin", (clip((out or "").strip().replace("\n", " | "), 220) or
         "no waydroid program in /system/bin or /vendor/bin (exit %s)" % rc))
     rc, out = container_cmd(["/system/bin/sh", "-c",
         "grep -n -i waydroid /system/etc/init/*.rc /vendor/etc/init/*.rc 2>/dev/null | head -8"],
         timeout=30)
-    say("container", "waydroidrc", ((out or "").strip().replace("\n", " | ")[:260] or
+    say("container", "waydroidrc", (clip((out or "").strip().replace("\n", " | "), 260) or
         "no waydroid line in any init .rc (exit %s)" % rc))
 
     # Android's own crash record, not a grep over the kernel log.
@@ -609,8 +653,12 @@ def cmd_container():
         m = re.search(r">>>\s+(\S+)\s+<<<", line)
         if m:
             counts[m.group(1)] = counts.get(m.group(1), 0) + 1
-    say("container", "crashcount", ("; ".join("%s x%d" % (k, v) for k, v in
-        sorted(counts.items(), key=lambda kv: -kv[1])[:6]) if counts else
+    ranked = sorted(counts.items(), key=lambda kv: -kv[1])
+    shown = ["%s x%d" % (k, v) for k, v in ranked[:6]]
+    if len(ranked) > len(shown):
+        shown.append("[... %d more abort names, %d aborts in all]"
+                     % (len(ranked) - len(shown), sum(v for _, v in ranked)))
+    say("container", "crashcount", ("; ".join(shown) if counts else
         "no abort names in the crash buffer (exit %s)" % rc))
 
     # binder from the kernel's side: its own stats if debugfs is mounted in the container, and
@@ -620,7 +668,7 @@ def cmd_container():
     if said and "No such file" not in said and "Permission denied" not in said:
         lines = [l for l in said.splitlines()
                  if any(w in l for w in ("failed", "undelivered", "transaction", "pending"))]
-        say("container", "binderstats", ("; ".join(lines[:8])[:300] or "stats readable, nothing failed"))
+        say("container", "binderstats", (clip("; ".join(firstn(lines, 8)), 300) or "stats readable, nothing failed"))
     else:
         say("container", "binderstats", "unreadable: %s" % (clip(said, 100) or "no output"))
     rc, out = run(["dmesg"], timeout=20)
@@ -628,7 +676,7 @@ def cmd_container():
         bad = [l.strip() for l in out.splitlines() if "binder" in l.lower()
                and any(w in l.lower() for w in ("fail", "error", "undelivered", "timed out",
                                                 "dead", "abort"))]
-        say("container", "binderlog", (bad[-1][:170] if bad
+        say("container", "binderlog", (clip(bad[-1], 170) if bad
             else "no binder error in the kernel log"))
 
     # Android's own crash record, and the header line is the one that names the process: the
@@ -654,7 +702,7 @@ def cmd_container():
     rendered = " || ".join(" / ".join(e) for e in entries[-2:])
     rendered = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", rendered)
     rendered = re.sub(r"\s+", " ", rendered).strip()
-    say("container", "crashlog", (rendered[:1200] if rendered else
+    say("container", "crashlog", (clip(rendered, 1200) if rendered else
         ("the crash buffer has %d lines and none of them names a process" % len(said))
         if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
 
@@ -670,7 +718,7 @@ def cmd_container():
         "echo unix:; grep -iE 'zygote|usap' /proc/net/unix 2>&1 | head -4 | cut -c1-200"],
         timeout=45)
     said = out or ""
-    detail = said.strip().replace("\n", " | ")[:400] or "nothing printed"
+    detail = clip(said.strip().replace("\n", " | "), 400) or "nothing printed"
     # The inode is the field before the path in /proc/net/unix, and the host can see every fd in
     # the container, so the holders are matched by inode rather than guessed from a process list.
     inodes = []
@@ -680,7 +728,8 @@ def cmd_container():
         if idx and parts[idx - 1].isdigit():
             inodes.append(parts[idx - 1])
     holders = []
-    for inode in inodes[:4]:
+    traced = inodes[:4]
+    for inode in traced:
         want = "socket:[%s]" % inode
         for pid in os.listdir("/proc"):
             if not pid.isdigit():
@@ -702,8 +751,10 @@ def cmd_container():
                     comm = "?"
                 holders.append("%s(%s)" % (comm, pid))
                 break
+    if len(inodes) > len(traced):
+        detail += " | [... %d more inodes not traced]" % (len(inodes) - len(traced))
     if holders:
-        detail += " | holders: " + " ".join(sorted(set(holders))[:6])
+        detail += " | holders: " + " ".join(firstn(sorted(set(holders)), 6))
     elif inodes:
         detail += " | no process holds those sockets"
     else:
@@ -734,7 +785,7 @@ def cmd_container():
         say("container", "stages", ", ".join(stages) or "none of servicemanager, surfaceflinger, "
             "zygote, system_server")
     else:
-        say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
+        say("container", "processes", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
 
     # A read-only or unmounted /data is the classic reason Android's init throws away a boot that
     # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
@@ -743,7 +794,7 @@ def cmd_container():
         "grep -E ' /data ' /proc/self/mountinfo | head -1; "
         "ls -ld /data; touch /data/.orion-probe 2>&1 && echo writable && rm -f /data/.orion-probe; "
         "ls /data 2>&1 | head -6"], timeout=30)
-    say("container", "data", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    say("container", "data", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
 
     rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
     rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
@@ -752,7 +803,7 @@ def cmd_container():
         say("container", "cgroup", "%s options=%s"
             % (f[1] if len(f) > 1 else "?", f[3] if len(f) > 3 else "?"))
     else:
-        say("container", "cgroup", "unread (%s)" % (out.strip()[:100] or "no output"))
+        say("container", "cgroup", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
 
     # Android's init writes to this machine's kernel log, so its own words are readable without
     # a shell inside the container at all.
@@ -762,9 +813,9 @@ def cmd_container():
         fail = [l for l in init if "BOOT_FAILURE" in l]
         # the last lines, not the last line: run 50726412302's final init line was
         # "Reboot ending, jumping to kernel" and the reason was somewhere just above it
-        say("container", "init", (" || ".join(l[-70:] for l in init[-60:]) if init
-            else "nothing from init")[:900])
-        say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
+        say("container", "init", clip((" || ".join(tailcut(l, 70) for l in lastlines(init, 60)) if init
+            else "nothing from init"), 900))
+        say("container", "bootfailure", clip((fail[-1] if fail else "none"), 170))
         # The reboot announcement is not the reboot's cause. These are the lines immediately
         # before it: run 50731464361's sixty-line window ended before the reboot it was looking
         # for, and this one is anchored on the reboot itself.
@@ -772,26 +823,26 @@ def cmd_container():
         at = [i for i, l in enumerate(lines) if "Reboot ending" in l]
         if at:
             start = max(0, at[-1] - 25)
-            say("container", "initreboot", (" || ".join(l.strip()[-80:]
-                for l in lines[start:at[-1] + 1]))[:800])
+            say("container", "initreboot", clip(" || ".join(tailcut(l.strip(), 80)
+                for l in lines[start:at[-1] + 1]), 800))
         else:
             say("container", "initreboot", "no Reboot ending in the kernel log")
         # the line where init tried to start one of the programs that has to be there
         missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
                   and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
-        say("container", "initfail", (missed[-1] if missed else "none")[:170])
+        say("container", "initfail", clip((missed[-1] if missed else "none"), 170))
         props = [l.strip() for l in out.splitlines()
                  if "propert" in l.lower() or "build.prop" in l]
         crash = [l.strip() for l in out.splitlines()
                  if ("system_server" in l or "zygote" in l)
                  and any(w in l.lower() for w in ("died", "crash", "fatal", "killed",
                                                   "restart", "abort", "signal 6", "signal 11"))]
-        say("container", "crash", (crash[-1] if crash
-            else "nothing in the kernel log says system_server or zygote died")[:170])
+        say("container", "crash", clip((crash[-1] if crash
+            else "nothing in the kernel log says system_server or zygote died"), 170))
         say("container", "propertylog",
-            (props[-1] if props else "nothing in the kernel log mentions properties")[:170])
+            clip((props[-1] if props else "nothing in the kernel log mentions properties"), 170))
     else:
-        say("container", "init", "unread (%s)" % (out.strip()[:100] or "no output"))
+        say("container", "init", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
     return 0
 
 
@@ -943,15 +994,15 @@ def cmd_noaudio():
         say("noaudio", "unknown", "no container config at any of: %s" % ", ".join(tried))
         return 3
     mounted = [l for l in text.splitlines() if "zz-orion-noaudio" in l]
-    say("noaudio", "config", ((mounted[0][:150] + " (" + found + ")") if mounted
+    say("noaudio", "config", ((clip(mounted[0], 150) + " (" + found + ")") if mounted
         else "no zz-orion-noaudio mount entry in %s" % found))
     rc, out = container_cmd(["/system/bin/ls", "-l", "/system/etc/init/zz-orion-noaudio.rc"],
                             timeout=25)
-    say("noaudio", "inside", ((out or "").strip().replace("\n", " ")[:170]
+    say("noaudio", "inside", (clip((out or "").strip().replace("\n", " "), 170)
         or "not visible inside the container (exit %s)" % rc))
     rc, out = container_cmd(["/system/bin/ps", "-A"], timeout=25)
     aud = [l.strip() for l in (out or "").splitlines() if "audioserver" in l]
-    say("noaudio", "audioserver", (("running: " + aud[0][:100]) if aud
+    say("noaudio", "audioserver", (("running: " + clip(aud[0], 100)) if aud
         else "audioserver is not in the process list"))
     return 0
 
@@ -1019,7 +1070,7 @@ def main(argv):
         lines = [l.strip() for l in (out or "").splitlines() if l.strip()]
         hit = [l for l in lines if "waydroidplatform" in l]
         if hit:
-            say("platform", "ok", hit[0][:120])
+            say("platform", "ok", clip(hit[0], 120))
             return 0
         if lines:
             say("platform", "missing", "not among %d service names" % len(lines))
@@ -1039,11 +1090,26 @@ def main(argv):
                                  "getprop ro.hardware.audio 2>&1; "
                                  "getprop ro.vendor.build.fingerprint 2>&1"], timeout=45)
         said = [l.strip() for l in (out or "").splitlines() if l.strip()]
-        audio = [l for l in said if "audio" in l.lower()]
-        say("container", "vendorhal", (clip("; ".join(audio), 600) if audio else
-            ("no audio HAL in /vendor/bin/hw (exit %s): %s" % (rc, clip("; ".join(said), 300))
-             if said else "could not read /vendor/bin/hw (exit %s), so whether the HAL is there is "
-             "not measured" % rc)))
+        # The pass condition is decided here, before the answer arrives: a HAL is present when the
+        # listing names a service binary matching android.hardware.audio@<v>-service. The first
+        # version of this row called any line with the word "audio" in it a HAL, so a policy file,
+        # a library or a getprop line could satisfy it - a pass condition chosen after the result
+        # is not a claim. Config files, libraries and properties are named in the row and never
+        # count as the HAL.
+        bins = [l for l in said
+                if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        listing = [l for l in said if l.startswith("-") or "/vendor/bin/hw" in l]
+        if bins:
+            say("container", "vendorhal", "hal=present %s" % clip("; ".join(bins), 500))
+        elif listing:
+            say("container", "vendorhal",
+                "hal=absent looked for /vendor/bin/hw/android.hardware.audio@*-service; the listing "
+                "answered with %d entries and none of them is a HAL service binary: %s"
+                % (len(listing), clip("; ".join(listing), 300)))
+        else:
+            say("container", "vendorhal",
+                "hal=unmeasured could not read /vendor/bin/hw (exit %s): %s"
+                % (rc, clip("; ".join(said), 200) or "no output"))
         return 0
 
     if verb == "logcatboot":
@@ -1130,7 +1196,7 @@ def main(argv):
         rc, out = run([WAYDROID, "container", "start"], timeout=180)
         if rc is None or rc != 0:
             say("session-ready", "fail", "waydroid container start exited %s: %s"
-                % (rc, (out or "").strip().replace("\n", " | ")[:300]))
+                % (rc, clip((out or "").strip().replace("\n", " | "), 300)))
             return 1
         say("session-ready", "ok", "binder loaded, the image is on the disc, the container is up")
 
@@ -1218,7 +1284,7 @@ def main(argv):
         if attach_failed:
             say("session-ready", "attachfail",
                 "the attach did not reach the container, so the metadata question is unjudged: %s"
-                % (said.strip().replace("\n", " | ")[:300] or "no output"))
+                % (clip(said.strip().replace("\n", " | "), 300) or "no output"))
             return 0
         rc2, out2 = container_cmd(["/system/bin/sh", "-c",
             "ls -ldZ /data/metadata 2>&1; echo user0:; "
@@ -1307,7 +1373,7 @@ def main(argv):
                 declared = None
         before, out = app_list()
         if before is None:
-            say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            say("install", "fail", "waydroid app list failed: %s" % clip(out.strip(), 160))
             return 1
         # Run 50931525952 measured the package manager with boot_completed=1 beside it and got
         # zero packages in total, not zero matching: the install never landed rather than landed
@@ -1353,7 +1419,7 @@ def main(argv):
             bootv, boot_route = boot_completed()
         waited = int(time.monotonic() - began)
         if after is None:
-            say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
+            say("install", "fail", "waydroid app list failed after the install: %s" % clip(out2.strip(), 160))
             return 1
         if declared and declared in before:
             # It was there before this command ran, so this install proves nothing about
@@ -1408,14 +1474,14 @@ def main(argv):
             return 1
         pkgs, out = app_list()
         if pkgs is None:
-            say("launch", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            say("launch", "fail", "waydroid app list failed: %s" % clip(out.strip(), 160))
             return 1
         if arg not in pkgs:
             say("launch", "fail", "package %s is not installed in the runtime" % arg)
             return 1
         rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
         if rc != 0:
-            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, out.strip()[:200]))
+            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, clip(out.strip(), 200)))
             return 1
         # The command's exit code is a fact about the command. The claim is a window, so it is read
         # out of Android's own window manager: the package this launched has to be the one focused.
@@ -1430,7 +1496,7 @@ def main(argv):
     if verb == "list":
         pkgs, out = app_list()
         if pkgs is None:
-            say("list", "fail", out.strip()[:200])
+            say("list", "fail", clip(out.strip(), 200))
             return 1
         for p in pkgs:
             say("list", "package", p)
@@ -1440,7 +1506,7 @@ def main(argv):
     if verb == "stop":
         rc, out = run([WAYDROID, "session", "stop"], timeout=120)
         if rc != 0:
-            say("stop", "fail", out.strip()[:200])
+            say("stop", "fail", clip(out.strip(), 200))
             return 1
         say("stop", "ok", "")
         return 0

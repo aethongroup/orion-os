@@ -114,7 +114,7 @@ write_verdict(){
     --out "$out" 2>&1)" || wrc=$?
   echo "$said"
   if [ "$wrc" -ne 0 ]; then
-    echo "::error title=this run wrote no verdict::write-proof-verdict.py exited ${wrc} - $(printf '%s' "$said" | tr '\n' ' ' | cut -c1-400)"
+    echo "::error title=this run wrote no verdict::write-proof-verdict.py exited ${wrc} - $(printf '%s' "$said" | tr '\n' ' ' | cutd 400)"
     python3 - "$out" "$rc" "$said" <<'PYVERDICT' || true
 import json, os, sys, time
 out, rc, said = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -224,6 +224,20 @@ ask(){
   done
   [ -n "$v" ] && printf '%s\n' "$v"
   return 0
+}
+
+# A cut in front of a claim is the same defect as a discarded row, at the other end of the line: the
+# claim quotes a fragment and nothing says the rest existed. Run 51174837832's install claim read a
+# 300-character row whose cut landed inside the row before the one that said why the install died.
+# cutd caps a capture and says how much it dropped, and every cap in this file goes through it.
+cutd(){
+  local n="$1" s
+  s="$(cat)"
+  if [ "${#s}" -gt "$n" ]; then
+    printf '%s ...[cut at %d, %d more]' "$(printf '%s' "$s" | cut -c1-"$n")" "$n" "$(( ${#s} - n ))"
+  else
+    printf '%s' "$s"
+  fi
 }
 run_rc(){  # <nonce> <command> [timeout]
   local n="$1"; shift
@@ -361,9 +375,9 @@ fi
 
 
 orion_phase "asking the machine what it carries"
-STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+STATUS="$(ask ASTATUS 'echo "ASTATUS_${TAG}=$(orion-android status 2>&1 | tr "\n" "|")"' | cutd 400)"
 echo "orion-android status: ${STATUS:-unread}"
-VER="$(ask AVER 'echo "AVER_${TAG}=$(tr "\n" " " < /usr/share/orion/android/VERSION 2>/dev/null | cut -c1-300)"')"
+VER="$(ask AVER 'echo "AVER_${TAG}=$(tr "\n" " " < /usr/share/orion/android/VERSION 2>/dev/null)"' | cutd 300)"
 echo "VERSION: ${VER:-unread}"
 # The claim is "the image carries a binder module for its own kernel", so it is measured against
 # the module file the image names in /usr/share/orion/android/VERSION, not against depmod's index.
@@ -462,14 +476,14 @@ esac
 # the system down after it. The container's config carries a later init file that declares
 # audioserver disabled, so this run answers "is audio the whole cause" by booting. The row says
 # whether the file is in the image and whether the container's config mounts it.
-echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1 | head -c 120')"
+echo "noaudio file: $(ask ANOA 'ls -l /usr/share/orion/android/noaudio/zz-orion-noaudio.rc 2>&1' | cutd 120)"
 
 # waydroid keeps its per-user state in ~/.local/share/waydroid. Run 50808657888's session start
 # answered "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'" because the
 # image had created that tree as root; the container then never got an init pid and every
 # container probe read "Failed to get init pid". Record the ownership before the start, so the
 # next run names the cause instead of leaving a bare Errno 13.
-HOMEDATA="$(ask AHOMED 'echo "AHOMED_${TAG}=$(ls -ld /home/orion/.local /home/orion/.local/share /home/orion/.local/share/waydroid /home/orion/.local/share/waydroid/data 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+HOMEDATA="$(ask AHOMED 'echo "AHOMED_${TAG}=$(ls -ld /home/orion/.local /home/orion/.local/share /home/orion/.local/share/waydroid /home/orion/.local/share/waydroid/data 2>&1 | tr "\n" "|")"' | cutd 400)"
 echo "waydroid home tree: ${HOMEDATA:-unread}"
 orion_phase "starting the Android session"
 # The client now waits up to 1800s for Android before it gives up, so a 900s wait here could only
@@ -483,7 +497,9 @@ RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.l
 # discarded: run 51085960163 threw it away with >/dev/null and the verdict then could not tell a
 # capture that never started from a capture that started and stayed empty.
 ask LOGCATBOOT 'sudo -n orion-androidd run logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
-LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(head -60 /tmp/orion-android-logcat.log 2>/dev/null | tr "\n" "|" | cut -c1-3000)"')"
+# The window says it is a window: the first 60 lines, and how many earlier lines the row did not
+# show. A claim that quotes a window without saying so reads like the whole file.
+LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(f=/tmp/orion-android-logcat.log; head -60 "$f" 2>/dev/null | tr "\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 60 ] && printf "[... %d later lines not shown]|" $((t-60)))"' | cutd 3000)"
 if ! grep -aq 'container logcatboot' "$LOG" 2>/dev/null; then
   claim unmeasured "android-logcat-boot" "Android's own log from boot was not captured because the capture never started (the root half wrote no logcatboot row), so what system_server said before it failed to register its service is not measured" "serial-android.log"
 else
@@ -497,7 +513,7 @@ if [ -n "${LOGCAT_HEAD:-}" ] && [ "$LOGCAT_SHAPED" = "0" ]; then
   claim failed "android-logcat-boot" "Android's own log from boot was not captured: the capture holds text that is not logcat (${LOGCAT_HEAD%%|*}), so the tool that was asked for the log did not give it" "serial-android.log"
 elif [ -n "${LOGCAT_HEAD:-}" ]; then
   printf '%s\n' "$LOGCAT_HEAD" | tr '|' '\n' > "$OUT/logcat-boot.log"
-  claim proven "android-logcat-boot" "Android's own log was captured from boot ($(printf '%s' "$LOGCAT_HEAD" | tr '|' '\n' | wc -l) lines kept in logcat-boot.log): $(printf '%s' "$LOGCAT_HEAD" | cut -c1-400)" "serial-android.log"
+  claim proven "android-logcat-boot" "Android's own log was captured from boot ($(printf '%s' "$LOGCAT_HEAD" | tr '|' '\n' | wc -l) lines kept in logcat-boot.log): $(printf '%s' "$LOGCAT_HEAD" | cutd 400)" "serial-android.log"
 else
   claim unmeasured "android-logcat-boot" "Android's own log from boot: the capture started and the file came back empty, so what system_server said before it failed to register its service is not measured (an empty capture is not an empty log)" "serial-android.log"
 fi
@@ -506,35 +522,40 @@ fi
 # The audio HAL, asked inside the container: missing package, or a version that does not match what
 # Android asked for. Run 51138948050's own log named both halves - 4.0 asked for, 2.0-service looked
 # for - and this row says which it is.
-ask VENDORHAL 'sudo -n orion-androidd run vendorhal >/dev/null 2>&1; echo "VENDORHAL_${TAG}=asked"' >/dev/null
+ask VENDORHAL 'sudo -n orion-androidd run vendorhal; echo "VENDORHAL_${TAG}=asked"' >/dev/null
 VENDORHAL_ROW="$(grep -a -o 'container vendorhal .*' "$LOG" 2>/dev/null | tail -1)"
 case "${VENDORHAL_ROW:-}" in
   "")
     claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (the probe wrote no vendorhal row)" "serial-android.log" ;;
-  *"not measured"*)
+  *"hal=unmeasured"*)
     claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
-  *"no audio HAL"*)
+  *"hal=absent"*)
     claim failed "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
-  *)
+  *"hal=present"*)
     claim proven "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+  *)
+    # The pass and fail conditions are the probe's own two classifications, decided before the run.
+    # A row that answers in any other shape is not a present HAL: run 51138948050's claim would have
+    # called a config file present because the default branch believed whatever it was handed.
+    claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (the row did not classify itself as present or absent: ${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
 esac
 
-START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null | cut -c1-1200)"')"
+START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.log 2>/dev/null)"' | cutd 1200)"
 # The start log is capped at 1200 characters, and run 50877561522's metadatacreate row - the one
 # that says whether /data/metadata was made and what label it got - was the line the cap cut, at
 # "mkdir exit 1 (lxc-a". A row whose answer is the reason the run exists gets its own grep.
-META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -aE "metadatacreate|attachfail" /tmp/android-start.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -aE "metadatacreate|attachfail" /tmp/android-start.log 2>/dev/null | tr "\n" "|")"' | cutd 600)"
 echo "metadata row: ${META_ROW:-unread}"
-STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|" | cut -c1-400)"')"
+STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|")"' | cutd 400)"
 # The two programs that can refuse here keep their reasons in their own logs, and the failure
 # line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
 # "weston did not create ... within 30s" with nothing saying why, which is not a verdict, it is
 # the absence of one. So the tail of each log goes into the evidence whatever the outcome.
-COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(tail -6 /tmp/orion-android.log 2>/dev/null | tr "\n" "|" | cut -c1-600)"')"
+COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(f=/tmp/orion-android.log; tail -6 "$f" 2>/dev/null | tr "\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 6 ] && printf "[... %d earlier lines not shown]|" $((t-6)))"' | cutd 600)"
 # The session is started by the person's own session now, so its log is the user's (/tmp); the root
 # half's log still holds what init said. Both go into the evidence, and the user's is not tailed to
 # six lines: run 50646661644 cut the one line that would have said why the session stopped.
-WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null | cut -c1-1200) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null | cut -c1-400)"')"
+WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null)"' | cutd 1600)"
 shot /tmp/shots-android/a2-session.ppm
 # The three rows the start can produce, read from the file the program writes them to. Asking
 # for them with a shell string through the console is what lost boot_completed and the process
@@ -709,9 +730,9 @@ else
           # own two rows disagree about how many services there were: that is could-not-measure,
           # with both numbers in it, not a failure.
           _n_count="$(printf '%s' "${SVC_ROW#*container services }" | sed -n 's/^\([0-9][0-9]*\) names in all.*/\1/p')"
-          _n_list="$(printf '%s' "${SVC_LIST_ROW:-}" | sed -n 's/.*Found \([0-9][0-9]*\) services.*/\1/p')"
+          _n_list="$(printf '%s' "${SVC_ROW:-}" | sed -n 's/.*waydroid said \([0-9][0-9]*\).*/\1/p')"
           if [ -n "$_n_count" ] && [ -n "$_n_list" ] && [ "$_n_count" != "$_n_list" ]; then
-            claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (our own rows disagree about how many services there were: the count said ${_n_count} and the list said ${_n_list}, so neither can say the name was absent)" "serial-android.log"
+            claim unmeasured "android-platform-service" "Android registered waydroidplatform with its servicemanager (the count and waydroid's own listing disagree about how many services there were: the count said ${_n_count} names and waydroid said ${_n_list} services, so neither can say the name was absent)" "serial-android.log"
           else
             claim failed "android-platform-service" "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: ${SVC_ROW#*container services })${CRASH_ROW:+ :: crash buffer: ${CRASH_ROW#*container crashcount }}${SVC_LIST_ROW:+ :: holds: ${SVC_LIST_ROW#*container serviceslist }}" "serial-android.log"
           fi ;;
@@ -732,7 +753,7 @@ else
   # client exited before Android booted (exit 0)" and the reason - waydroid's "[Errno 13]
   # Permission denied: '/home/orion/.local/share/applications'" - sat in the session log, one hop
   # away from the verdict. The verdict is where a person reads it.
-  SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cut -c1-220)"
+  SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cutd 220)"
   SCREEN_NOTE=""
   if [ -n "${SCREEN_ERR:-}" ]; then SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"; fi
   # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
@@ -764,7 +785,7 @@ shot /tmp/shots-android/a3-before.ppm
 # ---- 5. install it from inside ORBIT, as the session user ----
 orion_phase "installing the APK inside ORBIT"
 RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
-INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null | cut -c1-300)"')"
+INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null)"' | cutd 300)"
 echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
 # Three answers, not two. The root half answers 3 when the install could not be judged - it says
 # so in the row and names why - and mapping that to "failed" is the could-not-run-printed-as-FAIL
@@ -778,13 +799,19 @@ case "${RC_I:-?}" in
   *)
     # No exit here: the launch and the window are separate facts, and a run that stopped at the
     # install would leave three claims unwritten with nothing saying why.
-    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output})" "serial-android.log" ;;
+    # The installer's own answer, read off the device file rather than the 300-character row above.
+    # Run 51174837832's console rows carried kernel messages spliced into the echo, so the cut landed
+    # inside the "arg" row and the said row - the only thing that can say why the install died - was
+    # past the end of what the claim quoted. A row whose answer is the reason the run exists gets its
+    # own read.
+    INSTALL_SAID="$(ask AISAID 'echo "AISAID_${TAG}=$(grep -aE "install (said|fail|unmeasured|timeout)" /tmp/android-install.log 2>/dev/null | tr "\n" "|")"' | cutd 600)"
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}})" "serial-android.log" ;;
 esac
 
 # ---- 6. open it, and photograph it ----
 orion_phase "opening the app"
 RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-launch.log 2>&1" 900)"
-LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null | cut -c1-300)"')"
+LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null)"' | cutd 300)"
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
 shot /tmp/shots-android/a4-opened.ppm
 
@@ -794,7 +821,7 @@ shot /tmp/shots-android/a4-opened.ppm
 # own window list. Two claims, because they can disagree - and the app running in a window on this desktop
 # needs both.
 if [ "${RC_L:-1}" = "0" ]; then
-  claim proven "android-app-window" "a window of the app is mapped and focused in the Android runtime ($(printf '%s' "${LAUNCH_LOG}" | head -c 120))" "serial-android.log"
+  claim proven "android-app-window" "a window of the app is mapped and focused in the Android runtime ($(printf '%s' "${LAUNCH_LOG}" | cutd 120))" "serial-android.log"
 else
   claim failed "android-app-window" "a window of the app is mapped and focused in the Android runtime (launch exit ${RC_L:-?}: ${LAUNCH_LOG:-no output})" "serial-android.log"
 fi
@@ -817,7 +844,9 @@ fi
 
 # ---- 7. the app's own words: two log lines, five seconds apart, with a moving counter ----
 orion_phase "reading the app's own log"
-T1="$(ask AT1 'echo "AT1_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' >/dev/null 2>&1; waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+# The launch is issued again to make the app tick, and its own answer is kept as a serial row rather
+# than thrown away: the same discard that lost the vendorhal row also sat here.
+T1="$(ask AT1 'echo "LAUNCHROW_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' 2>&1 | tr "\n" " ")"; echo "AT1_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
 sleep 5
 T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
 echo "log line 1: ${T1:-unread}"

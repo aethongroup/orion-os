@@ -133,7 +133,7 @@ def check_tree(root):
           "run 50866368317: vold failed to opendir and keystore2 reported user 0 missing, while "
           "/data/metadata was the one top-level directory the image did not have")
 
-    check("def clip(" in daemon and " ...[cut at %d]" in daemon,
+    check("def clip(" in daemon and " ...[cut at %d, %d more]" in daemon,
           "a row that was cut says so in its own text",
           "run 50877561522: the metadatacreate row ended mid-word at 'mkdir exit 1 (lxc-a' and a "
           "reader could not tell whether the line had ended or been ended")
@@ -267,7 +267,7 @@ def check_tree(root):
           "boot this machine actually takes",
           "run 50991680279: failed on 240s at 07:12 while boot_completed=1 arrived at 07:17:03")
     check("entries.append(current)" in daemon and '" || ".join' in daemon
-          and "rendered[:1200]" in daemon,
+          and "clip(rendered, 1200)" in daemon,
           "the crash row keeps the exception class and the frames after every FATAL or abort "
           "header, not only the header",
           "run 51004584278: three FATAL EXCEPTION headers and no fault named")
@@ -291,8 +291,11 @@ def check_tree(root):
           "Android's own log is captured from boot and carried home with the run",
           "run 51054136102: the container was RUNNING and waydroidplatform never appeared; the "
           "crash buffer holds only what Android chose to keep")
-    check('"$_n_count" != "$_n_list"' in proof and "our own rows disagree about how many services" in proof,
-          "a count row and a list row that disagree about how many services there were make the "
+    check('"$_n_count" != "$_n_list"' in proof
+          and "waydroid said" in daemon and "lines = lines[1:]" in daemon
+          and "waydroid said ${_n_list} services" in proof,
+          "the service count and the listing it counts come from one source - waydroid's own header "
+          "is not counted as a service, and the number waydroid declared still makes the question "
           "service question unmeasured, not failed",
           "run 51085960163: 29 names in one row, 28 in the other")
     # A row that carries device text must go through clip(), which strips control bytes before it
@@ -313,6 +316,108 @@ def check_tree(root):
           "boot row",
           "run 51138948050: android-boot proven on boot_completed=1 while android-screen failed "
           "with 'boot: unread', two readers of one fact disagreeing in one verdict")
+    # A probe's answer must never be thrown away. Run 51174837832 lost the logcat row and then the
+    # vendorhal row to the same ">/dev/null 2>&1" on the call itself, the second time on the very
+    # line written to replace the first. The guard is a lint over the proof scripts, and its
+    # fixtures are those two real lines.
+    def discards_a_probe(text):
+        bad = []
+        for line in text.splitlines():
+            for seg in line.split(";"):
+                if "orion-androidd run " in seg and ">/dev/null" in seg:
+                    bad.append(seg.strip()[:120])
+        return bad
+    # A cut in front of a claim is the same defect as a discarded row, at the other end of the line.
+    # Run 51174837832's install claim read a 300-character row whose cut landed inside the row before
+    # the one that said why the install died. Every cap in the proof now goes through cutd, which
+    # declares how much it dropped; a cap that does not is a failure.
+    # The shapes a person actually writes: a capture piped through grep and then cut, a byte cap
+    # with head -c, a middle slice with cut -c100-400, an awk substr, a sed capture group. The first
+    # version of this check only knew the token "cut -c", which a head -c or a substr walks past.
+    TRUNCATING = (r"cut -c", r"head -c", r"substr\(", r"colrm\b", r"\\\{\d+\\\}")
+    def silent_caps(text):
+        # The capture is everything to the left of the declaring cut. Skipping whole lines that
+        # mention cutd would have hidden every real defect: each capture line ends with "| cutd N",
+        # so a cut added in front of it sat on a line the check had already decided to ignore.
+        bad = []
+        for line in text.splitlines():
+            if "[cut at" in line:
+                continue
+            head = line.split("| cutd ")[0]
+            for shape in TRUNCATING:
+                if re.search(shape, head):
+                    bad.append(head.strip()[:120])
+                    break
+        return bad
+    # Line windows are truncation too. A row that shows the first 60 lines of a file and does not
+    # say how many it left out reads like the file.
+    def silent_windows(text):
+        bad = []
+        for line in text.splitlines():
+            if "ask " not in line:
+                continue
+            m = re.search(r"(head|tail) -(\d+)", line)
+            if not m or int(m.group(2)) < 5 or ".log" not in line:
+                continue
+            if "not shown" not in line:
+                bad.append(line.strip()[:120])
+        return bad
+    check(not silent_windows(proof),
+          "every line window in a probe says it is a window and how many lines it did not show",
+          "run 51174837832: the logcat row showed the first 60 lines as if they were the file")
+    # The daemon's own slices: a row that carries a slice says it was cut and by how much. Character
+    # caps are 50 or more; the smaller numbers left in the file are counts of items, not characters.
+    def raw_slices(text):
+        bad = []
+        for line in text.splitlines():
+            if "say(" not in line:
+                continue
+            for n in re.findall(r"\[:(\d+)\]", line):
+                if int(n) >= 50:
+                    bad.append(line.strip()[:120])
+                    break
+        return bad
+    def raw_item_slices(text):
+        bad = []
+        for line in text.splitlines():
+            if ("say(" in line or "clip(" in line) and re.search(r"\[:\d+\]", line):
+                bad.append(line.strip()[:120])
+        return bad
+    check(not raw_item_slices(daemon),
+          "no row and no clip() call is handed an item slice: a cap that shows three of forty is "
+          "made where the count is known, not before it",
+          "run 51174837832: the avc row showed three denials and never said how many there were")
+    check("def firstn(" in daemon
+          and "[... %d more entries named metadata, not looked at]" in daemon
+          and "[... %d more abort names, %d aborts in all]" in daemon
+          and "[... %d more inodes not traced]" in daemon,
+          "an item cap says how many it did not show: the metadata loop, the abort ranking and the "
+          "inode trace each count their own remainder, and firstn() counts the rest",
+          "run 51174837832: rows showed three of forty denials and never said forty")
+    check(not raw_slices(daemon),
+          "no row in the daemon is cut with a raw slice: every character cap goes through clip(), "
+          "which says it was cut and how much it dropped",
+          "run 51138948050: rows ended mid-word at a slice and a reader could not tell")
+    check('*"hal=present"*)' in proof and '*"hal=absent"*)' in proof
+          and "hal=present" in daemon and "hal=absent" in daemon
+          and proof.count('claim proven "android-vendor-audio-hal"') == 1,
+          "the vendor audio HAL claim's pass and fail conditions are the probe's own classification, "
+          "decided before the answer arrives, so a config file or an unanticipated row cannot read "
+          "as a present HAL",
+          "run 51138948050: the default branch proved the HAL on whatever text it was handed")
+    check("...[cut at %d, %d more]" in proof and not silent_caps(proof),
+          "every capture in front of a claim is uncut or declares how much it dropped, so a claim "
+          "cannot quote a fragment and read as complete",
+          "run 51174837832: the install claim read a 300-character row cut inside the arg row")
+    check("AISAID_" in proof and ":: said: ${INSTALL_SAID}" in proof,
+          "the install failure claim quotes the installer's own said row, read off the device file "
+          "rather than the 300-character console row",
+          "run 51174837832: the install died after the copy row and the claim could not say why")
+    check(not discards_a_probe(proof),
+          "no proof step throws a probe's own answer away, so a row that is parsed is a row that "
+          "was written",
+          "run 51174837832: 'run vendorhal >/dev/null 2>&1' lost the row the claim then reported "
+          "as never written")
     check("def cut(text, limit):" in client and "...[cut at %d, %d more]" in client
           and 'if _line.startswith("ORIONANDROID"):' in client,
           "the client relays the copy's rows and marks every cut it makes with how much it dropped",
@@ -333,7 +438,7 @@ def check_tree(root):
           "for in the guest's own filesystem",
           "run 51113854544: the copy was right and the install refused it as 'not a file'")
     check('re.sub(r"[\\x00-\\x08\\x0b-\\x1f\\x7f]", " ", rendered)' in daemon
-          and "rendered[:1200]" in daemon,
+          and "clip(rendered, 1200)" in daemon,
           "the crashlog row is made printable before it is written, so it survives the console",
           "run 51113854544: no crashlog row at all while the rows either side of it arrived")
     check('grep -aq \'container logcatboot\'' in proof and "the capture never started" in proof
@@ -495,7 +600,7 @@ def check_tree(root):
           "the container probe prints the propread row")
     # The denial branch itself: the row name alone appears in three branches, so a check for the
     # name passed while the branch that carries the denial lines had been renamed away.
-    check('say("container", "avc", "; ".join(d[:110] for d in denials[:3]))' in program_text,
+    check('say("container", "avc", "; ".join(clip(d, 110) for d in firstn(denials, 3)))' in program_text,
           "the container probe prints the denial lines themselves")
     check('"ro.build.id"' in program_text and 'properties_serial' in program_text,
           "and it asks for a named property and the serial file, not a bare getprop")
@@ -740,7 +845,7 @@ def self_test(root):
          '                bootv, boot_route = boot_completed()\n                if bootv == "1":\n                    break',
          '                bootv, boot_route = boot_completed()\n                break'),
         ("a cut row stops saying it was cut", "build/live/includes.chroot/usr/local/bin/orion-androidd",
-         'return flat[:limit] + " ...[cut at %d]" % limit', 'return flat[:limit]'),
+         'return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)', 'return flat[:limit]'),
         ("the metadata directory is never made", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)',
          'container_cmd(["/system/bin/true"], timeout=30)'),
@@ -815,6 +920,43 @@ def self_test(root):
          'return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)', 'return flat[:limit]'),
         ("the copy's rows are swallowed again", "build/live/includes.chroot/usr/local/bin/orion-android",
          '        if _line.startswith("ORIONANDROID"):\n            print(_line)', '        pass'),
+        ("a row is cut with a raw slice again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'clip(rendered, 1200)', 'rendered[:1200]'),
+        ("an unclassified HAL row reads as present again", proof,
+         '*"hal=present"*)', '*)'),
+        ("a capture is grepped and then cut", proof,
+         '    INSTALL_SAID="$(ask AISAID \'echo "AISAID_${TAG}=$(grep -aE "install (said|fail|unmeasured|timeout)" /tmp/android-install.log 2>/dev/null | tr "\\n" "|")"\' | cutd 600)"',
+         '    INSTALL_SAID="$(ask AISAID \'echo "AISAID_${TAG}=$(grep -a \'install said\' /tmp/android-install.log 2>/dev/null | cut -c1-300 | tr "\\n" "|")"\' | cutd 600)"'),
+        ("the cap is a byte count instead of a cut", proof,
+         'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
+         'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the avc row is handed a raw item slice again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'for d in firstn(denials, 3))', 'for d in denials[:3])'),
+        ("the inode trace stops saying how many it skipped", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'more inodes not traced', 'inodes traced'),
+        ("a line window stops saying how much it left out", proof,
+         'printf "[... %d later lines not shown]|" $((t-60))', 'true'),
+        ("a row is cut with a raw slice again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'clip(rendered, 1200)', 'rendered[:1200]'),
+        ("an unclassified HAL row reads as present again", proof,
+         '*"hal=present"*)', '*)'),
+        ("a capture is grepped and then cut", proof,
+         '    INSTALL_SAID="$(ask AISAID \'echo "AISAID_${TAG}=$(grep -aE "install (said|fail|unmeasured|timeout)" /tmp/android-install.log 2>/dev/null | tr "\\n" "|")"\' | cutd 600)"',
+         '    INSTALL_SAID="$(ask AISAID \'echo "AISAID_${TAG}=$(grep -a \'install said\' /tmp/android-install.log 2>/dev/null | cut -c1-300 | tr "\\n" "|")"\' | cutd 600)"'),
+        ("the cap is a byte count instead of a cut", proof,
+         'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
+         'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("waydroid's own header is counted as a service again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         "                declared = int(_hm.group(1))\n                lines = lines[1:]",
+         "                declared = int(_hm.group(1))"),
+        ("a capture in front of a claim is truncated silently again", proof,
+         'install.log 2>/dev/null)"\' | cutd 300)', 'install.log 2>/dev/null)"\' | cut -c1-300)'),
+        ("the declaring cut stops saying what it dropped", proof,
+         '...[cut at %d, %d more]', '...'),
+        ("the install claim stops quoting the installer's own words", proof,
+         ":: said: ${INSTALL_SAID}", ":: "),
+        ("a probe's answer is thrown away again", proof,
+         'run vendorhal; echo', 'run vendorhal >/dev/null 2>&1; echo'),
         ("a usage message counts as Android's log again", proof,
          'LOGCAT_SHAPED=0', 'LOGCAT_SHAPED=1'),
         ("the vendor audio HAL is never asked", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -829,6 +971,9 @@ def self_test(root):
          'rendered = re.sub(r"\s+", " ", rendered).strip()', 'pass'),
         ("the runtime never hands the user their own tree", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          "                os.chown(base, owner.pw_uid, owner.pw_gid)", "                pass"),
+        ("the cap is an awk slice", proof,
+         'LOGCAT_HEAD="$(ask ALOGCATBOOT \'echo "ALOGCATBOOT_${TAG}=$(f=/tmp/orion-android-logcat.log; head -60 "$f" 2>/dev/null | tr "\\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 60 ] && printf "[... %d later lines not shown]|" $((t-60)))"\' | cutd 3000)"',
+         'LOGCAT_HEAD="$(ask ALOGCATBOOT \'echo "ALOGCATBOOT_${TAG}=$(f=/tmp/orion-android-logcat.log; head -60 "$f" 2>/dev/null | awk \'{print substr($0,1,300)}\' | tr "\\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 60 ] && printf "[... %d later lines not shown]|" $((t-60)))"\' | cutd 3000)"'),
     ]
 
     caught = 0
