@@ -1,10 +1,10 @@
 {
-  "run_id": "51209383317",
-  "head_sha": "755cdce0d15005abf3f450b59a6e09e4113ab701",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51209383317",
-  "verdict": "crashed",
+  "run_id": "51229028013",
+  "head_sha": "4276ea4ae1c42f4b0d59835773cf2e7fee8662cb",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51229028013",
+  "verdict": "51209383317",
   "exit_code": null,
   "claims": [],
   "frames": [],
-  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run 51174837832"
+  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run "
 }
