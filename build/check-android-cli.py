@@ -159,7 +159,7 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_COMPOSITOR"] = "weston"
     e["ORION_ANDROID_WMCTRL"] = "wmctrl"
     e["ORION_ANDROID_SUDO"] = ""
-    e["ORION_ANDROID_HELPER"] = str(HELPER)
+    e["ORION_ANDROID_HELPER"] = str(tmp / "bin" / "orion-androidd")
     e["ORION_ANDROID_MODPROBE"] = str(tmp / "bin" / "modprobe")
     e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
     e["ORION_ANDROID_XDOTOOL"] = "xdotool"
@@ -183,6 +183,31 @@ def env_for(tmp, **extra):
     e.update(extra)
     return e
 
+
+# THE ROOT HALF IS STUBBED FOR THE TWO INSTALL VERBS AND DELEGATED FOR EVERYTHING ELSE. The install path
+# is what this check exists to measure, and it used to depend on the real orion-androidd being able to
+# copy into a container that does not exist here: when that failed, case 5 recorded a failure and the
+# next case crashed reading a tile that was never written, so the check read as coverage while telling
+# nobody what it could not measure. Measured 2026-12-23.
+HELPER_STUB = r"""#!/bin/bash
+verb="$2"
+case "$verb" in
+  installcopy)
+    src="$3"; base=$(basename "$src")
+    size=$(stat -c%s "$src" 2>/dev/null || echo 0)
+    echo "ORIONANDROID install copy the APK was copied into the container at /data/local/tmp/$base ($size bytes)"
+    echo "/data/local/tmp/$base"
+    exit 0 ;;
+  install)
+    if [ "${STUB_HELPER_FAIL:-0}" = "1" ]; then
+      echo "boom: the package manager refused it"
+      exit 1
+    fi
+    echo "ORIONANDROID install ok package=dev.orion.sample"
+    exit 0 ;;
+  *) exec "@REAL@" "$@" ;;
+esac
+"""
 
 LXC_INFO_STUB = r"""#!/bin/bash
 # a stand-in for lxc-info: the container exists only when a case says so, and a case can make it
@@ -224,6 +249,8 @@ def setup(tmp, cli=None):
     (tmp / "state").mkdir(exist_ok=True)
     (tmp / "images").mkdir(exist_ok=True)
     (tmp / "data").mkdir(exist_ok=True)
+    (tmp / "bin" / "orion-androidd").write_text(HELPER_STUB.replace("@REAL@", str(HELPER)))
+    (tmp / "bin" / "orion-androidd").chmod(0o755)
     for name, body in (("waydroid", WAYDROID_STUB), ("weston", WESTON_STUB),
                        ("wmctrl", WMCTRL_STUB), ("xdotool", XDOTOOL_STUB),
                        ("lxc-info", LXC_INFO_STUB), ("lxc-attach", LXC_ATTACH_STUB),
@@ -283,6 +310,15 @@ def main():
         expect("a refused install writes no tile", not (tmp / "apps.d" / "android-dev.orion.sample.json").exists(),
                "a tile was written for a file that is not an APK")
 
+        # 4b. AN INSTALL THAT FAILS SAYS WHY. The defect this case exists for: cmd_install returned the
+        #     helper's exit code without printing anything, so the proof row carried "copy ... | namespace
+        #     ..." and then exit 1 with no reason (proof run 51261841425). The helper stub is told to fail
+        #     and the CLI must name what happened.
+        rc, out = run(cli, tmp, args=["install", str(APK)], STUB_HELPER_FAIL="1")
+        expect("a failed install names its reason instead of exiting silently",
+               rc != 0 and "install fail" in out and "the installer ran on" in out and "boom" in out,
+               "rc=%s out=%s" % (rc, out.strip()[:400]))
+
         # 5. the real APK installs, and the tile is one the launcher can exec
         rc, out = run(cli, tmp, args=["install", str(APK), "--name", "Sample"])
         tile = tmp / "apps.d" / "android-dev.orion.sample.json"
@@ -299,7 +335,15 @@ def main():
         # 5b. the icon and the name come out of the APK itself, not out of its filename
         import hashlib
         import zipfile as _zip
-        tile = json.loads((tmp / "apps.d" / "android-dev.orion.sample.json").read_text())
+        tile_path = tmp / "apps.d" / "android-dev.orion.sample.json"
+        if not tile_path.exists():
+            # A CHECK THAT CRASHES ON ITS OWN FIXTURE READS AS COVERAGE AND TELLS NOBODY ANYTHING.
+            expect("the APK installs and gets a runnable tile", False,
+                   "no tile at %s, so the icon and label cases could not run; the install said: %s"
+                   % (tile_path, out.strip()[:400]))
+            tile = {}
+        else:
+            tile = json.loads(tile_path.read_text())
         icon = Path(tile.get("icon", ""))
         packed = hashlib.sha256(_zip.ZipFile(APK).read("res/mipmap-xhdpi-v4/ic_launcher.png")).hexdigest()
         expect("the tile carries the app's own icon, byte for byte",
@@ -315,7 +359,8 @@ def main():
         # 5b2. an adaptive icon is not a picture: the app installs, wears the default mark, and
         #      says why - instead of drawing the wrong thing or failing the install
         rc, out = run(cli, tmp, args=["install", str(ADAPTIVE)])
-        tile3 = json.loads((tmp / "apps.d" / "android-dev.orion.sample.adaptive.json").read_text())
+        adaptive_path = tmp / "apps.d" / "android-dev.orion.sample.adaptive.json"
+        tile3 = json.loads(adaptive_path.read_text()) if adaptive_path.exists() else {}
         expect("an adaptive icon falls back to the default mark and says why",
                rc == 0 and "icon" not in tile3 and "default icon" in out and "adaptive" in out,
                "rc=%s icon=%r out=%s" % (rc, tile3.get("icon"), out.strip()[:300]))
