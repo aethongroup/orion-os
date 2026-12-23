@@ -39,6 +39,10 @@ on:
       # timestamps because the API says only "workflow_dispatch" - the runs list cannot tell one lane from
       # another, and a pattern read without the actor is how the wrong lane gets blamed. This prints in the
       # first step, so the next collision is a line in a log rather than an argument at seven in the morning.
+      allow_behind:
+        description: "Build even though the tree's shell pin is behind the shell the site serves (the build's own escape, ORION_ALLOW_STALE_SHELL=1). A proof measures the tree it was dispatched on, so this is on by default: a shell deploy must not block a measurement. Turn it off when the proof is about the shell itself, where an exact pin matters."
+        type: boolean
+        default: true
       dispatched_by:
         description: "Which lane dispatched this proof (for example orion-android). Required so two dispatchers cannot be confused for one."
         type: string
@@ -194,6 +198,10 @@ jobs:
       - name: The ISO to prove
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The fleet's own idiom for this variable: an input is a boolean, the build wants 1 or 0, and a
+          # literal either way is what check-stale-shell-input.py refuses. Default true, because a proof
+          # measures the tree it was dispatched on and a shell deploy must not block a measurement.
+          ALLOW_STALE_SHELL: ${{ inputs.allow_behind && '1' || '0' }}
         run: |
           set -euo pipefail
           # The disc names itself, and this file is how the proof knows whether the disc was built
@@ -228,9 +236,13 @@ jobs:
             # Named once, and the same value goes into the build and into the origin record, so a
             # disc cannot be built without the runtime while its record says it was built with it.
             PROOF_ANDROID_IMAGE=1
+            # A LITERAL 1 IS NOT AN ESCAPE HATCH. check-stale-shell-input.py refused this line as written
+            # (measured 2026-12-23: "sets ORION_ALLOW_STALE_SHELL to a literal 1, so no dispatch can ask for a
+            # current shell without a commit"). The variable exists so a run can say out loud that it will
+            # build against a shell that is behind; a run that cannot say "no" has no switch at all.
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
               ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
-              ORION_ALLOW_STALE_SHELL=1 \
+              ORION_ALLOW_STALE_SHELL="$ALLOW_STALE_SHELL" \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
             printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
@@ -275,6 +287,11 @@ jobs:
           ORION_STATE_FILE: ${{ runner.temp }}/vm-state.gz
           ORION_STATE_META: ${{ runner.temp }}/vm-state.json
           ORION_PROOF_JSON: ${{ runner.temp }}/boot-stage.json
+          # THE WATCHDOG NEEDS THE STAGE FILE TOO. Without it no-silence.sh can only report that this step was
+          # silent, not where it was - which is the whole reason the stage file exists, and check-long-steps.py
+          # refuses a long step that does not pass it (measured 2026-12-23: "android-proof.yml: 'Boot it once
+          # and save the machine' does not pass ORION_STAGE_FILE").
+          ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
         run: |
           set -uo pipefail
