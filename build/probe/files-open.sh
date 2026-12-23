@@ -58,18 +58,21 @@ echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ /tmp/orion-apps/ 2>&1 | tr 
 echo "WMCTRL_LX_BEFORE=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
 
 # main's route, kept first: the .deb opened through the desktop's own launch route, before the
-# person has answered anything. The same route runs again after the answer below; the two rows
-# are different states of one machine, and the keys repeat on purpose.
-echo "== Files opens on the .deb, through the desktop's own launch route"
-echo "DEB_PRESENT=$([ -f "$DEB" ] && echo yes || echo no)"
-echo "LAUNCH_DEB=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$DEB\"}" http://127.0.0.1:8770/api/apps)"
+# person has answered anything. The same route runs again after the answer below. They are two
+# states of one machine, not two versions of one row, so each carries its own keys: everything
+# this side prints ends in _PRE, and the row after the answer keeps the plain names. A reader
+# that takes the last reading of a key therefore gets the state a person is in after saying yes,
+# and the pre-answer reading is still there under a name that says what it is.
+echo "== Files opens on the .deb, through the desktop's own launch route, before the answer"
+echo "DEB_PRESENT_PRE=$([ -f "$DEB" ] && echo yes || echo no)"
+echo "LAUNCH_DEB_PRE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$DEB\"}" http://127.0.0.1:8770/api/apps)"
 sleep 30
-echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
-echo "FILES_PS=$(ps -eo pid,comm,args 2>/dev/null | grep -i orion-files | grep -v grep | head -c 300)"
-echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
-echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
-echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
-echo "APP_LOG=$(tail -c 600 /home/orion/.cache/orion/apps/files.log 2>&1 | tr '\n' '|')"
+echo "WINDOWS_AFTER_DEB_PRE=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
+echo "FILES_PS_PRE=$(ps -eo pid,comm,args 2>/dev/null | grep -i orion-files | grep -v grep | head -c 300)"
+echo "DEB_WIN_PRE=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
+echo "GDEBI_WIN_PRE=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Installer' -e 'المثبت' || true)"
+echo "FILES_WIN_PRE=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
+echo "APP_LOG_PRE=$(tail -c 600 /home/orion/.cache/orion/apps/files.log 2>&1 | tr '\n' '|')"
 
 echo "== Files run straight from the console, so its own errors are on the console"
 echo "FILES_DIRECT=$(DISPLAY=:0 timeout 15 /usr/local/bin/orion-files 2>&1 | head -c 600)"
