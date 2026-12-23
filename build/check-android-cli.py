@@ -271,6 +271,24 @@ def run(cmd, tmp, **extra):
     return p.returncode, p.stdout + p.stderr
 
 
+def run_or_timeout(cmd, tmp, **extra):
+    """A case that never returns is a result, not a crash.
+
+    Measured 2026-12-23: case 9 called `launch` with nothing on screen and the CLI never came back, so the
+    whole check died on subprocess.TimeoutExpired and printed none of the cases before it. A hang is a fact
+    about the CLI (or about the fixture), and it belongs in a named failure where a reader can see it.
+    """
+    # The timeout is a subprocess argument, not an environment value: passing it through to run() put an int
+    # into the child's environment and raised TypeError before anything ran.
+    t = extra.pop("timeout", 120)
+    try:
+        p = subprocess.run([sys.executable, str(cmd)] + list(extra.pop("args", [])),
+                           capture_output=True, text=True, env=env_for(tmp, **extra), timeout=t)
+        return p.returncode, p.stdout + p.stderr
+    except subprocess.TimeoutExpired:
+        return None, "the CLI did not return within %ss" % t
+
+
 def main():
     if shutil.which("python3") is None:
         print("COULD NOT RUN: no python3")
@@ -553,7 +571,7 @@ def main():
         # nothing is on screen: the compositor is told to hold no window, and the stale one
         # from the case above is cleared first
         (tmp / "state" / "win.pid").unlink(missing_ok=True)
-        rc, out = run(cli, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
+        rc, out = run_or_timeout(cli, tmp, args=["launch", "dev.orion.sample"], STUB_NO_WINDOW="1")
         expect("launch with nothing on screen fails",
                rc == 1 and ("no Android window" in out or "screen did not appear" in out),
                "rc=%s out=%s" % (rc, out.strip()[:400]))
