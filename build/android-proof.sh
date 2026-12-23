@@ -22,6 +22,21 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${1:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${2:-$HERE/../screenshots-android}"
 BOOT_WAIT="${BOOT_WAIT:-1800}"
+# ---- one machine, two jobs ----
+# The proof used to pay for the same boot twice: twenty-two minutes to build the disc, then Debian's
+# userspace and ORBIT's desktop again, all inside a budget that also has to hold the install. Run
+# 51247736168 spent 2700s inside the boot step and never reached the install at all. So the boot is
+# its own job: ORION_PROOF_STAGE=boot boots once, saves the running machine and stops; the job that
+# measures the APK starts it again from that saved state (measure) and begins at section 4.
+# The state is a row, not an assumption. A save that did not work must not read as a save that did,
+# and the job that restores must name the file it restored and the run that wrote it - a split that
+# saves nothing and still boots from zero would look exactly like one that works, and would cost the
+# same forty-five minutes with nobody the wiser.
+STAGE="${ORION_PROOF_STAGE:-all}"
+STATE_FILE="${ORION_STATE_FILE:-/tmp/android-vm-state.gz}"
+STATE_META="${ORION_STATE_META:-/tmp/android-vm-state.json}"
+STATE_REASON="${ORION_STATE_REASON:-}"
+
 # The record the publish step reads. The proof's own log dies with the step; this file does not.
 ORION_PROOF_STATUS="${ORION_PROOF_STATUS:-/tmp/android-proof-status.txt}"
 export ORION_PROOF_STATUS
@@ -54,20 +69,6 @@ SERSOCK=/tmp/android-ser.sock
 CLAIMS_FILE=/tmp/android-claims.txt
 : > "$CLAIMS_FILE"
 
-# ---- one machine, two jobs ----
-# The proof used to pay for the same boot twice: twenty-two minutes to build the disc, then Debian's
-# userspace and ORBIT's desktop again, all inside a budget that also has to hold the install. Run
-# 51247736168 spent 2700s inside the boot step and never reached the install at all. So the boot is
-# its own job: ORION_PROOF_STAGE=boot boots once, saves the running machine and stops; the job that
-# measures the APK starts it again from that saved state (measure) and begins at section 4.
-# The state is a row, not an assumption. A save that did not work must not read as a save that did,
-# and the job that restores must name the file it restored and the run that wrote it - a split that
-# saves nothing and still boots from zero would look exactly like one that works, and would cost the
-# same forty-five minutes with nobody the wiser.
-STAGE="${ORION_PROOF_STAGE:-all}"
-STATE_FILE="${ORION_STATE_FILE:-/tmp/android-vm-state.gz}"
-STATE_META="${ORION_STATE_META:-/tmp/android-vm-state.json}"
-STATE_REASON="${ORION_STATE_REASON:-}"
 
 # ---- the harness's own failures are not claims (build/GATES.md) ----
 # Run 50923788484 died on "line 388: row: command not found" and "line 390: PROBE_AT: unbound

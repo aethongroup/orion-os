@@ -452,6 +452,16 @@ def check_tree(root):
           "a claim written but never declared by its stage stops the run, so a verdict cannot pass "
           "the claims check on a row nobody asked for",
           "run 51289423589: a verdict with one undeclared claim passed")
+    # Run 51338528703 died five seconds into the boot step with "STAGE: unbound variable": the stage
+    # row was written before the stage variable was set, and under set -u that is the whole run. The
+    # gate never executes this script, so every check passed on a file that could not start. This
+    # asks the ordering question directly, which is the cheap half of running it.
+    _def = proof.find('STAGE="${ORION_PROOF_STAGE')
+    _use = min([i for i in (proof.find("${STAGE}", 0), proof.find("$STAGE", 0)) if i >= 0] or [-1])
+    check(_def >= 0 and _use > _def,
+          "the stage variable is set before anything reads it, so a stage row cannot kill the run "
+          "under set -u",
+          "run 51338528703: five seconds in, STAGE unbound, before QEMU was ever started")
     # A hang with three logs is a diagnosis. The installer is given 120s and, when it does not
     # answer, the container's logcat, its dmesg and the host's dmesg are captured.
     check('say("install", "hang"' in daemon and 'say("install", "hanglogcat"' in daemon
