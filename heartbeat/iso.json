@@ -1,1 +1,1 @@
-{"at":"2026-12-23T18:25:27Z","run":"51346650553","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":7958}
+{"at":"2026-12-23T18:26:22Z","run":"51346650553","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":8013}
