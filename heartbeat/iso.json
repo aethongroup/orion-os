@@ -1,1 +1,1 @@
-{"at":"2026-12-23T12:44:25Z","run":"51291555658","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-open-exe","elapsed":8297}
+{"at":"2026-12-23T12:52:14Z","run":"51291555658","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":8766}
