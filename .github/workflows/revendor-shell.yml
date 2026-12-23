@@ -106,7 +106,13 @@ jobs:
           # and try once more; a second rejection is a real conflict and is left to fail loudly.
           if ! git push origin HEAD:main; then
             echo "push rejected; rebasing onto main and trying once more"
-            git fetch --depth=1 origin main
+            # DEEPEN, NOT --depth=1. The checkout is one commit deep, so a depth-1 fetch of the new main
+            # leaves the clone with no merge base: every file both sides touched then reads as an add/add
+            # conflict, and the retry dies on a conflict that does not exist in the history. Measured
+            # 2026-12-23 on run 51258104648, where the proof lane pushed proof/last-run.json while this run
+            # was fetching: "Auto-merging proof/last-run.json / CONFLICT (add/add): Merge conflict in
+            # proof/last-run.json" - and main was linear the whole time.
+            git fetch --deepen=50 origin main
             # A REBASE THAT CANNOT RUN MUST SAY SO IN ITS OWN WORDS. If anything is still unstaged here, the
             # add above missed a file and the rebase dies with git's own complaint; say which file instead, so
             # the next reader is not left reading "cannot rebase" as a verdict about the tree.

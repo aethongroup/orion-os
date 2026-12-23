@@ -249,16 +249,18 @@ jobs:
           # never created and the only evidence left was two annotations about the tail. A proof
           # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
           # the step keeps its own output as a file that travels with the run.
-          # 2700s is the wall-clock bound inside the step as well as the step's own timeout-minutes: a step
-          # timeout is reported by the runner as a cancellation, and a cancellation is the one verdict that says
-          # nothing about the app, the instrument or the tree. timeout(1) gives 124 instead, which this step can
-          # name as what it is - nothing was measured - rather than leaving a cancelled run behind.
-          timeout --signal=TERM --kill-after=60 2700 \
+          # 2550s, not 2700s: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
+          # or the runner reports instead of timeout(1). Measured 2026-12-23 on run 51247736168: both were
+          # 45 minutes, the runner won by milliseconds, and the step ended with "##[error]The action 'Boot it
+          # with no network and install the APK' has timed out after 45 minutes." - a cancellation, the one
+          # verdict that says nothing about the app, the instrument or the tree. 2550 + the 60s kill-after is
+          # 2610, inside 2700, so 124 lands and this step can name it as what it is.
+          timeout --signal=TERM --kill-after=60 2550 \
             bash tools/ci/no-silence.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then
-            echo "COULD-NOT-RUN: the proof was stopped at the 2700s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
+            echo "COULD-NOT-RUN: the proof was stopped at the 2550s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
             RC=3
           fi
           echo "== the proof's own verdict lines =="
