@@ -528,6 +528,7 @@ jobs:
           ORION_STATE_FILE: ${{ runner.temp }}/state/vm-state.gz
           ORION_STATE_META: ${{ runner.temp }}/state/vm-state.json
           ORION_STATE_REASON: ${{ steps.stage.outputs.reason }}
+          ORION_STATE_ARRIVAL: ${{ runner.temp }}/state-arrival.txt
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
         run: |

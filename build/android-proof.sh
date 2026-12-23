@@ -26,10 +26,20 @@ BOOT_WAIT="${BOOT_WAIT:-1800}"
 ORION_PROOF_STATUS="${ORION_PROOF_STATUS:-/tmp/android-proof-status.txt}"
 export ORION_PROOF_STATUS
 : > "$ORION_PROOF_STATUS" 2>/dev/null || true
+# What the install job found when it went looking for the saved machine, read before this run
+# overwrites the file. Written by the workflow step that decides the stage, so the verdict can say
+# whether the state arrived and how many bytes of it, without anyone reading a step log.
+[ -s "${ORION_STATE_ARRIVAL:-/nonexistent}" ] && cat "$ORION_STATE_ARRIVAL" >> "$ORION_PROOF_STATUS" 2>/dev/null || true
 proof_state(){  # proof_state <state> <detail...>
   printf '%s state=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:-}" >> "$ORION_PROOF_STATUS" 2>/dev/null || true
 }
 proof_state started "head=$(git -C "$HERE/.." rev-parse --short HEAD 2>/dev/null || echo unread)"
+# Which stage this run is, and why, in the one file that outlives the step. A run that took the
+# from-zero path and never reached section 3b used to publish a verdict with no state row at all, so
+# the branch it took was invisible: run 51289423589 restored nothing, booted from zero, died at the
+# desktop wait, and its verdict named no state. Recorded here, before anything is measured, so the
+# publish step can read the branch whatever happens next.
+proof_state stage "stage=${STAGE}${STATE_REASON:+ reason=$(printf '%s' "$STATE_REASON" | tr ' ' '_' | tr -d '\n')}"
 APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"
 PKG="${ANDROID_PKG:-dev.orion.sample}"
 
@@ -371,7 +381,7 @@ fi
 # is a fact this run did not measure, and the exit code has to say so. The list is per stage because
 # the boot stage writes the rows about booting and the install stage writes the rows about the APK;
 # a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
-CLAIMS_BOOT="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state"
+CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state"
 CLAIMS_MEASURE="machine-state android-apk-in-image android-install android-app-window android-window android-app-log"
 case "$STAGE" in
   boot)    INTENDED_CLAIMS="$CLAIMS_BOOT" ;;
@@ -386,6 +396,13 @@ assert_claims(){
   [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
   ASSERTED=1
 }
+
+# The from-zero path says so before it measures anything. This row used to sit at 3b, after the boot
+# sections, so a from-zero run that died at the desktop wait published no state row at all and the
+# split looked like it had never been asked.
+if [ "$STAGE" = "all" ]; then
+  claim unmeasured "machine-state" "state-not-restored: ${STATE_REASON:-no saved machine was offered to this job}; this run boots from zero and pays the whole boot inside its own budget" "serial-android.log"
+fi
 
 # ---- 1. the runtime is on the disc, and it says so itself ----
 # From here to section 4 the machine is booted and the boot is measured. The install job restores a
@@ -969,16 +986,13 @@ if [ "$STAGE" = "measure" ]; then
     # zero instead - the same script, the stage that boots - and the row says that it did.
     _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s"
     echo "FINDING: ${_why}. This run boots from zero instead of measuring a machine that is not there."
+    proof_state stage-fallback "restore-did-not-answer"
     printf '%s\n' "$_why" > /tmp/android-state-pre.txt
     kill "$QPID" 2>/dev/null || true
     wait "$QPID" 2>/dev/null || true
     trap - EXIT
     exec env ORION_PROOF_STAGE=all ORION_STATE_REASON="$_why" bash "$0" "$ISO" "$OUT"
   fi
-fi
-
-if [ "$STAGE" = "all" ]; then
-  claim unmeasured "machine-state" "state-not-restored: ${STATE_REASON:-no saved machine was offered to this job}; this run booted from zero and paid the whole boot inside its own budget" "serial-android.log"
 fi
 
 # ---- 4. the APK this repository built is in the image ----
