@@ -1,1 +1,1 @@
-{"at":"2026-12-23T01:41:56Z","run":"51181853565","job":"build","phase":"stage 4g: Windows support turned on from the desktop entry","stage":"whatsapp-web","elapsed":7630}
+{"at":"2026-12-23T01:45:02Z","run":"51181853565","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"wine-on-desktop","elapsed":7816}
