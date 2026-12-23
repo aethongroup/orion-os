@@ -355,6 +355,11 @@ if [ "$ready" != 1 ]; then
   exit 3
 fi
 echo "desktop ready after ~${waited}s"
+# THE SUCCESS PATH WROTE NOTHING, AND ONLY THE FAILURE PATH WROTE THE ROW. Run 51416207086's boot leg reached
+# "desktop ready after ~75s" - the desktop came up, on a run whose disc, binder and runtime rows were all proven -
+# and the harness still reported "COULD NOT MEASURE: claims this run intends to write were never written:
+# android-desktop (line 991)". A row that is only written when the thing fails says the opposite of what happened.
+claim proven "android-desktop" "the ISO boots to the ORBIT desktop: ORION_DESKTOP_READY reached the console after ~${waited}s, and the frame at that moment has content" "serial-android.log"
 sleep 20
 shot /tmp/shots-android/a1-desktop.ppm
 
