@@ -52,7 +52,7 @@ html[data-ui="macos"] .topbar{
   padding:0 10px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:0!important;
   background:rgba(255,255,255,.30)!important;
   -webkit-backdrop-filter:blur(60px) saturate(115%) brightness(1.10)!important;backdrop-filter:blur(60px) saturate(115%) brightness(1.10)!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
+  border:0!important;border-radius:0;box-shadow:none!important;
   color:#fff!important;
   font:400 13px/24px var(--mac-font)!important;letter-spacing:-.06px!important;
   text-shadow:0 1px 2px rgba(0,0,0,.22);
@@ -61,7 +61,7 @@ html[data-ui="macos"] .topbar{
 html.light[data-ui="macos"] .topbar{background:rgba(255,255,255,.46)!important}
 html[data-ui="macos"] .topbar .l{display:flex!important;align-items:center!important;gap:0!important;flex:1 1 auto!important;min-width:0!important;height:24px!important;overflow:hidden;order:1}
 html[data-ui="macos"] .topbar #tl{
-  width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;margin:0 2px 0 0!important;border-radius:4px!important;
+  width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;margin:0 2px 0 0!important;border-radius:4px;
   display:grid!important;place-items:center!important;background:none!important;box-shadow:none!important;border:0!important;color:#fff!important;
 }
 html[data-ui="macos"] .topbar #tl>span{width:16px!important;height:16px!important;display:block!important}
@@ -76,7 +76,7 @@ html[data-ui="macos"] .topbar #tbarmenu{display:none!important}
 
 html[data-ui="macos"] #macmenu{display:flex!important;align-items:center!important;height:24px!important;gap:0!important;min-width:0!important;overflow:hidden}
 html[data-ui="macos"] #macmenu .mm{
-  height:20px!important;margin:0 1px!important;padding:0 9px!important;border:0!important;border-radius:4px!important;
+  height:20px!important;margin:0 1px!important;padding:0 9px!important;border:0!important;border-radius:4px;
   background:none!important;box-shadow:none!important;cursor:default!important;
   font:400 13px/20px var(--mac-font)!important;letter-spacing:-.06px!important;
   color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.22)!important;white-space:nowrap!important;
@@ -89,7 +89,7 @@ html.light[data-ui="macos"] #macmenu .mm.open{background:rgba(0,0,0,.10)!importa
 html[data-ui="macos"] .topbar .l{order:1}
 html[data-ui="macos"] .topbar .tbq{order:2;
   width:24px!important;height:24px!important;min-width:24px!important;padding:0!important;margin:0 2px!important;
-  border:0!important;border-radius:4px!important;background:none!important;box-shadow:none!important;
+  border:0!important;border-radius:4px;background:none!important;box-shadow:none!important;
   display:grid!important;place-items:center!important;color:#fff!important;
 }
 html[data-ui="macos"] .topbar .tbq span{display:none!important}
@@ -99,7 +99,7 @@ html[data-ui="macos"] .topbar .tbq:hover{background:rgba(255,255,255,.22)!import
 html[data-ui="macos"] .topbar .r{display:flex!important;align-items:center!important;gap:0!important;height:24px!important;flex:0 0 auto!important;order:3}
 html[data-ui="macos"] .topbar .tbtn{
   width:auto!important;min-width:26px!important;height:24px!important;padding:0 7px!important;
-  border:0!important;border-radius:4px!important;background:none!important;box-shadow:none!important;
+  border:0!important;border-radius:4px;background:none!important;box-shadow:none!important;
   color:#fff!important;display:grid!important;place-items:center!important;
 }
 html[data-ui="macos"] .topbar .tbtn:hover{background:rgba(255,255,255,.22)!important}
@@ -136,7 +136,7 @@ html[data-ui="macos"] #mdock.shell-bar{
   transform:translateX(-50%)!important;
   width:auto!important;max-width:none!important;height:auto!important;
   padding:6px 9px!important;gap:7px!important;
-  border-radius:26px!important;
+  border-radius:26px;
   background:rgba(255,255,255,.20)!important;
   -webkit-backdrop-filter:blur(34px) saturate(170%)!important;backdrop-filter:blur(34px) saturate(170%)!important;
   border:.5px solid rgba(255,255,255,.38)!important;
@@ -146,7 +146,7 @@ html[data-ui="macos"] #mdock.shell-bar{
 html.light[data-ui="macos"] #mdock{background:rgba(255,255,255,.42)!important}
 html[data-ui="macos"] #mdock .mdk,
 html[data-ui="macos"] #mdock .mdk.tb-pin{
-  --dsz:54px;width:54px!important;height:54px!important;min-width:54px!important;border-radius:12px!important;
+  --dsz:54px;width:54px!important;height:54px!important;min-width:54px!important;border-radius:12px;
   padding:0!important;margin:0!important;display:grid!important;place-items:center!important;
   background:none!important;box-shadow:none!important;border:0!important;overflow:visible!important;
   transform-origin:50% 100%;transition:transform .12s ease-out;
@@ -161,7 +161,7 @@ html[data-ui="macos"] #mdock .mdk.run::after,
 html[data-ui="macos"] #mdock .mdk.foc::after,
 html[data-ui="macos"] #mdock .mdk.tb-pin.run::after{
   content:''!important;position:absolute!important;left:50%!important;top:auto!important;bottom:-5px!important;
-  width:4px!important;height:4px!important;border-radius:50%!important;background:rgba(0,0,0,.6)!important;
+  width:4px!important;height:4px!important;border-radius:50%;background:rgba(0,0,0,.6)!important;
   transform:translateX(-50%)!important;box-shadow:none!important;
 }
 html[data-ui="macos"] #mdock .tb-clock,
@@ -175,7 +175,7 @@ html[data-ui="macos"] #mdock .tb-pins{overflow:visible!important;display:flex!im
    inside it, so the programs inside inherit macOS paper, ink and accent
    instead of the dark ORBIT palette. */
 html[data-ui="macos"] .win{
-  border-radius:var(--mac-radius)!important;border:0!important;
+  border-radius:var(--mac-radius);border:0!important;
   background:#fff!important;color:#1d1d1f!important;
   box-shadow:0 0 0 .5px rgba(0,0,0,.22),0 6px 18px rgba(0,0,0,.14),0 22px 60px rgba(0,0,0,.32)!important;
   overflow:hidden!important;
@@ -184,7 +184,7 @@ html[data-ui="macos"] .win{
   --tx:#1d1d1f;--tx2:#6e6e73;--ac:#0a7cff;--ac2:#0a7cff;--ac3:#0a7cff;--acRGB:10,124,255;
 }
 html[data-ui="macos"] .win:not(.focus){box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 4px 14px rgba(0,0,0,.10),0 16px 40px rgba(0,0,0,.20)!important}
-html[data-ui="macos"] .win.maxd{border-radius:0!important;box-shadow:none!important}
+html[data-ui="macos"] .win.maxd{border-radius:0;box-shadow:none!important}
 
 html[data-ui="macos"] .win .tb{
   position:relative!important;height:38px!important;min-height:38px!important;padding:0 12px!important;
@@ -222,7 +222,7 @@ html[data-ui="macos"] .win .dots{
 }
 html[data-ui="macos"] .win .dot{
   position:relative!important;width:12px!important;height:12px!important;min-width:12px!important;
-  border-radius:50%!important;padding:0!important;border:0!important;order:0!important;
+  border-radius:50%;padding:0!important;border:0!important;order:0!important;
   box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14)!important;
 }
 html[data-ui="macos"] .win .dot.c{background:var(--mac-ctrl)!important}
@@ -242,7 +242,7 @@ html[data-ui="macos"] .win .wb{background:#fff!important;color:#1d1d1f!important
 html[data-ui="macos"] .win .apphdr,
 html[data-ui="macos"] .win .wtools{background:#f6f6f6!important;border-bottom:.5px solid rgba(0,0,0,.10)!important;color:#1d1d1f!important}
 html[data-ui="macos"] .win .btn{
-  background:#fff!important;border:.5px solid rgba(0,0,0,.18)!important;border-radius:6px!important;
+  background:#fff!important;border:.5px solid rgba(0,0,0,.18)!important;border-radius:6px;
   box-shadow:0 .5px 1px rgba(0,0,0,.06)!important;color:#000!important;
   font:400 13px/1 var(--mac-font)!important;
 }
@@ -252,12 +252,12 @@ html[data-ui="macos"] .win .btn.primary{background:var(--mac-accent)!important;b
 html[data-ui="macos"] .win input,
 html[data-ui="macos"] .win select,
 html[data-ui="macos"] .win textarea{
-  background:#fff!important;border:.5px solid rgba(0,0,0,.2)!important;border-radius:5px!important;
+  background:#fff!important;border:.5px solid rgba(0,0,0,.2)!important;border-radius:5px;
   color:#1d1d1f!important;font:400 13px/1.3 var(--mac-font)!important;box-shadow:0 0 0 0 transparent;
 }
 html[data-ui="macos"] .win input:focus,
 html[data-ui="macos"] .win textarea:focus{border-color:var(--mac-accent)!important;box-shadow:0 0 0 3px rgba(10,124,255,.28)!important;outline:0!important}
-html[data-ui="macos"] .win .frow{border-radius:6px!important}
+html[data-ui="macos"] .win .frow{border-radius:6px}
 html[data-ui="macos"] .win .frow:hover{background:rgba(0,0,0,.05)!important}
 html[data-ui="macos"] .win .frow.sel,
 html[data-ui="macos"] .win .frow.on{background:var(--mac-accent)!important;color:#fff!important}
@@ -265,7 +265,7 @@ html[data-ui="macos"] .win .frow.on{background:var(--mac-accent)!important;color
 /* -------------------------------------------------------------- menu popovers */
 html[data-ui="macos"] #menu,
 html[data-ui="macos"] #macpop{
-  position:fixed!important;z-index:9800!important;min-width:184px!important;padding:4px!important;border-radius:6px!important;
+  position:fixed!important;z-index:9800!important;min-width:184px!important;padding:4px!important;border-radius:6px;
   background:rgba(246,246,246,.94)!important;
   -webkit-backdrop-filter:blur(40px) saturate(180%)!important;backdrop-filter:blur(40px) saturate(180%)!important;
   box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 10px 34px rgba(0,0,0,.28)!important;
@@ -275,7 +275,7 @@ html[data-ui="macos"] #macpop{
 html[data-ui="macos"] #menu button,
 html[data-ui="macos"] #macpop .mi{
   display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;height:22px!important;
-  padding:0 8px!important;margin:0!important;border:0!important;border-radius:4px!important;background:none!important;
+  padding:0 8px!important;margin:0!important;border:0!important;border-radius:4px;background:none!important;
   cursor:default!important;text-align:start!important;font:inherit!important;color:inherit!important;white-space:nowrap!important;
   box-shadow:none!important;
 }
@@ -309,7 +309,7 @@ html[data-ui="macos"] .homegrid .hgcat{display:none!important}
 html[data-ui="macos"] .homegrid>*{
   width:112px!important;height:112px!important;display:flex!important;flex-direction:column!important;
   align-items:center!important;justify-content:flex-start!important;gap:4px!important;padding:4px!important;
-  border-radius:6px!important;background:none!important;box-shadow:none!important;border:0!important;
+  border-radius:6px;background:none!important;box-shadow:none!important;border:0!important;
 }
 html[data-ui="macos"] .homegrid>* img,
 html[data-ui="macos"] .homegrid>* .ico,
@@ -539,10 +539,10 @@ html[data-ui="macos"] .mf .mf-side-i .ic{color:#3b3b40!important}
 html[data-ui="macos"] .mf .mf-side-i{height:26px!important}
 /* back and forward sit in one grouped control with a hairline between them */
 html[data-ui="macos"] .mf .mf-nav{
-  gap:0!important;background:rgba(0,0,0,.055)!important;border-radius:7px!important;
+  gap:0!important;background:rgba(0,0,0,.055)!important;border-radius:7px;
   padding:2px!important;align-items:center!important;
 }
-html[data-ui="macos"] .mf .mf-nav .mf-tb{width:26px!important;height:26px!important;border-radius:5px!important}
+html[data-ui="macos"] .mf .mf-nav .mf-tb{width:26px!important;height:26px!important;border-radius:5px}
 html[data-ui="macos"] .mf .mf-nav .mf-tb:first-child{box-shadow:1px 0 0 rgba(0,0,0,.10)!important}
 html[data-ui="macos"] .mf .mf-nav .mf-tb:hover{background:rgba(0,0,0,.07)!important}
 
@@ -562,9 +562,9 @@ html[data-ui="macos"] .win .mf-tool .mf-tb svg{width:16px!important;height:16px!
 html[data-ui="macos"] .win .mf-tool .mf-tb{color:#4a4a4f!important}
 html[data-ui="macos"] .win .mf-tool .mf-nav{
   display:flex!important;align-items:center!important;gap:0!important;
-  background:rgba(0,0,0,.055)!important;border-radius:7px!important;padding:2px!important;
+  background:rgba(0,0,0,.055)!important;border-radius:7px;padding:2px!important;
 }
-html[data-ui="macos"] .win .mf-tool .mf-nav .mf-tb{width:26px!important;height:26px!important;border-radius:5px!important}
+html[data-ui="macos"] .win .mf-tool .mf-nav .mf-tb{width:26px!important;height:26px!important;border-radius:5px}
 html[data-ui="macos"] .win .mf-tool .mf-nav .mf-tb:first-child{box-shadow:1px 0 0 rgba(0,0,0,.11)!important}
 html[data-ui="macos"] .win .mf-tool .mf-nav .mf-tb:hover{background:rgba(0,0,0,.07)!important}
 html[data-ui="macos"] .win .mf-tool .mf-title{font:600 13px/1 var(--mac-font)!important;color:#1d1d1f!important}
@@ -635,12 +635,12 @@ html[data-ui="macos"] #macw .mwcond{font-size:11.5px;font-weight:600;line-height
 html[data-ui="macos"] #mdock .macsep{
   display:block!important;width:1px!important;height:calc(var(--dsz,48px)*.72)!important;
   background:rgba(255,255,255,.26)!important;align-self:center!important;margin:0 6px!important;
-  border-radius:1px!important;flex:0 0 auto;
+  border-radius:1px;flex:0 0 auto;
 }
 html[data-ui="macos"] #mdock .mactrash{
   display:grid!important;place-items:center!important;flex:0 0 auto!important;
   width:var(--dsz,48px)!important;height:var(--dsz,48px)!important;padding:0!important;border:0!important;
-  background:none!important;box-shadow:none!important;border-radius:12px!important;cursor:pointer!important;
+  background:none!important;box-shadow:none!important;border-radius:12px;cursor:pointer!important;
 }
 html[data-ui="macos"] #mdock .mactrash svg{width:74%!important;height:74%!important;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 html[data-ui="macos"] #mdock .mactrash:hover{background:rgba(255,255,255,.12)!important}

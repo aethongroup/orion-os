@@ -63,7 +63,7 @@ html[data-ui="linux"] .topbar{
   display:flex!important;align-items:center!important;
   background:var(--gn-bar)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
+  border:0!important;border-radius:0;box-shadow:none!important;
   color:#fff!important;
   font:400 13px/32px var(--gn-font)!important;
   letter-spacing:0!important;text-shadow:none!important;
@@ -74,7 +74,7 @@ html[data-ui="linux"] .topbar{
 /* GNOME 46+ puts a workspace pill at the leading edge, not the word Activities */
 html[data-ui="linux"] .topbar #tl{
   width:34px!important;min-width:34px!important;height:24px!important;padding:0!important;margin:0 6px 0 4px!important;
-  border-radius:12px!important;background:rgba(255,255,255,.16)!important;box-shadow:none!important;border:0!important;
+  border-radius:12px;background:rgba(255,255,255,.16)!important;box-shadow:none!important;border:0!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
 }
 html[data-ui="linux"] .topbar #tl>span{display:none!important}
@@ -96,7 +96,7 @@ html[data-ui="linux"] .topbar .c{
 html[data-ui="linux"] .topbar .r{gap:2px!important}
 html[data-ui="linux"] .topbar .tbtn{
   width:26px!important;min-width:26px!important;height:26px!important;padding:0!important;margin:0 1px!important;
-  border-radius:6px!important;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;
+  border-radius:6px;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;
 }
 html[data-ui="linux"] .topbar .tbtn:hover{background:rgba(255,255,255,.12)!important}
 
@@ -126,11 +126,11 @@ html[data-ui="linux"] body.smopen #mdock{
   padding:6px 10px!important;margin:0!important;
   background:rgba(0,0,0,.62)!important;
   -webkit-backdrop-filter:blur(18px) saturate(150%)!important;backdrop-filter:blur(18px) saturate(150%)!important;
-  border-radius:18px!important;box-shadow:0 6px 22px rgba(0,0,0,.36)!important;border:0!important;
+  border-radius:18px;box-shadow:0 6px 22px rgba(0,0,0,.36)!important;border:0!important;
   gap:4px!important;align-items:center!important;z-index:9990!important;
 }
 html[data-ui="linux"] body.smopen #mdock .mdk{
-  width:48px!important;height:48px!important;min-width:48px!important;border-radius:10px!important;
+  width:48px!important;height:48px!important;min-width:48px!important;border-radius:10px;
   background:none!important;box-shadow:none!important;
 }
 html[data-ui="linux"] body.smopen #mdock .mdk img,
@@ -141,7 +141,7 @@ html[data-ui="linux"] body.smopen #mdock .mactrash{display:none!important}
 
 /* ------------------------------------------------------------------ windows */
 html[data-ui="linux"] .win{
-  border-radius:var(--gn-radius)!important;
+  border-radius:var(--gn-radius);
   box-shadow:0 14px 34px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.10)!important;
   overflow:hidden!important;
   background:#fafafa!important;
@@ -152,7 +152,7 @@ html[data-ui="linux"] .win .tb{
   height:46px!important;min-height:46px!important;
   padding:0 6px!important;
   background:#ebebeb!important;background-image:none!important;
-  border:0!important;border-bottom:1px solid rgba(0,0,0,.12)!important;border-radius:0!important;
+  border:0!important;border-bottom:1px solid rgba(0,0,0,.12)!important;border-radius:0;
   position:relative!important;justify-content:center!important;
 }
 html:not(.light)[data-ui="linux"] .win .tb{background:#303030!important;border-bottom-color:rgba(0,0,0,.45)!important}
@@ -208,7 +208,7 @@ html[data-ui="linux"] .win .dots{
 html[data-ui="linux"] .win .dot.m,
 html[data-ui="linux"] .win .dot.x{display:none!important}
 html[data-ui="linux"] .win .dot.c{
-  width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%!important;
+  width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%;
   background:rgba(0,0,0,.07)!important;box-shadow:none!important;border:0!important;
   display:grid!important;place-items:center!important;color:#1d1d1d!important;position:relative!important;
 }
@@ -229,7 +229,7 @@ html[data-ui="linux"] .win .wtools{
 html:not(.light)[data-ui="linux"] .win .apphdr,
 html:not(.light)[data-ui="linux"] .win .wtools{background:#2d2d2d!important;border-bottom-color:rgba(0,0,0,.4)!important}
 html[data-ui="linux"] .win .btn{
-  background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:6px!important;
+  background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:6px;
   box-shadow:0 1px 2px rgba(0,0,0,.06)!important;color:#1d1d1d!important;font:400 13px/1 var(--gn-font)!important;
 }
 html[data-ui="linux"] .win .btn:hover{background:#f2f2f2!important}
@@ -238,10 +238,10 @@ html[data-ui="linux"] .win .btn.primary{background:var(--gn-accent)!important;bo
 html[data-ui="linux"] .win input,
 html[data-ui="linux"] .win select,
 html[data-ui="linux"] .win textarea{
-  background:#fff!important;border:1px solid rgba(0,0,0,.16)!important;border-radius:6px!important;
+  background:#fff!important;border:1px solid rgba(0,0,0,.16)!important;border-radius:6px;
   color:#1d1d1d!important;font:400 13px/1.3 var(--gn-font)!important;
 }
-html[data-ui="linux"] .win .frow{border-radius:6px!important}
+html[data-ui="linux"] .win .frow{border-radius:6px}
 html[data-ui="linux"] .win .frow:hover{background:rgba(0,0,0,.05)!important}
 html[data-ui="linux"] .win .frow.sel,
 html[data-ui="linux"] .win .frow.on{background:var(--gn-accent)!important;color:#fff!important}
@@ -265,13 +265,13 @@ html[data-ui="linux"] #launcher{
 html[data-ui="linux"] #launcher .sm{width:100%!important;max-width:none!important;padding:0!important;background:none!important;display:flex!important}
 html[data-ui="linux"] #launcher .smcard{
   width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
-  background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;border:0!important;border-radius:0;
   display:flex!important;flex-direction:column!important;padding:0!important;overflow:hidden!important;
 }
 html[data-ui="linux"] #launcher .smhead{
   margin:52px auto 0!important;width:min(430px,60vw)!important;height:42px!important;
   display:flex!important;align-items:center!important;gap:8px!important;padding:0 14px!important;
-  background:rgba(255,255,255,.14)!important;border-radius:21px!important;box-shadow:none!important;border:0!important;
+  background:rgba(255,255,255,.14)!important;border-radius:21px;box-shadow:none!important;border:0!important;
 }
 html[data-ui="linux"] #launcher .smhead .mag{color:#fff!important;opacity:.85!important;display:flex!important}
 html[data-ui="linux"] #launcher .smhead input{
@@ -296,7 +296,7 @@ html[data-ui="linux"] #launcher .gnws{
 }
 html[data-ui="linux"] #launcher .gnwst{
   position:relative!important;width:190px!important;height:107px!important;padding:0!important;
-  border-radius:10px!important;overflow:hidden!important;border:2px solid transparent!important;
+  border-radius:10px;overflow:hidden!important;border:2px solid transparent!important;
   background:rgba(255,255,255,.10)!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;cursor:pointer!important;
 }
 html[data-ui="linux"] #launcher .gnwst.on{border-color:#fff!important}
@@ -306,7 +306,7 @@ html[data-ui="linux"] #launcher .gnwst .gnwsbg{
 }
 html[data-ui="linux"] #launcher .gnwst .gnwsw{position:absolute!important;inset:0!important;display:block!important}
 html[data-ui="linux"] #launcher .gnwst .gnwsw b{
-  position:absolute!important;display:block!important;border-radius:3px!important;
+  position:absolute!important;display:block!important;border-radius:3px;
   background:rgba(246,246,246,.94)!important;box-shadow:0 1px 3px rgba(0,0,0,.35)!important;
   border:1px solid rgba(0,0,0,.18)!important;
 }
@@ -317,7 +317,7 @@ html[data-ui="linux"] #launcher .smlist2{
 }
 html[data-ui="linux"] #launcher .smlist2>*{
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
-  gap:7px!important;padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;
+  gap:7px!important;padding:10px 4px!important;border-radius:14px;background:none!important;border:0!important;
   box-shadow:none!important;color:#fff!important;text-align:center!important;font:400 12px/1.25 var(--gn-font)!important;
   overflow:hidden!important;
 }
@@ -327,7 +327,7 @@ html[data-ui="linux"] #launcher .smlist2>*:hover{background:rgba(255,255,255,.14
 html[data-ui="linux"] #launcher *{color:#fff!important}
 html[data-ui="linux"] #launcher .lapp{
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;
-  padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;box-shadow:none!important;
+  padding:10px 4px!important;border-radius:14px;background:none!important;border:0!important;box-shadow:none!important;
   color:#fff!important;cursor:pointer!important;
 }
 html[data-ui="linux"] #launcher .lapp:hover,
@@ -355,7 +355,7 @@ html[data-ui="linux"] .win ::-webkit-scrollbar-track{background:transparent}
 html[data-ui="linux"] #tbar #tl{display:none!important}
 html[data-ui="linux"] #tbar .gnacts{
   flex:0 0 auto!important;width:auto!important;min-width:auto!important;white-space:nowrap!important;
-  padding:0 10px!important;height:26px!important;border:0!important;border-radius:6px!important;
+  padding:0 10px!important;height:26px!important;border:0!important;border-radius:6px;
   background:none!important;box-shadow:none!important;color:var(--tx)!important;
   font:600 13px/1 var(--gn-font)!important;cursor:pointer!important;
 }

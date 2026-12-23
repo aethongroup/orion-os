@@ -1443,6 +1443,7 @@
 /docs/known-problems.md
 /favicon-16.png
 /favicon-32.png
+/i18n-fill-record.json
 /icon-1024.png
 /icon-128.png
 /icon-16.png
@@ -1734,7 +1735,16 @@
 /workers/lang-fill/src/index.js
 /workers/lang-fill/test/README.md
 /workers/lang-fill/test/fill.test.mjs
+/workers/lang-fill/test/fixtures/refuse/af/bad.cells.json
+/workers/lang-fill/test/fixtures/refuse/af/en.json
+/workers/lang-fill/test/fixtures/refuse/af/good.cells.json
+/workers/lang-fill/test/fixtures/refuse/af/pack.json
+/workers/lang-fill/test/fixtures/refuse/am/bad.cells.json
+/workers/lang-fill/test/fixtures/refuse/am/en.json
+/workers/lang-fill/test/fixtures/refuse/am/good.cells.json
+/workers/lang-fill/test/fixtures/refuse/am/pack.json
 /workers/lang-fill/test/guard.test.mjs
 /workers/lang-fill/test/prover.test.mjs
+/workers/lang-fill/test/refuse.test.mjs
 /workers/lang-fill/test/stale.test.mjs
 /workers/lang-fill/wrangler.toml

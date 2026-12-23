@@ -51,7 +51,7 @@ html[data-glass][data-bar][data-ui="windows"] #mdock.shell-bar{
   width:100%!important;max-width:none!important;height:48px!important;min-height:48px!important;
   padding:0!important;margin:0!important;gap:0!important;
   display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
-  border-radius:0!important;border:0!important;
+  border-radius:0;border:0!important;
   background:#202020!important;background-color:#202020!important;background-image:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   box-shadow:inset 0 1px 0 var(--win-hair)!important;
@@ -66,7 +66,7 @@ html[data-ui="windows"] #mdock .tb-pins{overflow:visible!important;max-width:non
 html[data-ui="windows"] #mdock .mdk,
 html[data-ui="windows"] #mdock .mdk.tb-pin{
   width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;
-  border-radius:4px!important;padding:0!important;margin:0!important;
+  border-radius:4px;padding:0!important;margin:0!important;
   display:grid!important;place-items:center!important;
   background:none!important;box-shadow:none!important;border:0!important;
   position:relative!important;overflow:visible!important;transform:none!important;
@@ -86,7 +86,7 @@ html[data-ui="windows"] #mdock .mdk.run::after,
 html[data-ui="windows"] #mdock .mdk.foc::after,
 html[data-ui="windows"] #mdock .mdk.tb-pin.run::after{
   content:''!important;position:absolute!important;left:50%!important;bottom:3px!important;top:auto!important;
-  width:6px!important;height:3px!important;border-radius:2px!important;
+  width:6px!important;height:3px!important;border-radius:2px;
   background:#9a9a9a!important;transform:translateX(-50%)!important;box-shadow:none!important;
 }
 html[data-ui="windows"] #mdock .mdk.foc::after{width:16px!important;background:#c8c8c8!important}
@@ -100,7 +100,7 @@ html[data-ui="windows"] #mdock .tbstat{
 }
 html[data-ui="windows"] #mdock .tbstat .stt{
   width:26px!important;height:40px!important;display:grid!important;place-items:center!important;
-  border-radius:4px!important;color:#e9e9e9!important;
+  border-radius:4px;color:#e9e9e9!important;
 }
 html[data-ui="windows"] #mdock .tbstat .stt:hover{background:var(--win-fill)!important}
 html[data-ui="windows"] #mdock .tbstat .stt svg{width:16px!important;height:16px!important}
@@ -119,7 +119,7 @@ html[data-ui="windows"] #mdock #daHost{display:none!important;width:0!important;
 
 /* --------------------------------------------------------------- windows */
 html[data-ui="windows"] .win{
-  border-radius:8px!important;
+  border-radius:8px;
   box-shadow:0 8px 24px rgba(0,0,0,.26),0 2px 6px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.12)!important;
   overflow:hidden!important;
 }
@@ -132,7 +132,7 @@ html[data-ui="windows"] .win .tb .tt{font:400 12px/32px var(--win-font)!importan
 html[data-ui="windows"] .win .dots{order:99!important;margin-inline-start:auto!important;align-self:stretch!important;display:flex!important;gap:0!important}
 html[data-ui="windows"] .win .dot{
   position:relative!important;width:46px!important;height:32px!important;min-width:46px!important;
-  border-radius:0!important;background:none!important;box-shadow:none!important;padding:0!important;border:0!important;
+  border-radius:0;background:none!important;box-shadow:none!important;padding:0!important;border:0!important;
 }
 html[data-ui="windows"] .win .dot.c{order:3!important}
 html[data-ui="windows"] .win .dot.m{order:1!important}
@@ -147,7 +147,7 @@ html[data-ui="windows"] #mdock>.tb-clock{display:none!important;width:0!importan
 html[data-ui="windows"] #mdock .tbstat .tclk2{
   display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;
   height:48px!important;padding:0 12px 0 8px!important;margin:0!important;
-  background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;border-radius:0;
   font:400 12px/14px var(--win-font)!important;color:#f0f0f0!important;white-space:nowrap!important;
 }
 html[data-ui="windows"] #mdock .tbstat .tclk2 span{display:block!important;line-height:14px!important}
@@ -173,7 +173,7 @@ html[data-ui="windows"] #launcher .smcard{
   position:absolute!important;left:50%!important;transform:translateX(-50%)!important;
   bottom:56px!important;top:auto!important;
   width:640px!important;max-width:calc(100vw - 32px)!important;height:auto!important;max-height:calc(100vh - 96px)!important;
-  border-radius:8px!important;padding:0!important;margin:0!important;
+  border-radius:8px;padding:0!important;margin:0!important;
   background:rgba(43,43,43,.82)!important;
   -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
   box-shadow:0 0 0 1px rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.46)!important;
@@ -188,7 +188,7 @@ html.light[data-ui="windows"] #launcher .smcard{
 html[data-ui="windows"] #launcher .smhead{
   display:flex!important;align-items:center!important;gap:8px!important;
   margin:24px 24px 8px!important;padding:0 12px!important;height:32px!important;
-  border-radius:4px!important;background:rgba(255,255,255,.06)!important;
+  border-radius:4px;background:rgba(255,255,255,.06)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important;
 }
 html.light[data-ui="windows"] #launcher .smhead{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.04)!important}
@@ -200,7 +200,7 @@ html[data-ui="windows"] #launcher #lsb{
 }
 html[data-ui="windows"] #launcher #lsb::placeholder{color:currentColor!important;opacity:.6!important}
 html[data-ui="windows"] #launcher .smkbd{
-  font:400 10px/16px var(--win-font)!important;padding:0 5px!important;border-radius:3px!important;
+  font:400 10px/16px var(--win-font)!important;padding:0 5px!important;border-radius:3px;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;opacity:.7!important;
 }
 /* section headers: "Pinned" with All apps on the trailing edge */
@@ -212,7 +212,7 @@ html[data-ui="windows"] #launcher .smsec{
 html[data-ui="windows"] #launcher .smsec b{font:600 12px/16px var(--win-font)!important;color:inherit!important}
 html[data-ui="windows"] #launcher .smsec span{
   font:400 12px/16px var(--win-font)!important;color:inherit!important;opacity:.9!important;
-  background:rgba(255,255,255,.06)!important;border-radius:4px!important;padding:3px 10px!important;cursor:pointer!important;
+  background:rgba(255,255,255,.06)!important;border-radius:4px;padding:3px 10px!important;cursor:pointer!important;
 }
 html.light[data-ui="windows"] #launcher .smsec span{background:rgba(0,0,0,.045)!important}
 /* the pinned grid: six across, 96px tiles */
@@ -221,7 +221,7 @@ html[data-ui="windows"] #launcher .smtiles{
   justify-items:center!important;margin:0!important;padding:0!important;
 }
 html[data-ui="windows"] #launcher .lapp{
-  width:88px!important;height:88px!important;border-radius:4px!important;padding:6px 2px 4px!important;margin:0!important;
+  width:88px!important;height:88px!important;border-radius:4px;padding:6px 2px 4px!important;margin:0!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;
   background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;cursor:default!important;
 }
@@ -245,7 +245,7 @@ html[data-ui="windows"] #launcher .winfoot #daHost{
   order:1!important;margin:0!important;
 }
 html[data-ui="windows"] #launcher .winfoot .wfpwr{
-  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px!important;
+  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px;
   display:grid!important;place-items:center!important;background:none!important;border:0!important;color:inherit!important;
 }
 html[data-ui="windows"] #launcher .winfoot .wfpwr:hover{background:rgba(255,255,255,.08)!important}
@@ -268,7 +268,7 @@ html[data-ui="windows"] #winstart .wscard{
   position:absolute!important;left:50%!important;transform:translateX(-50%)!important;bottom:56px!important;
   width:640px!important;height:700px!important;max-height:calc(100vh - 96px)!important;
   display:flex!important;flex-direction:column!important;overflow:hidden!important;
-  border-radius:8px!important;color:#f2f2f2!important;
+  border-radius:8px;color:#f2f2f2!important;
   background:rgba(43,43,43,.86)!important;
   -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
   box-shadow:0 0 0 1px rgba(255,255,255,.09),0 24px 60px rgba(0,0,0,.46)!important;
@@ -280,7 +280,7 @@ html.light[data-ui="windows"] #winstart .wscard{
 html[data-ui="windows"] #winstart .wshead{
   display:flex!important;align-items:center!important;gap:8px!important;
   margin:24px 24px 4px!important;padding:0 12px!important;height:32px!important;min-height:32px!important;
-  border-radius:4px!important;background:rgba(255,255,255,.06)!important;
+  border-radius:4px;background:rgba(255,255,255,.06)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)!important;color:inherit!important;
 }
 html.light[data-ui="windows"] #winstart .wshead{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.05)!important}
@@ -296,7 +296,7 @@ html[data-ui="windows"] #winstart .wssec{
 }
 html[data-ui="windows"] #winstart .wssec b{font:600 12px/16px var(--win-font)!important;color:inherit!important}
 html[data-ui="windows"] #winstart .wsall{
-  font:400 12px/16px var(--win-font)!important;color:inherit!important;padding:3px 10px!important;border-radius:4px!important;
+  font:400 12px/16px var(--win-font)!important;color:inherit!important;padding:3px 10px!important;border-radius:4px;
   background:rgba(255,255,255,.06)!important;cursor:default!important;
 }
 html.light[data-ui="windows"] #winstart .wsall{background:rgba(0,0,0,.045)!important}
@@ -305,7 +305,7 @@ html[data-ui="windows"] #winstart .wstiles{
 }
 html[data-ui="windows"] #winstart .wstile{
   width:88px!important;height:88px!important;border:0!important;background:none!important;box-shadow:none!important;
-  border-radius:4px!important;padding:8px 2px 4px!important;margin:0!important;cursor:default!important;color:inherit!important;
+  border-radius:4px;padding:8px 2px 4px!important;margin:0!important;cursor:default!important;color:inherit!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;
 }
 html[data-ui="windows"] #winstart .wstile:hover{background:rgba(255,255,255,.06)!important}
@@ -323,7 +323,7 @@ html[data-ui="windows"] #winstart .wsfoot{
 html.light[data-ui="windows"] #winstart .wsfoot{background:rgba(0,0,0,.035)!important;box-shadow:inset 0 1px 0 rgba(0,0,0,.07)!important}
 html[data-ui="windows"] #winstart .wsfoot #daHost{display:flex!important;align-items:center!important;gap:10px!important;width:auto!important;height:40px!important;margin:0!important}
 html[data-ui="windows"] #winstart .wspwr{
-  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px!important;
+  margin-inline-start:auto!important;width:32px!important;height:32px!important;border-radius:4px;
   display:grid!important;place-items:center!important;background:none!important;border:0!important;color:inherit!important;cursor:default!important;
 }
 html[data-ui="windows"] #winstart .wspwr:hover{background:rgba(255,255,255,.08)!important}
@@ -332,12 +332,12 @@ html.light[data-ui="windows"] #winstart .wscard{background:rgba(246,246,246,.95)
 html[data-ui="windows"] #winstart .wsacct{
   display:flex!important;align-items:center!important;gap:10px!important;height:40px!important;
   padding:0 8px 0 0!important;margin:0!important;background:none!important;border:0!important;
-  box-shadow:none!important;color:inherit!important;border-radius:4px!important;cursor:default!important;
+  box-shadow:none!important;color:inherit!important;border-radius:4px;cursor:default!important;
 }
 html[data-ui="windows"] #winstart .wsacct:hover{background:rgba(255,255,255,.07)!important}
 html.light[data-ui="windows"] #winstart .wsacct:hover{background:rgba(0,0,0,.05)!important}
 html[data-ui="windows"] #winstart .wsacct .av{
-  width:32px!important;height:32px!important;border-radius:50%!important;display:grid!important;place-items:center!important;
+  width:32px!important;height:32px!important;border-radius:50%;display:grid!important;place-items:center!important;
   background:#4b6cf5!important;color:#fff!important;font:600 14px/1 var(--win-font)!important;
 }
 html[data-ui="windows"] #winstart .wsacct .nm{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:1px!important}
@@ -360,7 +360,7 @@ html:not(.light)[data-ui="windows"] .win .wx-tabs{background:#1f1f1f!important}
 html[data-ui="windows"] .win .wx-tab{
   display:flex!important;align-items:center!important;gap:8px!important;
   height:34px!important;min-width:180px!important;max-width:220px!important;padding:0 10px!important;
-  border-radius:8px 8px 0 0!important;background:rgba(255,255,255,.55)!important;
+  border-radius:8px 8px 0 0;background:rgba(255,255,255,.55)!important;
   font:400 12px/34px var(--win-font)!important;color:#1b1b1b!important;box-shadow:none!important;border:0!important;
 }
 html:not(.light)[data-ui="windows"] .win .wx-tab{background:rgba(255,255,255,.08)!important;color:#f0f0f0!important}
@@ -369,10 +369,10 @@ html:not(.light)[data-ui="windows"] .win .wx-tab.on{background:#2b2b2b!important
 html[data-ui="windows"] .win .wx-tab img,
 html[data-ui="windows"] .win .wx-tab .ico{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important}
 html[data-ui="windows"] .win .wx-tab .lb{flex:1 1 auto!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-html[data-ui="windows"] .win .wx-tab .cl{width:16px!important;height:16px!important;display:grid!important;place-items:center!important;border-radius:3px!important;opacity:.75!important}
+html[data-ui="windows"] .win .wx-tab .cl{width:16px!important;height:16px!important;display:grid!important;place-items:center!important;border-radius:3px;opacity:.75!important}
 html[data-ui="windows"] .win .wx-tab .cl:hover{background:rgba(0,0,0,.10)!important;opacity:1!important}
 html[data-ui="windows"] .win .wx-newtab{
-  width:28px!important;height:28px!important;margin-bottom:4px!important;border-radius:4px!important;
+  width:28px!important;height:28px!important;margin-bottom:4px!important;border-radius:4px;
   display:grid!important;place-items:center!important;background:none!important;border:0!important;color:#1b1b1b!important;
 }
 html:not(.light)[data-ui="windows"] .win .wx-newtab{color:#f0f0f0!important}
@@ -385,7 +385,7 @@ html[data-ui="windows"] .win .wx-cmd{
 html:not(.light)[data-ui="windows"] .win .wx-cmd{background:#2b2b2b!important;border-bottom-color:rgba(255,255,255,.07)!important}
 html[data-ui="windows"] .win .wx-cb{
   display:flex!important;align-items:center!important;gap:6px!important;height:32px!important;padding:0 8px!important;
-  border-radius:4px!important;background:none!important;border:0!important;box-shadow:none!important;
+  border-radius:4px;background:none!important;border:0!important;box-shadow:none!important;
   font:400 12px/32px var(--win-font)!important;color:inherit!important;
 }
 html[data-ui="windows"] .win .wx-cb:hover{background:rgba(0,0,0,.05)!important}
@@ -404,12 +404,12 @@ html[data-ui="windows"] .win .wx-addr{
 html:not(.light)[data-ui="windows"] .win .wx-addr{background:#2b2b2b!important;border-bottom-color:rgba(255,255,255,.07)!important}
 html[data-ui="windows"] .win .wx-path{
   display:flex!important;align-items:center!important;gap:2px!important;flex:1 1 auto!important;height:28px!important;
-  padding:0 8px!important;border-radius:4px!important;background:#fff!important;
+  padding:0 8px!important;border-radius:4px;background:#fff!important;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)!important;font:400 12px/28px var(--win-font)!important;color:#1b1b1b!important;
   overflow:hidden!important;white-space:nowrap!important;
 }
 html:not(.light)[data-ui="windows"] .win .wx-path{background:#1f1f1f!important;color:#eaeaea!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
-html[data-ui="windows"] .win .wx-path .seg{padding:0 4px!important;border-radius:3px!important}
+html[data-ui="windows"] .win .wx-path .seg{padding:0 4px!important;border-radius:3px}
 html[data-ui="windows"] .win .wx-path .seg:hover{background:rgba(0,0,0,.06)!important}
 html[data-ui="windows"] .win .wx-path .sep{opacity:.5!important;padding:0 1px!important}
 html[data-ui="windows"] .win .wx-path svg{width:14px!important;height:14px!important;margin-inline-end:4px!important}
@@ -421,7 +421,7 @@ html[data-ui="windows"] .win .wx #fl{background:transparent!important}
 html[data-ui="windows"] .win .wb>.menubar{display:none!important}
 /* Explorer's list is single-line rows, name at the leading edge and size at the
    trailing edge, not the shell's two-line cards */
-html[data-ui="windows"] .win .wx .frow{height:28px!important;min-height:28px!important;padding:0 8px!important;border-radius:4px!important}
+html[data-ui="windows"] .win .wx .frow{height:28px!important;min-height:28px!important;padding:0 8px!important;border-radius:4px}
 html[data-ui="windows"] .win .wx .frow .fico svg,
 html[data-ui="windows"] .win .wx .frow img{width:16px!important;height:16px!important}
 html[data-ui="windows"] .win .wx .frow .nm{display:flex!important;align-items:baseline!important;gap:8px!important;font:400 12px/28px var(--win-font)!important}
@@ -445,7 +445,7 @@ html.light[data-ui="windows"] #mdock .mdk.run::after{background:#8a8a8a!importan
 html.light[data-ui="windows"] #mdock .mdk.foc::after{background:#4a4a4a!important}
 /* the rows carry an id-scoped rule in the shell; match it */
 html[data-ui="windows"] #wins .win .wx .frow,
-html[data-ui="windows"] #wins .win .wx .wx-row{height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 8px!important;border-radius:4px!important;display:flex!important;align-items:center!important;flex-direction:row!important}
+html[data-ui="windows"] #wins .win .wx .wx-row{height:28px!important;min-height:28px!important;max-height:28px!important;padding:0 8px!important;border-radius:4px;display:flex!important;align-items:center!important;flex-direction:row!important}
 html[data-ui="windows"] #wins .win .wx .frow .fico svg,
 html[data-ui="windows"] #wins .win .wx .frow img,
 html[data-ui="windows"] #wins .win .wx .frow .ico svg{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important}
@@ -458,7 +458,7 @@ html[data-ui="windows"] #wins .win .tb .tt{display:none!important}
 /* the list lives beside the chrome, not inside it: scope to the wrapped window */
 html[data-ui="windows"] #wins .win .fm.wx-on .frow{
   height:28px!important;min-height:28px!important;max-height:28px!important;
-  padding:0 8px!important;border-radius:4px!important;margin:0!important;
+  padding:0 8px!important;border-radius:4px;margin:0!important;
   display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;
 }
 html[data-ui="windows"] #wins .win .fm.wx-on .frow .fico svg,
@@ -487,7 +487,7 @@ html[data-ui="windows"] #wins .win .fm.wx-on .frow.wx-file .fico{
 html[data-ui="windows"] #winstart .wsrec{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 8px!important}
 html[data-ui="windows"] #winstart .wsrec-i{
   display:flex!important;align-items:center!important;gap:10px!important;height:44px!important;padding:0 8px!important;
-  border-radius:4px!important;background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;
+  border-radius:4px;background:none!important;border:0!important;box-shadow:none!important;color:inherit!important;
   font:400 12px/16px var(--win-font)!important;cursor:default!important;text-align:start!important;
 }
 html[data-ui="windows"] #winstart .wsrec-i:hover{background:rgba(255,255,255,.06)!important}
@@ -503,7 +503,7 @@ html[data-ui="windows"] #winstart .wsrec.off{display:none!important}
    Hovering the maximise button on Windows 11 opens four layout choices. */
 html[data-ui="windows"] #winsnap{
   position:fixed!important;z-index:9700!important;display:none!important;
-  width:300px!important;padding:12px!important;border-radius:8px!important;
+  width:300px!important;padding:12px!important;border-radius:8px;
   background:rgba(43,43,43,.92)!important;color:#f2f2f2!important;
   -webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;
   box-shadow:0 0 0 1px rgba(255,255,255,.09),0 18px 44px rgba(0,0,0,.42)!important;
@@ -512,20 +512,20 @@ html[data-ui="windows"] #winsnap{
 html.light[data-ui="windows"] #winsnap{background:rgba(249,249,249,.96)!important;color:#1b1b1b!important;box-shadow:0 0 0 1px rgba(0,0,0,.10),0 18px 44px rgba(0,0,0,.22)!important}
 html[data-ui="windows"] #winsnap.on{display:grid!important}
 html[data-ui="windows"] #winsnap .snl{
-  height:74px!important;border-radius:6px!important;padding:5px!important;gap:4px!important;
+  height:74px!important;border-radius:6px;padding:5px!important;gap:4px!important;
   display:grid!important;background:none!important;border:0!important;box-shadow:none!important;
   outline:1px solid rgba(255,255,255,.12)!important;
 }
 html.light[data-ui="windows"] #winsnap .snl{outline:1px solid rgba(0,0,0,.12)!important}
 html[data-ui="windows"] #winsnap .snl:hover{outline-color:#0a7cff!important;background:rgba(10,124,255,.10)!important}
-html[data-ui="windows"] #winsnap .snl i{background:rgba(255,255,255,.22)!important;border-radius:3px!important;display:block!important}
+html[data-ui="windows"] #winsnap .snl i{background:rgba(255,255,255,.22)!important;border-radius:3px;display:block!important}
 html.light[data-ui="windows"] #winsnap .snl i{background:rgba(0,0,0,.16)!important}
 /* tabs are a fixed 150px in the real capture, inactive ones too */
 html[data-ui="windows"] #wins .win .wx-tab{flex:0 0 150px!important;width:150px!important;min-width:150px!important;max-width:150px!important}
 /* the trailing controls on Explorer's address row: refresh, then the search field */
 html[data-ui="windows"] #wins .win .wx-search{
   display:flex!important;align-items:center!important;gap:6px!important;flex:0 0 190px!important;
-  height:28px!important;padding:0 8px!important;margin-inline-start:6px!important;border-radius:4px!important;
+  height:28px!important;padding:0 8px!important;margin-inline-start:6px!important;border-radius:4px;
   background:#fff!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)!important;color:#5a5a5a!important;
 }
 html:not(.light)[data-ui="windows"] #wins .win .wx-search{background:#1f1f1f!important;color:#c8c8c8!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)!important}
