@@ -219,6 +219,7 @@ jobs:
           echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
 
       - name: Boot it with no network and install the APK
+        id: proof
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
@@ -262,13 +263,26 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A cancelled job keeps running its always() steps, so without this a cancel publishes
+          # something that reads like a result. Run 51209383317 was cancelled 92 minutes in and the
+          # tree recorded "crashed" for it, which is a word about the product for an event that was
+          # about the run.
+          PROOF_OUTCOME: ${{ steps.proof.outcome }}
         run: |
           set -uo pipefail
           mkdir -p proof
+          # A cancelled run is not a finding about the product and says so in its own word.
+          if [ "${PROOF_OUTCOME:-}" = "cancelled" ]; then
+            WHY="cancelled"
+            NOTE="the run was cancelled while it was measuring, so it has no verdict: a cancelled run is not a finding about the product"
+          else
+            WHY="crashed"
+            NOTE="the proof wrote no verdict file: it stopped before it could reach its own writer"
+          fi
           if [ ! -f proof/last-run.json ]; then
             # The proof died before it could write its own verdict. Say that in the tree rather
             # than leaving the last good run looking like this one.
-            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict file: it stopped before it could reach a claim"\n}\n' \
+            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "%s",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict file: it stopped before it could reach a claim"\n}\n' \
               "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > proof/last-run.json
             echo "the proof wrote no verdict file; recorded that instead"
           fi
@@ -280,7 +294,7 @@ jobs:
             wrote="$(jq -r '.run_id // empty' proof/last-run.json 2>/dev/null || true)"  # absent or unreadable gives an empty answer, which the comparison below already treats as "not this run"
             if [ "$wrote" != "$GITHUB_RUN_ID" ]; then
               echo "::error title=this run published no verdict of its own::proof/last-run.json names run '${wrote:-unread}', not $GITHUB_RUN_ID - the proof's verdict writer did not write it"
-              printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run %s"\n}\n' \
+              printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "%s",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run %s"\n}\n' \
                 "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "${wrote:-unread}" > proof/last-run.json
             fi
           fi

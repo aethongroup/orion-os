@@ -283,6 +283,20 @@ else
   ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
 fi
 
+# Before measuring anything: the instruments this proof depends on must be in the file that is
+# running. A run at a head without them measures a different harness, and its rows would be read as
+# if they came from this one - run 51226012158 was dispatched at a head carrying none of them, and
+# nothing in its log would have said so.
+_missing=""
+for _m in cutd AISAID VENDORHAL_WANTED INSTALL_CTX SCREEN_WIN; do
+  # More than one occurrence, because this guard names the marker itself: a plain "is it there"
+  # finds its own line and the guard passes on its own text.
+  [ "$(grep -c -- "$_m" "$0" 2>/dev/null || echo 0)" -gt 1 ] || _missing="$_missing $_m"
+done
+if [ -n "$_missing" ]; then
+  harness_stop "this proof's own instruments are missing from the file that is running:${_missing}" "${LINENO}"
+fi
+
 # ---- 1. the runtime is on the disc, and it says so itself ----
 # Before anything about Android: what kind of machine is this, and can its timing-sensitive paths be
 # believed? An emulated machine without KVM runs the guest perhaps twenty times slower, and
@@ -524,15 +538,21 @@ fi
 # for - and this row says which it is.
 ask VENDORHAL 'sudo -n orion-androidd run vendorhal; echo "VENDORHAL_${TAG}=asked"' >/dev/null
 VENDORHAL_ROW="$(grep -a -o 'container vendorhal .*' "$LOG" 2>/dev/null | tail -1)"
+# The HAL binary and the path init asks for are two facts, and run 51209383317 showed why they must
+# not be one row: the image held android.hardware.audio.service (AIDL) while init asked for
+# android.hardware.audio@2.0-service (HIDL). Both are quoted, so neither can stand for the other.
+VENDORHAL_WANTED="$(grep -a -o 'container vendorhalwanted .*' "$LOG" 2>/dev/null | tail -1)"
+VENDORHAL_WANTED="${VENDORHAL_WANTED#*container vendorhalwanted }"
+VENDORHAL_WHY="${VENDORHAL_ROW#*container vendorhal }${VENDORHAL_WANTED:+ :: ${VENDORHAL_WANTED}}"
 case "${VENDORHAL_ROW:-}" in
   "")
     claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (the probe wrote no vendorhal row)" "serial-android.log" ;;
   *"hal=unmeasured"*)
     claim unmeasured "android-vendor-audio-hal" "whether the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
   *"hal=absent"*)
-    claim failed "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+    claim failed "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_WHY})" "serial-android.log" ;;
   *"hal=present"*)
-    claim proven "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_ROW#*container vendorhal })" "serial-android.log" ;;
+    claim proven "android-vendor-audio-hal" "the image carries a vendor audio HAL (${VENDORHAL_WHY})" "serial-android.log" ;;
   *)
     # The pass and fail conditions are the probe's own two classifications, decided before the run.
     # A row that answers in any other shape is not a present HAL: run 51138948050's claim would have
@@ -756,6 +776,11 @@ else
   SCREEN_ERR="$(printf '%s' "${WDSESSLOG:-}" | tr '|' '\n' | grep -m1 'ERROR' | cutd 220)"
   SCREEN_NOTE=""
   if [ -n "${SCREEN_ERR:-}" ]; then SCREEN_NOTE=" :: the session log says: ${SCREEN_ERR}"; fi
+  # The deadline is not the only time in this row: the state row carries the moment the window
+  # actually appeared, and run 51209383317's said 1803s against a 1800s bound. A failure that hides
+  # a three-second miss reads like a window that never came.
+  SCREEN_WIN="$(printf '%s' "${STATE:-}" | tr '|' '\n' | grep -m1 '^window=' || true)"
+  if [ -n "${SCREEN_WIN:-}" ]; then SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"; fi
   # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
   # a verdict taken at a deadline is a fact about the deadline. So the boot state and the moment
   # it was read travel with the screen claim instead of living in a row the verdict does not quote.
@@ -805,7 +830,11 @@ case "${RC_I:-?}" in
     # past the end of what the claim quoted. A row whose answer is the reason the run exists gets its
     # own read.
     INSTALL_SAID="$(ask AISAID 'echo "AISAID_${TAG}=$(grep -aE "install (said|fail|unmeasured|timeout)" /tmp/android-install.log 2>/dev/null | tr "\n" "|")"' | cutd 600)"
-    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}})" "serial-android.log" ;;
+    # Which context the installer ran in, because run 51209383317's said row ("WayDroid session is
+    # stopped") and the status row ("Session: RUNNING") were about the same moment.
+    INSTALL_CTX="$(grep -a -o 'container install context .*' "$LOG" 2>/dev/null | tail -1)"
+    INSTALL_CTX="${INSTALL_CTX#*container install context }"
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}})" "serial-android.log" ;;
 esac
 
 # ---- 6. open it, and photograph it ----

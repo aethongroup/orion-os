@@ -422,8 +422,35 @@ def check_tree(root):
           and 'if _line.startswith("ORIONANDROID"):' in client,
           "the client relays the copy's rows and marks every cut it makes with how much it dropped",
           "run 51138948050: the install row ended at 'waydroid app i' and the copy row never arrived")
+    # Run 51209383317: the install exited 0 saying "WayDroid session is stopped" while the status row
+    # said Session RUNNING. The installer's context is the fact that separates them, so it is a row
+    # and the claim quotes it.
+    check('say("install", "context"' in daemon and "run_session(" in daemon
+          and "INSTALL_CTX" in proof,
+          "the install runs in the session's own environment and the claim says which context it "
+          "ran in, so a stopped-session answer beside a running-session row is visible",
+          "run 51209383317: 'waydroid app install exited 0: WayDroid session is stopped' beside "
+          "'Session: RUNNING'")
+    # A deadline is not the only time in the row: the window's own moment is in the same state row.
+    # Before it measures anything, the proof checks that the instruments it depends on are in the
+    # file that is running - and counts occurrences, because a guard that only asks "is the name
+    # here" finds its own line and passes on its own text.
+    check('[ "$(grep -c -- "$_m" "$0" 2>/dev/null || echo 0)" -gt 1 ]' in proof
+          and "this proof's own instruments are missing from the file that is running" in proof,
+          "the proof refuses to measure when the instruments it depends on are not in the file that "
+          "is running, so a run at a head without them says so instead of reporting old shapes",
+          "run 51226012158: dispatched at 93370175c, which carries none of the seven markers")
+    check('SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"' in proof and "grep -m1 '^window='" in proof,
+          "the screen failure quotes the moment the window actually appeared, so a three-second miss "
+          "does not read like a window that never came",
+          "run 51209383317: window at 1803s against a 1800s bound, reported only as 'no window'")
+    # Any audio HAL naming counts; the convention found is named, and init's path is its own row.
+    check(r'android\.hardware\.audio\.service' in daemon and "naming=" in daemon,
+          "the audio HAL row counts AIDL and HIDL namings, and says which one it found",
+          "run 51209383317: hal=absent over a listing holding android.hardware.audio.service")
     check('if verb == "vendorhal":' in daemon and 'claim proven "android-vendor-audio-hal"' in proof
-          and "not measured" in proof.split("android-vendor-audio-hal")[0][-600:],
+          and "hal=present" in daemon and "hal=absent" in daemon and "hal=unmeasured" in daemon
+          and "vendorhalwanted" in daemon and "VENDORHAL_WANTED" in proof,
           "the vendor audio HAL is asked inside the container, and the row says whether it is "
           "absent, unreadable, or there",
           "run 51138948050: Android could not start android.hardware.audio@4.0 because "
@@ -930,6 +957,14 @@ def self_test(root):
         ("the cap is a byte count instead of a cut", proof,
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the instrument guard passes on its own text", proof,
+         '-gt 1 ] || _missing=', '-gt 0 ] || _missing='),
+        ("the install stops saying which context it ran in", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("install", "context", "the installer ran as %s" % ctx)', 'pass'),
+        ("the screen failure hides the window time again", proof,
+         'if [ -n "${SCREEN_WIN:-}" ]; then SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"; fi', 'true'),
+        ("the audio HAL only knows the HIDL name again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         're.search(r"android\.hardware\.audio\.service", l)', 're.search(r"android\.hardware\.audio@2\.0-service", l)'),
         ("the avc row is handed a raw item slice again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'for d in firstn(denials, 3))', 'for d in denials[:3])'),
         ("the inode trace stops saying how many it skipped", "build/live/includes.chroot/usr/local/bin/orion-androidd",

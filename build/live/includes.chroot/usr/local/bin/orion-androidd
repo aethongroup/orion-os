@@ -129,6 +129,47 @@ def run(args, timeout=120, env=None):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
+def session_user():
+    """The person's own account, and the runtime directory their session listens in."""
+    try:
+        pw = pwd.getpwnam(SESSION_USER)
+    except KeyError:
+        return None, None, "no %s account on this machine" % SESSION_USER
+    runtime = "/run/user/%d" % pw.pw_uid
+    if not os.path.isdir(runtime):
+        return None, None, "%s is not there, so the session's own environment cannot be used" % runtime
+    return pw, runtime, None
+
+
+def run_session(args, timeout=120):
+    """Run waydroid as the session's own user, and say which context was used.
+
+    The daemon is started with sudo and runs as root; waydroid's CLI talks to a socket owned by the
+    person's session under /run/user/<uid>. Run 51209383317's install exited 0 saying "WayDroid
+    session is stopped" while the same run's status row said Session RUNNING - root's environment is
+    the difference, and a row that does not say which context it used cannot show it.
+    """
+    pw, runtime, why = session_user()
+    if pw is None:
+        rc, out = run(args, timeout=timeout)
+        return rc, out, "root (uid %d; %s)" % (os.geteuid(), why)
+    env = dict(os.environ)
+    env["XDG_RUNTIME_DIR"] = runtime
+    env["HOME"] = pw.pw_dir
+    env["USER"] = pw.pw_name
+    env["LOGNAME"] = pw.pw_name
+    env.setdefault("WAYLAND_DISPLAY", "wayland-orion-android")
+    ctx = "%s(%d) with XDG_RUNTIME_DIR=%s" % (pw.pw_name, pw.pw_uid, runtime)
+    if os.geteuid() == 0:
+        rc, out = run(["sudo", "-n", "-u", pw.pw_name, "--"] + args, timeout=timeout, env=env)
+        if rc is None and "not-found:sudo" in (out or ""):
+            rc, out = run(args, timeout=timeout, env=env)
+            ctx += "; sudo absent, ran with the session env only"
+        return rc, out, ctx
+    rc, out = run(args, timeout=timeout, env=env)
+    return rc, out, "uid %d with XDG_RUNTIME_DIR=%s" % (os.geteuid(), runtime)
+
+
 def module_loaded(name):
     try:
         with open(MODULES) as fh:
@@ -228,7 +269,7 @@ def log_tail(path, n=3):
 
 def session_state(env=None):
     """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
-    rc, out = run([WAYDROID, "status"], timeout=60, env=env)
+    rc, out = run_session([WAYDROID, "status"], timeout=60)
     if rc is None:
         return "unknown", out
     # waydroid separates the two words with a tab ("Session:\tRUNNING"), and run 50651127090 had a
@@ -277,7 +318,7 @@ def focused_window(pkg, env=None):
 
 
 def app_list():
-    rc, out = run([WAYDROID, "app", "list"], timeout=120)
+    rc, out = run_session([WAYDROID, "app", "list"], timeout=120)
     if rc != 0:
         return None, out
     pkgs = []
@@ -1096,11 +1137,24 @@ def main(argv):
         # a library or a getprop line could satisfy it - a pass condition chosen after the result
         # is not a claim. Config files, libraries and properties are named in the row and never
         # count as the HAL.
-        bins = [l for l in said
-                if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        # Any audio HAL naming counts as a HAL: Android 13+ ships AIDL HALs named
+        # android.hardware.audio.service, older images ship HIDL ones named
+        # android.hardware.audio@2.0-service. Run 51209383317's listing held the AIDL binary and this
+        # probe called it absent because it only knew the HIDL name - a pass condition that encodes
+        # one convention calls every other convention missing. What init asks for is a separate fact
+        # and gets its own row.
+        aidl = [l for l in said if re.search(r"android\.hardware\.audio\.service", l)]
+        hidl = [l for l in said if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        bins = aidl + hidl
         listing = [l for l in said if l.startswith("-") or "/vendor/bin/hw" in l]
+        wanted = "/vendor/bin/hw/android.hardware.audio@2.0-service"
+        say("container", "vendorhalwanted",
+            "init asks for %s: %s" % (wanted, "present" if any(wanted in l for l in said)
+                                      else "not in the listing"))
         if bins:
-            say("container", "vendorhal", "hal=present %s" % clip("; ".join(bins), 500))
+            naming = "+".join([n for n, got in (("AIDL", aidl), ("HIDL", hidl)) if got])
+            say("container", "vendorhal", "hal=present naming=%s %s"
+                % (naming, clip("; ".join(bins), 400)))
         elif listing:
             say("container", "vendorhal",
                 "hal=absent looked for /vendor/bin/hw/android.hardware.audio@*-service; the listing "
@@ -1389,7 +1443,8 @@ def main(argv):
             "the installer was given %s (%s bytes); inside the container that path is %s"
             % (apkpath, os.path.getsize(apkpath) if os.path.exists(apkpath) else "unreadable",
                (seen[0] if seen else "unread (exit %s)" % trc)))
-        rc, out = run([WAYDROID, "app", "install", apkpath], timeout=300)
+        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=300)
+        say("install", "context", "the installer ran as %s" % ctx)
         say("install", "said", "waydroid app install exited %s: %s"
             % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
         if rc != 0:
@@ -1441,7 +1496,7 @@ def main(argv):
         # `pm list packages` through lxc-attach is the package manager's. Zero packages in total
         # from the first and a package from the second is the client being wrong, and the install
         # row above would have called the package absent on the wrong one.
-        rawc, rawout = run([WAYDROID, "app", "list"], timeout=120)
+        rawc, rawout = run_session([WAYDROID, "app", "list"], timeout=120)
         pmc, pmout = container_cmd(["/system/bin/pm", "list", "packages"], timeout=60)
         say("install", "listraw",
             "waydroid app list exit %s: %s; pm list packages inside exit %s: %s"
@@ -1479,7 +1534,7 @@ def main(argv):
         if arg not in pkgs:
             say("launch", "fail", "package %s is not installed in the runtime" % arg)
             return 1
-        rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
+        rc, out = run_session([WAYDROID, "app", "launch", arg], timeout=120)
         if rc != 0:
             say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, clip(out.strip(), 200)))
             return 1
