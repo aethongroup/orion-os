@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="v2bfb4c0">
+<meta name="build" content="v33b5197">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -299,6 +299,12 @@ html[data-theme=dark] .abdmkl{display:inline-block}
 #tabs{display:flex;gap:6px;padding:8px 10px 0;overflow-x:auto;position:sticky;top:0;background:var(--panel);z-index:2}
 #tabs button{white-space:nowrap;padding:7px 13px;min-height:34px;font-size:12.5px;border-radius:9px 9px 0 0;border-bottom:none}
 #tabs button.on{border:1px solid var(--line);border-bottom:none;background:var(--panel2)}
+/* A dimmed clip tab has to read as unavailable in the day theme too. .off's 45% opacity alone leaves it a
+   softer tab there rather than a closed one - his complaint about things that are not clear, 2026-12-23 - so
+   the strip dims the ink and the edge as well. Scoped to the strip on purpose: .off is the app's disabled
+   look everywhere else and is left exactly as it was. */
+#tabs button.off{opacity:.5;color:var(--dim);border-style:dashed;border-color:var(--line)}
+#tabs button.off.on{border-style:dashed}
 #tabBody{padding:10px 12px 16px;background:var(--panel2);min-height:100px}
 .row{display:flex;align-items:center;gap:10px;margin:9px 0}
 .row label{flex:0 0 96px;font-size:12px;color:var(--dim)}
@@ -653,7 +659,7 @@ body{padding-bottom:0}
   --pfont:"PRISM Arabic","AethonScripts","Bahnschrift","Arial Narrow","Roboto Condensed","Segoe UI",Inter,system-ui,sans-serif}
 body::before{background:linear-gradient(180deg,#0d090f,#09070b)}
 body,button,input,select,textarea{font-family:var(--pfont)}
-button,input[type=text],textarea,select,.mx .box,#xbox,#pmbox,#musicBox,#sfxBox,#about .box,#permDlg>div{border-radius:var(--r)!important}
+button,input[type=text],textarea,select,.mx .box,#xbox,#pmbox,#musicBox,#sfxBox,#about .box,#permDlg>div{border-radius:var(--r)}
 button{background:#1f1822;border:1px solid #3a2e3d;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:700;padding:7px 10px;min-height:36px;transition:none}
 button:active{transform:none;background:#2a2030}
 button.accent,button.on{background:var(--acc1);background-image:linear-gradient(90deg,var(--acc1),var(--acc2));border:none;color:#fff;box-shadow:none}
@@ -664,7 +670,7 @@ button.danger{background:#2a1015;border-color:#7a1f32;color:#ff7b92}
 #topbar .logo::after{content:"";display:inline-block;width:8px;height:8px;margin-inline-start:6px;background:linear-gradient(135deg,var(--acc1),var(--acc2))}
 #topbar .sub{letter-spacing:.3em;text-transform:uppercase;color:var(--acc2);font-weight:700}
 #tabs{gap:0;padding:0;background:var(--panel);border-bottom:1px solid var(--line)}
-#tabs button{border-radius:0!important;border:0;border-inline-end:1px solid var(--line);background:transparent;color:var(--dim);flex:1 1 0;min-height:36px;font-size:12px}
+#tabs button{border-radius:0;border:0;border-inline-end:1px solid var(--line);background:transparent;color:var(--dim);flex:1 1 0;min-height:36px;font-size:12px}
 #tabs button.on{background:var(--panel2);color:#fff;border:0;border-bottom:3px solid var(--acc2);border-inline-end:1px solid var(--line)}
 /* the selected tab sits on --panel2, which is pale in the light theme; white on it measured
    1.22:1. Keep white for the dark theme where --panel2 is near-black, and paint ink in light. */
@@ -678,10 +684,10 @@ input[type=range]::-webkit-slider-thumb{border-radius:0;width:12px;height:22px;m
 input[type=text],textarea,select{background:#0e0a10;border:1px solid #3a2e3d}
 #stage{background:#000;border-bottom:1px solid var(--line)}
 #preview{outline:1px solid #3a2e3d}
-.clip{border-radius:1px!important}
+.clip{border-radius:1px}
 .clip.sel,.clip.on{outline:2px solid var(--acc2)}
 #modeBar{background:var(--panel);border-top:2px solid var(--acc1);gap:0;padding:0 var(--sar) var(--sab) var(--sal)}
-#modeBar button{border-radius:0!important;min-height:54px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;border-inline-end:1px solid var(--line);color:var(--dim);position:relative}
+#modeBar button{border-radius:0;min-height:54px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;border-inline-end:1px solid var(--line);color:var(--dim);position:relative}
 #modeBar button .mi{font-size:19px;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif}
 #modeBar button.on{background:rgba(214,23,122,.14);color:var(--acc1)}
 #modeBar button.on::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--acc1),var(--acc2))}
@@ -728,7 +734,7 @@ html[data-theme=light] #tabBody input[type=text]{background:var(--panel2);border
 #tabBody input[type=text]:focus{outline:none;border-color:var(--acc1);box-shadow:inset 0 0 0 1px var(--acc1)}
 html[data-theme=light] #topbar .logo{-webkit-text-fill-color:#14080f;color:#14080f}
 /* ===== v52: fit audit + permission centre ===== */
-.tlabel button{width:24px;min-width:24px;min-height:24px;height:24px;padding:0!important;font-size:9px!important;line-height:1}
+.tlabel button{width:24px;min-width:24px;min-height:24px;height:24px;padding:0!important;font-size:9px;line-height:1}
 /* The track gutter is one number, and this is it: --tlab draws the column and the timeline reads it to
    place the ruler, the clips, the markers and the playhead. Two numbers had drifted apart - the column was
    66px at 390 while the offset was 54 - so the first 12px of every clip lay under the column and 0:00 was
@@ -741,7 +747,7 @@ html[data-theme=light] #topbar .logo{-webkit-text-fill-color:#14080f;color:#1408
 /* #tlTracks is in the selector on purpose: the touch-target rule that sets 28px (32px on a coarse
    pointer) is written as #tlTracks button, so a plain .trow .tlabel button lost to it on specificity and
    the toggles stayed wide enough to spill over the clips whatever the column was set to. */
-#tlTracks .tlabel button{width:24px;min-width:24px;min-height:24px;height:24px;padding:0!important;margin:0!important;font-size:9px!important;line-height:1}
+#tlTracks .tlabel button{width:24px;min-width:24px;min-height:24px;height:24px;padding:0!important;margin:0!important;font-size:9px;line-height:1}
 @media (max-width:560px){
   /* 20px read as three blobs that could not be told apart: an eye, a crossed circle and a lock all
      collapsed to the same smudge. 24px, and the column widened by the 10px it costs. */
@@ -2137,7 +2143,7 @@ projects:"المشاريع",projectsHint:"محفوظة على جهازك. اضغ
    takes to offer them again. */
 /* 98 languages declared: Arabic + English written by hand; the other 96 are machine-translated dictionaries
    in /i18n/<code>.json (English source text as key), loaded only when a language is chosen. */
-const WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk ru be lt lv et tr az ka hy he fa ur ps ku hi bn pa gu mr ta te ml si ne zh-CN zh-TW ja ko th vi id ms tl my km lo mn kk uz ky tg sw am yo ig zu xh af so sn mg ny rw ht ceb haw sm la eo is ga cy mt sq mk bs ca eu gl lb fy yi sd".split(" ");
+const WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk ru be lt lv et tr az ka hy he fa ur ps ku hi bn pa gu mr ta te ml si ne zh-CN zh-TW ja ko th vi id ms tl my km lo mn kk uz ky tg sw am yo ig zu xh af so sn mg ny rw ht ceb haw sm la eo is ga cy mt sq mk bs ca eu gl lb fy yi sd ha kn".split(" ");
 const RTLS=["ar","he","fa","ur","ps","sd","yi"];
 /* Device language, used only when the person has not chosen one. A saved choice always wins: that is
    the user overriding the device. Match by base tag, so ar-EG finds ar and fr-CA finds fr. */
@@ -2305,9 +2311,17 @@ function followsPhone(){return !localStorage.getItem("prism-lang")&&!URL_LANG}
 function buildLsel(){
   const sel=$("lsel");if(!sel)return;
   const have=haveLangs();
-  if(!sel.options.length){
+  /* THE LIST IS REBUILT WHEN THE LIST CHANGES, not only when the select is empty. Measured 2026-12-23 on
+     the served page: buildLsel() runs during boot, before i18n/index.json has answered, so it built the
+     fallback's 96 codes and the fetch's 98 never replaced them - the select was non-empty, so the guard
+     below skipped the rebuild for the life of the page. Hausa and Kannada have packs and were unpickable
+     on every load where the index had not landed first. The fallback stays for a build whose index fetch
+     fails, and a successful fetch now always wins it. */
+  const want='auto|en|ar|'+have.filter(c=>c!=="en"&&c!=="ar").join(',');
+  if(sel.dataset.built!==want){
     const rest=have.filter(c=>c!=="en"&&c!=="ar").map(c=>[c,lname(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
     sel.innerHTML='<option value="auto" data-i="t_followPhone">'+T("t_followPhone")+'</option><option value="en">English</option><option value="ar">العربية</option>'+rest.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
+    sel.dataset.built=want;
   }
   sel.value=followsPhone()?"auto":(have.includes(LANG)?LANG:"en");
 }
@@ -4003,19 +4017,31 @@ pv.addEventListener("pointerdown",e=>{
 
 /* ---------- Panels ---------- */
 let curTab="media";
+/* THE CLIP TABS STAY ON THE STRIP WITH NOTHING SELECTED. They used to be built only when a clip was
+   selected, so a restored session - which comes back with nothing selected - showed a strip of two, and
+   the app read as if three tools had gone; a fresh open showed five because the first load selects the
+   sample clip. The strip now always carries all five and the clip tabs are dimmed (.off) and marked
+   disabled to assistive tech while nothing is selected. Nothing is preselected to achieve it: a
+   preselection would change the document on open, which is worse than a dimmed tab. Opening one of them
+   says what to do instead of drawing controls that would write to nothing. */
 function buildTabs(){
   const sc=selClip();
-  let tabs=["media","captions"];
-  if(sc){tabs=sc.c.kind==="text"?tabs.concat(["text","fx","anim"]):sc.c.kind==="shape"?tabs.concat(["shape","fx","anim"]):tabs.concat(["edit","fx","anim"]);}
+  const kind=sc?(sc.c.kind==="text"?"text":sc.c.kind==="shape"?"shape":"edit"):"edit";
+  const tabs=["media","captions",kind,"fx","anim"];
   if(!tabs.includes(curTab))curTab=tabs[1]||"media";
   const tc=$("tabs");tc.innerHTML="";
   for(const tb of tabs){
     const b=document.createElement("button");b.textContent=T(tb==="captions"?"captionTab":tb==="shape"?"shapeTab":tb);
     if(tb===curTab)b.classList.add("on");
+    if(!sc&&tb!=="media"&&tb!=="captions"){b.classList.add("off");b.setAttribute("aria-disabled","true");}
     b.onclick=()=>{curTab=tb;buildTabs();};
     tc.appendChild(b);
   }
   const body=$("tabBody");body.innerHTML="";
+  if(!sc&&curTab!=="media"&&curTab!=="captions"){
+    const p=document.createElement("div");p.className="muted";p.style.padding="6px 2px";p.textContent=T("t_needClip");
+    body.appendChild(p);return;
+  }
   if(curTab==="media")tabMedia(body);
   else if(curTab==="edit")tabEdit(body,sc);
   else if(curTab==="fx")tabFx(body,sc);
@@ -7359,9 +7385,9 @@ function capWords(){
   css.textContent = [
     ':root{--cut:8px;--cut-s:4px}',
     /* panels: two opposite corners cut, the signature shape */
-    '#xbox,#pmbox,#about .box,.pcard,#musicBox,#sfxBox{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));border-radius:0!important}',
+    '#xbox,#pmbox,#about .box,.pcard,#musicBox,#sfxBox{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));border-radius:0}',
     /* buttons: all four corners cut */
-    '#topbar button,#tlHead button,.chips button,#tabs button,#transport button,#tabBody button,.pshelf-acts button,.desk-tile,.desk-bar{clip-path:polygon(var(--cut-s) 0,calc(100% - var(--cut-s)) 0,100% var(--cut-s),100% calc(100% - var(--cut-s)),calc(100% - var(--cut-s)) 100%,var(--cut-s) 100%,0 calc(100% - var(--cut-s)),0 var(--cut-s));border-radius:0!important}',
+    '#topbar button,#tlHead button,.chips button,#tabs button,#transport button,#tabBody button,.pshelf-acts button,.desk-tile,.desk-bar{clip-path:polygon(var(--cut-s) 0,calc(100% - var(--cut-s)) 0,100% var(--cut-s),100% calc(100% - var(--cut-s)),calc(100% - var(--cut-s)) 100%,var(--cut-s) 100%,0 calc(100% - var(--cut-s)),0 var(--cut-s));border-radius:0}',
     '#topbar{border-bottom:2px solid transparent;border-image:linear-gradient(90deg,var(--acc1),var(--acc2)) 1}',
     '.pi{display:block;pointer-events:none}',
     'button .pi{margin:0 auto}',
@@ -7380,7 +7406,7 @@ function capWords(){
     '#pmbox .chips button{flex:0 0 auto}',
     '.prow-shelf.cur{border-color:var(--acc1)}',
     '.prow-shelf.cur::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--acc1),var(--acc2))}',
-    '#pmStart{border-radius:0!important;border:1px dashed var(--line)!important}',
+    '#pmStart{border-radius:0;border:1px dashed var(--line)!important}',
     /* render desk */
     '#xbox{width:min(94vw,460px);text-align:start}',
     '#desk{display:flex;flex-direction:column;gap:10px}',
@@ -8858,7 +8884,7 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
      now: the stage became the row that shrinks (flex:0 1 auto, above), so nothing grew and the column
      ended at 674 on an 844-tall screen - 106px of empty ground between the canvas-size row and the dock,
      measured 2026-12-23, and none of it on the desktop, where the panel is a column of its own. The sheet
-     takes the space now and scrolls its own body: at 390x844 it runs 497..780, and the media tab shows
+     takes the space now and scrolls its own body: at 390x844 it runs 505..780, and the media tab shows
      frame rate and canvas background below canvas size instead of hiding them behind a 121px window.
      The basis is 0, not auto, on purpose: with auto the sheet asks for its whole content (748px at 390)
      and then has to be shrunk back, and shrinking is shared with the timeline by basis - the sheet took

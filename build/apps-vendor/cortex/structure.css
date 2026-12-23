@@ -1,0 +1,329 @@
+/* STRUCTURE, NOT COLOUR.
+ *
+ * The user's ruling on 2026-12-22, for every program we ship: it must not look generated. Measured from this
+ * tree before this file existed - 11 distinct border radii at phone size, 26 gradient rules, 53 box-shadows,
+ * five identical blocks in Settings, and a dock carrying glyphs with no names.
+ *
+ *   1. one header per screen carrying the screen's own name, with the controls at the right;
+ *   2. one block per screen keeps a surface, and it is the block that takes real space; everything else is a
+ *      rule and type - a label, a line, a number. Real apps are rows, not cards;
+ *   3. two radii: one for surfaces, a pill for controls;
+ *   4. one accent paint per screen, on the one action;
+ *   5. no gradient inside a surface, and no glow under a flat block.
+ *
+ * What stays, because the user chose it: the glass material where it does real work, and the Lift button's own
+ * lip. What comes off: the uniform application of glass to every block, the blur on list blocks, the gradients
+ * inside surfaces, and the glow.
+ */
+
+:root {
+  --r-surface: 14px;
+  --r-pill: 999px;
+  --rule: rgba(255, 255, 255, .09);
+}
+
+/* 1. THE HEADER */
+.window .titlebar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--panel, #0e1512) 82%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule);
+  border-radius: var(--r-surface) var(--r-surface) 0 0;
+}
+.window .titlebar .w-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.window .titlebar .w-badge { flex: 0 0 auto; border-radius: var(--r-pill); }
+.window .titlebar .w-actions { flex: 0 0 auto; margin-inline-start: auto; }
+.window.sheet .titlebar { border-radius: 0; }
+
+/* 2. ROWS, NOT CARDS */
+.perm-row {
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 14px 2px !important;
+  margin: 0 !important;
+}
+.perm-row:first-child {
+  background: rgba(255, 255, 255, .075) !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+  border-radius: var(--r-surface) !important;
+  padding: 16px 14px !important;
+  margin: 0 0 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 10px 24px -20px rgba(0, 0, 0, .9) !important;
+}
+.perm-row:last-child { border-bottom: 0 !important; }
+
+/* 3. TWO RADII */
+.window { border-radius: var(--r-surface) !important; }
+button, .btn, .ghost, .chip, .accent-swatch, .w-badge { border-radius: var(--r-pill); }
+
+/* 4 and 5. NO GRADIENT INSIDE A SURFACE, NO GLOW UNDER IT */
+.window {
+  background-image: none !important;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+.perm-row, .ghost, .chip { background-image: none !important; }
+.ghost, .chip { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important; }
+
+/* 6. ONE ACCENT PER SCREEN */
+.w-body .perm-row button:not(.primary):not(.danger) {
+  background: transparent !important;
+  color: var(--text) !important;
+  border: 1px solid var(--rule) !important;
+  box-shadow: none !important;
+}
+
+/* 7. THE DOCK CARRIES ITS NAMES */
+.os-dock .app-icon { gap: 4px; }
+.os-dock .app-icon .ai-name { display: block !important; font-size: 10.5px; font-weight: 500; opacity: .82; }
+
+/* 8. CONTENT FILLS THE SCREEN */
+.os-grid { row-gap: 18px !important; align-content: start; }
+#home, .home, .os-scroll, #screen { scroll-padding-bottom: calc(var(--dock-h, 84px) + 12px); }
+.os-grid, #home-pins, #home-native { padding-bottom: calc(var(--dock-h, 84px) + 16px) !important; }
+
+/* MEASURED, THEN FIXED. On the home screen the radius values actually painted were 8px (five topbar buttons,
+ * the search input, the account button), 7px (three home-shelf buttons), 6px (the LOCAL badge), 12px (the search
+ * box), 10px (twenty-four app icons and four dock icons) and 999px (the dock). Seven values for two ideas. Dots
+ * keep 50% because a dot is a shape, not a surface. */
+button.tb-btn, button.hs-b, button.datum-account-btn, input, span.badge.local {
+  border-radius: var(--r-pill) !important;
+}
+button.app-icon, .app-icon, .dock-icon, .home-search {
+  border-radius: var(--r-surface) !important;
+}
+
+/* THE CASCADE, NAMED. The radius rules that survived the block above were painted by a more specific !important
+ * rule in cortex-mix.css - "#topbar .tb-btn => 8px !important" - and by an inline style block (.tb-btn, .hs-b
+ * => 10px). A bare "button.tb-btn !important" loses to the first because specificity is compared before order.
+ * These selectors match that specificity and load later, so the two radii are the two the design has. */
+#topbar .tb-btn, #topbar .badge, .home .hs-b, .home-search input, .os-search input {
+  border-radius: var(--r-pill) !important;
+}
+.home-search, .os-search { border-radius: var(--r-surface) !important; }
+
+/* THE SCROLLER IS .home.os, NOT THE GRID. Measured: on the phone, .home.os scrolls (scrollHeight 1074 against
+ * 844) and already carried 90px of bottom padding, while #screen and .os-grid do not scroll at all - so the
+ * padding meant to clear the dock was landing on elements that never scroll. The clearance goes on the element
+ * that scrolls, sized from the dock's own measured height. */
+.home.os { padding-bottom: calc(var(--dock-h, 96px) + 28px) !important; }
+
+.w-badge[hidden] { display: none !important; }
+
+/* THE SAME CONTROLS AT BOTH SIZES. The three buttons beside the search field are .hs-btns, and app.css:1119 hides
+ * that container on everything except a phone ("body[data-ui="phone"] .hs-btns { display: flex }"). Measured at
+ * 1440: the buttons exist, compute visibility:visible, and lay out at 0x0 because their parent is display:none -
+ * so the desktop frame showed a field with no controls, not a control that had been removed. One screen at two
+ * sizes carries the same controls; the panel is 1180px wide and has room for them. */
+.home-search .hs-btns, .os-search .hs-btns { display: flex !important; }
+
+/* WHY THE DOCK IS NOT ON THE DESKTOP, recorded because its absence looks like a missing element in a frame.
+ * On the phone the grid scrolls and the four most-used apps should not have to be scrolled to, so the dock is
+ * a second route to them. On the computer the whole screen is the grid - a dock there would be a second route to
+ * the same fourteen things, on a screen that already shows all of them at once. That difference between the two
+ * sizes is deliberate; it is not a dock that failed to render. */
+
+/* THE THREE DOTS ARE GONE. cortex-mix.css:93 drew them as .home-search.os-search::before - three radial
+ * gradients in a 34x9 box, commented in the tree as "the window frame ... drawn in CSS". There is no element, so
+ * there was nothing to focus, nothing to click, and no closed state: drawn chrome with no control behind it is a
+ * picture of a window, not a window. Do not draw it again for the same reason it was drawn the first time. */
+.home-search.os-search::before, .os-search::before { content: none !important; }
+
+/* THE SHEET'S TITLE. On a phone every window is a .sheet, and app.css hides the whole titlebar except the action
+ * group: "body[data-ui=phone] .window.sheet .titlebar > :not(.w-actions) { display: none !important }". So the
+ * name was display:none and measured 0x0 - text that exists and cannot be read, which is worse than text that is
+ * missing. The name is the header's whole job; it comes back. */
+body[data-ui="phone"] .window.sheet .titlebar > .w-title { display: block !important; }
+
+/* THE FOOTER SITS AT THE FOOT. .home-foot matches nothing; the element carrying "Privacy · Terms" is div.os-legal
+ * inside .home.os, laid out after the grid at y 628 of a 900 frame with the rest of the screen empty below it.
+ * .home.os is a column, the grid takes the room, and the legal line goes to the bottom of it. */
+.home.os { display: flex !important; flex-direction: column; }
+.home.os > .os-grid, .home.os > .os-pager, .home.os > .pg-wrap { flex: 1 1 auto; }
+.home.os > .os-legal { margin-top: auto; padding-bottom: 12px; }
+
+/* The flex column above pushed the legal line to the END OF THE CONTENT, which on a page taller than the screen
+ * means off the bottom - "the text is not there" instead of "the text is in the wrong place", and the worse of
+ * the two. A footer that must be visible on every screen is sticky to the bottom of the scroller. */
+.home.os { display: block !important; }
+.home.os > .os-legal { position: sticky; bottom: 10px; margin-top: 0; padding-bottom: 4px; }
+
+/* THE LAST SIX RADII, ATTRIBUTED. Asked the page which element paints each: 12px on div.home-search.os-search
+ * (the panel) and one bare div, 8px on the search input, 24px on div.glass. 9px, 18px and 99px do not appear on
+ * the home screen at all - they belong to screens that were not mounted when this was measured, and are the next
+ * three to attribute the same way. Two values: surfaces take the one, controls take the pill. */
+.home-search.os-search, .home-search, div.glass { border-radius: var(--r-surface) !important; }
+#hs-input, input#hs-input { border-radius: var(--r-pill) !important; }
+
+/* THE FOOTER, AT THE FOOT, OUTSIDE THE SCROLLER. It cannot be fixed inside .home.os: that element is the
+ * scroller, so a line in it scrolls with the content, and a flex column pushed it past the bottom instead. A
+ * footer is viewport furniture, so it is positioned against the viewport, above the dock on a phone. */
+.home.os > .os-legal {
+  position: fixed !important;
+  inset-inline: 0;
+  bottom: calc(var(--dock-h, 0px) + 10px);
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 4;
+}
+
+/* THE SHEET'S TITLE WAS RENDERED AND COVERED. Measured: .w-title 362x22 at top 17, display:block, colour
+ * rgb(237,244,240) - and nothing visible there. The titlebar carried z-index 5 and the body it sits over is a
+ * later sibling in the same stacking context, so the body painted on top of it. The header goes above the body. */
+.window .titlebar { z-index: 20 !important; }
+
+/* THE DOTS AND THE TITLE WERE PAINTED ON TOP OF EACH OTHER. With the title no longer display:none, the sheet's
+ * close dot (absolutely positioned at the top left) and the name both started at the left edge, and the frame
+ * read "eettings" - the dot sitting on the first letter. The header reserves the dot's column, so the name starts
+ * after it: one row, the window's own control at the left and the screen's name beside it. */
+body[data-ui="phone"] .window.sheet .titlebar { padding-inline-start: 46px; }
+body[data-ui="phone"] .window.sheet .titlebar .w-title { padding-inline-start: 2px; }
+
+/* 46px was measured short: the three dots start at 14 and the third ends near 56, so the name still lost its first
+ * letter to the green dot. The header reserves the strip the dots actually occupy, not the width of one. */
+body[data-ui="phone"] .window.sheet .titlebar { padding-inline-start: 64px; }
+
+/* THE GRID USES THE HEIGHT IT HAS. On a computer the grid stopped at 530 of 847 and left 300px of black under it -
+ * content in the top half and nothing below reads unfinished rather than spare. The rows centre in the space
+ * between the search panel and the footer. On a phone the grid still starts at the top, because there it scrolls.
+ * align-content alone did nothing: measured, the grid box was 364px tall inside a 900px column, so it had no free
+ * space of its own to distribute and the rows stayed at its top. The grid has to take the column's height first. */
+@media (min-width: 900px) {
+  .home.os { display: flex !important; flex-direction: column; }
+  .home.os > .os-grid { flex: 1 1 auto; min-height: 0; align-content: center !important; }
+}
+
+/* THE ACCOUNT CONTROL IS A HEADER CONTROL. It adopts into #topbar now, so it takes the height, the radius and the
+ * alignment of the three icons beside it instead of being a pill from another design. Its markup carries a long
+ * label and a short one; the short one is shown where the header is narrow. */
+#topbar .datum-account-btn {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: var(--r-pill) !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  border: 1px solid var(--rule) !important;
+  background: transparent !important;
+  position: static !important;
+  margin-inline-start: 6px;
+}
+@media (max-width: 700px) {
+  #topbar .datum-account-btn { padding: 0 10px !important; }
+  #topbar .datum-account-btn .lbl { display: none !important; }
+  #topbar .datum-account-btn .shl { display: inline !important; }
+}
+
+/* THE GRID DOES NOT RUN UNDER THE DOCK. On a phone the scroll box ends where the dock begins, so the launcher's
+ * rows scroll inside the space that is actually theirs and the bar never slices a row. This is the dead-space rule
+ * read the other way round: content that ends cleanly at the bar, rather than content sliding beneath it. */
+body[data-ui="phone"] .home.os { height: calc(100% - var(--dock-h, 0px)) !important; }
+/* Eight pixels was measured as the clearance under the last row at the end of the scroll on a 667-tall phone - a row
+ * that clears the dock by less than the dock's own shadow. Sixteen is the most this screen has to give: measured, a
+ * 390x844 phone stops scrolling at 8px of padding, so every pixel past that is a scrollbar the screen did not need.
+ * The taller phone keeps its no-scroll layout and the shorter one ends its scroll clear of the bar. */
+body[data-ui="phone"] .home.os > .os-grid { padding-bottom: 16px !important; }
+
+/* FIVE ROWS THAT FIT THE PHONE. The scroll box now ends at the dock, but the grid is taller than that box, so the
+ * row at the boundary is still sliced - by the box instead of the bar, the same thing from the other side. The rows
+ * tighten so the whole launcher fits between the search panel and the dock at 390x844. */
+body[data-ui="phone"] .home.os > .os-grid { row-gap: 4px !important; }
+body[data-ui="phone"] .home.os > .os-grid .app-icon { padding: 4px 2px !important; }
+body[data-ui="phone"] .home.os > .os-grid .app-icon .itile { width: 38px !important; height: 38px !important; }
+
+/* 755 against a dock top of 754 is one pixel of overlap and nine pixels of scroll - measured, not judged. A little
+ * more row space, then the launcher ends above the bar with nothing to scroll. */
+body[data-ui="phone"] .home.os > .os-grid { row-gap: 0 !important; }
+body[data-ui="phone"] .home.os > .os-grid .app-icon { padding: 2px 2px !important; }
+/* AURORA, DIRECTION 9 - HIS PICK, READ OFF THE REAL SHEET.
+ * Measured from the panel he actually chose from (CORTEX-09-aurora), not from the earlier sheet that turned out
+ * to be the wrong round. That panel is two screens: a DAY computer and phone on a pale aurora, and a LIGHT (dark)
+ * computer and phone on the same aurora at night. Sampled, five points across each frame:
+ *
+ *   DAY    ground corners #bfdaf6 (pale blue, top left) and #ead6ea (pale lilac, top right), settling to #dbe2ef
+ *          with a mint tint low centre (#eaf9f0, #c6dcda); cards near-white and translucent (#f0f7fe, #f8f5fc,
+ *          #f0faf7); one accent, the dock's active square, #3b5bdb.
+ *   NIGHT  ground #090e1a with three blooms: blue #122454 upper left, violet #351647 upper right, teal #0c2a37
+ *          low centre; cards #1a1e36 over #0e1829; the same accent lifted to #7c9bff for a dark ground.
+ *
+ * So the aurora is blue-violet-teal, not green. The green palette measured earlier was the wrong round's panel and
+ * is gone; the structure and the day/night plumbing are unchanged.
+ *
+ * The day ground is on the sheet, so it is read, not invented. What is still ours is how the wash maps onto this
+ * structure - the bloom positions are placed to keep the icon grid and the search panel over the calm part of it. */
+body[data-theme="aurora-night"] {
+  --bg: #090e1a; --text: #eef2ff; --muted: #8f9bb8; --muted2: #9aa6c2;
+  --panel: rgba(16, 22, 40, .82); --panel-solid: #0e1526;
+  --line: rgba(124, 155, 255, .20);
+  --glass: rgba(26, 30, 54, .60); --glass-b: rgba(124, 155, 255, .26);
+  --blob1: #122454; --blob2: #351647;
+  --aurora-accent: #7c9bff;
+  background:
+    radial-gradient(90vmax 70vmax at 12% 18%, rgba(18, 36, 84, .85) 0%, rgba(18, 36, 84, 0) 65%),
+    radial-gradient(80vmax 65vmax at 88% 28%, rgba(53, 22, 71, .85) 0%, rgba(53, 22, 71, 0) 62%),
+    radial-gradient(70vmax 60vmax at 50% 102%, rgba(12, 42, 55, .90) 0%, rgba(12, 42, 55, 0) 62%),
+    #090e1a !important;
+}
+body[data-theme="aurora-day"] {
+  --bg: #dbe2ef; --text: #0b1226; --muted: #4a5878; --muted2: #56658a;
+  --panel: rgba(255, 255, 255, .78); --panel-solid: #ffffff;
+  --line: rgba(59, 91, 219, .18);
+  --glass: rgba(255, 255, 255, .62); --glass-b: rgba(59, 91, 219, .20);
+  --blob1: #bfdaf6; --blob2: #ead6ea;
+  --aurora-accent: #3b5bdb;
+  background:
+    radial-gradient(90vmax 70vmax at 8% 4%, rgba(191, 218, 246, .95) 0%, rgba(191, 218, 246, 0) 62%),
+    radial-gradient(80vmax 65vmax at 92% 8%, rgba(234, 214, 234, .95) 0%, rgba(234, 214, 234, 0) 60%),
+    radial-gradient(70vmax 60vmax at 50% 102%, rgba(198, 220, 218, .90) 0%, rgba(198, 220, 218, 0) 62%),
+    #dbe2ef !important;
+}
+/* THE WASH WAS PAINTED AND THEN COVERED. Measured on the built page: the body carried the gradients and #root
+ * painted var(--bg) straight over them, with a dark three-stop gradient on .home.os on top of that. Both layers go
+ * transparent for Aurora and the body's wash is the ground. */
+body[data-theme^="aurora"] #root { background: transparent !important; }
+body[data-theme^="aurora"] .home.os { background: transparent !important; }
+/* The two drifting blobs the app paints carry the same hues, at low strength, so they add motion without
+ * doubling the wash. */
+body[data-theme="aurora-night"]::before, body[data-theme="aurora-night"]::after,
+body[data-theme="aurora-day"]::before, body[data-theme="aurora-day"]::after { opacity: .18; }
+/* One accent, in the places the sheet puts it: hairlines, the dock, small labels. */
+body[data-theme^="aurora"] .os-legal { color: var(--muted); }
+body[data-theme="aurora-night"] .tb-btn, body[data-theme="aurora-night"] #tb-title,
+body[data-theme="aurora-day"] .tb-btn, body[data-theme="aurora-day"] #tb-title { color: var(--text); }
+body[data-theme="aurora-night"] .os-time { background: linear-gradient(180deg, #eef2ff, #7c9bff); -webkit-background-clip: text; background-clip: text; }
+body[data-theme="aurora-day"] .os-time { background: linear-gradient(180deg, #0b1226, #3b5bdb); -webkit-background-clip: text; background-clip: text; }
+/* The day mode is a light theme, so the fields the app only lightens for frost/arctic/lavender need it too. */
+:is(body[data-theme="aurora-day"]) :is(input, textarea, select, .b-bar input, label input, .n-text, #hs-results, #sm-q) { color: var(--text); }
+body[data-theme="aurora-day"] .os-dock, body[data-theme="aurora-night"] .os-dock { border: 1px solid var(--line); }
+/* THE DAY MODE'S HEADER STRIP. Measured on the day frame: the ground was pale and the top strip stayed dark with
+ * the app's name in dark ink on it - a dark band across a light screen. The header is the panel surface, its ink
+ * the light theme's ink. */
+body[data-theme="aurora-day"] #topbar { background: rgba(255, 255, 255, .72) !important; border-bottom: 1px solid var(--line) !important; }
+/* The night header had the same split the other way round: a near-black strip above a navy ground, so the top of the
+ * screen read as a different surface from the screen. On the sheet the header is the ground itself. */
+body[data-theme="aurora-night"] #topbar { background: rgba(10, 16, 30, .72) !important; border-bottom: 1px solid var(--line) !important; }
+body[data-theme="aurora-night"] #topbar #tb-title,
+body[data-theme="aurora-night"] #topbar .tb-btn,
+body[data-theme="aurora-night"] #topbar .os-time { color: var(--text) !important; }
+body[data-theme="aurora-day"] #topbar #tb-title,
+body[data-theme="aurora-day"] #topbar .tb-btn,
+body[data-theme="aurora-day"] #topbar .os-time { color: var(--text) !important; }

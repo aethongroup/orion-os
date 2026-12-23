@@ -612,6 +612,19 @@ function aethonMark(p) {
     w.classList.add("wide");
     w.appendChild(g);
     w.appendChild(note());
+    /* WHAT THE BUILD ID MEANS, WHERE THE ID ALREADY IS. The page carries the id in its meta tag and
+       /version.json carries it too, and the footer deliberately does not show it (2026-12-12: a deploy
+       id is not a thing every visitor should be shown). Since 2026-12-23 that id is the page's own
+       content id rather than the moment the pins were resolved, so a reader who goes looking for a
+       build time would now read it as one and be wrong. One sentence, in the two languages this page
+       leads with, next to the only place a reader can see it. */
+    if (HUB.stamp) {
+      var b = el("p", "hint");
+      b.textContent = LANG === "ar"
+        ? "معرّف البناء " + HUB.stamp + " يسمّي محتوى هذه الصفحة، لا وقت بنائها."
+        : "Build id " + HUB.stamp + " names this page's content, not when it was built.";
+      w.appendChild(b);
+    }
     var f = el("footer");
     var a = el("a", null, "DATUM"); a.href = "/";
     f.appendChild(a);

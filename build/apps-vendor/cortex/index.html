@@ -2,7 +2,7 @@
 <html lang="en" style="background:#04100b">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-ISxRBBvrNB6Yl2wo32zXb/07wPoF4K/xobFfxu8Nu7o=' 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04=' 'sha256-YRfAmwgSRz06yZ6o2qKx8wrHEHPrAiW/OD1g51DcR7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-ISxRBBvrNB6Yl2wo32zXb/07wPoF4K/xobFfxu8Nu7o=' 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04=' 'sha256-IAqeEwoqnz/GyOOiYo+sCTYf2G+F/TXNONSX/hCwnvg=' 'sha256-YRfAmwgSRz06yZ6o2qKx8wrHEHPrAiW/OD1g51DcR7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <script>/* THE SHELL'S NUMBERS, INTO THE VARIABLES app.css READS.
    MainActivity calls this with the window's real insets on every layout change, and again when the
@@ -107,11 +107,13 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
 .os-dock{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(255,255,255,.04)}
 #lang-modal{background:#04100b;color:inherit}
 </style>
-<link rel="stylesheet" href="/app.css?v=5262-6b3ccec6">
+<link rel="stylesheet" href="/app.css?v=5263-6981d9e2">
 <link rel="stylesheet" href="/cortex-mix.css">
 <link rel="stylesheet" href="/theme/accent-row.css">
+<link rel="stylesheet" href="/structure.css">
+<script src="/structure.js" defer></script>
 <script src="/colormix-probe.js"></script>
-<meta name="build" content="va5e50e0">
+<meta name="build" content="v6888d54">
 </head>
 <body>
 
@@ -134,7 +136,7 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5271-acc7a5dc" defer></script>
+<script src="/app.js?v=5276-cd394601" defer></script>
 <script src="/theme/accent-row.js" defer></script>
 <script>
 /* The dock floats over the home screen, so the scroll container has to reserve the dock's own height. The
@@ -154,6 +156,22 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   addEventListener('orientationchange', function () { setTimeout(measure, 250); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
 })();
+</script>
+<script>/* FIRST RUN FOLLOWS THE SYSTEM, AFTER THAT THE PERSON DOES.
+   The app opens on its emerald dark palette whatever the operating system is set to, so a browser or a phone told
+   to render light still gets a dark theme. The frost day palette exists and never arrives by default. The rule
+   every other program follows: read the system's own preference on the first run, and let a manual choice
+   override it afterwards. A stored 'omni.theme' IS that manual choice - the settings screen writes it - so this
+   only acts when nothing is stored, and it writes the derived value so the app's own start-up reads the same
+   palette instead of overwriting it a second later. */
+(function(){try{
+  if(localStorage.getItem("omni.theme")!==null)return;
+  var light=!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);
+  var want=light?"aurora-day":"aurora-night";
+  localStorage.setItem("omni.theme",JSON.stringify(want));
+  var put=function(){try{document.documentElement.setAttribute("data-theme",want);if(document.body)document.body.setAttribute("data-theme",want);}catch(e){}};
+  put();addEventListener("DOMContentLoaded",put);
+}catch(e){}})()
 </script>
 <script>/* THE SHELL OPENS THIS PAGE WITH ITS OWN THEME. CORTEX has no light/dark axis - its themes are named
    palettes - so the parameter is mapped to the app's own palettes by ground luminance, not to a colour picked

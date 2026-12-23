@@ -696,7 +696,7 @@ body.tv .ip-body { grid-template-columns: 24% 1fr; } body.tv .ip-ch { padding: 1
 #wp { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 body.has-wp::before, body.has-wp::after { display: none !important; }
 body[data-icons="circle"] { --tr: 50% !important; } body[data-icons="square"] { --tr: 8px !important; } body[data-icons="squircle"] { --tr: 30% !important; }
-body[data-icons="leaf"] { --tr: 50% 12% 50% 12% !important; } body[data-icons="hex"] .itile { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); border-radius: 0 !important; }
+body[data-icons="leaf"] { --tr: 50% 12% 50% 12% !important; } body[data-icons="hex"] .itile { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); border-radius:0; }
 .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 10px; }
 .wall-th { height: 120px; border-radius: 16px; border: 2px solid transparent; padding: 0; color: #fff; font-size: 11px; display: flex; align-items: flex-end; justify-content: center; text-shadow: 0 1px 4px #000; background-size: cover; }
 .wall-th { min-width: 0; }
@@ -1559,7 +1559,7 @@ body[data-ui="phone"] .window.sheet .titlebar{position:relative;left:0;right:0;w
   background-image: none !important;
   box-shadow: none !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius:0;
   clip-path: none !important;
   overflow: visible !important;
 }

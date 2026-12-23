@@ -268,8 +268,8 @@ html[data-theme="light"] .code-block{background:rgba(0,0,0,.045)}
 @media (hover:none){.msg-tools{opacity:1}}
 .tool-btn{background:none;border:0;color:var(--muted);font-size:12px;padding:3px 6px;border-radius:7px}
 .tool-btn:hover{background:var(--panel2);color:var(--txt)}
-.caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;margin-inline-start:2px;animation:blink 1s steps(2) infinite;border-radius:2px}
-@keyframes blink{50%{opacity:0}}
+
+
 .jump-down{position:sticky;bottom:12px;margin-inline:auto;display:block;background:var(--panel2);border:1px solid var(--line);border-radius:999px;width:34px;height:34px;backdrop-filter:blur(8px)}
 
 /* waiting animations */

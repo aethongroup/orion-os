@@ -32,7 +32,7 @@
       "mac": "prism-desktop-v1.0.155",
       "mac-intel": "prism-desktop-v1.0.155"
     },
-    "buildStamp": "vaadcf95",
+    "buildStamp": "v2bfb4c0",
     "pwa": true,
     "downloads": [
       "android",
@@ -55,7 +55,7 @@
       "mac": "lucid-desktop-v1.10.121",
       "mac-intel": "lucid-desktop-v1.10.121"
     },
-    "buildStamp": "v467f924",
+    "buildStamp": "v7549014",
     "pwa": true,
     "downloads": [
       "android",
@@ -92,12 +92,12 @@
     "checkedAt": "2026-12-22T05:01:23.256Z"
   },
   "redline": {
-    "version": "redline-desktop-v0.8.58",
+    "version": "redline-desktop-v0.8.59",
     "downloadTags": {
       "android": "redline-android-v0.8.58",
-      "windows": "redline-desktop-v0.8.58",
-      "linux": "redline-desktop-v0.8.58",
-      "linux-deb": "redline-desktop-v0.8.58",
+      "windows": "redline-desktop-v0.8.59",
+      "linux": "redline-desktop-v0.8.59",
+      "linux-deb": "redline-desktop-v0.8.59",
       "mac": "redline-desktop-v0.8.57",
       "mac-intel": "redline-desktop-v0.8.57"
     },
@@ -112,6 +112,6 @@
       "mac-intel"
     ],
     "reachable": true,
-    "checkedAt": "2026-12-23T13:55:23.692Z"
+    "checkedAt": "2026-12-23T17:58:20.318Z"
   }
 }
