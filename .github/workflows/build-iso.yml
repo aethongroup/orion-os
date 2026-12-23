@@ -541,6 +541,35 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      # THE DISC HAS NEVER HAD A PUBLISHING PATH, because GitHub refuses a release asset over 2 GiB and this
+      # disc is 4.42 GB - build-iso.yml's own size record says 2,592,849,920 bytes for the older build. Every
+      # "the ISO is built" was true and nobody could download it. The splitter writes parts small enough to
+      # publish and proves the split by rejoining them and comparing the hash to the file it started with, so
+      # a part set that cannot be reassembled is refused here rather than published.
+      - name: Split the disc into parts a release asset can hold
+        if: always()
+        run: |
+          set -euo pipefail
+          # A run that built no disc fails here with the reason, not with the splitter's "input is not a file":
+          # the ISO's own step has already said why it failed, and this line makes the second red read as the
+          # same fact rather than as a second defect.
+          if [ ! -f "output/$ISO_NAME" ]; then
+            echo "COULD-NOT-RUN: this run produced no disc at output/$ISO_NAME, so there was nothing to split"
+            exit 1
+          fi
+          python3 build/split-iso.py --iso "output/$ISO_NAME" --out output/parts
+
+      - name: Keep the parts, their manifest and the disc's own digest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}-parts
+          path: |
+            output/parts/*
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
       # A stylesheet is not a picture. Adwaita paints a button face with a background
       # image, which covers a background-color, so the first-boot card's buttons came
       # out near-white on near-white on the installed system (run 48028503317). This
