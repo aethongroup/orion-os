@@ -164,5 +164,35 @@ with tempfile.TemporaryDirectory(prefix="orion-entry-frames-") as tmp:
     assert "first_drawn=none" in out, out
     assert "left_menu=no" in out, out
 
+    # drawn, then lost: a console on screen and the screen going black at the end of the
+    # window. Run 51291555658's fail-safe entry did exactly this - it drew its boot log from
+    # t035 to t155 and went black when the display manager took the screen and died - and the
+    # verdict reported first_drawn=none peak_lit=0.00 because the first frame below the floor
+    # was the black-out at the end. The paint that came before it must not be thrown away.
+    d7 = root / "drawn-then-lost"
+    d7.mkdir()
+    menu(d7, "menu-after")
+    console(d7, "t005"); console(d7, "t010")
+    # a minute or more of darkness after the last lit frame, which is what a lost screen looks
+    # like; a few seconds of dark at the end is console blanking, not a lost screen
+    black(d7, "t080"); black(d7, "t100")
+    code, out = run(d7)
+    assert code == 4, ("a screen that is drawn and then lost is measured, and it is not a pass", code, out)
+    assert "first_drawn=t005" in out, out
+    assert "last_lit=t010" in out, out
+    assert "drawn_then_lost=yes" in out, out
+    assert "after_clear=yes" in out, out
+
+    # the same frames with nothing drawn before the black-out: still nothing drawn
+    d8 = root / "black-tail-only"
+    d8.mkdir()
+    menu(d8, "menu-after")
+    menu(d8, "t005")
+    black(d8, "t010"); black(d8, "t015")
+    code, out = run(d8)
+    assert code == 3, ("a menu that went black is not the entry drawing", code, out)
+    assert "first_drawn=none" in out, out
+
 print("PASS: the splash and a cursor are not an entry's paint, a text console is, a static "
-      "submenu is, the menu still on screen is not, and an empty directory is not a pass")
+      "submenu is, the menu still on screen is not, a screen that is drawn and then lost is "
+      "measured as lost rather than as nothing, and an empty directory is not a pass")

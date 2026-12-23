@@ -99,7 +99,15 @@ if [ "$MARK" = "boot-mode=fallback" ]; then
     fi
   done
   echo "--- the fail-safe report, as the machine printed it ---"
-  sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | head -40 || true
+  # The block grew when the question moved from systemd to X (run 51291555658: lightdm reached,
+  # then "Active: failed ... status=1/FAILURE"), and a 40-line excerpt cut off exactly the X and
+  # lightdm logs that answer it. Print the block up to a length a person reads, and say so when
+  # the serial carries more.
+  BLOCK_N="$(sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | wc -l)"
+  sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | head -160 || true
+  if [ "${BLOCK_N:-0}" -gt 160 ]; then
+    echo "(the report is ${BLOCK_N} lines; the whole block is in the serial log this step keeps)"
+  fi
   grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log || echo "(no report block after ${w2}s)"
 fi
 sleep 6; shot $D/3-running.ppm

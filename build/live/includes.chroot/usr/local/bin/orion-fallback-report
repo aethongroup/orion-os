@@ -1,13 +1,19 @@
 #!/bin/sh
 # On a boot that asked for fail-safe graphics, say once what systemd did about the session.
 #
-# The fail-safe entry reaches graphical.target and draws nothing, and its serial carries no
-# lightdm line, no session line and no failure line - so the question is not why X failed, it is
-# whether the display manager was ever reached. Three candidates produce that silence and one
-# dump separates them: a default target that never pulls display-manager.service, a condition
-# that excludes the unit, or a unit that is not enabled at all. If it shows enabled and active
-# with a silent serial, lightdm started and died before writing anything, and the answer moves
-# from systemd to X.
+# This started as a question about systemd: the fail-safe entry reached graphical.target and drew
+# nothing, with no lightdm line, no session line and no failure line on its serial, so the first
+# version dumped the default target, the display-manager unit's state and the failed units to
+# separate "never pulled", "condition excluded it" and "not enabled" from "started and died".
+#
+# Run 51238205971 answered that: the unit was enabled and skipped by a condition
+# (ConditionKernelCommandLine=!nomodeset), and the entry now carries xforcevesa without
+# nomodeset. Run 51291555658 answered the next question in the same block - lightdm.service
+# active: failed, ExecStart=/usr/sbin/lightdm (code=exited, status=1/FAILURE) - which moves the
+# question from systemd to X. systemd cannot answer that one, and a guess about it is exactly what
+# this report exists to avoid, so when the display manager is not up this now also carries the
+# display manager's own log, the X server's own log, the xorg.conf this boot is running with, and
+# which console the machine thinks it is on. Those four name the cause; nothing here guesses it.
 #
 # This runs only when xforcevesa is on the command line, once per boot, and writes to the console
 # as well as the journal, because the journal never reaches a person or a harness looking at the
@@ -23,6 +29,31 @@ say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || true; }
   systemctl status display-manager --no-pager 2>&1 | head -20
   echo "--- failed units ---"
   systemctl list-units --failed --no-pager 2>&1 | head -20
+  # Only when the session is not up: a working fail-safe boot needs no explanation, and a report
+  # that always dumps two hundred lines is a report nobody reads.
+  if [ "$(systemctl is-active lightdm.service 2>&1)" != "active" ]; then
+    echo "--- lightdm's own log ---"
+    tail -n 20 /var/log/lightdm/lightdm.log 2>&1 || true
+    echo "--- the X server lightdm started ---"
+    tail -n 40 /var/log/lightdm/x-0.log 2>&1 || true
+    echo "--- the X server log, if it wrote one ---"
+    tail -n 40 /var/log/Xorg.0.log 2>&1 || true
+    echo "--- the xorg.conf this boot is running with ---"
+    if [ -f /etc/X11/xorg.conf ]; then
+      head -n 40 /etc/X11/xorg.conf 2>&1
+    else
+      echo "no /etc/X11/xorg.conf"
+    fi
+    echo "--- the display device and the console ---"
+    echo "fgconsole: $(fgconsole 2>&1)"
+    echo "fb0 blank: $(cat /sys/class/graphics/fb0/blank 2>&1)"
+    echo "dri: $(ls /dev/dri 2>&1 | tr '\n' ' ')"
+    for n in /sys/class/vtconsole/*/name; do
+      echo "vtconsole $(basename "$(dirname "$n")"): $(cat "$n" 2>&1)"
+    done
+    echo "--- lightdm, from the journal ---"
+    journalctl -u lightdm --no-pager -n 30 2>&1 || true
+  fi
   echo "ORION_FALLBACK_REPORT end"
 } | while IFS= read -r line; do say "$line"; done
 exit 0

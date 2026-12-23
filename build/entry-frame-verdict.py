@@ -22,6 +22,14 @@ below the floor, the menu is skipped by identity with the menu frame the harness
 (menu-after.ppm) instead, and the entry's own paint is measured from the first frame that
 differs from it.
 
+The clear itself has a second failure: a screen that is drawn and then LOST. Run 51291555658's
+fail-safe entry put a text console on the screen from t035 to t155 and then went black when the
+display manager took the screen and died, so the only frames below the floor were the black-out
+at the END - and "the first frame below the floor" was that black-out, which left the verdict
+measuring the dead tail and reporting first_drawn=none peak_lit=0.00 on two minutes of visible
+boot log. A blank is the screen clearing only when something is painted after it; otherwise the
+menu is skipped by picture, as below. last_lit and drawn_then_lost say where a screen stopped.
+
 That fallback used the FIRST frame as the menu, which fails the other way: on run 50933423318
 the Utilities entry opened its submenu and drew it perfectly - "Back...", "Hardware Detection
 Tool (HDT)", "Memory Diagnostic Tool (memtest86+)" - and every one of its 72 frames was
@@ -32,7 +40,13 @@ harness already keeps, a frame counts as the entry's paint when it differs from 
 more than a cursor, and frames that never differ from it are reported as what they are: the
 entry never left the menu.
 
-Exit 0 when the entry drew something after the clear, 3 when it did not.
+Exit 0 when the entry drew something after the clear, 3 when it did not, and 4 when it drew a
+screen and then lost it: the last lit frame is at least a minute before the end of the window and
+every frame after it is dark. That is not the same fact as "drew nothing" - run 51291555658's
+fail-safe entry drew its boot log for two minutes and then went black when the display manager
+took the screen and died - and it is not a pass either: an entry that promised a session left a
+person looking at a dark screen. The minute is there so kernel console blanking, which would
+only darken the very end of a ten-minute window, does not read as a lost screen.
 
 usage: entry-frame-verdict.py <frames-dir> <entry-name>
 """
@@ -101,12 +115,15 @@ def measure(directory):
     # The menu and the splash are lit screens that are not the entry's own paint, and the
     # screen clearing is what separates them from it. An entry that never clears has no such
     # separation, so the menu is skipped by identity with the first frame instead.
-    start, cleared, left_menu = len(frames), False, "unknown"
+    start, left_menu = len(frames), "unknown"
+    # a blank counts as the clear only when something is painted after it, so a screen that
+    # is drawn and then lost does not become "the clear" and hide the paint that came before
     for i, (_p, lit, _w, _h, _sig) in enumerate(frames):
-        if lit < FLOOR_PX:
-            start, cleared = i + 1, True
+        if lit < FLOOR_PX and any(f[1] >= FLOOR_PX for f in frames[i + 1:]):
+            start = i + 1
             break
-    if not cleared and frames:
+    cleared = any(lit < FLOOR_PX for (_p, lit, _w, _h, _sig) in frames)
+    if frames and start == len(frames):
         anchor = menu_anchor(directory)
         if anchor:
             # the menu itself, by picture rather than by position: a frame that differs from
@@ -117,22 +134,35 @@ def measure(directory):
             menu = frames[0][4]
             start = next((i for i, f in enumerate(frames) if f[4] != menu), len(frames))
         left_menu = "yes" if start < len(frames) else "no"
-    first, best, best_px, best_mode = None, 0.0, 0, ""
+    first, best, best_px, best_mode, last = None, 0.0, 0, "", None
     for path, lit, w, h, _sig in frames[start:]:
         frac = lit / float(w * h)
         if frac > best:
             best, best_px, best_mode = frac, lit, "%dx%d" % (w, h)
-        if lit >= FLOOR_PX and first is None:
-            first = os.path.basename(path)[:-4]
-    return len(frames), first, best, best_px, best_mode, cleared, left_menu
+        if lit >= FLOOR_PX:
+            if first is None:
+                first = os.path.basename(path)[:-4]
+            last = os.path.basename(path)[:-4]
+    # the screen was drawn and then lost: the last lit frame is a minute or more before the end
+    # and every frame after it is dark. A minute, not one frame, because kernel console blanking
+    # darkens the very end of a long idle window and that is not a lost screen.
+    lost = "no"
+    if last is not None:
+        last_num = frame_number(last + ".ppm")
+        if frames and frame_number(frames[-1][0]) - last_num >= 60:
+            lost = "yes"
+    return len(frames), first, best, best_px, best_mode, cleared, left_menu, last, lost
 
 
 def main():
     directory, name = sys.argv[1], sys.argv[2]
-    frames, first, best, best_px, best_mode, cleared, left_menu = measure(directory)
-    print("frames=%d first_drawn=%s peak_lit=%.2f peak_px=%d mode=%s after_clear=%s left_menu=%s"
+    frames, first, best, best_px, best_mode, cleared, left_menu, last, lost = measure(directory)
+    print("frames=%d first_drawn=%s peak_lit=%.2f peak_px=%d mode=%s after_clear=%s left_menu=%s "
+          "last_lit=%s drawn_then_lost=%s"
           % (frames, first or "none", best, best_px, best_mode or "-", "yes" if cleared else "no",
-             left_menu))
+             left_menu, last or "none", lost))
+    if lost == "yes":
+        return 4
     return 0 if first else 3
 
 

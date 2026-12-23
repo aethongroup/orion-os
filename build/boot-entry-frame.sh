@@ -43,8 +43,11 @@ entry_cleanup(){
     esac
   fi
   if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ] && [ "$preseed" != "WRONG-PRESEED" ]; then result=pass; fi
+  # A screen that was drawn and then lost is measured, and it is not a pass: the entry left a
+  # person looking at a dark screen. It is not "unmeasured" either, so it gets its own word.
+  [ "$status" -eq 4 ] && result=lost
   [ "$preseed" = "WRONG-PRESEED" ] && result=fail
-  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} preseed=${preseed:-none}"
+  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} last_lit=${LAST_LIT:-none} drawn_then_lost=${LOST:-no} preseed=${preseed:-none}"
   mkdir -p "$OUT"
   printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
   if [ -n "${QPID:-}" ]; then
@@ -212,6 +215,8 @@ VERDICT="$(cat /tmp/frame-verdict-$NAME.txt 2>/dev/null)"
 FRAMES="$(printf '%s' "$VERDICT" | sed -n 's/.*frames=\([0-9]*\).*/\1/p')"
 FIRST_DRAWN="$(printf '%s' "$VERDICT" | sed -n 's/.*first_drawn=\([^ ]*\).*/\1/p')"
 PEAK_LIT="$(printf '%s' "$VERDICT" | sed -n 's/.*peak_lit=\([0-9.]*\).*/\1/p')"
+LAST_LIT="$(printf '%s' "$VERDICT" | sed -n 's/.*last_lit=\([^ ]*\).*/\1/p')"
+LOST="$(printf '%s' "$VERDICT" | sed -n 's/.*drawn_then_lost=\([a-z]*\).*/\1/p')"
 echo "entry $NAME: ${VERDICT:-no verdict}"
 # Pixels prove that the capture is lit, not that the intended dialog, notice,
 # or menu rendered. Leave a result for a reader without treating capture as a pass.
@@ -220,6 +225,26 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # made by the harness. So the split is drawn against not-drawn, and the frames stay as the record
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
+if [ "$FRAME_RC" -eq 4 ]; then
+  # Drawn and then lost. Run 51291555658's fail-safe entry drew its boot log from t005 to t155
+  # and every frame from t160 to t540 was black, because the display manager took the screen and
+  # died - and until this branch existed the verdict called that "drew nothing", which hid the
+  # two minutes of screen the entry did put up. Both halves are the finding: the entry drew, and
+  # a person watching it was left with a dark screen.
+  echo "MEASURED AND LOST: $NAME drew its screen (${VERDICT}) and the screen went dark after ${LAST_LIT:-unknown}:"
+  echo "every frame from there to the end of the window is black. An entry that is drawn and then"
+  echo "lost is not a session on screen: see entry-$NAME-t*.png and the serial log this step keeps."
+  # The report that says what systemd and X did about the session is in this entry's own serial,
+  # and it is the answer to the question the frames raise - so print it here, where the loss is
+  # being reported, rather than leaving it for a reader to find in an artifact.
+  if grep -Fqa -- "ORION_FALLBACK_REPORT begin" "/tmp/serial-$NAME.log" 2>/dev/null; then
+    echo "--- what the machine said about the session ---"
+    sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' "/tmp/serial-$NAME.log" 2>/dev/null | tr -d '\r' | head -160 || true
+  else
+    echo "(no ORION_FALLBACK_REPORT in this entry's serial: the report service did not reach the console)"
+  fi
+  exit 4
+fi
 if [ "$FRAME_RC" -ne 0 ]; then
   case "$VERDICT" in
     *left_menu=no*)
