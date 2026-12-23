@@ -394,6 +394,11 @@ assert_claims(){
   for _n in $INTENDED_CLAIMS; do
     grep -q -E "^(proven|failed|unmeasured)\|${_n}\|" "$CLAIMS_FILE" || _miss="$_miss $_n"
   done
+  # The assertion names itself in the status file BEFORE it stops the run. Run 51386321278 saved a
+  # machine (955,643,897 bytes) and then failed at one of these two assertions, and the only record
+  # of which one was inside the artifact - which answers 401 to anyone without repository rights. A
+  # verdict that says "not run" and cannot say why is the shape this lane exists to remove.
+  [ -z "$_miss" ] || proof_state assert-failed "assert=assert_claims missing=${_miss# }"
   [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
   ASSERTED=1
 }
@@ -407,6 +412,7 @@ assert_declared(){
     case "${_name:-}" in ""|"*"*) continue ;; esac
     case " $INTENDED_CLAIMS " in *" $_name "*) ;; *) _extra="$_extra $_name" ;; esac
   done < "$CLAIMS_FILE"
+  [ -z "$_extra" ] || proof_state assert-failed "assert=assert_declared undeclared=${_extra# }"
   [ -z "$_extra" ] || harness_stop "claims written that this stage never declared:${_extra}" "${BASH_LINENO[0]:-?}"
 }
 

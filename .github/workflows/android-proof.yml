@@ -345,6 +345,21 @@ jobs:
             cat "$D/vm-state.json" 2>/dev/null || echo "no state.json either, so the save step did not reach its own end"
           fi
 
+      # Run 51386321278 saved a 955,643,897-byte machine and threw it away: the disc reaches the
+      # install job only through this job's cache post step, and a post step is skipped when the job
+      # fails, so "That disc is here" failed and the machine was never restored. On the normal path
+      # the cache is enough; this carries the disc only when the job did not finish, which is exactly
+      # when the cache will not.
+      - name: Hand the disc to the next job if this job did not finish
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-disc
+          path: output
+          if-no-files-found: warn
+          retention-days: 1
+          compression-level: 0
+
       - name: Keep the machine state and the boot console
         if: always()
         uses: actions/upload-artifact@v4
@@ -469,6 +484,17 @@ jobs:
         with:
           path: output
           key: ${{ env.ISO_CACHE_KEY }}
+
+      # The cache misses whenever the boot job failed, because its post step never ran. So the disc
+      # also travels as an artifact from that job, and is fetched here before the check that used to
+      # be the end of the line.
+      - name: The disc the boot job uploaded when it could not cache
+        if: steps.iso-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: iso-disc
+          path: output
 
       - name: That disc is here
         run: |
