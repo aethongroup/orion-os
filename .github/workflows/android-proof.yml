@@ -180,11 +180,15 @@ jobs:
             # Named once, and the same value goes into the build and into the origin record, so a
             # disc cannot be built without the runtime while its record says it was built with it.
             PROOF_ANDROID_IMAGE=1
+            # BOTH SIDES OF THE MERGE WERE RIGHT ABOUT A DIFFERENT LINE, and the comment goes ABOVE the
+            # command, never inside it: a comment between backslash continuations ends the command. The
+            # first version of this resolution put these four lines after `sudo env ... \`, which made
+            # `sudo env GITHUB_TOKEN=...` a command with nothing to run, ran the assignments as the plain
+            # user, and the build died on "E: Root privileges needed!" (run 51229028013, step 10) - a red
+            # that was the merge's fault and looked like a product's.
+            # The branch names the runtime through the variable it set one line above and locks the shell
+            # keys it prepared; main makes a stale shell a choice the dispatcher can turn off.
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
-              # Both sides were right about a different line, so both are kept: the branch names
-              # the runtime through the variable it set one line above and locks the shell keys it
-              # prepared; main makes a stale shell a choice the dispatcher can turn off. Taking the
-              # branch's constant would have quietly undone main's input.
               ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
               ORION_ALLOW_STALE_SHELL="${{ inputs.allow_behind && '1' || '0' }}" \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
