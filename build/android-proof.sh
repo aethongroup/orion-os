@@ -812,14 +812,29 @@ else
   # actually appeared, and run 51209383317's said 1803s against a 1800s bound. A failure that hides
   # a three-second miss reads like a window that never came.
   SCREEN_WIN="$(printf '%s' "${STATE:-}" | tr '|' '\n' | grep -m1 '^window=' || true)"
-  if [ -n "${SCREEN_WIN:-}" ]; then SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"; fi
+  # A FAILED SCREEN ROW THAT SAYS "window=ok" READS AS A PASS INSIDE A FAILURE. Measured 2026-12-23 on run
+  # 51261841425: the row failed on the Android screen and then quoted "window=ok window=Weston Compositor -
+  # screen0" - the compositor's own window, which is up whether or not any app ever draws. Only the app's
+  # window can make this row a pass, so the compositor's window is named for what it is here.
+  if [ -n "${SCREEN_WIN:-}" ]; then
+    case "${SCREEN_WIN}" in
+      *Weston*|*Compositor*) SCREEN_NOTE="${SCREEN_NOTE} :: the only window on the desktop is the compositor's own (${SCREEN_WIN#window=ok }); the app's window is not up, which is what android-app-window and android-window measure separately" ;;
+      *) SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}" ;;
+    esac
+  fi
   # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
   # a verdict taken at a deadline is a fact about the deadline. So the boot state and the moment
   # it was read travel with the screen claim instead of living in a row the verdict does not quote.
   need PROBE_AT
   BOOT_AT="$(row ' container boot ')"
   BOOT_AT="${BOOT_AT#*container boot }"
-  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
+  # THE MISSING AUDIO HAL IS A KNOWN GAP, NOT A REASON AN INSTALL TEST FAILS. The waydroid image this proof boots
+  # carries no /vendor/bin/hw/android.hardware.audio@2.0-service (ANDROID.md, commit b88f9c2f), so init logs
+  # "Could not restart 'vendor.audio-hal-2-0'" on every run. It is named in this row so nobody reads it as new,
+  # and it is deliberately not a claim of its own: an audio service must not be able to fail an APK install.
+  HAL_NOTE=""
+  case "${SCREEN_NOTE}" in *audio-hal*|*android.hardware.audio*) HAL_NOTE=" :: the audio HAL error above is the known waydroid gap (no /vendor/bin/hw/android.hardware.audio@2.0-service in the image, ANDROID.md), not a cause of this row" ;; esac
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}${HAL_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
   # Run 50832174073: this branch said "the runtime did not start. This is waydroid, not the APK"
   # and exited. By then the session was RUNNING, the container held 224 services and
   # waydroidplatform was registered at pid 216 - the sentence was false, and the exit meant the APK
@@ -841,9 +856,15 @@ shot /tmp/shots-android/a3-before.ppm
 
 # ---- 5. install it from inside ORBIT, as the session user ----
 orion_phase "installing the APK inside ORBIT"
-RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
-INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null)"' | cutd 300)"
-echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
+INSTALL_CMD="orion-android install $APK --name 'ORION Sample'"
+RC_I="$(run_rc i1 "export DISPLAY=:0; $INSTALL_CMD > /tmp/android-install.log 2>&1" 900)"
+# THE INSTALLER'S OWN OUTPUT, LAST LINES FIRST. Measured 2026-12-23 on run 51261841425: the row ended at
+# "namespace the installer's path is in the container namespace" and stopped, so an exit 1 arrived with no
+# reason attached - the log had been cut at 300 characters and nothing said what the command was. A row that
+# reports a failure has to carry the command as invoked, the exit code, and the tail of what it printed.
+INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tail -40 /tmp/android-install.log 2>/dev/null | tr "\n" "|")"' | cutd 1200)"
+INSTALL_LINES="$(ask AILINES 'echo "AILINES_${TAG}=$(wc -l < /tmp/android-install.log 2>/dev/null || echo 0)"' | cutd 20)"
+echo "install exit: ${RC_I:-no answer}; command: ${INSTALL_CMD}; log ${INSTALL_LINES:-?} line(s); it said: ${INSTALL_LOG:-nothing}"
 # Three answers, not two. The root half answers 3 when the install could not be judged - it says
 # so in the row and names why - and mapping that to "failed" is the could-not-run-printed-as-FAIL
 # rule this proof has broken twice tonight. A claim that could not be measured is unmeasured, and
@@ -866,7 +887,7 @@ case "${RC_I:-?}" in
     # stopped") and the status row ("Session: RUNNING") were about the same moment.
     INSTALL_CTX="$(grep -a -o 'container install context .*' "$LOG" 2>/dev/null | tail -1)"
     INSTALL_CTX="${INSTALL_CTX#*container install context }"
-    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}})" "serial-android.log" ;;
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (ran \`${INSTALL_CMD}\`, exit ${RC_I:-?}, log ${INSTALL_LINES:-?} line(s); last lines: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}})" "serial-android.log" ;;
 esac
 
 # ---- 6. open it, and photograph it ----

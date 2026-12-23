@@ -258,7 +258,13 @@ jobs:
         # to its desktop is another 22 minutes, so 60 minutes here: 45 was two 22-minute jobs and a
         # 15-minute one inside a 45-minute budget, which cannot fit and did not.
         # leaves it its whole budget and stops it being a run nobody can read or end.
-        timeout-minutes: 60
+        # 75 MINUTES, SO THE BOUND INSIDE THE STEP STILL FIRES FIRST. The phases the proof spends its time in
+        # add up: the desktop wait (proof_timeout, 1800s by default), the install (900s), the launch and first
+        # draw (900s), plus the photographs. At 3300s the outer bound was cutting into the launch: measured
+        # 2026-12-23 on run 51261841425, the install had returned and the step was in "opening the app" when
+        # timeout(1) killed it at exactly +3300s, so a proven install became a timeout because the first draw
+        # was slow. The bound now sits above the sum of the phases, and each phase keeps its own.
+        timeout-minutes: 75
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
@@ -269,13 +275,13 @@ jobs:
           # never created and the only evidence left was two annotations about the tail. A proof
           # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
           # the step keeps its own output as a file that travels with the run.
-          # 3300s, not 3600s: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
+          # 4200s, not the step's 4500: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
           # or the runner reports instead of timeout(1). Measured 2026-12-23 on run 51247736168: both were
           # 45 minutes, the runner won by milliseconds, and the step ended with "##[error]The action 'Boot it
           # with no network and install the APK' has timed out after 45 minutes." - a cancellation, the one
           # verdict that says nothing about the app, the instrument or the tree. 2550 + the 60s kill-after is
           # 2610, inside 2700, so 124 lands and this step can name it as what it is.
-          timeout --signal=TERM --kill-after=60 3300 \
+          timeout --signal=TERM --kill-after=60 4200 \
             bash tools/ci/no-silence.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
@@ -283,8 +289,8 @@ jobs:
             # The bound fired. Say so where the verdict is written, not only in this log: a run stopped
             # by its own bound has no verdict of its own, and "crashed" would be a word about the
             # product for an event about the clock.
-            echo "PROOF_STOPPED=the 3300s wall-clock bound" >> "$GITHUB_ENV"
-            echo "COULD-NOT-RUN: the proof was stopped at the 3300s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
+            echo "PROOF_STOPPED=the 4200s wall-clock bound" >> "$GITHUB_ENV"
+            echo "COULD-NOT-RUN: the proof was stopped at the 4200s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
             RC=3
           fi
           echo "== the proof's own verdict lines =="
