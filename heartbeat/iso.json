@@ -1,1 +1,1 @@
-{"at":"2026-12-23T18:55:14Z","run":"51346650553","job":"build","phase":"guest step unsigned, up to 180s","stage":"guest step unsigned, up to 180s","elapsed":244}
+{"at":"2026-12-23T18:55:19Z","run":"51346650553","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":249}
