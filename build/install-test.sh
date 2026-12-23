@@ -2247,7 +2247,15 @@ echo "WINEON_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | g
 WID=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -E 'ORION setup|إعداد ORION|Windows programs|برامج ويندوز' | awk '{print $1}' | head -1)
 if [ -n "${WID:-}" ]; then su orion -s /bin/sh -c "DISPLAY=:0 wmctrl -i -a $WID" 2>/dev/null || true; fi
 sleep 2
-su orion -s /bin/sh -c 'DISPLAY=:0 xdotool key --clearmodifiers Tab Return' >/dev/null 2>&1 || true
+# Press the button by its accessible name, not by tab order. Tab order was the whole reason
+# this row could not tell a working button from a missing one: run 51238205971 photographed the
+# window with the button visible and the row still said "did not install Windows support",
+# because all it knew was that Tab had not landed on it. The helper walks AT-SPI for the name
+# and activates it, and says which of the three things happened: pressed, not-found (with the
+# buttons the screen did offer), or no accessibility bus at all.
+WINE_BUTTON="أضف دعم ويندوز"
+PRESS="$(su orion -s /bin/sh -c "DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus /usr/local/bin/orion-press-button '$WINE_BUTTON'" 2>&1 | tr '\n' '|' | cut -c1-400)"
+echo "WINEON_PRESS=$PRESS"
 sleep 20
 echo "WINEON_AFTER=$(state)"
 echo ORIONSTEP_wineon_click
@@ -2280,15 +2288,21 @@ EOS
     shot2 "$SHOTS/36c-wine-final.ppm"
     WINEON_FINAL="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
     WINEON_BY="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f2)"
+    WINEON_PRESS="$(grep -o 'WINEON_PRESS=.*' "$CURLOG" | tail -1 | cut -d= -f2- | cut -c1-400)"
     echo "Windows support from the desktop: setup window=${WINEON_WIN:-?}, state=${WINEON_FINAL:-?}, by=${WINEON_BY:-?}"
+    echo "the button press: ${WINEON_PRESS:-nothing}"
     if [ "${WINEON_WIN:-0}" -ge 1 ] && [ "${WINEON_FINAL:-}" = "yes" ] && [ "${WINEON_BY:-}" = "person" ]; then
       claim "wine-on-desktop" "Windows support is turned on from the desktop entry: ORION setup opens, its Add Windows support button is taken, and the install finishes (wine=yes, by=person)" "install-36b-wine-on.png" "proven"
     elif [ "${WINEON_FINAL:-}" = "yes" ]; then
       claim "wine-on-desktop" "Windows support ends up installed, but not as the person's answer from the desktop (wine=yes, by=${WINEON_BY:-?})" "install-36b-wine-on.png" "unproven"
     elif [ "${WINEON_WIN:-0}" -ge 1 ] && [ -z "${WINEON_FINAL:-}" -o "${WINEON_FINAL:-}" = unread ]; then
       claim "wine-on-desktop" "ORION setup opens from the desktop, but whether its Add Windows support button installed Windows support could not be read, so nothing is known about it" "install-36b-wine-on.png" "unproven"
+    elif printf '%s' "${WINEON_PRESS:-}" | grep -q "no-atspi"; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop, but the accessibility bus is not there, so the Add Windows support button could not be pressed by name and nothing is known about it (${WINEON_PRESS})" "install-36b-wine-on.png" "unproven"
+    elif printf '%s' "${WINEON_PRESS:-}" | grep -q "not-found"; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop but no button carries the name Add Windows support; the screen offered: ${WINEON_PRESS}" "install-36b-wine-on.png" "failed"
     elif [ "${WINEON_WIN:-0}" -ge 1 ]; then
-      claim "wine-on-desktop" "ORION setup opens from the desktop, but taking its Add Windows support button did not install Windows support (state ${WINEON_FINAL})" "install-36b-wine-on.png" "failed"
+      claim "wine-on-desktop" "ORION setup opens from the desktop, the Add Windows support button was pressed by name (${WINEON_PRESS:-no record}), and Windows support did not install (state ${WINEON_FINAL})" "install-36b-wine-on.png" "failed"
     else
       claim "wine-on-desktop" "Windows support can be turned on from the desktop (ORION setup never opened from its desktop entry)" "install-36b-wine-on.png" "failed"
     fi

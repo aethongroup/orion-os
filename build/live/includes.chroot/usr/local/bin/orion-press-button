@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Press a button in a running application by its accessible name.
+
+usage: orion-press-button <accessible name> [--list]
+
+The Windows support row used to press Tab then Return and call the result a click. Run
+51238205971 photographed the truth: ORION setup was open, in Arabic, mid-way through installing
+28 programs, with the button visible and unreadable as a state - the row said "did not install
+Windows support" when all it knew was that tab order had not landed on the button. A row that
+cannot tell a working button from a missing one is not a test of the button.
+
+AT-SPI is the window system's own answer: every GTK button publishes its accessible name, and an
+action can be asked of it directly. This finds the widget by name and activates it.
+
+  exit 0   found it and the action was accepted; prints ORIONPRESS pressed=<name> role=<role>
+  exit 3   no widget carries that name; prints ORIONPRESS not-found name=<name> and lists what
+           buttons there were, so the next reader knows what the screen offered
+  exit 4   the accessibility bus is not there at all; prints ORIONPRESS no-atspi <why>
+"""
+import sys
+
+try:
+    import gi
+    gi.require_version("Atspi", "2.0")
+    from gi.repository import Atspi
+except Exception as exc:                      # no bus, no bindings: say so, do not guess
+    print("ORIONPRESS no-atspi %s: %s" % (type(exc).__name__, exc))
+    sys.exit(4)
+
+
+def walk(node, depth=0):
+    yield node, depth
+    try:
+        n = node.get_child_count()
+    except Exception:
+        return
+    for i in range(n):
+        try:
+            child = node.get_child_at_index(i)
+        except Exception:
+            continue
+        if child is not None:
+            for item in walk(child, depth + 1):
+                yield item
+
+
+def name_of(node):
+    try:
+        return (node.get_name() or "").strip()
+    except Exception:
+        return ""
+
+
+def role_of(node):
+    try:
+        return node.get_role_name() or "?"
+    except Exception:
+        return "?"
+
+
+def pressable(node):
+    try:
+        return node.get_action_iface() is not None or bool(node.get_action_name(0))
+    except Exception:
+        return False
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: orion-press-button <accessible name> [--list]")
+        return 2
+    want = argv[1]
+    listing = "--list" in argv
+    try:
+        desktop = Atspi.get_desktop(0)
+    except Exception as exc:
+        print("ORIONPRESS no-atspi get_desktop failed: %s: %s" % (type(exc).__name__, exc))
+        return 4
+
+    buttons = []
+    hit = None
+    for node, _depth in walk(desktop):
+        nm = name_of(node)
+        if not nm:
+            continue
+        if pressable(node):
+            buttons.append((nm, role_of(node)))
+            if hit is None and nm == want:
+                hit = node
+    if listing:
+        for nm, role in buttons:
+            print("ORIONPRESS button %s [%s]" % (nm, role))
+        return 0
+    if hit is None:
+        print("ORIONPRESS not-found name=%s" % want)
+        for nm, role in buttons:
+            print("ORIONPRESS offered %s [%s]" % (nm, role))
+        return 3
+    try:
+        iface = hit.get_action_iface()
+        if iface is not None:
+            iface.do_action(0)
+        else:
+            hit.get_action_name(0)
+    except Exception as exc:
+        print("ORIONPRESS not-pressed name=%s %s: %s" % (want, type(exc).__name__, exc))
+        return 3
+    print("ORIONPRESS pressed=%s role=%s" % (want, role_of(hit)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
