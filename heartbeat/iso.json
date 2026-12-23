@@ -1,1 +1,1 @@
-{"at":"2026-12-23T17:04:28Z","run":"51346650553","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares","stage":"serial-shell","elapsed":3099}
+{"at":"2026-12-23T17:04:43Z","run":"51347795246","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":4595}
