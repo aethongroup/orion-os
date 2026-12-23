@@ -760,6 +760,25 @@ def check_tree(root):
     # any occurrence passes on the echo line under a push that no longer names a branch.
     check(bool(re.search(r'git push origin "HEAD:\$GITHUB_REF_NAME"', workflow)),
           "the verdict is pushed to the branch the run is on")
+    # A proof can measure something and leave it readable nowhere: run 51277274490 did, because
+    # gh release create --target "$GITHUB_SHA" needs a workflow-scoped token whenever that commit's
+    # .github/workflows/ differs from the default branch, and the Actions token cannot have one. The
+    # tag points at the default branch head now, the notes carry the measured commit, and the release
+    # is read back before it is called published.
+    check('--target "$GITHUB_SHA"' not in workflow,
+          "the proof release does not target the measured commit")
+    check('gh release view "$tag" --json url,tagName' in workflow,
+          "the release is read back before it is called published")
+    check('PUBLISH FAILED: no release $tag exists' in workflow,
+          "a create that produced nothing fails the step")
+    check('build/known-gaps.json' in workflow
+          and os.path.exists(os.path.join(root, "build", "known-gaps.json")),
+          "a known gap in the runtime is named in the row")
+    # A queued run reads like any other from outside. On 2026-12-23 two lanes could not tell whether
+    # the queued proof carried proof_timeout=7200 or the 1800 default, so the run prints what it was
+    # asked for before anything else runs - in both jobs.
+    check(workflow.count('echo "proof_timeout: ${{ inputs.proof_timeout }}"') == 2,
+          "both jobs print the timeout the run was dispatched with")
     check("always()" in workflow, "the publishing steps run even when the proof fails")
     check("did not change" in workflow,
           "an unchanged verdict is not committed as an empty commit")

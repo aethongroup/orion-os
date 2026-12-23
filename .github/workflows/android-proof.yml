@@ -71,8 +71,19 @@ jobs:
       - name: Who dispatched this proof
         # First, before anything else runs, so a cancelled or hung run still says who asked for it.
         run: |
+          # The inputs, printed before anything else: a run sitting in the queue reads exactly like
+          # any other run from outside, and on 2026-12-23 two lanes could not tell whether a queued
+          # proof carried proof_timeout=7200 or the 1800 default. The run now says what it was asked
+          # for, in its own log, from its first second.
           echo "dispatched by: ${{ inputs.dispatched_by }}"
-          echo "### Dispatched by \`${{ inputs.dispatched_by }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "proof_timeout: ${{ inputs.proof_timeout }}"
+          echo "iso_run: '${{ inputs.iso_run }}'"
+          echo "allow_behind: '${{ inputs.allow_behind }}'"
+          {
+            echo "### Dispatched by \`${{ inputs.dispatched_by }}\`"
+            echo
+            echo "proof_timeout=\`${{ inputs.proof_timeout }}\` iso_run=\`${{ inputs.iso_run }}\` allow_behind=\`${{ inputs.allow_behind }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v4
 
@@ -359,8 +370,19 @@ jobs:
       - name: Who dispatched this proof
         # First, before anything else runs, so a cancelled or hung run still says who asked for it.
         run: |
+          # The inputs, printed before anything else: a run sitting in the queue reads exactly like
+          # any other run from outside, and on 2026-12-23 two lanes could not tell whether a queued
+          # proof carried proof_timeout=7200 or the 1800 default. The run now says what it was asked
+          # for, in its own log, from its first second.
           echo "dispatched by: ${{ inputs.dispatched_by }}"
-          echo "### Dispatched by \`${{ inputs.dispatched_by }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "proof_timeout: ${{ inputs.proof_timeout }}"
+          echo "iso_run: '${{ inputs.iso_run }}'"
+          echo "allow_behind: '${{ inputs.allow_behind }}'"
+          {
+            echo "### Dispatched by \`${{ inputs.dispatched_by }}\`"
+            echo
+            echo "proof_timeout=\`${{ inputs.proof_timeout }}\` iso_run=\`${{ inputs.iso_run }}\` allow_behind=\`${{ inputs.allow_behind }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v4
 
@@ -619,6 +641,32 @@ jobs:
               write_stub "$WHY" "$NOTE (the file named run ${wrote:-unread})" > proof/last-run.json
             fi
           fi
+          # A gap that is already known is named in the row, so the next run's failure is read
+          # against it instead of being rediscovered as news. Measured 2026-12-23, run 51277274490:
+          # init logged "Could not restart 'vendor.audio-hal-2-0': Cannot find
+          # '/vendor/bin/hw/android.hardware.audio@2.0-service'" inside the install row, and nothing
+          # in the row said whether that was new. build/known-gaps.json is the list; this step matches
+          # each gap's signature against the serial log and writes the ids it hit into .known_gaps,
+          # with the matching line under .known_gap_lines. A gap in the list never makes a failed
+          # claim green - it only names what was already true.
+          if [ -f build/known-gaps.json ] && [ -f proof/last-run.json ]; then
+            serial=/tmp/android-serial.log
+            hits='[]'
+            lines='{}'
+            while IFS=$'\t' read -r gid sig; do
+              [ -z "$gid" ] && continue
+              if [ -f "$serial" ] && grep -qF -- "$sig" "$serial"; then
+                hits="$(jq -c --arg id "$gid" '. + [$id]' <<<"$hits")"
+                line="$(grep -F -m1 -- "$sig" "$serial" | cut -c1-400)"
+                lines="$(jq -c --arg id "$gid" --arg l "$line" '. + {($id): $l}' <<<"$lines")"
+                echo "known gap hit: $gid :: $line"
+              fi
+            done < <(jq -r '.gaps[] | [.id, .signature] | @tsv' build/known-gaps.json)
+            jq --argjson hits "$hits" --argjson lines "$lines" \
+               '.known_gaps = $hits | .known_gap_lines = $lines' proof/last-run.json > /tmp/lr.json \
+               && mv /tmp/lr.json proof/last-run.json
+            echo "known gaps named in this row: $(jq -c '.known_gaps' proof/last-run.json)"
+          fi
           echo "== proof/last-run.json =="
           cat proof/last-run.json
           echo "== end =="
@@ -710,22 +758,55 @@ jobs:
             echo '```'
             cat proof/last-run.json 2>/dev/null || echo "no verdict file"
             echo '```'
+            echo
+            echo "Measured commit: $GITHUB_SHA. This tag points at the default branch head at publish time,"
+            echo "not at the measured commit. Creating a release whose target commit's .github/workflows/"
+            echo "differs from the default branch needs a workflow-scoped token, which the Actions token can"
+            echo "never have (docs.github.com/en/rest/releases/releases, Create a release: 404, or 403"
+            echo "Resource not accessible by integration, on some auth paths). Measured 2026-12-23, run"
+            echo "51277274490: --target $GITHUB_SHA answered exactly that 403 and its frames were readable"
+            echo "nowhere but the artifact. The tag name and the notes are the provenance; the tag's own"
+            echo "commit is not."
           } > /tmp/proof-notes.md
           # Run 50797343216 reported this step green and created no release at all, because the
           # create failed and the "|| echo" swallowed it - the same defect this lane keeps finding
           # elsewhere. The release is the only readable channel when the push is rejected, so a
           # missing release is a failed publish and the step says so, with gh's own words in an
           # annotation.
-          if ! gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
-               --notes-file /tmp/proof-notes.md --target "$GITHUB_SHA" > /tmp/release.out 2>&1; then
+          # NO --target. A release whose target commit's .github/workflows/ differs from the default
+          # branch needs a workflow-scoped token, and the Actions token cannot be given one, so the
+          # releases endpoint answers 404 - or 403 "Resource not accessible by integration" on some
+          # auth paths (docs.github.com/en/rest/releases/releases, Create a release). Run 51277274490
+          # hit it at 09:14:39Z with Contents: write on the token and a successful push to main two
+          # seconds earlier: the permission was there, the target was the problem. The tag therefore
+          # points at the default branch head and the notes carry the measured commit.
+          created=""
+          for attempt in 1 2; do
+            if gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
+                 --notes-file /tmp/proof-notes.md > /tmp/release.out 2>&1; then
+              created="yes"; break
+            fi
             if gh release view "$tag" >/dev/null 2>&1; then
               echo "release $tag already existed; uploading into it"
-            else
-              echo "::error title=the proof release was not created::$(tr '\n' ' ' < /tmp/release.out | cut -c1-900)"
-              echo "PUBLISH FAILED: no release $tag exists, so this run's frames and verdict are readable nowhere but the artifact"
-              exit 1
+              created="existed"; break
             fi
+            echo "attempt $attempt to create $tag failed: $(tr '\n' ' ' < /tmp/release.out | cut -c1-600)"
+            [ "$attempt" = 1 ] && sleep 5
+          done
+          if [ -z "$created" ]; then
+            echo "::error title=the proof release was not created::$(tr '\n' ' ' < /tmp/release.out | cut -c1-900)"
+            echo "PUBLISH FAILED: no release $tag exists, so this run's frames and verdict are readable nowhere but the artifact"
+            exit 1
           fi
+          # Read it back before anything is called published: a create that answered 0 and produced
+          # nothing is the shape this lane keeps finding. This prints the release's own URL, and it is
+          # the URL the step concludes with - not a URL built from the tag name.
+          if ! gh release view "$tag" --json url,tagName > /tmp/release-view.json 2>&1; then
+            echo "::error title=the proof release cannot be read back::$(tr '\n' ' ' < /tmp/release-view.json | cut -c1-900)"
+            echo "PUBLISH FAILED: $tag was reported created and cannot be read back"
+            exit 1
+          fi
+          echo "release created ($created): $(jq -r .url /tmp/release-view.json)"
           shopt -s nullglob
           files=(screenshots-android/* /tmp/android-serial.log proof/last-run.json)
           # A file whose content is an error page is not evidence. Run 50963831065 created its
