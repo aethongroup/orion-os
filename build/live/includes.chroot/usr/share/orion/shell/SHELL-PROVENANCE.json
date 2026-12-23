@@ -7,7 +7,7 @@
   "build": "b8f03990e3d2",
   "version": "0.5.77",
   "page_stamp": "orion-web-v822",
-  "fetched_at": "2026-12-23T03:29:50+02:00",
+  "fetched_at": "2026-12-23T04:27:15+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -34,6 +34,10 @@
     "after-430.png": {
       "sha256": "b6c01212c22c544bf9f8e7885bc854ecff942f5cb1fc22045d7f13714cb56ae6",
       "bytes": 408060
+    },
+    "android-build.json": {
+      "sha256": "d8384850cf8dac409e4b238fcce1c84d7caa0c1d920acf2cb93b73943eb10b10",
+      "bytes": 609
     },
     "apple-touch-icon.png": {
       "sha256": "781910b633fb57984c84a0fa35be648ec1a164550732e31aaeaf59c2e755e537",
