@@ -760,6 +760,11 @@ COMPLOG="$(ask ACOMP 'echo "ACOMP_${TAG}=$(f=/tmp/orion-android.log; tail -6 "$f
 # half's log still holds what init said. Both go into the evidence, and the user's is not tailed to
 # six lines: run 50646661644 cut the one line that would have said why the session stopped.
 WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-android-session.log 2>/dev/null) :: root=$(tr "\n" "|" < /var/log/orion-android-session.log 2>/dev/null)"' | cutd 1600)"
+# THE CONTAINER'S OWN ACCOUNT, in five rows, because the client's one line cannot tell a missing service from a
+# missing module from a container that started and died. Run 51416207086 recorded "lxc-attach: waydroid: ...
+# 406 Connection refused - Failed to get init pid" and stopped there, which named the symptom and not the cause.
+ask CFACTS 'sudo -n orion-androidd run containerfacts; echo "CFACTS_${TAG}=asked"' >/dev/null
+CFACTS_ROW="$(grep -a -o 'container facts .*' "$LOG" 2>/dev/null | tail -5 | tr '\n' '|' | cutd 1400)"
 shot /tmp/shots-android/a2-session.ppm
 # The three rows the start can produce, read from the file the program writes them to. Asking
 # for them with a shell string through the console is what lost boot_completed and the process
@@ -786,7 +791,7 @@ echo "waydroid log: ${WDSESSLOG:-unread}"
 if printf '%s' "${STATE:-}" | grep -q "session=ok"; then
   claim proven "android-waydroid-session" "waydroid's session is running on this machine ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^session=ok'))" "serial-android.log"
 else
-  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-no marker}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread})" "serial-android.log"
+  claim failed "android-waydroid-session" "waydroid's session is running on this machine (start exit ${RC_S:-no marker}: ${START_LOG:-no output} :: compositor ${COMPLOG:-unread} :: waydroid ${WDSESSLOG:-unread} :: home ${HOMEDATA:-unread} :: container ${CFACTS_ROW:-unread})" "serial-android.log"
 fi
 
 # the window row is its own verb (window=), not the compositor's socket line: run 50690274307

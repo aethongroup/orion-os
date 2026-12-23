@@ -1187,6 +1187,30 @@ def main(argv):
                     % (type(exc).__name__, exc))
         return 0
 
+    if verb == "containerfacts":
+        # THE CONTAINER'S OWN ACCOUNT, asked of the machine rather than of the client that failed.
+        # Run 51416207086's boot leg reported "lxc-attach: waydroid: ... 406 Connection refused -
+        # Failed to get init pid" and nothing else, so the question - a missing service, a missing kernel
+        # module, or a container that started and died - could not be answered from the evidence that run
+        # kept. Each answer is its own row, so one unreadable source cannot hide behind another.
+        for label, cmd in (
+            ("unit", "systemctl is-active waydroid-container 2>&1; systemctl is-enabled waydroid-container 2>&1"),
+            ("lxc", "lxc-info -n waydroid 2>&1 | head -20"),
+            ("journal", "journalctl -u waydroid-container -n 40 --no-pager -o cat 2>&1 | tail -40"),
+            ("paths", "ls -l /run/waydroid* /dev/binder* /dev/binderfs 2>&1 | head -20"),
+            ("dmesg", "dmesg 2>/dev/null | grep -i -e binder -e lxc -e waydroid | tail -20"),
+        ):
+            try:
+                proc = subprocess.run(["/bin/sh", "-c", cmd], stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, timeout=60)
+                out = proc.stdout.decode("utf-8", "replace")
+                say("container", "facts", "%s rc=%d %s"
+                    % (label, proc.returncode, clip(" | ".join(out.splitlines()), 400) or "no output"))
+            except Exception as exc:
+                say("container", "facts", "%s could not run: %s: %s"
+                    % (label, type(exc).__name__, exc))
+        return 0
+
     if verb == "ready":
         return cmd_ready()
 
