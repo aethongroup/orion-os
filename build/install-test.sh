@@ -2183,20 +2183,45 @@ EOS
     # says how many opened and how many did not, by name.
     MISS_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
     FAIL_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
+    # FOUR ROWS, NOT ONE AGGREGATE. "14 did, 16 did not" put a licence form and a missing binary
+    # in the same sentence: a person reading it cannot tell a program that was never going to
+    # ship from one that shipped and did not start. The split is by what the check itself said,
+    # not by a list kept here: ok opened; fail has a Linux build and did not open, with the
+    # check's own reason; missing web-app: is a web app that opens in a browser window; missing
+    # anything else has no Linux build on this base, or waits for Windows support.
+    ALLMISS="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing .*' "$CURLOG")"
+    MISS_WEB_NAMES="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/ {print $2}' | sort | tr '\n' ' ')"
+    MISS_WEB_N="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/ {print $2}' | grep -c . || true)"
+    MISS_WEB_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-700)"
+    MISS_REST_NAMES="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/ {print $2}' | sort | tr '\n' ' ')"
+    MISS_REST_N="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/ {print $2}' | grep -c . || true)"
+    MISS_REST_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-900)"
     # A name on its own cannot be worked through. "capcut did not open" and "gimp did not open" are
     # different debts - one is a program with no Linux build on this base, the other is something
     # installed that does not start - and the row printed both in the same sentence. The reason the
     # check itself gave now goes beside each name, so the list says which it is checking.
     FAIL_DETAIL="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail [^|]*' "$CURLOG" | sed 's/^ORIONLAUNCH //; s/ fail /: /' | sort | tr '\n' ' ' | cut -c1-700)"
-    if [ "$MISS" -gt 0 ]; then
-      claim "programs-launch-not-shipped" "no Linux binary to launch for these products - no Linux build on this base, a web app that opens in a browser window, or a program waiting for Windows support - so there was nothing to launch: ${MISS_NAMES:-unnamed} (${MISS} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
-    fi
-    if [ "$OKN" -ge 10 ] && [ "$FAILN" -eq 0 ]; then
-      claim "programs-launch" "every program the first boot installed that has a Linux build opens a window on the installed system (${OKN} opened, 0 did not; ${MISS} have no Linux build and are named in programs-launch-not-shipped)" "install-35-ready.png" "proven"
-    elif [ "$OKN" -ge 10 ]; then
-      claim "programs-launch" "programs that have a Linux build open a window on the installed system: ${OKN} did, ${FAILN} did not - ${FAIL_DETAIL:-${FAIL_NAMES:-unnamed}} (${MISS} more have no Linux build and are named in programs-launch-not-shipped)" "install-logs/serial-boot-net.log" "failed"
+    # Row 1: what launched. This row is about the programs that did open, so it cannot be
+    # failed by the ones that did not - that is row 2's job, and one row that carries both is
+    # how "16 did not" came to hide which sixteen and why.
+    if [ "$OKN" -ge 10 ]; then
+      claim "programs-launch" "the programs with a Linux build that the first boot installed open a window on the installed system: ${OKN} opened" "install-35-ready.png" "proven"
     else
-      claim "programs-launch" "programs open a window on the installed system (only ${OKN} did; ${FAIL_NAMES:-none named} did not)" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch" "the programs with a Linux build open a window on the installed system (only ${OKN} opened, which is fewer than the list carries, so the check itself did not finish and nothing is known about the rest)" "install-logs/serial-boot-net.log" "unproven"
+    fi
+    # Row 2: what had a Linux build and did not open, each with the reason the check gave.
+    if [ "$FAILN" -gt 0 ]; then
+      claim "programs-launch-failed" "these have a Linux build on this base and did not open a window: ${FAIL_DETAIL:-${FAIL_NAMES:-unnamed}} (${FAILN} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "failed"
+    else
+      claim "programs-launch-failed" "every program with a Linux build on this base opened a window (0 of $((OKN + FAILN + MISS)) did not)" "install-35-ready.png" "proven"
+    fi
+    # Row 3: the web apps, named with the product's own reason.
+    if [ "${MISS_WEB_N:-0}" -gt 0 ]; then
+      claim "programs-launch-webapp" "these open in a browser window and have no Linux binary to launch, so there was nothing to start: ${MISS_WEB_DETAIL:-${MISS_WEB_NAMES:-unnamed}} (${MISS_WEB_N} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
+    fi
+    # Row 4: everything else that was never going to launch here, named with its reason.
+    if [ "${MISS_REST_N:-0}" -gt 0 ]; then
+      claim "programs-launch-not-shipped" "no Linux build on this base for these, or they wait for Windows support, so there was nothing to launch: ${MISS_REST_DETAIL:-${MISS_REST_NAMES:-unnamed}} (${MISS_REST_N} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
     fi
     run_step setupwin 240 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true
@@ -2235,6 +2260,9 @@ EOS
 FB=/var/lib/orion/firstboot.json
 state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
 echo "WINEON_BEFORE=$(state)"
+# The wait step runs in its own shell and cannot see this one, and "the state did not change"
+# only means something against the state before the press. One file, read by the next step.
+state > /tmp/wineon-before.txt 2>/dev/null || true
 su orion -s /bin/sh -c 'DISPLAY=:0 gtk-launch orion-setup.desktop' >/dev/null 2>&1 &
 sleep 15
 echo "WINEON_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ciE 'ORION setup|إعداد ORION|Windows programs|برامج ويندوز' || true)"
@@ -2254,8 +2282,11 @@ sleep 2
 # and activates it, and says which of the three things happened: pressed, not-found (with the
 # buttons the screen did offer), or no accessibility bus at all.
 WINE_BUTTON="أضف دعم ويندوز"
-PRESS="$(su orion -s /bin/sh -c "DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus /usr/local/bin/orion-press-button '$WINE_BUTTON'" 2>&1 | tr '\n' '|' | cut -c1-400)"
-echo "WINEON_PRESS=$PRESS"
+# ONE RENDERING. This step used to echo WINEON_PRESS= while the row quoted a second capture of
+# the same press, and on run 51291555658 the echo printed empty while the row carried the string -
+# two renderings of one fact, one of them wrong. The helper's own line is the value now: the step
+# prints nothing of its own, and the row quotes what the helper said, verbatim.
+su orion -s /bin/sh -c "DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus /usr/local/bin/orion-press-button '$WINE_BUTTON'" 2>&1 || true
 sleep 20
 echo "WINEON_AFTER=$(state)"
 echo ORIONSTEP_wineon_click
@@ -2272,15 +2303,35 @@ EOS
     run_step wineon_wait 1800 <<'EOS'
 FB=/var/lib/orion/firstboot.json
 state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
-# The install is a 1 GB download, so the state is polled until it settles.
+title(){ su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -iE 'ORION setup|إعداد ORION|Windows programs|برامج ويندوز|Wine' | awk '{$1="";$2="";$3="";print}' | tr '\n' '|'; }
+# The install is a 1 GB download. The old loop broke on the FIRST state it read, and that state is
+# "no" before the press as well as after it, so it broke immediately and the row reported "state
+# no" twenty seconds after a press that may have started a download - a red on an unfinished
+# download, which is not a verdict. So the question is asked in two parts: did the press move
+# anything at all inside 90 seconds, and then, only while it is moving, did it finish.
+BEFORE="$(cat /tmp/wineon-before.txt 2>/dev/null)"
+TITLE0="$(title)"
+STAMP0="$(stat -c %Y "$FB" 2>/dev/null)"
+echo "WINEON_WAIT_BEFORE=${BEFORE:-unread}"
+echo "WINEON_TITLE_BEFORE=${TITLE0:-none}"
+started=no
 n=0
-while [ $n -lt 50 ]; do
-  w="$(state | cut -d' ' -f1)"
-  case "$w" in yes|failed|no) break ;; esac
+while [ $n -lt 6 ]; do
+  [ "$(state)" != "$BEFORE" ] && { started=state; break; }
+  [ "$(stat -c %Y "$FB" 2>/dev/null)" != "$STAMP0" ] && { started=statefile; break; }
+  [ "$(title)" != "$TITLE0" ] && { started=title; break; }
+  sleep 15
+  n=$((n+1))
+done
+echo "WINEON_STARTED=${started}"
+n=0
+while [ "$started" != no ] && [ $n -lt 50 ]; do
+  case "$(state | cut -d' ' -f1)" in yes|failed) break ;; esac
   sleep 30
   n=$((n+1))
 done
 echo "WINEON_FINAL=$(state)"
+echo "WINEON_TITLE_AFTER=$(title)"
 su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
 echo ORIONSTEP_wineon_wait
 EOS
@@ -2288,7 +2339,10 @@ EOS
     shot2 "$SHOTS/36c-wine-final.ppm"
     WINEON_FINAL="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
     WINEON_BY="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f2)"
-    WINEON_PRESS="$(grep -o 'WINEON_PRESS=.*' "$CURLOG" | tail -1 | cut -d= -f2- | cut -c1-400)"
+    # 400 characters, not 400 bytes: the button's name is Arabic, and a byte cut left the row
+    # quoting a name with half a glyph on the end on run 51291555658.
+    WINEON_PRESS="$(grep -o 'ORIONPRESS .*' "$CURLOG" | tail -1 | python3 -c 'import sys; print(sys.stdin.read().strip()[:400])' 2>/dev/null)"
+    WINEON_STARTED="$(grep -o 'WINEON_STARTED=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
     echo "Windows support from the desktop: setup window=${WINEON_WIN:-?}, state=${WINEON_FINAL:-?}, by=${WINEON_BY:-?}"
     echo "the button press: ${WINEON_PRESS:-nothing}"
     if [ "${WINEON_WIN:-0}" -ge 1 ] && [ "${WINEON_FINAL:-}" = "yes" ] && [ "${WINEON_BY:-}" = "person" ]; then
@@ -2301,8 +2355,12 @@ EOS
       claim "wine-on-desktop" "ORION setup opens from the desktop, but the accessibility bus is not there, so the Add Windows support button could not be pressed by name and nothing is known about it (${WINEON_PRESS})" "install-36b-wine-on.png" "unproven"
     elif printf '%s' "${WINEON_PRESS:-}" | grep -q "not-found"; then
       claim "wine-on-desktop" "ORION setup opens from the desktop but no button carries the name Add Windows support; the screen offered: ${WINEON_PRESS}" "install-36b-wine-on.png" "failed"
+    elif [ "${WINEON_STARTED:-}" = "no" ] && [ "${WINEON_FINAL:-}" = "no" ]; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop and the Add Windows support button was pressed by its accessible name (${WINEON_PRESS:-the press helper printed nothing}), and nothing moved in 90 seconds: the state stayed ${WINEON_FINAL}, the setup's window title did not change and its state file was not written. A press that moves nothing is the defect this row exists for" "install-36b-wine-on.png" "failed"
+    elif [ "${WINEON_STARTED:-}" != "no" ] && [ -n "${WINEON_STARTED:-}" ]; then
+      claim "wine-on-desktop" "ORION setup opens from the desktop, the Add Windows support button was pressed by its accessible name (${WINEON_PRESS:-the press helper printed nothing}), and the setup started working on it (${WINEON_STARTED} moved) but Windows support had not finished when the window closed (state ${WINEON_FINAL:-unread}). An unfinished 1 GB download is not a failure and it is not a pass" "install-36b-wine-on.png" "unproven"
     elif [ "${WINEON_WIN:-0}" -ge 1 ]; then
-      claim "wine-on-desktop" "ORION setup opens from the desktop, the Add Windows support button was pressed by name (${WINEON_PRESS:-no record}), and Windows support did not install (state ${WINEON_FINAL})" "install-36b-wine-on.png" "failed"
+      claim "wine-on-desktop" "ORION setup opens from the desktop, the Add Windows support button was pressed by its accessible name (${WINEON_PRESS:-the press helper printed nothing}), and Windows support did not install (state ${WINEON_FINAL:-unread})" "install-36b-wine-on.png" "failed"
     else
       claim "wine-on-desktop" "Windows support can be turned on from the desktop (ORION setup never opened from its desktop entry)" "install-36b-wine-on.png" "failed"
     fi
@@ -2311,7 +2369,9 @@ EOS
     # one thing: the first boot never said it was complete, so there was no desktop
     # this stage could stand on. Name it once, in every row.
     NOWHY="the first boot never reported itself complete, so this stage had no finished desktop to check (last state: ${FB_LINE:-nothing})"
-    claim "programs-launch" "every program the first boot installed opens a window (not measured: $NOWHY)" "" "unproven"
+    claim "programs-launch" "the programs with a Linux build open a window on the installed system (not measured: $NOWHY)" "" "unproven"
+    claim "programs-launch-failed" "the programs with a Linux build that did not open (not measured: $NOWHY)" "" "unproven"
+    claim "programs-launch-webapp" "the products that are a web app rather than a program (not measured: $NOWHY)" "" "unproven"
     claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards (not measured: $NOWHY)" "" "unproven"
     claim "wine-on-desktop" "Windows support can be turned on from the desktop (not measured: $NOWHY)" "" "unproven"
     claim "whatsapp-web" "WhatsApp is not offered as a web app, so there is nothing to measure here (the setup's own catalogue marks it unavailable)" "-" "na"
@@ -2319,7 +2379,9 @@ EOS
 else
   echo "ERROR: the network boot never reached a shell"
   claim "firstboot-network" "with a network the first boot installs the pinned list by itself" "install-34-installing.png" "unproven"
-  claim "programs-launch" "every program the first boot installed opens a window" "" "unproven"
+  claim "programs-launch" "the programs with a Linux build open a window on the installed system" "" "unproven"
+  claim "programs-launch-failed" "the programs with a Linux build that did not open" "" "unproven"
+  claim "programs-launch-webapp" "the products that are a web app rather than a program" "" "unproven"
 fi
 stopq
 # The first-boot stages each end by stopping their machine, and this is where that
