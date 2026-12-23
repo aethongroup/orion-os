@@ -117,6 +117,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      # A committed file must never carry a conflict marker. On 2026-12-23 main was pushed from a
+      # merge whose conflicts were still in the files - nine blocks in four, one of them a Python
+      # program that ships on the disc - and the proof then spent forty minutes failing eight rows
+      # with one SyntaxError that was a statement about a file, not about Android. This reads the
+      # whole tree, names every file and line, and its self-test plants a block and a Markdown
+      # heading underline so it cannot pass by finding nothing.
+      - name: No file carries a conflict marker
+        shell: bash
+        run: |
+          python3 build/check-conflict-markers.py --self-test
+          python3 build/check-conflict-markers.py
+
       - name: No signing keys in the tree
         shell: bash
         run: bash tools/ci/no-keystores.sh

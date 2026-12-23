@@ -99,6 +99,16 @@ jobs:
           if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
           exit "$rc"
 
+      # Before anything is built or measured: no committed file carries a conflict marker. The disc
+      # this proof boots is built from this tree, so a marker in a program on it is a marker the
+      # machine runs - run 51229702987 failed eight rows on one SyntaxError at line 46 of
+      # orion-android, a Python file whose merge conflict had been committed.
+      - name: No file carries a conflict marker
+        shell: bash
+        run: |
+          python3 build/check-conflict-markers.py --self-test
+          python3 build/check-conflict-markers.py
+
       # "Signed" was a claim this tree made twice without checking the chain, and apksigner is not
       # on this runner, so the APK's own bytes are read instead: the signing block's schemes, the v1
       # chain (.RSA over .SF, .SF over MANIFEST.MF, MANIFEST.MF over every entry) and the signer's
