@@ -79,9 +79,41 @@ harness_guard(){
   fi
   return 0
 }
+# A row that goes through the CLI, whose evidence is the CLI failing to load, is not a measurement
+# of Android: it is the instrument. Run 51229702987's disc carried orion-android with a merge
+# conflict committed in it, and eight rows came out as failures carrying the same
+# "SyntaxError: invalid syntax" - eight statements about ORBIT's Android that were eight
+# statements about one file. A tool that cannot run leaves its rows unmeasured, and the log says
+# once, in one line, that this is what happened.
+# android-app-running is deliberately not in this list: its reader is orion-androidd, not the CLI,
+# and a row is only excused by the instrument that actually answered it.
+CLI_ROWS=" android-waydroid-session android-compositor-window android-screen android-platform-service android-install android-app-window android-window "
+CLI_BROKEN=""
 claim(){
-  printf 'CLAIM %-10s %s: %s%s\n' "$1" "$2" "$3" "${4:+ [$4]}"
-  printf '%s|%s|%s\n' "$1" "$2" "$3" >> "$CLAIMS_FILE"
+  local kind="$1" name="$2" text="$3" ev="${4:-}"
+  if [ "$kind" = "failed" ]; then
+    case "$CLI_ROWS" in *" $name "*)
+      case "$text" in
+        *SyntaxError*|*IndentationError*|*"Traceback (most recent call last)"*|*"Exec format error"*|*"cannot execute"*)
+          kind="unmeasured"
+          text="$text - this is the instrument, not Android: the Android CLI on this disc does not run"
+          if [ -z "$CLI_BROKEN" ]; then
+            CLI_BROKEN="$name"
+            printf 'INSTRUMENT  the Android CLI on this disc cannot run, so every row that goes through it is unmeasured rather than failed (first: %s)\n' "$name"
+          fi ;;
+        *)
+          # Once the CLI is known not to run, a row that reads through it has not measured Android,
+          # whatever its own text says: "no window line: unread" is the same SyntaxError one step
+          # further away.
+          if [ -n "$CLI_BROKEN" ]; then
+            kind="unmeasured"
+            text="$text - not measured: the Android CLI on this disc does not run (first seen at $CLI_BROKEN)"
+          fi ;;
+      esac ;;
+    esac
+  fi
+  printf 'CLAIM %-10s %s: %s%s\n' "$kind" "$name" "$text" "${ev:+ [$ev]}"
+  printf '%s|%s|%s\n' "$kind" "$name" "$text" >> "$CLAIMS_FILE"
 }
 # Every claim, in order, at the end of the log, and the verdict written into the tree as JSON. A
 # run whose answer lives only inside an artifact is a run nobody without repository rights can
