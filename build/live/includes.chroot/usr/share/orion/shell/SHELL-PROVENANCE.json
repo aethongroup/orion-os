@@ -7,7 +7,7 @@
   "build": "b8f03990e3d2",
   "version": "0.5.77",
   "page_stamp": "orion-web-v822",
-  "fetched_at": "2026-12-23T07:29:40+02:00",
+  "fetched_at": "2026-12-23T07:45:24+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -6443,10 +6443,6 @@
     "orion-tile-96.png": {
       "sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55",
       "bytes": 12303
-    },
-    "probe.html": {
-      "sha256": "804628f54cf4d1ac7ae8a7bf5c101707d89782698119d83a71aa8675847d561f",
-      "bytes": 1754228
     },
     "sw.js": {
       "sha256": "c2ccc76ea229a97ef58ec13897575ac2d2b708445e0905da4840846e2a029e79",
