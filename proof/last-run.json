@@ -1,10 +1,12 @@
 {
-  "run_id": "51298086195",
-  "head_sha": "df68d022904d68e1de33db203dafa00aa51158e9",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51298086195",
-  "verdict": "crashed",
+  "run_id": "51338528703",
+  "head_sha": "b4569de61bc73e13d8978f8180832d7607d407d5",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51338528703",
+  "verdict": "not run",
   "exit_code": null,
   "claims": [],
   "frames": [],
-  "note": "the proof wrote no verdict file: it stopped before it could reach its own writer (the file named run 51277274490)"
+  "note": "the proof never started because an earlier step failed, so this run has no verdict and says nothing about the product (the file named run 51298086195)",
+  "known_gaps": [],
+  "known_gap_lines": {}
 }
