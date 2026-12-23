@@ -435,6 +435,40 @@ def check_tree(root):
     # Before it measures anything, the proof checks that the instruments it depends on are in the
     # file that is running - and counts occurrences, because a guard that only asks "is the name
     # here" finds its own line and passes on its own text.
+    # The stub the publish step writes is run, not read. My first version added a %s for the verdict
+    # and left the argument list behind, so the verdict field was filled with the run id and the note
+    # stayed a literal - a shape check on the format string would have passed it.
+    def stub_verdicts(text):
+        lines = text.split("\n")
+        first = next(j for j, m in enumerate(lines) if "Publish the verdict into the tree" in m)
+        start = next(i for i, l in enumerate(lines) if "set -uo pipefail" in l and i > first)
+        end = next(i for i, l in enumerate(lines) if "== end ==" in l)
+        block = "\n".join(l[10:] for l in lines[start:end + 1])
+        got = {}
+        for outcome in ("cancelled", "skipped", "failure"):
+            work = tempfile.mkdtemp()
+            try:
+                os.makedirs(os.path.join(work, "proof"), exist_ok=True)
+                env = dict(os.environ, PROOF_OUTCOME=outcome, GITHUB_RUN_ID="1", GITHUB_SHA="sha",
+                           GITHUB_SERVER_URL="url", GITHUB_REPOSITORY="owner/repo")
+                subprocess.run(["bash", "-c", block], cwd=work, env=env,
+                               capture_output=True, text=True, timeout=120)
+                got[outcome] = json.load(open(os.path.join(work, "proof", "last-run.json")))
+            except Exception:
+                got[outcome] = None
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+        return got
+    _stubs = stub_verdicts(workflow)
+    check(all(_stubs.get(k) for k in ("cancelled", "skipped", "failure"))
+          and _stubs["cancelled"].get("verdict") == "cancelled"
+          and _stubs["skipped"].get("verdict") == "not run"
+          and _stubs["failure"].get("verdict") == "crashed"
+          and _stubs["cancelled"].get("run_id") == "1"
+          and _stubs["cancelled"].get("head_sha") == "sha",
+          "the published stub is run, not read: a cancelled run is named cancelled, a run whose "
+          "proof never started is named not run, and each field lands in its own place",
+          "run 51229028013: failed at the ISO step, and the tree recorded a verdict naming another run")
     check('[ "$(grep -c -- "$_m" "$0" 2>/dev/null || echo 0)" -gt 1 ]' in proof
           and "this proof's own instruments are missing from the file that is running" in proof,
           "the proof refuses to measure when the instruments it depends on are not in the file that "
@@ -957,6 +991,8 @@ def self_test(root):
         ("the cap is a byte count instead of a cut", proof,
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the stub's fields slide by one", workflow,
+         'write_stub "$WHY" "$NOTE" > proof/last-run.json', 'write_stub "$NOTE" "$WHY" > proof/last-run.json'),
         ("the instrument guard passes on its own text", proof,
          '-gt 1 ] || _missing=', '-gt 0 ] || _missing='),
         ("the install stops saying which context it ran in", "build/live/includes.chroot/usr/local/bin/orion-androidd",

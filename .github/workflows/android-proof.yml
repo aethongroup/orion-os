@@ -27,16 +27,6 @@ on:
         description: "Seconds the proof is given once the machine is booted"
         type: string
         default: "1800"
-      # A proof run is about the Android staging, not about which shell ships, so a shell deploy
-      # must not block it - the same trade probe-in-image.yml makes. It is an input rather than a
-      # constant because a constant is a decision nobody can revisit without a commit, and it
-      # reads to the next person as a fact about the system rather than a choice someone made.
-      # The build prints the drift on its own line either way, and the boot table's first row
-      # carries the stamps.
-      allow_behind:
-        description: "Build even though the tree's shell pin is behind the shell the site serves. On for a proof run; turn it off when the measurement is about the shell itself."
-        type: boolean
-        default: true
 
 permissions:
   # write, because the verdict is published into the tree and the frames are published as a
@@ -180,17 +170,9 @@ jobs:
             # Named once, and the same value goes into the build and into the origin record, so a
             # disc cannot be built without the runtime while its record says it was built with it.
             PROOF_ANDROID_IMAGE=1
-            # BOTH SIDES OF THE MERGE WERE RIGHT ABOUT A DIFFERENT LINE, and the comment goes ABOVE the
-            # command, never inside it: a comment between backslash continuations ends the command. The
-            # first version of this resolution put these four lines after `sudo env ... \`, which made
-            # `sudo env GITHUB_TOKEN=...` a command with nothing to run, ran the assignments as the plain
-            # user, and the build died on "E: Root privileges needed!" (run 51229028013, step 10) - a red
-            # that was the merge's fault and looked like a product's.
-            # The branch names the runtime through the variable it set one line above and locks the shell
-            # keys it prepared; main makes a stale shell a choice the dispatcher can turn off.
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
               ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
-              ORION_ALLOW_STALE_SHELL="${{ inputs.allow_behind && '1' || '0' }}" \
+              ORION_ALLOW_STALE_SHELL=1 \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
             printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
@@ -275,19 +257,35 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p proof
-          # A cancelled run is not a finding about the product and says so in its own word.
-          if [ "${PROOF_OUTCOME:-}" = "cancelled" ]; then
-            WHY="cancelled"
-            NOTE="the run was cancelled while it was measuring, so it has no verdict: a cancelled run is not a finding about the product"
-          else
-            WHY="crashed"
-            NOTE="the proof wrote no verdict file: it stopped before it could reach its own writer"
-          fi
+          # A cancelled run is not a finding about the product and says so in its own word. A run
+          # whose boot step never started is not one either: run 51229028013 failed at "The ISO to
+          # prove", the proof never ran, and "crashed" would be a word about the product for an
+          # event about the build.
+          case "${PROOF_OUTCOME:-}" in
+            cancelled)
+              WHY="cancelled"
+              NOTE="the run was cancelled while it was measuring, so it has no verdict: a cancelled run is not a finding about the product" ;;
+            skipped)
+              WHY="not run"
+              NOTE="the proof never started because an earlier step failed, so this run has no verdict and says nothing about the product" ;;
+            *)
+              WHY="crashed"
+              NOTE="the proof wrote no verdict file: it stopped before it could reach its own writer" ;;
+          esac
+          # One stub, written two ways: when there is no verdict at all, and when the file that is
+          # there names another run. Both use the same fields, and the argument list is checked by
+          # running this block in the gate rather than by reading it - the first version of this
+          # change added a %s for the verdict and left the arguments behind, so the verdict field
+          # was filled with the run id and the note stayed a literal.
+          write_stub(){
+            local why="$1" note="$2"
+            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "%s",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "%s"\n}\n' \
+              "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$why" "$note"
+          }
           if [ ! -f proof/last-run.json ]; then
             # The proof died before it could write its own verdict. Say that in the tree rather
             # than leaving the last good run looking like this one.
-            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "%s",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict file: it stopped before it could reach a claim"\n}\n' \
-              "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > proof/last-run.json
+            write_stub "$WHY" "$NOTE" > proof/last-run.json
             echo "the proof wrote no verdict file; recorded that instead"
           fi
           # Run 50808657888 uploaded run 50789101365's verdict under its own tag: the proof's writer
@@ -298,8 +296,7 @@ jobs:
             wrote="$(jq -r '.run_id // empty' proof/last-run.json 2>/dev/null || true)"  # absent or unreadable gives an empty answer, which the comparison below already treats as "not this run"
             if [ "$wrote" != "$GITHUB_RUN_ID" ]; then
               echo "::error title=this run published no verdict of its own::proof/last-run.json names run '${wrote:-unread}', not $GITHUB_RUN_ID - the proof's verdict writer did not write it"
-              printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "%s",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run %s"\n}\n' \
-                "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "${wrote:-unread}" > proof/last-run.json
+              write_stub "$WHY" "$NOTE (the file named run ${wrote:-unread})" > proof/last-run.json
             fi
           fi
           echo "== proof/last-run.json =="
