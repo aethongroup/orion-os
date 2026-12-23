@@ -132,6 +132,25 @@ def render():
 EXT = (".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".json",
        ".js", ".css", ".html", ".webmanifest", ".woff2", ".txt")
 
+# Paths the deployment lists that are not payload, with the reason. One place, because the same rule
+# is already written on the desktop side (aethon-desktop tools/release/fetch_rules.py) and a rule kept
+# in two fetchers is a rule that will be true in one of them.
+#
+# probe.html: the site's clean URLs map /probe.html to /probe, which is a Pages Function route
+# answering 14 bytes of its own, so this path can never be fetched or compared as the file the
+# deployment names. Measured 2026-12-19 on the desktop side, where it stopped ORION 0.6.2 on both
+# legs with "probe.html (served df6948704f8b, the manifest says 79eb05a34620)". Here it was a
+# 1,754,228-byte copy of an older generation of the page sitting in the served tree, reported as a
+# placeholder FINDING on every run - a finding nobody reads, on 1.75 MB that every image carried.
+# Nothing in the image loads it: the permission probe passes this path to load_html as a base URI,
+# never as a file to read.
+NOT_PAYLOAD = {
+    "probe.html": ("the site's clean URLs map /probe.html to /probe, a Pages Function route "
+                   "answering 14 bytes of its own, so this path cannot be fetched or compared as "
+                   "the file the deployment names (measured 2026-12-19; the same rule is in "
+                   "aethon-desktop tools/release/fetch_rules.py)"),
+}
+
 
 def tree_files():
     """Every file this script manages, as a path relative to SHELL."""
@@ -142,9 +161,33 @@ def tree_files():
                 continue
             full = os.path.join(root, name)
             rel = os.path.relpath(full, SHELL)
+            if rel in NOT_PAYLOAD:
+                continue
             if rel.split(os.sep)[0] in ("assets", "lang", "wall") or name.endswith(EXT):
                 out.append(rel)
     return sorted(out)
+
+
+def drop_not_payload():
+    """Take the not-payload files out of the tree, and say where they went.
+
+    Removing bytes a build used to carry has to be a line in the log, not a diff nobody opens: the
+    reason, the size, the digest, and the fact that the bytes are still in this repository's history.
+    Leaving the file here is what made every run print a FINDING about it, and a permanent finding is
+    a finding nobody reads.
+    """
+    for rel, reason in sorted(NOT_PAYLOAD.items()):
+        dest = os.path.join(SHELL, rel)
+        if not os.path.isfile(dest):
+            continue
+        size = os.path.getsize(dest)
+        digest = hashlib.sha256(open(dest, "rb").read()).hexdigest()
+        os.remove(dest)
+        print("left out: %-40s not payload - removed %d bytes (sha256 %s) from the tree"
+              % (rel, size, digest[:16]))
+        print("          %s" % reason)
+        print("          the bytes are still in this repository's history, and nothing in the image "
+              "loads this path")
 
 
 def refresh(args, page):
@@ -153,6 +196,7 @@ def refresh(args, page):
     A sibling that was redeployed looks exactly like one that was not: the crawl
     only ever hears about 404s. Comparing bodies is the only way to know.
     """
+    drop_not_payload()
     changed, kept, gone, placeholders = [], [], [], []
     gained = lost = kept_bytes = 0
     total = tree_files()
@@ -967,8 +1011,11 @@ def main():
         # Cloudflare Pages configuration, consumed by the host at deploy time and answered
         # 404 by the site itself (measured: both return 404 from orion-2t5.pages.dev). A file
         # in this list is one the tree is not supposed to hold, so its absence is not a gap.
+        # A path in NOT_PAYLOAD belongs here too: the deployment lists probe.html, and the site
+        # answers that path with a 14-byte Pages Function of its own, so without this the gap pass
+        # would "close" the file we just took out by writing those 14 bytes in as the page.
         skip = {"tools", "tests", ".github", "functions", "preview"}
-        skip_files = {"_headers", "_redirects"}
+        skip_files = {"_headers", "_redirects"} | set(NOT_PAYLOAD)
         served = set()
         for row in data["tree"]:
             if row.get("type") != "blob":
