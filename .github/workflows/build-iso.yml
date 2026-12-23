@@ -89,7 +89,15 @@ concurrency:
   # runs 49777933712, 49778329666, 49778496383 and 49778638610: each shows "cancelled" and each had
   # zero jobs, so none of them had started building. The run that was actually building
   # (49777825423) kept the group for 53 minutes while all four came and went.
-  group: iso-${{ github.ref }}
+  #
+  # A proof gets its own queue. Every lane pushes to this branch, and every push queues a full
+  # "ORION ISO all" run; with one queue, a push arriving while a dispatch was four hours into its
+  # install replaced it - run 51181853565 was cancelled inside the install stage at 02:10 UTC, and
+  # four more ISO runs behind it were cancelled the same way. A proof that cannot finish is
+  # reported as a failure of the thing it was testing, so a deliberate dispatch now has a group of
+  # its own and a push cannot take it. The cost is that a push build and a proof can run side by
+  # side; that is a runner, not a verdict.
+  group: iso-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'proof' || 'push' }}
   cancel-in-progress: false
 
 jobs:
