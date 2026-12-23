@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T19:09:38Z",
-  "head_sha": "5e1db01c7cfb25d4f9b5999d9181e524ae4ed18a",
-  "run_id": "51401533764",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51401533764",
+  "generated_at": "2026-12-23T21:05:26Z",
+  "head_sha": "c05d125aa607e406817ff1b4e0b6e2ff2122f84c",
+  "run_id": "51424217786",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51424217786",
   "exit_code": 3,
   "verdict": "unmeasured",
   "green_exit_over_a_failed_claim": false,
@@ -13,22 +13,157 @@
   "host": {
     "kvm": "yes",
     "cores": "4",
-    "model": "Intel(R) Xeon(R) 6975P-C",
-    "boot_seconds": "1800",
+    "model": "AMD EPYC 7763 64-Core Processor",
+    "boot_seconds": "90",
     "timing_trustworthy": true,
     "timing_note": "this run measured on a host with KVM"
   },
   "claims": [
     {
       "name": "android-desktop",
-      "verdict": "unproven",
-      "detail": "the ISO boots to the ORBIT desktop"
+      "verdict": "proven",
+      "detail": "the ISO boots to the ORBIT desktop: ORION_DESKTOP_READY reached the console after ~90s, and the frame at that moment has content"
+    },
+    {
+      "name": "machine-state",
+      "verdict": "unmeasured",
+      "detail": "state-not-restored: the guest did not answer after restoring vm-state.gz (958250589 bytes, saved by c05d125aa) within 17s; this run boots from zero and pays the whole boot inside its own budget"
+    },
+    {
+      "name": "host-speed",
+      "verdict": "proven",
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 7763 64-Core Processor)"
+    },
+    {
+      "name": "android-iso-identity",
+      "verdict": "proven",
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4421910528 bytes, sha256 68c3b804747eebbbcd636f85c4644efa60b590966b74f1170b666089f1d4e29a, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+    },
+    {
+      "name": "android-iso-origin",
+      "verdict": "proven",
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on c05d125 of main)"
+    },
+    {
+      "name": "android-binder",
+      "verdict": "proven",
+      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed)"
+    },
+    {
+      "name": "android-binder-device",
+      "verdict": "proven",
+      "detail": "the driver loads and Android's device node appears (crw------- 20:56 /dev/binder)"
+    },
+    {
+      "name": "android-runtime-in-image",
+      "verdict": "proven",
+      "detail": "the image carries the Android runtime's system images (system.img vendor.img )"
+    },
+    {
+      "name": "android-logcat-boot",
+      "verdict": "failed",
+      "detail": "Android's own log from boot was not captured: the capture holds text that is not logcat (usagee: waydroid [-h] [-V] [-l LOG] [--details-to-stdout] [-v] [-q]), so the tool that was asked for the log did not give it"
+    },
+    {
+      "name": "android-vendor-audio-hal",
+      "verdict": "unmeasured",
+      "detail": "whether the image carries a vendor audio HAL (hal=unmeasured couldd not read /vendor/bin/hw (exit 1): lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_context: 406 Connection refused - Failed to get init pid; lxc-attach: waydroid: ../src/lxc/attach.c: lxc_attach: 1470 Connection refused - Failed  ...[cut at 200, 21 more]"
+    },
+    {
+      "name": "android-waydroid-session",
+      "verdict": "failed",
+      "detail": "waydroid's session is running on this machine (start exit 3: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (gl, runtime dir /run//user/1000)"
+    },
+    {
+      "name": "container facts journal rc=0 Starting waydrooid-container.service - Waydroid Container... ",
+      "verdict": "unmeasured",
+      "detail": " Started waydroid-container.service - Waydroid Container."
+    },
+    {
+      "name": "container facts paths rc=0 ls: cannot access '/run/waydroid*': No such file or directory ",
+      "verdict": "unmeasured",
+      "detail": " ls: cannot access '/dev/binderfs': No such file or directory "
+    },
+    {
+      "name": "container facts dmesg rc=0 [ 10.158246] audit: type=1400 audit(1798059373.972:2): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"/usr/bin/lxc-start\" pid=1235 comm=\"apparmor_parser\" ",
+      "verdict": "unmeasured",
+      "detail": " [ 10.740705] auditt: type=1400 audit(1798059374.556:3): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"lxc-container-default\" pid=1270 comm=\"apparmor_parser\" "
+    },
+    {
+      "name": "android-compositor-window",
+      "verdict": "failed",
+      "detail": "the Android compositor's window is on ORBIT's desktop (no window line:                explicit ssync: no"
+    },
+    {
+      "name": "android-boot",
+      "verdict": "unmeasured",
+      "detail": "Android finished booting inside the container (boot_completed=unread via no reader answered (getprop exit  1: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60, 50 more]; waydroid shell exit 0: [21:02:25] WayDroid container is STOPPED; property area: lxc-attach: waydroid ...[cut at 20, 89 more]); probe ran at 2026-12-23T21:02:25Z)"
+    },
+    {
+      "name": "android-properties",
+      "verdict": "unmeasured",
+      "detail": "Android's properties can be read inside the container (the probe could not reach the container: rc=1 lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60, 162 more])"
+    },
+    {
+      "name": "android-properties-selinux",
+      "verdict": "unmeasured",
+      "detail": "no SELinux denial stands between Android and its property area (dmesg was not read, so its silence says nothing: no avc denial in dmesg (rc=1))"
+    },
+    {
+      "name": "android-platform-service",
+      "verdict": "failed",
+      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 2 names in all (waydroid said unread)) :: crash buffer: no abort names in the crash buffer (exit 1) :: holds: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_context:: 406 Connection refused - Failed to get init pid / lxc-attach: waydroid: ../src/lxc/attach.c: lxc_attach: 1470 Connection refused - Failed to get attach context"
+    },
+    {
+      "name": "android-screen",
+      "verdict": "failed",
+      "detail": "Android is running on screen inside ORBIT's desktop (no screen line: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (gl, runtime dir /run//user/1000)"
+    },
+    {
+      "name": "android-apk-in-image",
+      "verdict": "proven",
+      "detail": "the APK built by build/android-sample/build.sh is in the image (12926 bytes)"
+    },
+    {
+      "name": "android-install",
+      "verdict": "failed",
+      "detail": "a self-built APK installs into ORBIT's Android runtime (install exit 1: ORIONANDROID install copy the APK was copied into the container at /data/local/tmp/ORION-Sample.apk (12926 bytes)"
+    },
+    {
+      "name": "android-app-window",
+      "verdict": "failed",
+      "detail": "a window of the app is mapped and focused in the Android runtime (launch exit 3: ORIONANDROID compositor ok already up on /run/user/1000/wayland-orion-android"
+    },
+    {
+      "name": "android-window",
+      "verdict": "failed",
+      "detail": "the app is open in a window on ORBIT's desktop (launch said: ORIONANDROID compositor ok already up on /run/user/1000/wayland-orion-android"
+    },
+    {
+      "name": "android-app-log",
+      "verdict": "unmeasured",
+      "detail": "the app's own log could not be read (the two reads came back 'unread' and 'unread'), so whether the app logged anything is not measured - which is not the same as the app having logged nothing"
+    },
+    {
+      "name": "android-app-running",
+      "verdict": "failed",
+      "detail": "the app's own code runs inside ORBIT (no moving counter: 'unread' then 'unread')"
+    },
+    {
+      "name": "harness",
+      "verdict": "unmeasured",
+      "detail": "the harness could not measure this run (claims written that this stage never declared: android-properties-selinux android-app-running, line 1157)"
     }
   ],
   "frames": [
-    "a0-boot.png"
+    "a0-boot.png",
+    "a1-desktop.png",
+    "a2-session.png",
+    "a3-before.png",
+    "a4-opened.png",
+    "a5-running.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51401533764",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51424217786",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
   "known_gap_lines": {}
