@@ -43,8 +43,6 @@ BINDIR = os.environ.get("ORION_ANDROID_BINDIR", "/usr/local/bin")
 IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
 SOCKET = os.environ.get("ORION_ANDROID_SOCKET", "wayland-orion-android")
 WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
-<<<<<<< HEAD
-=======
 # Android's first boot inside the container is minutes, not seconds: init starts the whole
 # Android userspace. This is how long the screen row waits for boot_completed=1, and it can
 # only pass on that answer - a blank compositor window never satisfies it. It was 240s, and run
@@ -56,7 +54,6 @@ WINDOW_WAIT = int(os.environ.get("ORION_ANDROID_WINDOW_WAIT", "60"))
 BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "1800"))
 COMPOSITOR_WAIT = int(os.environ.get("ORION_ANDROID_COMPOSITOR_WAIT", "90"))
 STATE_FILE = os.environ.get("ORION_ANDROID_STATE_FILE", "/tmp/orion-android-state")
->>>>>>> fc1bab71d
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
 LOG = os.environ.get("ORION_ANDROID_LOG", "/tmp/orion-android.log")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG_USER", "/tmp/orion-android-session.log")
@@ -259,8 +256,6 @@ def ours(wpid):
     return False
 
 
-<<<<<<< HEAD
-=======
 def owns_compositor(wpid, wtitle=""):
     """Is this window the compositor's own?
 
@@ -335,7 +330,6 @@ def android_booted(facts=None):
     return ""
 
 
->>>>>>> fc1bab71d
 def socket_live(path):
     """Is there a compositor behind this socket?
 
@@ -460,8 +454,6 @@ def plain(out):
     return ""
 
 
-<<<<<<< HEAD
-=======
 def session_bus():
     """The session bus this machine has, whether or not this shell was told about it.
 
@@ -479,7 +471,6 @@ def session_bus():
     return ""
 
 
->>>>>>> fc1bab71d
 def session_running(env):
     """(True/False/None, waydroid's own words). None means it could not be asked."""
     rc, out = run([WAYDROID, "status"], timeout=60, env=env)
@@ -507,12 +498,9 @@ def ensure_session():
     env = dict(os.environ)
     env["XDG_RUNTIME_DIR"] = rt
     env["WAYLAND_DISPLAY"] = SOCKET
-<<<<<<< HEAD
-=======
     bus = session_bus()
     if bus:
         env["DBUS_SESSION_BUS_ADDRESS"] = bus
->>>>>>> fc1bab71d
     # root does the three things only root can do: the driver, the image, the container
     rc, out = helper("session-ready", timeout=900)
     for line in out.splitlines():
@@ -669,15 +657,6 @@ def ensure_screen():
         if seen_window is None:
             seen_window = find_window()
         if ui.poll() is not None:
-<<<<<<< HEAD
-            say("screen", "fail", "the Android screen closed before it drew (exit %s; %s)"
-                % (ui.returncode, waydroid_bus_names()))
-            print("Android's screen closed before it appeared. Its log is %s." % LOG)
-            return 1
-    say("screen", "fail", "the Android screen did not appear within %ds (%s)"
-        % (WINDOW_WAIT, waydroid_bus_names()))
-    print("Android's screen did not appear within %d seconds. Its log is %s." % (WINDOW_WAIT, LOG))
-=======
             # Run 50832174073: the client asked for waydroidplatform six times over six seconds,
             # said "Failed to get service waydroidplatform, trying again..." and exited 0, while
             # Android finished booting behind it and registered the service at pid 216. The client
@@ -727,13 +706,23 @@ def ensure_screen():
     # proof: two readers of one fact, disagreeing, and neither saying which reader it was. The
     # probe's boot row is the single source, and this row says only what it measured itself - the
     # window, the deadline, and the client's own relaunches.
-    say("screen", "fail", "not yet at the deadline: no window within %ds (this row does not judge "
+    # main's sentence, kept on the failure path rather than beside it: when the screen does not
+    # appear, what the person reads first is why the client stopped, and how many times it was
+    # started again. The client exiting is still not the screen's verdict (run 50832174073), so
+    # this is the sentence at the deadline, not a failure of its own.
+    if last_exit is not None:
+        closed = "the Android screen closed before it drew (exit %s)" % last_exit
+    else:
+        closed = "the Android screen never opened and the client did not exit"
+    say("screen", "fail", "%s; no window within %ds (this row does not judge "
         "the boot state; the probe's boot row is the source for it; client relaunches: "
         "%d, last exit %s; %s; the container probe follows in this run's evidence)"
-        % (BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
-    print("Not yet at the deadline: no Android window within %d seconds. The probe's boot row "
-          "says whether Android booted. Its log is %s." % (BOOT_WAIT, LOG))
->>>>>>> fc1bab71d
+        % (closed, BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
+    if last_exit is not None:
+        print("Android's screen closed before it appeared. Its log is %s." % LOG)
+    else:
+        print("Not yet at the deadline: no Android window within %d seconds. The probe's boot row "
+              "says whether Android booted. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
 

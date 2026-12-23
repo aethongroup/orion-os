@@ -367,8 +367,6 @@ def main():
         expect("the root half has no verb that starts a session",
                rc == 2 and "unknown verb" in out,
                "rc=%s out=%s" % (rc, out.strip()[:200]))
-<<<<<<< HEAD
-=======
 
         # 6e. the attach waits for the event it needs - Android's own boot_completed=1 - and a
         #     wait that ends without it reports the seconds and the attempts it really spent.
@@ -455,7 +453,6 @@ def main():
         expect("an install with Android booted and no listing is a real verdict",
                rc == 1 and "with boot_completed=1 via lxc-attach getprop" in out,
                "rc=%s out=%s" % (rc, out.strip()[-400:]))
->>>>>>> fc1bab71d
 
         # 6c. the stand-in has to be able to refuse a backend name, or the checks above would pass
         #     with the compositor never starting - which is exactly what the machine did
