@@ -1,1 +1,1 @@
-{"at":"2026-12-23T07:21:00Z","run":"51224667773","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":313}
+{"at":"2026-12-23T08:59:02Z","run":"51284215556","job":"build","phase":"ORION_BOOT_DRIVER result=unmeasured guest= exit=0 failed=palette-at-boot typing-at-boot unproven=0","stage":"ORION_BOOT_DRIVER result=unmeasured guest= exit=0 failed=palette-at-boot typing-at-boot unproven=0","elapsed":768}
