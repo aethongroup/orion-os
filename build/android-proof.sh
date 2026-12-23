@@ -394,7 +394,7 @@ fi
 # the boot stage writes the rows about booting and the install stage writes the rows about the APK;
 # a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
 CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state"
-CLAIMS_MEASURE="machine-state android-apk-in-image android-install android-app-window android-window android-app-log"
+CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-app-window android-window android-app-log"
 case "$STAGE" in
   boot)    INTENDED_CLAIMS="$CLAIMS_BOOT" ;;
   measure) INTENDED_CLAIMS="$CLAIMS_MEASURE" ;;
@@ -976,10 +976,14 @@ if [ "$STAGE" = "boot" ]; then
   if _said="$(python3 "$HERE/vm-state.py" save "$QMON" "$STATE_FILE")"; then
     _bytes=$(stat -c%s "$STATE_FILE" 2>/dev/null || echo 0)
     _secs=$((SECONDS - _s0))
-    python3 - "$STATE_META" "$_bytes" "$_secs" "$STATE_FILE" <<'PYJ'
+    # The hash of what was written, so the job that restores can say whether it read the same file.
+    # Run 51401533764 restored and 51416207086 did not answer in 905s, with no way to tell from the
+    # record whether the second read a different file or the same file that failed to resume.
+    _sha=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -d' ' -f1)
+    python3 - "$STATE_META" "$_bytes" "$_secs" "$STATE_FILE" "$_sha" <<'PYJ'
 import json, os, sys
-meta, size, secs, path = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
-json.dump({"saved": True, "bytes": size, "seconds": secs, "file": os.path.basename(path),
+meta, size, secs, path, sha = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+json.dump({"saved": True, "bytes": size, "seconds": secs, "sha256": sha, "file": os.path.basename(path),
            "run_id": os.environ.get("GITHUB_RUN_ID", ""), "head": os.environ.get("GITHUB_SHA", ""),
            "head_short": os.environ.get("GITHUB_SHA", "")[:9]}, open(meta, "w"), indent=2)
 PYJ
@@ -1007,6 +1011,13 @@ if [ "$STAGE" = "measure" ]; then
   # The restore was started by QEMU's -incoming, and if the stream is wrong QEMU exits rather than
   # half-build a machine. So the row is the guest's own answer after the restore, never a guess from
   # a file existing on disk.
+  # The arrival is its own row, with the bytes and the head that saved them. A verdict word is not a
+  # row: the byte count is the fact that says whether the machine came down whole, and it should be
+  # readable without opening a status file.
+  _arr_bytes="$(stat -c%s "$STATE_FILE" 2>/dev/null || echo 0)"
+  _arr_head="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("head_short") or d.get("run_id") or "unknown")' "$STATE_META" 2>/dev/null || echo unknown)"
+  _arr_sha="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("sha256") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
+  claim proven "state-arrival" "the machine arrived: $(basename "$STATE_FILE") is ${_arr_bytes} bytes, saved by ${_arr_head}" "serial-android.log"
   _r0=$SECONDS
   _probe="$(ASK_TIMEOUT=900 ask ARST 'echo "ARST_${TAG}=restored"')"
   _secs=$((SECONDS - _r0))
@@ -1020,7 +1031,13 @@ if [ "$STAGE" = "measure" ]; then
     # A machine that did not come back is not a machine to measure, and measuring nothing while
     # calling it a failed install is the defect this lane exists to stop. So this run boots from
     # zero instead - the same script, the stage that boots - and the row says that it did.
-    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s"
+    # Why, not just that. Run 51401533764 restored the same code path and 51416207086 did not, and
+    # the record could not say whether the second read the same bytes. So: the hash it wrote against
+    # the hash it read, and the guest's own console tail at the moment it failed to answer.
+    _sha_now=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -d' ' -f1)
+    if [ "${_sha_now:-unread}" = "${_arr_sha:-none}" ]; then _same="the file read is the file written (sha256 ${_sha_now})"; else _same="the file read is NOT the file written (wrote ${_arr_sha}, read ${_sha_now:-unread})"; fi
+    _tail="$(tail -c 400 "$LOG" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
+    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s; ${_same}; the console's last bytes were: $(printf '%s' "$_tail" | cutd 200)"
     echo "FINDING: ${_why}. This run boots from zero instead of measuring a machine that is not there."
     proof_state stage-fallback "restore-did-not-answer"
     printf '%s\n' "$_why" > /tmp/android-state-pre.txt
