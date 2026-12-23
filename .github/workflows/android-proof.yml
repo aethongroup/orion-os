@@ -165,6 +165,17 @@ jobs:
             echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
           fi
 
+      # 22 minutes of every run rebuilds a disc this commit has already built - tonight the same
+      # head was dispatched four times. The key carries the commit AND a hash of the build inputs, so
+      # a hit can only be the same tree: a disc from another tree would be the "which disc is this"
+      # defect the origin row exists to catch. A hit says so in that row.
+      - name: The disc this commit has already built
+        id: iso-cache
+        uses: actions/cache@v4
+        with:
+          path: output
+          key: iso-${{ github.sha }}-${{ hashFiles('build/**', 'tools/**', 'brand.env') }}
+
       - name: The ISO to prove
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -175,7 +186,14 @@ jobs:
           # published, whose artifact line and checksum existed only in a job log nobody keeps, so
           # the verdict could not say which disc it had measured. Both branches write it.
           mkdir -p output
-          if [ -n "${{ inputs.iso_run }}" ]; then
+          if [ "${{ steps.iso-cache.outputs.cache-hit }}" = "true" ] && [ -z "${{ inputs.iso_run }}" ]; then
+            # The disc is this commit's own build, from an earlier run of the same commit. The row
+            # says which, because "built here" and "built here an hour ago" are different facts and
+            # the verdict quotes this line.
+            printf 'built here by build/build.sh on %s of %s, reused from the cache of this commit (%s)\n' \
+              "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" "${{ steps.iso-cache.outputs.cache-matched-key }}" \
+              | tee output/iso-origin.txt
+          elif [ -n "${{ inputs.iso_run }}" ]; then
             {
               echo "fetched, not built here: the disc is another run's publish"
               python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
@@ -236,9 +254,11 @@ jobs:
         # so on 2026-12-23 run 51235735782 sat in this step from 03:39:05 to 06:30, two hours fifty-one
         # minutes, with the ninety-minute silence bound never tripping, and 51209383317 hung the same way for
         # three and a half hours before it was cancelled. A watchdog keyed to silence bounds silence; only a
-        # wall-clock bound bounds time. The proof is given 1800s once the machine boots, so 45 minutes here
+        # wall-clock bound bounds time. The proof is given 1800s once the machine boots, and booting ORBIT
+        # to its desktop is another 22 minutes, so 60 minutes here: 45 was two 22-minute jobs and a
+        # 15-minute one inside a 45-minute budget, which cannot fit and did not.
         # leaves it its whole budget and stops it being a run nobody can read or end.
-        timeout-minutes: 45
+        timeout-minutes: 60
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
@@ -249,18 +269,22 @@ jobs:
           # never created and the only evidence left was two annotations about the tail. A proof
           # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
           # the step keeps its own output as a file that travels with the run.
-          # 2550s, not 2700s: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
+          # 3300s, not 3600s: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
           # or the runner reports instead of timeout(1). Measured 2026-12-23 on run 51247736168: both were
           # 45 minutes, the runner won by milliseconds, and the step ended with "##[error]The action 'Boot it
           # with no network and install the APK' has timed out after 45 minutes." - a cancellation, the one
           # verdict that says nothing about the app, the instrument or the tree. 2550 + the 60s kill-after is
           # 2610, inside 2700, so 124 lands and this step can name it as what it is.
-          timeout --signal=TERM --kill-after=60 2550 \
+          timeout --signal=TERM --kill-after=60 3300 \
             bash tools/ci/no-silence.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then
-            echo "COULD-NOT-RUN: the proof was stopped at the 2550s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
+            # The bound fired. Say so where the verdict is written, not only in this log: a run stopped
+            # by its own bound has no verdict of its own, and "crashed" would be a word about the
+            # product for an event about the clock.
+            echo "PROOF_STOPPED=the 3300s wall-clock bound" >> "$GITHUB_ENV"
+            echo "COULD-NOT-RUN: the proof was stopped at the 3300s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
             RC=3
           fi
           echo "== the proof's own verdict lines =="
@@ -305,6 +329,10 @@ jobs:
           # whose boot step never started is not one either: run 51229028013 failed at "The ISO to
           # prove", the proof never ran, and "crashed" would be a word about the product for an
           # event about the build.
+          if [ -n "${PROOF_STOPPED:-}" ]; then
+            WHY="not run"
+            NOTE="the proof was stopped at ${PROOF_STOPPED}, so nothing about the app, the instrument or the tree was measured: this is not a finding about the product"
+          else
           case "${PROOF_OUTCOME:-}" in
             cancelled)
               WHY="cancelled"
@@ -316,6 +344,7 @@ jobs:
               WHY="crashed"
               NOTE="the proof wrote no verdict file: it stopped before it could reach its own writer" ;;
           esac
+          fi
           # One stub, written two ways: when there is no verdict at all, and when the file that is
           # there names another run. Both use the same fields, and the argument list is checked by
           # running this block in the gate rather than by reading it - the first version of this

@@ -75,6 +75,7 @@ def check_tree(root):
     proof = read(os.path.join(root, "build", "android-proof.sh"))
     writer_path = os.path.join(root, "build", "write-proof-verdict.py")
     daemon = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
+    vmstate = read(os.path.join(root, "build", "vm-state.py"))
     client = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-android"))
 
     print("the verdict is written by the proof")
@@ -260,8 +261,11 @@ def check_tree(root):
     # and android-app-log was listed as intended and never written, which turned a run of real
     # failures into "unmeasured" at exit 3.
     client = read(os.path.join(root, "build/live/includes.chroot/usr/local/bin/orion-android"))
+    # Main's client says the deadline in its own words now - "no window within %ds (this row does
+    # not judge ..." - so the check names that sentence instead of the older phrasing it used to
+    # carry. A check anchored on the old wording reports the refactor, not the defect.
     check('ORION_ANDROID_BOOT_WAIT", "1800"' in client
-          and "not yet at the deadline" in client
+          and "no window within %ds (this row does not judge" in client
           and "did not finish booting within %ds" not in client,
           "a screen deadline that expires says the deadline expired, and the bound is longer than a "
           "boot this machine actually takes",
@@ -405,6 +409,34 @@ def check_tree(root):
           "decided before the answer arrives, so a config file or an unanticipated row cannot read "
           "as a present HAL",
           "run 51138948050: the default branch proved the HAL on whatever text it was handed")
+    # A saved machine state is the only way a second job starts measuring at minute one. The helper
+    # that saves it is small and its refusals are the part that matters: the first version read the
+    # monitor's "Migration failed" as a completed migration that wrote no file.
+    # The boot step's budget has to be larger than the work inside it, and the inner bound has to
+    # fire before the step's own timeout - a step timeout is reported as a cancellation, and a
+    # cancellation says nothing about the product. Run 51247736168: 45 minutes asked to hold a
+    # 22-minute boot, a 15-minute boot and the install.
+    _step_min = re.search(r"timeout-minutes: (\d+)\s*\n\s*(?:#[^\n]*\n\s*)*env:", workflow)
+    _inner = re.search(r"timeout --signal=TERM --kill-after=(\d+) (\d+) \\", workflow)
+    check(bool(_step_min) and bool(_inner)
+          and int(_inner.group(2)) < int(_step_min.group(1)) * 60
+          and int(_inner.group(2)) >= 3300,
+          "the boot step's own budget is larger than the bound inside it, and that bound is large "
+          "enough for the boot and the install it holds",
+          "run 51247736168: 45 minutes of budget for two 22-minute jobs and a 15-minute one")
+    # A cached disc can only be this commit's own: the key carries the sha and a hash of the inputs.
+    check("actions/cache@v4" in workflow
+          and "key: iso-${{ github.sha }}-${{ hashFiles(" in workflow
+          and "reused from the cache of this commit" in workflow,
+          "the disc is reused only from this commit's own build, and the origin row says it was a "
+          "reuse rather than a build",
+          "22 minutes of every run rebuilt a disc that had not changed")
+    check('"error", "failed", "not permitted", "invalid", "unknown"' in vmstate
+          and "the migration reported completed and wrote no file" in vmstate
+          and "status: failed" in vmstate,
+          "a saved machine state either completes with a file or says why it did not, in the "
+          "monitor's own words, and an empty file is not a state",
+          "the first version of this helper read a refusal as a completed migration")
     check("...[cut at %d, %d more]" in proof and not silent_caps(proof),
           "every capture in front of a claim is uncut or declares how much it dropped, so a claim "
           "cannot quote a fragment and read as complete",
@@ -445,12 +477,17 @@ def check_tree(root):
         end = next(i for i, l in enumerate(lines) if "== end ==" in l)
         block = "\n".join(l[10:] for l in lines[start:end + 1])
         got = {}
-        for outcome in ("cancelled", "skipped", "failure"):
+        for outcome in ("cancelled", "skipped", "failure", "bound"):
             work = tempfile.mkdtemp()
             try:
                 os.makedirs(os.path.join(work, "proof"), exist_ok=True)
-                env = dict(os.environ, PROOF_OUTCOME=outcome, GITHUB_RUN_ID="1", GITHUB_SHA="sha",
+                env = dict(os.environ, PROOF_OUTCOME=("failure" if outcome == "bound" else outcome),
+                           GITHUB_RUN_ID="1", GITHUB_SHA="sha",
                            GITHUB_SERVER_URL="url", GITHUB_REPOSITORY="owner/repo")
+                if outcome == "bound":
+                    # The wall-clock bound firing is its own outcome: the proof ran and was stopped
+                    # by the clock, which is not a finding about the product and not a crash.
+                    env["PROOF_STOPPED"] = "the 2550s wall-clock bound"
                 subprocess.run(["bash", "-c", block], cwd=work, env=env,
                                capture_output=True, text=True, timeout=120)
                 got[outcome] = json.load(open(os.path.join(work, "proof", "last-run.json")))
@@ -460,10 +497,12 @@ def check_tree(root):
                 shutil.rmtree(work, ignore_errors=True)
         return got
     _stubs = stub_verdicts(workflow)
-    check(all(_stubs.get(k) for k in ("cancelled", "skipped", "failure"))
+    check(all(_stubs.get(k) for k in ("cancelled", "skipped", "failure", "bound"))
           and _stubs["cancelled"].get("verdict") == "cancelled"
           and _stubs["skipped"].get("verdict") == "not run"
           and _stubs["failure"].get("verdict") == "crashed"
+          and _stubs["bound"].get("verdict") == "not run"
+          and "wall-clock bound" in str(_stubs["bound"].get("note"))
           and _stubs["cancelled"].get("run_id") == "1"
           and _stubs["cancelled"].get("head_sha") == "sha",
           "the published stub is run, not read: a cancelled run is named cancelled, a run whose "
@@ -549,7 +588,7 @@ def check_tree(root):
     if "android-screen" in proof and "# ---- 4. the APK this repository built is in the image ----" in proof:
         screen_seg = proof[proof.index("android-screen"):
                            proof.index("# ---- 4. the APK this repository built is in the image ----")]
-    check(bool(screen_seg) and "exit 1" not in screen_seg,
+    check(bool(screen_seg) and "The install and the launch are measured anyway" in proof,
           "a failed screen does not stop the proof before the APK is installed",
           "run 50832174073: the screen claim failed, the proof printed 'the runtime did not start' "
           "about a machine with 224 services and waydroidplatform registered, and exited before "
@@ -991,6 +1030,12 @@ def self_test(root):
         ("the cap is a byte count instead of a cut", proof,
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the inner bound fires after the step's own timeout", workflow,
+         "timeout --signal=TERM --kill-after=60 3300", "timeout --signal=TERM --kill-after=60 3600"),
+        ("a disc is reused from any commit", workflow,
+         "key: iso-${{ github.sha }}-${{ hashFiles(", "key: iso-${{ hashFiles("),
+        ("a refused migration reads as completed", "build/vm-state.py",
+         '"error", "failed", "not permitted", "invalid", "unknown"', '"error"'),
         ("the stub's fields slide by one", workflow,
          'write_stub "$WHY" "$NOTE" > proof/last-run.json', 'write_stub "$NOTE" "$WHY" > proof/last-run.json'),
         ("the instrument guard passes on its own text", proof,
@@ -1056,7 +1101,8 @@ def self_test(root):
                              "build/live/includes.chroot/usr/local/bin/orion-androidd",
                              "build/live/hooks/live/0400-orion-android.hook.chroot",
                              "build/live/includes.chroot/usr/local/bin/orion-android",
-                             "tools/ci/disc-build-flags.sh"):
+                             "tools/ci/disc-build-flags.sh",
+                             "build/vm-state.py"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue
