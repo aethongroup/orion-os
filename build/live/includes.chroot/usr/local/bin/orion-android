@@ -794,6 +794,18 @@ def cmd_install(path, name=None):
         say("install", "unknown", "cannot ask the root half: %s" % out)
         return 3
     if rc != 0 or not pkg:
+        # AN INSTALL THAT FAILS SILENTLY IS A BLIND SPOT, NOT A VERDICT. Measured 2026-12-23 on proof run
+        # 51261841425: the row carried "copy ... | namespace ..." and then stopped, because this branch
+        # returned the helper's exit code without printing anything. The reason was in the helper's own
+        # output the whole time and nobody could read it. It is printed here, with the exit code and the
+        # tail of what the installer said, so the row that quotes this command carries its reason.
+        why = []
+        if rc not in (0, None):
+            why.append("exit %s" % rc)
+        if not pkg:
+            why.append("no package= line in the answer")
+        say("install", "fail", "the installer ran on %s and did not install it (%s): %s"
+            % (visible, ", ".join(why), (out or "").strip()[-600:] or "no output from the root half"))
         return rc or 1
     # The app's own name and icon, read out of the APK: a tile that says "ORION Sample" with the
     # developer's icon belongs on a desktop; a tile that says "com.example.myapp" with a generic
