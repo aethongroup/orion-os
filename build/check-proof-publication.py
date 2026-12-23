@@ -68,14 +68,37 @@ def run_writer(root, claims_text, rc):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def _intended_claim_names(proof_text):
+    """Every claim name any stage intends to write.
+
+    The proof is two stages now - the job that boots and saves the machine, and the job that
+    restores it and measures the APK - and each stage lists its own intended claims, because a
+    stage asserting a row it cannot write stops every run with a harness_stop about the harness.
+    A check about "is this row in the intended list" has to read all of the lists, not the one line
+    that used to hold them all.
+    """
+    names = set()
+    for var in ("CLAIMS_BOOT", "CLAIMS_MEASURE"):
+        m = re.search(r'^%s="([^"]*)"' % var, proof_text, re.M)
+        if m:
+            names.update(m.group(1).split())
+    # The old single-line form, still read so this gate can run against an older tree.
+    m = re.search(r'^INTENDED_CLAIMS="([^"]*)"', proof_text, re.M)
+    if m:
+        names.update(m.group(1).split())
+    return names
+
+
 def check_tree(root):
     del FAIL[:]
     workflow_path = os.path.join(root, ".github", "workflows", "android-proof.yml")
     workflow = read(workflow_path)
     proof = read(os.path.join(root, "build", "android-proof.sh"))
+    _intended_claims = _intended_claim_names(proof)
     writer_path = os.path.join(root, "build", "write-proof-verdict.py")
     daemon = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
     vmstate = read(os.path.join(root, "build", "vm-state.py"))
+    phase_sh = read(os.path.join(root, "tools", "ci", "phase.sh"))
     client = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-android"))
 
     print("the verdict is written by the proof")
@@ -187,7 +210,7 @@ def check_tree(root):
     # eight claims below the driver failed for one missing directory. The proof asks once, first.
     check('claim failed "android-runtime-in-image"' in proof
           and "this image cannot run Android" in proof
-          and "android-runtime-in-image" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-runtime-in-image" in _intended_claims,
           "a disc with no Android system images is named once, before anything is measured on it",
           "run 50980558579: eight failures for one missing directory, which reads as eight problems")
 
@@ -198,7 +221,7 @@ def check_tree(root):
     check('claim proven "android-iso-identity"' in proof
           and 'ISO_SHA="$(sha256sum "$ISO"' in proof
           and 'SHA256SUMS.txt beside it' in proof
-          and "android-iso-identity" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-iso-identity" in _intended_claims,
           "the disc names itself in the verdict by a hash, not by a version name two builds share",
           "runs 50931525952 and 50980558579 booted discs that cannot be told apart after the fact")
 
@@ -211,7 +234,7 @@ def check_tree(root):
           and "built here by build/build.sh on" in workflow
           and 'claim proven "android-iso-origin"' in proof
           and 'claim unmeasured "android-iso-origin"' in proof
-          and "android-iso-origin" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-iso-origin" in _intended_claims,
           "the verdict says whether the disc it measured was built by this run or fetched from "
           "another run's publish",
           "run 50980558579 measured a published disc whose identity was only in a job log, and read "
@@ -291,7 +314,7 @@ def check_tree(root):
           "that never started from a container that said nothing")
     check('if verb == "logcatboot":' in daemon and "run logcatboot" in proof
           and "logcat-boot.log" in proof
-          and "android-logcat-boot" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-logcat-boot" in _intended_claims,
           "Android's own log is captured from boot and carried home with the run",
           "run 51054136102: the container was RUNNING and waydroidplatform never appeared; the "
           "crash buffer holds only what Android chose to keep")
@@ -412,17 +435,40 @@ def check_tree(root):
     # A saved machine state is the only way a second job starts measuring at minute one. The helper
     # that saves it is small and its refusals are the part that matters: the first version read the
     # monitor's "Migration failed" as a completed migration that wrote no file.
+    # A bound that fires must leave a record the publish step can read. Run 51261841425's bound hit
+    # at 3300s and the tree said "crashed", because GITHUB_ENV was the only channel and it did not
+    # arrive.
+    check("ORION_PROOF_STATUS" in phase_sh and "phase=%s" in phase_sh and "state=%s" in proof
+          and "state=stopped-at-bound" in workflow
+          and "STOP_STATE" in workflow,
+          "every phase writes a line to a status file, the bound writes its own line there, and the "
+          "publish step reads that file before it decides what to call the run",
+          "run 51261841425: the bound fired at 3300s and the published verdict said crashed")
+    # A hang with three logs is a diagnosis. The installer is given 120s and, when it does not
+    # answer, the container's logcat, its dmesg and the host's dmesg are captured.
+    check('say("install", "hang"' in daemon and 'say("install", "hanglogcat"' in daemon
+          and 'say("install", "hangdmesg"' in daemon and 'say("install", "hanghost"' in daemon
+          and "timeout=120" in daemon and "INSTALL_HANG" in proof,
+          "the installer is bounded at 120s and a hang is recorded with the container's log, its "
+          "dmesg and the host's dmesg, and the claim quotes them",
+          "run 51261841425: the installer sat until the run's bound and left nothing behind")
+    # The console duplicates letters: "contaiiner services 56 names in all", "eexited", "couuld".
+    check("sed 's/[A-Za-z]/&+/g'" in proof and "lets every letter repeat" in proof
+          and "orion-console-dup.txt" in proof and "proof_state console-duplication" in proof
+          and "state=console-duplication" in workflow,
+          "a row is still found when the console doubles a letter in its prefix, so a row the "
+          "machine wrote is not reported as a row that does not exist",
+          "run 51261841425: 'contaiiner services 56 names in all (waydroid said 56)' was lost")
     # The boot step's budget has to be larger than the work inside it, and the inner bound has to
     # fire before the step's own timeout - a step timeout is reported as a cancellation, and a
     # cancellation says nothing about the product. Run 51247736168: 45 minutes asked to hold a
     # 22-minute boot, a 15-minute boot and the install.
-    _step_min = re.search(r"timeout-minutes: (\d+)\s*\n\s*(?:#[^\n]*\n\s*)*env:", workflow)
-    _inner = re.search(r"timeout --signal=TERM --kill-after=(\d+) (\d+) \\", workflow)
-    check(bool(_step_min) and bool(_inner)
-          and int(_inner.group(2)) < int(_step_min.group(1)) * 60
-          and int(_inner.group(2)) >= 3300,
-          "the boot step's own budget is larger than the bound inside it, and that bound is large "
-          "enough for the boot and the install it holds",
+    _pairs = re.findall(r"timeout-minutes: (\d+)\s*\n\s*(?:#[^\n]*\n\s*)*env:(?:(?!timeout-minutes:).)*?timeout --signal=TERM --kill-after=(\d+) (\d+) \\", workflow, re.S)
+    check(len(_pairs) >= 2
+          and all(int(inner) < int(mins) * 60 for mins, _kill, inner in _pairs)
+          and max(int(inner) for _mins, _kill, inner in _pairs) >= 3300,
+          "each step's own budget is larger than the bound inside it, and the job that measures the "
+          "APK still gets a 3300s bound of its own",
           "run 51247736168: 45 minutes of budget for two 22-minute jobs and a 15-minute one")
     # A cached disc can only be this commit's own: the key carries the sha and a hash of the inputs.
     check("actions/cache@v4" in workflow
@@ -1030,6 +1076,12 @@ def self_test(root):
         ("the cap is a byte count instead of a cut", proof,
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the bound stops leaving a record", workflow,
+         "state=stopped-at-bound detail=the-3300s-wall-clock-bound", "state=stopped"),
+        ("a hung installer is left without its logs", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("install", "hanglogcat"', 'pass #'),
+        ("a doubled letter loses the row again", proof,
+         "sed 's/[A-Za-z]/&+/g'", "sed 's/x/x/g'"),
         ("the inner bound fires after the step's own timeout", workflow,
          "timeout --signal=TERM --kill-after=60 3300", "timeout --signal=TERM --kill-after=60 3600"),
         ("a disc is reused from any commit", workflow,

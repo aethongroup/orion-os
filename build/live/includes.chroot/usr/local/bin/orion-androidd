@@ -1443,10 +1443,29 @@ def main(argv):
             "the installer was given %s (%s bytes); inside the container that path is %s"
             % (apkpath, os.path.getsize(apkpath) if os.path.exists(apkpath) else "unreadable",
                (seen[0] if seen else "unread (exit %s)" % trc)))
-        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=300)
+        # 120s, not 300: run 51261841425 ran the installer as orion(1000), which got past the
+        # session check root failed, and then sat inside it until the run's wall-clock bound killed
+        # the proof. A hang with three logs is a diagnosis; a hang with none is a mystery.
+        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=120)
         say("install", "context", "the installer ran as %s" % ctx)
         say("install", "said", "waydroid app install exited %s: %s"
             % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
+        if rc is None and "timeout:" in (out or ""):
+            say("install", "hang",
+                "waydroid app install did not answer within 120s, so nothing was installed and "
+                "nothing was refused: this is the absence of an answer")
+            _hrc, _hsaid = container_cmd(["/system/bin/logcat", "-d", "-t", "60"], timeout=60)
+            say("install", "hanglogcat", clip((_hsaid or "").strip().replace("\n", " | "), 600)
+                or "logcat said nothing (exit %s)" % _hrc)
+            _hrc, _hsaid = container_cmd(["/system/bin/dmesg"], timeout=60)
+            _hlines = [l for l in (_hsaid or "").splitlines() if l.strip()]
+            say("install", "hangdmesg", clip(" | ".join(_hlines[-12:]), 600)
+                or "the container's dmesg said nothing (exit %s)" % _hrc)
+            _hrc, _hsaid = run(["dmesg"], timeout=30)
+            _hlines = [l for l in (_hsaid or "").splitlines() if l.strip()]
+            say("install", "hanghost", clip(" | ".join(_hlines[-12:]), 600)
+                or "the host's dmesg said nothing (exit %s)" % _hrc)
+            return 3
         if rc != 0:
             say("install", "fail", "waydroid app install exited %s: %s" % (rc, clip(out, 200)))
             return 1

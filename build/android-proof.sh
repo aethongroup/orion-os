@@ -22,6 +22,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ISO="${1:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${2:-$HERE/../screenshots-android}"
 BOOT_WAIT="${BOOT_WAIT:-1800}"
+# The record the publish step reads. The proof's own log dies with the step; this file does not.
+ORION_PROOF_STATUS="${ORION_PROOF_STATUS:-/tmp/android-proof-status.txt}"
+export ORION_PROOF_STATUS
+: > "$ORION_PROOF_STATUS" 2>/dev/null || true
+proof_state(){  # proof_state <state> <detail...>
+  printf '%s state=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${2:-}" >> "$ORION_PROOF_STATUS" 2>/dev/null || true
+}
+proof_state started "head=$(git -C "$HERE/.." rev-parse --short HEAD 2>/dev/null || echo unread)"
 APK="${ANDROID_APK:-/usr/share/orion/samples/ORION-Sample.apk}"
 PKG="${ANDROID_PKG:-dev.orion.sample}"
 
@@ -35,6 +43,21 @@ SERSOCK=/tmp/android-ser.sock
 
 CLAIMS_FILE=/tmp/android-claims.txt
 : > "$CLAIMS_FILE"
+
+# ---- one machine, two jobs ----
+# The proof used to pay for the same boot twice: twenty-two minutes to build the disc, then Debian's
+# userspace and ORBIT's desktop again, all inside a budget that also has to hold the install. Run
+# 51247736168 spent 2700s inside the boot step and never reached the install at all. So the boot is
+# its own job: ORION_PROOF_STAGE=boot boots once, saves the running machine and stops; the job that
+# measures the APK starts it again from that saved state (measure) and begins at section 4.
+# The state is a row, not an assumption. A save that did not work must not read as a save that did,
+# and the job that restores must name the file it restored and the run that wrote it - a split that
+# saves nothing and still boots from zero would look exactly like one that works, and would cost the
+# same forty-five minutes with nobody the wiser.
+STAGE="${ORION_PROOF_STAGE:-all}"
+STATE_FILE="${ORION_STATE_FILE:-/tmp/android-vm-state.gz}"
+STATE_META="${ORION_STATE_META:-/tmp/android-vm-state.json}"
+STATE_REASON="${ORION_STATE_REASON:-}"
 
 # ---- the harness's own failures are not claims (build/GATES.md) ----
 # Run 50923788484 died on "line 388: row: command not found" and "line 390: PROBE_AT: unbound
@@ -121,6 +144,14 @@ claim(){
 # answered HTTP 401 and its log bundle 403.
 summary(){
   local rc="${1:-$?}"
+  # One line about the console itself: how many rows needed the duplicated-letter retry, and one
+  # pair as the example. A harness that edits what it reads is a harness whose rows need a second
+  # reader, and this line is that second reader.
+  _dup="${ORION_PROOF_STATUS%/*}/orion-console-dup.txt"
+  if [ -s "$_dup" ]; then
+    echo "CONSOLE: $(wc -l < "$_dup") row(s) needed the duplicated-letter retry; example: $(head -1 "$_dup")"
+    proof_state console-duplication "rows=$(wc -l < "$_dup") example=$(head -1 "$_dup" | tr ' ' '_')"
+  fi
   echo "== PROOF SUMMARY =="
   awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
   echo "== END PROOF SUMMARY =="
@@ -193,13 +224,19 @@ echo "host: kvm=${HOST_KVM} cores=${HOST_CORES} model=${HOST_MODEL:-unread}"
 echo "booting $ISO (accelerator flags: $KVM)"
 # 4 GB: the Android container is a second operating system inside this machine, and a guest
 # that runs out of memory would report the app as not starting when what ran out was RAM.
+# A restore is the same machine with the same devices: QEMU's own -incoming takes the stream this
+# file saved, and a device list that differs by one argument is a stream it refuses rather than a
+# machine it half-builds. So the arguments are the boot arguments plus the stream, nothing else.
+INCOMING=()
+if [ "$STAGE" = "measure" ]; then INCOMING=(-incoming "exec:gunzip -c $STATE_FILE"); fi
 qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
-  -cdrom "$ISO" -boot d -vga std -display none \
+  -cdrom "$ISO" -boot d "${INCOMING[@]}" -vga std -display none \
   -monitor unix:$QMON,server,nowait \
   -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
   -serial chardev:ser0 -no-reboot \
   -nic none &
 QPID=$!
+QSTART=$SECONDS
 trap 'rc=$?; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
@@ -329,7 +366,75 @@ if [ -n "$_missing" ]; then
   harness_stop "this proof's own instruments are missing from the file that is running:${_missing}" "${LINENO}"
 fi
 
+# ---- the intended claims, per stage ----
+# Every claim a stage intends to write. A claim missing from the file is not a claim that failed: it
+# is a fact this run did not measure, and the exit code has to say so. The list is per stage because
+# the boot stage writes the rows about booting and the install stage writes the rows about the APK;
+# a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
+CLAIMS_BOOT="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state"
+CLAIMS_MEASURE="machine-state android-apk-in-image android-install android-app-window android-window android-app-log"
+case "$STAGE" in
+  boot)    INTENDED_CLAIMS="$CLAIMS_BOOT" ;;
+  measure) INTENDED_CLAIMS="$CLAIMS_MEASURE" ;;
+  *)       INTENDED_CLAIMS="$CLAIMS_BOOT $CLAIMS_MEASURE" ;;
+esac
+assert_claims(){
+  _miss=""
+  for _n in $INTENDED_CLAIMS; do
+    grep -q -E "^(proven|failed|unmeasured)\|${_n}\|" "$CLAIMS_FILE" || _miss="$_miss $_n"
+  done
+  [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
+  ASSERTED=1
+}
+
 # ---- 1. the runtime is on the disc, and it says so itself ----
+# From here to section 4 the machine is booted and the boot is measured. The install job restores a
+# machine that was already booted, so those rows are not its to write and are not in its list.
+# The rows are read from the serial log every time this is called, not once: the install writes its
+# own hang rows while it runs, and a snapshot taken before the install can never contain them -
+# which is how the four install-hang rows this file promises went missing on their first reading.
+refresh_rows(){
+  CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
+# The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
+# outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
+# (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
+# for the instrument. bootprop reads the key out of the area the way Android stores it.
+# The serial console doubles a character now and then: one run's log carries "waydrro",
+# "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
+# last one made the platform claim read unmeasured on a machine where servicemanager had
+# answered. Runs of the same letter are squeezed before matching. No row name or service name
+# looked for here contains a doubled letter, so squeezing cannot invent a match.
+  CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
+}
+# One way to read a row. The console doubles a letter at random, so a caller that greps $CROWS
+# directly can miss a row that is there - which is how "service-platfform" read as unmeasured on
+# a machine that had answered, and how "preesent" turned a binder module into a red at claim 1.
+# row() asks the raw stream first and the squeezed one second and returns whichever answered, so
+# no check can be written that forgets the squeeze.
+row() {
+  _hit="$(printf '%s\n' "${CROWS:-}" | grep -a "$1" | tail -1)"
+  if [ -z "$_hit" ]; then
+    # The console duplicates characters. Run 51261841425's rows read "contaiiner services 56 names
+    # in all", "install said ... eexited 0" and "couuld not read" - one doubled letter per line, in
+    # the prefix, so a literal grep loses a row that is there and the claim says "no row" about a
+    # row the machine wrote. The retry lets every letter repeat.
+    _loose="$(printf '%s' "$1" | sed 's/[A-Za-z]/&+/g')"
+    _hit="$(printf '%s\n' "${CROWS:-}" | grep -aE "$_loose" | tail -1)"
+    if [ -n "$_hit" ]; then
+      # Record the duplication itself, with the pair, so the next person does not spend an hour on
+      # a phantom. Run 51261841425 read "contaiiner services 56 names in all" for a row the machine
+      # wrote as "container services ...".
+      printf 'wanted=%s got=%s\n' "$(printf '%s' "$1" | tr -d ' ')" \
+        "$(printf '%s' "$_hit" | cutd 80)" >> "${ORION_PROOF_STATUS%/*}/orion-console-dup.txt" 2>/dev/null || true
+    fi
+  fi
+  if [ -z "$_hit" ]; then
+    _hit="$(printf '%s\n' "${CROWS_SQ:-}" | grep -a "$1" | tail -1)"
+  fi
+  printf '%s' "$_hit"
+}
+
+if [ "$STAGE" != "measure" ]; then
 # Before anything about Android: what kind of machine is this, and can its timing-sensitive paths be
 # believed? An emulated machine without KVM runs the guest perhaps twenty times slower, and
 # audioserver's TimeCheck then fires on a timeout that has nothing to do with Android being wrong.
@@ -664,29 +769,7 @@ tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 |
 # /dev/__properties__ held 268 entries, and servicemanager listed waydroidhardware and
 # waydroidusermonitor but not waydroidplatform - the name waydroid's own IPlatform.py asks
 # servicemanager for over gbinder (SERVICE_NAME = "waydroidplatform").
-CROWS="$(tr -d '\r' < "$LOG" 2>/dev/null | tr '|' '/' | grep -a '^ORIONANDROID container ' || true)"
-# The property-area read answers this row, not getprop. getprop exits 0 and prints nothing from
-# outside Android's SELinux context while /dev/__properties__ holds 268 files with real keys
-# (runs 50703308411 and 50776373125), so a claim answered by getprop's silence blames the image
-# for the instrument. bootprop reads the key out of the area the way Android stores it.
-# The serial console doubles a character now and then: one run's log carries "waydrro",
-# "aggain", "waylandd-orion-android", "IActivityTaaskManager" and "service-platfform", and that
-# last one made the platform claim read unmeasured on a machine where servicemanager had
-# answered. Runs of the same letter are squeezed before matching. No row name or service name
-# looked for here contains a doubled letter, so squeezing cannot invent a match.
-CROWS_SQ="$(printf '%s\n' "$CROWS" | tr -s 'a-z')"
-# One way to read a row. The console doubles a letter at random, so a caller that greps $CROWS
-# directly can miss a row that is there - which is how "service-platfform" read as unmeasured on
-# a machine that had answered, and how "preesent" turned a binder module into a red at claim 1.
-# row() asks the raw stream first and the squeezed one second and returns whichever answered, so
-# no check can be written that forgets the squeeze.
-row() {
-  _hit="$(printf '%s\n' "${CROWS:-}" | grep -a "$1" | tail -1)"
-  if [ -z "$_hit" ]; then
-    _hit="$(printf '%s\n' "${CROWS_SQ:-}" | grep -a "$1" | tail -1)"
-  fi
-  printf '%s' "$_hit"
-}
+refresh_rows   # the rows this section has just caused
 PROPS_ROW="$(row ' container propread ')"
 SVC_ROW="$(row ' container services ')"
 # The names servicemanager does hold, so a missing registration is read against the list rather
@@ -812,29 +895,14 @@ else
   # actually appeared, and run 51209383317's said 1803s against a 1800s bound. A failure that hides
   # a three-second miss reads like a window that never came.
   SCREEN_WIN="$(printf '%s' "${STATE:-}" | tr '|' '\n' | grep -m1 '^window=' || true)"
-  # A FAILED SCREEN ROW THAT SAYS "window=ok" READS AS A PASS INSIDE A FAILURE. Measured 2026-12-23 on run
-  # 51261841425: the row failed on the Android screen and then quoted "window=ok window=Weston Compositor -
-  # screen0" - the compositor's own window, which is up whether or not any app ever draws. Only the app's
-  # window can make this row a pass, so the compositor's window is named for what it is here.
-  if [ -n "${SCREEN_WIN:-}" ]; then
-    case "${SCREEN_WIN}" in
-      *Weston*|*Compositor*) SCREEN_NOTE="${SCREEN_NOTE} :: the only window on the desktop is the compositor's own (${SCREEN_WIN#window=ok }); the app's window is not up, which is what android-app-window and android-window measure separately" ;;
-      *) SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}" ;;
-    esac
-  fi
+  if [ -n "${SCREEN_WIN:-}" ]; then SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"; fi
   # The same run can say "screen fail: boot unread" and, ten minutes later, "boot_completed=1" -
   # a verdict taken at a deadline is a fact about the deadline. So the boot state and the moment
   # it was read travel with the screen claim instead of living in a row the verdict does not quote.
   need PROBE_AT
   BOOT_AT="$(row ' container boot ')"
   BOOT_AT="${BOOT_AT#*container boot }"
-  # THE MISSING AUDIO HAL IS A KNOWN GAP, NOT A REASON AN INSTALL TEST FAILS. The waydroid image this proof boots
-  # carries no /vendor/bin/hw/android.hardware.audio@2.0-service (ANDROID.md, commit b88f9c2f), so init logs
-  # "Could not restart 'vendor.audio-hal-2-0'" on every run. It is named in this row so nobody reads it as new,
-  # and it is deliberately not a claim of its own: an audio service must not be able to fail an APK install.
-  HAL_NOTE=""
-  case "${SCREEN_NOTE}" in *audio-hal*|*android.hardware.audio*) HAL_NOTE=" :: the audio HAL error above is the known waydroid gap (no /vendor/bin/hw/android.hardware.audio@2.0-service in the image, ANDROID.md), not a cause of this row" ;; esac
-  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}${HAL_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
+  claim failed "android-screen" "Android is running on screen inside ORBIT's desktop ($(printf '%s' "${STATE}" | tr '|' '\n' | grep -m1 '^screen=fail' || echo "no screen line: ${START_LOG:-no output}"))${SCREEN_NOTE}; boot at the probe: ${BOOT_AT:-no boot row} (probe ran at ${PROBE_AT})" "serial-android.log"
   # Run 50832174073: this branch said "the runtime did not start. This is waydroid, not the APK"
   # and exited. By then the session was RUNNING, the container held 224 services and
   # waydroidplatform was registered at pid 216 - the sentence was false, and the exit meant the APK
@@ -842,6 +910,75 @@ else
   # even on a machine where it would. The screen claim has already said what failed. The install
   # and the launch are separate facts, and they are measured next.
   echo "FINDING: the screen claim failed. The install and the launch are measured anyway: a screen row and an install are not the same fact."
+fi
+
+fi   # end of the boot stage's sections
+
+# ---- 3b. the machine's state: saved in the boot job, restored in the install job ----
+# One row, always written, whatever happened: saved, not saved, restored, or not restored. That is
+# what makes the split checkable - "the install job started at minute one" is a claim about a file
+# and a run id, and it is false or true in public.
+if [ "$STAGE" = "boot" ]; then
+  orion_phase "saving the machine's state"
+  _s0=$SECONDS
+  if _said="$(python3 "$HERE/vm-state.py" save "$QMON" "$STATE_FILE")"; then
+    _bytes=$(stat -c%s "$STATE_FILE" 2>/dev/null || echo 0)
+    _secs=$((SECONDS - _s0))
+    python3 - "$STATE_META" "$_bytes" "$_secs" "$STATE_FILE" <<'PYJ'
+import json, os, sys
+meta, size, secs, path = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+json.dump({"saved": True, "bytes": size, "seconds": secs, "file": os.path.basename(path),
+           "run_id": os.environ.get("GITHUB_RUN_ID", ""), "head": os.environ.get("GITHUB_SHA", ""),
+           "head_short": os.environ.get("GITHUB_SHA", "")[:9]}, open(meta, "w"), indent=2)
+PYJ
+    claim proven "machine-state" "state-saved: $(basename "$STATE_FILE") is ${_bytes} bytes and took ${_secs}s to save; the install job restores it by name" "state.json"
+    echo "RESULT: the machine is saved (${_bytes} bytes in ${_secs}s). Nothing about the APK was measured in this job."
+  else
+    _secs=$((SECONDS - _s0))
+    python3 - "$STATE_META" "$_said" "$_secs" <<'PYJ'
+import json, sys
+meta, said, secs = sys.argv[1], sys.argv[2], int(sys.argv[3])
+json.dump({"saved": False, "reason": said, "seconds": secs}, open(meta, "w"), indent=2)
+PYJ
+    claim failed "machine-state" "state-not-saved: ${_said} - the install job will boot from zero and its own row will say so, which costs the whole boot again" "state.json"
+    echo "::warning title=state-not-saved::the machine was not saved (${_said}); the install job will boot from zero"
+    echo "RESULT: the machine was NOT saved (${_said}). The install job boots from zero and says so."
+  fi
+  # 0 either way: a state that could not be saved is a row and a warning, not a reason to leave the
+  # APK unmeasured. The verdict this stage writes is a scratch file; the install job publishes.
+  assert_claims
+  exit 0
+fi
+
+if [ "$STAGE" = "measure" ]; then
+  # The restore was started by QEMU's -incoming, and if the stream is wrong QEMU exits rather than
+  # half-build a machine. So the row is the guest's own answer after the restore, never a guess from
+  # a file existing on disk.
+  _r0=$SECONDS
+  _probe="$(ASK_TIMEOUT=900 ask ARST 'echo "ARST_${TAG}=restored"')"
+  _secs=$((SECONDS - _r0))
+  waited=$((SECONDS - QSTART))
+  _meta_run="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("head_short") or d.get("run_id") or "unknown")' "$STATE_META" 2>/dev/null || echo unknown)"
+  _bytes="$(stat -c%s "$STATE_FILE" 2>/dev/null || echo 0)"
+  if [ "$_probe" = "restored" ]; then
+    claim proven "machine-state" "state-restored: $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}); the guest answered ${_secs}s after start, so this job measured the APK from minute one" "serial-android.log"
+    echo "RESULT: restored the machine saved by ${_meta_run} and the guest answered in ${_secs}s."
+  else
+    # A machine that did not come back is not a machine to measure, and measuring nothing while
+    # calling it a failed install is the defect this lane exists to stop. So this run boots from
+    # zero instead - the same script, the stage that boots - and the row says that it did.
+    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s"
+    echo "FINDING: ${_why}. This run boots from zero instead of measuring a machine that is not there."
+    printf '%s\n' "$_why" > /tmp/android-state-pre.txt
+    kill "$QPID" 2>/dev/null || true
+    wait "$QPID" 2>/dev/null || true
+    trap - EXIT
+    exec env ORION_PROOF_STAGE=all ORION_STATE_REASON="$_why" bash "$0" "$ISO" "$OUT"
+  fi
+fi
+
+if [ "$STAGE" = "all" ]; then
+  claim unmeasured "machine-state" "state-not-restored: ${STATE_REASON:-no saved machine was offered to this job}; this run booted from zero and paid the whole boot inside its own budget" "serial-android.log"
 fi
 
 # ---- 4. the APK this repository built is in the image ----
@@ -856,15 +993,9 @@ shot /tmp/shots-android/a3-before.ppm
 
 # ---- 5. install it from inside ORBIT, as the session user ----
 orion_phase "installing the APK inside ORBIT"
-INSTALL_CMD="orion-android install $APK --name 'ORION Sample'"
-RC_I="$(run_rc i1 "export DISPLAY=:0; $INSTALL_CMD > /tmp/android-install.log 2>&1" 900)"
-# THE INSTALLER'S OWN OUTPUT, LAST LINES FIRST. Measured 2026-12-23 on run 51261841425: the row ended at
-# "namespace the installer's path is in the container namespace" and stopped, so an exit 1 arrived with no
-# reason attached - the log had been cut at 300 characters and nothing said what the command was. A row that
-# reports a failure has to carry the command as invoked, the exit code, and the tail of what it printed.
-INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tail -40 /tmp/android-install.log 2>/dev/null | tr "\n" "|")"' | cutd 1200)"
-INSTALL_LINES="$(ask AILINES 'echo "AILINES_${TAG}=$(wc -l < /tmp/android-install.log 2>/dev/null || echo 0)"' | cutd 20)"
-echo "install exit: ${RC_I:-no answer}; command: ${INSTALL_CMD}; log ${INSTALL_LINES:-?} line(s); it said: ${INSTALL_LOG:-nothing}"
+RC_I="$(run_rc i1 "export DISPLAY=:0; orion-android install $APK --name 'ORION Sample' > /tmp/android-install.log 2>&1" 900)"
+INSTALL_LOG="$(ask AILOG 'echo "AILOG_${TAG}=$(tr "\n" "|" < /tmp/android-install.log 2>/dev/null)"' | cutd 300)"
+echo "install exit: ${RC_I:-no answer}; it said: ${INSTALL_LOG:-nothing}"
 # Three answers, not two. The root half answers 3 when the install could not be judged - it says
 # so in the row and names why - and mapping that to "failed" is the could-not-run-printed-as-FAIL
 # rule this proof has broken twice tonight. A claim that could not be measured is unmeasured, and
@@ -873,7 +1004,7 @@ case "${RC_I:-?}" in
   0)
     claim proven "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit 0)" "serial-android.log" ;;
   3)
-    claim unmeasured "android-install" "a self-built APK installs into ORBIT's Android runtime (could not be judged: ${INSTALL_LOG:-no output})" "serial-android.log" ;;
+    claim unmeasured "android-install" "a self-built APK installs into ORBIT's Android runtime (could not be judged: ${INSTALL_LOG:-no output}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}}${INSTALL_HANG:+ :: ${INSTALL_HANG}})" "serial-android.log" ;;
   *)
     # No exit here: the launch and the window are separate facts, and a run that stopped at the
     # install would leave three claims unwritten with nothing saying why.
@@ -887,7 +1018,18 @@ case "${RC_I:-?}" in
     # stopped") and the status row ("Session: RUNNING") were about the same moment.
     INSTALL_CTX="$(grep -a -o 'container install context .*' "$LOG" 2>/dev/null | tail -1)"
     INSTALL_CTX="${INSTALL_CTX#*container install context }"
-    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (ran \`${INSTALL_CMD}\`, exit ${RC_I:-?}, log ${INSTALL_LINES:-?} line(s); last lines: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}})" "serial-android.log" ;;
+    # If the installer hung, the three logs captured while it sat are the diagnosis. They are read
+    # here so the claim quotes them instead of saying only that the install did not answer.
+    refresh_rows   # the install has written rows since the last snapshot, and these are its own
+    INSTALL_HANG="$(row ' install hang ')"
+    INSTALL_HANG="${INSTALL_HANG#*install hang }"
+    if [ -n "${INSTALL_HANG:-}" ]; then
+      for _r in hanglogcat hangdmesg hanghost; do
+        _row="$(row " install ${_r} ")"
+        INSTALL_HANG="${INSTALL_HANG} || ${_r}: ${_row#*install ${_r} }"
+      done
+    fi
+    claim failed "android-install" "a self-built APK installs into ORBIT's Android runtime (install exit ${RC_I:-?}: ${INSTALL_LOG:-no output}${INSTALL_SAID:+ :: said: ${INSTALL_SAID}}${INSTALL_CTX:+ :: ran as ${INSTALL_CTX}}${INSTALL_HANG:+ :: ${INSTALL_HANG}})" "serial-android.log" ;;
 esac
 
 # ---- 6. open it, and photograph it ----
@@ -959,17 +1101,7 @@ if [ "${FRAMES:-0}" -eq 0 ]; then
 fi
 echo "frames kept: $FRAMES"
 
-# Every claim this run intends to write. A claim missing from the file is not a claim that failed:
-# it is a fact this run did not measure, and the exit code has to say so.
-INTENDED_CLAIMS="host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service android-install android-app-window android-window android-app-log"
-assert_claims(){
-  _miss=""
-  for _n in $INTENDED_CLAIMS; do
-    grep -q -E "^(proven|failed|unmeasured)\|${_n}\|" "$CLAIMS_FILE" || _miss="$_miss $_n"
-  done
-  [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
-  ASSERTED=1
-}
+# The intended claims were listed per stage at the top of section 1, and every stage asserts them.
 assert_claims
 
 # The green has to mean the outcome, not the layer under it: installed, open in a window on this

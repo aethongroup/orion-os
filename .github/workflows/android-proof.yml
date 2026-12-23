@@ -13,6 +13,13 @@ name: Android proof
 # inside the image, and android-proof.sh is a script that boots the image. It died in the guest on
 # its second line, asking for tools/ci/phase.sh and an ISO that are host paths (run 50489231597).
 #
+# Two jobs, one machine. `boot` builds or fetches the disc, boots it once, saves the running machine
+# and stops; `install` restores that saved machine and measures the APK from section 4, so the second
+# job starts at minute one instead of paying for Debian's userspace and ORBIT's desktop again. A save
+# that did not work is a row (state-not-saved, with QEMU's own words) and the install job then boots
+# from zero and says so in its own row - a split that quietly boots twice is the thing this shape
+# exists to make impossible to hide. build/vm-state.py is the save; the restore is QEMU's -incoming.
+#
 # Separate from build-iso.yml on purpose: nothing here should queue behind the release gate or be
 # able to publish anything.
 run-name: Android proof - an APK installed and open, on screen inside ORBIT
@@ -50,9 +57,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  proof:
+  # ---- job 1: boot the disc once and save the machine ----
+  boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 120
+    outputs:
+      state: ${{ steps.save.outcome }}
     steps:
       - name: Who dispatched this proof
         # First, before anything else runs, so a cancelled or hung run still says who asked for it.
@@ -103,7 +113,8 @@ jobs:
       # Whichever branch the run takes, the proof needs the same four things, and a skipped step
       # above a failing one is how a proof ends up running without them and reporting the absence
       # as a failure. So the tools are checked rather than assumed.
-      - name: The proof's own tools are present
+
+      - name: The tools this job needs are present
         run: |
           set -uo pipefail
           rc=0
@@ -118,6 +129,7 @@ jobs:
       # this proof boots is built from this tree, so a marker in a program on it is a marker the
       # machine runs - run 51229702987 failed eight rows on one SyntaxError at line 46 of
       # orion-android, a Python file whose merge conflict had been committed.
+
       - name: No file carries a conflict marker
         shell: bash
         run: |
@@ -131,6 +143,7 @@ jobs:
       # would read as the runtime refusing a package. The self-test runs first, because a gate that
       # cannot be made to fail is not a gate. A run that fetches a built image has no APK in the
       # tree; the step is skipped and the skip is not a pass.
+
       - name: The APK's signer is checked, not assumed
         if: ${{ hashFiles('build/android-sample/ORION-Sample.apk') != '' }}
         run: |
@@ -144,6 +157,7 @@ jobs:
       # /dev/kvm exists and cannot be opened. Every run on 2026-12-21 booted the guest as "Intel
       # Core i7 9xx (Nehalem Class Core i7)" - QEMU's TCG model - while audioserver's TimeCheck
       # fired and tore the container down, and the verdict read as Android failing.
+
       - name: KVM for this job
         run: |
           set -uo pipefail
@@ -169,6 +183,7 @@ jobs:
       # head was dispatched four times. The key carries the commit AND a hash of the build inputs, so
       # a hit can only be the same tree: a disc from another tree would be the "which disc is this"
       # defect the origin row exists to catch. A hit says so in that row.
+
       - name: The disc this commit has already built
         id: iso-cache
         uses: actions/cache@v4
@@ -240,6 +255,7 @@ jobs:
       # The name of the file this job will boot, taken from what is actually on disk: a fetched
       # artifact carries the name of the run that built it, and a run that builds here takes it
       # from brand.env. Nothing in this file spells the version.
+
       - name: The image's name
         run: |
           set -e
@@ -247,60 +263,257 @@ jobs:
           [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
           echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
 
-      - name: Boot it with no network and install the APK
-        id: proof
-        # A HARD BOUND OF ITS OWN, because no-silence.sh cannot be one. That watchdog stops a child that
-        # prints NOTHING for its bound, and this child prints something at least once every ninety minutes -
-        # so on 2026-12-23 run 51235735782 sat in this step from 03:39:05 to 06:30, two hours fifty-one
-        # minutes, with the ninety-minute silence bound never tripping, and 51209383317 hung the same way for
-        # three and a half hours before it was cancelled. A watchdog keyed to silence bounds silence; only a
-        # wall-clock bound bounds time. The proof is given 1800s once the machine boots, and booting ORBIT
-        # to its desktop is another 22 minutes, so 60 minutes here: 45 was two 22-minute jobs and a
-        # 15-minute one inside a 45-minute budget, which cannot fit and did not.
-        # leaves it its whole budget and stops it being a run nobody can read or end.
-        # 75 MINUTES, SO THE BOUND INSIDE THE STEP STILL FIRES FIRST. The phases the proof spends its time in
-        # add up: the desktop wait (proof_timeout, 1800s by default), the install (900s), the launch and first
-        # draw (900s), plus the photographs. At 3300s the outer bound was cutting into the launch: measured
-        # 2026-12-23 on run 51261841425, the install had returned and the step was in "opening the app" when
-        # timeout(1) killed it at exactly +3300s, so a proven install became a timeout because the first draw
-        # was slow. The bound now sits above the sum of the phases, and each phase keeps its own.
-        timeout-minutes: 75
+      # The whole point of the split: this job boots the disc once and saves the running machine, so
+      # the job that measures the APK starts at section 4 instead of paying for Debian's userspace and
+      # ORBIT's desktop a second time. Its bound is its own, and the row is the deliverable: state-saved
+      # with the size and the seconds, or state-not-saved with QEMU's own words.
+      - name: Boot it once and save the machine
+        id: save
+        timeout-minutes: 60
         env:
+          ORION_PROOF_STAGE: boot
+          ORION_STATE_FILE: ${{ runner.temp }}/vm-state.gz
+          ORION_STATE_META: ${{ runner.temp }}/vm-state.json
+          ORION_PROOF_JSON: ${{ runner.temp }}/boot-stage.json
+          BOOT_WAIT: ${{ inputs.proof_timeout }}
+        run: |
+          set -uo pipefail
+          RC=0
+          # 2700s, not 3300: this stage boots a machine and saves it, and it does not install anything.
+          # Its bound has to fire before the step's own timeout-minutes so timeout(1) reports rather
+          # than the runner, or the run ends in the one verdict that says nothing about anything.
+          timeout --signal=TERM --kill-after=60 2700 \
+            bash tools/ci/no-silence.sh --minutes 90 -- \
+              bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then
+            printf '%s state=stopped-at-bound detail=the-2700s-boot-bound\n' \
+              "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/android-proof-status.txt
+            echo "::warning title=stopped-at-bound::the boot stage was stopped at its own 2700s bound; no machine was saved and the install job will boot from zero"
+            RC=3
+          fi
+          echo "== the boot stage's own rows =="
+          grep -h "^CLAIM\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -30 || true
+          echo "boot stage exit: $RC"
+          exit "$RC"
+
+      # What the next job needs, in one directory: the machine, the row about it, and the console.
+      # Collected before the upload so the artifact downloads flat, and copied rather than moved so a
+      # failed copy leaves the row readable in this job's own log.
+      - name: Collect what the next job needs
+        if: always()
+        run: |
+          set -uo pipefail
+          D="${{ runner.temp }}/vm-state-artifact"
+          mkdir -p "$D"
+          for f in "${{ runner.temp }}/vm-state.gz" "${{ runner.temp }}/vm-state.json" /tmp/android-proof-status.txt /tmp/android-serial.log /tmp/android-claims.txt; do
+            [ -f "$f" ] && cp -f "$f" "$D/" || true
+          done
+          ls -l "$D" || true
+          if [ -s "$D/vm-state.gz" ]; then
+            echo "state-saved: $(stat -c%s "$D/vm-state.gz") bytes in $D/vm-state.gz"
+          else
+            echo "state-not-saved: no vm-state.gz in $D - the install job will boot from zero and its row will say so"
+            cat "$D/vm-state.json" 2>/dev/null || echo "no state.json either, so the save step did not reach its own end"
+          fi
+
+      - name: Keep the machine state and the boot console
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vm-state
+          path: ${{ runner.temp }}/vm-state-artifact
+          if-no-files-found: warn
+          retention-days: 3
+          # The machine is already gzipped by the save; compressing it again costs minutes and saves
+          # nothing. The artifact exists to be downloaded by the next job, not to be small.
+          compression-level: 0
+
+  # ---- job 2: restore the machine and measure the APK ----
+  install:
+    needs: boot
+    # always() and not cancelled(): a boot job that failed at the save is exactly the case the
+    # fallback exists for - the install job boots from zero and measures anyway, and its row says so.
+    # A cancelled run stays cancelled; nothing here runs over a cancel.
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Who dispatched this proof
+        # First, before anything else runs, so a cancelled or hung run still says who asked for it.
+        run: |
+          echo "dispatched by: ${{ inputs.dispatched_by }}"
+          echo "### Dispatched by \`${{ inputs.dispatched_by }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true   # cleanup: these paths may not exist on every runner
+          df -h /
+
+      - name: QEMU and the frame tools
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            qemu-system-x86 qemu-utils python3-pil p7zip-full
+
+
+      - name: The proof's own tools are present
+        run: |
+          set -uo pipefail
+          rc=0
+          for tool in qemu-system-x86_64 qemu-img; do
+            if command -v "$tool" >/dev/null 2>&1; then echo "have $tool: $(command -v "$tool")"; else echo "MISSING $tool"; rc=1; fi
+          done
+          if python3 -c 'import PIL, sys; sys.exit(0 if PIL.__version__ else 1)'; then echo "have python3-pil $(python3 -c 'import PIL;print(PIL.__version__)')"; else echo "MISSING python3-pil"; rc=1; fi
+          if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
+          exit "$rc"
+
+      # Before anything is built or measured: no committed file carries a conflict marker. The disc
+      # this proof boots is built from this tree, so a marker in a program on it is a marker the
+      # machine runs - run 51229702987 failed eight rows on one SyntaxError at line 46 of
+      # orion-android, a Python file whose merge conflict had been committed.
+
+      - name: No file carries a conflict marker
+        shell: bash
+        run: |
+          python3 build/check-conflict-markers.py --self-test
+          python3 build/check-conflict-markers.py
+
+      # "Signed" was a claim this tree made twice without checking the chain, and apksigner is not
+      # on this runner, so the APK's own bytes are read instead: the signing block's schemes, the v1
+      # chain (.RSA over .SF, .SF over MANIFEST.MF, MANIFEST.MF over every entry) and the signer's
+      # certificate. A file that changed after signing fails here rather than at install, where it
+      # would read as the runtime refusing a package. The self-test runs first, because a gate that
+      # cannot be made to fail is not a gate. A run that fetches a built image has no APK in the
+      # tree; the step is skipped and the skip is not a pass.
+
+      - name: KVM for this job
+        run: |
+          set -uo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner: the proof will run emulated, and its verdict will say so"
+            exit 0
+          fi
+          echo "kvm node: $(ls -l /dev/kvm)"
+          echo "this user: $(id -un), groups: $(id -nG)"
+          printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules || true  # no udev daemon on a bare runner is not a failure; kvm-ready.py is what decides
+          sudo udevadm trigger --name-match=kvm || true  # the trigger is a convenience; the probe is the answer
+          sudo chmod 666 /dev/kvm || true  # may be refused on a locked-down runner; kvm-ready.py still has the last word
+          echo "after the rule: $(ls -l /dev/kvm)"
+          if python3 build/kvm-ready.py; then
+            echo "KVM: usable, the proof will run accelerated"
+          else
+            echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
+          fi
+
+      # 22 minutes of every run rebuilds a disc this commit has already built - tonight the same
+      # head was dispatched four times. The key carries the commit AND a hash of the build inputs, so
+      # a hit can only be the same tree: a disc from another tree would be the "which disc is this"
+      # defect the origin row exists to catch. A hit says so in that row.
+
+      # The disc the boot job built. Same key, restore only: this job must not build a second disc,
+      # because a restore is only valid against the same one - QEMU takes the stream this file saved
+      # and refuses a device list that differs. A miss here is said out loud rather than built over.
+      - name: The disc the boot job built
+        id: iso-cache
+        uses: actions/cache/restore@v4
+        # The key is written here once and the boot job writes it once, both from the same commit and
+        # the same inputs. It is spelled out rather than shared through a variable because a key
+        # built at job level is evaluated before the checkout, against an empty tree.
+        env:
+          ISO_CACHE_KEY: iso-${{ github.sha }}-${{ hashFiles('build/**', 'tools/**', 'brand.env') }}
+        with:
+          path: output
+          key: ${{ env.ISO_CACHE_KEY }}
+
+      - name: That disc is here
+        run: |
+          set -uo pipefail
+          ISO_COUNT=$(ls -1 output/*.iso 2>/dev/null | wc -l)
+          echo "ISOs in output/: $ISO_COUNT"
+          if [ "$ISO_COUNT" = "0" ]; then
+            echo "::error title=no disc::this job has no ISO. The boot job's cache did not carry it, and a restore is only valid against the disc it booted."
+            exit 1
+          fi
+          ls -l output/*.iso
+
+
+      - name: The image's name
+        run: |
+          set -e
+          ISO_NAME=$(ls -1 output/*.iso 2>/dev/null | head -1 | xargs -n1 basename || true)
+          [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
+
+      - name: The machine the boot job saved
+        id: fetch-state
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: vm-state
+          path: ${{ runner.temp }}/state
+
+      # Which stage this job is. A saved machine means measure from it; no saved machine means boot
+      # from zero, and the row the proof writes then says state-not-restored with the reason rather
+      # than the run looking like the split worked.
+      - name: What this job starts from
+        id: stage
+        run: |
+          set -uo pipefail
+          S="${{ runner.temp }}/state/vm-state.gz"
+          if [ -s "$S" ]; then
+            echo "stage=measure" >> "$GITHUB_OUTPUT"
+            echo "the boot job saved $S ($(stat -c%s "$S") bytes); this job restores it"
+            cat "${{ runner.temp }}/state/vm-state.json" 2>/dev/null || true
+          else
+            REASON="the boot job saved no machine state ($(tr -d '\n' < "${{ runner.temp }}/state/vm-state.json" 2>/dev/null || echo 'no state.json reached this job'))"
+            printf 'stage=all\n' >> "$GITHUB_OUTPUT"
+            printf 'reason=%s\n' "$REASON" >> "$GITHUB_OUTPUT"
+            echo "::warning title=booting-from-zero::$REASON - this job boots from zero and pays the whole boot again"
+          fi
+
+
+      - name: Restore it and install the APK
+        id: proof
+        # The same wall-clock bound as before, for the same reason: no-silence.sh bounds silence and
+        # this child prints at least once every ninety minutes, so only a bound on time bounds time.
+        # 3300s inside a 60-minute step, so timeout(1) reports rather than the runner.
+        timeout-minutes: 60
+        env:
+          ORION_PROOF_STAGE: ${{ steps.stage.outputs.stage }}
+          ORION_STATE_FILE: ${{ runner.temp }}/state/vm-state.gz
+          ORION_STATE_META: ${{ runner.temp }}/state/vm-state.json
+          ORION_STATE_REASON: ${{ steps.stage.outputs.reason }}
           ORION_STAGE_FILE: ${{ runner.temp }}/android-proof-stage.txt
           BOOT_WAIT: ${{ inputs.proof_timeout }}
         run: |
           set -uo pipefail
           RC=0
-          # Run 50963831065 died before the serial console existed, so /tmp/android-serial.log was
-          # never created and the only evidence left was two annotations about the tail. A proof
-          # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
-          # the step keeps its own output as a file that travels with the run.
-          # 4200s, not the step's 4500: the bound inside the step has to fire BEFORE the step's own timeout-minutes,
-          # or the runner reports instead of timeout(1). Measured 2026-12-23 on run 51247736168: both were
-          # 45 minutes, the runner won by milliseconds, and the step ended with "##[error]The action 'Boot it
-          # with no network and install the APK' has timed out after 45 minutes." - a cancellation, the one
-          # verdict that says nothing about the app, the instrument or the tree. 2550 + the 60s kill-after is
-          # 2610, inside 2700, so 124 lands and this step can name it as what it is.
-          timeout --signal=TERM --kill-after=60 4200 \
+          echo "stage: $ORION_PROOF_STAGE"
+          timeout --signal=TERM --kill-after=60 3300 \
             bash tools/ci/no-silence.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then
-            # The bound fired. Say so where the verdict is written, not only in this log: a run stopped
-            # by its own bound has no verdict of its own, and "crashed" would be a word about the
-            # product for an event about the clock.
-            echo "PROOF_STOPPED=the 4200s wall-clock bound" >> "$GITHUB_ENV"
-            echo "COULD-NOT-RUN: the proof was stopped at the 4200s wall-clock bound, so nothing about the app, the instrument or the tree was measured. The ninety-minute silence watchdog did not fire because this child is never silent that long; the bound is time, not silence."
+            # The bound fired. Two channels, because one has already failed once: GITHUB_ENV for the
+            # publish step, and the status file the proof itself writes, which survives a killed step.
+            # Run 51261841425's bound fired at 3300s and the tree still said "crashed".
+            printf '%s state=stopped-at-bound detail=the-3300s-wall-clock-bound\n' \
+              "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /tmp/android-proof-status.txt
+            echo "PROOF_STOPPED=the 3300s wall-clock bound" >> "$GITHUB_ENV"
+            echo "COULD-NOT-RUN: the proof was stopped at the 3300s wall-clock bound, so nothing about the app, the instrument or the tree was measured."
             RC=3
           fi
           echo "== the proof's own verdict lines =="
-          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true   # printing the claim lines; the verdict is the proof's exit code below
-          # The proof's exit code is the proof. The first version of this step ended with "|| true",
-          # so run 50493119929 went green with one claim line reading "CLAIM failed android-binder"
-          # underneath it - a green tick over a red claim is the exact defect this lane exists to
-          # stop, and it was mine. 0 proven, 1 the claim failed, 3 could not measure.
+          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true
           echo "proof exit: $RC"
           exit "$RC"
+
 
       - name: Keep the frames, the console and the claims
         if: always()
@@ -319,6 +532,7 @@ jobs:
       # frames and serial log were reachable only through an artifact that answers HTTP 401 to an
       # anonymous reader (the log bundle answers 403). So the proof writes proof/last-run.json and
       # this step commits it on the branch it ran from.
+
       - name: Publish the verdict into the tree
         if: always()
         env:
@@ -335,7 +549,17 @@ jobs:
           # whose boot step never started is not one either: run 51229028013 failed at "The ISO to
           # prove", the proof never ran, and "crashed" would be a word about the product for an
           # event about the build.
-          if [ -n "${PROOF_STOPPED:-}" ]; then
+          # The console's own defect travels with the verdict: how many rows needed the
+          # duplicated-letter retry, and one pair as the example.
+          DUP_LINE="$(grep -o 'state=console-duplication.*' /tmp/android-proof-status.txt 2>/dev/null | tail -1 || true)"
+          if [ -n "$DUP_LINE" ]; then
+            echo "::warning title=the console duplicated characters::${DUP_LINE}"
+          fi
+          STOP_STATE="$(grep -o 'state=[a-z-]*' /tmp/android-proof-status.txt 2>/dev/null | tail -1 || true)"
+          if [ "$STOP_STATE" = "state=stopped-at-bound" ]; then
+            WHY="not run"
+            NOTE="the proof was stopped at its wall-clock bound, so nothing about the app, the instrument or the tree was measured: the status file's last line says so and this is not a finding about the product"
+          elif [ -n "${PROOF_STOPPED:-}" ]; then
             WHY="not run"
             NOTE="the proof was stopped at ${PROOF_STOPPED}, so nothing about the app, the instrument or the tree was measured: this is not a finding about the product"
           else
@@ -455,6 +679,7 @@ jobs:
 
       # The frames go where a URL returns them without authentication: a release asset on this
       # public repository. The artifact stays as well; this is the copy anyone can open.
+
       - name: Publish the frames where a URL returns them
         if: always()
         env:
@@ -534,6 +759,7 @@ jobs:
       # One release per run, at roughly a megabyte of frames, would fill this repository within a
       # month and turn the evidence into a liability. The last five are kept and the rest are
       # deleted oldest first, with their tags.
+
       - name: Prune old proof releases
         if: always()
         env:

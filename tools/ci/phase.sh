@@ -79,6 +79,12 @@ orion_phase_annotate() {
 orion_phase() {
   ORION_PHASE_LAST="$*"
   printf 'PHASE %s +%ss :: %s\n' "$(date -u +%H:%M:%S)" "$(orion_phase_elapsed)" "$*"
+  # The log is not the record. A step that is killed takes its log's tail with it, and the publish
+  # step then has nothing to read - run 51261841425's bound fired and the tree still recorded
+  # "crashed". Every phase appends one line here, so the last line says how far this run got.
+  if [ -n "${ORION_PROOF_STATUS:-}" ]; then
+    printf '%s phase=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ORION_PHASE_LAST" >> "$ORION_PROOF_STATUS" 2>/dev/null || true
+  fi
   orion_phase_record
   orion_phase_annotate
   orion_phase_push
