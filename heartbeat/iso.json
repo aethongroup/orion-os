@@ -1,1 +1,1 @@
-{"at":"2026-12-23T22:44:06Z","run":"51423168975","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares","stage":"serial-shell","elapsed":4655}
+{"at":"2026-12-23T22:44:39Z","run":"51423168975","job":"build","phase":"stage 3c: the base and the changes are on separate partitions","stage":"installed-password","elapsed":4688}
