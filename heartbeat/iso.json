@@ -1,1 +1,1 @@
-{"at":"2026-12-23T04:07:49Z","run":"51238205971","job":"build","phase":"updates: is the timer enabled, and does it actually fire","stage":"updates: is the timer enabled, and does it actually fire","elapsed":830}
+{"at":"2026-12-23T04:08:20Z","run":"51238205971","job":"build","phase":"performance: does the booted image write perf.js for the shell's panel","stage":"performance: does the booted image write perf.js for the shell's panel","elapsed":861}
