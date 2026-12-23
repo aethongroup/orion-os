@@ -92,13 +92,24 @@ done
 # nomodeset, so the session came up on the normal driver and the shell announced
 # boot-mode=normal. That made the label an overpromise and the fallback test impossible to
 # pass: run 50281110370 waited for boot-mode=fallback on an entry that could not produce it.
-# nomodeset is the word the shell reads and the kernel honours, so it goes on the entry that
-# promises it - and the test that reads it back is what proves the promise on the image.
+# The entry carries xforcevesa, which is the word live-config honours by writing an xorg.conf
+# that forces the vesa driver, and the test that reads it back is what proves the promise on the
+# image. (It carried nomodeset as well until 2026-12-23; see below for why that made the entry
+# useless.)
 if [ -f "$B/isolinux/live.cfg" ]; then
   # the append line is indented with a tab in live-build's template, so the pattern has to
   # allow leading whitespace: the first version of this edit matched nothing and would have
   # shipped an entry that still did not force fail-safe graphics
-  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 nomodeset/' "$B/isolinux/live.cfg"
+  # nomodeset is NOT added to this entry any more. It was, and it made the label true and the
+  # entry useless: with nomodeset nothing loads a mode-setting driver, and a drop-in named
+  # failsafe-console.conf then skips lightdm outright (ConditionKernelCommandLine=!nomodeset),
+  # so the entry reached graphical.target with no display manager at all. Run 51238205971's own
+  # report block said it in systemd's words: "lightdm.service ... Condition: start condition
+  # failed ... ConditionKernelCommandLine=!nomodeset was not met". A person who picks "fail-safe
+  # graphics" has already decided the normal path failed; handing them a console is not help.
+  # xforcevesa alone is the combination that works: live-config writes an xorg.conf forcing the
+  # vesa driver, and with the display manager allowed to start, that is a desktop.
+  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/[[:space:]]+nomodeset//' "$B/isolinux/live.cfg"
   # And take vga=788 off it. nomodeset means no kernel mode-setting driver loads, and
   # vga=788 asks the firmware for an 800x600 graphics mode: the mode is set, nothing can
   # draw a console into it, and the machine runs behind a blank screen. Run 50310755135
@@ -124,8 +135,12 @@ if [ -f "$B/isolinux/live.cfg" ]; then
   # here instead, with the entry printed.
   FAILSAFE_APPEND=$(awk '/^label live-amd64-failsafe$/{f=1} f&&/^[[:space:]]*append /{print; exit}' "$B/isolinux/live.cfg")
   case "$FAILSAFE_APPEND" in
-    *nomodeset*xforcevesa*|*xforcevesa*nomodeset*) ;;
-    *) echo "FAIL: the fail-safe entry does not carry both nomodeset and xforcevesa: $FAILSAFE_APPEND" >&2; exit 1 ;;
+    *xforcevesa*) ;;
+    *) echo "FAIL: the fail-safe entry does not force the vesa driver: $FAILSAFE_APPEND" >&2; exit 1 ;;
+  esac
+  # and it must not carry nomodeset, because that is the word that makes systemd skip lightdm
+  case "$FAILSAFE_APPEND" in
+    *nomodeset*) echo "FAIL: the fail-safe entry carries nomodeset, which skips the display manager and leaves a console: $FAILSAFE_APPEND" >&2; exit 1 ;;
   esac
   case "$FAILSAFE_APPEND" in
     *console=ttyS0*) ;;

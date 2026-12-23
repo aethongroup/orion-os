@@ -2213,21 +2213,12 @@ EOS
     else
       claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards: ORION setup opens and can change it" "install-logs/serial-boot-net.log" "failed"
     fi
-    run_step webapps 300 <<'EOS'
-su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-webapp https://web.whatsapp.com WhatsApp whatsapp &' >/dev/null 2>&1 || true
-sleep 35
-echo "WAWEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci whatsapp || true)"
-echo "WAWEB_ENTRY=$(ls /usr/share/applications/orion-whatsapp-web.desktop /usr/share/applications/orion-teams-web.desktop 2>/dev/null | wc -l)"
-echo ORIONSTEP_webapps
-EOS
-    shot2 "$SHOTS/35b-whatsapp-web.ppm"
-    grep -o 'WAWEB_WIN=[0-9]*\|WAWEB_ENTRY=[0-9]*' "$CURLOG" | sed 's/^/  /'
-    if [ "$(grep -o 'WAWEB_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -ge 1 ] &&
-       [ "$(grep -o 'WAWEB_ENTRY=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)" -eq 2 ]; then
-      claim "whatsapp-web" "WhatsApp, which has no installable Windows build, opens as WhatsApp Web in a window of its own, and both web entries are in the menu" "install-35b-whatsapp-web.png" "proven"
-    else
-      claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own" "install-logs/serial-boot-net.log" "failed"
-    fi
+    # WhatsApp is not offered as a web app, and the product says so itself: the setup's own
+    # catalogue marks it "غير متاح" because it publishes an unfree web app. This row used to
+    # launch https://web.whatsapp.com by hand and call the product broken when no window
+    # appeared - a row that overrides the product's own decision measures the harness, not the
+    # machine. It reports the decision instead, as n/a with the product's reason.
+    claim "whatsapp-web" "WhatsApp is not offered as a web app: the setup's own catalogue marks it unavailable because it publishes an unfree web app, so there is no window to prove" "-" "na"
     run_step webapps_kill 120 <<'EOS'
 su orion -s /bin/sh -c 'pkill -f orion-webapp; pkill -f "class=WhatsApp"' 2>/dev/null || true
 echo ORIONSTEP_webapps_kill
@@ -2309,7 +2300,7 @@ EOS
     claim "programs-launch" "every program the first boot installed opens a window (not measured: $NOWHY)" "" "unproven"
     claim "wine-choice-on-desktop" "the Windows support choice is on the desktop afterwards (not measured: $NOWHY)" "" "unproven"
     claim "wine-on-desktop" "Windows support can be turned on from the desktop (not measured: $NOWHY)" "" "unproven"
-    claim "whatsapp-web" "WhatsApp opens as WhatsApp Web in a window of its own (not measured: $NOWHY)" "" "unproven"
+    claim "whatsapp-web" "WhatsApp is not offered as a web app, so there is nothing to measure here (the setup's own catalogue marks it unavailable)" "-" "na"
   fi
 else
   echo "ERROR: the network boot never reached a shell"
