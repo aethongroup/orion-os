@@ -2189,7 +2189,7 @@ EOS
     # check itself gave now goes beside each name, so the list says which it is checking.
     FAIL_DETAIL="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail [^|]*' "$CURLOG" | sed 's/^ORIONLAUNCH //; s/ fail /: /' | sort | tr '\n' ' ' | cut -c1-700)"
     if [ "$MISS" -gt 0 ]; then
-      claim "programs-launch-not-shipped" "no Linux build of these products exists on this base, so there was nothing to launch: ${MISS_NAMES:-unnamed} (${MISS} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
+      claim "programs-launch-not-shipped" "no Linux binary to launch for these products - no Linux build on this base, a web app that opens in a browser window, or a program waiting for Windows support - so there was nothing to launch: ${MISS_NAMES:-unnamed} (${MISS} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
     fi
     if [ "$OKN" -ge 10 ] && [ "$FAILN" -eq 0 ]; then
       claim "programs-launch" "every program the first boot installed that has a Linux build opens a window on the installed system (${OKN} opened, 0 did not; ${MISS} have no Linux build and are named in programs-launch-not-shipped)" "install-35-ready.png" "proven"

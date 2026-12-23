@@ -171,7 +171,21 @@ def main():
                 print("ORIONLAUNCH %s missing needs-wine: Windows support was not added on this "
                       "machine, so %s has no launcher yet" % (aid, app.get("name") or aid))
                 continue
-            print("ORIONLAUNCH %s fail no-binary:%s (tried %s)" % (aid, binary, ", ".join(tried)))
+            # A row that claims to launch a web app is a row that lies, and a list that counts
+            # those as failures is a list nobody reads: run 51238205971's twenty "did not" were
+            # four groups wearing one word. The kind the catalogue already carries says which
+            # group a program is in, so the row reports the kind and the reason instead of
+            # calling every absence a broken binary.
+            kind = (app.get("kind") or "").strip()
+            if kind == "web":
+                print("ORIONLAUNCH %s missing web-app:%s (it opens in a browser window; there is no "
+                      "Linux binary to launch)" % (aid, app.get("url") or aid))
+                continue
+            if kind == "unavailable":
+                print("ORIONLAUNCH %s missing unavailable:%s" % (aid, (app.get("why") or "")[:90]))
+                continue
+            print("ORIONLAUNCH %s fail no-binary:%s kind=%s (tried %s)"
+                  % (aid, binary, kind or "none", ", ".join(tried)))
             rc = 1
             continue
         if app.get("cli"):
