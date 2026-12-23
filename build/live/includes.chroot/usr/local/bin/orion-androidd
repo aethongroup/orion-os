@@ -1193,22 +1193,66 @@ def main(argv):
         # Failed to get init pid" and nothing else, so the question - a missing service, a missing kernel
         # module, or a container that started and died - could not be answered from the evidence that run
         # kept. Each answer is its own row, so one unreadable source cannot hide behind another.
+        seen = {}
         for label, cmd in (
             ("unit", "systemctl is-active waydroid-container 2>&1; systemctl is-enabled waydroid-container 2>&1"),
             ("lxc", "lxc-info -n waydroid 2>&1 | head -20"),
             ("journal", "journalctl -u waydroid-container -n 40 --no-pager -o cat 2>&1 | tail -40"),
             ("paths", "ls -l /run/waydroid* /dev/binder* /dev/binderfs 2>&1 | head -20"),
             ("dmesg", "dmesg 2>/dev/null | grep -i -e binder -e lxc -e waydroid | tail -20"),
+            # Run 51424217786 answered "the unit is active, the service started, and there is no
+            # container" and stopped there. These two ask the question underneath it: are the images
+            # the container is made of on the machine at all, and is binderfs a mount or only a
+            # kernel feature.
+            ("images", "ls -ld /var/lib/waydroid /var/lib/waydroid/images 2>&1; stat -c '%n %s' /var/lib/waydroid/images/system.img /var/lib/waydroid/images/vendor.img 2>&1"),
+            ("binderfs", "grep -c binderfs /proc/filesystems 2>&1; mount 2>/dev/null | grep -e binder -e waydroid || echo 'binder not mounted'"),
         ):
             try:
                 proc = subprocess.run(["/bin/sh", "-c", cmd], stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT, timeout=60)
                 out = proc.stdout.decode("utf-8", "replace")
+                seen[label] = out
                 say("container", "facts", "%s rc=%d %s"
                     % (label, proc.returncode, clip(" | ".join(out.splitlines()), 400) or "no output"))
             except Exception as exc:
+                seen[label] = ""
                 say("container", "facts", "%s could not run: %s: %s"
                     % (label, type(exc).__name__, exc))
+
+        # THE EXPERIMENT IS GATED. Mounting binderfs and restarting the unit changes the machine, so it
+        # runs only when the machine is already wrong in the way the experiment can explain: no
+        # container, and images for one to be made of. If the container is there, or the images are
+        # not, the row says which of those it is instead of changing anything.
+        _lxc = seen.get("lxc", "")
+        _images = seen.get("images", "")
+        _no_container = ("doesn't exist" in _lxc) or ("does not exist" in _lxc) or ("not running" in _lxc)
+        def _img_ok(name, text):
+            # A name in a "No such file" line is not an image. A name beside a size is.
+            for line in (text or "").splitlines():
+                if name in line and "No such file" not in line and any(c.isdigit() for c in line):
+                    return True
+            return False
+        _has_images = _img_ok("system.img", _images) and _img_ok("vendor.img", _images)
+        if not _no_container:
+            say("container", "facts", "remount skipped: a waydroid container is already there (%s)"
+                % (clip(" ".join(_lxc.splitlines()), 120) or "lxc-info said nothing"))
+        elif not _has_images:
+            say("container", "facts", "remount skipped: no system.img and vendor.img under "
+                "/var/lib/waydroid/images, and mounting binderfs cannot create a container with nothing "
+                "to run (%s)" % (clip(" ".join(_images.splitlines()), 160) or "images said nothing"))
+        else:
+            try:
+                proc = subprocess.run(["/bin/sh", "-c",
+                    "mkdir -p /dev/binderfs; mountpoint -q /dev/binderfs || mount -t binder binder /dev/binderfs 2>&1; "
+                    "systemctl restart waydroid-container 2>&1; sleep 6; lxc-ls -f 2>&1 | head -10; "
+                    "lxc-info -n waydroid 2>&1 | head -10"],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                out = proc.stdout.decode("utf-8", "replace")
+                say("container", "facts", "remount rc=%d CHANGED THE MACHINE (mounted binderfs on "
+                    "/dev/binderfs and restarted waydroid-container) %s"
+                    % (proc.returncode, clip(" | ".join(out.splitlines()), 400) or "no output"))
+            except Exception as exc:
+                say("container", "facts", "remount could not run: %s: %s" % (type(exc).__name__, exc))
         return 0
 
     if verb == "ready":

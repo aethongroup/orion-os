@@ -393,8 +393,8 @@ fi
 # is a fact this run did not measure, and the exit code has to say so. The list is per stage because
 # the boot stage writes the rows about booting and the install stage writes the rows about the APK;
 # a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
-CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state"
-CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-app-window android-window android-app-log"
+CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state android-properties-selinux"
+CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-app-window android-window android-app-log android-app-running"
 case "$STAGE" in
   boot)    INTENDED_CLAIMS="$CLAIMS_BOOT" ;;
   measure) INTENDED_CLAIMS="$CLAIMS_MEASURE" ;;
