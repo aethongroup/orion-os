@@ -1511,7 +1511,18 @@ if [ -z "$SHELL_MATCH" ]; then
 elif [ "$SHELL_MATCH" = yes ] && [ "${SHELL_ASSETS:-0}" = 5 ] && [ "${SHELL_API:-0}" -ge 1 ]; then
   claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}), index.html matches the recorded hash" "install-logs/serial-boot2.log" "proven"
 else
-  claim "shell" "the installed system carries the deployed ORION shell, the check said ${SHELL_MATCH}" "install-logs/serial-boot2.log" "failed"
+  # A row that says "the check said yes" and reads failed is worse than an unmeasured row: it
+  # looks like a verdict and names nothing. Run 51347795246 printed "verdict yes ... shell-api-hits
+  # ?" and then failed, because the api count was unreadable and the row never said so. The row
+  # now names each part it could not confirm.
+  WHY=""
+  case "${SHELL_MATCH:-}" in yes) ;; *) WHY="the hash comparison said ${SHELL_MATCH:-nothing}" ;; esac
+  case "${SHELL_ASSETS:-}" in 5) ;; *) WHY="${WHY:+$WHY; }the asset count read ${SHELL_ASSETS:-nothing}, not 5" ;; esac
+  case "${SHELL_API:-}" in
+    ''|*[!0-9]*) WHY="${WHY:+$WHY; }the shell's own API answered ${SHELL_API:-nothing}, which is not a number of hits" ;;
+    *) [ "$SHELL_API" -ge 1 ] || WHY="${WHY:+$WHY; }the shell's own API answered 0 times and at least one is needed" ;;
+  esac
+  claim "shell" "the installed system carries the deployed ORION shell (${SHELL_BUILD:-build unknown}, index.html ${SHELL_SHA:-unread}) and the check could not confirm it: ${WHY:-no reason was recorded}" "install-logs/serial-boot2.log" "failed"
 fi
 
 # --------------------------- first boot: the machine completes itself ----
@@ -2192,15 +2203,18 @@ EOS
     ALLMISS="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing .*' "$CURLOG")"
     MISS_WEB_NAMES="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/ {print $2}' | sort | tr '\n' ' ')"
     MISS_WEB_N="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/ {print $2}' | grep -c . || true)"
-    MISS_WEB_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-700)"
+    MISS_WEB_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-400)"
     MISS_REST_NAMES="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/ {print $2}' | sort | tr '\n' ' ')"
     MISS_REST_N="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/ {print $2}' | grep -c . || true)"
-    MISS_REST_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-900)"
+    MISS_REST_DETAIL="$(printf '%s\n' "$ALLMISS" | awk '!/ missing web-app:/' | sed 's/^ORIONLAUNCH //; s/ missing /: /' | sort | tr '\n' ' ' | cut -c1-500)"
     # A name on its own cannot be worked through. "capcut did not open" and "gimp did not open" are
     # different debts - one is a program with no Linux build on this base, the other is something
     # installed that does not start - and the row printed both in the same sentence. The reason the
     # check itself gave now goes beside each name, so the list says which it is checking.
-    FAIL_DETAIL="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail [^|]*' "$CURLOG" | sed 's/^ORIONLAUNCH //; s/ fail /: /' | sort | tr '\n' ' ' | cut -c1-700)"
+    # Every name in the row, the reasons for the first few, a count of the rest. A row that names
+    # four of the twenty things it found is an aggregate row wearing a list, and run 51347795246
+    # shipped one: the reason text was cut at 700 characters and took the rest of the names with it.
+    FAIL_DETAIL="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail [^|]*' "$CURLOG" | sed 's/^ORIONLAUNCH //; s/ fail /: /' | sort | tr '\n' ' ' | cut -c1-500)"
     # Row 1: what launched. This row is about the programs that did open, so it cannot be
     # failed by the ones that did not - that is row 2's job, and one row that carries both is
     # how "16 did not" came to hide which sixteen and why.
@@ -2211,17 +2225,17 @@ EOS
     fi
     # Row 2: what had a Linux build and did not open, each with the reason the check gave.
     if [ "$FAILN" -gt 0 ]; then
-      claim "programs-launch-failed" "these have a Linux build on this base and did not open a window: ${FAIL_DETAIL:-${FAIL_NAMES:-unnamed}} (${FAILN} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch-failed" "these have a Linux build on this base and did not open a window (${FAILN} of $((OKN + FAILN + MISS))): ${FAIL_NAMES:-unnamed} - the check's own reasons, first few: ${FAIL_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "failed"
     else
       claim "programs-launch-failed" "every program with a Linux build on this base opened a window (0 of $((OKN + FAILN + MISS)) did not)" "install-35-ready.png" "proven"
     fi
     # Row 3: the web apps, named with the product's own reason.
     if [ "${MISS_WEB_N:-0}" -gt 0 ]; then
-      claim "programs-launch-webapp" "these open in a browser window and have no Linux binary to launch, so there was nothing to start: ${MISS_WEB_DETAIL:-${MISS_WEB_NAMES:-unnamed}} (${MISS_WEB_N} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
+      claim "programs-launch-webapp" "these open in a browser window and have no Linux binary to launch, so there was nothing to start (${MISS_WEB_N} of $((OKN + FAILN + MISS))): ${MISS_WEB_NAMES:-unnamed} - the setup's own reasons, first few: ${MISS_WEB_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "na"
     fi
     # Row 4: everything else that was never going to launch here, named with its reason.
     if [ "${MISS_REST_N:-0}" -gt 0 ]; then
-      claim "programs-launch-not-shipped" "no Linux build on this base for these, or they wait for Windows support, so there was nothing to launch: ${MISS_REST_DETAIL:-${MISS_REST_NAMES:-unnamed}} (${MISS_REST_N} of $((OKN + FAILN + MISS)))" "install-logs/serial-boot-net.log" "na"
+      claim "programs-launch-not-shipped" "no Linux build on this base for these, or they wait for Windows support, so there was nothing to launch (${MISS_REST_N} of $((OKN + FAILN + MISS))): ${MISS_REST_NAMES:-unnamed} - the reasons, first few: ${MISS_REST_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "na"
     fi
     run_step setupwin 240 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --ui &' >/dev/null 2>&1 || true

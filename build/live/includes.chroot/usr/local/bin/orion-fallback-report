@@ -44,6 +44,16 @@ say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || true; }
     else
       echo "no /etc/X11/xorg.conf"
     fi
+    # The autologin user, from the files that set it. Run 51347795246's lightdm said "Can't login
+    # unknown user 'user'" while the image tree carries exactly one lightdm config, and that one
+    # says autologin-user=orion - so something at boot writes "user" over it. This lists the files
+    # and the lines, so the next run names the file instead of the reader guessing at one.
+    echo "--- the lightdm configuration this boot is running with ---"
+    for f in /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf; do
+      [ -f "$f" ] || continue
+      echo "file: $f"
+      grep -n -E 'autologin|greeter-session|user-session|minimum-vt' "$f" 2>/dev/null | head -8
+    done
     echo "--- the display device and the console ---"
     echo "fgconsole: $(fgconsole 2>&1)"
     echo "fb0 blank: $(cat /sys/class/graphics/fb0/blank 2>&1)"
