@@ -1,10 +1,10 @@
 {
-  "run_id": "51235735782",
-  "head_sha": "9f8dd476deb45a4706f6a82cb8c173ba21a408d3",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51235735782",
-  "verdict": "cancelled",
+  "run_id": "51247736168",
+  "head_sha": "9fda59b57aa58101672956f456605177d761028e",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51247736168",
+  "verdict": "crashed",
   "exit_code": null,
   "claims": [],
   "frames": [],
-  "note": "the run was cancelled while it was measuring, so it has no verdict: a cancelled run is not a finding about the product (the file named run 51229702987)"
+  "note": "the proof wrote no verdict file: it stopped before it could reach its own writer (the file named run 51235735782)"
 }
