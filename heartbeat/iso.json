@@ -1,1 +1,1 @@
-{"at":"2026-12-23T17:05:40Z","run":"51346650553","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":3171}
+{"at":"2026-12-23T17:06:09Z","run":"51347795246","job":"build","phase":"stage 4b2: whether this machine can host Android at all","stage":"performance","elapsed":4681}
