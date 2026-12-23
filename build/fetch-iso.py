@@ -38,10 +38,24 @@ def main():
         print("ERROR: no GITHUB_TOKEN", file=sys.stderr)
         return 2
     arts = get("%s/repos/%s/actions/runs/%s/artifacts" % (API, repo, run_id), token)["artifacts"]
-    iso = [a for a in arts if a["name"].startswith("orion-iso-")]
+    # The artifact name carries the product and the version, derived from brand.env by
+    # build/iso-name.sh, so it is read from there rather than spelled here. Runs from before the
+    # rename to ORBIT kept the artifact as orion-iso-<run>-<sha>, and borrowing one of those is
+    # still allowed: a proof of an older disc is a legitimate thing to want.
+    here = os.path.dirname(os.path.abspath(__file__))
+    stem = ""
+    try:
+        stem = subprocess.run(["sh", os.path.join(here, "iso-name.sh")], capture_output=True,
+                              text=True, timeout=60).stdout.strip().replace("-amd64.iso", "")
+    except Exception:
+        stem = ""
+    # Only the ISO artifact carries these: "orion-os-" was tried and matched
+    # orion-os-install-proof and orion-os-evidence, which are not discs.
+    prefixes = [p for p in (stem, "orion-iso-") if p]
+    iso = [a for a in arts if any(a["name"].startswith(p) for p in prefixes)]
     if not iso:
-        print("ERROR: run %s has no orion-iso- artifact; it is kept only when the build "
-              "reached the ISO step" % run_id, file=sys.stderr)
+        print("ERROR: run %s has no %s artifact; it is kept only when the build reached the "
+              "ISO step" % (run_id, " or ".join(prefixes)), file=sys.stderr)
         return 1
     art = sorted(iso, key=lambda a: a["id"])[-1]
     print("using artifact %s (%d bytes) from run %s" % (art["name"], art["size_in_bytes"], run_id))
@@ -64,18 +78,27 @@ def main():
     with zipfile.ZipFile(archive) as z:
         z.extractall(out)
     os.unlink(archive)
-    # The name changed with the rename to ORBIT. A run built before that carries the old
-    # name, and borrowing its ISO is a normal thing to do - the photograph runs take an
-    # image another run built - so both names are accepted, newest first.
+    # The name is derived from brand.env by build/iso-name.sh, not typed here: the version lives
+    # in one place. A run built before the rename to ORBIT carries the old prefix, and borrowing
+    # its ISO is a normal thing to do - the photograph runs take an image another run built - so
+    # the old name is accepted too, newest first.
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        want = subprocess.run(["sh", os.path.join(here, "iso-name.sh")],
+                              capture_output=True, text=True, check=True).stdout.strip()
+    except (subprocess.CalledProcessError, OSError) as exc:
+        print("ERROR: cannot read the version from brand.env: %s"
+              % (getattr(exc, "stderr", "") or exc), file=sys.stderr)
+        return 1
+    names = [want, want.replace("orbit-os-", "orion-os-", 1)]
     iso_path = None
-    for name in ("orbit-os-0.9-amd64.iso", "orion-os-0.9-amd64.iso"):
+    for name in names:
         candidate = os.path.join(out, name)
         if os.path.isfile(candidate):
             iso_path = candidate
             break
     if iso_path is None:
-        print("ERROR: the artifact contained neither orbit-os-0.9-amd64.iso nor "
-              "orion-os-0.9-amd64.iso", file=sys.stderr)
+        print("ERROR: the artifact contained neither %s" % " nor ".join(names), file=sys.stderr)
         return 1
     # The sums file in the artifact is written twice on the way out: build.sh writes it
     # from inside output/ as a bare name, and the "Inspect ISO" step overwrites it with

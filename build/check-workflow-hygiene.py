@@ -27,7 +27,25 @@ ROOT = os.path.dirname(HERE)
 
 # (file, the line as written, why it is allowed). A comment cannot live inside $( ), which is the
 # only reason this list exists; everything else belongs on the line itself.
-EXEMPT_INSIDE_SUBSTITUTION = []
+# A "|| true" inside a command substitution cannot carry a trailing "#" reason - the closing
+# quote comes first - so the reason for these is recorded here instead, where it can still be read.
+EXEMPT_INSIDE_SUBSTITUTION = [
+    (".github/workflows/android-proof.yml", 'wrote="$(jq -r',
+     "the verdict file may be absent or unreadable; an empty answer is handled by the comparison "
+     "on the next line, which treats it as 'not this run'"),
+    # The ISO's name is read from whatever is on disk, and at this point nothing may be: a run that
+    # fetches the disc has not written it yet. The next line falls back to brand.env's name and the
+    # line after that is what decides, so an empty answer here is a step, not a verdict.
+    (".github/workflows/android-proof.yml", "ISO_NAME=$(ls -1 output/*.iso",
+     "the ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the step "
+     "after it decides"),
+    (".github/workflows/desktop-install-window.yml", "ISO_NAME=$(ls -1 /tmp/iso/*.iso",
+     "the fetched ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the "
+     "step after it decides"),
+    (".github/workflows/install-entry-window.yml", "ISO_NAME=$(ls -1 /tmp/iso/*.iso",
+     "the fetched ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the "
+     "step after it decides"),
+]
 
 
 def main():

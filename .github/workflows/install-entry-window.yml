@@ -22,6 +22,22 @@ on:
         description: Down presses to reach the entry in the boot menu
         required: false
         default: "1"
+      match:
+        description: Menu-label substring to select, when it is not the asking installer
+        required: false
+        default: "asks the questions"
+      name:
+        description: Name this window is kept under in the frames and the verdict line
+        required: false
+        default: "install-asks"
+      ups:
+        description: Up presses before the Down presses, for an entry that sits above the default (the Language row is at the top of the menu)
+        required: false
+        default: "0"
+      second_downs:
+        description: For an entry that opens another menu instead of booting, Down presses to reach the row wanted there (empty means the first Return boots)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -50,17 +66,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 build/fetch-iso.py "${{ inputs.iso_run }}" /tmp/iso
+      # The name of the file this job will boot, taken from what is actually on disk: a fetched
+      # artifact carries the name of the run that built it, and a run that builds here takes it
+      # from brand.env. Nothing in this file spells the version.
+      - name: The image's name
+        run: |
+          set -e
+          ISO_NAME=$(ls -1 /tmp/iso/*.iso 2>/dev/null | head -1 | xargs -n1 basename || true)
+          [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
+
       - name: Photograph the install entry until it draws or the window ends
         env:
-          ORION_ISO: /tmp/iso/orbit-os-0.9-amd64.iso
+          ORION_ISO: /tmp/iso/$ISO_NAME
           ORION_SHOTS: /tmp/window-shots
           ORION_STAGE_FILE: ${{ runner.temp }}/window-stage.txt
+          ORION_MENU_SECOND_DOWNS: ${{ inputs.second_downs }}
+          ORION_MENU_UPS: ${{ inputs.ups }}
         run: |
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
           RC=0
           bash tools/ci/no-silence.sh --minutes 45 -- \
-            bash build/boot-entry-frame.sh install-asks "asks the questions" \
+            bash build/boot-entry-frame.sh "${{ inputs.name }}" "${{ inputs.match }}" \
               "${{ inputs.seconds }}" "${{ inputs.downs }}" || RC=$?
           # The frames are uploaded below either way. The exit code is the frame verdict: 0 the
           # entry drew its screen, 3 it drew nothing in the whole window. Swallowing it is how a

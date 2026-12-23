@@ -6,7 +6,7 @@
 # instead of being hardcoded here and going stale the next time the order changes.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${ORION_ISO:-$HERE/../output/orbit-os-0.9-amd64.iso}"; OUT="${ORION_SHOTS:-$HERE/../screenshots}"
+ISO="${ORION_ISO:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"; OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
 # The guest marker and the driver verdict are different records. Keep the
 # driver's verdict and serial even when selection or capture exits early.
@@ -43,6 +43,14 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 -cdrom "$ISO" -boot d -vga s
   -monitor unix:/tmp/qmon-$NAME,server,nowait -serial file:/tmp/serial-$NAME.log -no-reboot -nic none &
 QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
+# The window a marker gets is the window the entry needs on the machine it is running on. A flat
+# 600 s is a KVM-sized window: on run 50933423318 the fail-safe entry reached graphical.target at
+# 540 s under TCG, and the shell that writes its marker starts after that, so the row expired
+# while the boot it was watching was still going. The frame harness has scaled its window by
+# three under TCG since it was written; this one now does the same and says which it is using.
+WAIT="${ORION_WAIT:-600}"
+[ "$KVM" = "-accel tcg" ] && WAIT=$((WAIT * 3))
+echo "entry $NAME: waiting up to ${WAIT}s for $MARK (600s would be the KVM window)"
 # Wait for the selection bar (not just "something lit"), then stop the countdown
 # with an arrow key so the menu stays put while the arrows are counted.
 BAR=-1
@@ -71,12 +79,29 @@ python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # a person the log: run 48417774327's safe-mode and recovery entries each spent exactly ten
 # minutes here, and the previous run spent exactly ten minutes on each of them too. An exact
 # duration twice over is a fixed wait expiring, and the row said nothing about why.
-w=0; while [ $w -lt 600 ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; do
+w=0; while [ $w -lt "$WAIT" ] && ! grep -Fqa -- "$MARK" /tmp/serial-$NAME.log; do
   sleep 5; w=$((w+5))
   if [ $((w % 60)) -eq 0 ]; then
     echo "waiting for $MARK in the serial log: ${w}s so far, last line: $(tail -c 300 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1)"
   fi
 done
+# The fail-safe entry announces its mode from boot, and the report that says what systemd did
+# about the session runs only after graphical.target - which is minutes later, not seconds. The
+# marker used to be the end of the test, so the machine was torn down before the report could
+# run and run 51121525607's serial had no ORION_FALLBACK_REPORT in it at all. Wait for the block
+# when the entry is the one that writes it, print it, and only then stop the machine.
+if [ "$MARK" = "boot-mode=fallback" ]; then
+  w2=0
+  while [ "$w2" -lt 300 ] && ! grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log; do
+    sleep 5; w2=$((w2+5))
+    if [ $((w2 % 60)) -eq 0 ]; then
+      echo "waiting for ORION_FALLBACK_REPORT: ${w2}s so far, last line: $(tail -c 200 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -1 | cut -c1-120)"
+    fi
+  done
+  echo "--- the fail-safe report, as the machine printed it ---"
+  sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | head -40 || true
+  grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log || echo "(no report block after ${w2}s)"
+fi
 sleep 6; shot $D/3-running.ppm
 rm -f $D/probe.ppm
 python3 - "$NAME" "$OUT" <<'PY'

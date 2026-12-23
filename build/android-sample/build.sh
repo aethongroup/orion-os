@@ -68,6 +68,20 @@ fi
 "$BT/aapt2" compile --dir "$RESDIR" -o "$W/res.zip" || die "aapt2 compile"
 RES_ARGS=("$W/res.zip")
 
+# A proof needs a package that cannot already be installed: an install of a package that is
+# already there proves nothing about installing, and a run cannot tell it from a fresh one. So a
+# build may name itself - ORION_SAMPLE_SUFFIX=r5099 makes dev.orion.sample.r5099 - and the
+# activity is named in full in the manifest so the launcher entry survives the rename.
+if [ -n "${ORION_SAMPLE_SUFFIX:-}" ]; then
+  RENAMED="$W/AndroidManifest.xml"
+  sed "s/package=\"dev.orion.sample\"/package=\"dev.orion.sample.${ORION_SAMPLE_SUFFIX}\"/" \
+    "$MANIFEST" > "$RENAMED" || die "renaming the package"
+  grep -q "package=\"dev.orion.sample.${ORION_SAMPLE_SUFFIX}\"" "$RENAMED" \
+    || die "the package rename did not take: the manifest still names dev.orion.sample"
+  MANIFEST="$RENAMED"
+  echo "package: dev.orion.sample.${ORION_SAMPLE_SUFFIX}"
+fi
+
 echo "== link the manifest into a base APK =="
 "$BT/aapt2" link -o "$W/apk/base.apk" -I "$PLATFORM_JAR" \
   --manifest "$MANIFEST" \

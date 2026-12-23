@@ -23,6 +23,7 @@ Nothing here downloads anything: the Android system image is either already in t
 it is not, and the caller is told which.
 """
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -45,17 +46,76 @@ MODULES = os.environ.get("ORION_ANDROID_MODULES", "/proc/modules")
 DATA = os.environ.get("ORION_ANDROID_DATA", "/var/lib/waydroid")
 IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
+# How long the install verb waits for the package manager to list a package it just took.
+INSTALL_LIST_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_LIST_WAIT", "60"))
+# How long the attach waits for Android's own boot_completed=1 before it calls the container
+# unreachable. A ceiling, not an estimate of the machine: the wait ends when the event happens,
+# so a slower runner costs time rather than a wrong verdict.
+ATTACH_BOOT_WAIT = int(os.environ.get("ORION_ANDROID_BOOT_WAIT", "180"))
 BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
 SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
 # Written by the build hook. When the image was built without a working runtime, this file says
 # why, and every verb reports that reason instead of failing somewhere further in.
 STATE = os.environ.get("ORION_ANDROID_STATE", "/usr/share/orion/android/STATE")
+# The session user. waydroid keeps its per-user state under this person's home, and that tree has
+# to belong to them or the session cannot make its own data directory inside it (run 50808657888).
+SESSION_USER = os.environ.get("ORION_ANDROID_USER", "orion")
+SESSION_HOME = os.environ.get("ORION_ANDROID_HOME", "/home/orion")
 
 PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 
 def say(verb, state, detail=""):
     print("ORIONANDROID %s %s %s" % (verb, state, detail.rstrip()))
+
+
+def clip(text, limit):
+    """Text for a row, and a word when the row was cut.
+
+    A cap belongs to bulk capture, not to a row that decides something: run 50877561522's
+    metadatacreate row ended mid-word at "mkdir exit 1 (lxc-a" and a reader could not tell whether
+    the line had ended or been ended. Every row that carries a verdict goes through here, and says
+    so in its own text when it was cut.
+    """
+    # Control bytes are removed before anything else. Run 51138948050's predecessor wrote no
+    # crashlog row at all because raw logcat text - carriage returns, escape bytes - did not
+    # survive the serial console, and a cap does not fix that: a 60-character row with a carriage
+    # return in it is still a row the console can lose. Every row that carries device text goes
+    # through here, so the text is printable before length is even considered.
+    clean = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", text or "")
+    flat = re.sub(r"[ \t]+", " ", clean).strip().replace("\n", " | ")
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit] + " ...[cut at %d, %d more]" % (limit, len(flat) - limit)
+
+
+def firstn(items, n):
+    """The first N items, and a marker naming how many were left out.
+
+    A row that shows three of forty denials and says nothing about the other thirty-seven reads
+    like the whole list. The count is computed here from the list itself, never passed in by a
+    caller that has already cut it.
+    """
+    items = list(items or [])
+    if len(items) <= n:
+        return items
+    return items[:n] + ["[... %d more]" % (len(items) - n)]
+
+
+def tailcut(line, limit):
+    """The end of one log line, and how much of its front went missing."""
+    line = line or ""
+    if len(line) <= limit:
+        return line
+    return "...[%d cut]%s" % (len(line) - limit, line[-limit:])
+
+
+def lastlines(lines, limit):
+    """The last N lines, and how many were not shown."""
+    lines = list(lines or [])
+    if len(lines) <= limit:
+        return lines
+    return lines[-limit:] + ["...[%d earlier lines not shown]" % (len(lines) - limit)]
 
 
 def run(args, timeout=120, env=None):
@@ -105,12 +165,27 @@ def load_binder():
     if state == "unknown":
         say("binder", "unknown", detail)
         return 3
+    # A module that is already resident makes modprobe a no-op: it exits 0, creates no device, and
+    # "modprobe succeeded" is then not a load. Run 50758462705 failed android-binder-device on
+    # 2026-12-21 and this code could not tell "the driver inserted and made no node" from "the
+    # driver was already there and nothing ran". If the module is loaded and the device is not,
+    # unload it first and then load it with the parameters that create the nodes.
+    if state == "no-device":
+        rc, out = run([MODPROBE, "-r", "binder_linux"], timeout=60)
+        said = clip((out or "").strip(), 120)
+        say("binder", "reload",
+            "binder_linux was resident with no device, so it was unloaded before loading it with "
+            "its parameters (modprobe -r exit %s%s)" % (rc, ": " + said if said else ""))
+        if rc != 0:
+            say("binder", "warn",
+                "modprobe -r exited %s, so the module may still be resident and the load below "
+                "will be a no-op" % rc)
     rc, out = run([MODPROBE, "binder_linux", "devices=binder,hwbinder,vndbinder"], timeout=60)
     if rc is None:
-        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, out))
+        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, clip(out, 300)))
         return 1
     if rc != 0:
-        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, out.strip()[:160]))
+        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, clip(out.strip(), 160)))
         return 1
     state, detail = binder_state()
     if state == "ok":
@@ -148,7 +223,7 @@ def log_tail(path, n=3):
     except OSError:
         return "no log at %s" % path
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    return " / ".join(lines[-n:])[:400]
+    return clip(" / ".join(lines[-n:]), 400)
 
 
 def session_state(env=None):
@@ -162,10 +237,10 @@ def session_state(env=None):
     # space. Whitespace is not part of the answer.
     low = " ".join(out.lower().split())
     if "session: running" in low and "container: running" in low:
-        return "running", out.strip().replace("\n", " | ")[:200]
+        return "running", clip(out.strip().replace("\n", " | "), 200)
     if "session:" in low:
-        return "stopped", out.strip().replace("\n", " | ")[:200]
-    return "unknown", out.strip().replace("\n", " | ")[:200]
+        return "stopped", clip(out.strip().replace("\n", " | "), 200)
+    return "unknown", clip(out.strip().replace("\n", " | "), 200)
 
 
 FOCUS_WAIT = int(os.environ.get("ORION_ANDROID_FOCUS_WAIT", "60"))
@@ -186,7 +261,7 @@ def focused_window(pkg, env=None):
         if rc == 0 and out:
             for line in out.splitlines():
                 if "mCurrentFocus" in line or "mFocusedApp" in line:
-                    detail = line.strip()[:160]
+                    detail = clip(line.strip(), 160)
                     if pkg in line:
                         return True, detail
         # Android 13 reports the resumed activity separately on some builds
@@ -194,7 +269,7 @@ def focused_window(pkg, env=None):
         if rc2 == 0 and out2:
             for line in out2.splitlines():
                 if "mResumedActivity" in line:
-                    detail = detail or line.strip()[:160]
+                    detail = detail or clip(line.strip(), 160)
                     if pkg in line:
                         return True, detail
         time.sleep(3)
@@ -256,12 +331,693 @@ def blocked_by_image(verb):
     return True
 
 
+LXC_DIR = os.environ.get("ORION_ANDROID_LXC_DIR", os.path.join(DATA, "lxc"))
+CONTAINER = os.environ.get("ORION_ANDROID_CONTAINER", "waydroid")
+
+
+def container_cmd(inner, timeout=25):
+    """Run one program inside the container, from a list - never a shell string.
+
+    The proof used to ask this through the serial console as a shell string, and its quotes were
+    eaten twice in run 50685175676: boot_completed came back empty and the process count came
+    back as 'lxc-attach: ... Failed to exec "ps -'. A list cannot lose a quote.
+    """
+    return run(["lxc-attach", "-P", LXC_DIR, "-n", CONTAINER, "--"] + list(inner), timeout=timeout)
+
+
+def cmd_container():
+    """What Android inside the container says about itself, in the order that decides things.
+
+    The screen's client waits for `waydroidplatform`, a binder service Android registers once it
+    has booted (waydroid's tools/interfaces/IPlatform.py, SERVICE_NAME). When no screen appears,
+    the question is how far Android got - and each answer here makes the next one meaningful:
+    whether PID 1 is init, whether the property area exists, whether getprop can be asked at all
+    and what it says, which programs are running, and whether init named any of them as failed.
+    """
+    if blocked_by_image("container"):
+        return 1
+
+    rc, out = container_cmd(["/system/bin/cat", "/proc/1/cmdline"])
+    said = (out or "").replace("\0", " ").strip()
+    say("container", "pid1", ("rc=%s %s" % (rc, clip(said, 90))) if said or rc != 0 else "nothing")
+
+    # Whether Android's /data was ever made. Run 50789101365's vold failed on
+    # /data/system_ce/0, /data/misc_ce/0 and /data/media/0 not existing, keystore2 reported user 0
+    # missing, and init then took the container down on vold's reboot_on_failure - so the run read
+    # as "boot did not finish", which is the shutdown path's wording and not the cause. This lists
+    # the same tree from inside the container and from the host, so the next run says whether the
+    # data tree exists instead of leaving it to be inferred from a shutdown.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo /data:; ls -A /data 2>&1 | tr '\n' ' '; echo; "
+        "for d in system_ce misc_ce media metadata; do "
+        "[ -d /data/$d ] && echo \"$d present\" || echo \"$d MISSING\"; done"], timeout=30)
+    say("container", "datatree", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
+    # Which of the directories vold needs are there, and what Android says when it opens the one
+    # most likely to be missing. Run 50797343216's /data had the whole top-level skeleton but no
+    # metadata between mediadrm and misc, vold failed to opendir before it ever reached user 0, and
+    # keystore2 reported user 0 missing. This asks the container rather than inferring it from a
+    # shutdown: existence, the stat line, and the error Android gives when it opens metadata.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for d in metadata vendor system_ce/0 misc_ce/0 media/0 property; do "
+        "if [ -e /data/$d ]; then echo \"$d yes\"; else echo \"$d NO\"; fi; done; "
+        "echo open-metadata:; ls -ld /data/metadata 2>&1; "
+        "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
+    say("container", "datalook", (clip(out, 400) or "nothing printed"))
+
+    # Two programs disagreed about one path in run 50817576078: "ls: /data/metadata: Invalid
+    # argument" and "stat: '/data/metadata': No such file or directory". A plain absence gives
+    # ENOENT from both, so this is not a directory nobody made - the path resolves differently
+    # depending on how it is opened, which is the shape of a broken entry rather than a missing
+    # one. Each way of asking is reported separately so the next run can say which it is.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo readlink:; readlink /data/metadata 2>&1; "
+        "echo statL:; /system/bin/stat -L -c '%F %a %u:%g' /data/metadata 2>&1; "
+        "echo ls-d:; ls -ld /data/metadata 2>&1; "
+        "echo mountinfo:; grep -i metadata /proc/self/mountinfo 2>&1 | head -3; "
+        "echo df:; df /data/metadata 2>&1 | tail -1; "
+        "echo control:; ls /data/zzz-does-not-exist 2>&1; "
+        "echo data-listing:; ls -la /data 2>&1 | head -8; "
+        "echo data-mount:; grep ' /data ' /proc/self/mountinfo 2>&1 | head -2"], timeout=30)
+    say("container", "metadatalook", (clip((out or "").strip().replace("\n", " | "), 600) or "nothing printed"))
+
+    upper = os.path.join(DATA, "overlay_rw")
+    try:
+        names = sorted(os.listdir(upper))
+    except OSError as exc:
+        names = ["cannot list %s: %s" % (upper, exc.strerror or exc)]
+    hits = [n for n in names if "metadata" in n.lower()]
+    detail = "upper %s: %s" % (upper, clip(" ".join(names), 200) or "empty")
+    if hits:
+        looked = hits[:3]
+        if len(hits) > len(looked):
+            detail += " | [... %d more entries named metadata, not looked at]" % (len(hits) - len(looked))
+        for n in looked:
+            q = os.path.join(upper, n)
+            try:
+                st = os.lstat(q)
+                detail += " | %s mode=%o type=%s" % (n, st.st_mode, "dir" if os.path.isdir(q) else "other")
+            except OSError as exc:
+                detail += " | %s lstat failed: %s" % (n, exc.strerror or exc)
+    else:
+        detail += " | no entry named metadata in the upper directory"
+    say("container", "metadataupper", clip(detail, 500))
+
+    # Which tree the container's /system comes from, and whether the audioserver rc is in it. The
+    # hook placed that rc in ~/.local/share/waydroid while the container mounts /var/lib/waydroid,
+    # so the file was never in the container and "Invalid argument" from ls was read as a broken
+    # mount for two runs. This row names the mounted tree and asks for the file in it.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo system-mount:; grep ' /system ' /proc/self/mountinfo 2>&1 | head -2; "
+        "echo rc-file:; ls -l /system/etc/init/zz-orion-noaudio.rc 2>&1"], timeout=30)
+    say("container", "systemwhere", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
+
+    # Who owns the two data trees, and who is asking. Run 50798038217's session died with
+    # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
+    # while the root half was working in /var/lib/waydroid - two trees, one per identity. The
+    # owner is the fact that decides the fix, so it is printed rather than inferred.
+    who = []
+    for path in (DATA, "/var/lib/waydroid",
+                 "/home/orion/.local/share/waydroid",
+                 "/home/orion/.local/share/waydroid/data"):
+        try:
+            st = os.stat(path)
+            who.append("%s %s:%s %o" % (path, st.st_uid, st.st_gid, st.st_mode & 0o7777))
+        except OSError as exc:
+            who.append("%s MISSING (%s)" % (path, exc.strerror or exc))
+    say("container", "owners", clip(("; ".join(who)), 400))
+    import pwd
+    try:
+        me = pwd.getpwuid(os.geteuid()).pw_name
+    except KeyError:
+        me = str(os.geteuid())
+    say("container", "identity", "root half runs as %s (uid %d, euid %d)" % (me, os.getuid(), os.geteuid()))
+
+    try:
+        host = sorted(os.listdir(DATA))
+    except OSError as exc:
+        host = ["cannot list: %s" % (exc.strerror or exc)]
+    say("container", "datahost", ("%s: %s" % (DATA, clip(" ".join(host), 300)) if host else "%s: empty" % DATA))
+
+    # Before any reading through lxc-attach means anything: which machine is it on? Three things
+    # that cannot be true on the host - PID 1's name, the root field of the container's own /, and
+    # the hostname - because a measurement taken on the wrong side of a namespace is not a wrong
+    # number, it is a number about a different machine.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo pid1=$(cat /proc/1/comm); echo host=$(hostname); "
+        "awk '$5==\"/\" {print \"root=\"$4\" fstype=\"$9\" source=\"$10}' /proc/self/mountinfo "
+        "| head -1"], timeout=30)
+    say("container", "whereami", (clip((out or "").strip().replace("\n", " | "), 240) or "nothing printed"))
+
+    # First, before anything else: Android's init reboots a boot it considers failed, and a
+    # missing binder node is the most common reason a container that looks healthy throws itself
+    # away. If one of these is missing, that is the answer and the rest is confirmation.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for n in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs; do "
+        "if [ -e \"$n\" ]; then ls -ld \"$n\"; else echo \"$n MISSING\"; fi; done"], timeout=30)
+    say("container", "devnodes", (clip((out or "").strip().replace("\n", " | "), 300) or "nothing printed"))
+
+    rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
+    said = (out or "").strip()
+    say("container", "properties", ("rc=%s %s" % (rc, clip(said, 90))) if said or rc != 0
+        else "rc=0 and nothing printed: /dev/__properties__ is not there")
+    # "there and empty" is a different machine from "there and populated": Android's property
+    # area holds one file per property context, and boot_completed lives in it. Run 50697736734
+    # had init as PID 1, zygote and system_server running, and getprop printing nothing, so what
+    # is in that directory is the next thing that decides.
+    rc, out = container_cmd(["/system/bin/ls", "-a", "/dev/__properties__"])
+    entries = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() not in (".", "..")]
+    say("container", "properties-list", "rc=%s %d entries%s"
+        % (rc if rc is not None else "?", len(entries),
+           (": " + ", ".join(firstn(entries, 6))) if entries else " (nothing in it)"))
+    # An empty directory and a mounted tmpfs with nothing in it are different machines. Android's
+    # init mounts the property area in its first stage and creates one file per property context;
+    # a directory that is empty AND not a mount means the mount never happened, which is what a
+    # container handed /dev from outside looks like.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/__properties__"])
+    say("container", "properties-ls", (clip((out or "").strip().replace("\n", " | "), 220) or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "propert" in l.lower()]
+    say("container", "properties-mount",
+        ("; ".join(clip(r, 90) for r in rows) or "nothing in /proc/mounts has 'propert' in it"))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/build.prop"])
+    say("container", "buildprop", (clip((out or "").strip().replace("\n", " "), 140) or "nothing printed"))
+
+    # getprop printing nothing with exit 0 is not the same as getprop refusing: run 50776373125
+    # had "the property area is there and empty (exit 0, no output)" while /dev/__properties__
+    # held 268 entries with real sizes. So ask for one property by name, read the serial file the
+    # client needs, and read the kernel's record of a denial - a read that is denied and swallowed
+    # looks exactly like an empty property area from outside.
+    rc, out = container_cmd(["/system/bin/getprop", "ro.build.id"])
+    said = (out or "").strip()
+    say("container", "propread", ("rc=%s %s" % (rc, clip(said, 60))) if said or rc != 0
+        else "rc=0 and no value for ro.build.id")
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/dev/__properties__/properties_serial"])
+    said = (out or "").strip()
+    say("container", "propserial", ("rc=%s %s" % (rc, clip(said, 120))) if said or rc != 0
+        else "rc=0 and nothing printed")
+    rc, out = container_cmd(["/system/bin/dmesg"], timeout=30)
+    denials = [l.strip() for l in (out or "").splitlines()
+               if "avc:" in l.lower() or "denied" in l.lower()]
+    if denials:
+        say("container", "avc", "; ".join(clip(d, 110) for d in firstn(denials, 3)))
+    elif out:
+        say("container", "avc", "no avc denial in dmesg (rc=%s)" % rc)
+    else:
+        say("container", "avc", "dmesg unread (rc=%s)" % rc)
+
+    # One reader, shared with the service count, the attach wait and the install row, so two of
+    # them can never disagree about the same moment. Run 50911732787 is why that is not a
+    # stylistic point: this block read 1 through lxc-attach getprop at 22:43 while
+    # boot_completed()'s property-area grep read unread at 22:47:49 in the same run, and the
+    # install row inherited the unread. Two answers to one question is worse than either one
+    # being wrong, because the answers then have to be argued about instead of trusted.
+    boot, boot_route = boot_completed()
+    say("container", "boot", "boot_completed=%s via %s" % (boot or "unread", boot_route))
+
+    # waydroidplatform is a binder service: without a binder device inside the container nothing
+    # can register and the client's wait is explained without looking at system_server at all.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/binder", "/dev/binderfs"])
+    say("container", "binderdev", (clip((out or "").strip().replace("\n", " | "), 220) or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "binder" in l.lower()]
+    say("container", "bindermount",
+        ("; ".join(clip(r, 90) for r in rows) or "nothing in /proc/mounts mentions binder"))
+
+    # The client waits for waydroidplatform, a binder name registered with servicemanager.
+    # Whether that name exists is the question that decides the Android lane, and servicemanager
+    # answers it directly. activity and package are asked too, so "servicemanager is not answering
+    # at all" and "servicemanager is fine and waydroid's service is not there" stay different rows.
+    rc, out = container_cmd(["/system/bin/service", "list"], timeout=40)
+    said = (out or "").strip()
+    if said:
+        lines = [l.strip() for l in said.splitlines() if l.strip()]
+        # waydroid's own listing opens with a header, "Found 33 services:", and that line is not a
+        # service. Run 51174837832 counted it: the count row said 34 names while the listing's own
+        # header said 33, and the platform claim had to call itself unmeasured over a difference the
+        # harness made. The header leaves the names here and waydroid's own number rides in the count
+        # row, so the count explains itself and the two numbers stay comparable.
+        declared = None
+        if lines:
+            _hm = re.match(r"Found (\d+) services:", lines[0])
+            if _hm:
+                declared = int(_hm.group(1))
+                lines = lines[1:]
+        for want in ("waydroid", "activity", "package"):
+            hits = [l for l in lines if want in l.lower()]
+            say("container", "service-" + want, (clip("; ".join(hits), 170) if hits else "none"))
+        # waydroid's own IPlatform.py asks servicemanager for exactly this name over gbinder
+        # (SERVICE_NAME = "waydroidplatform", INTERFACE = "lineageos.waydroid.IPlatform"), so it
+        # gets its own row instead of riding on a substring that truncates at 170 characters.
+        exact = [l for l in lines if "waydroidplatform" in l.lower()]
+        say("container", "service-platform", (clip("; ".join(exact), 170) if exact else "none"))
+        say("container", "services", "%d names in all (waydroid said %s)"
+            % (len(lines), "unread" if declared is None else declared))
+        # THE NAMES, NOT JUST THE COUNT. Run 50877561522 read 49 names and the verdict could only
+        # say waydroidplatform was not among them; what servicemanager does hold is the thing a
+        # missing registration has to be read against, so the list goes in its own row.
+        say("container", "serviceslist", clip(" | ".join(lines), 4000))
+        # The count alone cannot say whether the boot stopped or was cut off: a probe taken later
+        # in a progressing boot and a probe taken early in a stopped one both read as "34 names".
+        # This row carries the moment and Android's own boot_completed beside the count, so a
+        # rising count with boot_completed unread is a boot cut off, and a flat count is a boot
+        # that stopped where it was.
+        bootv, boot_route = boot_completed()
+        say("container", "servicecount", "count=%d boot_completed=%s via %s at %s"
+            % (len(lines), bootv or "unread", boot_route,
+               time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())))
+    else:
+        # This line used to sit inside the branch above, so a list that DID answer was reported as
+        # "service list said nothing (exit 0)" - run 50931525952 quoted exactly that while holding
+        # the names. And a list that really was empty printed no row at all, which left the claim
+        # reading an absent row as an absent service. Now each case has its own row, and neither
+        # can stand for the other.
+        say("container", "services", "service list said nothing (exit %s)" % rc)
+
+    # The platform service is an init service in the container, so init's own record of it is the
+    # answer: init.svc.<name> is running, stopped, or absent. Read from the property area by the
+    # context files that hold it - reading all 268 of them through cat and tr took longer than the
+    # timeout in run 50708229494 and reported "timeout" where the machine had an answer.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop "
+        "init_svc_prop; do f=/dev/__properties__/u:object_r:${c}:s0; "
+        "[ -f \"$f\" ] && cat \"$f\" | tr '\\0' '\\n' "
+        "| grep -A1 -E 'sys\\.boot_completed|init\\.svc\\.|waydroid'; done"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() != "--"]
+    say("container", "waydroidprops", (clip("; ".join(firstn(said, 14)), 260) or
+        "no sys.boot_completed, init.svc. or waydroid key in the named context files (exit %s)" % rc))
+
+    # init's own account of the reboot, rather than the last line it printed
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_default_prop default_prop bootconfig_prop system_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^ro.boot.bootreason$' && break; done"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "bootreason", ("ro.boot.bootreason=%s" % clip(said[1].strip(), 80)) if len(said) > 1
+        else "ro.boot.bootreason is not in the property area (exit %s)" % rc)
+
+    # Does this Android image even carry the platform service, and did init start it? The client
+    # asks servicemanager for a name that only that service registers.
+    # Stop at the first yes: a platform binary anywhere under /system or /vendor, then whether
+    # init started it, then - if there is no binary at all - which image this actually is.
+    # waydroid's platform service is added by waydroid's own image build, not by a vanilla
+    # Android or a plain GSI, so an image without it explains every symptom we have chased.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "find /system /vendor -name '*waydroid*' -type f 2>/dev/null | head -10"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "waydroidfind", (clip("; ".join(said), 240) if said else
+        "no file named *waydroid* under /system or /vendor (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -E 'ro.build.fingerprint|ro.build.id|ro.build.version.release|"
+        "ro.lineage.version|ro.waydroid' /system/build.prop 2>/dev/null | head -6"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "image", (clip("; ".join(said), 240) if said else
+        "build.prop said nothing about its own build (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "ls -l /system/bin /vendor/bin 2>/dev/null | grep -i waydroid"], timeout=30)
+    say("container", "waydroidbin", (clip((out or "").strip().replace("\n", " | "), 220) or
+        "no waydroid program in /system/bin or /vendor/bin (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -n -i waydroid /system/etc/init/*.rc /vendor/etc/init/*.rc 2>/dev/null | head -8"],
+        timeout=30)
+    say("container", "waydroidrc", (clip((out or "").strip().replace("\n", " | "), 260) or
+        "no waydroid line in any init .rc (exit %s)" % rc))
+
+    # Android's own crash record, not a grep over the kernel log.
+    # Who aborts, and how often. Run 50736536115 had audioserver abort on a TimeCheck timeout for
+    # IAudioFlinger::getInterfaceDescriptor; if it is the only one, this is an audio HAL gap in the
+    # image, and if everything that talks to a HAL aborts it is binder itself.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash"], timeout=60)
+    said = [l for l in (out or "").splitlines() if ">>>" in l]
+    counts = {}
+    for line in said:
+        m = re.search(r">>>\s+(\S+)\s+<<<", line)
+        if m:
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    ranked = sorted(counts.items(), key=lambda kv: -kv[1])
+    shown = ["%s x%d" % (k, v) for k, v in ranked[:6]]
+    if len(ranked) > len(shown):
+        shown.append("[... %d more abort names, %d aborts in all]"
+                     % (len(ranked) - len(shown), sum(v for _, v in ranked)))
+    say("container", "crashcount", ("; ".join(shown) if counts else
+        "no abort names in the crash buffer (exit %s)" % rc))
+
+    # binder from the kernel's side: its own stats if debugfs is mounted in the container, and
+    # any line the driver printed that says a transaction failed.
+    rc, out = container_cmd(["/system/bin/cat", "/sys/kernel/debug/binder/stats"], timeout=30)
+    said = (out or "").strip()
+    if said and "No such file" not in said and "Permission denied" not in said:
+        lines = [l for l in said.splitlines()
+                 if any(w in l for w in ("failed", "undelivered", "transaction", "pending"))]
+        say("container", "binderstats", (clip("; ".join(firstn(lines, 8)), 300) or "stats readable, nothing failed"))
+    else:
+        say("container", "binderstats", "unreadable: %s" % (clip(said, 100) or "no output"))
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        bad = [l.strip() for l in out.splitlines() if "binder" in l.lower()
+               and any(w in l.lower() for w in ("fail", "error", "undelivered", "timed out",
+                                                "dead", "abort"))]
+        say("container", "binderlog", (clip(bad[-1], 170) if bad
+            else "no binder error in the kernel log"))
+
+    # Android's own crash record, and the header line is the one that names the process: the
+    # backtrace alone says which library faulted, not who was running it.
+    # The header line names the process; the lines after it name the fault. Run 51004584278 kept
+    # only the headers - three "*** FATAL EXCEPTION IN SYSTEM PROCESS: main" and nothing else - so
+    # the row could say that system_server died and not why, which is the difference between the
+    # image being broken and our app being broken. Every FATAL or abort header is kept with the
+    # lines that follow it: the exception class, its message, and the first frames.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-v", "brief"], timeout=60)
+    said = [l.rstrip() for l in (out or "").splitlines() if l.strip()]
+    entries, current = [], None
+    for line in said:
+        if ">>>" in line or "FATAL EXCEPTION" in line or "Abort message" in line:
+            current = [line.strip()]
+            entries.append(current)
+        elif current is not None and len(current) < 9:
+            current.append(line.strip())
+    # logcat's own text carries carriage returns and control bytes, and a row that is 2,400 raw
+    # characters does not survive the serial console: run 51113854544 wrote no crashlog row at all
+    # while the rows on either side of it arrived. The text is made printable and kept shorter, so
+    # the row arrives rather than being the one row that does not.
+    rendered = " || ".join(" / ".join(e) for e in entries[-2:])
+    rendered = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", rendered)
+    rendered = re.sub(r"\s+", " ", rendered).strip()
+    say("container", "crashlog", (clip(rendered, 1200) if rendered else
+        ("the crash buffer has %d lines and none of them names a process" % len(said))
+        if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
+
+    # Where zygote's session socket is, and who holds it. Run 50842607319 aborted zygote six times
+    # with "ZygoteCommandBuffer ... session socket read failed: Connection reset by peer", which is
+    # a fact about a socket and not yet about a cause: a socket that exists and is reset points at
+    # the peer dying, a socket that never appears points at the namespace or the directory. Those
+    # are different fixes, so the path, the owner and the holders are printed.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo sockets:; ls -l /dev/socket 2>&1 | grep -iE 'zygote|usap' | cut -c1-110; "
+        # 200 characters, not 130: run 50866368317 printed a socket path as
+        # "/data/system/unsolzygot" and cut the name that decides which fix applies.
+        "echo unix:; grep -iE 'zygote|usap' /proc/net/unix 2>&1 | head -4 | cut -c1-200"],
+        timeout=45)
+    said = out or ""
+    detail = clip(said.strip().replace("\n", " | "), 400) or "nothing printed"
+    # The inode is the field before the path in /proc/net/unix, and the host can see every fd in
+    # the container, so the holders are matched by inode rather than guessed from a process list.
+    inodes = []
+    for line in said.splitlines():
+        parts = line.split()
+        idx = next((i for i, tok in enumerate(parts) if tok.startswith("/")), None)
+        if idx and parts[idx - 1].isdigit():
+            inodes.append(parts[idx - 1])
+    holders = []
+    traced = inodes[:4]
+    for inode in traced:
+        want = "socket:[%s]" % inode
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            fddir = "/proc/%s/fd" % pid
+            try:
+                fds = os.listdir(fddir)
+            except OSError:
+                continue
+            for fd in fds:
+                try:
+                    if os.readlink(os.path.join(fddir, fd)) != want:
+                        continue
+                except OSError:
+                    continue
+                try:
+                    comm = open("/proc/%s/comm" % pid).read().strip()
+                except OSError:
+                    comm = "?"
+                holders.append("%s(%s)" % (comm, pid))
+                break
+    if len(inodes) > len(traced):
+        detail += " | [... %d more inodes not traced]" % (len(inodes) - len(traced))
+    if holders:
+        detail += " | holders: " + " ".join(firstn(sorted(set(holders)), 6))
+    elif inodes:
+        detail += " | no process holds those sockets"
+    else:
+        detail += " | no zygote socket line to trace"
+    say("container", "zygotesocket", clip(detail, 700))
+
+    # init's side of the same death, and zygote's own log: what init said while restarting zygote
+    # ("service media.tuner not found" appeared on zygote's onrestart in run 50842607319) and the
+    # last thing zygote said itself before it went.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo init-zygote:; /system/bin/dmesg 2>&1 | grep -iE 'zygote|media' "
+        "| tail -5 | cut -c1-140; "
+        "echo zygote-log:; /system/bin/logcat -d -s zygote zygote64 2>&1 | tail -4 | cut -c1-140"],
+        timeout=30)
+    say("container", "zygoteinit", (clip(out, 600) or "nothing printed"))
+
+    rc, out = container_cmd(["/system/bin/ps", "-A"])
+    if rc == 0:
+        lines = [l for l in out.splitlines() if l.strip()]
+        say("container", "processes", "%d" % len(lines))
+        names = set()
+        for line in lines[1:]:
+            parts = line.split()
+            if parts:
+                names.add(parts[-1])
+        stages = [n for n in ("servicemanager", "surfaceflinger", "zygote", "zygote64",
+                              "system_server", "bootanim", "netd") if n in names]
+        say("container", "stages", ", ".join(stages) or "none of servicemanager, surfaceflinger, "
+            "zygote, system_server")
+    else:
+        say("container", "processes", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
+
+    # A read-only or unmounted /data is the classic reason Android's init throws away a boot that
+    # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -E ' /data ' /proc/mounts || echo '/data is not a mount of its own'; "
+        "grep -E ' /data ' /proc/self/mountinfo | head -1; "
+        "ls -ld /data; touch /data/.orion-probe 2>&1 && echo writable && rm -f /data/.orion-probe; "
+        "ls /data 2>&1 | head -6"], timeout=30)
+    say("container", "data", (clip((out or "").strip().replace("\n", " | "), 400) or "nothing printed"))
+
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
+    if rows:
+        f = rows[0].split()
+        say("container", "cgroup", "%s options=%s"
+            % (f[1] if len(f) > 1 else "?", f[3] if len(f) > 3 else "?"))
+    else:
+        say("container", "cgroup", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
+
+    # Android's init writes to this machine's kernel log, so its own words are readable without
+    # a shell inside the container at all.
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        init = [l.strip() for l in out.splitlines() if "init:" in l]
+        fail = [l for l in init if "BOOT_FAILURE" in l]
+        # the last lines, not the last line: run 50726412302's final init line was
+        # "Reboot ending, jumping to kernel" and the reason was somewhere just above it
+        say("container", "init", clip((" || ".join(tailcut(l, 70) for l in lastlines(init, 60)) if init
+            else "nothing from init"), 900))
+        say("container", "bootfailure", clip((fail[-1] if fail else "none"), 170))
+        # The reboot announcement is not the reboot's cause. These are the lines immediately
+        # before it: run 50731464361's sixty-line window ended before the reboot it was looking
+        # for, and this one is anchored on the reboot itself.
+        lines = out.splitlines()
+        at = [i for i, l in enumerate(lines) if "Reboot ending" in l]
+        if at:
+            start = max(0, at[-1] - 25)
+            say("container", "initreboot", clip(" || ".join(tailcut(l.strip(), 80)
+                for l in lines[start:at[-1] + 1]), 800))
+        else:
+            say("container", "initreboot", "no Reboot ending in the kernel log")
+        # the line where init tried to start one of the programs that has to be there
+        missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
+                  and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
+        say("container", "initfail", clip((missed[-1] if missed else "none"), 170))
+        props = [l.strip() for l in out.splitlines()
+                 if "propert" in l.lower() or "build.prop" in l]
+        crash = [l.strip() for l in out.splitlines()
+                 if ("system_server" in l or "zygote" in l)
+                 and any(w in l.lower() for w in ("died", "crash", "fatal", "killed",
+                                                  "restart", "abort", "signal 6", "signal 11"))]
+        say("container", "crash", clip((crash[-1] if crash
+            else "nothing in the kernel log says system_server or zygote died"), 170))
+        say("container", "propertylog",
+            clip((props[-1] if props else "nothing in the kernel log mentions properties"), 170))
+    else:
+        say("container", "init", "unread (%s)" % (clip(out.strip(), 100) or "no output"))
+    return 0
+
+
+def boot_completed():
+    """sys.boot_completed as the container reports it, and which reader answered.
+
+    One reader for the boot row, the service count, the attach wait and the install row, so two
+    of them can never disagree about the same moment. Run 50911732787 read 1 through lxc-attach
+    getprop at 22:43 and unread through the property area at 22:47:49, and the row that decided
+    the install was the one that could not see.
+
+    The routes are tried in the order that has answered on this machine. getprop through
+    lxc-attach comes first: it resolves its own SELinux context and answered 1 in run
+    50911732787. `waydroid shell` is the client's own route. The property area is last, because
+    it is a guess about which context file holds the key, and in run 50911732787 it guessed
+    wrong while Android was up - last means a wrong guess cannot outvote a route that answered.
+
+    Returns (value, route). value is "0", "1" or "" - never the word "unread", so a caller
+    cannot print a reader's silence as a fact about Android.
+    """
+    rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    if rc == 0 and said and said[0] in ("0", "1"):
+        return said[0], "lxc-attach getprop"
+    rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
+    said2 = [l.strip() for l in (out2 or "").splitlines() if l.strip()]
+    if said2 and said2[0] in ("0", "1"):
+        return said2[0], "waydroid shell getprop"
+    rc3, out3 = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
+    said3 = [l.strip() for l in (out3 or "").splitlines() if l.strip()]
+    if len(said3) > 1 and said3[1] in ("0", "1"):
+        return said3[1], "property area"
+    return "", ("no reader answered (getprop exit %s: %s; waydroid shell exit %s: %s; "
+                "property area: %s)"
+                % (rc, clip(said[0] if said else "", 60), rc2,
+                   clip(said2[0] if said2 else "", 60),
+                   "nothing" if len(said3) < 2 else clip(said3[1], 20)))
+
+
+def cmd_boot():
+    """One cheap answer: is Android's sys.boot_completed 1 yet?
+
+    The screen loop asks this every 30s while Android boots, and the full container probe runs
+    fifteen programs - run 50720407756's start step took 55 minutes because that probe was in the
+    loop and each call outlived the 240s deadline several times over. This asks the one reader
+    and nothing else.
+    """
+    val, route = boot_completed()
+    say("boot", "ok" if val else "unread", "boot_completed=%s via %s" % (val or "not found", route))
+    return 0 if val else 3
+def cmd_ready():
+    """Is the Android container up and booted, and what did the start itself say?
+
+    A readiness run has to be cheap enough to repeat, so this does the start and the wait and
+    nothing else: no claims, no screen, no install. The proof's readiness run reads the exit code
+    and the rows; the screen run only starts when this exits 0.
+
+    Three rows, because the container's arrival is the unreliable part. The state before the first
+    start says whether we begin clean or from leftover; readystart carries the first start's exit
+    code beside the init pid lxc-info reports right after it; readystart2 carries the second
+    start's exit code when the first left no container. Run 50885896959's start returned 0 while
+    lxc-info said the container did not exist, so the disagreement between those two is the
+    measurement this run exists for.
+
+    0 ready, 1 measured and not ready, 3 could not measure - build/GATES.md's codes, the same
+    three every other verb here uses.
+    """
+    if blocked_by_image("ready"):
+        return 3
+    if shutil.which(WAYDROID) is None:
+        say("ready", "fail", "no %s on this machine: there is no runtime to bring up" % WAYDROID)
+        return 1
+    if shutil.which("lxc-info") is None:
+        say("ready", "unmeasured",
+            "lxc-info is not on this machine, so whether the container exists cannot be read")
+        return 3
+    state, detail = session_state()
+    say("readystate", "ok", "before the first start: session=%s (%s)" % (state, detail or "no detail"))
+    prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+    irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+    pid = (pout or "").strip()
+    rc1, out1 = run([WAYDROID, "container", "start"], timeout=180)
+    prc1, pout1 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+    pid1 = (pout1 or "").strip()
+    say("readystart", "ok" if rc1 == 0 else "fail",
+        "the first container start exited %s (%s); init pid right after: %s"
+        % (rc1, clip(out1, 200) or "no output", pid1 if pid1.isdigit() else "none"))
+    began = time.monotonic()
+    attempts, bootv, boot_route = 0, "", ""
+    if not pid1.isdigit():
+        rc2, out2 = run([WAYDROID, "container", "start"], timeout=180)
+        prc2, pout2 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+        pid2 = (pout2 or "").strip()
+        say("readystart2", "ok" if rc2 == 0 else "fail",
+            "the second container start exited %s (%s); init pid right after: %s"
+            % (rc2, clip(out2, 200) or "no output", pid2 if pid2.isdigit() else "none"))
+        pid1 = pid2
+    while True:
+        attempts += 1
+        if pid1.isdigit():
+            bootv, boot_route = boot_completed()
+            if bootv == "1":
+                break
+        if time.monotonic() - began >= ATTACH_BOOT_WAIT:
+            break
+        time.sleep(10)
+        prc3, pout3 = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+        pid1 = (pout3 or "").strip()
+    waited = int(time.monotonic() - began)
+    if pid1.isdigit() and bootv == "1":
+        say("ready", "ok", "the container is up (init pid %s) and Android booted after %ds over %d attempts"
+            % (pid1, waited, attempts))
+        return 0
+    if pid1.isdigit():
+        say("ready", "fail", "the container has init pid %s but Android never reached boot_completed=1 in %ds over %d attempts (last read %s via %s)"
+            % (pid1, waited, attempts, bootv or "unread", boot_route))
+        return 1
+    say("ready", "fail", "the container never appeared: no init pid from lxc-info in %ds over %d attempts"
+        % (waited, attempts))
+    return 1
+
+
+def cmd_noaudio():
+    """Did the audioserver experiment actually take effect?
+
+    A run where the experiment did not load must never be read as a run where disabling audio did
+    not help. Three answers: the mount entry in the container's own config, the file as the
+    container sees it, and whether audioserver is in the process list at all.
+    """
+    # waydroid keeps its data under the person's XDG data directory on this image - the container's
+    # own /data mountinfo line said /home/orion/.local/share/waydroid/data - so the generated
+    # container config is there, not under /var/lib/waydroid. Run 50750773273's verb looked only at
+    # /var/lib and reported "No such file", which is a wrong path and not a missing experiment.
+    tried, found, text = [], None, ""
+    for root in ("/home/orion/.local/share/waydroid", "/root/.local/share/waydroid",
+                 os.path.expanduser("~/.local/share/waydroid"), "/var/lib/waydroid"):
+        cfg = os.path.join(root, "lxc", CONTAINER, "config")
+        tried.append(cfg)
+        try:
+            with open(cfg) as fh:
+                text, found = fh.read(), cfg
+            break
+        except OSError:
+            continue
+    if found is None:
+        say("noaudio", "unknown", "no container config at any of: %s" % ", ".join(tried))
+        return 3
+    mounted = [l for l in text.splitlines() if "zz-orion-noaudio" in l]
+    say("noaudio", "config", ((clip(mounted[0], 150) + " (" + found + ")") if mounted
+        else "no zz-orion-noaudio mount entry in %s" % found))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/etc/init/zz-orion-noaudio.rc"],
+                            timeout=25)
+    say("noaudio", "inside", (clip((out or "").strip().replace("\n", " "), 170)
+        or "not visible inside the container (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/ps", "-A"], timeout=25)
+    aud = [l.strip() for l in (out or "").splitlines() if "audioserver" in l]
+    say("noaudio", "audioserver", (("running: " + clip(aud[0], 100)) if aud
+        else "audioserver is not in the process list"))
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
-        print("usage: orion-androidd run <binder|status|session-ready|install|launch|list|stop> [arg]",
+        print("usage: orion-androidd run <binder|status|session-ready|ready|container|boot|noaudio|install|launch|list|stop> [arg]",
               file=sys.stderr)
         return 2
-    if argv[1] != "run":
+    # Run 51113854544: the proof asked for "runn logcatboot" and this refused it - "unknown verb
+    # 'runn'" - so the row that would have said whether the capture started was never written, and
+    # the proof could only report that no row came back. The serial console doubles letters, and a
+    # doubled word in the verb position is a transport artefact, not a caller's mistake: it is
+    # accepted here rather than turning into a silent hole in the evidence.
+    if argv[1] not in ("run", "runn"):
         print("orion-androidd: unknown verb %r (only 'run' is accepted)" % argv[1], file=sys.stderr)
         return 2
     verb = argv[2] if len(argv) > 2 else ""
@@ -286,6 +1042,103 @@ def main(argv):
         ok = state == "ok" and images_present() and st in ("running", "stopped")
         return 0 if ok else 1
 
+    if verb == "container":
+        # The first row of the probe, before any measurement. Run 51054136102's probe wrote no
+        # rows at all, and an empty file read exactly like a probe that found nothing - the two
+        # are different faults with different causes, and only this row tells them apart.
+        import getpass as _getpass
+        try:
+            _who = "%s(%d)" % (_getpass.getuser(), os.getuid())
+        except Exception:
+            _who = "uid %d" % os.getuid()
+        say("container", "probe", "the container probe started at %s as %s (pid %d); rows below "
+            "are what it measured, so no rows at all means it never started"
+            % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), _who, os.getpid()))
+        return cmd_container()
+
+    if verb == "boot":
+        return cmd_boot()
+
+    if verb == "platform":
+        # Run 50832174073 answered this and nothing else did: getprop printed nothing (it cannot
+        # resolve its own SELinux context through lxc-attach) while servicemanager held
+        # "216	waydroidplatform: [lineageos.waydroid.IPlatform]". The screen loop needs one
+        # cheap signal that Android is far enough up for the client to talk to, and this is it.
+        if blocked_by_image("platform"):
+            return 1
+        rc, out = container_cmd(["/system/bin/service", "list"], timeout=45)
+        lines = [l.strip() for l in (out or "").splitlines() if l.strip()]
+        hit = [l for l in lines if "waydroidplatform" in l]
+        if hit:
+            say("platform", "ok", clip(hit[0], 120))
+            return 0
+        if lines:
+            say("platform", "missing", "not among %d service names" % len(lines))
+            return 1
+        say("platform", "unread", "service list said nothing (exit %s)" % rc)
+        return 3
+
+    if verb == "vendorhal":
+        # Android's own record of the audio HAL, asked inside the container where /vendor exists.
+        # Run 51138948050: "Could not ctl.interface_start for
+        # 'android.hardware.audio@4.0::IDevicesFactory/default' ... Cannot find
+        # '/vendor/bin/hw/android.hardware.audio@2.0-service'". Whether that is a missing package
+        # or a version that does not match what was asked for is a fact about the image, and it is
+        # read here rather than inferred from the log.
+        rc, out = container_cmd(["/system/bin/sh", "-c",
+                                 "ls -l /vendor/bin/hw 2>&1 | grep -i audio; "
+                                 "getprop ro.hardware.audio 2>&1; "
+                                 "getprop ro.vendor.build.fingerprint 2>&1"], timeout=45)
+        said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+        # The pass condition is decided here, before the answer arrives: a HAL is present when the
+        # listing names a service binary matching android.hardware.audio@<v>-service. The first
+        # version of this row called any line with the word "audio" in it a HAL, so a policy file,
+        # a library or a getprop line could satisfy it - a pass condition chosen after the result
+        # is not a claim. Config files, libraries and properties are named in the row and never
+        # count as the HAL.
+        bins = [l for l in said
+                if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        listing = [l for l in said if l.startswith("-") or "/vendor/bin/hw" in l]
+        if bins:
+            say("container", "vendorhal", "hal=present %s" % clip("; ".join(bins), 500))
+        elif listing:
+            say("container", "vendorhal",
+                "hal=absent looked for /vendor/bin/hw/android.hardware.audio@*-service; the listing "
+                "answered with %d entries and none of them is a HAL service binary: %s"
+                % (len(listing), clip("; ".join(listing), 300)))
+        else:
+            say("container", "vendorhal",
+                "hal=unmeasured could not read /vendor/bin/hw (exit %s): %s"
+                % (rc, clip("; ".join(said), 200) or "no output"))
+        return 0
+
+    if verb == "logcatboot":
+        # Android's own log from the earliest moment the container will answer, kept in a file the
+        # proof can carry home. The crash buffer only holds what Android chose to keep; the first
+        # minutes of logcat are where a system_server that never registers its service says why.
+        path = "/tmp/orion-android-logcat.log"
+        try:
+            os.path.exists(path) and os.path.getsize(path) > 0 or None
+        except Exception:
+            pass
+        with open(path, "wb") as sink:
+            try:
+                proc = subprocess.Popen(["/usr/bin/waydroid", "shell", "logcat", "-b", "all",
+                                         "-v", "threadtime"], stdout=sink,
+                                        stderr=subprocess.STDOUT, start_new_session=True)
+                say("container", "logcatboot", "capturing Android's log from boot to %s (pid %d)"
+                    % (path, proc.pid))
+            except Exception as exc:
+                say("container", "logcatboot", "could not start the log capture: %s: %s"
+                    % (type(exc).__name__, exc))
+        return 0
+
+    if verb == "ready":
+        return cmd_ready()
+
+    if verb == "noaudio":
+        return cmd_noaudio()
+
     if verb == "session-ready":
         if blocked_by_image("session-ready"):
             return 1
@@ -301,6 +1154,30 @@ def main(argv):
         if not images_present():
             say("session-ready", "fail", "no Android system image at %s: nothing to start" % IMAGES)
             return 1
+        # Run 50808657888: the user's own `waydroid session start` died on
+        # "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'", so the tree
+        # that path sits in was not the session user's to write. Whoever made it - this root half
+        # running `waydroid init` below, or the image build - the session user has to own it, so
+        # the root half hands it back here, before it starts anything. The row says what it found.
+        # The whole of the user's .local, not only waydroid's subtree. Run 50817576078 got the
+        # session RUNNING and then the client died on the next root-owned path one directory over:
+        # "[Errno 13] Permission denied: '/home/orion/.local/share/applications'". waydroid writes
+        # its desktop entries there, so that directory is made here and handed over with the rest.
+        homedata = os.path.join(SESSION_HOME, ".local")
+        try:
+            owner = pwd.getpwnam(SESSION_USER)
+            made = "present" if os.path.isdir(homedata) else "created"
+            os.makedirs(os.path.join(homedata, "share/applications"), exist_ok=True)
+            os.makedirs(os.path.join(homedata, "share/waydroid"), exist_ok=True)
+            for base, dirs, files in os.walk(homedata):
+                os.chown(base, owner.pw_uid, owner.pw_gid)
+                for name in dirs + files:
+                    os.chown(os.path.join(base, name), owner.pw_uid, owner.pw_gid)
+            say("homedata", "ok", "%s was %s; now owned by %s (uid %d), with share/applications"
+                % (homedata, made, SESSION_USER, owner.pw_uid))
+        except Exception as exc:
+            say("homedata", "fail", "could not hand %s to the session user: %s" % (homedata, exc))
+
         if not initialized():
             # `waydroid init` refused inside the build chroot: the binder driver it checks for
             # belongs to the image's kernel and cannot load on the build host. So the two images
@@ -319,10 +1196,144 @@ def main(argv):
         rc, out = run([WAYDROID, "container", "start"], timeout=180)
         if rc is None or rc != 0:
             say("session-ready", "fail", "waydroid container start exited %s: %s"
-                % (rc, (out or "").strip().replace("\n", " | ")[:300]))
+                % (rc, clip((out or "").strip().replace("\n", " | "), 300)))
             return 1
         say("session-ready", "ok", "binder loaded, the image is on the disc, the container is up")
+
+        # The bet. vold fails at 236s with "Failed to opendir" before it can create user 0,
+        # keystore2 says the same independently, and /data/metadata is the one top-level directory
+        # Android 10+ requires that this image does not have. Made here, from inside the
+        # container's own context and before init reaches vold, so its labels are Android's own.
+        # If vold gets past opendir afterwards, this was the wall; if it fails with an AVC instead,
+        # the label is wrong and the row says so.
+        # THE ATTACH IS WHAT FAILED IN RUN 50877561522. lxc-attach answered "Connection refused -
+        # Failed to get init pid", so the mkdir never ran inside the container - and the run still
+        # reported "metadata NO", which reads as a fact about vold when it is a fact about the
+        # probe. So the container's init pid and its own state are printed first, and an attach
+        # that did not reach the container is a row of its own that leaves the metadata question
+        # unjudged instead of answering it wrongly.
+        # Run 50885896959 answered the "too early" fork in lxc-info's own words: "waydroid doesn't
+        # exist" immediately after `waydroid container start` returned 0, while the session was
+        # RUNNING with 37 services a minute later. Waiting on the mkdir cannot fix that - the
+        # attach has no target to reach. So the container's existence is waited for, bounded, and
+        # only then is the attach judged. Without this the metadata question is unjudged on every
+        # run by construction, which reads as a red about vold.
+        # Wait for the event, not for a duration. Run 50911732787 showed why the old loop was
+        # wrong twice over: it polled twelve times over about 110 seconds and then printed
+        # "after 0s", because the elapsed time was only recorded on the path that succeeded, and
+        # the container was there five minutes later with boot_completed=1. A bound that guesses
+        # how slow the machine is cannot be right on a slower machine, so this waits for
+        # boot_completed=1 itself, with a ceiling. When it never comes, the row says how long it
+        # looked, how many times, and what it last read - a verdict with a name, not a zero.
+        # The start command's own success is not evidence of anything: run 50885896959 returned 0
+        # from `waydroid container start` while lxc-info said the container did not exist. Run
+        # 50911732787 saw the container at about 300s and run 50923788484 never saw it in 480s on
+        # the same tree, host and workflow - so the container is unreliable rather than slow, and
+        # that is a thing to measure: the state it started from, the first start's exit code, and
+        # whether a second start brings it up.
+        sess = os.path.join(SESSION_HOME, ".local/share/waydroid")
+        lxcdir = os.path.join(LXC_DIR, CONTAINER)
+        say("session-ready", "leftovers",
+            "session dir %s %s; lxc dir %s %s; waydroid.log %s"
+            % (sess, "present" if os.path.isdir(sess) else "absent",
+               lxcdir, "present" if os.path.isdir(lxcdir) else "absent",
+               clip(log_tail(os.path.join(DATA, "waydroid.log"), 3), 300) or "no log"))
+        began = time.monotonic()
+        attempts, pid, prc, iout, bootv, boot_route = 0, "", None, "", "", ""
+        retried = False
+        while True:
+            attempts += 1
+            prc, pout = run(["lxc-info", "-n", CONTAINER, "-p"], timeout=20)
+            irc, iout = run(["lxc-info", "-n", CONTAINER], timeout=20)
+            pid = (pout or "").strip()
+            if pid.isdigit():
+                bootv, boot_route = boot_completed()
+                if bootv == "1":
+                    break
+            if not pid.isdigit() and not retried and time.monotonic() - began >= 60:
+                retried = True
+                rc_r, out_r = run([WAYDROID, "container", "start"], timeout=180)
+                say("session-ready", "containerretry",
+                    "a second waydroid container start after %ds exited %s: %s"
+                    % (int(time.monotonic() - began), rc_r,
+                       clip(out_r, 240) or "no output"))
+                continue
+            if time.monotonic() - began >= ATTACH_BOOT_WAIT:
+                break
+            time.sleep(10)
+        waited = int(time.monotonic() - began)
+        if pid.isdigit() and bootv == "1":
+            say("session-ready", "attachtarget",
+                "init pid %s after %ds and %d attempts; boot_completed=1 via %s; lxc-info: %s"
+                % (pid, waited, attempts, boot_route, clip(iout, 200) or "nothing printed"))
+        else:
+            if pid.isdigit():
+                why = ("the container had init pid %s but Android never reached boot_completed=1 "
+                       "(last read %s via %s)" % (pid, bootv or "unread", boot_route))
+            else:
+                why = "lxc-info never reported an init pid (exit %s)" % prc
+            say("session-ready", "attachwait",
+                "the metadata question is unjudged because there was no container to attach to: "
+                "%s; waited %ds over %d attempts; lxc-info: %s"
+                % (why, waited, attempts, clip(iout, 200) or "nothing printed"))
+            return 0
+        rc, out = container_cmd(["/system/bin/mkdir", "-p", "/data/metadata"], timeout=30)
+        said = (out or "")
+        attach_failed = (rc is None) or ("lxc-attach" in said) or ("Connection refused" in said) \
+            or ("Failed to get init pid" in said) or ("Failed to get attach context" in said)
+        if attach_failed:
+            say("session-ready", "attachfail",
+                "the attach did not reach the container, so the metadata question is unjudged: %s"
+                % (clip(said.strip().replace("\n", " | "), 300) or "no output"))
+            return 0
+        rc2, out2 = container_cmd(["/system/bin/sh", "-c",
+            "ls -ldZ /data/metadata 2>&1; echo user0:; "
+            "for p in system_ce/0 misc_ce/0 media/0; do printf '%s: ' \"$p\"; ls -d \"/data/$p\" 2>&1; done; "
+            "echo user0end:"], timeout=30)
+        say("session-ready", "metadatacreate",
+            "mkdir exit %s (%s); %s" % ("?" if rc is None else rc,
+                                        clip(said, 160) or "no output",
+                                        clip(out2, 600) or "nothing printed"))
         return 0
+
+    if verb == "installcopy":
+        # The client runs as the user; waydroid's data tree is root's. Run 51054136102 failed the
+        # copy with PermissionError [Errno 133] because the user-side client tried to write into
+        # a directory it does not own. The copy belongs here, on the root side, and the container
+        # path is what the installer is handed.
+        # argv[2] is the verb and argv[3] the argument; argv[0] is this program's own path, which
+        # is what the first version copied - run 51085960163 handed back /data/local/tmp/orion-androidd.
+        src = arg
+        if not src or not os.path.isfile(src):
+            say("install", "copyfail", "no file to copy: %s" % (src or "<none>"))
+            print("COPYFAIL")
+            return 1
+        dest_dir = "/home/orion/.local/share/waydroid/data/local/tmp"
+        try:
+            os.makedirs(dest_dir, exist_ok=True)
+            dest = os.path.join(dest_dir, os.path.basename(src))
+            shutil.copyfile(src, dest)
+            os.chmod(dest, 0o644)
+            # The copy must be the file it was handed. A path that names something else is refused
+            # with both paths in the row, so a wrong argument reads as a wrong argument.
+            if (os.path.basename(dest) != os.path.basename(src)
+                    or not os.path.isfile(dest)
+                    or os.path.getsize(dest) != os.path.getsize(src)):
+                say("install", "copyfail", "the copy is not the file it was handed: given %s (%s bytes), "
+                    "copied %s (%s bytes)"
+                    % (src, os.path.getsize(src) if os.path.isfile(src) else "no",
+                       dest, os.path.getsize(dest) if os.path.isfile(dest) else "no"))
+                print("COPYFAIL")
+                return 1
+            say("install", "copy", "the APK was copied into the container at %s (%d bytes)"
+                % ("/data/local/tmp/" + os.path.basename(src), os.path.getsize(dest)))
+            print("/data/local/tmp/" + os.path.basename(src))
+            return 0
+        except Exception as exc:
+            say("install", "copyfail", "the APK could not be copied into the container: %s: %s"
+                % (type(exc).__name__, exc))
+            print("COPYFAIL")
+            return 1
 
     if verb == "install":
         if not arg:
@@ -330,7 +1341,20 @@ def main(argv):
             return 2
         if blocked_by_image("install"):
             return 1
-        ok, why = looks_like_apk(arg)
+        # The path can be the container's (/data/local/tmp/...), which is the guest's waydroid data
+        # tree and not a path in this namespace. Run 51113854544 copied the APK correctly and then
+        # refused it here with "not a file", because this half looked in the wrong namespace. The
+        # namespace is named in the row so the next reader does not have to infer it.
+        _ns = "container" if arg.startswith("/data/local/tmp/") else "guest"
+        say("install", "namespace", "the installer's path is in the %s namespace: %s" % (_ns, arg))
+        if _ns == "guest":
+            ok, why = looks_like_apk(arg)
+        else:
+            _host = os.path.join("/home/orion/.local/share/waydroid/data/local/tmp",
+                                 os.path.basename(arg))
+            ok, why = looks_like_apk(_host)
+            if not ok:
+                why = "%s (read on the host side at %s)" % (why, _host)
         if not ok:
             say("install", "fail", why)
             return 1
@@ -349,25 +1373,91 @@ def main(argv):
                 declared = None
         before, out = app_list()
         if before is None:
-            say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            say("install", "fail", "waydroid app list failed: %s" % clip(out.strip(), 160))
             return 1
-        rc, out = run([WAYDROID, "app", "install", os.path.abspath(arg)], timeout=300)
+        # Run 50931525952 measured the package manager with boot_completed=1 beside it and got
+        # zero packages in total, not zero matching: the install never landed rather than landed
+        # late. The hypothesis that fits is that the installer was handed a path the container
+        # cannot see - a host path has no meaning inside it - so the exact argument, its size, and
+        # whether the container can reach it are rows of their own, and the install's own words
+        # are kept rather than reduced to an exit code.
+        apkpath = os.path.abspath(arg)
+        trc, tout = container_cmd(["/system/bin/sh", "-c",
+            'test -f "$1" && echo visible || echo invisible', "sh", apkpath], timeout=30)
+        seen = (tout or "").strip().splitlines()
+        say("install", "arg",
+            "the installer was given %s (%s bytes); inside the container that path is %s"
+            % (apkpath, os.path.getsize(apkpath) if os.path.exists(apkpath) else "unreadable",
+               (seen[0] if seen else "unread (exit %s)" % trc)))
+        rc, out = run([WAYDROID, "app", "install", apkpath], timeout=300)
+        say("install", "said", "waydroid app install exited %s: %s"
+            % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
         if rc != 0:
-            say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
+            say("install", "fail", "waydroid app install exited %s: %s" % (rc, clip(out, 200)))
             return 1
+        # One look is not an answer, and a look taken while Android is still booting is not a
+        # verdict about the package. Run 50911732787's row said "the runtime installed
+        # dev.orion.sample and does not list it after 60s (the container listed 0 packages;
+        # boot_completed=unread at that moment)" - a red about the package whose own text says
+        # the package manager was not up. So the list is polled while the boot is still in
+        # progress, bounded by the same ceiling the attach waits with, and only a list taken with
+        # boot_completed=1 may call the package absent.
         after, out2 = app_list()
+        began = time.monotonic()
+        since_boot = None
+        bootv, boot_route = boot_completed()
+        while declared and after is not None and declared not in after:
+            now = time.monotonic()
+            if bootv == "1" and since_boot is None:
+                since_boot = now
+            if since_boot is not None and now - since_boot >= INSTALL_LIST_WAIT:
+                break
+            if bootv != "1" and now - began >= ATTACH_BOOT_WAIT:
+                break
+            time.sleep(10)
+            after, out2 = app_list()
+            bootv, boot_route = boot_completed()
+        waited = int(time.monotonic() - began)
         if after is None:
-            say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
+            say("install", "fail", "waydroid app list failed after the install: %s" % clip(out2.strip(), 160))
             return 1
+        if declared and declared in before:
+            # It was there before this command ran, so this install proves nothing about
+            # installing: in a proof harness that is COULD NOT RUN with the reason, never a pass.
+            say("install", "unmeasured",
+                "the runtime already listed %s before this install ran, so this run cannot tell "
+                "installing from finding it there - the build has to carry a package name that "
+                "cannot already be present (ORION_SAMPLE_SUFFIX)" % declared)
+            return 3
         if declared and declared in after:
-            say("install", "ok", "package=%s" % declared)
+            say("install", "ok", "package=%s (listed after %ds; boot_completed=%s via %s)"
+                % (declared, waited, bootv or "unread", boot_route))
             return 0
         new = [p for p in after if p not in before]
         if len(new) == 1:
             say("install", "ok", "package=%s" % new[0])
             return 0
+        # Two lists, because they can disagree: `waydroid app list` is the client's own answer and
+        # `pm list packages` through lxc-attach is the package manager's. Zero packages in total
+        # from the first and a package from the second is the client being wrong, and the install
+        # row above would have called the package absent on the wrong one.
+        rawc, rawout = run([WAYDROID, "app", "list"], timeout=120)
+        pmc, pmout = container_cmd(["/system/bin/pm", "list", "packages"], timeout=60)
+        say("install", "listraw",
+            "waydroid app list exit %s: %s; pm list packages inside exit %s: %s"
+            % (rawc, clip((rawout or "").strip().replace("\n", " "), 220) or "nothing printed",
+               pmc, clip((pmout or "").strip().replace("\n", " "), 220) or "nothing printed"))
+        if declared and bootv != "1":
+            say("install", "unmeasured",
+                "the runtime took %s and the list did not carry it in %ds, but Android had not "
+                "reached boot_completed=1 (last read %s via %s), so this is not a verdict about "
+                "the package" % (declared, waited, bootv or "unread", boot_route))
+            return 3
         if declared:
-            say("install", "fail", "the runtime installed %s and does not list it afterwards" % declared)
+            say("install", "fail",
+                "the runtime installed %s and does not list it after %ds "
+                "with boot_completed=1 via %s (the container listed %d packages)"
+                % (declared, waited, boot_route, len(after or [])))
             return 1
         if not new:
             say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"
@@ -384,14 +1474,14 @@ def main(argv):
             return 1
         pkgs, out = app_list()
         if pkgs is None:
-            say("launch", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            say("launch", "fail", "waydroid app list failed: %s" % clip(out.strip(), 160))
             return 1
         if arg not in pkgs:
             say("launch", "fail", "package %s is not installed in the runtime" % arg)
             return 1
         rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
         if rc != 0:
-            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, out.strip()[:200]))
+            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, clip(out.strip(), 200)))
             return 1
         # The command's exit code is a fact about the command. The claim is a window, so it is read
         # out of Android's own window manager: the package this launched has to be the one focused.
@@ -406,7 +1496,7 @@ def main(argv):
     if verb == "list":
         pkgs, out = app_list()
         if pkgs is None:
-            say("list", "fail", out.strip()[:200])
+            say("list", "fail", clip(out.strip(), 200))
             return 1
         for p in pkgs:
             say("list", "package", p)
@@ -416,7 +1506,7 @@ def main(argv):
     if verb == "stop":
         rc, out = run([WAYDROID, "session", "stop"], timeout=120)
         if rc != 0:
-            say("stop", "fail", out.strip()[:200])
+            say("stop", "fail", clip(out.strip(), 200))
             return 1
         say("stop", "ok", "")
         return 0

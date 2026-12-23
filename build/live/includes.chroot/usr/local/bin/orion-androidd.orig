@@ -1,0 +1,893 @@
+#!/usr/bin/env python3
+"""orion-androidd - the privileged half of ORION's Android runtime.
+
+Android apps on Linux run inside a container that talks to the kernel through binder.
+Loading that module and starting the container are root's work, so they live here, in one
+program with a fixed set of verbs, and the desktop's own `orion-android` calls it through a
+single sudoers line (`orion-androidd run`). One entry in sudoers, and the arguments are
+checked here rather than by sudo's pattern matching, because a sudoers rule with arguments
+is a rule that can be widened by accident.
+
+Every verb prints machine-readable lines:
+
+    ORIONANDROID <verb> <state> <detail...>
+
+and exits with the three codes build/GATES.md defines, so a proof that reads this cannot
+mistake "the runtime is not on this machine" for "the runtime works":
+
+    0  measured, and it is as claimed
+    1  measured, and it is not
+    3  could not measure - the output says what was missing, and it is not a pass
+
+Nothing here downloads anything: the Android system image is either already in the image or
+it is not, and the caller is told which.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+
+# no __pycache__ beside a shipped file: the tree must not collect build droppings, and a
+# read-only /usr/lib on a live system would refuse the write anyway
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.environ.get("ORION_ANDROID_LIB", "/usr/lib/orion/android"))
+try:
+    import apk as apkread
+except Exception:          # reading the name is an improvement, not a requirement
+    apkread = None
+
+WAYDROID = os.environ.get("ORION_ANDROID_WAYDROID", "waydroid")
+MODPROBE = os.environ.get("ORION_ANDROID_MODPROBE", "modprobe")
+MODULES = os.environ.get("ORION_ANDROID_MODULES", "/proc/modules")
+DATA = os.environ.get("ORION_ANDROID_DATA", "/var/lib/waydroid")
+IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images")
+SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
+BINDER_DEV = os.environ.get("ORION_ANDROID_BINDER_DEV", "/dev/binder")
+SESSION_LOG = os.environ.get("ORION_ANDROID_SESSION_LOG", "/var/log/orion-android-session.log")
+# Written by the build hook. When the image was built without a working runtime, this file says
+# why, and every verb reports that reason instead of failing somewhere further in.
+STATE = os.environ.get("ORION_ANDROID_STATE", "/usr/share/orion/android/STATE")
+
+PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+
+def say(verb, state, detail=""):
+    print("ORIONANDROID %s %s %s" % (verb, state, detail.rstrip()))
+
+
+def run(args, timeout=120, env=None):
+    """Run a command and return (rc, output). rc is None when it could not be run at all."""
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
+    except FileNotFoundError:
+        return None, "not-found:%s" % args[0]
+    except subprocess.TimeoutExpired:
+        return None, "timeout:%s" % args[0]
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
+def module_loaded(name):
+    try:
+        with open(MODULES) as fh:
+            for line in fh:
+                if line.split(" ", 1)[0] == name:
+                    return True
+        return False
+    except OSError:
+        return None
+
+
+def binder_state():
+    """('ok'|'no-module'|'no-device'|'unknown', detail).
+
+    The device is what Android actually opens. A loaded module with no device is a real
+    state - the module was built without the devices= option - and it is reported as its own
+    case rather than folded into "broken", because the fix is different.
+    """
+    if os.path.exists(BINDER_DEV):
+        return "ok", BINDER_DEV
+    loaded = module_loaded("binder_linux")
+    if loaded is None:
+        return "unknown", "cannot read %s" % MODULES
+    if not loaded:
+        return "no-module", "binder_linux is not loaded and %s does not exist" % BINDER_DEV
+    return "no-device", "binder_linux is loaded but %s does not exist" % BINDER_DEV
+
+
+def load_binder():
+    state, detail = binder_state()
+    if state == "ok":
+        say("binder", "ok", detail)
+        return 0
+    if state == "unknown":
+        say("binder", "unknown", detail)
+        return 3
+    # A module that is already resident makes modprobe a no-op: it exits 0, creates no device, and
+    # "modprobe succeeded" is then not a load. Run 50758462705 failed android-binder-device on
+    # 2026-12-21 and this code could not tell "the driver inserted and made no node" from "the
+    # driver was already there and nothing ran". If the module is loaded and the device is not,
+    # unload it first and then load it with the parameters that create the nodes.
+    if state == "no-device":
+        rc, out = run([MODPROBE, "-r", "binder_linux"], timeout=60)
+        said = (out or "").strip()[:120]
+        say("binder", "reload",
+            "binder_linux was resident with no device, so it was unloaded before loading it with "
+            "its parameters (modprobe -r exit %s%s)" % (rc, ": " + said if said else ""))
+        if rc != 0:
+            say("binder", "warn",
+                "modprobe -r exited %s, so the module may still be resident and the load below "
+                "will be a no-op" % rc)
+    rc, out = run([MODPROBE, "binder_linux", "devices=binder,hwbinder,vndbinder"], timeout=60)
+    if rc is None:
+        say("binder", "fail", "cannot run %s (%s)" % (MODPROBE, out))
+        return 1
+    if rc != 0:
+        say("binder", "fail", "modprobe binder_linux exited %d: %s" % (rc, out.strip()[:160]))
+        return 1
+    state, detail = binder_state()
+    if state == "ok":
+        say("binder", "ok", detail)
+        return 0
+    say("binder", "fail", "loaded binder_linux and still no device: %s" % detail)
+    return 1
+
+
+def images_present():
+    return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
+
+
+def initialized():
+    """Waydroid's own definition of initialized: a config file and a rootfs directory."""
+    return (os.path.isfile(os.path.join(DATA, "waydroid.cfg"))
+            and os.path.isdir(os.path.join(DATA, "rootfs")))
+
+
+def _append(path, text):
+    try:
+        with open(path, "a") as fh:
+            fh.write(text)
+    except OSError:
+        pass
+
+
+def log_tail(path, n=3):
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - 2000))
+            text = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return "no log at %s" % path
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    return " / ".join(lines[-n:])[:400]
+
+
+def session_state(env=None):
+    """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
+    rc, out = run([WAYDROID, "status"], timeout=60, env=env)
+    if rc is None:
+        return "unknown", out
+    # waydroid separates the two words with a tab ("Session:\tRUNNING"), and run 50651127090 had a
+    # session that was running - Session: RUNNING, Container: RUNNING, session user orion(1000),
+    # Wayland display wayland-orion-android - reported as "stopped" because this line looked for a
+    # space. Whitespace is not part of the answer.
+    low = " ".join(out.lower().split())
+    if "session: running" in low and "container: running" in low:
+        return "running", out.strip().replace("\n", " | ")[:200]
+    if "session:" in low:
+        return "stopped", out.strip().replace("\n", " | ")[:200]
+    return "unknown", out.strip().replace("\n", " | ")[:200]
+
+
+FOCUS_WAIT = int(os.environ.get("ORION_ANDROID_FOCUS_WAIT", "60"))
+
+
+def focused_window(pkg, env=None):
+    """(mapped, detail) - does Android itself say a window of this package is focused?
+
+    "waydroid app launch returned 0" is a claim about a command, not about a screen: the app can
+    start and draw nothing, or draw behind another window. What is asked here is Android's own
+    window manager, which knows which window is on top. This is the same rule the native
+    launcher check follows: the effect is read out of the thing that owns it.
+    """
+    deadline = time.time() + FOCUS_WAIT
+    detail = ""
+    while time.time() < deadline:
+        rc, out = run([WAYDROID, "shell", "dumpsys", "window", "windows"], timeout=60, env=env)
+        if rc == 0 and out:
+            for line in out.splitlines():
+                if "mCurrentFocus" in line or "mFocusedApp" in line:
+                    detail = line.strip()[:160]
+                    if pkg in line:
+                        return True, detail
+        # Android 13 reports the resumed activity separately on some builds
+        rc2, out2 = run([WAYDROID, "shell", "dumpsys", "activity", "activities"], timeout=60, env=env)
+        if rc2 == 0 and out2:
+            for line in out2.splitlines():
+                if "mResumedActivity" in line:
+                    detail = detail or line.strip()[:160]
+                    if pkg in line:
+                        return True, detail
+        time.sleep(3)
+    return False, detail or "no window of %s was ever focused" % pkg
+
+
+def app_list():
+    rc, out = run([WAYDROID, "app", "list"], timeout=120)
+    if rc != 0:
+        return None, out
+    pkgs = []
+    for line in out.splitlines():
+        line = line.strip()
+        if PKG_RE.match(line):
+            pkgs.append(line)
+    return pkgs, out
+
+
+def looks_like_apk(path):
+    """Structural check, before the runtime is asked anything.
+
+    A file that is not a zip, or a zip with no AndroidManifest.xml, is refused here with the
+    reason: handing it to waydroid produces an error about a package that never existed,
+    which reads like a runtime fault instead of a wrong file.
+    """
+    if not os.path.isfile(path):
+        return False, "not a file: %s" % path
+    if os.path.getsize(path) == 0:
+        return False, "empty file: %s" % path
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = set(z.namelist())
+    except Exception as exc:
+        return False, "not a zip (%s): %s" % (type(exc).__name__, path)
+    for need in ("AndroidManifest.xml", "classes.dex"):
+        if need not in names:
+            return False, "no %s inside: %s" % (need, path)
+    return True, "manifest and dex present"
+
+
+def image_state():
+    """(reason or None) from the file the build wrote."""
+    try:
+        with open(STATE) as fh:
+            first = fh.readline().strip()
+    except OSError:
+        return None
+    if first.startswith("unavailable:"):
+        return first.split(":", 1)[1].strip()
+    return None
+
+
+def blocked_by_image(verb):
+    """True when this image was built without a runtime, having said why."""
+    reason = image_state()
+    if reason is None:
+        return False
+    say(verb, "fail", "the Android runtime is not available in this image: %s" % reason)
+    return True
+
+
+LXC_DIR = os.environ.get("ORION_ANDROID_LXC_DIR", os.path.join(DATA, "lxc"))
+CONTAINER = os.environ.get("ORION_ANDROID_CONTAINER", "waydroid")
+
+
+def container_cmd(inner, timeout=25):
+    """Run one program inside the container, from a list - never a shell string.
+
+    The proof used to ask this through the serial console as a shell string, and its quotes were
+    eaten twice in run 50685175676: boot_completed came back empty and the process count came
+    back as 'lxc-attach: ... Failed to exec "ps -'. A list cannot lose a quote.
+    """
+    return run(["lxc-attach", "-P", LXC_DIR, "-n", CONTAINER, "--"] + list(inner), timeout=timeout)
+
+
+def cmd_container():
+    """What Android inside the container says about itself, in the order that decides things.
+
+    The screen's client waits for `waydroidplatform`, a binder service Android registers once it
+    has booted (waydroid's tools/interfaces/IPlatform.py, SERVICE_NAME). When no screen appears,
+    the question is how far Android got - and each answer here makes the next one meaningful:
+    whether PID 1 is init, whether the property area exists, whether getprop can be asked at all
+    and what it says, which programs are running, and whether init named any of them as failed.
+    """
+    if blocked_by_image("container"):
+        return 1
+
+    rc, out = container_cmd(["/system/bin/cat", "/proc/1/cmdline"])
+    said = (out or "").replace("\0", " ").strip()
+    say("container", "pid1", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0 else "nothing")
+
+    # Whether Android's /data was ever made. Run 50789101365's vold failed on
+    # /data/system_ce/0, /data/misc_ce/0 and /data/media/0 not existing, keystore2 reported user 0
+    # missing, and init then took the container down on vold's reboot_on_failure - so the run read
+    # as "boot did not finish", which is the shutdown path's wording and not the cause. This lists
+    # the same tree from inside the container and from the host, so the next run says whether the
+    # data tree exists instead of leaving it to be inferred from a shutdown.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo /data:; ls -A /data 2>&1 | tr '\n' ' '; echo; "
+        "for d in system_ce misc_ce media metadata; do "
+        "[ -d /data/$d ] && echo \"$d present\" || echo \"$d MISSING\"; done"], timeout=30)
+    say("container", "datatree", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+    # Which of the directories vold needs are there, and what Android says when it opens the one
+    # most likely to be missing. Run 50797343216's /data had the whole top-level skeleton but no
+    # metadata between mediadrm and misc, vold failed to opendir before it ever reached user 0, and
+    # keystore2 reported user 0 missing. This asks the container rather than inferring it from a
+    # shutdown: existence, the stat line, and the error Android gives when it opens metadata.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for d in metadata vendor system_ce/0 misc_ce/0 media/0 property; do "
+        "if [ -e /data/$d ]; then echo \"$d yes\"; else echo \"$d NO\"; fi; done; "
+        "echo open-metadata:; ls -ld /data/metadata 2>&1; "
+        "echo stat-metadata:; /system/bin/stat -c '%a %u:%g %C' /data/metadata 2>&1"], timeout=30)
+    say("container", "datalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
+    # Two programs disagreed about one path in run 50817576078: "ls: /data/metadata: Invalid
+    # argument" and "stat: '/data/metadata': No such file or directory". A plain absence gives
+    # ENOENT from both, so this is not a directory nobody made - the path resolves differently
+    # depending on how it is opened, which is the shape of a broken entry rather than a missing
+    # one. Each way of asking is reported separately so the next run can say which it is.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo readlink:; readlink /data/metadata 2>&1; "
+        "echo statL:; /system/bin/stat -L -c '%F %a %u:%g' /data/metadata 2>&1; "
+        "echo ls-d:; ls -ld /data/metadata 2>&1; "
+        "echo mountinfo:; grep -i metadata /proc/self/mountinfo 2>&1 | head -3; "
+        "echo df:; df /data/metadata 2>&1 | tail -1"], timeout=30)
+    say("container", "metadatalook", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
+    # Who owns the two data trees, and who is asking. Run 50798038217's session died with
+    # waydroid's own "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'"
+    # while the root half was working in /var/lib/waydroid - two trees, one per identity. The
+    # owner is the fact that decides the fix, so it is printed rather than inferred.
+    who = []
+    for path in (DATA, "/var/lib/waydroid",
+                 "/home/orion/.local/share/waydroid",
+                 "/home/orion/.local/share/waydroid/data"):
+        try:
+            st = os.stat(path)
+            who.append("%s %s:%s %o" % (path, st.st_uid, st.st_gid, st.st_mode & 0o7777))
+        except OSError as exc:
+            who.append("%s MISSING (%s)" % (path, exc.strerror or exc))
+    say("container", "owners", ("; ".join(who))[:400])
+    import pwd
+    try:
+        me = pwd.getpwuid(os.geteuid()).pw_name
+    except KeyError:
+        me = str(os.geteuid())
+    say("container", "identity", "root half runs as %s (uid %d, euid %d)" % (me, os.getuid(), os.geteuid()))
+
+    try:
+        host = sorted(os.listdir(DATA))
+    except OSError as exc:
+        host = ["cannot list: %s" % (exc.strerror or exc)]
+    say("container", "datahost", ("%s: %s" % (DATA, " ".join(host)[:300]) if host else "%s: empty" % DATA))
+
+    # Before any reading through lxc-attach means anything: which machine is it on? Three things
+    # that cannot be true on the host - PID 1's name, the root field of the container's own /, and
+    # the hostname - because a measurement taken on the wrong side of a namespace is not a wrong
+    # number, it is a number about a different machine.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "echo pid1=$(cat /proc/1/comm); echo host=$(hostname); "
+        "awk '$5==\"/\" {print \"root=\"$4\" fstype=\"$9\" source=\"$10}' /proc/self/mountinfo "
+        "| head -1"], timeout=30)
+    say("container", "whereami", ((out or "").strip().replace("\n", " | ")[:240] or "nothing printed"))
+
+    # First, before anything else: Android's init reboots a boot it considers failed, and a
+    # missing binder node is the most common reason a container that looks healthy throws itself
+    # away. If one of these is missing, that is the answer and the rest is confirmation.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for n in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs; do "
+        "if [ -e \"$n\" ]; then ls -ld \"$n\"; else echo \"$n MISSING\"; fi; done"], timeout=30)
+    say("container", "devnodes", ((out or "").strip().replace("\n", " | ")[:300] or "nothing printed"))
+
+    rc, out = container_cmd(["/system/bin/ls", "-d", "/dev/__properties__"])
+    said = (out or "").strip()
+    say("container", "properties", ("rc=%s %s" % (rc, said[:90])) if said or rc != 0
+        else "rc=0 and nothing printed: /dev/__properties__ is not there")
+    # "there and empty" is a different machine from "there and populated": Android's property
+    # area holds one file per property context, and boot_completed lives in it. Run 50697736734
+    # had init as PID 1, zygote and system_server running, and getprop printing nothing, so what
+    # is in that directory is the next thing that decides.
+    rc, out = container_cmd(["/system/bin/ls", "-a", "/dev/__properties__"])
+    entries = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() not in (".", "..")]
+    say("container", "properties-list", "rc=%s %d entries%s"
+        % (rc if rc is not None else "?", len(entries),
+           (": " + ", ".join(entries[:6])) if entries else " (nothing in it)"))
+    # An empty directory and a mounted tmpfs with nothing in it are different machines. Android's
+    # init mounts the property area in its first stage and creates one file per property context;
+    # a directory that is empty AND not a mount means the mount never happened, which is what a
+    # container handed /dev from outside looks like.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/__properties__"])
+    say("container", "properties-ls", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "propert" in l.lower()]
+    say("container", "properties-mount",
+        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts has 'propert' in it"))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/build.prop"])
+    say("container", "buildprop", ((out or "").strip().replace("\n", " ")[:140] or "nothing printed"))
+
+    # getprop printing nothing with exit 0 is not the same as getprop refusing: run 50776373125
+    # had "the property area is there and empty (exit 0, no output)" while /dev/__properties__
+    # held 268 entries with real sizes. So ask for one property by name, read the serial file the
+    # client needs, and read the kernel's record of a denial - a read that is denied and swallowed
+    # looks exactly like an empty property area from outside.
+    rc, out = container_cmd(["/system/bin/getprop", "ro.build.id"])
+    said = (out or "").strip()
+    say("container", "propread", ("rc=%s %s" % (rc, said[:60])) if said or rc != 0
+        else "rc=0 and no value for ro.build.id")
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/dev/__properties__/properties_serial"])
+    said = (out or "").strip()
+    say("container", "propserial", ("rc=%s %s" % (rc, said[:120])) if said or rc != 0
+        else "rc=0 and nothing printed")
+    rc, out = container_cmd(["/system/bin/dmesg"], timeout=30)
+    denials = [l.strip() for l in (out or "").splitlines()
+               if "avc:" in l.lower() or "denied" in l.lower()]
+    if denials:
+        say("container", "avc", "; ".join(d[:110] for d in denials[:3]))
+    elif out:
+        say("container", "avc", "no avc denial in dmesg (rc=%s)" % rc)
+    else:
+        say("container", "avc", "dmesg unread (rc=%s)" % rc)
+
+    # getprop answers in three different ways and they are three different machines:
+    # 127 / not found - the binary is not reachable, and nothing else read through it counts;
+    # non-zero with a message - the property service is not up, which is early boot;
+    # 0 with nothing - the property area exists and is empty, which points at the image.
+    rc, out = container_cmd(["/system/bin/getprop", "sys.boot_completed"])
+    said = (out or "").strip()
+    boot, route = "", "lxc-attach /system/bin/getprop"
+    if rc == 0 and said:
+        boot = said.splitlines()[0][:60]
+    if not boot:
+        rc2, out2 = run([WAYDROID, "shell", "getprop", "sys.boot_completed"], timeout=60)
+        said2 = (out2 or "").strip()
+        if said2 and said2.splitlines()[0].strip() in ("0", "1"):
+            boot, rc, said, route = said2.splitlines()[0].strip(), rc2, said2, "waydroid shell getprop"
+    if boot:
+        verdict = "boot_completed=%s" % boot
+    elif rc is None:
+        verdict = "could not run: %s" % (said or "no output")[:80]
+    elif rc == 127 or "not found" in said or "No such file" in said:
+        verdict = "the program is not reachable in that container (%s)" % said[:80]
+    elif rc != 0:
+        verdict = "the property service is not up (exit %s: %s)" % (rc, said[:80] or "no message")
+    else:
+        verdict = ("getprop printed nothing and exited 0, which is this program being unable to "
+                   "resolve its own SELinux context - the property area itself is read as bootprop")
+    say("container", "boot", "%s (%s exit %s)" % (verdict, route, "?" if rc is None else rc))
+
+    # waydroidplatform is a binder service: without a binder device inside the container nothing
+    # can register and the client's wait is explained without looking at system_server at all.
+    rc, out = container_cmd(["/system/bin/ls", "-la", "/dev/binder", "/dev/binderfs"])
+    say("container", "binderdev", ((out or "").strip().replace("\n", " | ")[:220] or "nothing printed"))
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in (out or "").splitlines() if "binder" in l.lower()]
+    say("container", "bindermount",
+        ("; ".join(r[:90] for r in rows) or "nothing in /proc/mounts mentions binder"))
+
+    # The client waits for waydroidplatform, a binder name registered with servicemanager.
+    # Whether that name exists is the question that decides the Android lane, and servicemanager
+    # answers it directly. activity and package are asked too, so "servicemanager is not answering
+    # at all" and "servicemanager is fine and waydroid's service is not there" stay different rows.
+    rc, out = container_cmd(["/system/bin/service", "list"], timeout=40)
+    said = (out or "").strip()
+    if said:
+        lines = [l.strip() for l in said.splitlines() if l.strip()]
+        for want in ("waydroid", "activity", "package"):
+            hits = [l for l in lines if want in l.lower()]
+            say("container", "service-" + want, ("; ".join(hits)[:170] if hits else "none"))
+        # waydroid's own IPlatform.py asks servicemanager for exactly this name over gbinder
+        # (SERVICE_NAME = "waydroidplatform", INTERFACE = "lineageos.waydroid.IPlatform"), so it
+        # gets its own row instead of riding on a substring that truncates at 170 characters.
+        exact = [l for l in lines if "waydroidplatform" in l.lower()]
+        say("container", "service-platform", ("; ".join(exact)[:170] if exact else "none"))
+        say("container", "services", "%d names in all" % len(lines))
+    else:
+        say("container", "services", "service list said nothing (exit %s)" % rc)
+
+    # The platform service is an init service in the container, so init's own record of it is the
+    # answer: init.svc.<name> is running, stopped, or absent. Read from the property area by the
+    # context files that hold it - reading all 268 of them through cat and tr took longer than the
+    # timeout in run 50708229494 and reported "timeout" where the machine had an answer.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop "
+        "init_svc_prop; do f=/dev/__properties__/u:object_r:${c}:s0; "
+        "[ -f \"$f\" ] && cat \"$f\" | tr '\\0' '\\n' "
+        "| grep -A1 -E 'sys\\.boot_completed|init\\.svc\\.|waydroid'; done"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip() and l.strip() != "--"]
+    say("container", "waydroidprops", ("; ".join(said[:14])[:260] or
+        "no sys.boot_completed, init.svc. or waydroid key in the named context files (exit %s)" % rc))
+
+    # init's own account of the reboot, rather than the last line it printed
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_default_prop default_prop bootconfig_prop system_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^ro.boot.bootreason$' && break; done"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "bootreason", ("ro.boot.bootreason=%s" % said[1].strip()[:80]) if len(said) > 1
+        else "ro.boot.bootreason is not in the property area (exit %s)" % rc)
+
+    # Does this Android image even carry the platform service, and did init start it? The client
+    # asks servicemanager for a name that only that service registers.
+    # Stop at the first yes: a platform binary anywhere under /system or /vendor, then whether
+    # init started it, then - if there is no binary at all - which image this actually is.
+    # waydroid's platform service is added by waydroid's own image build, not by a vanilla
+    # Android or a plain GSI, so an image without it explains every symptom we have chased.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "find /system /vendor -name '*waydroid*' -type f 2>/dev/null | head -10"], timeout=60)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "waydroidfind", ("; ".join(said)[:240] if said else
+        "no file named *waydroid* under /system or /vendor (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -E 'ro.build.fingerprint|ro.build.id|ro.build.version.release|"
+        "ro.lineage.version|ro.waydroid' /system/build.prop 2>/dev/null | head -6"], timeout=30)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    say("container", "image", ("; ".join(said)[:240] if said else
+        "build.prop said nothing about its own build (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "ls -l /system/bin /vendor/bin 2>/dev/null | grep -i waydroid"], timeout=30)
+    say("container", "waydroidbin", ((out or "").strip().replace("\n", " | ")[:220] or
+        "no waydroid program in /system/bin or /vendor/bin (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -n -i waydroid /system/etc/init/*.rc /vendor/etc/init/*.rc 2>/dev/null | head -8"],
+        timeout=30)
+    say("container", "waydroidrc", ((out or "").strip().replace("\n", " | ")[:260] or
+        "no waydroid line in any init .rc (exit %s)" % rc))
+
+    # Android's own crash record, not a grep over the kernel log.
+    # Who aborts, and how often. Run 50736536115 had audioserver abort on a TimeCheck timeout for
+    # IAudioFlinger::getInterfaceDescriptor; if it is the only one, this is an audio HAL gap in the
+    # image, and if everything that talks to a HAL aborts it is binder itself.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash"], timeout=60)
+    said = [l for l in (out or "").splitlines() if ">>>" in l]
+    counts = {}
+    for line in said:
+        m = re.search(r">>>\s+(\S+)\s+<<<", line)
+        if m:
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    say("container", "crashcount", ("; ".join("%s x%d" % (k, v) for k, v in
+        sorted(counts.items(), key=lambda kv: -kv[1])[:6]) if counts else
+        "no abort names in the crash buffer (exit %s)" % rc))
+
+    # binder from the kernel's side: its own stats if debugfs is mounted in the container, and
+    # any line the driver printed that says a transaction failed.
+    rc, out = container_cmd(["/system/bin/cat", "/sys/kernel/debug/binder/stats"], timeout=30)
+    said = (out or "").strip()
+    if said and "No such file" not in said and "Permission denied" not in said:
+        lines = [l for l in said.splitlines()
+                 if any(w in l for w in ("failed", "undelivered", "transaction", "pending"))]
+        say("container", "binderstats", ("; ".join(lines[:8])[:300] or "stats readable, nothing failed"))
+    else:
+        say("container", "binderstats", "unreadable: %s" % (said[:100] or "no output"))
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        bad = [l.strip() for l in out.splitlines() if "binder" in l.lower()
+               and any(w in l.lower() for w in ("fail", "error", "undelivered", "timed out",
+                                                "dead", "abort"))]
+        say("container", "binderlog", (bad[-1][:170] if bad
+            else "no binder error in the kernel log"))
+
+    # Android's own crash record, and the header line is the one that names the process: the
+    # backtrace alone says which library faulted, not who was running it.
+    rc, out = container_cmd(["/system/bin/logcat", "-d", "-b", "crash", "-t", "60"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    named = [l for l in said if ">>>" in l or "pid:" in l or "Abort message" in l
+             or "FATAL EXCEPTION" in l]
+    say("container", "crashlog", ("; ".join(named[-3:])[:260] if named else
+        ("the crash buffer has %d lines and none of them names a process" % len(said))
+        if said else "the crash buffer is empty or unreadable (exit %s)" % rc))
+
+    rc, out = container_cmd(["/system/bin/ps", "-A"])
+    if rc == 0:
+        lines = [l for l in out.splitlines() if l.strip()]
+        say("container", "processes", "%d" % len(lines))
+        names = set()
+        for line in lines[1:]:
+            parts = line.split()
+            if parts:
+                names.add(parts[-1])
+        stages = [n for n in ("servicemanager", "surfaceflinger", "zygote", "zygote64",
+                              "system_server", "bootanim", "netd") if n in names]
+        say("container", "stages", ", ".join(stages) or "none of servicemanager, surfaceflinger, "
+            "zygote, system_server")
+    else:
+        say("container", "processes", "unread (%s)" % (out.strip()[:100] or "no output"))
+
+    # A read-only or unmounted /data is the classic reason Android's init throws away a boot that
+    # otherwise looks healthy, and this machine's /data is waydroid's own image on the disc.
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "grep -E ' /data ' /proc/mounts || echo '/data is not a mount of its own'; "
+        "grep -E ' /data ' /proc/self/mountinfo | head -1; "
+        "ls -ld /data; touch /data/.orion-probe 2>&1 && echo writable && rm -f /data/.orion-probe; "
+        "ls /data 2>&1 | head -6"], timeout=30)
+    say("container", "data", ((out or "").strip().replace("\n", " | ")[:400] or "nothing printed"))
+
+    rc, out = container_cmd(["/system/bin/cat", "/proc/mounts"])
+    rows = [l for l in out.splitlines() if "/sys/fs/cgroup" in l] if rc == 0 else []
+    if rows:
+        f = rows[0].split()
+        say("container", "cgroup", "%s options=%s"
+            % (f[1] if len(f) > 1 else "?", f[3] if len(f) > 3 else "?"))
+    else:
+        say("container", "cgroup", "unread (%s)" % (out.strip()[:100] or "no output"))
+
+    # Android's init writes to this machine's kernel log, so its own words are readable without
+    # a shell inside the container at all.
+    rc, out = run(["dmesg"], timeout=20)
+    if rc == 0:
+        init = [l.strip() for l in out.splitlines() if "init:" in l]
+        fail = [l for l in init if "BOOT_FAILURE" in l]
+        # the last lines, not the last line: run 50726412302's final init line was
+        # "Reboot ending, jumping to kernel" and the reason was somewhere just above it
+        say("container", "init", (" || ".join(l[-70:] for l in init[-60:]) if init
+            else "nothing from init")[:900])
+        say("container", "bootfailure", (fail[-1] if fail else "none")[:170])
+        # The reboot announcement is not the reboot's cause. These are the lines immediately
+        # before it: run 50731464361's sixty-line window ended before the reboot it was looking
+        # for, and this one is anchored on the reboot itself.
+        lines = out.splitlines()
+        at = [i for i, l in enumerate(lines) if "Reboot ending" in l]
+        if at:
+            start = max(0, at[-1] - 25)
+            say("container", "initreboot", (" || ".join(l.strip()[-80:]
+                for l in lines[start:at[-1] + 1]))[:800])
+        else:
+            say("container", "initreboot", "no Reboot ending in the kernel log")
+        # the line where init tried to start one of the programs that has to be there
+        missed = [l for l in init if any(n in l for n in ("zygote", "surfaceflinger", "system_server"))
+                  and any(w in l for w in ("failed", "cannot", "not found", "timed out", "died"))]
+        say("container", "initfail", (missed[-1] if missed else "none")[:170])
+        props = [l.strip() for l in out.splitlines()
+                 if "propert" in l.lower() or "build.prop" in l]
+        crash = [l.strip() for l in out.splitlines()
+                 if ("system_server" in l or "zygote" in l)
+                 and any(w in l.lower() for w in ("died", "crash", "fatal", "killed",
+                                                  "restart", "abort", "signal 6", "signal 11"))]
+        say("container", "crash", (crash[-1] if crash
+            else "nothing in the kernel log says system_server or zygote died")[:170])
+        say("container", "propertylog",
+            (props[-1] if props else "nothing in the kernel log mentions properties")[:170])
+    else:
+        say("container", "init", "unread (%s)" % (out.strip()[:100] or "no output"))
+    return 0
+
+
+def cmd_boot():
+    """One cheap answer: is Android's sys.boot_completed 1 yet?
+
+    The screen loop asks this every 30s while Android boots, and the full container probe runs
+    fifteen programs - run 50720407756's start step took 55 minutes because that probe was in the
+    loop and each call outlived the 240s deadline several times over. This reads one property file
+    and nothing else.
+    """
+    rc, out = container_cmd(["/system/bin/sh", "-c",
+        "for c in exported_system_prop system_prop exported_default_prop default_prop; do "
+        "f=/dev/__properties__/u:object_r:${c}:s0; [ -f \"$f\" ] && cat \"$f\" "
+        "| tr '\\0' '\\n' | grep -A1 -m1 '^sys.boot_completed$' && break; done"], timeout=45)
+    said = [l.strip() for l in (out or "").splitlines() if l.strip()]
+    val = said[1].strip() if len(said) > 1 else ""
+    say("boot", "ok" if val in ("0", "1") else "unread", "boot_completed=%s" % (val or "not found"))
+    return 0 if val in ("0", "1") else 3
+
+
+def cmd_noaudio():
+    """Did the audioserver experiment actually take effect?
+
+    A run where the experiment did not load must never be read as a run where disabling audio did
+    not help. Three answers: the mount entry in the container's own config, the file as the
+    container sees it, and whether audioserver is in the process list at all.
+    """
+    # waydroid keeps its data under the person's XDG data directory on this image - the container's
+    # own /data mountinfo line said /home/orion/.local/share/waydroid/data - so the generated
+    # container config is there, not under /var/lib/waydroid. Run 50750773273's verb looked only at
+    # /var/lib and reported "No such file", which is a wrong path and not a missing experiment.
+    tried, found, text = [], None, ""
+    for root in ("/home/orion/.local/share/waydroid", "/root/.local/share/waydroid",
+                 os.path.expanduser("~/.local/share/waydroid"), "/var/lib/waydroid"):
+        cfg = os.path.join(root, "lxc", CONTAINER, "config")
+        tried.append(cfg)
+        try:
+            with open(cfg) as fh:
+                text, found = fh.read(), cfg
+            break
+        except OSError:
+            continue
+    if found is None:
+        say("noaudio", "unknown", "no container config at any of: %s" % ", ".join(tried))
+        return 3
+    mounted = [l for l in text.splitlines() if "zz-orion-noaudio" in l]
+    say("noaudio", "config", ((mounted[0][:150] + " (" + found + ")") if mounted
+        else "no zz-orion-noaudio mount entry in %s" % found))
+    rc, out = container_cmd(["/system/bin/ls", "-l", "/system/etc/init/zz-orion-noaudio.rc"],
+                            timeout=25)
+    say("noaudio", "inside", ((out or "").strip().replace("\n", " ")[:170]
+        or "not visible inside the container (exit %s)" % rc))
+    rc, out = container_cmd(["/system/bin/ps", "-A"], timeout=25)
+    aud = [l.strip() for l in (out or "").splitlines() if "audioserver" in l]
+    say("noaudio", "audioserver", (("running: " + aud[0][:100]) if aud
+        else "audioserver is not in the process list"))
+    return 0
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: orion-androidd run <binder|status|session-ready|container|boot|noaudio|install|launch|list|stop> [arg]",
+              file=sys.stderr)
+        return 2
+    if argv[1] != "run":
+        print("orion-androidd: unknown verb %r (only 'run' is accepted)" % argv[1], file=sys.stderr)
+        return 2
+    verb = argv[2] if len(argv) > 2 else ""
+    arg = argv[3] if len(argv) > 3 else ""
+
+    if verb == "binder":
+        return load_binder()
+
+    if verb == "status":
+        if blocked_by_image("status"):
+            return 1
+        if shutil.which(WAYDROID) is None:
+            say("status", "fail", "no %s on this machine: the Android runtime is not installed" % WAYDROID)
+            return 1
+        state, detail = binder_state()
+        say("binder", state, detail)
+        say("images", "ok" if images_present() else "missing", IMAGES)
+        st, sdetail = session_state()
+        say("session", st, sdetail)
+        if state == "unknown":
+            return 3
+        ok = state == "ok" and images_present() and st in ("running", "stopped")
+        return 0 if ok else 1
+
+    if verb == "container":
+        return cmd_container()
+
+    if verb == "boot":
+        return cmd_boot()
+
+    if verb == "noaudio":
+        return cmd_noaudio()
+
+    if verb == "session-ready":
+        if blocked_by_image("session-ready"):
+            return 1
+        # Everything the session needs that only root can do: the driver, the image on the disc, and
+        # the container. The session itself is not here, and that is the point - see orion-android's
+        # ensure_session. Waydroid's own documentation says not to start a session with sudo, and run
+        # 50646661644 measured what that costs: started as root, the session manager has neither a
+        # display nor a session bus ("Autolaunch error: X11 initialization failed.") and the session
+        # stays STOPPED while everything under it is correct.
+        rc = load_binder()
+        if rc != 0:
+            return rc
+        if not images_present():
+            say("session-ready", "fail", "no Android system image at %s: nothing to start" % IMAGES)
+            return 1
+        if not initialized():
+            # `waydroid init` refused inside the build chroot: the binder driver it checks for
+            # belongs to the image's kernel and cannot load on the build host. So the two images
+            # arrive on the disc, in waydroid's own preinstalled path, and init runs here instead,
+            # where the driver does load. With preinstalled images present, waydroid 1.6.3 writes
+            # its config, points at those images and returns without touching the network.
+            rc, out = run([WAYDROID, "init", "-f"], timeout=600)
+            _append(SESSION_LOG, out)
+            if rc != 0:
+                say("init", "fail", "waydroid init exit %s: %s"
+                    % (rc, out.strip().replace("\n", " | ")[-400:]))
+                return 1
+            say("init", "ok", "waydroid is initialized from the images on the disc")
+        # The container first: a session with no container is a socket with nothing behind it, and
+        # waydroid starts them as two services for that reason.
+        rc, out = run([WAYDROID, "container", "start"], timeout=180)
+        if rc is None or rc != 0:
+            say("session-ready", "fail", "waydroid container start exited %s: %s"
+                % (rc, (out or "").strip().replace("\n", " | ")[:300]))
+            return 1
+        say("session-ready", "ok", "binder loaded, the image is on the disc, the container is up")
+        return 0
+
+    if verb == "install":
+        if not arg:
+            say("install", "fail", "no APK named")
+            return 2
+        if blocked_by_image("install"):
+            return 1
+        ok, why = looks_like_apk(arg)
+        if not ok:
+            say("install", "fail", why)
+            return 1
+        if not images_present():
+            say("install", "fail", "no Android system image at %s: the runtime cannot install anything" % IMAGES)
+            return 1
+        # The package name is read out of the APK before anything is installed, so a reinstall
+        # of an app that is already there is a success rather than "the runtime installed
+        # nothing new" - which is what the first version reported, and which made the second
+        # install of the same file look like a failure.
+        declared = None
+        if apkread is not None:
+            try:
+                declared = apkread.read(arg).get("package")
+            except Exception:
+                declared = None
+        before, out = app_list()
+        if before is None:
+            say("install", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            return 1
+        rc, out = run([WAYDROID, "app", "install", os.path.abspath(arg)], timeout=300)
+        if rc != 0:
+            say("install", "fail", "waydroid app install exited %s: %s" % (rc, out.strip()[:200]))
+            return 1
+        after, out2 = app_list()
+        if after is None:
+            say("install", "fail", "waydroid app list failed after the install: %s" % out2.strip()[:160])
+            return 1
+        if declared and declared in after:
+            say("install", "ok", "package=%s" % declared)
+            return 0
+        new = [p for p in after if p not in before]
+        if len(new) == 1:
+            say("install", "ok", "package=%s" % new[0])
+            return 0
+        if declared:
+            say("install", "fail", "the runtime installed %s and does not list it afterwards" % declared)
+            return 1
+        if not new:
+            say("install", "fail", "the runtime installed nothing new (before=%d after=%d packages)"
+                % (len(before), len(after)))
+            return 1
+        say("install", "ambiguous", "packages=%s" % ",".join(new))
+        return 1
+
+    if verb == "launch":
+        if not PKG_RE.match(arg or ""):
+            say("launch", "fail", "not a package name: %r" % arg)
+            return 2
+        if blocked_by_image("launch"):
+            return 1
+        pkgs, out = app_list()
+        if pkgs is None:
+            say("launch", "fail", "waydroid app list failed: %s" % out.strip()[:160])
+            return 1
+        if arg not in pkgs:
+            say("launch", "fail", "package %s is not installed in the runtime" % arg)
+            return 1
+        rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
+        if rc != 0:
+            say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, out.strip()[:200]))
+            return 1
+        # The command's exit code is a fact about the command. The claim is a window, so it is read
+        # out of Android's own window manager: the package this launched has to be the one focused.
+        mapped, detail = focused_window(arg)
+        if not mapped:
+            say("launch", "fail", "package=%s was launched and no window of it is focused (%s)"
+                % (arg, detail))
+            return 1
+        say("launch", "ok", "package=%s window=%s" % (arg, detail))
+        return 0
+
+    if verb == "list":
+        pkgs, out = app_list()
+        if pkgs is None:
+            say("list", "fail", out.strip()[:200])
+            return 1
+        for p in pkgs:
+            say("list", "package", p)
+        say("list", "ok", "count=%d" % len(pkgs))
+        return 0
+
+    if verb == "stop":
+        rc, out = run([WAYDROID, "session", "stop"], timeout=120)
+        if rc != 0:
+            say("stop", "fail", out.strip()[:200])
+            return 1
+        say("stop", "ok", "")
+        return 0
+
+    print("orion-androidd: unknown verb %r" % verb, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

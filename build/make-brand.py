@@ -71,23 +71,27 @@ def read_env():
         if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
             v = v[1:-1]
         vals[k.strip()] = v
-    for need in ("PRODUCT_NAME", "HOUSE_NAME", "VERSION_LINE"):
+    for need in ("PRODUCT_NAME", "HOUSE_NAME", "VERSION"):
         if not vals.get(need):
             sys.exit("brand.env is missing %s" % need)
+    # The version line is composed, not stored: a second copy of the number is how the file
+    # name and the install screen came to disagree (0.9 on the disc, 1.0 on the banner).
+    vals["VERSION_LINE"] = "Version %s%s" % (
+        vals["VERSION"], " \u00b7 " + vals["CODENAME"] if vals.get("CODENAME") else "")
     return vals
 
 
 def branding_desc(v):
-    return """---
+    return ("""---
 componentName: orion
 
 strings:
     productName:         {name}
     shortProductName:    {name}
-    version:             preview
-    shortVersion:        preview
-    versionedName:       {name} Preview
-    shortVersionedName:  {name} Preview
+    version:             {version}
+    shortVersion:        {version}
+    versionedName:       {name} {version}
+    shortVersionedName:  {name} {version}
     bootloaderEntryName: {name}
     productUrl:          https://aethongroup.pages.dev
     supportUrl:          https://aethongroup.pages.dev
@@ -100,7 +104,7 @@ images:
 
 slideshow:               "show.qml"
 slideshowAPI:            2
-""".format(name=v["PRODUCT_NAME"])
+""").format(name=v["PRODUCT_NAME"], version=v["VERSION"])
 
 
 def desktop_entry(v):

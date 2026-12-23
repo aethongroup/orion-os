@@ -17,7 +17,7 @@
 # usage: boot-entry-frame.sh <name> <menu-label-substring> [seconds] [downs]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${ORION_ISO:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${ORION_ISO:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${ORION_SHOTS:-$HERE/../screenshots}"
 NAME="${1:?name}"; MATCH="${2:?menu label substring}"; SECS="${3:-90}"; DOWNS="${4:-}"
 # SECS is the window a person would give this entry on a machine with KVM. Under TCG the same
@@ -107,6 +107,15 @@ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$D/menu.ppm" >/dev/null 2>&1 || tr
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
 sleep 1
 shot "$D/menu-before.ppm"
+# The entry a caller wants is sometimes ABOVE the default, not below it: the Language row sits at
+# the top of the menu and the default is the entry under it, so reaching it is one Up, not any
+# number of Downs.
+if [ -n "${ORION_MENU_UPS:-}" ] && [ "${ORION_MENU_UPS}" -gt 0 ]; then
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst up "$ORION_MENU_UPS" >/dev/null 2>&1
+  sleep 1
+  shot "$D/menu-ups.ppm"
+  echo "pressed Up $ORION_MENU_UPS time(s) to reach the entry above the default"
+fi
 echo "menu shown at bar $BAR, pressing Down $DOWNS time(s)"
 if [ "$DOWNS" -gt 0 ]; then python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$DOWNS" >/dev/null 2>&1; fi
 sleep 1
@@ -125,6 +134,30 @@ if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; t
   exit 3
 fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
+# An optional second selection, for an entry that opens another menu instead of booting. The
+# Language row loads a submenu of languages, and the language a person wants there is a fixed number
+# of rows down - so the caller says how many. Off unless asked for: every other entry boots on the
+# first Return and nothing else must be pressed.
+if [ -n "${ORION_MENU_SECOND_DOWNS:-}" ]; then
+  sleep 6
+  shot "$D/second-before.ppm"
+  if [ "${ORION_MENU_SECOND_DOWNS}" -gt 0 ]; then
+    python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$ORION_MENU_SECOND_DOWNS" >/dev/null 2>&1
+  fi
+  sleep 1
+  shot "$D/second-after.ppm"
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
+  # The menu that opens is a menu like any other and it counts down. On run 50953350886 the
+  # French menu was on screen at t005 and had booted its default entry by t015, so the picture
+  # that proves the translation existed survived by one frame of luck. One arrow stops the
+  # countdown, exactly as the first menu's countdown is stopped; it also moves the bar one row,
+  # which the frame shows, and it is what a person reading the menu does anyway.
+  sleep 2
+  python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
+  sleep 1
+  shot "$D/second-stopped.ppm"
+  echo "second selection: $ORION_MENU_SECOND_DOWNS Down then Return, countdown stopped with one Up"
+fi
 # Frames across the whole window, so what the entry does is visible even if it never settles.
 # The loop says where it has got to every minute: a window this long is silent otherwise, and a
 # silent step is what the watchdog stops - which would kill the very measurement a long window
@@ -149,8 +182,12 @@ d, out, name = sys.argv[1], sys.argv[2], sys.argv[3]
 files = sorted(glob.glob(os.path.join(d, 't*.ppm')))
 for f in files:
     Image.open(f).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, os.path.basename(f)[:-4])))
-# the menu itself, before and after the arrows: the record of which entry was selected
-for extra in ('menu-before.ppm', 'menu-after.ppm'):
+# the menus themselves, before and after the arrows: the record of which entry was selected,
+# and - for an entry that opens a second menu - the language list and the menu it opens. These
+# stayed in /tmp until run 50953350886, where the only frames that could say which row the
+# second selection landed on were the ones that were never kept.
+for extra in ('menu-before.ppm', 'menu-after.ppm', 'menu-ups.ppm',
+              'second-before.ppm', 'second-after.ppm', 'second-stopped.ppm'):
     p = os.path.join(d, extra)
     if os.path.exists(p):
         Image.open(p).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, extra[:-4])))
@@ -184,8 +221,15 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
 if [ "$FRAME_RC" -ne 0 ]; then
-  echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
-  echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png."
+  case "$VERDICT" in
+    *left_menu=no*)
+      echo "NOT MEASURED: $NAME never left the boot menu in ${SECS}s - every frame is the menu"
+      echo "still on screen, so the Return never took and nothing about this entry was exercised."
+      echo "That is a fact about the keypress, not about the entry: see entry-$NAME-menu-*.png." ;;
+    *)
+      echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
+      echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png." ;;
+  esac
   exit 3
 fi
 echo "MEASURED: $NAME booted and drew its screen (${VERDICT}). This proves the entry rendered;"

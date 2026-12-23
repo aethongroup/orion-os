@@ -28,6 +28,26 @@ Gates that follow this today: `check-lang-keys.py`, `check-latin-chrome.mjs`,
 `check-stack-ghost.py`, `check-app-press.py`. The older checks
 in `build/` are being brought in line as they are touched.
 
+## A permission is proved by attempting the thing it permits
+
+A permission is proved by attempting the thing it permits, not by reading a field that
+describes it. A field can be about a different scope, a different subject, or a different
+moment, and all three look like an answer.
+
+The instance, 2026-12-22: the publish gate had been a variable check - is the release token
+secret set - and when it was replaced with `GET /repos/{repo}` and `.permissions.push`, that
+answered `false` for a token the runner itself reported as `Contents: write` three lines earlier
+(run 50965308127). It refused a publish that would have worked, and the refusal read exactly
+like a real one: a confident boolean and a sentence saying the token could not write.
+
+What replaced it attempts the capability with a write that cannot change anything: create a
+branch that already exists. `422 Reference already exists` means the token may write; `403`
+means it may not. Nothing is created either way, and it is the same authorization the release
+call needs a minute later. `publish-from-run.yml` step 3 is the worked example.
+
+The same shape decides how a gate reports: a check that could not attempt the thing says exit 3
+with the reason, and never infers the answer from a nearby field.
+
 ## A gate that claims a press did something
 
 This is the rule for every gate whose claim is "pressing X does Y", from 2026-12-15. Three vendored
@@ -277,3 +297,35 @@ machine and a 64 GB disk is a two-partition one. Both are real machines, so both
 A green `split` job is not a licence to publish: publishing happens inside the build job,
 before this job finishes. It is a proof that runs beside the gate, and a failure in it
 turns the run red without being able to stop an upload that already happened.
+
+## When a probe can answer from something that lies, it must answer from the thing that cannot
+
+`modinfo -F vermagic binder_linux` said "none" on an image whose own VERSION line named the module
+and whose `/dev/binder` existed (run 50493119929). The claim "the image carries a binder module for
+its own kernel" was then decided by a tool that could not read the file, and the red it produced
+sent the next person to the wrong file. The row now reads the image's own record and reports
+modinfo beside it instead of letting it decide.
+
+The same shape, three more times in one night: `getprop` exiting 0 with no output while
+`/dev/__properties__` held 268 files (50703308411); `wmctrl` giving the compositor's window
+`pid=0`, so a process-tree test could never match it (50703308411, 50690274307, 50685175676); and
+a shell string through a serial console losing its quotes, which reported an empty `boot_completed`
+and a process count of `Failed to exec "ps -` (50685175676).
+
+So: when two sources could answer a row, use the one that cannot be silently wrong. Read the file
+the image wrote, not the tool that parses it. Read the mount's own root field, not its fstype.
+Pass a list to a program, not a quoted shell string. And when the honest answer is "this program
+cannot read that", the row says that, rather than a zero that looks like a measurement.
+
+## A name that resolves by luck
+
+`orion-android` names the root half once, from `ORION_ANDROID_HELPER`, and three call sites spelled
+`"orion-androidd"` instead and let PATH resolve it. On the image both resolve to the same file, so
+nothing ever noticed; in a check, PATH is the check's own and the name is one it cannot control -
+`PermissionError: [Errno 13] Permission denied: 'orion-androidd'` came out of `cmd_launch` in a suite
+that exists to catch exactly that (2026-12-22). The same shape as the serial console's doubled
+letters: one thing, two spellings, and the copy a test can reach is not the copy that ships.
+
+So a program, a helper, a device and a property are each named in one place, and every use resolves
+through that name - never a bare word that happens to be on PATH, never a second reader kept "for
+consistency". When a test cannot reach the thing under test, the finding is the seam, not the test.

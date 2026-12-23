@@ -129,9 +129,16 @@ jobs:
         # sudo -E carries the environment, but naming what the build needs on the sudo line is how
         # the ISO lane does it and how a variable that silently did not arrive becomes visible.
         run: |
+          # The tree's own shell, gated the way the ISO lane gates it, rather than a fetch of the site:
+          # a probe measures the commit it was dispatched on. Run 50663765671 stopped in the fetch
+          # because the site's packs were short of two keys its own page asks for - a fact about the
+          # deployment, not about the image this probe was sent to look at.
+          bash build/check-selected-shell-keys.sh --self-test
+          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
           sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
             ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" \
             ORION_ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}" \
+            ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
             bash build/build.sh
 
       - name: Inspect ISO

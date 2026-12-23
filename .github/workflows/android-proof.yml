@@ -39,7 +39,11 @@ on:
         default: true
 
 permissions:
-  contents: read
+  # write, because the verdict is published into the tree and the frames are published as a
+  # release: a proof whose answer only exists inside an artifact nobody can download is not a
+  # proof. It writes one file (proof/last-run.json) on its own branch and one release per run.
+  # actions: read is not a write - it is how a run fetches the ISO artifact when iso_run names one.
+  contents: write
   actions: read
 
 concurrency:
@@ -71,7 +75,13 @@ jobs:
             debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils syslinux-efi \
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             rsync cpio file xz-utils bzip2 wget apt-utils \
-            qemu-system-x86 qemu-utils python3-pil p7zip-full
+            qemu-system-x86 qemu-utils python3-pil p7zip-full \
+            fonts-dejavu-core fonts-noto-core libraqm0
+          # The disc's boot header greets in English and then boots an Arabic desktop, and
+          # build/make-splash.py refuses to draw half of it: without an Arabic face there is no
+          # Arabic at all, and without libraqm PIL draws it unjoined, which reads as broken rather
+          # than as Arabic. The ISO lane installs these three for the same reason; this lane built
+          # its own ISO without them and run 50963831065 died at make-splash before one existed.
           wget -q -O /tmp/live-build.deb http://deb.debian.org/debian/pool/main/l/live-build/live-build_20230502_all.deb
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/live-build.deb
           dpkg -s live-build | grep -E "^(Version|Status)"
@@ -83,24 +93,130 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             qemu-system-x86 qemu-utils python3-pil p7zip-full
 
+      # The two steps above are complementary: one installs the toolchain and the frame tools when
+      # the ISO is built here, the other installs only the frame tools when a built ISO is fetched.
+      # Whichever branch the run takes, the proof needs the same four things, and a skipped step
+      # above a failing one is how a proof ends up running without them and reporting the absence
+      # as a failure. So the tools are checked rather than assumed.
+      - name: The proof's own tools are present
+        run: |
+          set -uo pipefail
+          rc=0
+          for tool in qemu-system-x86_64 qemu-img; do
+            if command -v "$tool" >/dev/null 2>&1; then echo "have $tool: $(command -v "$tool")"; else echo "MISSING $tool"; rc=1; fi
+          done
+          if python3 -c 'import PIL, sys; sys.exit(0 if PIL.__version__ else 1)'; then echo "have python3-pil $(python3 -c 'import PIL;print(PIL.__version__)')"; else echo "MISSING python3-pil"; rc=1; fi
+          if command -v 7z >/dev/null 2>&1; then echo "have 7z"; else echo "MISSING 7z"; rc=1; fi
+          exit "$rc"
+
+      # "Signed" was a claim this tree made twice without checking the chain, and apksigner is not
+      # on this runner, so the APK's own bytes are read instead: the signing block's schemes, the v1
+      # chain (.RSA over .SF, .SF over MANIFEST.MF, MANIFEST.MF over every entry) and the signer's
+      # certificate. A file that changed after signing fails here rather than at install, where it
+      # would read as the runtime refusing a package. The self-test runs first, because a gate that
+      # cannot be made to fail is not a gate. A run that fetches a built image has no APK in the
+      # tree; the step is skipped and the skip is not a pass.
+      - name: The APK's signer is checked, not assumed
+        if: ${{ hashFiles('build/android-sample/ORION-Sample.apk') != '' }}
+        run: |
+          set -euo pipefail
+          python3 build/check-apk-signer.py --self-test
+          python3 build/check-apk-signer.py build/android-sample/ORION-Sample.apk
+
+      # KVM, because without it every timing-sensitive path inside Android is a coin flip. GitHub's
+      # changelog of 2024-04-02 put hardware-accelerated virtualisation on standard Linux x64
+      # runners, but the runner user is not in the kvm group and usermod cannot fix that mid-job, so
+      # /dev/kvm exists and cannot be opened. Every run on 2026-12-21 booted the guest as "Intel
+      # Core i7 9xx (Nehalem Class Core i7)" - QEMU's TCG model - while audioserver's TimeCheck
+      # fired and tore the container down, and the verdict read as Android failing.
+      - name: KVM for this job
+        run: |
+          set -uo pipefail
+          if [ ! -e /dev/kvm ]; then
+            echo "no /dev/kvm on this runner: the proof will run emulated, and its verdict will say so"
+            exit 0
+          fi
+          echo "kvm node: $(ls -l /dev/kvm)"
+          echo "this user: $(id -un), groups: $(id -nG)"
+          printf '%s\n' 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules || true  # no udev daemon on a bare runner is not a failure; kvm-ready.py is what decides
+          sudo udevadm trigger --name-match=kvm || true  # the trigger is a convenience; the probe is the answer
+          sudo chmod 666 /dev/kvm || true  # may be refused on a locked-down runner; kvm-ready.py still has the last word
+          echo "after the rule: $(ls -l /dev/kvm)"
+          if python3 build/kvm-ready.py; then
+            echo "KVM: usable, the proof will run accelerated"
+          else
+            echo "KVM: present but not usable; the proof will run emulated and its verdict will say so"
+          fi
+
       - name: The ISO to prove
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          # The disc names itself, and this file is how the proof knows whether the disc was built
+          # here or fetched from another run's publish. Run 50980558579 proved a disc somebody else
+          # published, whose artifact line and checksum existed only in a job log nobody keeps, so
+          # the verdict could not say which disc it had measured. Both branches write it.
+          mkdir -p output
           if [ -n "${{ inputs.iso_run }}" ]; then
-            python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+            {
+              echo "fetched, not built here: the disc is another run's publish"
+              python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+            } | tee output/iso-origin.txt
           else
             # The token is not optional here: the build asks the GitHub API for the programs the
             # first boot installs and refuses to build without one rather than record every
             # program as having no Linux build. It is named on the sudo line, the way the ISO
             # lane names it, so a variable that silently did not arrive is visible.
+            # The shell this commit carries, not a fresh fetch of the site. A proof measures the tree
+            # it was dispatched on, and on 2026-12-20 the site's own language packs were short of two
+            # keys its page asks for - which refuses a fetch (192 English keys into 96 packs) and had
+            # nothing to do with what this run measures. The lock is prepared and verified by the same
+            # gate the ISO lane uses, so a tree whose packs disagree with its page still refuses.
+            bash build/check-selected-shell-keys.sh --self-test
+            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+            # Named once, and the same value goes into the build and into the origin record, so a
+            # disc cannot be built without the runtime while its record says it was built with it.
+            PROOF_ANDROID_IMAGE=1
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" \
-              ORION_ANDROID_IMAGE=1 \
+              # Both sides were right about a different line, so both are kept: the branch names
+              # the runtime through the variable it set one line above and locks the shell keys it
+              # prepared; main makes a stale shell a choice the dispatcher can turn off. Taking the
+              # branch's constant would have quietly undone main's input.
+              ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
               ORION_ALLOW_STALE_SHELL="${{ inputs.allow_behind && '1' || '0' }}" \
+              ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               bash build/build.sh
+            printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
+              "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" "$PROOF_ANDROID_IMAGE" \
+              | tee output/iso-origin.txt
+          fi
+          # Does this disc carry the Android runtime? The source run's inputs cannot say - the API's
+          # run object carries no inputs field, so asking it could only ever answer "unknown", which
+          # is a check that passes by being unable to look. The disc is asked out of its own record
+          # instead: build/build.sh writes the flags a chroot hook cannot see into
+          # etc/orion/build-flags inside the image, and that file says whether the runtime was
+          # staged. Asked only when the record does not already say 1, since a disc built here says
+          # so in its own line.
+          if ! grep -qx 'android_image=1' output/iso-origin.txt 2>/dev/null; then
+            printf 'android_image=%s\n' \
+              "$(bash tools/ci/disc-build-flags.sh "$(ls -1 output/*.iso | head -1)")" \
+              | tee -a output/iso-origin.txt
           fi
           ls -l output/*.iso
+          echo "which disc this is:"; cat output/iso-origin.txt
+
+      # The name of the file this job will boot, taken from what is actually on disk: a fetched
+      # artifact carries the name of the run that built it, and a run that builds here takes it
+      # from brand.env. Nothing in this file spells the version.
+      - name: The image's name
+        run: |
+          set -e
+          ISO_NAME=$(ls -1 output/*.iso 2>/dev/null | head -1 | xargs -n1 basename || true)
+          [ -n "$ISO_NAME" ] || ISO_NAME=$(sh build/iso-name.sh)
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
 
       - name: Boot it with no network and install the APK
         env:
@@ -109,8 +225,13 @@ jobs:
         run: |
           set -uo pipefail
           RC=0
+          # Run 50963831065 died before the serial console existed, so /tmp/android-serial.log was
+          # never created and the only evidence left was two annotations about the tail. A proof
+          # that stops in its own first seconds takes its reasons to stderr and nowhere else, so
+          # the step keeps its own output as a file that travels with the run.
           bash tools/ci/no-silence.sh --minutes 90 -- \
-            bash build/android-proof.sh output/orbit-os-0.9-amd64.iso screenshots-android || RC=$?
+            bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
+          RC=${PIPESTATUS[0]}
           echo "== the proof's own verdict lines =="
           grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true   # printing the claim lines; the verdict is the proof's exit code below
           # The proof's exit code is the proof. The first version of this step ended with "|| true",
@@ -128,5 +249,214 @@ jobs:
           path: |
             screenshots-android/*
             /tmp/android-serial.log
+            /tmp/android-proof-run.log
           if-no-files-found: warn
           retention-days: 14
+
+      # The verdict must be readable by anyone with the code, not only by someone holding the
+      # artifact. Run 50681236366 failed at "Boot it with no network and install the APK" and its
+      # frames and serial log were reachable only through an artifact that answers HTTP 401 to an
+      # anonymous reader (the log bundle answers 403). So the proof writes proof/last-run.json and
+      # this step commits it on the branch it ran from.
+      - name: Publish the verdict into the tree
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p proof
+          if [ ! -f proof/last-run.json ]; then
+            # The proof died before it could write its own verdict. Say that in the tree rather
+            # than leaving the last good run looking like this one.
+            printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict file: it stopped before it could reach a claim"\n}\n' \
+              "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > proof/last-run.json
+            echo "the proof wrote no verdict file; recorded that instead"
+          fi
+          # Run 50808657888 uploaded run 50789101365's verdict under its own tag: the proof's writer
+          # failed, the checkout's old file was still there, this step only replaced an ABSENT file,
+          # and "the verdict file did not change" was the whole story. A verdict that names another
+          # run is not this run's verdict, so it is replaced and the reason is annotated.
+          if [ -f proof/last-run.json ]; then
+            wrote="$(jq -r '.run_id // empty' proof/last-run.json 2>/dev/null || true)"  # absent or unreadable gives an empty answer, which the comparison below already treats as "not this run"
+            if [ "$wrote" != "$GITHUB_RUN_ID" ]; then
+              echo "::error title=this run published no verdict of its own::proof/last-run.json names run '${wrote:-unread}', not $GITHUB_RUN_ID - the proof's verdict writer did not write it"
+              printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "verdict": "crashed",\n  "exit_code": null,\n  "claims": [],\n  "frames": [],\n  "note": "the proof wrote no verdict for this run: proof/last-run.json still carried run %s"\n}\n' \
+                "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "${wrote:-unread}" > proof/last-run.json
+            fi
+          fi
+          echo "== proof/last-run.json =="
+          cat proof/last-run.json
+          echo "== end =="
+          git config user.name "orion-proof"
+          git config user.email "orion-proof@users.noreply.github.com"
+          git add proof/last-run.json
+          if git diff --cached --quiet; then
+            echo "the verdict file did not change"
+          else
+            git commit -m "proof: the verdict for run $GITHUB_RUN_ID [skip ci]"
+            # Any commit that lands while this run is live makes this push non-fast-forward, and a
+            # verdict that only lands on a quiet branch disappears exactly when the fleet is busy.
+            # Run 50817576078's verdict was rejected that way by a one-line commit about this very
+            # file. So: fetch and rebase onto the branch first, and treat a conflict as a rejection
+            # rather than as a reason to drop the verdict - the release still carries it either way.
+            if git fetch origin "$GITHUB_REF_NAME" 2>/tmp/fetch.err; then
+              # FETCH_HEAD, not origin/<branch>: the checkout is a single-branch clone whose remote
+              # tracking ref for this branch may not exist, and run 50824499519's rebase failed
+              # with "fatal: invalid upstream" for exactly that reason - the push was then rejected
+              # as non-fast-forward and the verdict went to the release instead of the branch.
+              # Run 50963831065's verdict could not be rebased because the worktree had unstaged
+              # changes: a rebase refuses to start on a dirty tree, and the run then published no
+              # verdict at all. So the tree is made clean first, and what was stashed is named.
+              # Run 50991680279 got further and failed here: the stash itself could not remove
+              # build/apps-vendor/aethon/icons/pc/cortex.png and its neighbours - "Permission
+              # denied" - because the build runs under sudo and leaves root-owned files in the
+              # worktree. The stash then left the tree dirty, the rebase refused ("cannot rebase:
+              # You have unstaged changes"), and both pushes were rejected. So the worktree is
+              # given back to the runner's user before git is asked to clean it: nothing about the
+              # verdict needs those files, and root ownership is not a reason to lose one.
+              sudo chown -R "$(id -u):$(id -g)" . 2>/dev/null || \
+                echo "::warning title=the worktree could not be given back to the runner user::chown failed, so a stash may still be refused"
+              stashed=0
+              if [ -n "$(git status --porcelain)" ]; then
+                if git stash push --include-untracked -m "proof: worktree before the rebase" > /tmp/stash.out 2>&1; then
+                  stashed=1
+                  echo "::warning title=the worktree was dirty before the rebase::stashed: $(tr '\n' ' ' < /tmp/stash.out | cut -c1-300)"
+                else
+                  echo "::error title=the worktree was dirty and could not be stashed::$(tr '\n' ' ' < /tmp/stash.out | cut -c1-600)"
+                fi
+              fi
+              if ! git rebase FETCH_HEAD 2>/tmp/rebase.err; then
+                git rebase --abort || true  # the tree is left as it was; the release is the fallback
+                echo "::error title=the verdict could not be rebased onto $GITHUB_REF_NAME::$(tr '\n' ' ' < /tmp/rebase.err | cut -c1-900)"
+              fi
+            else
+              echo "::warning title=the branch could not be fetched::$(tr '\n' ' ' < /tmp/fetch.err | cut -c1-900)"
+            fi
+            if [ "${stashed:-0}" = "1" ]; then
+              git stash pop > /tmp/pop.out 2>&1 || echo "::warning title=the stashed worktree could not be restored::$(tr '\n' ' ' < /tmp/pop.out | cut -c1-400)"
+            fi
+            # A verdict that could not be published is a failed publish, not a quiet pass.
+            if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/push.err; then
+              echo "published to $GITHUB_REF_NAME"
+              echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/$GITHUB_REF_NAME/proof/last-run.json"
+            else
+              # The job log is not readable without repository rights, but annotations are. Run
+              # 50797343216 failed this step and its reason was invisible from outside; the push's
+              # own words go into an annotation so the next failure names itself.
+              echo "::error title=the verdict push was rejected::$(tr '\n' ' ' < /tmp/push.err | cut -c1-900)"
+              # A protected branch rejects this push. Run 50759890093 wrote its verdict and could
+              # not put it on android-shell-and-link, so the answer stayed inside a log while the
+              # file itself existed. The side branch is the fallback that keeps it readable.
+              echo "the verdict could not be pushed to $GITHUB_REF_NAME (branch protection, or no write token); publishing it on proof/$GITHUB_REF_NAME instead"
+              if git push origin "HEAD:proof/$GITHUB_REF_NAME" 2>/tmp/side.err; then
+                echo "verdict at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/proof/$GITHUB_REF_NAME/proof/last-run.json"
+              else
+                echo "::error title=the side-branch push was rejected too::$(tr '\n' ' ' < /tmp/side.err | cut -c1-900)"
+                echo "PUBLISH FAILED: proof/last-run.json could not be pushed to $GITHUB_REF_NAME or to proof/$GITHUB_REF_NAME."
+                echo "The frames and this verdict still publish as release proof-$GITHUB_RUN_ID, because the release step is if: always()."
+                exit 1
+              fi
+            fi
+          fi
+
+      # The frames go where a URL returns them without authentication: a release asset on this
+      # public repository. The artifact stays as well; this is the copy anyone can open.
+      - name: Publish the frames where a URL returns them
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          tag="proof-$GITHUB_RUN_ID"
+          {
+            echo "Android proof for run [$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`$GITHUB_SHA\`."
+            echo
+            echo '```'
+            cat proof/last-run.json 2>/dev/null || echo "no verdict file"
+            echo '```'
+          } > /tmp/proof-notes.md
+          # Run 50797343216 reported this step green and created no release at all, because the
+          # create failed and the "|| echo" swallowed it - the same defect this lane keeps finding
+          # elsewhere. The release is the only readable channel when the push is rejected, so a
+          # missing release is a failed publish and the step says so, with gh's own words in an
+          # annotation.
+          if ! gh release create "$tag" --title "Android proof $GITHUB_RUN_ID" \
+               --notes-file /tmp/proof-notes.md --target "$GITHUB_SHA" > /tmp/release.out 2>&1; then
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "release $tag already existed; uploading into it"
+            else
+              echo "::error title=the proof release was not created::$(tr '\n' ' ' < /tmp/release.out | cut -c1-900)"
+              echo "PUBLISH FAILED: no release $tag exists, so this run's frames and verdict are readable nowhere but the artifact"
+              exit 1
+            fi
+          fi
+          shopt -s nullglob
+          files=(screenshots-android/* /tmp/android-serial.log proof/last-run.json)
+          # A file whose content is an error page is not evidence. Run 50963831065 created its
+          # release, the upload failed, and a reader fetching the assets got three files
+          # containing "Not Found" - placeholders that look attached, the same family as a refusal
+          # that becomes a value. So every file is looked at before it is offered: empty is named,
+          # and an error page is named rather than uploaded.
+          uploadable=()
+          skipped=()
+          for f in "${files[@]}"; do
+            if [ ! -s "$f" ]; then skipped+=("$f (empty)"); continue; fi
+            if head -c 64 "$f" | tr -d '\r' | grep -qiE '^(404: )?not found$|^<!doctype html|^<html'; then
+              skipped+=("$f (its content is an error page: $(head -c 40 "$f" | tr -d '\n'))")
+              continue
+            fi
+            uploadable+=("$f")
+          done
+          for note in "${skipped[@]}"; do
+            echo "::warning title=an asset was not attached::${note}"
+          done
+          if [ ${#uploadable[@]} -gt 0 ]; then
+            if ! gh release upload "$tag" "${uploadable[@]}" --clobber > /tmp/upload.out 2>&1; then
+              echo "::error title=the release assets were not attached::$(tr '\n' ' ' < /tmp/upload.out | cut -c1-900)"
+              echo "PUBLISH FAILED: release $tag exists but its assets were not attached"
+              exit 1
+            fi
+            echo "frames at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
+          else
+            echo "nothing to attach to $tag: every candidate was missing or was an error page"
+            echo "::error title=the proof release carries no evidence::no log, no frame and no verdict could be attached to $tag"
+            exit 1
+          fi
+          # The upload's exit code is not the answer: what was attached is. Run 50963831065's
+          # release exists with nothing in it, and only a reader who tried the URL found out.
+          if gh release view "$tag" --json assets --jq '.assets[].name' > /tmp/assets.txt 2>/dev/null; then
+            for f in "${uploadable[@]}"; do
+              base="$(basename "$f")"
+              if ! grep -qx "$base" /tmp/assets.txt; then
+                echo "::error title=an asset did not land::${base} was uploaded and is not on $tag"
+                exit 1
+              fi
+            done
+            echo "attached: $(tr '\n' ' ' < /tmp/assets.txt)"
+          else
+            echo "::warning title=the release's assets could not be listed::gh release view failed, so what was attached is unverified"
+          fi
+
+      # One release per run, at roughly a megabyte of frames, would fill this repository within a
+      # month and turn the evidence into a liability. The last five are kept and the rest are
+      # deleted oldest first, with their tags.
+      - name: Prune old proof releases
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          keep=5
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("proof-")) | [.createdAt, .tagName] | @tsv' \
+            | awk -F'\t' '$2 ~ /^proof-[0-9]+$/' \
+            | sort | head -n "-$keep" > /tmp/old-proofs.tsv || true  # an empty list is normal here and the next line tests for exactly that; the pipeline's exit status is gh's, not the list's
+          if [ ! -s /tmp/old-proofs.tsv ]; then
+            echo "nothing to prune: at most $keep proof releases"
+          else
+            while IFS="$(printf '\t')" read -r created tag; do
+              [ -n "$tag" ] || continue
+              echo "pruning $tag ($created)"
+              gh release delete "$tag" --yes --cleanup-tag || echo "could not prune $tag"
+            done < /tmp/old-proofs.tsv
+          fi

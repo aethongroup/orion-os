@@ -141,7 +141,7 @@ and requires the gate to catch each.
   `launchable-activity=dev.orion.sample.MainActivity`, **0 `uses-permission` lines**,
   12,685 bytes, sha256 `1b7a86f5...`, signed with a self-made key, `classes.dex` carrying
   `MainActivity` and its handler.
-- **The tree gate passes 37 checks**, and its self-test catches all eleven planted defects
+- **The tree gate passes 44 checks**, and its self-test catches all fourteen planted defects
   (module loaded without device names; a compiler error swallowed into a pass; a hook that
   takes the ISO down; a driver header not required by name; an APK with no compiled code; an
   APK that gains a permission; an APK whose file association was removed; an icon fallback
@@ -149,7 +149,7 @@ and requires the gate to catch each.
   a sudoers rule that hands out unrestricted root). The gate also refuses a tree carrying a
   keystore or a `__pycache__`, which is how the second of those got caught here. The permission check reads the APK's *binary* manifest, so it measures
   the file that ships rather than the source it came from.
-- **The three programs pass 22 behavioural checks** against a stand-in runtime: a non-APK is
+- **The three programs pass 26 behavioural checks** against a stand-in runtime: a non-APK is
   refused and writes no tile; the real APK installs and its tile is executable; an
   uninstalled package cannot be launched; a launch with nothing on screen fails; a window
   belonging to some other program is not accepted as the Android screen; and a copy with the
@@ -188,6 +188,51 @@ It is not pinned to the desktop by itself, and that is deliberate: his own rule 
 desktop holds only the shortcuts a person pinned and everything else is in the app menu.
 Pinning is one action in the launcher or in Settings, and an install that rearranged his
 desktop would be the system doing something he did not ask for.
+
+## Images and the session: what the first real runs found (2026-12-20)
+
+Two blockers, both in this lane's code rather than in the kernel, and both fixed by reading
+Waydroid's own source rather than guessing.
+
+**The images were never staged, and `waydroid init` cannot stage them in a chroot.** Waydroid's
+initializer (`tools/actions/initializer.py`) checks `preinstalled_images_paths` first -
+`/etc/waydroid-extra/images` and `/usr/share/waydroid-extra/images` - and when a `system.img` +
+`vendor.img` pair is there it sets both OTA URLs to `"None"` and returns without touching the
+network. When there is no such pair it downloads, and then calls
+`helpers.drivers.probeAshmemDriver(args)`, which probes the *running* kernel: in a build chroot
+that is the build host's kernel, so the probe looks in the host's module tree, finds nothing and
+refuses. That is exactly the failure the lane reported. The fix is not to change the probe: it
+is to stage the images where the initializer looks and let it initialise on the machine itself,
+where the kernel is ORBIT's.
+
+Sources, checked 2026-12-20 from this machine: **`ota.waydro.id` answers 404** for `/system`,
+`/vendor` and even `/`, so a fallback that fetches from those endpoints cannot work. Waydroid's
+own published images do answer, on SourceForge:
+
+- system: `lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip` - 847,449,341 bytes
+- vendor: `lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip` - 189,818,691 bytes
+
+**The build now stages the pair itself.** With `ORION_ANDROID_IMAGE=1` the hook fetches both
+zips (build time has the network), checks each against a pinned sha256, unpacks them into
+`/usr/share/waydroid-extra/images`, and writes the source, the hashes and the two image sizes
+to `/usr/share/orion/android/IMAGES`. The zips are kept in `/var/cache/orion/android-images`
+and reused when they still match, so a rebuild does not fetch a gigabyte again. At run time
+nothing is downloaded: `orion-androidd run init-images` finds the pair already preinstalled,
+and Waydroid never looks at the network.
+
+Measured on 2026-12-20 from this machine, with the hook's own `stage()` function and the real
+files: `system.zip` 847,449,341 bytes sha256 `05355272...` unpacked to `system.img`
+1,827,717,120 bytes; `vendor.zip` 189,818,691 bytes sha256 `91663c33...` unpacked to `vendor.img`
+562,388,992 bytes. The pair is about 2.39 GB on disk, 1.04 GB as the two zips.
+
+**The session never made a socket because it was started as root.** Waydroid's session manager
+requires `XDG_RUNTIME_DIR` and an existing Wayland socket at `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`
+(default `wayland-0`), and its source says it in one line: *"please don't start a Waydroid
+session with 'sudo'"* - sudo drops `XDG_RUNTIME_DIR`. This lane started the session through
+`sudo -n orion-androidd run session-start`, so the manager exited before creating anything, and
+the run reported a socket that never appeared. Both values now travel as arguments (sudo keeps
+arguments), are validated, and the container service is started before the session - a session
+with no container is a socket with nothing behind it.
 
 ## Against the bar he set on 2026-12-18
 
@@ -238,6 +283,27 @@ What this work now does about that, and what it still does not:
 - Per-app windows (each app its own ORBIT window) are not started; the three options are
   recorded at the end of this file. Everything else in the kernel/image/session list is wired.
 
+## The app window is the claim, not the launch command (2026-12-20, after run 50655239357)
+
+Run 50655239357 got the fourth frame minus the app: session RUNNING, container RUNNING, binder
+loaded, weston on `wayland-orion-android` with gl, and weston repeating "Failed to get service
+waydroidplatform, trying again" - the client that hands the screen into the compositor cannot
+reach the container over dbus. That is the ISO lane's to fix. While it does, the APK step was
+made ready to fire without any further preparation:
+
+- `orion-androidd run launch` no longer returns success on `waydroid app launch`'s exit code.
+  It asks Android itself which window is focused - `waydroid shell dumpsys window windows`
+  (`mCurrentFocus`, `mFocusedApp`) and `dumpsys activity activities` (`mResumedActivity`) - and
+  succeeds only when the package it launched is the one in that line. Otherwise it fails with
+  "package X was launched and no window of it is focused", which is a finding, not a silence.
+- The proof has a claim of its own for that: `android-app-window`, separate from
+  `android-install` and from `android-app-running` (the counter moving between two frames). A
+  run now has to show all three to exit 0, so "installed" and "opened" cannot be confused again.
+- Measured here against the stand-in runtime: a launch whose focus line names another package
+  fails, and a launch whose focus line names the app reports the window. The gate refuses a tree
+  whose launch path accepts the exit code, and its self-test proves that by planting exactly
+  that defect.
+
 ## How the proof reports (four findings, never one red)
 
 `build/android-proof.sh` keeps four separate claims, in the order the machine is built up, and
@@ -248,7 +314,9 @@ each one names the piece that failed:
 | `android-binder` | the image carries no binder module for its own kernel - the build hook did not produce one |
 | `android-binder-device` | the module is there and did not load, or loaded without `/dev/binder` - the driver, not the runtime |
 | `android-waydroid-session` | binder is fine and waydroid did not start - the runtime, not the APK |
-| `android-install` / `android-app-running` | the runtime is up and the APK did not install, open, or keep running |
+| `android-install` | the runtime is up and the APK did not install |
+| `android-app-window` | it installed and Android does not report a window of it focused - the app did not open |
+| `android-app-running` | it opened and its own counter did not move between two frames five seconds apart |
 
 Exit 0 means the app's own counter moved between two frames five seconds apart. Exit 1 means a
 claim above failed and the console log says which. Exit 3 means the machine never came up **or
@@ -264,7 +332,10 @@ A proof run is the same build with `ORION_ANDROID_IMAGE=1`, then:
     build/check-android-runtime.py --iso output/orbit-os-0.9-amd64.iso
     build/android-proof.sh output/orbit-os-0.9-amd64.iso
 
-or, through the existing harness, `probe-in-image.yml` with `script_path: build/android-proof.sh`.
+or, through the existing harness, `probe-in-image.yml` with `script_path: build/android-proof.sh`
+(the harness boots the ISO, runs the script as the session user with `DISPLAY=:0`, and keeps the
+frames). The build must be the `ORION_ANDROID_IMAGE=1` one, or the machine has no image pair and
+the proof stops at `init-images` with that reason named.
 
 
 ## The rename to ORBIT (2026-12-18)
@@ -316,3 +387,24 @@ runtime's" - the same identity test `orion-launch-check` already uses for native
 
 Outstanding and unrelated to windows: nothing in the kernel or image list; adaptive icons fall
 back to the default mark with a sentence, which is the agreed behaviour rather than a gap.
+
+## Known issues that look like something else (2026-12-21)
+
+- **"Failed to get service waydroidplatform, trying again..." is not a compositor problem.**
+  `waydroidplatform` is a binder service name: waydroid's own
+  `/usr/lib/waydroid/tools/interfaces/IPlatform.py` sets `SERVICE_NAME = "waydroidplatform"` with
+  `INTERFACE = "lineageos.waydroid.IPlatform"` and asks servicemanager for it through gbinder. No
+  weston provides it, and waydroid 1.6.3 does not even depend on weston (its Depends: python3,
+  lxc, python3-gbinder, python3-gi, gir1.2-gtk-3.0, python3-dbus, dbus, polkitd,
+  pipewire-pulse | pulseaudio, iptables). The image's weston is Debian's, from
+  `build/live/package-lists/orion.list.chroot`, and the Waydroid repository carries no weston at
+  all. Read the package that provides the thing before believing what its error message sounds
+  like - the same lesson FERRY taught about a build that looked shipped.
+- **A guest that reports "Intel Core i7 9xx (Nehalem Class Core i7)" is running emulated, not
+  accelerated.** That is QEMU's TCG model, which `build/android-proof.sh` chooses when
+  `build/kvm-ready.py` cannot open `/dev/kvm`. GitHub's Linux x64 runners do have KVM, but the
+  runner user is not in the `kvm` group and `usermod` cannot fix that mid-job, so the node exists
+  and the open fails - the "KVM for this job" workflow step writes the udev rule and says whether
+  it worked. Without it, audioserver's TimeCheck fires on a timeout that is the machine's speed and
+  tears the container down (36 services where an accelerated run had 118), and the verdict reads as
+  Android failing. The verdict's `host` block and the `host-speed` claim carry the answer.

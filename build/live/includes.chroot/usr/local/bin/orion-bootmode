@@ -1,0 +1,21 @@
+#!/bin/sh
+# Say on the console which boot mode this entry asked for, before anything that needs a display.
+#
+# The row that checks the fail-safe entry waits for "boot-mode=fallback" in the serial log, and
+# the only thing that used to print it was orion-shell.py - the shell that does not run when the
+# graphics fall back. So run 50959896116 spent 1800s on that entry and recorded unmeasured, on the
+# one entry whose whole purpose is the case where the desktop does not come up. The mode is in
+# /proc/cmdline from the first second, so it is announced from the first second, by something that
+# does not depend on a display: a boot that says nothing is invisible to every reader.
+#
+# What this says is what the ENTRY asked for. What the session then achieved is the shell's own
+# line (ORION_SHELL boot-mode=...), which is a different fact and stays where it is.
+say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || printf '%s\n' "$*" > /dev/ttyS0 2>/dev/null || true; }
+mode=normal
+grep -qw xforcevesa /proc/cmdline 2>/dev/null && mode=fallback
+grep -qw 'orion.safe=1' /proc/cmdline 2>/dev/null && mode=safe
+grep -qw 'orion.recovery=1' /proc/cmdline 2>/dev/null && mode=recovery
+grep -qw 'orion.diskcheck=1' /proc/cmdline 2>/dev/null && mode=diskcheck
+grep -qw 'orion.shell=1' /proc/cmdline 2>/dev/null && mode=shell
+say "ORION_BOOTMODE boot-mode=$mode"
+exit 0

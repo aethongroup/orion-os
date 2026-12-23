@@ -300,6 +300,11 @@ def gtk_app(start_path="", open_this=""):
         reply = dialog.run()
         dialog.destroy()
         answer = "yes" if reply == Gtk.ResponseType.YES else "no"
+        # The question stays, and it stays first: every app asks for its permissions at first
+        # open. What the answer has to do is finish the job it interrupted. Run 50685177338
+        # opened orion-hello.deb through the desktop's launch route and the frame shows the
+        # question with no installer behind it - the hand-off was waiting behind a modal and
+        # nobody was there to answer it. Allow opens the file; Not now drops it and says so.
         got = ask_host({"cmd": "grant", "app": APP, "answer": answer, "roots": asked_roots})
         say("grant", answer, "roots=%s" % (",".join(got.get("roots") or []) or "none"))
         if got.get("ok"):
@@ -308,6 +313,11 @@ def gtk_app(start_path="", open_this=""):
             roots = again.get("roots") or roots
             if not state["dir"]:
                 state["dir"] = roots[0] if roots else ""
+        if open_this and answer == "yes":
+            say("open", "resumed", open_this)
+        elif open_this:
+            say("open", "dropped", "%s (the permission question was answered Not now)" % open_this)
+            open_this = ""
 
     if not state["token"]:
         # No token means no claim: say it in the window rather than showing an empty list that

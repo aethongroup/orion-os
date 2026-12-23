@@ -1,0 +1,15 @@
+[Unit]
+Description=ORION: say on the console which boot mode this entry asked for
+# Before anything that needs a display, and before the session: a fallback that cannot start the
+# desktop still has to be legible, and this is the line that makes it legible.
+DefaultDependencies=no
+After=systemd-journald.socket
+Before=graphical.target lightdm.service orion-shell-console.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/orion-bootmode
+
+[Install]
+WantedBy=multi-user.target

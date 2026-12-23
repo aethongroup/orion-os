@@ -5,6 +5,10 @@ After=getty@tty1.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/echo "ORION_DISPLAY_FALLBACK LightDM failed; returning to tty1"
+# On the console as well as in the journal: the journal never reaches a person looking at the
+# machine, and run 50959896116's fail-safe entry reached graphical.target, started a user session,
+# drew nothing, and said nothing - a fallback that fails silently is worse than one that does not
+# exist, because the machine believes it succeeded.
+ExecStart=/bin/sh -c 'echo "ORION_DISPLAY_FALLBACK LightDM failed; returning to tty1" | tee /dev/console'
 ExecStart=-/usr/bin/chvt 1
 TimeoutStartSec=10s

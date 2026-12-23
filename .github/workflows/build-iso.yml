@@ -48,6 +48,10 @@ on:
         description: "Stage the 1.3 GB Android system image in the image, so the Android runtime can be measured on a machine with no network. For a proof run only: it is a third of the image's size and the runtime arrives over the network otherwise."
         type: boolean
         default: false
+      menu_langs:
+        description: "Write the disc's own boot menu in the Latin-script languages the menu font carries (de, es, fr, it, nl, pt), with a Language row at the top. On by default since run 50942762541 photographed it working; set it false to build a menu that is English only."
+        type: boolean
+        default: true
 
 # actions: read is here for fetch-iso.py: a stage run takes the ISO from an earlier
 # run's artifact, and naming contents alone sets every unnamed scope to none, which
@@ -185,6 +189,18 @@ jobs:
           echo "If this was the release gate, the next full run is the gate. If it was a"
           echo "tail run, dispatch it again once the queue is clear - it measured nothing."
 
+      # The image's file name is derived from brand.env (build/iso-name.sh), not typed into
+      # every step: the version lives in one place, and a step that spelled the name itself is
+      # how the disc came to be 0.9 on the file and 1.0 on the install screen.
+      - name: The image's name comes from brand.env
+        run: |
+          echo "ISO_NAME=$(sh build/iso-name.sh)" >> "$GITHUB_ENV"
+          # The artifact name carries the product too. It was spelled "orion-iso-<run>-<sha>"
+          # here, which kept the product's old name in the one place a person downloads from,
+          # while the file inside was already orbit-os-<version>-amd64.iso. The stem comes from
+          # the same script the file name comes from, so the two cannot disagree.
+          echo "ISO_STEM=$(sh build/iso-name.sh | sed 's/-amd64\.iso$//')" >> "$GITHUB_ENV"
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
@@ -199,7 +215,10 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin mtools dosfstools debian-archive-keyring \
             rsync cpio file xz-utils bzip2 wget apt-utils \
             qemu-system-x86 qemu-utils python3-pil p7zip-full \
-            fonts-dejavu-core fonts-noto-core
+            fonts-dejavu-core fonts-noto-core libraqm0
+          # libraqm is what lets PIL join Arabic letters; without it the boot header's
+          # Arabic column would be drawn as separated letters or not at all, and
+          # build/make-splash.py refuses to ship that rather than draw it wrong.
           # Ubuntu 24.04 ships live-build 3.0~a57 (2012), which cannot assemble a
           # bookworm ISO. Use the Debian bookworm live-build, the same one Debian
           # builds its own live images with.
@@ -314,6 +333,25 @@ jobs:
       # honest: black frames are unmeasured, one lit frame is found and named.
       - name: The boot-entry frame verdict cannot pass on a black screen
         run: python3 build/check-entry-frame-verdict.py
+      # The translated menu is generated from Debian's labels and ours, and the first time it was
+      # photographed with a full installer group (run 50953350886) one row was still English:
+      # Debian writes its accelerator caret inside the word, "Start ^installer", and the
+      # substitution only allowed it at the front. The check that should have caught it was
+      # comparing translated labels against English keys, so it named the rows it had just
+      # translated. Both bugs are exercised here against a fixture built from Debian's own
+      # labels, and the fixture's caret-free rows are what prove the check can still speak.
+      - name: The menu's translations reach every label, carets included
+        run: python3 build/check-menu-langs.py
+      # The version lived in two places that disagreed, and a person who downloaded 0.9 was told
+      # they had 1.0. It lives in brand.env now; this refuses a build that writes it down again.
+      - name: One product, one version
+        run: python3 build/check-one-version.py
+      # The update test's guest answered all eight of its steps with =ok in its own transcript
+      # (run 50946863610) while the harness called all eight failed: step() echoed its notes to
+      # stdout, and the caller compares the capture with "ok". The exercise runs the function as
+      # written against a stub console and refuses a capture that carries anything but the marker.
+      - name: The update test hears the machine and says only what it heard
+        run: python3 build/check-harness-capture.py
 
       # The frame record, the could-not-measure state, the mode hygiene and the shell host's two
       # fixes are instruments, and an instrument that cannot report a bad reading is worse than
@@ -346,6 +384,9 @@ jobs:
           # The Android system image is staged only when a proof run asks for it. It is 1.3 GB
           # and the runtime otherwise arrives over the network, so a normal image does not carry it.
           ORION_ANDROID_IMAGE: ${{ inputs.android_image && '1' || '0' }}
+          # The disc's menu in six languages. Off unless a run asks for it, because the thing that
+          # decides whether it works is a photograph of a booted menu, not a build log.
+          ORION_MENU_LANGS: ${{ inputs.menu_langs == false && '0' || '1' }}
         run: |
           if [ -n "${{ inputs.iso_run }}" ]; then
             python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
@@ -360,7 +401,8 @@ jobs:
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" \
-              ORION_ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}" bash build/build.sh
+              ORION_ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}" \
+              ORION_MENU_LANGS="${ORION_MENU_LANGS:-0}" bash build/build.sh
           fi
 
       - name: Inspect ISO
@@ -368,8 +410,11 @@ jobs:
           # build.sh runs as root, so hand the output back to the runner user
           sudo chown -R "$(id -u):$(id -g)" output
           ls -lh output/
-          sha256sum output/*.iso | tee output/SHA256SUMS.txt
-          7z l output/orbit-os-0.9-amd64.iso | tail -25
+          # Bare file names, the way a person has the file in their download folder: the sums file in
+          # the run's artifacts is checked with sha256sum -c, and "output/orion-os-...iso: FAILED open
+          # or read" is what a directory prefix costs.
+          ( cd output && sha256sum *.iso ) | tee output/SHA256SUMS.txt
+          7z l output/$ISO_NAME | tail -25
           # The stick carries its own menu for the machine it is plugged into while
           # that machine is running. Windows will not run it by itself, so what has
           # to be there is the file the person double-clicks, the page it opens, the
@@ -378,7 +423,7 @@ jobs:
           # separately, and nothing here claims Windows behaviour.
           echo "== what the stick carries at its root =="
           for f in autorun.inf ORBIT.ico ORBIT.html "Start ORBIT.cmd"; do
-            if 7z l output/orbit-os-0.9-amd64.iso | grep -qF "$f"; then
+            if 7z l output/$ISO_NAME | grep -qF "$f"; then
               echo "STICK ok      $f"
             else
               echo "STICK MISSING $f"
@@ -399,7 +444,7 @@ jobs:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
-        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/orbit-os-0.9-amd64.iso desktop-proof
+        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
 
       - name: Keep the desktop proof, pass or fail
         if: always()
@@ -471,9 +516,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: orion-iso-${{ github.run_number }}-${{ github.sha }}
+          name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}
           path: |
-            output/orbit-os-0.9-amd64.iso
+            # a glob, not the name: upload-artifact does not expand shell variables, and the
+            # name is derived in the shell steps above
+            output/*.iso
             output/SHA256SUMS.txt
             output/ISO-SIZE-BYTES.txt
             output/SHELL-BUILD.txt
@@ -585,6 +632,12 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
+          # The machine gets a network card here, because one of the rows this step measures is
+          # "the machine reaches the update feed". With -nic none that row can only come out
+          # unproven, and a row that the harness made unmeasurable is a defect in the harness: run
+          # 50933423318 recorded "this harness boots it with no network card, so the feed was never
+          # asked". Everything else this step proves is unaffected by a card being present.
+          ORION_NIC: '1'
         run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
@@ -642,7 +695,9 @@ jobs:
         with:
           name: orion-os-build
           path: |
-            output/orbit-os-0.9-amd64.iso
+            # a glob, not the name: upload-artifact does not expand shell variables, and the
+            # name is derived in the shell steps above
+            output/*.iso
             output/SHA256SUMS.txt
           retention-days: 3
 
@@ -871,7 +926,7 @@ jobs:
               echo "ok: $1 ($(stat -c%s "$1") bytes, from $2)"
             fi
           }
-          check output/orbit-os-0.9-amd64.iso "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check output/$ISO_NAME "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check output/SHA256SUMS.txt "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
           check install-logs/serial-install.log "artifact orion-os-install-proof"
           check screenshots/install-30-installed-desktop.png "artifact orion-os-install-proof"
@@ -899,13 +954,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip jq
-          echo "the image:"; ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt
+          echo "the image:"; ls -l output/$ISO_NAME output/SHA256SUMS.txt
           echo "the install proof:"; ls -l install-logs/serial-install.log
           echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
 
       - name: Verify source provenance of the sealed ISO before release
         run: |
-          python3 build/packed-shell-provenance.py output/orbit-os-0.9-amd64.iso output/SHELL-BUILD.txt --check --require-source
+          python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
 
       - name: Publish release
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
@@ -936,7 +991,7 @@ jobs:
             echo "DRY RUN: the publish gate let this step through, so nothing will be uploaded."
             echo "DRY RUN: it would have published tag orion-v0.9.0-b${GITHUB_RUN_NUMBER} from commit ${GITHUB_SHA::7}"
             echo "DRY RUN: assets:"
-            ls -l output/orbit-os-0.9-amd64.iso output/SHA256SUMS.txt 2>/dev/null || true   # a listing: a missing log or file is reported by the step that needs it
+            ls -l output/$ISO_NAME output/SHA256SUMS.txt 2>/dev/null || true   # a listing: a missing log or file is reported by the step that needs it
             echo "DRY RUN: this line existing in the log is the proof that the gate did NOT refuse"
             exit 0
           fi
@@ -1009,39 +1064,21 @@ jobs:
           # mechanism serves a phone and a computer. -mx0 stores the image rather than
           # compressing it: an ISO does not compress, and a stored volume set builds and
           # extracts faster than a compressed one.
-          ASSETS=("output/orbit-os-0.9-amd64.iso" output/SHA256SUMS.txt)
-          ISO_BYTES=$(stat -c%s output/orbit-os-0.9-amd64.iso)
+          ASSETS=("output/$ISO_NAME" output/SHA256SUMS.txt)
+          ISO_BYTES=$(stat -c%s output/$ISO_NAME)
           if [ "$ISO_BYTES" -ge 2147483648 ]; then
             rm -rf output/parts && mkdir -p output/parts
-            ( cd output/parts && 7z a -mx0 -v1900m orbit-os-0.9-amd64.iso.7z ../orbit-os-0.9-amd64.iso >/dev/null )
-            N=$(ls output/parts/orbit-os-0.9-amd64.iso.7z.0* | wc -l)
-            ( cd output/parts && sha256sum orbit-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
-            printf '%s\n' \
-              "The image is 2.59 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as" \
-              "a multi-volume 7z archive. Download every volume into one folder and do not rename them." \
-              "" \
-              "On a PC with 7-Zip (or p7zip on Linux):" \
-              "  right-click orbit-os-0.9-amd64.iso.7z.001 and choose Extract, or" \
-              "  7z x orbit-os-0.9-amd64.iso.7z.001" \
-              "" \
-              "On Android with ZArchiver (7zip is one of the formats its own page lists):" \
-              "  put every volume in one folder, tap orbit-os-0.9-amd64.iso.7z.001, Extract here" \
-              "" \
-              "You get orbit-os-0.9-amd64.iso back. Check it against SHA256SUMS.txt, then write it to a" \
-              "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or" \
-              "  sudo dd if=orbit-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync" \
-              "" \
-              "Room needed on a phone: the volumes are about 2.59 GB together and the extracted image is" \
-              "another 2.59 GB, so about 5.2 GB free at the same time. SHA256SUMS.parts has one line per" \
-              "volume, so a volume that arrived broken is caught before you extract anything." \
-              "" \
-              "These are the steps the two apps' own documentation describes. Nobody has run them on a" \
-              "phone with this image yet, so if a step does not match what the app shows, say so." \
-              > output/parts/HOW-TO-JOIN.txt
-            ASSETS=(output/parts/orbit-os-0.9-amd64.iso.7z.0* output/parts/SHA256SUMS.parts output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
+            ( cd output/parts && 7z a -mx0 -v1900m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
+            N=$(ls output/parts/$ISO_NAME.7z.0* | wc -l)
+            # One sums file for everything the release carries, from the same script the publish
+            # workflow calls: the volumes and the image they join into, one rendering, one name.
+            sh build/release-sums.sh "output/$ISO_NAME" output/parts > output/SHA256SUMS.txt
+            # One rendering of the how-to, from the release's own name and volume count.
+            sh build/release-howto.sh "$ISO_NAME" "$N" > output/parts/HOW-TO-JOIN.txt
+            ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
-            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt is the sha256 of the image you get back.\n' \
+            printf '\nThis image is %s bytes, so it ships as a multi-volume 7z archive of %s volumes rather than one file. HOW-TO-JOIN.txt has the one step for a PC and the one step for Android, and SHA256SUMS.txt has a line for each volume and one for the image you get back.\n' \
               "$ISO_BYTES" "$N" >> /tmp/notes.md
           fi
           # Before the release exists, not after: every installed ORION measures itself against
@@ -1185,3 +1222,39 @@ jobs:
             /tmp/serial-smoke.log
           retention-days: 14
           if-no-files-found: warn
+
+  # The ISO lane's verdict is its own file. proof/last-run.json belongs to android-proof.yml, and
+  # on 22 Dec a reader following this lane's pointer got the Android run's verdict with the Android
+  # run's id - a verdict that names another run is worse than no verdict, because it reads as an
+  # answer. This job writes proof/iso-last-run.json for this run and nothing else, and
+  # build/verdict-read.py refuses any file whose run_id is not the run it was asked about.
+  verdict:
+    name: Publish this run's own verdict
+    needs: [build]
+    if: always()
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Write proof/iso-last-run.json and push it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -uo pipefail
+          mkdir -p proof
+          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"\n}\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
+            "$BUILD_RESULT" > proof/iso-last-run.json
+          cat proof/iso-last-run.json
+          git config user.name "orion-ci"
+          git config user.email "ci@orion.invalid"
+          git add proof/iso-last-run.json
+          git commit -m "verdict: build-iso run $GITHUB_RUN_ID ($BUILD_RESULT)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME" && git rebase "origin/$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          echo "::warning title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"

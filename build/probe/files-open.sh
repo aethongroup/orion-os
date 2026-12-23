@@ -52,6 +52,7 @@ curl -s -o /dev/null -w 'FS_NOTOKEN=%{http_code}\n' --max-time 10 "http://127.0.
 curl -s -o /dev/null -w 'FS_OUTSIDE=%{http_code}\n' --max-time 10 -H "X-Orion-Token: $TOK" 'http://127.0.0.1:8770/api/fs/list?path=/etc'
 curl -s -o /dev/null -w 'OPEN_NOTOKEN=%{http_code}\n' --max-time 10 -X POST -d "{\"path\":\"$DEB\"}" http://127.0.0.1:8770/api/open
 
+<<<<<<< HEAD
 echo "== what Files itself says about this machine"
 /usr/local/bin/orion-files --check 2>&1 | head -c 800; echo
 echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ 2>&1 | head -c 300)"
@@ -68,6 +69,27 @@ echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e gdebi -e 'Insta
 echo "FILES_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci -e Files -e 'الملفات' || true)"
 echo "APP_LOG=$(tail -c 600 /home/orion/.cache/orion/apps/files.log 2>&1 | tr '\n' '|')"
 
+=======
+echo "== Files run straight from the console, so its own errors are on the console"
+echo "FILES_DIRECT=$(DISPLAY=:0 timeout 15 /usr/local/bin/orion-files 2>&1 | head -c 600)"
+sleep 3
+# in the background, so the window is looked for while the program is still running
+DISPLAY=:0 /usr/local/bin/orion-files >/tmp/direct-files.log 2>&1 &
+sleep 6
+echo "DIRECT_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -c 'orion-files\.' || true)"
+echo "DIRECT_LOG=$(head -c 400 /tmp/direct-files.log | tr '\n' '|')"
+pkill -f "/usr/local/bin/orion-files" 2>/dev/null || true
+
+echo "== what Files itself says about this machine"
+/usr/local/bin/orion-files --check 2>&1 | head -c 800; echo
+echo "APP_DIR=$(ls -l /home/orion/.cache/orion/apps/ /tmp/orion-apps/ 2>&1 | tr '\n' '|' | head -c 400)"
+echo "WMCTRL_LX_BEFORE=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
+
+# The person's answer comes before the .deb on purpose: every app asks for its permissions at
+# first open, so this row is measured in the state a person is in after saying yes - not the
+# state of a machine nobody has answered on, where the question is still up and the hand-off
+# behind it has nowhere to go (run 50685177338: the question, and no installer).
+>>>>>>> fc1bab71d
 echo "== the grant question, answered the way a person answers it"
 echo "GRANT=$(echo orion | sudo -S python3 - "$SOCK" <<'PY3' 2>/dev/null
 import json, socket, sys
@@ -104,6 +126,28 @@ PY2
 echo "TOKEN2=$([ -n "$TOK2" ] && echo minted || echo none)"
 echo "FS_LIST_HOME=$(curl -s --max-time 10 -H "X-Orion-Token: $TOK2" 'http://127.0.0.1:8770/api/fs/list?path=/home/orion' | head -c 300)"
 
+<<<<<<< HEAD
+=======
+echo "== Files opens on the .deb, through the desktop's own launch route, after the answer"
+echo "DEB_PRESENT=$([ -f "$DEB" ] && echo yes || echo no)"
+echo "LAUNCH_DEB=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$DEB\"}" http://127.0.0.1:8770/api/apps)"
+sleep 30
+echo "WINDOWS_AFTER_DEB=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | tr '\n' '|' | head -c 500)"
+echo "FILES_PS=$(ps -eo pid,comm,args 2>/dev/null | grep -i orion-files | grep -v grep | head -c 300)"
+echo "BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
+echo "DEB_WIN=$(DISPLAY=:0 wmctrl -l 2>/dev/null | grep -ci orion-hello || true)"
+echo "GDEBI_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -ci -e gdebi -e installer || true)"
+# by class, not by title: the window a program opens carries its class even when its title is
+# still empty, and counting titles is how 50668150371 reported "no window" about a window that was there
+echo "FILES_WIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep -c 'orion-files\.' || true)"
+echo "FILES_WINDOW=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep 'orion-files\.' | head -1)"
+# a window with the app's class and the app's own window are not the same thing: the permission
+# question is a window with this class and no title, and counting it as "Files is open" is how run
+# 50685177338 read a question as a listing
+echo "FILES_MAIN=$(DISPLAY=:0 wmctrl -lx 2>/dev/null | grep 'orion-files\.' | grep -c ' Files$' || true)"
+echo "APP_LOG=$( { cat /home/orion/.cache/orion/apps/files.log /tmp/orion-apps/files.log; } 2>&1 | tail -c 800 | tr '\n' '|')"
+
+>>>>>>> fc1bab71d
 echo "== and a .exe, in the person's own folder"
 if [ -f "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chmod 0644 "$EXE" 2>/dev/null; fi
 echo "EXE=$([ -f "$EXE" ] && echo "$EXE" || echo none)"

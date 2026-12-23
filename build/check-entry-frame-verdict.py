@@ -14,6 +14,13 @@ let a screen pass without a person seeing anything:
   * a text console after the splash: this is what a real fail-safe or shell session looks
     like - five short lines, 4500 lit pixels, 0.4% of the screen - and a percentage floor
     used to call it blank
+  * a static screen that is not the menu: the Utilities submenu on run 50933423318 drew
+    "Back...", "Hardware Detection Tool (HDT)" and "Memory Diagnostic Tool (memtest86+)",
+    waited for a key, and never changed. All 72 frames were identical, the old fallback
+    skipped them all as "the menu", and the verdict said nothing had been drawn on a screen
+    that was 92% lit. A screen that does not move is still a screen
+  * every frame still the menu: the Return never took. That is not the entry drawing, and it
+    is not "nothing drawn" either - the menu is a lit screen the entry never replaced
 """
 import pathlib
 import subprocess
@@ -67,6 +74,30 @@ def cursor(directory, name):
     im.save(pathlib.Path(directory) / (name + ".ppm"))
 
 
+def rows(directory, name, top, count, bar):
+    """A menu-like screen: a list of text rows with a selection bar on one of them."""
+    im = Image.new("RGB", (W, H), (10, 10, 40))
+    for line in range(count):
+        y0 = top + line * 30
+        if line == bar:
+            for y in range(y0 - 4, y0 + 20):
+                for x in range(80, 1000):
+                    im.putpixel((x, y), (60, 60, 160))
+        for y in range(y0, y0 + 16):
+            for x in range(100, 900):
+                if (x // 5) % 3:
+                    im.putpixel((x, y), (210, 210, 210))
+    im.save(pathlib.Path(directory) / (name + ".ppm"))
+
+
+def menu(directory, name):
+    rows(directory, name, 100, 12, 11)
+
+
+def submenu(directory, name):
+    rows(directory, name, 220, 3, 0)
+
+
 with tempfile.TemporaryDirectory(prefix="orion-entry-frames-") as tmp:
     root = pathlib.Path(tmp)
 
@@ -111,5 +142,27 @@ with tempfile.TemporaryDirectory(prefix="orion-entry-frames-") as tmp:
     code, out = run(empty)
     assert code == 3, ("no frames is not a rendered entry", code, out)
 
-print("PASS: the splash and a cursor are not an entry's paint, a text console is, and an "
-      "empty directory is not a pass")
+    # a submenu that draws once and then waits for a key: identical frames, none of them the menu
+    d5 = root / "static-screen"
+    d5.mkdir()
+    menu(d5, "menu-after")
+    for t in ("t005", "t010", "t015", "t020"):
+        submenu(d5, t)
+    code, out = run(d5)
+    assert code == 0, ("a static submenu is a drawn screen", code, out)
+    assert "first_drawn=t005" in out, out
+    assert "left_menu=yes" in out, out
+
+    # the Return never took: every frame is still the menu, which is not the entry's paint
+    d6 = root / "never-left"
+    d6.mkdir()
+    menu(d6, "menu-after")
+    for t in ("t005", "t010", "t015", "t020"):
+        menu(d6, t)
+    code, out = run(d6)
+    assert code == 3, ("the menu still on screen is not the entry drawing", code, out)
+    assert "first_drawn=none" in out, out
+    assert "left_menu=no" in out, out
+
+print("PASS: the splash and a cursor are not an entry's paint, a text console is, a static "
+      "submenu is, the menu still on screen is not, and an empty directory is not a pass")

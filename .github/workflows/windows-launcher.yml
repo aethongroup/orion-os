@@ -60,8 +60,18 @@ jobs:
         shell: pwsh
         run: |
           $vhd = "$env:RUNNER_TEMP\stick.vhd"
+          # The disk is sized from what it will hold, not from a round number. A fixed 128 MB disk
+          # died on the first real disc: "There is not enough space on the disk. :
+          # 'E:\live\filesystem.squashfs'." - the root of a built image is 2.3 GB. 64 MB of slack
+          # is for the FAT tables, not for the content.
+          $files = Get-ChildItem -Path "$env:RUNNER_TEMP\stick" -Recurse -File
+          $need = [int64](($files | Measure-Object -Property Length -Sum).Sum)
+          $big = $files | Where-Object { $_.Length -gt 4GB } | Select-Object -First 1
+          if ($big) { throw "the stick cannot be FAT32: $($big.Name) is $($big.Length) bytes, over FAT32's 4 GB ceiling" }
+          $needMB = [int]([math]::Ceiling($need / 1MB)) + 64
+          "STICK NEEDS: $need bytes in $($files.Count) files, so a ${needMB} MB disk"
           $script = @"
-          create vdisk file="$vhd" maximum=128 type=fixed
+          create vdisk file="$vhd" maximum=$needMB type=fixed
           select vdisk file="$vhd"
           attach vdisk
           create partition primary
@@ -78,7 +88,12 @@ jobs:
           if (-not $vol) { throw "the VHD was created but no volume came back for it" }
           $letter = $vol.DriveLetter
           "VOLUME: label $($vol.FileSystemLabel), $($vol.FileSystem), $([math]::Round($vol.Size/1MB)) MB, letter ${letter}"
-          "VHD: $vhd on disk $($disk.Number), mounted as ${letter}:"
+          # The disk number, read from the image that was just attached. The row printed "on disk ,"
+          # for a while because $disk was never assigned, and a blank where a number belongs is the
+          # kind of line a reader takes for a pass.
+          $disk = Get-DiskImage -ImagePath $vhd | Get-Disk
+          $diskNo = if ($disk) { $disk.Number } else { "unread" }
+          "VHD: $vhd on disk $diskNo, mounted as ${letter}:"
           Copy-Item -Path "$env:RUNNER_TEMP\stick\*" -Destination "${letter}:\" -Recurse -Force
           "COPIED. the stick now holds:"
           Get-ChildItem -Path "${letter}:\" | ForEach-Object { "  $($_.Name)" }

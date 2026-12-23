@@ -84,6 +84,68 @@ if ! apt-get install -y --no-install-recommends waydroid python3-gbinder libgbin
 fi
 say "waydroid $(dpkg-query -W -f='${Version}' waydroid 2>/dev/null || echo 'version unread')"
 
+# ---------- the container's cgroup, which Android's init has to write ----------
+# waydroid's own LXC template mounts the container's cgroup read-only
+# (data/configs/config_base: "lxc.mount.auto = cgroup:ro sys:ro proc"). Android's init then
+# cannot make a process group: run 50685175676's kernel log is hundreds of
+# "Failed to make and chown /sys/fs/cgroup/uid_0: Read-only file system" lines, then
+# "exec 17 (/system/bin/flags_health_check BOOT_FAILURE)", and Android never finishes booting -
+# so the screen's client waits forever for the waydroidplatform binder service that only exists
+# after boot. The fix is the template's own mount line, changed to rw: not a bind mount laid on
+# top of it and not a namespace trick. The generated config is written from this template by
+# `waydroid init` at first boot, so this is the copy that decides it.
+for cfg in /usr/share/waydroid/data/configs/config_base /usr/lib/waydroid/data/configs/config_base; do
+  [ -f "$cfg" ] || continue
+  sed -i 's/^lxc\.mount\.auto = cgroup:ro sys:ro proc$/lxc.mount.auto = cgroup:rw sys:ro proc/' "$cfg"
+  say "container cgroup: $(grep -m1 '^lxc.mount.auto' "$cfg") ($cfg)"
+  # The audioserver experiment belongs in the image, not in a mount laid onto a running container.
+  # Run 50789101365 proved why: the mount entry above was in the config, the bind failed with
+  # "Invalid argument" ("noaudio inside ls: /system/etc/init/zz-orion-noaudio.rc: Invalid argument"),
+  # the file was therefore not in the container, audioserver ran, its TimeCheck fired, init tore
+  # the system down and the container went from 118 services to 36 - and the run read as "the
+  # experiment did not help" when the experiment had never loaded.
+  # So the rc is placed where waydroid itself applies /system content: its overlay directories,
+  # which are the only build-time lever on an Android image this project does not build. A stale
+  # mount entry from an earlier build is removed.
+  if grep -q "zz-orion-noaudio" "$cfg"; then
+    sed -i '/zz-orion-noaudio/d' "$cfg"
+    say "container audio: removed the stale bind-mount entry for the audioserver rc ($cfg)"
+  fi
+  OWNER="$(id -u orion 2>/dev/null || echo 1000):$(id -g orion 2>/dev/null || echo 1000)"
+  for home in /home/orion /root; do
+    for layer in overlay_rw overlay; do
+      install -d -m 0755 "$home/.local/share/waydroid/$layer/system/etc/init"
+      install -m 0644 /usr/share/orion/android/noaudio/zz-orion-noaudio.rc \
+        "$home/.local/share/waydroid/$layer/system/etc/init/zz-orion-noaudio.rc"
+    done
+    # Run 50808657888: `waydroid session start` as orion died on
+    # "[Errno 13] Permission denied: '/home/orion/.local/share/waydroid/data'". This loop had
+    # created that path as root, so the session user could not make its own data directory inside
+    # it, the container never got an init pid, and every container probe answered
+    # "Failed to get init pid". The tree created for the user is the user's.
+    # Run 50817576088's session then died one directory over: "[Errno 13] Permission denied:
+    # '/home/orion/.local/share/applications'", because `install -d` above had created
+    # /home/orion/.local and /home/orion/.local/share as root and the chown only covered the
+    # waydroid subtree. waydroid writes desktop entries into .local/share/applications, so the
+    # whole of the user's .local is the user's.
+    if [ "$home" = /home/orion ]; then
+      chown -R "$OWNER" "$home/.local"
+    fi
+    say "container audio: rc placed in $home/.local/share/waydroid/{overlay_rw,overlay}/system/etc/init/"
+  done
+  # And in the tree the container actually mounts. Run 50832174073's metadataupper row listed
+  # /var/lib/waydroid/overlay_rw as "system vendor", while the two directories above were
+  # installed into ~/.local/share/waydroid - a path this image's runtime does not use - so the rc
+  # was never in the container and the container said so: "ls: /system/etc/init/zz-orion-noaudio.rc:
+  # Invalid argument", which is Android's ls answering for a name that is not there at all.
+  for layer in overlay_rw overlay; do
+    install -d -m 0755 "/var/lib/waydroid/$layer/system/etc/init"
+    install -m 0644 /usr/share/orion/android/noaudio/zz-orion-noaudio.rc \
+      "/var/lib/waydroid/$layer/system/etc/init/zz-orion-noaudio.rc"
+  done
+  say "container audio: rc also placed in /var/lib/waydroid/{overlay_rw,overlay}/system/etc/init/, the tree the container mounts"
+done
+
 # ---------- binder, built for the kernel this image runs ----------
 say "== binder: driver source for $KREL =="
 if ! apt-get install -y --no-install-recommends "linux-headers-$KREL" linux-source-6.1 build-essential kmod > /tmp/binder-deps.log 2>&1; then

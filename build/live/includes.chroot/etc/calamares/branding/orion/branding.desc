@@ -4,10 +4,10 @@ componentName: orion
 strings:
     productName:         ORBIT
     shortProductName:    ORBIT
-    version:             preview
-    shortVersion:        preview
-    versionedName:       ORBIT Preview
-    shortVersionedName:  ORBIT Preview
+    version:             0.9
+    shortVersion:        0.9
+    versionedName:       ORBIT 0.9
+    shortVersionedName:  ORBIT 0.9
     bootloaderEntryName: ORBIT
     productUrl:          https://aethongroup.pages.dev
     supportUrl:          https://aethongroup.pages.dev

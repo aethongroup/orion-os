@@ -30,7 +30,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # this file: it sits in tools/ci on purpose, so that committing it does not match the ISO
 # build's own paths filter and start a full image build nobody asked for.
 HELPERS="$(cd "$HERE/../../build" && pwd)"
-ISO="${1:-$PWD/output/orbit-os-0.9-amd64.iso}"
+ISO="${1:-$PWD/output/$(sh "$PWD/build/iso-name.sh")}"
 OUT="${2:-$PWD/screenshots-probe}"
 PROBE_IN_IMAGE="${PROBE_IN_IMAGE:-/usr/share/orion/probe/probe.sh}"
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-180}"

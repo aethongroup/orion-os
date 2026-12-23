@@ -5,6 +5,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 WORK="${WORK:-/tmp/orion-build}"
 OUT="$ROOT/output"
+# The image's file name, from the one place the version lives. Everything below uses this.
+ISO_NAME="$(sh "$HERE/iso-name.sh")" || { echo "ERROR: cannot read the version from brand.env" >&2; exit 1; }
 mkdir -p "$OUT"
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -166,6 +168,15 @@ python3 "$HERE/stick-files.py" || echo "WARNING: the stick's file list could not
 mkdir -p config/includes.binary
 cp -a "$ROOT/build/live/includes.binary/." config/includes.binary/
 cp -a "$ROOT/build/live/hooks/." config/hooks/
+# the boot menu's language generator travels beside the hook that calls it: a binary hook runs
+# in live-build's own tree, where this repository is not reachable
+cp "$HERE/menu-langs.py" config/hooks/live/menu-langs.py
+# A binary hook does not reliably inherit this script's environment, so the flag is written
+# into the copy live-build will run. The line it inserts is the first thing the hook reads.
+if [ "${ORION_MENU_LANGS:-1}" = "1" ]; then
+  sed -i '2i ORION_MENU_LANGS=1' config/hooks/live/0210-orion-bootentries.hook.binary
+  echo "menu languages: ORION_MENU_LANGS=1, the disc's menu will be written in six languages"
+fi
 mkdir -p config/includes.installer
 # NOT config/preseed/. live-build copies a preseed from config/preseed/ into the installer as the
 # one it loads by itself, on every entry, and that is what made the entry labelled "asks the
@@ -192,6 +203,13 @@ chmod +x config/hooks/live/*.hook.chroot config/hooks/live/*.hook.binary || true
 
 echo "== brand (one file names the product) =="
 python3 "$ROOT/build/make-brand.py" --check
+# The boot header, drawn here rather than committed: its version and its status word come from
+# brand.env, so a header that says "Preview build 0.9" is the header of THIS build. A committed
+# image would say whatever version was current the day someone ran the script - which is how the
+# first screen and the file name came to disagree. It fails the build if the Arabic font or the
+# shaping library is missing, because half a bilingual header is not a header.
+echo "== the boot header (a stamp, from brand.env) =="
+python3 "$HERE/make-splash.py"
 
 # The pin goes stale on the deployment clock, not the build clock. The shell lane shipped v604,
 # v606, v608 and v609 in one evening; every deploy made a queued build older than the site, and
@@ -319,6 +337,12 @@ python3 "$ROOT/build/check-lang-census.py" "$ROOT/build/live/includes.chroot/usr
 # made the workspace advertise a newer shell than the ISO actually carried.
 bash "$HERE/check-selected-shell-keys.sh" --verify "$ORION_SHELL_KEY_LOCK"
 cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
+# The package the proofs double-click. It was never in the tree - the samples directory carries the
+# two APKs and nothing else - so "double-clicking a .deb opens a graphical installer and installs"
+# was measured against a path that did not exist (run 50933423318: gdebi-gtk ending in "Trace/
+# breakpoint trap", the claim unproven). Built here from text, so the image carries a real package.
+mkdir -p config/includes.chroot/usr/share/orion/samples
+bash "$HERE/make-sample-deb.sh" config/includes.chroot/usr/share/orion/samples
 # A chroot hook cannot see this script's environment. live-build runs it inside the chroot, where
 # only what is on disk exists, and ORION_ANDROID_IMAGE was read by exactly such a hook
 # (0400-orion-android.hook.chroot). So the flag never arrived, the staging branch never ran, and
@@ -341,13 +365,13 @@ if [ -z "$ISO" ]; then
   echo "ERROR: no ISO produced" >&2
   exit 1
 fi
-cp "$ISO" "$OUT/orbit-os-0.9-amd64.iso"
-cd "$OUT" && sha256sum orbit-os-0.9-amd64.iso > SHA256SUMS.txt
+cp "$ISO" "$OUT/$ISO_NAME"
+cd "$OUT" && sha256sum $ISO_NAME > SHA256SUMS.txt
 # The exact size in bytes, once, in the log and beside the ISO. "1.3G" from ls is a
 # rounded number, and someone on a metered connection needs the real one.
 # Read the sealed file, compare it to what we meant to pack, and verify the
 # emitted sidecar against the measured hash from inside the ISO.
-python3 "$HERE/packed-shell-provenance.py" "$OUT/orbit-os-0.9-amd64.iso" "$OUT/SHELL-BUILD.txt" \
+python3 "$HERE/packed-shell-provenance.py" "$OUT/$ISO_NAME" "$OUT/SHELL-BUILD.txt" \
   --expected-index "$SHELL_EXPECTED_INDEX"
 SHELL_STAMP="$(awk '$1 == "stamp" {print $2}' "$OUT/SHELL-BUILD.txt")"
 SHELL_LIVE="$(grep -o 'deployment [a-z ]*says orion-web-v[0-9]*' /tmp/shell-tip.out 2>/dev/null | grep -o 'orion-web-v[0-9]*' | tail -1 || true)"
@@ -361,7 +385,7 @@ fi
     printf 'builds_behind_live  %s\n' "$(( 10#${SHELL_LIVE##*-v} - 10#${SHELL_STAMP##*-v} ))"
   fi
 } >> "$OUT/SHELL-BUILD.txt"
-ISO_BYTES="$(stat -c%s "$OUT/orbit-os-0.9-amd64.iso")"
+ISO_BYTES="$(stat -c%s "$OUT/$ISO_NAME")"
 echo "ISO_BYTES=$ISO_BYTES ($((ISO_BYTES / 1024 / 1024)) MiB, $((ISO_BYTES / 1000000)) MB decimal)"
 printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 
@@ -378,7 +402,7 @@ printf '%s\n' "$ISO_BYTES" > "$OUT/ISO-SIZE-BYTES.txt"
 echo "== the installer's answers are on the image =="
 PRESEED_MISSING=""
 for f in install/preseed-auto.cfg install/preseed-guided.cfg; do
-  if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -find "/$f" 2>/dev/null | grep -q "/$f"; then
+  if xorriso -indev "$OUT/$ISO_NAME" -find "/$f" 2>/dev/null | grep -q "/$f"; then
     echo "PRESEED ok /$f"
   else
     echo "PRESEED MISSING /$f" >&2
@@ -393,7 +417,7 @@ if [ -n "$PRESEED_MISSING" ]; then
 fi
 
 echo "== the image's boot entries =="
-if xorriso -indev "$OUT/orbit-os-0.9-amd64.iso" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
+if xorriso -indev "$OUT/$ISO_NAME" -report_el_torito plain > "$OUT/EL-TORITO.txt" 2>&1; then
   cat "$OUT/EL-TORITO.txt"
   if grep -qi 'efi' "$OUT/EL-TORITO.txt"; then
     echo "EL_TORITO=efi-and-bios"

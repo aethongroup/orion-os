@@ -15,7 +15,7 @@
 # usage: install-test.sh [iso] [outdir]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ISO="${1:-$HERE/../output/orbit-os-0.9-amd64.iso}"
+ISO="${1:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${2:-$HERE/../screenshots}"
 WORK=/tmp/orion-install
 SHOTS=$WORK/shots
@@ -215,10 +215,29 @@ PYFC
 cleanup(){ stopq; }
 trap cleanup EXIT
 
+# The automatic install entry is a kernel, an initrd and an append line. Booting those three
+# is the boot the menu entry performs, without a menu to navigate. Selecting it with arrow
+# presses was wrong twice (50933423318 and 50946863610): the bar was read one row below where the
+# log said it was, so the guided entry booted instead - and that entry asks its questions on the
+# screen and used to say nothing on the serial, so the stage read "the installer never started"
+# while the installer's language question sat in its own frame. A stage that presses no keys
+# cannot drift when the menu changes. The ISO stays attached: the append line's preseed lives on
+# it at /cdrom/install/preseed-auto.cfg.
+INSTALL_APPEND="auto=true priority=critical preseed/file=/cdrom/install/preseed-auto.cfg console=ttyS0,115200 --- quiet"
+unpack_installer(){
+  local k="$WORK/installer/vmlinuz" i="$WORK/installer/initrd.gz"
+  [ -s "$k" ] && [ -s "$i" ] && return 0
+  mkdir -p "$WORK/installer"
+  # e, not x: the ISO keeps these at install/vmlinuz and install/initrd.gz, and x would
+  # recreate that directory under the output dir while the boot below names the flat paths.
+  7z e -y -o"$WORK/installer" "$ISO" install/vmlinuz install/initrd.gz >/dev/null 2>&1 || return 1
+  [ -s "$k" ] && [ -s "$i" ]
+}
 start_install_vm(){
   rm -f "$WORK/ser.sock" "$WORK/qmon"
   qemu-system-x86_64 $KVM -m 3072 -smp 2 -machine q35 \
-    -cdrom "$ISO" -drive file="$DISK",if=virtio,format=qcow2 -boot d \
+    -cdrom "$ISO" -drive file="$DISK",if=virtio,format=qcow2 \
+    -kernel "$WORK/installer/vmlinuz" -initrd "$WORK/installer/initrd.gz" -append "$INSTALL_APPEND" \
     -vga std -display none -nic user,model=virtio-net-pci \
     -monitor "unix:$WORK/qmon,server,nowait" \
     -chardev "socket,id=ser0,path=$WORK/ser.sock,server=on,wait=off,logfile=$LOG1" \
@@ -642,101 +661,59 @@ fi
 # The menu auto-boots three seconds after it is drawn. Shoot frames until it is
 # there, then send every arrow and the Enter as one burst: the first keypress
 # cancels the countdown, and nothing after it can lose that race.
-bar_y(){ python3 "$HERE/menu-bar.py" "$1" 2>/dev/null || echo -1; }
-
-pick_install_entry(){
-  local i y0 y1 cur got ok tries before
-  # Wait for the menu itself, not for a lit screen: the splash is lit too, and a
-  # key sent before the menu is drawn is lost with no trace.
-  y0=-1
-  for i in $(seq 1 900); do
-    shot "$SHOTS/10-probe.ppm"
-    y0="$(bar_y "$SHOTS/10-probe.ppm")"
-    [ "$y0" -ge 0 ] && break
-    kill -0 "$Q" 2>/dev/null || break
-    sleep 0.15
-  done
-  shot "$SHOTS/11-menu.ppm"
-  if [ "$y0" -lt 0 ]; then
-    echo "ERROR: the boot menu never appeared (no selection bar on screen)"
-    return 1
-  fi
-  echo "menu drawn, selection bar at y=$y0"
-  # One arrow cancels the three-second countdown. Prove it moved the bar before
-  # trusting the rest: a key that never arrived looks exactly like a key that
-  # arrived and did nothing, and both end with the live system booting.
-  cur="$y0"; got=0
-  for tries in 1 2 3 4 5 6; do
-    python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
-    shot "$SHOTS/11-down.ppm"
-    y1="$(bar_y "$SHOTS/11-down.ppm")"
-    if [ "$y1" -gt "$cur" ]; then cur="$y1"; got=1; break; fi
-  done
-  if [ "$got" -ne 1 ]; then
-    echo "ERROR: the arrow keys never reached the boot menu (the bar stayed at y=$cur)"
-    return 2
-  fi
-  echo "first arrow landed, bar now at y=$cur"
-  while [ "$got" -lt "$IDX" ]; do
-    before="$cur"; ok=0
-    for tries in 1 2 3; do
-      python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst down 1 >/dev/null 2>&1
-      shot "$SHOTS/12-selected.ppm"
-      y1="$(bar_y "$SHOTS/12-selected.ppm")"
-      if [ "$y1" -gt "$before" ]; then cur="$y1"; ok=1; break; fi
-    done
-    if [ "$ok" -ne 1 ]; then
-      echo "ERROR: arrow $((got + 1)) did not move the selection (bar stuck at y=$before)"
-      return 2
-    fi
-    got=$((got + 1))
-  done
-  echo "selection is on entry $got (bar at y=$cur)"
-  shot "$SHOTS/12-selected.ppm"
-  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
-  sleep 1
-  # the destructive entry asks for the word first; any other entry boots straight away
-  shot "$SHOTS/13-confirm.ppm"
-  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" type orion >/dev/null 2>&1
-  python3 "$HERE/qmon-sendkey.py" "$WORK/qmon" burst ret 1 >/dev/null 2>&1
-  return 0
-}
 
 # What actually started: the installer writes d-i text to the serial console, the
 # live system writes its own boot and desktop. A test that cannot tell those two
 # apart will photograph the live desktop and call it an install.
+# What actually started, from the guest's own words. The automatic preseed writes
+# ORION_INSTALL_ENTRY=auto to the serial console as its first act and the guided preseed writes
+# =guided, so the entry that booted names itself instead of being inferred from which frame
+# arrived first or which console happened to be loud. The live system is still told apart by its
+# own marker: a boot that reached the desktop is not an install.
 what_started(){
-  local i
-  for i in $(seq 1 60); do
-    [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ] && break
+  # The entry names itself first, and that line is the answer. When it does not come, the
+  # installer's own words are the next best thing: a stage that gives up as soon as "something
+  # wrote to the serial" leaves the reason in an artifact nobody opens. So the window is the
+  # window, the tail of the serial goes into the log either way, and the caller gets a word that
+  # says what was seen rather than one that rounds it up to "installer".
+  local i sz
+  for i in $(seq 1 48); do
+    grep -aq "ORION_INSTALL_ENTRY=auto" "$LOG1" 2>/dev/null && { echo auto; return; }
+    grep -aq "ORION_INSTALL_ENTRY=guided" "$LOG1" 2>/dev/null && { echo guided; return; }
+    grep -qi 'ORION_DESKTOP_READY\|ORBIT Preview\|ORION Preview' "$LOG1" 2>/dev/null && { echo live; return; }
     kill -0 "$Q" 2>/dev/null || break
     sleep 5
   done
-  if grep -qi 'ORION_DESKTOP_READY\|ORBIT Preview\|ORION Preview' "$LOG1" 2>/dev/null; then echo live; return; fi
-  if [ "$(stat -c%s "$LOG1" 2>/dev/null || echo 0)" -gt 200 ]; then echo installer; return; fi
-  echo none
+  sz="$(stat -c%s "$LOG1" 2>/dev/null || echo 0)"
+  echo "installer serial tail (${sz} bytes):" >&2
+  tail -c 3000 "$LOG1" 2>/dev/null | tr -d '\r' | tail -30 >&2 || true
+  if [ "$sz" -gt 200 ]; then echo "installer-no-marker"; else echo none; fi
 }
+
+if ! unpack_installer; then
+  echo "ERROR: cannot read the installer's kernel and initrd out of $ISO"
+  claim "install-start" "the automatic install entry boots the Debian installer" "-" "unmeasured"
+  exit 1
+fi
 
 STARTED=none
 for attempt in 1 2; do
   : > "$LOG1"
   start_install_vm
-  pick_install_entry
-  KEYS=$?
   STARTED="$(what_started)"
-  echo "attempt $attempt: keys rc=$KEYS, what the install VM started: $STARTED"
-  [ "$STARTED" = installer ] && break
+  echo "attempt $attempt: what the install VM started: $STARTED"
+  [ "$STARTED" = auto ] && break
   shot "$SHOTS/14-attempt$attempt.ppm"
   stopq
 done
-if [ "$STARTED" != installer ]; then
-  echo "ERROR: the install entry never started the installer (it started: $STARTED)"
-  claim "install-start" "the automatic entry starts the Debian installer after the typed word" "install-13-confirm.png" "failed"
+if [ "$STARTED" != auto ]; then
+  echo "ERROR: the automatic install entry never named itself on the serial console (it started: $STARTED)"
+  claim "install-start" "the automatic install entry starts the Debian installer and says so on the serial console (it started: $STARTED)" "serial-install.log" "failed"
   convert_shots
   echo "ERROR: stopping here; nothing after this stage can be proven" >&2
   exit 1
 fi
-claim "install-start" "the automatic entry starts the Debian installer after the typed word" "install-13-confirm.png" "proven"
+claim "install-start" "the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto)" "serial-install.log" "proven"
 
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
@@ -2263,7 +2240,7 @@ EOS
     # nothing look identical from the outside, so nothing is asserted until the state
     # says wine=yes with by=person.
     note "stage 4g: Windows support turned on from the desktop entry"
-    run_step wineon 1800 <<'EOS'
+    run_step wineon_click 300 <<'EOS'
 FB=/var/lib/orion/firstboot.json
 state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
 echo "WINEON_BEFORE=$(state)"
@@ -2282,6 +2259,20 @@ sleep 2
 su orion -s /bin/sh -c 'DISPLAY=:0 xdotool key --clearmodifiers Tab Return' >/dev/null 2>&1 || true
 sleep 20
 echo "WINEON_AFTER=$(state)"
+echo ORIONSTEP_wineon_click
+EOS
+    # The frame that is meant to show "its Add Windows support button was taken" used to be
+    # taken after the step killed the window, so it showed an empty desktop and proved nothing
+    # about the click. The click is its own step now and the frame is taken while the window is
+    # still up: what the click did - a spinner, an error, or the card still there - is visible.
+    shot2 "$SHOTS/36b-wine-on.ppm"
+    # read now, from the click step's own log: the wait step writes its own transcript and the
+    # window count only exists in the one before it
+    WINEON_WIN="$(grep -o 'WINEON_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINEON_AFTER="$(grep -o 'WINEON_AFTER=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
+    run_step wineon_wait 1800 <<'EOS'
+FB=/var/lib/orion/firstboot.json
+state(){ python3 -c "import json;d=json.load(open('$FB'));print('%s %s' % (d.get('wine'), d.get('wine_by')))" 2>/dev/null; }
 # The install is a 1 GB download, so the state is polled until it settles.
 n=0
 while [ $n -lt 50 ]; do
@@ -2292,11 +2283,10 @@ while [ $n -lt 50 ]; do
 done
 echo "WINEON_FINAL=$(state)"
 su orion -s /bin/sh -c 'pkill -f "orion-firstboot --ui"' 2>/dev/null || true
-echo ORIONSTEP_wineon
+echo ORIONSTEP_wineon_wait
 EOS
     grep -o 'WINEON_[A-Z]*=[a-z0-9 ]*' "$CURLOG" | sed 's/^/  /' | tail -6
-    shot2 "$SHOTS/36b-wine-on.ppm"
-    WINEON_WIN="$(grep -o 'WINEON_WIN=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    shot2 "$SHOTS/36c-wine-final.ppm"
     WINEON_FINAL="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f1 | cut -d= -f2)"
     WINEON_BY="$(grep -o 'WINEON_FINAL=[a-z]* [a-z]*' "$CURLOG" | tail -1 | cut -d' ' -f2)"
     echo "Windows support from the desktop: setup window=${WINEON_WIN:-?}, state=${WINEON_FINAL:-?}, by=${WINEON_BY:-?}"

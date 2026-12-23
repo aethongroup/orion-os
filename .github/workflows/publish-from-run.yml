@@ -26,6 +26,10 @@ on:
         description: "The tag to publish under, e.g. orion-v0.9.0-b158."
         type: string
         required: true
+      draft:
+        description: "Create it as a draft: the whole publish path runs - artifact, volumes, sums, notes, assets - and nothing is visible without push access. The channel step is skipped, because a channel that offers a draft is a published ISO with extra steps."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -58,16 +62,43 @@ jobs:
       # publish with whatever the run happened to be given.
       - name: the release token is there
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "REFUSING: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published." >&2
+          # The run's own token, not a stored PAT. Every other workflow in this repository publishes
+          # with it, it is scoped to this run and expires with it, and a long-lived credential on a
+          # second path is blast radius for nothing. The check that used to live here refused because
+          # secrets.RELEASE_TOKEN was empty in this repository - so this workflow had never been able
+          # to publish anything at all, which is why nobody noticed it could not.
+          #
+          # A guard that only checks a variable is set is decoration, so this one asks GitHub what
+          # the token may do. Reading .permissions.push from the repository was the first attempt
+          # and it answered false for a token the runner itself reported as "Contents: write"
+          # (run 50965308127), so it tested the wrong thing and refused a publish that would have
+          # worked. This asks by attempting a write that cannot change anything: create a branch
+          # that already exists. A token that may write gets 422 "Reference already exists"; one
+          # that may not gets 403. Nothing is created either way, and it is the same authorization
+          # the release call needs a minute later.
+          REPO="${{ github.repository }}"
+          MAIN_SHA=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+                       "https://api.github.com/repos/$REPO/git/ref/heads/main" \
+                     | jq -r '.object.sha // empty')
+          if [ -z "$MAIN_SHA" ]; then
+            echo "REFUSING: this run cannot even read the main branch, so it cannot publish. Nothing was published." >&2
             exit 1
           fi
+          CODE=$(curl -s -o /tmp/canary.json -w '%{http_code}' -X POST \
+                   -H "Authorization: Bearer $GH_TOKEN" \
+                   "https://api.github.com/repos/$REPO/git/refs" \
+                   -d "{\"ref\":\"refs/heads/main\",\"sha\":\"$MAIN_SHA\"}")
+          case "$CODE" in
+            422) echo "token can write to this repository (duplicate ref refused with 422, not forbidden)" ;;
+            *) echo "REFUSING: this run's token cannot write contents here (HTTP $CODE: $(jq -r '.message // ""' /tmp/canary.json)). Nothing was published." >&2
+               exit 1 ;;
+          esac
 
       - name: that run measured what it built
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -87,7 +118,7 @@ jobs:
 
       - name: take that run's ISO
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -100,7 +131,15 @@ jobs:
           unzip -o -q /tmp/iso.zip -d /tmp/iso
           ls -l /tmp/iso
           cd /tmp/iso
-          sha256sum orbit-os-0.9-amd64.iso | tee SHA256SUM.iso.txt
+          # The name comes from the artifact, not from a constant here: whatever the run built is
+          # what this publishes, and the version lives in brand.env in the tree that built it.
+          ISO_NAME=$(ls -1 *.iso | head -1)
+          [ -n "$ISO_NAME" ] || { echo "ERROR: the artifact carries no ISO" >&2; exit 1; }
+          echo "ISO_NAME=$ISO_NAME" >> "$GITHUB_ENV"
+          # The one sums file is written below, from the bytes that get uploaded. This used to drop a
+          # SHA256SUM.iso.txt here as well; two sums files with different names is how the help page
+          # came to point at a third name that existed in no release.
+          sha256sum "$ISO_NAME"
 
       - uses: actions/checkout@v4
         with:
@@ -111,35 +150,25 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip
-          python3 build/packed-shell-provenance.py /tmp/iso/orbit-os-0.9-amd64.iso /tmp/iso/SHELL-BUILD.txt --check --require-source
+          python3 build/packed-shell-provenance.py /tmp/iso/$ISO_NAME /tmp/iso/SHELL-BUILD.txt --check --require-source
 
       - name: volumes, notes and the release
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           cd /tmp/iso
           TAG="${{ inputs.tag }}"
-          ISO_BYTES=$(stat -c%s orbit-os-0.9-amd64.iso)
+          ISO_BYTES=$(stat -c%s $ISO_NAME)
           rm -rf parts && mkdir parts
-          ( cd parts && 7z a -mx0 -v1343m orbit-os-0.9-amd64.iso.7z ../orbit-os-0.9-amd64.iso >/dev/null )
-          ( cd parts && sha256sum orbit-os-0.9-amd64.iso.7z.0* > SHA256SUMS.parts )
-          N=$(ls parts/orbit-os-0.9-amd64.iso.7z.0* | wc -l)
-          {
-            echo "The image is 2.69 GB and a GitHub release asset cannot be 2 GiB or more, so it ships as a"
-            echo "multi-volume 7z archive. Download every volume into one folder and do not rename them."
-            echo
-            echo "On a PC with 7-Zip (or p7zip on Linux):"
-            echo "  right-click orbit-os-0.9-amd64.iso.7z.001 and choose Extract, or"
-            echo "  7z x orbit-os-0.9-amd64.iso.7z.001"
-            echo
-            echo "On Android with ZArchiver (7zip is one of the formats its own page lists):"
-            echo "  put every volume in one folder, tap orbit-os-0.9-amd64.iso.7z.001, Extract here"
-            echo
-            echo "You get orbit-os-0.9-amd64.iso back. Check it against SHA256SUM.iso.txt, then write it to a"
-            echo "USB stick: EtchDroid on Android over an OTG cable, balenaEtcher or Rufus on a PC, or"
-            echo "  sudo dd if=orbit-os-0.9-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync"
-          } > parts/HOW-TO-JOIN.txt
+          ( cd parts && 7z a -mx0 -v1343m $ISO_NAME.7z ../$ISO_NAME >/dev/null )
+          # One sums file for everything a person downloads, written from the bytes being uploaded by
+          # the same script the build's own publish step calls, so there is one rendering of it and
+          # not two. See build/release-sums.sh for why it replaced the two split files.
+          sh "$GITHUB_WORKSPACE/build/release-sums.sh" "$PWD/$ISO_NAME" "$PWD/parts" > SHA256SUMS.txt
+          N=$(ls parts/$ISO_NAME.7z.0* | wc -l)
+          # One rendering of the how-to, from the release's own name and volume count.
+          sh "$GITHUB_WORKSPACE/build/release-howto.sh" "$ISO_NAME" "$N" > parts/HOW-TO-JOIN.txt
           {
             echo "ORBIT Preview, by DATUM. Live ISO, x86_64."
             echo
@@ -156,15 +185,19 @@ jobs:
             echo "- Windows support, WhatsApp Web and the installed programs' launch rows are unproven in this build, not proven working."
             echo
             echo "Image: $ISO_BYTES bytes"
-            echo "sha256 of the image you get back:"; cat SHA256SUM.iso.txt
+            echo "sha256 of every file this release carries:"; cat SHA256SUMS.txt
             echo
-            echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.parts has one line per volume."
+            echo "It ships as $N volumes of a 7z archive. HOW-TO-JOIN.txt has the one step for a PC and the one for Android, and SHA256SUMS.txt has one line per volume and one for the joined image."
           } > /tmp/notes.md
-          gh release create "$TAG" \
+          # A draft runs this whole step and stays invisible: it is how the sums file is proved
+          # against the bytes actually served without publishing an image that is the owner's call.
+          DRAFT=""
+          if [ "${{ inputs.draft }}" = "true" ]; then DRAFT="--draft"; echo "draft: nothing here becomes visible without push access"; fi
+          gh release create "$TAG" $DRAFT \
              --repo "${{ github.repository }}" \
              --title "ORBIT Preview ${{ inputs.tag }} (measured, not green)" \
              --notes-file /tmp/notes.md \
-             parts/orbit-os-0.9-amd64.iso.7z.0* parts/SHA256SUMS.parts parts/HOW-TO-JOIN.txt SHA256SUM.iso.txt
+             parts/$ISO_NAME.7z.0* SHA256SUMS.txt parts/HOW-TO-JOIN.txt
           echo "published $TAG" >> $GITHUB_STEP_SUMMARY
           gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
@@ -176,8 +209,11 @@ jobs:
       # what this release published, and that is a row here rather than a tool somebody has
       # to remember to call.
       - name: the channel offers the build this image carries
+        # A draft published nothing, so the channel must not offer it: that is the difference
+        # between a rehearsal and a release.
+        if: ${{ !inputs.draft }}
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # The tree of the run being published, not of this workflow's default branch: the

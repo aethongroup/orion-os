@@ -107,7 +107,30 @@ if [ -f "$B/isolinux/live.cfg" ]; then
   # person with a dark display is worse than no fail-safe: it is the entry picked when
   # something is already wrong.
   sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/([[:space:]]*append .*) vga=788/\1/' "$B/isolinux/live.cfg"
+  # nomodeset on its own made the label true and the entry useless. It stops a kernel
+  # mode-setting driver loading, and nothing then told X which driver to use: on run
+  # 50933423318 the entry reached graphical.target with the display still in 720x400 text
+  # mode for all 540 s of the window, so no session came up and the shell that writes the
+  # fallback notice never started. live-config honours xforcevesa by writing an xorg.conf that
+  # forces the vesa driver, which is the basic driver this entry promises a person.
+  #
+  # console=ttyS0 is the other half of the same defect: without it the entry writes nothing to
+  # the serial log (nine lines, all of them the agetty banner), so the row that has to prove
+  # this entry has no log to read when it fails. Every other live entry in this menu carries it.
+  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 xforcevesa console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles/' "$B/isolinux/live.cfg"
   grep -a -A4 '^label live-amd64-failsafe$' "$B/isolinux/live.cfg" >> "$LOG" 2>&1 || true
+  # The label is a promise and the test reads two words back from the image. A build that
+  # ships an entry without them would fail that test at the end of a two-hour run; it fails
+  # here instead, with the entry printed.
+  FAILSAFE_APPEND=$(awk '/^label live-amd64-failsafe$/{f=1} f&&/^[[:space:]]*append /{print; exit}' "$B/isolinux/live.cfg")
+  case "$FAILSAFE_APPEND" in
+    *nomodeset*xforcevesa*|*xforcevesa*nomodeset*) ;;
+    *) echo "FAIL: the fail-safe entry does not carry both nomodeset and xforcevesa: $FAILSAFE_APPEND" >&2; exit 1 ;;
+  esac
+  case "$FAILSAFE_APPEND" in
+    *console=ttyS0*) ;;
+    *) echo "FAIL: the fail-safe entry writes nothing to the serial log: $FAILSAFE_APPEND" >&2; exit 1 ;;
+  esac
 fi
 for g in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do
   [ -f "$g" ] || continue
@@ -120,9 +143,14 @@ def add(match):
     block = match.group(0)
     # the same two words as the isolinux entry: nomodeset on, vga=788 off
     block = re.sub(r"(\s)vga=788\b", "", block)
-    if "nomodeset" in block:
-        return block
-    return re.sub(r"(?m)^(\s*linux\s+.*\S)\s*$", r"\1 nomodeset", block, count=1)
+    # the same two words as the isolinux entry: nomodeset on (what the shell reads and the
+    # kernel honours), xforcevesa on (what tells X to use the vesa driver once nomodeset has
+    # stopped the kernel's own driver loading)
+    for word in ("nomodeset", "xforcevesa"):
+        if word in block:
+            continue
+        block = re.sub(r"(?m)^(\s*linux\s+.*\S)\s*$", r"\1 " + word, block, count=1)
+    return block
 new = re.sub(r"(?ms)^menuentry[^\n]*fail-safe[^\n]*\{.*?^\}", add, text)
 if new != text:
     open(path, "w", encoding="utf-8").write(new)
@@ -345,6 +373,51 @@ except OSError as exc:
 PYORD
 }
 order_menu
+
+# ---------- the language line ----------
+# The 98 languages live on the stick's page and in the installed system; the menu a person meets
+# first speaks one. It cannot speak Arabic, and that is a limit of the renderer, not of the
+# translation: syslinux draws with a code-page-437 VGA font that has no Arabic glyphs at all and
+# does no shaping and no bidi, and GRUB's gfxterm draws Arabic unjoined and left to right - which
+# is not a translated menu, it is a broken-looking one, and worse for an Arabic reader than a menu
+# they can read in English. So the BIOS menu stays English and says where the choice lives,
+# instead of offering a choice it cannot draw.
+#
+# The menu is written in the Latin-script languages the font does carry (de, es, fr, it, nl, pt)
+# with a Language row at the top, by build/menu-langs.py. It is on by default now that a boot has
+# photographed it: run 50942762541 shows the Language row at the top, the language menu behind it,
+# and the menu itself reading "Lancer ORBIT - ouvre le systeme, rien n'est ecrit" with its accents
+# drawn. ORION_MENU_LANGS=0 turns it off, which is what to do if a build ever comes back with a
+# prompt instead of a menu.
+add_language_line() {
+  [ -f "$B/isolinux/live.cfg" ] || return 0
+  if [ "${ORION_MENU_LANGS:-1}" = "1" ]; then
+    GEN="$(dirname "$0")/menu-langs.py"
+    if [ ! -f "$GEN" ]; then
+      echo "ERROR: ORION_MENU_LANGS=1 but $GEN is not beside this hook." >&2
+      exit 1
+    fi
+    if ! python3 "$GEN" "$B" --log "$LOG"; then
+      echo "ERROR: the menu's language files could not be written." >&2
+      echo "  The menu would be half English with nothing saying which half, so this build stops." >&2
+      exit 1
+    fi
+    echo "menu languages: written, $(ls "$B/isolinux"/lang-*.cfg 2>/dev/null | wc -l) language files" >> "$LOG"
+    return 0
+  fi
+  python3 - "$B/isolinux/live.cfg" <<'PYLANG'
+import re, sys
+path = sys.argv[1]
+line = "Language: on the stick's page, and in the installed system"
+text = open(path, encoding="utf-8", errors="replace").read()
+text = re.sub(r"^label orion-language\n(?:[ \t].*\n)*\n?", "", text, flags=re.M)
+row = ("label orion-language\n\tmenu label %s\n\tmenu disable\n\n" % line)
+cut = text.index("label ") if "label " in text else len(text)
+open(path, "w", encoding="cp437", errors="replace").write(text[:cut] + row + text[cut:])
+PYLANG
+  echo "menu languages: English only, with the line that says where the choice is" >> "$LOG"
+}
+add_language_line
 
 # ---------- does this bootloader take a font wider than 8 pixels? ----------
 # The entry labels are drawn by the built-in VGA font, which is 8 pixels wide and has no Arabic in

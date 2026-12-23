@@ -16,20 +16,24 @@
       padding:.85rem 1rem; margin:.5rem 0; border-radius:.7rem;
       background:#141a30; color:#e9ecf3; text-decoration:none; border:1px solid #232c4a; }
  .v .n { font-family: ui-monospace, monospace; direction:ltr; }
- .v .s { color:#8f98b2; font-size:.9rem; direction:ltr; }
+ .v .f { color:#c9d1e6; font-size:.9rem; direction:ltr; font-family: ui-monospace, monospace;
+        word-break:break-all; }
  h2 { font-size:1.05rem; margin:2rem 0 .4rem; color:#cfd6e8; }
  code { background:#141a30; padding:.15rem .4rem; border-radius:.35rem; direction:ltr; display:inline-block; }
  .hash { direction:ltr; text-align:left; font-family: ui-monospace, monospace; font-size:.8rem;
          word-break:break-all; background:#141a30; padding:.6rem; border-radius:.5rem; }
- .warn { border-inline-start:3px solid #f0a; padding-inline-start:.8rem; color:#d7c6d8; }
+ .warn { border-inline-start:3px solid #ffb454; padding-inline-start:.8rem; color:#d7c6d8; }
+ /* #ffb454 is the shell's own --warn, written as a literal because this page is a snapshot with
+    no tokens of its own: a warning edge should look like this product's idea of a warning. */
 </style>
 </head>
 <body>
 <main>
   <h1>ORBIT Preview</h1>
   <p class="lead">جزءان فقط، نزّلهما الاثنين في مجلد واحد ولا تغيّر أسماءهما، ثم افتح الجزء الأول.</p>
-  <a class="v" href="https://datum-dl.pages.dev/dl/orion-iso/part-1"><span class="n">001</span><span class="s">1343 MB</span></a>
-<a class="v" href="https://datum-dl.pages.dev/dl/orion-iso/part-2"><span class="n">002</span><span class="s">1220 MB</span></a>
+  <a class="v" href="https://datum-dl.pages.dev/dl/orion-iso/part-1"><span class="n">001</span><span class="f">orion-os-0.9-amd64.iso.7z.001</span></a>
+<a class="v" href="https://datum-dl.pages.dev/dl/orion-iso/part-2"><span class="n">002</span><span class="f">orion-os-0.9-amd64.iso.7z.002</span></a>
+  <p class="lead">الحجم الكلي حوالي ٢٫٥ GB.</p>
   
 
 
@@ -43,7 +47,7 @@
   <p>على أندرويد بـ ZArchiver: ضع الجزئين في مجلد واحد، اضغط على <code>.001</code> ثم Extract here.</p>
   <p>بعد فك الضغط تحصل على <code>orion-os-0.9-amd64.iso</code>، واكتبه على فلاشة بـ EtchDroid على أندرويد أو balenaEtcher على الكمبيوتر.</p>
   <h2>البصمة</h2>
-  <div class="hash">32907299dbf235dd679503d55e2843b1aaee8c5f8ef05056bdbe0af764498da3</div>
+  <p>البصمة الكاملة للصورة وللجزأين في ملف <code>SHA256SUMS.txt</code> المرفق مع الإصدار: سطر لكل ملف نزّلته.</p>
   <h2>ما لا يعمل بعد</h2>
   <p class="warn">أول تشغيل يثبّت البرامج واحداً واحداً ويأخذ ربع ساعة أو أكثر. وبرنامجان من ثمانية وعشرين لم يُثبّتا (evince و telegram-desktop) والبطاقة تقول أيّهما.</p>
 </main>

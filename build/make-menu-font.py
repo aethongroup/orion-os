@@ -270,10 +270,12 @@ def main():
         cells = draw_mixed(a.label, a.width, a.height, a.size)
         preview_cells(cells, a.width, a.height, a.out)
         return 0
-    # The printable ASCII range first, so byte value == character for everything the menu already
-    # says in English, then the Arabic letters the labels need. A glyph the font does not carry
-    # draws as an empty cell, which is exactly what the preview is for.
-    chars = [chr(c) for c in range(0x20, 0x7F)]
+    # Byte value == character, for every letter the menu can say: printable ASCII first, then
+    # Latin-1, then the Arabic letters. Latin-1 is in here because the menu now speaks French,
+    # Spanish, German, Italian, Dutch and Portuguese, and a label written with the wrong encoding
+    # draws as empty cells - "rien n'est ecrit" with no accents is a plain word, "Ã©" is a bug.
+    # A glyph the font does not carry draws as an empty cell, which is what the preview is for.
+    chars = [chr(c) for c in range(0x20, 0x100)]
     chars += [chr(c) for c in range(0x0600, 0x06FF) if chr(c).isalpha()]
     data = build(chars, a.width, a.height, a.size)
     with open(a.out, "wb") as fh:
