@@ -444,6 +444,14 @@ def check_tree(root):
           "every phase writes a line to a status file, the bound writes its own line there, and the "
           "publish step reads that file before it decides what to call the run",
           "run 51261841425: the bound fired at 3300s and the published verdict said crashed")
+    # Run 51289423589's verdict held one claim, android-desktop, that no stage declared, and the
+    # claims check passed because it only asked whether the declared ones had been written. A check
+    # that looks one way cannot fail on a row nobody declared.
+    check("claims written that this stage never declared" in proof and "assert_declared" in proof
+          and proof.count("assert_declared") >= 3,
+          "a claim written but never declared by its stage stops the run, so a verdict cannot pass "
+          "the claims check on a row nobody asked for",
+          "run 51289423589: a verdict with one undeclared claim passed")
     # A hang with three logs is a diagnosis. The installer is given 120s and, when it does not
     # answer, the container's logcat, its dmesg and the host's dmesg are captured.
     check('say("install", "hang"' in daemon and 'say("install", "hanglogcat"' in daemon

@@ -396,6 +396,18 @@ assert_claims(){
   [ -z "$_miss" ] || harness_stop "claims this run intends to write were never written:${_miss}" "${BASH_LINENO[0]:-?}"
   ASSERTED=1
 }
+assert_declared(){
+  # The other direction, and the one that let run 51289423589 through: a claim this stage WROTE but
+  # never declared. That run published a verdict holding one claim, android-desktop, which no stage
+  # listed - and "every declared claim was written" was satisfied by a file whose only row nobody
+  # had asked for. A check that only looks one way cannot fail on the thing that slipped through.
+  _extra=""
+  while IFS='|' read -r _kind _name _rest; do
+    case "${_name:-}" in ""|"*"*) continue ;; esac
+    case " $INTENDED_CLAIMS " in *" $_name "*) ;; *) _extra="$_extra $_name" ;; esac
+  done < "$CLAIMS_FILE"
+  [ -z "$_extra" ] || harness_stop "claims written that this stage never declared:${_extra}" "${BASH_LINENO[0]:-?}"
+}
 
 # The from-zero path says so before it measures anything. This row used to sit at 3b, after the boot
 # sections, so a from-zero run that died at the desktop wait published no state row at all and the
@@ -964,6 +976,7 @@ PYJ
   # 0 either way: a state that could not be saved is a row and a warning, not a reason to leave the
   # APK unmeasured. The verdict this stage writes is a scratch file; the install job publishes.
   assert_claims
+  assert_declared
   exit 0
 fi
 
@@ -1115,8 +1128,10 @@ if [ "${FRAMES:-0}" -eq 0 ]; then
 fi
 echo "frames kept: $FRAMES"
 
-# The intended claims were listed per stage at the top of section 1, and every stage asserts them.
+# The intended claims were listed per stage at the top of section 1, and every stage asserts them -
+# in both directions: none missing, and none written that was never declared.
 assert_claims
+assert_declared
 
 # The green has to mean the outcome, not the layer under it: installed, open in a window on this
 # desktop, and the app's own code moving. Any one of those missing is not "ORBIT runs Android apps".

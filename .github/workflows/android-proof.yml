@@ -555,15 +555,35 @@ jobs:
           exit "$RC"
 
 
+      # Run 51289423589's android-proof artifact came out at 2,168 bytes - smaller than one frame in
+      # its own release - so the step said it kept the frames, the console and the claims and kept
+      # almost nothing, and the evidence existed only in a step log that expires. So the evidence is
+      # collected into one directory first, listed with its size in this job's log, and the upload
+      # names that directory: a flat set of files whose absence is visible rather than a set of
+      # absolute paths whose least common ancestor decided what was included.
+      - name: Collect the evidence
+        if: always()
+        run: |
+          set -uo pipefail
+          D=evidence
+          mkdir -p "$D"
+          cp -f screenshots-android/*.png "$D/" 2>/dev/null || true
+          cp -f screenshots-android/*.log "$D/" 2>/dev/null || true
+          for f in /tmp/android-serial.log /tmp/android-proof-run.log /tmp/android-claims.txt /tmp/android-proof-status.txt /tmp/android-state-pre.txt; do
+            [ -f "$f" ] && cp -f "$f" "$D/" || true
+          done
+          ls -l "$D" || true
+          echo "evidence bytes: $(du -sb "$D" 2>/dev/null | cut -f1)"
+          [ -s "$D/android-serial.log" ] || echo "::warning title=no-serial-log::the guest console is not in the evidence directory"
+          [ -s "$D/android-proof-run.log" ] || echo "::warning title=no-host-log::the proof's own output is not in the evidence directory"
+          [ "$(ls -1 "$D"/*.png 2>/dev/null | wc -l)" -gt 0 ] || echo "::warning title=no-frames::no frame reached the evidence directory"
+
       - name: Keep the frames, the console and the claims
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-proof
-          path: |
-            screenshots-android/*
-            /tmp/android-serial.log
-            /tmp/android-proof-run.log
+          path: evidence
           if-no-files-found: warn
           retention-days: 14
 
