@@ -1,1 +1,1 @@
-{"at":"2026-12-23T06:19:28Z","run":"51238205971","job":"build","phase":"stage 4e: the Windows support question answers itself with not now","stage":"firstboot-card-return","elapsed":5395}
+{"at":"2026-12-23T06:19:30Z","run":"51238205971","job":"build","phase":"stage 4f: every installed program has to open a window","stage":"firstboot-wine-default","elapsed":5397}
