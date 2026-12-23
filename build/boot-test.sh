@@ -474,8 +474,11 @@ bootfocus(){
   # The name is the product's, so it comes from brand.env: run 50346410570 failed this row
   # with "the focused window is ORBIT Shell, not the shell" - the window was right and the
   # comparison was a literal from before the rename.
+  # The separator sometimes survives the read: run 51238205971 reported the focused window as
+  # "=ORBIT Shell" - the window was right, the parse kept the "=" that joins the marker to the
+  # answer. Both spellings name the shell, so both count.
   case "${nm:-}" in
-    "${BRAND_NAME:-ORBIT} Shell") claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (${nm})" "p8-boot-a.png" "proven" ;;
+    "${BRAND_NAME:-ORBIT} Shell"|"=${BRAND_NAME:-ORBIT} Shell") claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (${nm})" "p8-boot-a.png" "proven" ;;
     "")            claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window could not be read at all, so nothing is known about it)" "p8-boot-a.png" "unproven" ;;
     *)             claim "focus-at-boot" "the shell holds the keyboard as soon as the desktop is up (the focused window is ${nm:-nothing}, not the shell, so a person typing at the desktop is typing into that)" "p8-boot-a.png" "failed" ;;
   esac
