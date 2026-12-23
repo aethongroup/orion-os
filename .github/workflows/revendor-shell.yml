@@ -90,7 +90,14 @@ jobs:
           PY
           git config user.name "ORION CI"
           git config user.email "ci@aethongroup.example"
-          git add build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json
+          # WHAT THE FETCH WROTE, NOT A HAND LIST OF IT. The add named the shell directory and
+          # guard-baseline.json, and fetch-shell.py also writes build/shell-manifest.json and the tree's own
+          # index - so after the commit there were unstaged changes, and the push retry below could not
+          # rebase: measured 2026-12-23 on run 51247378221, "error: cannot rebase: You have unstaged changes.
+          # Please commit or stash them", which reads as a git complaint rather than as a check that broke,
+          # and left the pin behind while every later build refused it. A runner checkout is clean, so
+          # everything dirty here is the fetch's own output.
+          git add -A
           git commit -m "shell: re-vendor the deployed shell ($(cat /tmp/revendor.txt)) [skip ci]"
           # This run fetched the tree a minute ago, and anything pushed to main since then makes the
           # push a non-fast-forward. Run 50485281919 failed exactly that way at 12:08:08, eight
@@ -100,6 +107,15 @@ jobs:
           if ! git push origin HEAD:main; then
             echo "push rejected; rebasing onto main and trying once more"
             git fetch --depth=1 origin main
+            # A REBASE THAT CANNOT RUN MUST SAY SO IN ITS OWN WORDS. If anything is still unstaged here, the
+            # add above missed a file and the rebase dies with git's own complaint; say which file instead, so
+            # the next reader is not left reading "cannot rebase" as a verdict about the tree.
+            if [ -n "$(git status --porcelain)" ]; then
+              echo "FAIL: the retry cannot rebase because the fetch left files uncommitted:"
+              git status --porcelain | head -10
+              echo "      that is a gap in this workflow's add, not a conflict on main"
+              exit 1
+            fi
             git rebase origin/main
             git push origin HEAD:main
           fi
