@@ -67,7 +67,10 @@ QMON=/tmp/android-qmon
 SERSOCK=/tmp/android-ser.sock
 
 CLAIMS_FILE=/tmp/android-claims.txt
-: > "$CLAIMS_FILE"
+# Kept when this process is the from-zero fallback of a restore that did not answer: the measure
+# stage already wrote state-arrival and machine-state, and truncating here threw away the rows that
+# proved the machine arrived - run 51441254132 then reported state-arrival as never written.
+[ "${ORION_CLAIMS_KEEP:-0}" = "1" ] || : > "$CLAIMS_FILE"
 
 
 # ---- the harness's own failures are not claims (build/GATES.md) ----
@@ -224,7 +227,15 @@ PYVERDICT
 # which is the machine being proven.
 KVM="-accel tcg -cpu Nehalem"
 HOST_KVM=no
-if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu host"; HOST_KVM=yes; fi
+# THE CPU MODEL IS PINNED, NOT THE HOST'S. This proof now saves a machine in one job and restores it
+# in another, and the two jobs land on whatever host the runner gives them - this evening's verdicts
+# name an Intel Xeon 6975P-C, an AMD EPYC 7763 and an Intel Platinum 8573C. A migration stream carries
+# the CPU model it was saved with, and QEMU refuses one whose model does not match: run 51441254132
+# read back the exact bytes it wrote (sha256 479e52a8...), got an empty console, and QEMU was gone in
+# 15 seconds. 51401533764 restored on a matching pair of hosts, which is why the same code path both
+# works and fails. With a fixed model the guest is the same machine wherever it runs, which is what a
+# saved state needs; -cpu host makes every save only restorable on the host that made it.
+if python3 "$HERE/kvm-ready.py"; then KVM="-accel kvm -cpu Haswell"; HOST_KVM=yes; fi
 # What this proof is claiming on. Android's audioserver aborts on a TimeCheck timeout under a slow
 # emulated machine, and that abort tears the container down - run 50789101365 had 36 services where
 # run 50776373125 had 118, with no code change between them. A verdict whose red or green depends
@@ -1044,7 +1055,7 @@ if [ "$STAGE" = "measure" ]; then
     kill "$QPID" 2>/dev/null || true
     wait "$QPID" 2>/dev/null || true
     trap - EXIT
-    exec env ORION_PROOF_STAGE=all ORION_STATE_REASON="$_why" bash "$0" "$ISO" "$OUT"
+    exec env ORION_PROOF_STAGE=all ORION_CLAIMS_KEEP=1 ORION_STATE_REASON="$_why" bash "$0" "$ISO" "$OUT"
   fi
 fi
 
