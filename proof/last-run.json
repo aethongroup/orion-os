@@ -1,12 +1,35 @@
 {
-  "run_id": "51386321278",
-  "head_sha": "25547b4d71eaf593d081fd951f8f93a087f17a29",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51386321278",
-  "verdict": "not run",
-  "exit_code": null,
-  "claims": [],
-  "frames": [],
-  "note": "the proof never started because an earlier step failed, so this run has no verdict and says nothing about the product (the file named run 51346654638)",
+  "generated_at": "2026-12-23T19:09:38Z",
+  "head_sha": "5e1db01c7cfb25d4f9b5999d9181e524ae4ed18a",
+  "run_id": "51401533764",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51401533764",
+  "exit_code": 3,
+  "verdict": "unmeasured",
+  "green_exit_over_a_failed_claim": false,
+  "iso": {
+    "name": "orbit-os-0.9-amd64.iso",
+    "bytes": 4421910528
+  },
+  "host": {
+    "kvm": "yes",
+    "cores": "4",
+    "model": "Intel(R) Xeon(R) 6975P-C",
+    "boot_seconds": "1800",
+    "timing_trustworthy": true,
+    "timing_note": "this run measured on a host with KVM"
+  },
+  "claims": [
+    {
+      "name": "android-desktop",
+      "verdict": "unproven",
+      "detail": "the ISO boots to the ORBIT desktop"
+    }
+  ],
+  "frames": [
+    "a0-boot.png"
+  ],
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-51401533764",
+  "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
   "known_gap_lines": {}
 }
