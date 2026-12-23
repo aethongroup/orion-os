@@ -531,6 +531,31 @@ jobs:
         run: |
           set -uo pipefail
           S="${{ runner.temp }}/state/vm-state.gz"
+          # What actually arrived, written where the verdict can carry it. Run 51401533764 restored a
+          # machine and its verdict still could not say how many bytes came down, because the file the
+          # proof reads was never written by this step. So: list the directory, move a nested copy into
+          # place, write the byte count, and carry the boot job's own state lines - including the
+          # assertion's name - into the one file the publish step reads.
+          echo "== what arrived in ${{ runner.temp }}/state =="
+          ls -la "${{ runner.temp }}/state" 2>&1 || echo "no directory at all"
+          if [ ! -s "$S" ]; then
+            NESTED="$(find "${{ runner.temp }}/state" -name 'vm-state.gz' -type f 2>/dev/null | head -1 || true)"
+            if [ -n "$NESTED" ]; then
+              mkdir -p "$(dirname "$S")"
+              cp -f "$NESTED" "$S" && echo "the state arrived nested at $NESTED and was moved to $S"
+            fi
+          fi
+          ARRIVAL="${{ runner.temp }}/state-arrival.txt"
+          if [ -s "$S" ]; then
+            printf '%s state=state-arrival bytes=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(stat -c%s "$S")" > "$ARRIVAL"
+          else
+            printf '%s state=state-arrival none detail=no-vm-state-gz-in-the-downloaded-artifact\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$ARRIVAL"
+          fi
+          BOOT_STATUS="${{ runner.temp }}/state/android-proof-status.txt"
+          if [ -s "$BOOT_STATUS" ]; then
+            grep -h 'state=assert-failed' "$BOOT_STATUS" >> "$ARRIVAL" 2>/dev/null || true
+          fi
+          cat "$ARRIVAL"
           if [ -s "$S" ]; then
             echo "stage=measure" >> "$GITHUB_OUTPUT"
             echo "the boot job saved $S ($(stat -c%s "$S") bytes); this job restores it"

@@ -336,6 +336,11 @@ run_rc(){  # <nonce> <command> [timeout]
   printf '%s' "${v:-nomarker}"
 }
 
+# The desktop wait is a BOOT-stage fact and it lives here, inside the guard. Run 51401533764 restored
+# a machine, and this block ran anyway: a restored machine never re-prints ORION_DESKTOP_READY, so
+# the wait burned its full 1800s ceiling, claimed android-desktop unproven and exited 3 before
+# section 4 - after a restore that had worked and a console that answered.
+if [ "$STAGE" != "measure" ]; then
 orion_phase "waiting for the ORBIT desktop (up to ${BOOT_WAIT}s)"
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
@@ -362,6 +367,7 @@ else
   ser --send "orion" --wait "assword" --timeout 90 >/dev/null 2>&1 || true
   ser --send "live" --wait "orion@" --timeout 90 >/dev/null 2>&1 || true
 fi
+fi   # end of the desktop wait: boot stage only
 
 # Before measuring anything: the instruments this proof depends on must be in the file that is
 # running. A run at a head without them measures a different harness, and its rows would be read as
