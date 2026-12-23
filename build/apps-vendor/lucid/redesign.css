@@ -76,7 +76,19 @@ html[data-theme="light"] .topbar{background:color-mix(in srgb,#FFFFFF 84%,transp
 .topbar .model-chip{display:none !important}
 .topbar .top-title{display:none !important}
 .topbar #menuBtn{order:3}
+/* The drawer's export row exists only where the header's one cannot: it is display:none everywhere and
+   switched on inside the phone breakpoint below. */
+.sidebar .export-row{display:none;align-items:center;justify-content:center;gap:8px;width:100%;
+  margin:0 0 10px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--panel);color:inherit;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.sidebar .export-row:hover{background:var(--panel2,var(--panel))}
 .topbar .top-actions{order:2}
+/* The interface-language picker in the header: the same compact pill as the icon controls beside
+   it, never wider than the value it shows. It is moved here at desktop only (see the placement
+   block at the end of lucid-extras.js); at phone width it stays in the drawer's foot. */
+.topbar .top-actions .lang-quick{flex:none;max-width:162px;font:inherit;font-size:12px;
+  padding:7px 8px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--txt);text-overflow:ellipsis}
 /* The account control sits in the header row itself and stays there at every width: .top-actions is
    hidden below 720px, and the drawer's copy is off-canvas at 360, so a control placed in either one
    is a control a phone user never sees. */
@@ -88,8 +100,25 @@ html[data-theme="light"] .topbar{background:color-mix(in srgb,#FFFFFF 84%,transp
    what the control is, so the dot goes. */
 .topbar .acct-mount .datum-account-btn .dot{display:none}
 @media (max-width:720px){
-  .topbar .top-actions{display:none}
+  /* The theme control has to exist on a phone. Hiding the whole action row (the export button and the
+     theme button together) left the theme reachable only through the drawer, three taps in. The row now
+     stays as a flex container holding the theme button alone; export stays desktop-only, which is what
+     the hidden row was buying. */
+  .topbar .top-actions{display:flex;order:2}
+  .topbar .top-actions #exportBtn{display:none}
   .topbar{padding-top:calc(10px + var(--sat))}
+  /* Export, on a phone. The header row above holds the account, the theme and the menu already, so the
+     control lives one tap in, in the drawer, rather than squeezed into a row that has no room for it. */
+  .sidebar .export-row{display:flex}
+  /* A header that scrolls away is a menu a phone user has to scroll to the top of a long transcript to
+     reach. .topbar is already position:sticky (styles.css:163) and did nothing, because .app and .main
+     both clip: a sticky element inside overflow:hidden sticks to that ancestor's scrollport, which never
+     scrolls. The clipping goes at this width only, so the header can pin to the document. */
+  /* overflow:clip, not overflow:visible: the clipping these two do is wanted (the drawer and the
+     composer must not spill), and clip does not create a scroll container the way hidden does, so the
+     header can pin to the document while the layout stays exactly as it was. */
+  .app,.main{overflow:clip}
+  .topbar{position:sticky;top:0;z-index:40}
 }
 
 /* The welcome section is a scroll container, and in RTL its scrollbar paints on the LEFT edge: a 6px
@@ -170,7 +199,11 @@ html[data-theme="light"] .msg .tool-btn.pill{background:#fff;border-color:rgba(2
 .msg .tool-btn.pill:hover{color:var(--doc);border-color:color-mix(in srgb,var(--tri1) 45%, var(--card-line))}
 
 /* ---------- the composer: one capsule ---------- */
-.composer-wrap{padding:6px 14px calc(10px + var(--sab));background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 84%,transparent) 46%) !important}
+.composer-wrap{padding:6px 14px calc(10px + var(--kbl));background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--bg) 84%,transparent) 46%)}
+/* This rule used to carry !important on the whole padding shorthand, which outranked the inset rule
+   in styles.css and dropped the keyboard lift on the floor: the composer stayed under the keyboard
+   and the CSS looked correct in both files. The background keeps its !important - that is a look,
+   not a measurement - and the padding does not. */
 .composer{
   max-width:760px;border-radius:999px;padding:6px 8px;gap:4px;
   background:rgba(255,255,255,.055) !important;
@@ -213,8 +246,16 @@ html[data-theme="light"] .composer{
  * out of the accessibility tree, so there is never a second button a person can reach. */
 .send-group{display:grid}
 .send-group > *{grid-area:1/1}
-.composer:not(.has-text) .send-btn,
-.composer.has-text .call-btn{visibility:hidden;pointer-events:none}
+/* Send is visible in every state, in the app's own accent, the same weight as the call beside the field.
+   It used to be hidden until the field had text and painted as a transparent ghost otherwise, which left a
+   dark empty circle sitting where the most-used control belongs - he read it as a dead button. A control
+   that does nothing until there is something to send can still look like a control. */
+.composer .send-btn{visibility:visible}
+/* The call no longer shares the composer's slot: it is its own button beside the field (placement he chose
+   on 2026-12-22), so there is no swap to run and no ghost state to paint. One control, one place, visible
+   in every state. */
+.composer-row{display:flex;align-items:flex-end;gap:10px;max-width:812px;margin:0 auto;padding:0 6px}
+.composer-row .composer{flex:1 1 auto;min-width:0;max-width:none;margin:0}
 /* A live call is in progress: the call control owns the slot, whatever the field says, because it is the one
    that has to stay reachable while it is listening. Send steps aside rather than stacking on top of it - two
    controls in one cell is the double button this rule exists to prevent. Both halves are inside the support
@@ -223,16 +264,14 @@ html[data-theme="light"] .composer{
 /* body[data-call-live] is written by the same script as body[data-overlay]: it is set while a call control
    is live. Both halves stay together, as they did inside the support query - a slot with two visible buttons
    is the thing this rule exists to prevent - and they now hold on a WebView that cannot parse :has(). */
-.composer .call-btn.live{visibility:visible !important;pointer-events:auto !important}
+.call-btn.live{visibility:visible !important;pointer-events:auto !important}
 body[data-call-live] .composer .send-btn{visibility:hidden !important;pointer-events:none !important}
-.composer .call-btn{width:40px;height:40px;border-radius:50%;border:0 !important;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
-.composer.has-text .call-btn{background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
+.composer-row .call-btn{width:46px;height:46px;border-radius:50%;border:0 !important;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important;margin-bottom:2px;flex:none}
 /* Recording is still red: the fill above is !important, so the live state needs the same weight or the
    control would keep its violet while it is listening. */
-.composer .call-btn.live{background:var(--danger) !important;box-shadow:0 8px 22px rgba(220,38,38,.4) !important;color:#fff !important}
+.call-btn.live{background:var(--danger) !important;box-shadow:0 8px 22px rgba(220,38,38,.4) !important;color:#fff !important}
 html[data-theme="light"] .send-group{background:rgba(20,20,40,.04);border-color:rgba(20,20,40,.08)}
-html[data-theme="light"] .composer.has-text .call-btn{background:#fff !important;color:var(--doc-muted) !important}
-.composer .send-btn{width:40px;height:40px;border-radius:50%;background:transparent !important;box-shadow:none !important;color:var(--doc-muted) !important}
+.composer .send-btn{width:46px;height:46px;border-radius:50%;background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
 .composer.has-text .send-btn{background:linear-gradient(140deg,#9070FF,#6A4DF0) !important;box-shadow:0 8px 22px rgba(124,92,255,.42) !important;color:#fff !important}
 .daily-line{max-width:760px;margin:0 auto 6px;font-size:11px;color:var(--doc-muted);text-align:center}
 
@@ -255,6 +294,26 @@ html[data-theme="light"] .sug{background:#FFFFFF !important;border:1px solid rgb
 html[data-theme="light"] .sug .s-ico{background:#F4F2FC;border-color:rgba(20,20,40,.07)}
 .sug::after{content:'';width:7px;height:7px;flex:none;opacity:.6;border-inline-end:1.5px solid currentColor;border-block-start:1.5px solid currentColor;transform:rotate(45deg)}
 [dir="rtl"] .sug::after{transform:rotate(-135deg)}
+
+/* ---- The suggestions are chips, not rows. His words for #10 are «المقترحات شيبس مش صفوف»:
+   the orb is the subject and the starters are a wrap of small pills under it, not five
+   full-width rows with a sentence and a chevron each. The second line is a sentence, so it
+   is not shown in a chip, and a chip does not point anywhere, so the chevron goes. ---- */
+.suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+.sug{flex:0 0 auto;display:inline-flex;flex-direction:row;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;width:auto;min-height:0;white-space:nowrap}
+.sug > span:not(.s-ico){display:none}
+.sug::after{display:none !important}
+/* the glyph was pinned absolutely for the row, where it sat at the start of a full-width card; in a
+   chip that lands it on top of the label's first letters, so it takes its own space instead */
+.sug .s-ico{position:static;width:20px;height:20px;border-radius:6px}
+.sug b{font-size:13px;font-weight:600}
+
+/* ---- One + holding the three tools, which is what he asked for on 2026-12-13. ---- */
+.composer-tools{position:relative}
+.tools-menu{position:absolute;inset-inline-start:0;bottom:calc(100% + 8px);display:flex;gap:8px;padding:8px;border-radius:16px;background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line2);box-shadow:0 14px 34px rgba(2,2,20,.35);z-index:60;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="light"] .tools-menu{background:rgba(255,255,255,.97);box-shadow:0 14px 30px rgba(30,26,60,.16)}
+.tools-menu[hidden]{display:none}
+
 @media (max-width:720px){ .sug span{display:none} }
 
 /* ---------- secondary surfaces: bottom sheets with a grab handle ---------- */
@@ -278,11 +337,25 @@ html[data-theme="light"] .sheet-card,html[data-theme="light"] .modal-card{backgr
 /* ---------- threads: a day-grouped list with times and durations ---------- */
 .sidebar{padding:14px 12px calc(12px + var(--sab))}
 .side-top{order:0}
-.sidebar .search-wrap{order:1}
-.sidebar .folders{order:2}
-.sidebar .chat-list{order:3}
-.sidebar .new-chat{order:4;margin-top:8px}
-.sidebar .side-foot{order:5}
+/* New chat sits where a person looks for it before they look for a chat: directly
+   above the search field, not pinned under the chat list. The Tools nav keeps the
+   top of the sidebar, and the download button leaves the nav entirely: it goes to
+   the end of the sidebar, under the list, where it interrupts nothing. */
+.sidebar .new-chat{order:1;margin-top:8px}
+.sidebar .search-wrap{order:2}
+.sidebar .folders{order:3}
+.sidebar .chat-list{order:4}
+.sidebar .dl-btn{order:5;margin-top:auto}
+/* The pill look fills this button with the panel colour, but its label stayed white: in the light
+   theme that is white on near-white. The other panel-coloured controls in this app take the theme's
+   text colour, so this one does too. Placement work, not a new look: same shape, same fill. */
+html[data-theme="light"] .sidebar .dl-btn{color:var(--txt)}
+.sidebar .side-foot{order:6}
+.side-foot:empty{display:none}
+/* With the language and settings controls moved into the top bar there is nothing left in the foot at
+   desktop width, but its padding and rule stayed and drew an empty strip under the download button.
+   Below 901px the same two controls still live here, so the foot is hidden at desktop width only. */
+@media (min-width:901px){.sidebar .side-foot{display:none}}
 .new-chat{border-radius:999px !important}
 .group-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;margin:14px 6px 5px;color:var(--doc-muted)}
 .chat-item{border-radius:16px;padding:10px 12px;align-items:center;gap:8px}
@@ -319,9 +392,10 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
    high with 12.5px type. Height, padding and label size come down together so the proportions stay as
    they are; colours, radii and shapes are untouched, and nothing moves. */
 @media (max-width:480px){
-  .composer .call-btn,.composer .send-btn{width:34px;height:34px}
+  .composer .send-btn{width:34px;height:34px}
+  .composer-row .call-btn{width:38px;height:38px}
   .composer .icon-btn{width:32px;height:32px}
-  .composer .icon-btn svg,.composer .call-btn svg,.composer .send-btn svg{width:18px;height:18px}
+  .composer .icon-btn svg,.composer-row .call-btn svg,.composer .send-btn svg{width:18px;height:18px}
   .send-group{padding:2px;gap:2px}
   .composer textarea{font-size:14.5px;min-height:36px;padding:7px 6px}
   .new-chat{height:44px;font-size:14.5px;padding:10px 16px}
@@ -368,7 +442,6 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
    start and the end, so in Arabic attach and the web toggle sit at the right edge and the slot at the
    left, and the field keeps the language's direction on its own line below. Nothing is pinned. */
 @media (max-width:480px){
-  .send-group #micBtn{order:1}
   .send-group #sendBtn{order:2}
 }
 

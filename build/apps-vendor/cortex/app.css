@@ -838,7 +838,7 @@ body[data-dock="top"] .pg-wrap { margin-bottom: 8px; margin-top: 90px; }
 .pg-page .os-grid .itile { width: var(--tile); height: var(--tile); border-radius: calc(var(--tile) * .3); flex: none; }
 .pg-page .os-grid .itile svg { width: 56%; height: 56%; }
 .pg-page .os-grid .ai-name { font-size: var(--pfont); line-height: 1.12; }
-.pg-wrap .pg-page { padding-top: 2px; }
+.pg-wrap .pg-page { padding-top: 2px; padding-bottom: 10px; }
 /* v2.9: keep the last lines clear of the fixed dock */
 #screen { scroll-padding-bottom: 140px; }
 body[data-ui="phone"] .home.os:not(.pg-mode) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
@@ -890,11 +890,19 @@ body[data-dock="top"] .home.os { padding-top: 84px; }
 .home.os:not(.pg-mode) { display: flex; flex-direction: column; min-height: 100%; }
 .home.os:not(.pg-mode) > .os-grid:first-of-type, .home.os:not(.pg-mode) > .app-grid.os-grid { flex: 1 1 auto; align-content: space-evenly; }
 .pg-page { display: flex; flex-direction: column; }
-.pg-page .os-grid { flex: 1 1 auto; align-content: space-evenly; }
+/* The paged grid fills its page: first row at the page's top edge, last row at its bottom, the slack
+   spread between the rows. space-evenly put half a gap above the first row and below the last, which on
+   2026-12-19 read as a page that had not finished loading - a band of empty panel above the tiles on the
+   phone and a third of the panel empty under them at 1440. */
+.pg-page .os-grid { flex: 1 1 auto; align-content: space-between; }
 body[data-ui="desktop"] .home.os { display: grid; }
+/* In pages mode the two-column desktop grid does not apply: the page chain needs the column flex, or the
+   grid stops stretching and the tiles collect at the top of a panel with empty floor beneath them. */
+body[data-ui="desktop"] .home.os.pg-mode { display: flex; flex-direction: column; }
+body[data-ui="desktop"] .home.os.pg-mode .pg-page .os-grid { align-content: space-between; }
 body[data-ui="desktop"] .os-grid { align-content: start; }
 .pg-page > .pg-in { display: flex; flex-direction: column; height: 100%; }
-.pg-page > .pg-in > .os-grid, .pg-page > .pg-in .os-grid { flex: 1 1 auto; align-content: space-evenly; }
+.pg-page > .pg-in > .os-grid, .pg-page > .pg-in .os-grid { flex: 1 1 auto; align-content: space-between; }
 /* v3.5 applets */
 .calc-hist { display: flex; flex-direction: column; gap: 4px; min-height: 22px; margin-bottom: 6px; }
 .calc-h { background: none; border: 0; color: var(--muted); font-size: 12px; text-align: end; cursor: pointer; padding: 2px 4px; direction: ltr; }
@@ -1366,10 +1374,19 @@ h2 .tpl-mk { width: 20px; height: 20px; color: var(--gold); vertical-align: -3px
    share one code path, in portrait and in landscape (the side insets matter when the notch is at the
    edge). Values are set here once, at the end of the sheet, so every earlier rule picks them up. */
 :root {
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --sal: env(safe-area-inset-left, 0px);
-  --sar: env(safe-area-inset-right, 0px);
+  /* THE FOUR INSETS COME FROM TWO SOURCES AND THE LARGER ONE WINS.
+     env(safe-area-inset-*) is what the browser reports; on Android it describes the display cutout and
+     nothing else, so it is 0 on a phone without a notch whatever the status bar takes. The Android shell
+     measures the window's real insets and hands them to the page (window.__aethonInsets, called from
+     MainActivity) in device pixels; the page divides them by devicePixelRatio once, at that boundary, and
+     writes CSS pixels into these variables. Neither source is trusted alone - a browser has no push, a phone without a
+     notch has no env(), and a phone that reports both must not be padded twice.
+     --env-sa* exists so a machine with no notch can be made to report one and both halves measured. It is
+     undefined in production and must stay that way. */
+  --sat: max(var(--env-sat, env(safe-area-inset-top, 0px)), var(--native-sat, 0px));
+  --sab: max(var(--env-sab, env(safe-area-inset-bottom, 0px)), var(--native-sab, 0px));
+  --sal: max(var(--env-sal, env(safe-area-inset-left, 0px)), var(--native-sal, 0px));
+  --sar: max(var(--env-sar, env(safe-area-inset-right, 0px)), var(--native-sar, 0px));
 }
 #topbar { height: calc(48px + var(--sat)); padding-top: var(--sat); padding-inline: calc(10px + var(--sal)) calc(10px + var(--sar)); }
 #screen { top: calc(48px + var(--sat)); padding-inline: var(--sal) var(--sar); }

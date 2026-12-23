@@ -2,8 +2,20 @@
 <html lang="en" style="background:#04100b">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-ISxRBBvrNB6Yl2wo32zXb/07wPoF4K/xobFfxu8Nu7o=' 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04=' 'sha256-YRfAmwgSRz06yZ6o2qKx8wrHEHPrAiW/OD1g51DcR7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<script>/* THE SHELL'S NUMBERS, INTO THE VARIABLES app.css READS.
+   MainActivity calls this with the window's real insets on every layout change, and again when the
+   WebView draws its first frame, because the first numbers usually arrive before there is a document to
+   write them into. They are device pixels; this page lays out in CSS pixels, so they are divided by
+   devicePixelRatio here, at the boundary, and nowhere else. app.css then takes the larger of these and
+   env(safe-area-inset-*): a browser has no push, and a phone without a notch has no env(). */
+window.__aethonInsets=function(i){try{if(!i)return;var d=window.devicePixelRatio||1,r=document.documentElement.style;
+var p=function(v){return Math.max(0,Math.round((Number(v)||0)/d))+'px'};
+if(i.top!=null)r.setProperty('--native-sat',p(i.top));
+if(i.bottom!=null)r.setProperty('--native-sab',p(i.bottom));
+if(i.left!=null)r.setProperty('--native-sal',p(i.left));
+if(i.right!=null)r.setProperty('--native-sar',p(i.right))}catch(e){}};</script>
 <meta name="theme-color" content="#04100b">
 <style>html{background:#04100b}</style>
 <!-- CORTEX opens with its own screen. Until 2026-12-09 the platform splash was the whole opening, on the
@@ -95,10 +107,11 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
 .os-dock{display:flex;gap:10px;justify-content:center;padding:10px;background:rgba(255,255,255,.04)}
 #lang-modal{background:#04100b;color:inherit}
 </style>
-<link rel="stylesheet" href="/app.css?v=5253-67759970">
+<link rel="stylesheet" href="/app.css?v=5262-6b3ccec6">
 <link rel="stylesheet" href="/cortex-mix.css">
 <link rel="stylesheet" href="/theme/accent-row.css">
-<meta name="build" content="v361bbff">
+<script src="/colormix-probe.js"></script>
+<meta name="build" content="va5e50e0">
 </head>
 <body>
 
@@ -121,7 +134,7 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5259-419884c7" defer></script>
+<script src="/app.js?v=5271-acc7a5dc" defer></script>
 <script src="/theme/accent-row.js" defer></script>
 <script>
 /* The dock floats over the home screen, so the scroll container has to reserve the dock's own height. The
@@ -141,6 +154,26 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   addEventListener('orientationchange', function () { setTimeout(measure, 250); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', measure);
 })();
+</script>
+<script>/* THE SHELL OPENS THIS PAGE WITH ITS OWN THEME. CORTEX has no light/dark axis - its themes are named
+   palettes - so the parameter is mapped to the app's own palettes by ground luminance, not to a colour picked
+   here: light -> arctic (#e8f4ff, the lightest the app defines), dark -> amoled (#000, the darkest). Measured
+   2026-12-21 over the sixteen palettes in app.css. It is not written back to the stored setting, so a person's
+   own choice survives the next page that opens without a parameter. The holder keeps the attribute for four
+   seconds and then stops, because the app applies its stored palette on start-up and would overwrite it. */
+(function(){try{var q=new URLSearchParams(location.search).get("theme");if(q!=="light"&&q!=="dark")return;
+var want=(q==="light")?"arctic":"amoled";
+/* CORTEX carries the palette on <body>, not on <html> - measured 2026-12-21: documentElement had no
+   data-theme and body had "emerald". Both are set here so the attribute the app reads is the one that moves. */
+var put=function(){var h=document.documentElement,b=document.body;
+if(h&&h.getAttribute("data-theme")!==want)h.setAttribute("data-theme",want);
+if(b&&b.getAttribute("data-theme")!==want)b.setAttribute("data-theme",want)};
+put();addEventListener("load",put);
+var mo=null;try{mo=new MutationObserver(put);mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});try{mo.observe(document.body,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}}catch(e){}
+/* FIFTEEN SECONDS, not four: measured 2026-12-21, CORTEX applies its stored palette later than four seconds
+   into boot and a four-second hold lost the race. A person who changes the palette inside the app after that
+   keeps their choice; the shell only decides what the page opens as. */
+setTimeout(function(){put();if(mo)mo.disconnect()},15000);}catch(e){}})()
 </script>
 </body>
 </html>

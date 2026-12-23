@@ -190,8 +190,20 @@
        asked for exactly that, and it is a placement rule only - the dots, their colours and the shape of
        the bar are untouched. On macOS the native lights are at the left too, so the same centring keeps
        the title off them. */
-    bar.innerHTML = dots + '<span class="ab-title"><span class="ab-orb"></span><b>LUCID</b><i class="credit-mark">by DATUM</i></span>';
+    /* THE CREDIT MARK CARRIES ITS KEY. There are two elements with this class: the static <small> in the
+       sidebar, which has always translated, and this one, which was a hard-coded English string with no key.
+       document.querySelector('.credit-mark') returns whichever comes first in the document, so once this bar
+       existed a scan read the untranslated one and every fix aimed at the sidebar node measured a node that
+       already worked. Stamping the key is not enough on its own - this bar is built after the first paint, so
+       the pass that reads the key is asked for here, once the node is in the document. */
+    bar.innerHTML = dots + '<span class="ab-title"><span class="ab-orb"></span><b>LUCID</b><i class="credit-mark" data-i18n="by DATUM">by DATUM</i></span>';
     document.body.insertBefore(bar, document.body.firstChild);
+    /* The app's theme pass is not a global (it lives inside app.js's own scope), so this asks the one
+       translator that is: window.LUCID_T. If the pack has not arrived yet this returns the English key and
+       nothing changes - and the app's own [data-i18n] pass, which now runs when the pack lands, finishes the
+       job on the node this key made findable. */
+    try { var cm = bar.querySelector('.credit-mark');
+          if (cm && typeof window.LUCID_T === 'function') { var cv = window.LUCID_T('by DATUM'); if (cv && cv !== 'by DATUM') cm.textContent = cv; } } catch (e) {}
     if (desk.platform !== 'darwin') {
       var q = function (s) { return bar.querySelector(s); };
       q('.ab-close').addEventListener('click', function (e) { e.stopPropagation(); if (desk.winClose) desk.winClose(); });

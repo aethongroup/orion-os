@@ -16,7 +16,10 @@
   var KEYS_HINT = 'Ctrl/Cmd+K search, Ctrl/Cmd+Shift+O new chat, / focus message, Esc stop or close, Ctrl/Cmd+, settings';
   /* tt lives in the download-sheet block further down this file, which is a separate closure: calling it
      from here threw "tt is not defined" on every label this block paints. Each block resolves its own. */
-  function tt(s) { try { return window.trText ? window.trText(s) : s; } catch (e) { return s; } }
+  /* Pack first. trText() does not translate on an Arabic page, it wraps the Latin string in isolation
+     marks, so every toast in this file read English beside Arabic. __PTR is the app's pack-first
+     translator; trText() remains the fallback for a page that has not published it. */
+  function tt(s) { try { return (typeof window.__PTR === 'function') ? window.__PTR(s) : (window.trText ? window.trText(s) : s); } catch (e) { return s; } }
   function T(k) { return tt(tx[k]); }
   function toast(m) { try { if (typeof window.toast === 'function') window.toast(m); } catch (e) {} }
 
@@ -151,16 +154,33 @@
   function accountRow() {
     var nm = document.getElementById('setName'); if (!nm || document.getElementById('xAccount')) return;
     var row = nm.closest('label') || nm.parentElement; if (!row || !row.parentElement) return;
-    var d = document.createElement('div'); d.className = 'row'; d.id = 'xAccount';
-    var s = document.createElement('span'); var b = document.createElement('button'); b.type = 'button'; b.className = 'ghost-btn';
+    /* The address and the action are two different things and they do not share a control. An action
+       and an identifier in one pill reads as "sign out" applied to the email: the row's label says what
+       the row is, the address is the row's value, and signing out is a control of its own at the row's
+       end. Reading it left to right, or right to left, now gives the same sentence. */
+    var d = document.createElement('div'); d.className = 'row acct-row'; d.id = 'xAccount';
+    var s = document.createElement('span');
+    var v = document.createElement('span'); v.className = 'acct-val';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ghost-btn acct-out';
     /* One auth object now: the shared control. It exposes user(), open() and signOut(), and it owns the
        dialog. Reading signedIn/email off it was reading LUCID's own module's shape, which no longer
        exists here, so the button said "Account" while the dialog knew the session - the same split, on
        the other side. The state comes from user(), which is the source the dialog renders from. */
     function me() { var A = window.AethonAuth; try { return (A && A.user) ? A.user() : null; } catch (e) { return null; } }
-    function paint() { var u = me(); s.textContent = tt('Account'); b.textContent = u ? (tt('Sign out') + (u.email ? ' (' + u.email + ')' : '')) : tt('Sign in'); }
+    /* The row's two words come from the pack, not from trText(). On an Arabic page trText() does not
+       translate - it wraps the Latin string in isolation marks - so the row would read English beside
+       Arabic. window.__PTR is the pack-first translator the app publishes; tt() stays as the fallback
+       for a page that has not published it yet. */
+    function L(str) { try { return (typeof window.__PTR === 'function') ? window.__PTR(str) : tt(str); } catch (e) { return tt(str); } }
+    function paint() {
+      var u = me();
+      s.textContent = L('Account');
+      v.textContent = (u && u.email) ? u.email : '';
+      b.textContent = u ? L('Sign out') : L('Sign in');
+      b.setAttribute('aria-label', b.textContent);
+    }
     b.onclick = function () { var A = window.AethonAuth; if (!A) return; if (me() && A.signOut) A.signOut(); else if (A.open) A.open(); paint(); };
-    d.appendChild(s); d.appendChild(b); row.parentElement.insertBefore(d, row.nextSibling); paint();
+    d.appendChild(s); d.appendChild(v); d.appendChild(b); row.parentElement.insertBefore(d, row.nextSibling); paint();
     try { new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] }); } catch (e) {}
     window.addEventListener('aethon-auth', paint);
     window.addEventListener('datum-auth', paint);
@@ -228,6 +248,13 @@
    and the label makes no claim about which chip. ---- */
 (function () {
   if (window.LucidNative && window.LucidNative.isNative) return;
+  /* AND NOT INSIDE THE DESKTOP SHELL EITHER. The Electron app sets window.aethonDesktop, not
+     LucidNative, so this panel used to paint inside the app and invite a person to download the app they
+     were already running - naming their own machine and chip under it. A download chooser inside the
+     installed app is a defect, not a design: the shell has an updater behind that same bridge, so the slot
+     is handed to the update row below, and the site keeps its panel untouched because there it is the
+     store. Found by looking at the mac install proof's own screenshot rather than at the code. */
+  if (window.aethonDesktop && window.aethonDesktop.update) return;
   var ua = navigator.userAgent || '', plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   var touch = navigator.maxTouchPoints > 1, os = '';
   if (/Android/i.test(ua)) os = 'android';
@@ -282,7 +309,10 @@
   var OFF = [];
   var ALL = [['Android', 'android'], ['Windows', 'windows'], ['macOS (Apple silicon)', 'mac'], ['macOS (Intel)', 'mac-intel'], ['Linux AppImage', 'linux'], ['Linux .deb', 'linux-deb']];
   var sheet = null;
-  function tt(s) { try { return window.trText ? window.trText(s) : s; } catch (e) { return s; } }
+  /* Pack first. trText() does not translate on an Arabic page, it wraps the Latin string in isolation
+     marks, so every toast in this file read English beside Arabic. __PTR is the app's pack-first
+     translator; trText() remains the fallback for a page that has not published it. */
+  function tt(s) { try { return (typeof window.__PTR === 'function') ? window.__PTR(s) : (window.trText ? window.trText(s) : s); } catch (e) { return s; } }
   function openSheet(e) {
     if (e) e.preventDefault();
     if (!sheet) {
@@ -357,4 +387,109 @@
     if (m) mo.observe(m, { childList: true, subtree: false });
   });
   window.__fitWelcome = fitWelcome;
+})();
+
+/* ---- The update row (desktop only): what the sidebar says about updates once the download panel is
+   gone. It exists because silence is a claim too. Three answers and nothing else:
+     the check said this build is the newest  -> the version the app reported, as a fact
+     the check could not be answered          -> the sentence the packs already carry for that
+     anything else (checking, idle, not asked)-> nothing at all, because a check nobody ran is not news
+   "Up to date" is deliberately not a word this row invents: the honest statement is the version the
+   updater was told, and a new sentence would ship in English to ninety-six languages until somebody
+   wrote it by hand. */
+(function () {
+  var U = window.aethonDesktop && window.aethonDesktop.update;
+  if (!U) return;
+  /* ITS OWN TRANSLATOR. This file has two other IIFEs and each declares tt inside itself; this one did not,
+     so tt('Version') threw a ReferenceError on the very first paint. The promise chain caught it and the
+     re-ask's catch swallowed it, and the row sat in the document empty and hidden through three releases
+     while every reading said the updater knew the version. Found by running the page in a real browser
+     against a stand-in bridge that answers exactly what the app answers: cbErr "tt is not defined", and with
+     this one function added the same stand-in paints "Version 1.10.107". */
+  function tt(s) { try { return (typeof window.__PTR === 'function') ? window.__PTR(s) : (window.trText ? window.trText(s) : s); } catch (e) { return s; } }
+  var row = null;
+  function label(s) {
+    var st = (s && s.status) || '';
+    if (st === 'current') return { text: tt('Version') + ' ' + ((s && s.current) || ''), state: 'current' };
+    if (st === 'unknown' || st === 'error') return { text: tt('Could not check for updates.'), state: 'unknown' };
+    return null;   /* available is the update card's job; checking and idle have nothing to say yet */
+  }
+  function build() {
+    var side = document.getElementById('sidebar'); if (!side) return null;
+    var dl = side.querySelector('.dl-btn');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'dl-btn upd-row'; b.hidden = true;
+    b.addEventListener('click', function () {
+      /* A press on the failure row is the person asking again. */
+      if (b.getAttribute('data-upd') !== 'current') { try { U.check(); } catch (e) {} }
+    });
+    if (dl && dl.parentNode) dl.parentNode.insertBefore(b, dl); else side.appendChild(b);
+    return b;
+  }
+  var painted = false;
+  function paint(s) {
+    if (!row) row = build(); if (!row) return;
+    var l = null;
+    /* A THROW HERE IS RECORDED, NOT SWALLOWED. The ReferenceError that kept this row blank for three releases
+       disappeared into a .catch() and a try/catch, so the only evidence was an empty button. Now the error is
+       on the element itself, where a reading can find it, and in the console. */
+    try { l = label(s); } catch (e) {
+      row.setAttribute('data-upd-error', String((e && e.message) || e));
+      try { if (window.console && console.warn) console.warn('LUCID update row: ' + ((e && e.message) || e)); } catch (e2) {}
+      return;
+    }
+    row.removeAttribute('data-upd-error');
+    if (!l) { row.hidden = true; row.removeAttribute('data-upd'); return; }
+    row.hidden = false; row.setAttribute('data-upd', l.state); row.textContent = l.text; painted = true;
+  }
+  try { U.onState(function (s) { paint(s); }); } catch (e) {}
+  try { Promise.resolve(U.state()).then(paint).catch(function () { paint({ status: 'unknown' }); }); } catch (e) {}
+  /* THE ROW DOES NOT TRUST ONE EVENT. Measured on the mac proof, run 50801340506: the row was in the document,
+     empty and hidden, because the page's first state() read landed while the check was still running and the
+     answer was pushed before this listener existed. A row that is only right when an event beats a script is
+     not right, so it asks twice more and then stops. A real answer paints on the first of these. */
+  [1500, 6000].forEach(function (ms) {
+    setTimeout(function () {
+      if (painted) return;
+      try { Promise.resolve(U.state()).then(paint).catch(function () {}); } catch (e) {}
+    }, ms);
+  });
+})();
+
+/* PLACEMENT OF THE PREFERENCE CONTROLS (2026-12-22). The settings gear and the interface-language
+   picker sat at the very bottom of the sidebar, under New chat, in one row. The gear belongs with the
+   account controls, and a preference control belongs beside the control it sits next to in kind - the
+   day/night toggle for the picker, in the header. At phone width the sidebar is the drawer and the
+   header row has no room for another two controls, so both stay in the drawer's foot there.
+   One element each, moved by width: never a second copy, so there is never a second state to keep
+   in step, and both ids keep the handlers app.js already bound to them. */
+(function () {
+  /* This file loads before the sidebar markup, so the nodes are looked up after the parse,
+     and once more on load: app.js runs later and a move made too early would be undone by a
+     repaint that rebuilds the row. place() only moves a node when it is in the wrong parent,
+     so running it twice costs nothing. */
+  function init() {
+  var gear = document.getElementById('settingsBtn');
+  var lang = document.getElementById('langQuick');
+  var foot = document.querySelector('.side-foot');
+  var actions = document.querySelector('.top-actions');
+  var theme = document.getElementById('themeBtn');
+  if (!gear || !foot || !actions) return;
+  var wide = window.matchMedia('(min-width:901px)');
+  function place() {
+    if (wide.matches) {
+      if (gear.parentNode !== actions) actions.insertBefore(gear, actions.firstChild);
+      if (lang && theme && lang.parentNode !== actions) actions.insertBefore(lang, theme);
+    } else {
+      if (gear.parentNode !== foot) foot.appendChild(gear);
+      if (lang && lang.parentNode !== foot) foot.insertBefore(lang, foot.firstChild);
+    }
+  }
+  place();
+  if (wide.addEventListener) wide.addEventListener('change', place);
+  else if (wide.addListener) wide.addListener(place);
+  window.addEventListener('load', place);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

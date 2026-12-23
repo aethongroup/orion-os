@@ -13,11 +13,18 @@
      the pack is positional and append-only, so a number written by hand goes stale the moment
      anything is appended. A label that is not in the source yet falls back to the literal. */
   var t = function (ar, en) {
+    /* Resolved through the page's own resolver. This used to read the positional pack global directly, a
+       global the page does not define for a long time now: the lookup missed every time and the English
+       literal came back, so all fifty labels built in this file were English in every non-Arabic language.
+       Arabic looked right by accident, because the fallback returns the Arabic literal - which is the one
+       language the owner reads. Measured on the live 1.10.80 page on 2026-12-19: that global was undefined
+       while window.LUCID_T('Save audio') returned the Bengali cell. LUCID_T is the resolver the rest of the
+       app uses; the fallback stays as it was. */
     try {
-      var s = window.LUCID_SRC || [];
-      var i = s.indexOf(en);
-      var p = window.LUCID_PACK;
-      if (i > -1 && p && p[i]) return p[i];
+      if (typeof window.LUCID_T === 'function') {
+        var v = window.LUCID_T(en);
+        if (v) return v;
+      }
     } catch (e) {}
     return isAr() ? ar : en;
   };

@@ -1,0 +1,305 @@
+/* FORGE LOOK LAYER
+   One attribute, one block per direction: html[data-forgelook="glass|clay|workshop|chrome|midcentury|forge08"].
+   Nothing here invents a new direction: each block is the direction he kept, expressed as
+   tokens plus its own material rules. The costume strip (forgeterm block 03) is NOT touched
+   here; it lands on its own.
+   Day is the app's [data-th=light]; night is the default. */
+
+/* ---------- shared surface layer: every look drives it from tokens ---------- */
+html[data-forgelook]{--acc:var(--lk-acc)!important;--acc2:var(--lk-acc2)!important}
+/* app-level tokens: so JS-built panels (Settings sheet, publish dialog, projects overlay)
+   follow the look instead of staying on the old colours */
+html[data-forgelook]{
+  --bg:var(--lk-bg)!important; --bg2:var(--lk-bg2)!important;
+  --fg:var(--lk-ink)!important; --mut:var(--lk-mut)!important;
+  --card:var(--lk-panel-c)!important; --line:var(--lk-line)!important;
+  --in:var(--lk-field-in)!important;
+}
+html[data-forgelook] body{background:var(--lk-bg2)!important;color:var(--lk-ink)!important}
+html[data-forgelook] #cx{background:var(--lk-bg)!important;background-image:var(--lk-field)!important}
+html[data-forgelook] #cxtop,
+html[data-forgelook] #uxhero,
+html[data-forgelook] #cxlog,
+html[data-forgelook] #cxbar,
+html[data-forgelook] #sidepv{
+  background-color:var(--lk-panel-c)!important;
+  background-image:var(--lk-panel)!important;
+  border:1px solid var(--lk-line)!important;
+  border-radius:var(--lk-r)!important;
+  box-shadow:var(--lk-shadow)!important;
+  color:var(--lk-ink)!important;
+  backdrop-filter:var(--lk-blur,none)!important;
+  -webkit-backdrop-filter:var(--lk-blur,none)!important;
+}
+html[data-forgelook] #cxtop::before{content:none!important}
+html[data-forgelook] #cxtools{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-forgelook] #cxin{
+  background:var(--lk-field-in)!important;border:1px solid var(--lk-line)!important;
+  border-radius:var(--lk-ri)!important;color:var(--lk-ink)!important;
+  box-shadow:var(--lk-inset)!important;
+}
+html[data-forgelook] #cxin::placeholder{color:var(--lk-mut)!important;opacity:1!important}
+html[data-forgelook] #cxlog .cm{
+  border:0!important;border-inline-start:2px solid var(--lk-acc)!important;
+  background:transparent!important;border-radius:0!important;color:var(--lk-ink)!important;
+}
+html[data-forgelook] #cxlog .cm.a{border-color:var(--lk-acc2)!important}
+html[data-forgelook] #sidepvnote{
+  background:var(--lk-field-in)!important;border:1px solid var(--lk-line)!important;
+  border-radius:var(--lk-ri)!important;color:var(--lk-mut)!important;
+}
+html[data-forgelook] #sidepvbar{color:var(--lk-mut)!important;letter-spacing:.16em!important;font-weight:700!important;font-size:10px!important}
+html[data-forgelook] #uxheroT{color:var(--lk-ink)!important;text-transform:none!important;letter-spacing:0!important}
+html[data-forgelook] #uxheroS{color:var(--lk-mut)!important}
+html[data-forgelook] #cxby{color:var(--lk-mut)!important}
+html[data-forgelook] .uxmark{background:var(--lk-field-in)!important;border:1px solid var(--lk-line)!important;border-radius:var(--lk-r)!important;box-shadow:none!important}
+html[data-forgelook] #cxbld{color:var(--lk-mut)!important}
+/* keys: the same three-part recipe in every look, coloured by the look */
+html[data-forgelook] #cx #cxtools .chip,
+html[data-forgelook] #cx #cxbar .chip,
+html[data-forgelook] #cx #cxapps .chip{
+  background-image:var(--lk-key)!important;
+  background-color:transparent!important;
+  border:1px solid var(--lk-keyline)!important;
+  border-radius:var(--lk-rk)!important;
+  color:var(--lk-keyink)!important;
+  -webkit-text-fill-color:var(--lk-keyink)!important;
+  box-shadow:var(--lk-keyshadow)!important;
+  text-shadow:var(--lk-keyshine,none)!important;
+  text-transform:uppercase!important;font-weight:800!important;
+  letter-spacing:.12em!important;font-size:11px!important;
+  padding:0 13px!important;min-height:34px!important;
+}
+html[data-forgelook] #cx #cxtools .chip svg,
+html[data-forgelook] #cx #cxbar .chip svg{background:none!important;border:0!important;box-shadow:none!important}
+html[data-forgelook] #cx #cxtools .chip:active,
+html[data-forgelook] #cx #cxbar .chip:active{transform:translateY(1px)!important;box-shadow:var(--lk-keypress)!important}
+html[data-forgelook] #cx #cxtools #tbpb.chip,
+html[data-forgelook] #cxsend{
+  background-image:var(--lk-lit)!important;border-color:var(--lk-litline)!important;
+  color:var(--lk-litink)!important;-webkit-text-fill-color:var(--lk-litink)!important;
+  box-shadow:var(--lk-litshadow)!important;
+}
+html[data-forgelook] #cx #cxtools #tbpb.chip svg.ic path,
+html[data-forgelook] #cxsend svg path{stroke:var(--lk-litink)!important;fill:none!important}
+html[data-forgelook] #cx #cxtools #tbpb.chip svg.ic{background:none!important;border:0!important;padding:0!important}
+html[data-forgelook] #cx #cxtools .chip[disabled]{opacity:1!important;color:var(--lk-mut)!important;-webkit-text-fill-color:var(--lk-mut)!important;box-shadow:var(--lk-keyoff)!important}
+html[data-forgelook] #cx #cxapps .chip{font-size:9px!important;min-height:25px!important;padding:0 9px!important;letter-spacing:.08em!important;text-transform:uppercase!important;font-weight:800!important}
+html[data-forgelook] #cx #cxtools .chip{min-height:34px!important;padding:0 13px!important;font-size:11px!important;letter-spacing:.12em!important;text-transform:uppercase!important;font-weight:800!important}
+@media(min-width:900px){html[data-forgelook] #cxlog .cm{display:block!important}}
+@media(max-width:600px){
+  html[data-forgelook] #cx #cxtools .chip{min-height:44px!important}
+  html[data-forgelook] #cxsend{min-height:48px!important;min-width:84px!important}
+  html[data-forgelook] #cx #cxbar #cxat.chip{min-height:46px!important;min-width:48px!important}
+}
+
+/* ---------- 01 LIQUID GLASS ---------- */
+html[data-forgelook="glass"]{
+  --lk-bg:#0b1020; --lk-bg2:#070a14;
+  --lk-field:radial-gradient(120% 90% at 15% 0%,#1b3a7a 0%,#0b1020 55%,#05070f 100%);
+  --lk-panel-c:rgba(255,255,255,.07);
+  --lk-panel:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+  --lk-field-in:rgba(255,255,255,.06); --lk-inset:inset 0 1px 0 rgba(255,255,255,.18);
+  --lk-ink:#eef3ff; --lk-mut:#a8b6d6; --lk-line:rgba(255,255,255,.22);
+  --lk-acc:#93b6ff; --lk-acc2:#6f8fff; --lk-r:16px; --lk-ri:12px; --lk-rk:12px;
+  --lk-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 24px 60px -18px rgba(0,0,0,.75);
+  --lk-blur:blur(22px) saturate(1.35);
+  --lk-key:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));
+  --lk-keyline:rgba(255,255,255,.32); --lk-keyink:#f2f6ff;
+  --lk-keyshadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -6px rgba(0,0,0,.6);
+  --lk-keypress:inset 0 2px 8px rgba(0,0,0,.5);
+  --lk-keyoff:inset 0 1px 0 rgba(255,255,255,.12);
+  --lk-lit:linear-gradient(180deg,#5b8cff,#2f5fe0); --lk-litline:rgba(190,214,255,.85); --lk-litink:#ffffff;
+  --lk-litshadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px -6px rgba(47,95,224,.65);
+}
+html[data-forgelook="glass"][data-th=light]{
+  --lk-bg:#eef3fb; --lk-bg2:#dbe4f3;
+  --lk-field:radial-gradient(120% 90% at 12% 0%,#ffffff 0%,#e8eefb 55%,#d7e1f4 100%);
+  --lk-panel-c:rgba(255,255,255,.62);
+  --lk-panel:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.55));
+  --lk-field-in:rgba(255,255,255,.75); --lk-inset:inset 0 1px 0 #fff;
+  --lk-ink:#10203c; --lk-mut:#4b5c7c; --lk-line:rgba(18,32,64,.14);
+  --lk-acc:#2f6bff; --lk-acc2:#1c4fd0;
+  --lk-shadow:inset 0 1px 0 #fff,0 22px 50px -20px rgba(28,52,110,.35);
+  --lk-key:linear-gradient(180deg,#ffffff,rgba(255,255,255,.7));
+  --lk-keyline:rgba(18,32,64,.30); --lk-keyink:#10203c;
+  --lk-keyshadow:inset 0 1px 0 #fff,0 6px 14px -6px rgba(28,52,110,.4);
+  --lk-lit:linear-gradient(180deg,#3f7bff,#2354d8); --lk-litline:rgba(28,52,110,.35); --lk-litink:#ffffff;
+}
+
+/* ---------- 04 SOFT CLAY ---------- */
+html[data-forgelook="clay"]{
+  --lk-bg:#1b1533; --lk-bg2:#140f28;
+  --lk-field:none; --lk-panel-c:#262043;
+  --lk-panel:linear-gradient(180deg,#2b2450,#241d44);
+  --lk-field-in:#1f1938; --lk-inset:inset 0 2px 6px rgba(0,0,0,.45);
+  --lk-ink:#f4eeff; --lk-mut:#a99fc9; --lk-line:transparent;
+  --lk-acc:#ff8a5c; --lk-acc2:#b04a22; --lk-r:22px; --lk-ri:16px; --lk-rk:18px;
+  --lk-shadow:0 28px 54px -22px rgba(0,0,0,.8),inset 0 2px 0 rgba(255,255,255,.14),inset 0 -14px 30px rgba(96,74,170,.35);
+  --lk-key:linear-gradient(180deg,#3b3268,#2e2653);
+  --lk-keyline:transparent; --lk-keyink:#f4eeff;
+  --lk-keyshadow:0 10px 20px -10px rgba(0,0,0,.85),inset 0 2px 0 rgba(255,255,255,.16),inset 0 -8px 16px rgba(0,0,0,.35);
+  --lk-keypress:inset 0 6px 14px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,255,255,.06);
+  --lk-keyoff:inset 0 1px 0 rgba(255,255,255,.06);
+  --lk-lit:linear-gradient(180deg,#ff9a6e,#c25a2f); --lk-litline:transparent; --lk-litink:#2a1408;
+  --lk-litshadow:0 12px 24px -10px rgba(255,138,92,.55),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -8px 16px rgba(120,40,10,.35);
+}
+html[data-forgelook="clay"][data-th=light]{
+  --lk-bg:#f8eee3; --lk-bg2:#efe1d2;
+  --lk-panel-c:#fffaf5; --lk-panel:linear-gradient(180deg,#fffaf5,#fdf3ea);
+  --lk-field-in:#f3e6d8; --lk-inset:inset 0 2px 5px rgba(150,110,80,.22);
+  --lk-ink:#3a2d26; --lk-mut:#8d7768;
+  --lk-acc:#e2703a; --lk-acc2:#a3491f;
+  --lk-shadow:0 24px 44px -20px rgba(112,72,44,.45),inset 0 2px 0 #fff,inset 0 -12px 24px rgba(198,166,138,.22);
+  --lk-key:linear-gradient(180deg,#fffaf5,#f6e7d8);
+  --lk-keyink:#3a2d26;
+  --lk-keyshadow:0 8px 16px -10px rgba(112,72,44,.5),inset 0 2px 0 #fff,inset 0 -6px 12px rgba(198,166,138,.3);
+  --lk-lit:linear-gradient(180deg,#f08a5c,#c25a2f); --lk-litink:#2a1408;
+}
+
+/* ---------- 07 WARM WORKSHOP ---------- */
+html[data-forgelook="workshop"]{
+  --lk-bg:#241a12; --lk-bg2:#1b130d;
+  --lk-field:none; --lk-panel-c:#33251a;
+  --lk-panel:linear-gradient(180deg,#3a2a1d,#2b1f15);
+  --lk-field-in:#1b130d; --lk-inset:inset 0 1px 0 rgba(255,255,255,.06);
+  --lk-ink:#f0dfc6; --lk-mut:#b09877; --lk-line:#4a3624;
+  --lk-acc:#ffb35c; --lk-acc2:#c98a4b; --lk-r:6px; --lk-ri:4px; --lk-rk:4px;
+  --lk-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 8px 20px rgba(0,0,0,.45);
+  --lk-key:repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 1px,transparent 1px 4px),linear-gradient(180deg,#8a5f3c,#5c3d24);
+  --lk-keyline:#2e1d11; --lk-keyink:#f6e7d2;
+  --lk-keyshadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 0 #2e1d11,0 7px 12px rgba(0,0,0,.28);
+  --lk-keypress:inset 0 2px 6px rgba(0,0,0,.45);
+  --lk-keyoff:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #2e1d11;
+  --lk-lit:repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 1px,transparent 1px 4px),linear-gradient(180deg,#a8682f,#7a4718);
+  --lk-litline:#2e1d0e; --lk-litink:#fff2de;
+  --lk-litshadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 0 #2e1d0e,0 8px 14px rgba(0,0,0,.35);
+}
+html[data-forgelook="workshop"][data-th=light]{
+  --lk-bg:#f2e6d3; --lk-bg2:#e7d8c0;
+  --lk-panel-c:#fffaf1; --lk-panel:linear-gradient(180deg,#fffaf1,#f7ecdc);
+  --lk-field-in:#e7d8c0; --lk-ink:#2f2620; --lk-mut:#63513e; --lk-line:#d8c3a4;
+  --lk-acc:#a5762f; --lk-acc2:#7d4f22;
+  --lk-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 18px rgba(90,60,30,.10);
+  --lk-key:repeating-linear-gradient(92deg,rgba(0,0,0,.06) 0 1px,transparent 1px 4px),linear-gradient(180deg,#f7ecd9,#e3cba9);
+  --lk-keyline:#6b4a2c; --lk-keyink:#33220f;
+  --lk-keyshadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #7a5a37,0 5px 10px rgba(90,60,30,.18);
+  --lk-lit:repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px),linear-gradient(180deg,#a8682f,#7a4718);
+  --lk-litink:#fff2de;
+}
+
+/* ---------- 09 LIQUID CHROME ---------- */
+html[data-forgelook="chrome"]{
+  --lk-bg:#0d1017; --lk-bg2:#080a0f;
+  --lk-field:linear-gradient(180deg,#141a26,#0a0d14);
+  --lk-panel-c:#141922;
+  --lk-panel:linear-gradient(176deg,#2b3342 0%,#11161f 26%,#202834 48%,#0e131b 62%,#232b38 100%);
+  --lk-field-in:#0b0f16; --lk-inset:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.6);
+  --lk-ink:#eef1ff; --lk-mut:#9aa3c7; --lk-line:rgba(255,255,255,.16);
+  --lk-acc:#b9a6ff; --lk-acc2:#8f7bff; --lk-r:4px; --lk-ri:3px; --lk-rk:3px;
+  --lk-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 40px -16px rgba(0,0,0,.85);
+  --lk-key:linear-gradient(176deg,#3a4354 0%,#161c26 30%,#2a3240 52%,#10151d 70%,#333c4b 100%);
+  --lk-keyline:rgba(255,255,255,.22); --lk-keyink:#f2f5ff;
+  --lk-keyshadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.65),0 4px 10px rgba(0,0,0,.6);
+  --lk-keypress:inset 0 3px 8px rgba(0,0,0,.7);
+  --lk-keyoff:inset 0 1px 0 rgba(255,255,255,.1);
+  --lk-lit:linear-gradient(176deg,#c9b8ff 0%,#6f5bdc 34%,#3a2f8f 60%,#8f7bff 100%);
+  --lk-litline:rgba(210,198,255,.8); --lk-litink:#0d0a20;
+  --lk-litshadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px -6px rgba(143,123,255,.6);
+}
+html[data-forgelook="chrome"][data-th=light]{
+  --lk-bg:#dfe5ee; --lk-bg2:#cfd7e2;
+  --lk-field:linear-gradient(180deg,#eef2f8,#cdd6e2);
+  --lk-panel-c:#f9fbff;
+  --lk-panel:linear-gradient(178deg,#ffffff 0%,#dde6f2 16%,#fbfdff 30%,#c6d1e0 56%,#eef3fa 74%,#ffffff 100%);
+  --lk-field-in:#e9eef6; --lk-inset:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(16,24,40,.16);
+  --lk-ink:#161b26; --lk-mut:#525b70; --lk-line:rgba(16,24,40,.34);
+  --lk-acc:#4f3ac4; --lk-acc2:#33249a;
+  --lk-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(16,24,40,.10),0 18px 34px -18px rgba(20,30,60,.55);
+  --lk-key:linear-gradient(180deg,#ffffff 0%,#e2eaf5 22%,#fbfdff 44%,#c8d3e2 78%,#eef4fb 100%);
+  --lk-keyline:rgba(16,24,40,.42); --lk-keyink:#161b26;
+  --lk-keyshadow:inset 0 1px 0 #fff,inset 0 -3px 0 rgba(16,24,40,.16),0 4px 10px rgba(16,24,40,.30);
+  --lk-keypress:inset 0 3px 8px rgba(16,24,40,.35);
+  --lk-keyoff:inset 0 1px 0 #fff;
+  --lk-lit:linear-gradient(180deg,#8f7bff 0%,#5a45c8 46%,#3b2f96 100%); --lk-litline:rgba(40,26,120,.75); --lk-litink:#ffffff;
+  --lk-litshadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(20,10,60,.35),0 6px 16px -4px rgba(80,60,200,.5);
+}
+
+/* ---------- 10 MID-CENTURY STUDIO ---------- */
+html[data-forgelook="midcentury"]{
+  --lk-bg:#0d2b2b; --lk-bg2:#082020;
+  --lk-field:none; --lk-panel-c:#123a38;
+  --lk-panel:linear-gradient(180deg,#16423f,#10322f);
+  --lk-field-in:#0a2422; --lk-inset:inset 0 1px 0 rgba(255,255,255,.08);
+  --lk-ink:#f4ead6; --lk-mut:#a8c2b8; --lk-line:#2a5a52;
+  --lk-acc:#e0a83a; --lk-acc2:#c98f26; --lk-r:8px; --lk-ri:5px; --lk-rk:6px;
+  --lk-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.7);
+  --lk-key:linear-gradient(180deg,#1d4f4a,#123633);
+  --lk-keyline:#2f6f66; --lk-keyink:#f4ead6;
+  --lk-keyshadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 #08201e,0 6px 12px rgba(0,0,0,.4);
+  --lk-keypress:inset 0 2px 6px rgba(0,0,0,.55);
+  --lk-keyoff:inset 0 1px 0 rgba(255,255,255,.08);
+  --lk-lit:linear-gradient(180deg,#eab44a,#c98f26); --lk-litline:#7a5a12; --lk-litink:#20180a;
+  --lk-litshadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #7a5a12,0 7px 14px rgba(0,0,0,.4);
+}
+html[data-forgelook="midcentury"][data-th=light]{
+  --lk-bg:#f4ead6; --lk-bg2:#e9dcc2;
+  --lk-panel-c:#fffaf0; --lk-panel:linear-gradient(180deg,#fffaf0,#f8efdd);
+  --lk-field-in:#f0e3c9; --lk-inset:inset 0 1px 0 #fff;
+  --lk-ink:#23201c; --lk-mut:#6f6455; --lk-line:#d9c6a2;
+  --lk-acc:#1f6f6b; --lk-acc2:#134f4c;
+  --lk-shadow:inset 0 1px 0 #fff,0 8px 20px -12px rgba(90,70,40,.45);
+  --lk-key:linear-gradient(180deg,#fffaf0,#f2e5cd);
+  --lk-keyline:#b39a6f; --lk-keyink:#23201c;
+  --lk-keyshadow:inset 0 1px 0 #fff,0 3px 0 #c9b48c,0 5px 10px rgba(90,70,40,.2);
+  --lk-lit:linear-gradient(180deg,#eab44a,#c98f26); --lk-litline:#7a5a12; --lk-litink:#20180a;
+}
+
+/* ---------- 08 in colour 01: his December pick, kept as an entry ----------
+   This is the app as it stands today: the shipped shell, costume included.
+   It carries no look tokens on purpose, so it is the untouched default. */
+html[data-forgelook="forge08"]{
+  --lk-bg:initial; --lk-bg2:initial; --lk-field:none; --lk-panel-c:transparent;
+  --lk-panel:none; --lk-field-in:initial; --lk-inset:none; --lk-ink:inherit;
+  --lk-mut:inherit; --lk-line:transparent; --lk-acc:var(--acc); --lk-acc2:var(--acc2);
+  --lk-r:2px; --lk-ri:2px; --lk-rk:2px; --lk-shadow:none;
+  --lk-key:none; --lk-keyline:transparent; --lk-keyink:inherit; --lk-keyshadow:none;
+  --lk-keypress:none; --lk-keyoff:none; --lk-lit:var(--acc); --lk-litline:transparent;
+  --lk-litink:#10140a; --lk-litshadow:none;
+}
+html[data-forgelook="forge08"] body,
+html[data-forgelook="forge08"] #cx{background:initial!important;background-image:none!important}
+html[data-forgelook="forge08"] #cxtop,
+html[data-forgelook="forge08"] #cxlog,
+html[data-forgelook="forge08"] #cxbar,
+html[data-forgelook="forge08"] #sidepv,
+html[data-forgelook="forge08"] #cxin{background:initial!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important}
+html[data-forgelook="forge08"] #cx #cxtools .chip,
+html[data-forgelook="forge08"] #cx #cxbar .chip,
+html[data-forgelook="forge08"] #cx #cxapps .chip{background:initial!important;background-image:none!important;border:0!important;box-shadow:none!important;font-size:inherit!important;min-height:0!important;padding:initial!important;letter-spacing:normal!important;text-transform:none!important;font-weight:inherit!important;color:inherit!important}
+
+/* send key: clear any shipped overlay so the look's lit gradient shows */
+html[data-forgelook] #cxsend{background-color:transparent!important;filter:none!important}
+html[data-forgelook] #cxsend::before,
+html[data-forgelook] #cxsend::after{content:none!important;background:none!important}
+
+/* ---------- Settings picker ---------- */
+#lkpick{padding:10px 12px;border-top:1px solid var(--lk-line,rgba(255,255,255,.12))}
+#lkpick .lkpt{font:700 10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--lk-mut,#9aa3c7);margin-bottom:8px}
+#lkpick .lkpr{display:flex;flex-wrap:wrap;gap:6px}
+#lkpick .lkpb{
+  font:800 10px/1 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  padding:0 10px;min-height:30px;cursor:pointer;color:var(--lk-keyink,#f2f5ff);
+  background-image:var(--lk-key,none);background-color:transparent;border:1px solid var(--lk-keyline,rgba(255,255,255,.2));
+  border-radius:var(--lk-rk,4px);box-shadow:var(--lk-keyshadow,none);
+}
+#lkpick .lkpb.on{background-image:var(--lk-lit,none);border-color:var(--lk-litline,transparent);color:var(--lk-litink,#fff);box-shadow:var(--lk-litshadow,none)}
+#lkpick .lkpb:active{transform:translateY(1px)}
+
+/* solid lit colour for the Send fill (the lit gradients stay on Publish) */
+html[data-forgelook="glass"]{--lk-litc:#8b5cf6} html[data-forgelook="glass"][data-th=light]{--lk-litc:#7c3aed}
+html[data-forgelook="clay"]{--lk-litc:#d97b46} html[data-forgelook="clay"][data-th=light]{--lk-litc:#c25a2f}
+html[data-forgelook="workshop"]{--lk-litc:#b5793c} html[data-forgelook="workshop"][data-th=light]{--lk-litc:#9c5f28}
+html[data-forgelook="chrome"]{--lk-litc:#6f5bdc} html[data-forgelook="chrome"][data-th=light]{--lk-litc:#5a45c8}
+html[data-forgelook="midcentury"]{--lk-litc:#d9a03a} html[data-forgelook="midcentury"][data-th=light]{--lk-litc:#c98f26}
+html[data-forgelook="forge08"]{--lk-litc:#a3e635}

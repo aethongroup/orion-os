@@ -173,6 +173,20 @@
       rings.forEach(function (r) { root.appendChild(r); });
       root.appendChild(box);
 
+      /* His opening #5 is "orb + word on an empty screen". The orb was here and the word was not, so
+         the screen was half of what he picked. The word arrives on the same bloom, one beat behind the
+         glow, and it leaves with the cover rather than before it: the cover is what is removed on
+         hand-over, so the first screen never has a wordmark sitting under it. Nothing here animates on
+         its own - opacity is set from the same frame loop, so the word adds no layer. */
+      var word = document.createElement('div');
+      word.textContent = 'LUCID';
+      word.setAttribute('aria-hidden', 'true');
+      word.style.cssText = 'position:absolute;left:0;right:0;top:50%;' +
+        'margin-top:calc(min(100vw,100vh) * 0.185);text-align:center;' +
+        "font:700 15px/1 'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;" +
+        'letter-spacing:.42em;text-indent:.42em;color:#EDE9FF;opacity:0;pointer-events:none';
+      root.appendChild(word);
+
       /* Belt and braces: whatever any other stylesheet or future edit puts on a descendant of the
          cover, clear the promotion here, at the moment the cover is built. A layer that is present at
          opacity 1 over a painted app is a handover that never happened; a layer whose mark sits on its
@@ -355,6 +369,8 @@
         }
 
         glow2.style.opacity = 0.85 * eo(sg(t, 0.40, 1.18));
+        /* the word follows the bloom: it starts as the glow is at full and settles by the same end */
+        word.style.opacity = String(0.92 * eo(sg(t, 0.58, 1.22)));
 
         for (var k = 0; k < rings.length; k++) {
           var q = sg(t, 0.26 + k * 0.16, 1.15 + k * 0.16);

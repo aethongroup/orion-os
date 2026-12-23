@@ -3,6 +3,20 @@
 (() => {
 'use strict';
 
+/* A color-mix value an engine cannot compute takes no value at all, and a feature test for it passes anyway
+   because the tokens parse - so neither a plain declaration before the mix nor an @supports guard rescues the
+   surface, and it ends up transparent. Measured: tools/release/css-color-mix.md. This reads a color-mix value
+   back once, before anything is drawn, and marks the document when it comes back empty; the plain values that
+   answer to html.no-colormix are in styles.css and looks-pill.css. */
+try {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;width:0;height:0;background:color-mix(in srgb,#ffffff 9%,#0d0d1a)';
+  document.documentElement.appendChild(probe);
+  const got = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  if (!got || got === 'rgba(0, 0, 0, 0)' || got === 'transparent') document.documentElement.classList.add('no-colormix');
+} catch (e) { document.documentElement.classList.add('no-colormix'); }
+
 /* ---------------- storage ----------------
    Settings are tiny and stay in localStorage. Chats live in IndexedDB, one record per chat.
    Images live in IndexedDB as blobs and are referenced by id, so no base64 ever sits in a saved string. */
@@ -127,6 +141,9 @@ function idbEntries(store) {
    rewrite is skipped instead of dropping the only copy. */
 const BAK = LS + '.premigrate';
 let legacyRaw = null, legacyBackedUp = true;
+/* What this page last saw in the store's language, so a write can tell a language another page stored
+   since from its own. Declared here because loadSettings() fills it at parse time. */
+let langSeen = null;
 function backupLegacy() {
   if (!legacyRaw) return true;
   try {
@@ -182,24 +199,86 @@ function loadSettings() {
        instead of being inferable from a mixed-script sidebar months later. */
     if (converted) { try { console.info('[lucid] folder chips: ' + converted + ' seeded name(s) converted to keys, stored names kept'); } catch (e) {} }
   }
-  return Object.assign(DEFAULT(), s, {
+  const out = Object.assign(DEFAULT(), s, {
     usage: Object.assign({ day: todayKey(), tokens: 0, msgs: 0 }, s.usage || {}),
     folders: s.folders || DEFAULT().folders
   });
+  /* What this page has seen in the store, so a write can tell a language another page stored since
+     from its own. See langChangedElsewhere(). */
+  langSeen = { lang: out.lang === undefined ? null : out.lang, auto: !!out.langAuto };
+  return out;
 }
 let S = loadSettings();
+/* Chats made by an older build carry the "New chat" label of the language they were created in.
+   Cleared here, once, before anything draws, so an empty chat reads in the interface's language. */
+
 /* The deferred install prompt, held between the event and the tap. */
 let installEvent = null;
 
 const written = new Map();
 const fp = c => [c.updatedAt || 0, (c.messages || []).length, c.title || '', c.pinned ? 1 : 0, c.folder || '', (c.draft || '').length].join('|');
+// What a chat is called on screen: its own title, or the current interface label while it has none.
+// Every label this session renders is remembered, so a title the old code wrote in a language the
+// person has since left can be recognised as untitled without loading all 105 packs.
+const newChatLabels = new Set(['New chat']);
+const shownTitle = c => { const l = t('New chat'); if (l) newChatLabels.add(l); return (c && c.title) || l; };
+/* An empty chat that carries a label as its title is untitled, whatever language wrote it. The guard
+   is the message count: a chat with a message has a title from that message (or one the person
+   typed), and nothing here may rename it. */
+function untitleEmptyChats() {
+  /* The words an older build could have written: the generated set of the label in every shipped pack
+     (i18n/chat-title-seeds.js, from tools/i18n/gen-folder-seeds.mjs), plus whatever this session has
+     painted. The message count is the guard that makes this safe: a chat with a message has a title from
+     that message or one a person typed, and a rule that renamed one of those would be worse than an
+     English label. */
+  const seeds = (window.LUCID_CHAT_TITLE_SEEDS && window.LUCID_CHAT_TITLE_SEEDS.words) || {};
+  let cleared = 0;
+  (S.chats || []).forEach(c => {
+    if (!c) return;
+    if (untitledChatTitle(c.title, (c.messages || []).length, newChatLabels, seeds)) { c.title = ''; cleared++; }
+  });
+  return cleared;
+}
+/* The rule itself, with no state and no DOM, so it can be proved without a browser: a title is untitled
+   when it is the "New chat" label of some shipped pack (the generated set) or one this session painted,
+   AND the chat has no messages. A chat with a message is never touched - its title came from that message
+   or from the person, and a rule that renamed one of those would be worse than an English label. */
+function untitledChatTitle(title, messageCount, labels, seeds) {
+  if (!title || messageCount > 0) return false;
+  const t2 = String(title).trim();
+  if (!t2) return false;
+  if (labels && labels.has && labels.has(t2)) return true;
+  return !!(seeds && Object.prototype.hasOwnProperty.call(seeds, t2));
+}
 let saveTimer = null, draftTimer = null;
 const drafts = new Map();
 
 /* Following the phone is stored as an absence, not as a value: the language key is left out entirely, so
    nothing in storage can pin the app to whatever the phone's language happened to be on the day it was
    first opened. A stored code is a person's choice, and a choice outranks the device. */
-function settingsOnly() { const o = Object.assign({}, S); delete o.chats; if (o.langAuto) delete o.lang; return o; }
+/* A page that loaded earlier holds its own settings and writes them back on pagehide. If another page
+   stored a language in the meantime, that write put the older language back and the choice was gone
+   from the store - measured on 1.10.109: a page in English closing erased a de-DE another page had
+   just stored, so the next load came back in English. So the store keeps a language it gained after
+   this page last read or wrote it; only a pick in THIS page overrides it. */
+function langChangedElsewhere() {
+  let o;
+  try { o = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return null; }
+  if (!langSeen) return null;
+  const now = { lang: o.lang === undefined ? null : o.lang, auto: !!o.langAuto };
+  if (now.lang === langSeen.lang && now.auto === langSeen.auto) return null;
+  return now;
+}
+function settingsOnly() {
+  const o = Object.assign({}, S); delete o.chats;
+  const other = langChangedElsewhere();
+  if (other && other.lang !== S.lang) {
+    if (other.auto) o.langAuto = true;
+    else { o.langAuto = false; if (other.lang) o.lang = other.lang; }
+  }
+  if (o.langAuto) delete o.lang;
+  return o;
+}
 function chatForStore(c) {
   const out = Object.assign({}, c);
   out.messages = (c.messages || []).map(m => { if (!m.image) return m; const x = Object.assign({}, m); delete x.image; return x; });
@@ -208,7 +287,7 @@ function chatForStore(c) {
 function flush() {
   clearTimeout(saveTimer); saveTimer = null;
   if (!legacyBackedUp) backupLegacy();
-  if (legacyBackedUp) { try { localStorage.setItem(LS, JSON.stringify(settingsOnly())); } catch (e) {} }
+  if (legacyBackedUp) { try { const o = settingsOnly(); localStorage.setItem(LS, JSON.stringify(o)); langSeen = { lang: o.lang === undefined ? null : o.lang, auto: !!o.langAuto }; } catch (e) {} }
   if (!db) return;
   const live = new Set(S.chats.map(c => c.id));
   for (const c of S.chats) {
@@ -262,6 +341,11 @@ async function loadChats() {
   }
   if (!S.chats.length && legacyChats.length) { S.chats = legacyChats; legacyChats = []; await adoptInlineImages(S); }
   await resolveImages();
+  /* The chats that need untitling are the ones on disk, and they arrive here - after the first paint,
+     which is why the call at startup found nothing to clear. An empty chat made by an older build still
+     carries the "New chat" label of the language it was made in; clearing it here, before the write-back
+     below, means the store is corrected on this load rather than the next one. */
+  try { if (untitleEmptyChats()) { for (const c of S.chats) written.delete(c.id); } } catch (e) {}
   /* Commit anything not already on disk BEFORE flush() rewrites settings, because that rewrite is what drops
      the legacy chats out of localStorage. A chat seeded as "already written" that was never written is lost. */
   if (db) {
@@ -343,16 +427,20 @@ const HAS_AR = /[\u0600-\u06FF]/;
    and still reads the right length, which is how LUCID shipped a pack that loaded and left the
    interface English. A key that is absent here falls back to the English string, so a language can
    be filled in a few keys at a time and still work. */
+/* A key beginning with _ is metadata, not interface: the packs carry _meta, the record of who wrote
+   each one. It is never rendered, never asked for by t(), and never a string to assert - so every
+   reader here skips it for counts and for string checks, and a pack carrying only metadata is empty. */
+const isMeta = (k) => k.charAt(0) === '_';
 const packOf = (code) => (window.LUCIDTR && window.LUCIDTR[code]) || {};
 const packEntries = new Map();
 function entriesFor(code) {
   if (!packEntries.has(code)) {
     const p = packOf(code);
-    packEntries.set(code, Object.keys(p).filter(k => k.length >= 5).map(k => [k, p[k]]).sort((a, b) => b[0].length - a[0].length));
+    packEntries.set(code, Object.keys(p).filter(k => !isMeta(k) && k.length >= 5).map(k => [k, p[k]]).sort((a, b) => b[0].length - a[0].length));
   }
   return packEntries.get(code);
 }
-function hasPack(code) { return Object.keys(packOf(code || S.lang)).length > 0; }
+function hasPack(code) { return Object.keys(packOf(code || S.lang)).some(k => !isMeta(k)); }
 /* Proper names are never substituted, whatever a pack says about them. A pack that translated one used
    to rewrite the Latin name inside sentences that were already correct ("Begin een in Code Canvas"
    became "Begin een in Kode-doek"), so the brand was safe only as long as nobody translated it. The
@@ -362,7 +450,7 @@ const packSubs = new Map();
 function subsFor(code) {
   if (packSubs.has(code)) return packSubs.get(code);
   const p = packOf(code);
-  const keys = Object.keys(p).filter(k => k.length >= 5 && !PROPER_NAME.test(k));
+  const keys = Object.keys(p).filter(k => !isMeta(k) && k.length >= 5 && !PROPER_NAME.test(k));
   let re = null;
   if (keys.length) {
     const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -478,7 +566,18 @@ function trText(s) {
    after that script loaded still reaches the sign-in popup and the modal. Without this line the
    module's tr() falls back to English on every read and the popup stays English in every language -
    a wired-looking feature that delivers nothing. This page's translator is trText(). */
-try { window.__PTR = trText; } catch (e) {}
+/* A shared module asks this for a label by its ENGLISH source string, and trText() is the wrong answer
+   for that: on an Arabic page trText() does not translate, it only wraps the Latin string in isolation
+   marks, so the caller receives "Account" and draws English beside Arabic. The pack is the right answer,
+   and only when the pack has no such key does trText()'s isolation apply. */
+try { window.__PTR = function (s) {
+  try {
+    const p = packOf(S.lang);
+    const hit = p && typeof p[String(s)] === 'string' ? p[String(s)] : '';
+    if (hit) return hit;
+  } catch (e) {}
+  return trText(s);
+}; } catch (e) {}
 window.trText = trText;
 /* The service-worker message handler lives outside this closure and used t() anyway, which threw a
    ReferenceError every time a precache failed: the warning it exists to show never appeared. */
@@ -748,7 +847,7 @@ function mdToHtml(src) {
     const code = m[2].replace(/\n$/, '');
     const id = 'c' + uid();
     parts.push({ id, code });
-    out += `<div class="code-block" data-lang="${esc(lang)}"><div class="code-head"><span>${esc(lang)}</span><button data-copy-code="${id}">${t('copy')}</button></div><pre dir="ltr"><code id="${id}">${esc(code)}</code></pre></div>`;
+    out += `<div class="code-block" data-lang="${esc(lang)}"><div class="code-head"><span>${esc(lang)}</span><button data-copy-code="${id}">${t('Copy')}</button></div><pre dir="ltr"><code id="${id}">${esc(code)}</code></pre></div>`;
     last = m.index + m[0].length;
   }
   out += mdBlocks(text.slice(last));
@@ -781,7 +880,11 @@ function mdBlocks(s) {
 const activeChat = () => S.chats.find(c => c.id === S.activeChat) || null;
 
 function newChat(folder = null) {
-  const c = { id: uid(), title: t('New chat'), folder, pinned: false, createdAt: Date.now(), updatedAt: Date.now(), messages: [], draft: '' };
+  // An untitled chat, not a chat titled with the label of the moment. A title written from t() at
+  // creation is frozen in the language it was born in: the drawer of a phone that switched to Bangla
+  // showed "New chat" in English beside a button reading "নতুন চ্যাট", because the chat was made
+  // while the interface was English. The list renders the current label for an empty title instead.
+  const c = { id: uid(), title: '', folder, pinned: false, createdAt: Date.now(), updatedAt: Date.now(), messages: [], draft: '' };
   S.chats.unshift(c);
   S.activeChat = c.id;
   save(); renderAll(); focusInput();
@@ -800,7 +903,7 @@ function delChat(id) {
   if (i < 0) return;
   S.chats.splice(i, 1);
   if (S.activeChat === id) S.activeChat = S.chats[0] ? S.chats[0].id : null;
-  save(); renderAll(); toast(t('deleted'));
+  save(); renderAll(); toast(t('Deleted'));
 }
 
 function titleFrom(text) {
@@ -819,7 +922,7 @@ function relDay(n) {
   try {
     const s = new Intl.RelativeTimeFormat(S.lang || 'en', { numeric: 'auto' }).format(n, 'day');
     return s.charAt(0).toUpperCase() + s.slice(1);
-  } catch (e) { return n === 0 ? trText(t('today')) : 'Yesterday'; }
+  } catch (e) { return n === 0 ? trText(t('Today')) : 'Yesterday'; }
 }
 /* What a folder chip says. A seeded chip carries only its key, so the word is translated here and
    follows the interface language. A chip the person named carries their word and is painted as
@@ -841,7 +944,7 @@ function toastAction(msg, label, fn, ms) {
 
 /* A folder can be managed before a chat exists. Keep the same rename path here and in Move to. */
 async function renameFolder(f) {
-  const value = await askText(t('rename'), folderLabel(f));
+  const value = await askText(t('Rename'), folderLabel(f));
   const name = value == null ? '' : value.trim().slice(0, 40);
   if (!name || !S.folders.includes(f)) return false;
   // Keep the id and chat memberships. A renamed seed now carries the person's own name.
@@ -854,8 +957,8 @@ function openFolderSheet() {
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-modal', 'true');
   sheet.setAttribute('aria-labelledby', 'folderTitle');
-  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2 id="folderTitle">${esc(trText(t('folder')))}</h2><button class="icon-btn" data-x aria-label="${esc(trText('Close'))}"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <label class="row"><input id="folderName" type="text" maxlength="40" autocomplete="off" aria-label="${esc(trText(t('folder')))}" placeholder="${esc(trText(t('folder')))}"></label>
+  sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2 id="folderTitle">${esc(trText(t('Folder')))}</h2><button class="icon-btn" data-x aria-label="${esc(trText('Close'))}"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="row"><input id="folderName" type="text" maxlength="40" autocomplete="off" aria-label="${esc(trText(t('Folder')))}" placeholder="${esc(trText(t('Folder')))}"></label>
     <div class="row folder-save"><button class="ghost-btn" id="folderSave">${esc(trText(t('Save')))}</button></div><ul class="folder-manage-list"></ul></div>`;
   const input = sheet.querySelector('#folderName');
   const close = () => { sheet.remove(); $('.folder-add')?.focus(); };
@@ -925,7 +1028,7 @@ function renderChats() {
   const q = ($('#chatSearch').value || '').trim().toLowerCase();
   const list = $('#chatList'); list.innerHTML = '';
   const folders = $('#folders'); folders.innerHTML = '';
-  folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === null ? ' on' : ''), trText(t('all'))), { onclick: () => { filterFolder = null; renderChats(); } }));
+  folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === null ? ' on' : ''), trText(t('All'))), { onclick: () => { filterFolder = null; renderChats(); } }));
   for (const f of S.folders) {
     folders.appendChild(Object.assign(el('button', 'folder-chip' + (filterFolder === f.id ? ' on' : ''), esc(trText(folderLabel(f)))), { onclick: () => { filterFolder = filterFolder === f.id ? null : f.id; renderChats(); } }));
   }
@@ -934,21 +1037,21 @@ function renderChats() {
   /* "+ Folder", built from two things every pack already has: a plus sign and the translated word for
      Folder. A new string would have meant waiting on 102 packs to catch up; this reads as "new folder" in
      any language the moment the row ships. */
-  folders.appendChild(Object.assign(el('button', 'folder-chip folder-add', '+ ' + esc(trText(t('folder')))), {
-    title: t('folder'), 'aria-label': t('folder'),
+  folders.appendChild(Object.assign(el('button', 'folder-chip folder-add', '+ ' + esc(trText(t('Folder')))), {
+    title: t('Folder'), 'aria-label': t('Folder'),
     onclick: () => openFolderSheet()
   }));
 
   let chats = S.chats.slice();
   if (filterFolder) chats = chats.filter(c => c.folder === filterFolder);
-  if (q) chats = chats.filter(c => (c.title + ' ' + c.messages.map(m => m.content).join(' ')).toLowerCase().includes(q));
+  if (q) chats = chats.filter(c => (shownTitle(c) + ' ' + c.messages.map(m => m.content).join(' ')).toLowerCase().includes(q));
   chats.sort((a, b) => (b.pinned - a.pinned) || (b.updatedAt - a.updatedAt));
 
   if (!chats.length) { list.appendChild(el('div', 'empty-note', t('emptyChats'))); return; }
 
   const pinned = chats.filter(c => c.pinned);
   const rest = chats.filter(c => !c.pinned);
-  if (pinned.length) { list.appendChild(el('div', 'group-label', trText(t('pinned')))); pinned.forEach(c => list.appendChild(chatRow(c))); }
+  if (pinned.length) { list.appendChild(el('div', 'group-label', trText(t('Pinned')))); pinned.forEach(c => list.appendChild(chatRow(c))); }
   if (rest.length) {
     const t0 = startOfDay(Date.now());
     const yd = new Date(t0); yd.setDate(yd.getDate() - 1);
@@ -958,7 +1061,7 @@ function renderChats() {
       const ts = c.updatedAt || c.createdAt || 0;
       buckets[ts >= t0 ? 0 : ts >= y0 ? 1 : 2].push(c);
     }
-    const labels = [relDay(0), relDay(-1), trText(t('earlier'))];
+    const labels = [relDay(0), relDay(-1), trText(t('Earlier'))];
     buckets.forEach((arr, i) => {
       if (!arr.length) return;
       list.appendChild(el('div', 'group-label', labels[i]));
@@ -996,7 +1099,7 @@ function chatRow(c) {
      a list where every row carries one is a list where nobody trusts a timestamp. The row now says
      when the conversation last moved, and nothing else. */
   const clock = chatClock(c);
-  row.innerHTML = `<span class="row-main"><span class="t">${esc(c.title)}</span>${clock ? `<span class="row-meta">${esc(clock)}</span>` : ''}</span>${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
+  row.innerHTML = `<span class="row-main"><span class="t">${esc(shownTitle(c))}</span>${clock ? `<span class="row-meta">${esc(clock)}</span>` : ''}</span>${c.pinned ? '<span class="pin"><svg class="ic" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 4.6l2.3 4.6 5.1.8-3.7 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.7-3.6 5.1-.8z"/></svg></span>' : ''}<button class="more" title="${t('Options')}"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>`;
   row.querySelector('.more').onclick = (e) => { e.stopPropagation(); openChatMenu(c.id); };
   row.onclick = () => { setActive(c.id); closeSidebar(); };
   return row;
@@ -1006,7 +1109,7 @@ let filterFolder = null;
 
 function renderMain() {
   const c = activeChat();
-  $('#chatTitle').textContent = c ? c.title : '';
+  $('#chatTitle').textContent = c ? shownTitle(c) : '';
   if (!c || !c.messages.length) {
     $('#welcome').hidden = false; $('#chatScroll').hidden = true;
     $('#input').value = c ? (c.draft || '') : ''; $('#composer').classList.toggle('has-text', !!$('#input').value.trim());
@@ -1053,8 +1156,9 @@ function renderSuggest() {
   $('#welcomeH1').textContent = S.name ? t('Hi {name}', { name: S.name }) : t('welcomeH1');
   $('#welcomeP').textContent = t('welcomeP');
   const st = $('#heroState'); st.innerHTML = '';
-  st.appendChild(el('span', 'pill', 'Lucid'));
-  st.appendChild(el('span', 'pill', navigator.onLine ? t('Online') : t('Offline')));
+  /* The two pills that used to sit here said "Lucid" and Online/Offline, which the header already
+     says with its name and its dot. A fact stated twice on one screen is a fact that can disagree
+     with itself, so they are gone rather than relabelled. */
 }
 
 function providerLabel() {
@@ -1230,13 +1334,13 @@ function msgNode(m, c) {
   if (m.role === 'user') {
     wrap.innerHTML = `<div class="avatar"></div><div class="bubble" dir="auto">${esc(isolateLtr(m.content)).replace(/\n/g, '<br>')}
       ${m.attachments && m.attachments.length ? `<div class="msg-meta">${m.attachments.map(a => a.thumb ? `<img class="thumb" src="${a.thumb}" alt="">` : `<span class="att-sent">${esc(a.name)}</span>`).join(' ')}</div>` : ''}
-      <div class="msg-meta"><span>${esc(m.time || '')}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('edit')}</button></span></div></div>`;
+      <div class="msg-meta"><span>${esc(m.time || '')}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('Edit')}</button></span></div></div>`;
   } else {
     wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble" dir="auto">
       <div class="reply-head"><span class="orb orb-xs" aria-hidden="true"></span><span class="reply-name">LUCID</span></div>
       ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>
       <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(m.time || '')}</span>
-      <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>${m.stalled ? `<div class="stall-retry"><button type="button" class="retry-btn" data-retry="${m.id}">${t('Try again')}</button></div>` : ''}`;
+      <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('Copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>${m.stalled ? `<div class="stall-retry"><button type="button" class="retry-btn" data-retry="${m.id}">${t('Try again')}</button></div>` : ''}`;
   }
   if (m.role !== 'user') {
     /* No visible source block. He asked for it gone, twice and plainly: «مش عايز الحاجات دي تكون موجودة» -
@@ -1283,7 +1387,7 @@ function scrollBottom(force) {
 const SYSTEM_PROMPT = (lang) => `You are Lucid, an AI assistant by DATUM.
 Style: direct, warm, no lecturing, no filler, no "as an AI" disclaimers. Answer in the user's language (Arabic in Egyptian dialect if they write Arabic).
 You are strong at writing code and building complete web pages: when asked, give full runnable files, not fragments.
-${voiceOn ? 'This is a live voice call: answer in 1 to 3 short spoken sentences, no markdown, no lists, no code unless asked.\n' : ''}Be honest when you do not know or cannot do something (no live browsing, no image generation, no video).
+${voiceOn ? 'This is a live voice call: answer in speech, the result first and then the two or three steps that justify it, then stop. Short by discipline, not by a cap. No markdown, no lists, no code unless asked. Start with one short sentence restating what you were given. Write every calculation as a bracket: [[108*13.2]] for numbers, [[round(1875*0.45359237,1)]] to round, [[date(2026-03-03)+47d+25d]] for dates, and never state a computed figure yourself: the system replaces each bracket with the value it computed.\n' : ''}Be honest when you do not know or cannot do something (no live browsing, no image generation, no video).
 Reply in the language the user's last message is written in, whatever the interface language is. Egyptian Arabic in, Egyptian Arabic out - never Modern Standard, never English. Arabic mixed with English technical words is still Arabic. If the message is too short to tell the language, ask in one short line instead of guessing.
 
 Refuse only genuinely harmful requests (weapons, malware, sexual content involving minors, targeting real people).${S.reply && S.reply !== 'auto' ? `\nAlways reply in ${(window.LUCID_LANGS.find(l => l[0] === S.reply) || [])[1] || S.reply}, whatever language the user writes in.` : ''}`;
@@ -1476,7 +1580,38 @@ async function* callProvider(provider, model, messages, signal) {
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const j = await res.json();
-          const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+          /* The worker sends a code, not a sentence: see the note above jsonReply in _worker.js. The words a
+             person reads come from the pack they already have, so a timeout reads in Pashto or Bengali the way
+             the rest of the interface does instead of in the two languages the worker knows. A wait, when the
+             worker reports one, is shown as a clock rather than as words, because a countdown needs no
+             translating. The codes stay distinct even where they render alike today: "the answer timed out",
+             "the build is busy" and "something went wrong" are different situations and will read differently
+             as the packs grow the strings for them. */
+          const codeTxt = (c) => {
+            const secs = Number(c.retry_seconds || 0);
+            /* An instant, not a duration: the day's free allowance comes back at a fixed moment, and that
+               moment is rendered in the clock this device shows rather than in the worker's timezone. The
+               old line here said "Try again" for every code, which on 2026-12-21 told a person to send the
+               message again in a few seconds when the answer was fourteen hours away. */
+            const at = Number(c.resets_at || 0);
+            if (c.lucid_code === 'allocation') {
+              /* An instant only when a provider gave us one. It used to be computed here as midnight UTC,
+                 and on 2026-12-22 the pool was still empty half an hour past that midnight, so the clock on
+                 the person's screen named a moment that had already passed. With no instant, the worker's
+                 own sentence is the answer - it says the allowance is used up and does not promise a time. */
+              if (at > 0) {
+                const d = new Date(at);
+                const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+                return t("I can't answer right now. I'll be back at {time}.", { time: hh + ':' + mm });
+              }
+              const own = (c.choices && c.choices[0] && c.choices[0].message && c.choices[0].message.content) || '';
+              if (own) return own;
+            }
+            const wait = secs > 0 ? ' · ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : '';
+            return t('Try again') + wait;
+          };
+          const txt = j.lucid_code ? codeTxt(j)
+            : ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '');
           if (!txt) { lastErr.push('empty'); continue; }
           if (src === 'badge') setLink('failing'); else setLink('ok');
           yield txt; return;
@@ -1808,14 +1943,14 @@ async function readFile(f) {
 function openChatMenu(id) {
   const c = S.chats.find(x => x.id === id); if (!c) return;
   const items = [
-    [t('rename'), async () => { const v = await askText(t('rename'), c.title); if (v) { c.title = v.slice(0, 80); save(); renderAll(); } }],
-    [c.pinned ? t('unpin') : t('pin'), () => { c.pinned = !c.pinned; save(); renderAll(); }],
+    [t('Rename'), async () => { const v = await askText(t('Rename'), c.title); if (v) { c.title = v.slice(0, 80); save(); renderAll(); } }],
+    [c.pinned ? t('Unpin') : t('Pin'), () => { c.pinned = !c.pinned; save(); renderAll(); }],
     [t('exportChat'), () => exportChat(c)],
     [t('del'), async () => { if (await askConfirm(t('Delete {name}?', { name: c.title }))) delChat(id); }, true],
   ];
   const sheet = el('div', 'sheet');
   sheet.innerHTML = `<div class="sheet-card"><div class="sheet-head"><h2>${esc(c.title)}</h2><button class="icon-btn" data-x aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="model-list"></div>
-    <p class="hint">${trText(t('moveTo'))}: ${['<button class="folder-chip" data-f="">' + trText(t('noFolder')) + '</button>'].concat(S.folders.map(f => `<span class="folder-edit"><button class="folder-chip${c.folder === f.id ? ' on' : ''}" data-f="${f.id}">${esc(trText(folderLabel(f)))}</button><button class="icon-btn xs" data-rn="${f.id}" title="${esc(t('rename'))}" aria-label="${esc(t('rename'))}">✎</button><button class="icon-btn xs" data-df="${f.id}" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">✕</button></span>`)).join(' ')}</p></div>`;
+    <p class="hint">${trText(t('moveTo'))}: ${['<button class="folder-chip" data-f="">' + trText(t('noFolder')) + '</button>'].concat(S.folders.map(f => `<span class="folder-edit"><button class="folder-chip${c.folder === f.id ? ' on' : ''}" data-f="${f.id}">${esc(trText(folderLabel(f)))}</button><button class="icon-btn xs" data-rn="${f.id}" title="${esc(t('Rename'))}" aria-label="${esc(t('Rename'))}">✎</button><button class="icon-btn xs" data-df="${f.id}" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">✕</button></span>`)).join(' ')}</p></div>`;
   const list = sheet.querySelector('.model-list');
   items.forEach(([label, fn, danger]) => {
     const b = el('button', 'model-row', `<span class="m-t"><b style="${danger ? 'color:var(--danger)' : ''}">${esc(label)}</b></span>`);
@@ -1845,8 +1980,35 @@ function download(name, text, type) {
 }
 
 /* ---------------- settings UI ---------------- */
+/* THE SHEET'S MOTION, ON EVERY SHEET. .modal-card carries animation:sheetUp, but a card that is built once
+   and shown later has already spent that animation: the element exists, hidden, and by the time it is
+   displayed the animation is over - measured on 1.10.110, Code Canvas's card reported animationName none,
+   transform none and opacity 1 on its first frame, while the settings sheet (built fresh each time it is
+   first opened) reported sheetUp and a transform running from translateY(24px) to 0. So the animation is
+   restarted when a sheet is opened and played in reverse when it is closed, which is also the leave that
+   none of the four had: they all hid themselves in one step. A person on a phone closes these with a
+   thumb, and a card that vanishes is the thing he asked to stop. */
+function sheetCard(el) { return el ? el.querySelector('.modal-card, .sheet-card') : null; }
+function sheetIn(el) {
+  const c = sheetCard(el);
+  if (!c) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  c.style.animation = 'none';
+  void c.offsetWidth;              /* force the style to be recomputed, or the restart is a no-op */
+  c.style.animation = '';
+}
+function sheetOut(el, done) {
+  const fin = () => { const c = sheetCard(el); if (c) c.style.animation = ''; if (el) el.hidden = true; if (done) done(); };
+  const c = sheetCard(el);
+  if (!c || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { fin(); return; }
+  c.style.animation = 'sheetDown .2s cubic-bezier(.2,.8,.2,1) both';
+  c.addEventListener('animationend', fin, { once: true });
+  setTimeout(() => { if (el && !el.hidden) fin(); }, 400);   /* a frame that never arrives must not trap the sheet open */
+}
+
 function openSettings(tab) {
   $('#settings').hidden = false;
+  sheetIn($('#settings'));
   if (tab) switchTab(tab);
   syncSettings();
 }
@@ -1856,6 +2018,21 @@ function openSettings(tab) {
 /* One selector, every language, each listed by its own display name. Built at startup and not when
    the settings panel happens to be opened: a list that is only filled on demand reads as two
    languages to anyone who never opens it. */
+/* One line under the picker, for the language that is selected: a machine-written pack is not a reviewed
+   one, and the person learns that while choosing rather than after the switch. Hidden, not blank, for a
+   language that clears - English and Arabic keep the panel exactly as tall as it was. */
+function paintLangMark() {
+  const el = $('#langMark');
+  if (!el) return;
+  const machine = window.LUCID_MACHINE || [];
+  const show = !!S.lang && S.lang !== 'en' && machine.indexOf(S.lang) >= 0;
+  if (!show) { el.hidden = true; el.textContent = ''; return; }
+  let text = 'Machine translated, not yet read by a speaker.';
+  try { text = t('Machine translated, not yet read by a speaker.'); } catch (e) {}
+  el.textContent = text;
+  el.hidden = false;
+}
+
 function fillLangSelect() {
   const sl = $('#setLang');
   if (!sl) return;
@@ -1866,6 +2043,7 @@ function fillLangSelect() {
   const buildKey = S.lang + '|' + (hasPack(S.lang) ? 1 : 0);
   if (sl.dataset.full !== buildKey) {
     sl.dataset.full = buildKey;
+    try { paintLangMark(); } catch (err) {}
     /* The picker must not promise what the app cannot deliver. It offered 98 languages while one
        pack existed, and picking French silently gave English. Two groups say which is which, and the
        option value is the code itself - mapping ar-EG to 'ar' here was how an Arabic choice lost its
@@ -1920,6 +2098,9 @@ function applyLang(code, done) {
      phone-following install and the picker would stop offering the way back. Only 'auto' sets it. */
   if (code === 'auto') { S.langAuto = true; S.lang = deviceLang(); }
   else { S.lang = code || 'en'; }
+  /* A pick in this page is the newest word on the language, so this page's write must not be turned
+     back into whatever the store held a moment ago (langChangedElsewhere would do exactly that). */
+  langSeen = { lang: S.langAuto ? null : S.lang, auto: !!S.langAuto };
   try { saveNow(); } catch (e) {}
   const rtl = /^(ar|fa|he|ur|ps|sd|ug|ku|yi)(-|$)/i.test(S.lang);
   document.documentElement.lang = S.lang;
@@ -1927,7 +2108,22 @@ function applyLang(code, done) {
   packEntries.delete(S.lang); packSubs.delete(S.lang);
   /* Placeholders are set from data-i18n-ph, and a pack that arrives after the first paint left the
      composer reading "Message Lucid…" in an Arabic interface. Re-apply them with the pack in hand. */
-  const finish = () => { try { renderAll(); $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); }); syncSettings(); startTranslator(); } catch (e) {} if (done) done(); };
+  const finish = () => {
+    /* Each step guards itself. One throw in renderAll() used to take the text pass after it with it, which is
+       how a label stayed English after a switch while a later theme pass translated it. */
+    try { renderAll(); } catch (e) {}
+    /* The pack arrives after the first paint, and the strings that live in the markup are only re-applied by a
+       [data-i18n] pass - which the Arabic path never ran, because the DOM translator returns early on an Arabic
+       page. Without this, a node keyed after the first paint (the desktop title bar's credit mark) keeps its
+       English text for the life of the page. Guarded by hasPack so a language with no pack is not wrapped in
+       isolation marks for nothing. */
+    try {
+      if (S.lang === 'en' || hasPack(S.lang)) $$('[data-i18n]').forEach(n => { n.textContent = trText(t(n.dataset.i18n)); });
+      $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); });
+    } catch (e) {}
+    try { syncSettings(); startTranslator(); } catch (e) {}
+    if (done) done();
+  };
   if (S.lang === 'en' || (window.LUCIDTR && window.LUCIDTR[S.lang])) { finish(); return; }
   const v = (document.querySelector('meta[name=lucid-build]') || {}).content || 'v73';
   const el = document.createElement('script');
@@ -1953,16 +2149,16 @@ function switchTab(name) {
    The preview line is the line he approved, unchanged, and it is identical for every voice: eight clips of
    eight different lines cannot be compared, and he is judging the voice, not the sentence. */
 const VOICES = [
-  { id: 'Kore',          ar: 'كوري',    en: 'Kore',          dAr: 'صوت ست واثقة، مباشرة - الصوت الحالي.',        dEn: 'Confident female, direct - the current voice.' },
-  { id: 'Zubenelgenubi', ar: 'زوبين',   en: 'Zubenelgenubi', dAr: 'صوت راجل هادي، زي صاحبك اللي بيرد عليك في التليفون.', dEn: 'Casual male, like a friend answering the phone.' },
-  { id: 'Achird',        ar: 'أتشيرد',  en: 'Achird',        dAr: 'صوت راجل ودود ودافي.',                        dEn: 'Friendly male, warm and approachable.' },
+  { id: 'Kore',          ar: 'كوري',    en: 'Kore',          dAr: 'صوت سيدة واثقة، مباشرة - الصوت الحالي.',        dEn: 'Confident female, direct - the current voice.' },
+  { id: 'Zubenelgenubi', ar: 'زوبين',   en: 'Zubenelgenubi', dAr: 'صوت رجل هادئ، كصديق يجيب على الهاتف.', dEn: 'Casual male, like a friend answering the phone.' },
+  { id: 'Achird',        ar: 'أتشيرد',  en: 'Achird',        dAr: 'صوت رجل ودود ودافئ.',                        dEn: 'Friendly male, warm and approachable.' },
   { id: 'Fenrir',        ar: 'فينرير',  en: 'Fenrir',        dAr: 'صوت شب سريع ومتحمس.',                          dEn: 'Young male, quick and lively.' },
-  { id: 'Gacrux',        ar: 'جاكروكس', en: 'Gacrux',        dAr: 'صوت راجل كبير، أهدى وأعمق، بيشرح وهو مطمن.',   dEn: 'Mature male, slower and lower.' },
-  { id: 'Aoede',         ar: 'أويدي',   en: 'Aoede',         dAr: 'صوت ست هادية، خفيف ومريح.',                    dEn: 'Relaxed female, light and easy.' },
+  { id: 'Gacrux',        ar: 'جاكروكس', en: 'Gacrux',        dAr: 'صوت رجل كبير، أهدأ وأعمق، يشرح وهو مطمئن.',   dEn: 'Mature male, slower and lower.' },
+  { id: 'Aoede',         ar: 'أويدي',   en: 'Aoede',         dAr: 'صوت سيدة هادئة، خفيف ومريح.',                    dEn: 'Relaxed female, light and easy.' },
   { id: 'Leda',          ar: 'ليدا',    en: 'Leda',          dAr: 'صوت بنت صغيرة، مرح.',                          dEn: 'Young female, playful.' },
-  { id: 'Zephyr',        ar: 'زفير',    en: 'Zephyr',        dAr: 'صوت ست مشرق، فيه طاقة من غير مبالغة.',         dEn: 'Bright female, energetic without being chirpy.' }
+  { id: 'Zephyr',        ar: 'زفير',    en: 'Zephyr',        dAr: 'صوت سيدة مشرقة، فيه طاقة بلا مبالغة.',         dEn: 'Bright female, energetic without being chirpy.' }
 ];
-const VOICE_LINE = 'بص يا عبد الرحمن، أنا لوسيد. قولي عايز تعمل ايه وأنا أعمله معاك.';
+const VOICE_LINE = 'أنا لوسيد. قولي عايز تعمل ايه وأنا أعمله معاك.';
 function voiceIsAr() { try { return /^ar/i.test(String(document.documentElement.lang || S.lang || '')); } catch (e) { return false; } }
 function voiceChosen() { const v = S.voice; return VOICES.some(x => x.id === v) ? v : ''; }
 /* An unset choice sends nothing, so a build that has never been to settings asks the worker for exactly
@@ -1984,7 +2180,7 @@ async function previewVoice(id, btn) {
     voicePreviewEl.src = url;
     await voicePreviewEl.play().catch(() => { throw new Error('audio did not start'); });
   } catch (e) {
-    toast(ar ? 'مش قادر أشغل العينة دلوقتي' : 'Could not play that preview');
+    toast(ar ? 'لا أستطيع تشغيل العينة الآن' : 'Could not play that preview');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = old; }
   }
@@ -1998,8 +2194,10 @@ function renderVoices() {
   VOICES.forEach((v) => {
     const row = document.createElement('div');
     row.className = 'voice-row' + (v.id === chosen ? ' on' : '');
-    row.setAttribute('role', 'button');
-    row.tabIndex = 0;
+    // NOT role="button". A button's descendants are presentational, so carrying the role here flattened the
+    // two real controls inside it out of the accessibility tree: uiautomator on the phone showed one node
+    // holding the whole card and no node for Preview or Choose, which is also why a gate could not name the
+    // control a tap reached. The row stays tappable (below); the named controls are the two pills.
     const name = document.createElement('span'); name.className = 'voice-name';
     name.textContent = ar ? v.ar : v.en;
     const desc = document.createElement('span'); desc.className = 'voice-desc';
@@ -2017,8 +2215,11 @@ function renderVoices() {
     const acts = document.createElement('div'); acts.className = 'voice-acts';
     acts.appendChild(play); acts.appendChild(pick);
     row.appendChild(text); row.appendChild(acts);
+    // The row is drawn as a button - cursor:pointer, role="button", tabIndex 0 - and until now it did
+    // nothing when tapped, because only the two pills inside it had handlers. A person taps the card, not
+    // the word inside it, and a card that ignores the tap reads as a broken screen. Tapping the row picks
+    // that voice, exactly as the Choose pill does, and the pills keep their own handlers and stopPropagation.
     row.onclick = () => { S.voice = v.id; save(); renderVoices(); };
-    row.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.voice = v.id; save(); renderVoices(); } };
     box.appendChild(row);
   });
 }
@@ -2364,9 +2565,10 @@ function finishUtterance() {
    voice run id, so an interruption stops everything at once. */
 let vqItems = [], vqBusy = false, vqSent = 0, vqRun = 0;
 function voiceClean(t) { return String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/[*#`>_\[\]]/g, '').replace(/\s+/g, ' '); }
-function voiceQReset() { vqItems = []; vqBusy = false; vqSent = 0; vqRun = ++ttsRun; stopSpeaking(); }
+function voiceQReset() { vqItems = []; vqBusy = false; vqSent = 0; vqRun = ++ttsRun; window.__voiceFirst = false; stopSpeaking(); }
 function voiceFeed(acc) {
   if (!voiceOn || voiceMuted) return;
+  if (acc) window.__voiceFirst = true;
   const clean = voiceClean(acc);
   /* Sentence ends only, except for the very first cut: that one may be a clause, because the first
      audio is what a person is waiting for. Later clauses are never cut, since Arabic prose is full of
@@ -2461,7 +2663,17 @@ window.__probeTTS = async function (text, lang) {
 async function handleVoiceTurn(text) {
   voiceQReset();
   window.__voiceSink = voiceFeed;
-  try { await sendMessage(text); } finally { window.__voiceSink = null; }
+  /* A person waiting through silence hangs up. Thinking takes time now (a call is allowed a reasoning
+     budget), so the wait is covered by one short spoken line in the language of the turn instead of a
+     dead line. It is said only if the answer itself has not started inside 1.5s, and the answer follows
+     it in the same speech queue, so the bridge is never spoken over the reply. */
+  const bridgeAr = /[\u0600-\u06FF]/.test(String(text || ''));
+  const bridge = setTimeout(() => {
+    if (!voiceOn || voiceMuted || window.__voiceFirst) return;
+    vqItems.push(bridgeAr ? 'ثانية واحدة.' : 'One second.');
+    voiceQPump();
+  }, 1500);
+  try { await sendMessage(text); } finally { clearTimeout(bridge); window.__voiceSink = null; }
   if (!voiceOn) return;
   const c = activeChat();
   const last = c && [...c.messages].reverse().find(m => m.role === 'assistant');
@@ -2679,8 +2891,10 @@ function applyTheme() {
      from LUCID's own dictionary, in the language the interface is in. It reads the global once, and this
      runs on every theme and language pass, so a switch is picked up on the next paint and a fresh load is
      right from the start. Leaving it unset keeps the component exactly as it was. */
-  try { window.DATUM_ACCOUNT_STRINGS = { account: t('account'), signIn: t('signIn') }; } catch (e) {}
-  $$('[data-i18n]').forEach(n => { const k = n.dataset.i18n; n.textContent = trText(t(k)); });
+  try { window.DATUM_ACCOUNT_STRINGS = { account: t('Account'), signIn: t('signIn') }; } catch (e) {}
+  /* Guarded by the same test as the pass in finish(): with no pack there is nothing to read, and trText()
+     would only wrap the Latin text in isolation marks. */
+  if (S.lang === 'en' || hasPack(S.lang)) $$('[data-i18n]').forEach(n => { const k = n.dataset.i18n; n.textContent = trText(t(k)); });
   $$('[data-i18n-ph]').forEach(n => { n.placeholder = phFit(n, trText(t(n.dataset.i18nPh))); });
   /* Every attribute that carries text a person can read goes through the same pass, so adding a
      string to the markup is one attribute, not a new mechanism. A missed one now shows English in
@@ -2747,8 +2961,8 @@ function wire() {
 
   $('#themeBtn').onclick = () => { S.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); };
   $('#settingsBtn').onclick = () => { openSettings('general'); closeSidebar(); };
-  $('#closeSettings').onclick = () => { $('#settings').hidden = true; };
-  $('#settings').onclick = (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; };
+  $('#closeSettings').onclick = () => sheetOut($('#settings'));
+  $('#settings').onclick = (e) => { if (e.target.id === 'settings') sheetOut($('#settings')); };
   $('#settingsTabs').onclick = (e) => { if (e.target.dataset.tab) switchTab(e.target.dataset.tab); };
 
   /* Switching language repaints in place. Every other product in this house switches live - EON,
@@ -2759,7 +2973,9 @@ function wire() {
      applyTheme()'s [data-i18n] pass. So the live path calls both, and the pack's arrival is the moment
      to call the second. */
   const repaintForLang = (code) => {
-    try { applyLang(code, () => { try { applyTheme(); renderAll(); } catch (e) {} }); }
+    /* renderAll() first, then applyTheme(): the other order repainted the markup before the nodes it was meant
+       to repaint existed, which is the same defect one layer up. */
+    try { applyLang(code, () => { try { const n = untitleEmptyChats(); if (n) saveNow(); renderAll(); applyTheme(); } catch (e) {} }); }
     catch (e) { location.reload(); }
   };
   $('#setLang').onchange = (e) => {
@@ -2772,6 +2988,7 @@ function wire() {
       try { saveNow(); } catch (err) {}
       try { sessionStorage.removeItem('lucidMachineNotice'); } catch (err) {}
       repaintForLang(S.lang);
+      try { paintLangMark(); } catch (err) {}
       return;
     }
     if (code === S.lang && !S.langAuto) return;
@@ -2803,6 +3020,9 @@ function wire() {
 
 
   $('#exportBtn').onclick = () => { const c = activeChat(); if (c) exportChat(c); else toast(t('No chat yet')); };
+  // The drawer's export row, the only export route at phone width (the header control is hidden there).
+  // It does the same thing and closes the drawer, so the export sheet is not opened behind it.
+  if ($('#exportChat')) $('#exportChat').onclick = () => { try { closeSidebar(); } catch (e) {} setTimeout(() => { const c = activeChat(); if (c) exportChat(c); else toast(t('No chat yet')); }, 60); };
   $('#exportAll').onclick = async () => { const data = await exportState(); download('lucid-backup-' + todayKey() + '.json', JSON.stringify(data, null, 2), 'application/json'); };
   $('#importAll').onclick = () => $('#importFile').click();
   $('#importFile').onchange = async (e) => {
@@ -2906,9 +3126,9 @@ function wire() {
     const chd = e.target.closest('.has-art .code-head'); if (chd && !e.target.closest('button')) chd.parentElement.classList.toggle('open');
     const ab = e.target.closest('[data-art]'); if (ab) { artAction(ab); return; }
     const cc = e.target.closest('[data-copy-code]');
-    if (cc) { navigator.clipboard.writeText(CODE_CACHE[cc.dataset.copyCode] || '').then(() => { cc.textContent = t('copied'); setTimeout(() => cc.textContent = t('copy'), 1200); }); }
+    if (cc) { navigator.clipboard.writeText(CODE_CACHE[cc.dataset.copyCode] || '').then(() => { cc.textContent = t('Copied'); setTimeout(() => cc.textContent = t('Copy'), 1200); }); }
     const cm = e.target.closest('[data-copy-msg]');
-    if (cm) { const c = activeChat(); const m = c && c.messages.find(x => x.id === cm.dataset.copyMsg); if (m) navigator.clipboard.writeText(m.content).then(() => toast(t('copied'))); }
+    if (cm) { const c = activeChat(); const m = c && c.messages.find(x => x.id === cm.dataset.copyMsg); if (m) navigator.clipboard.writeText(m.content).then(() => toast(t('Copied'))); }
     const rg = e.target.closest('[data-regen]');
     if (rg) regenerate(rg.dataset.regen);
     const rt = e.target.closest('[data-retry]');
@@ -2950,7 +3170,12 @@ function wire() {
   window.addEventListener('online', () => { $('#netBanner').hidden = true; renderMain(); });
   window.addEventListener('offline', () => { $('#netBanner').hidden = false; });
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* NOT ON file://. The desktop shell loads this page from app.asar, and a service worker registered there
+     controls the NEXT navigation with a cache that holds nothing, so the second launch of the app opened onto
+     a blank document: no sidebar, no row, an empty window with four processes behind it. Measured on
+     LUCID-1.10.106 in the mac proof, run 50811994108, state 4. A worker has no job over file:// anyway - there
+     is no network to serve from - so it is registered only where there is one. */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 /* ================= v34: Code Canvas + file comparison ================= */
@@ -3042,7 +3267,7 @@ function cvBuild() {
     '<div class="cv-foot"><span id="cvStat"></span><span>Ctrl+Enter</span></div></div>';
   document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
-  $('#cvClose').onclick = () => { m.hidden = true; };
+  $('#cvClose').onclick = () => sheetOut(m);
   m.querySelectorAll('[data-cvmode]').forEach(b => b.onclick = () => cvSetMode(b.dataset.cvmode));
   m.querySelectorAll('[data-cvfile]').forEach(b => b.onclick = () => cvSetFile(b.dataset.cvfile));
   $('#cvRun').onclick = cvRun;
@@ -3080,6 +3305,7 @@ function openCanvas() {
   const run = $('#cvRun'); if (run) run.textContent = t('Run');
   document.querySelectorAll('#canvas [data-cvmode]').forEach(b => b.textContent = t(b.dataset.cvmode === 'code' ? 'Code' : b.dataset.cvmode === 'split' ? 'Split' : 'Preview'));
   $('#canvas').hidden = false;
+  sheetIn($('#canvas'));
   cvSync(); cvRun();
 }
 
@@ -3096,7 +3322,7 @@ function dfBuild() {
     '<div class="cv-foot"><span id="dfStat"></span></div></div>';
   document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target === m) m.hidden = true; });
-  $('#dfClose').onclick = () => { m.hidden = true; };
+  $('#dfClose').onclick = () => sheetOut(m);
   $('#dfGo').onclick = dfRun;
 }
 function dfDiff(a, b) {
@@ -3132,6 +3358,7 @@ function openDiff() {
   const h = $('#diff .sheet-head h2'); if (h) h.textContent = t('File comparison');
   const g = $('#dfGo'); if (g) g.textContent = t('Compare');
   $('#diff').hidden = false;
+  sheetIn($('#diff'));
   dfRun();
 }
 
@@ -3181,6 +3408,10 @@ async function init() {
   const UL = urlLang();
   if (UL && UL !== S.lang) { S.lang = UL; try { saveNow(); } catch (e) {} }
   if (S.lang && S.lang !== 'en' && !(window.LUCIDTR && window.LUCIDTR[S.lang])) applyLang(S.lang);
+  /* Before the first paint: an empty chat still carrying the "New chat" label of the language it was
+     made in becomes untitled, so it reads in the language the interface is in now. The pack for the
+     current language is in memory by this line, so its label is one of the ones recognised. */
+  try { if (untitleEmptyChats()) saveNow(); } catch (e) {}
   applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
   markReady();
   /* The machine-translation notice used to be a toast at the moment of the pick, and the reload above
@@ -3193,6 +3424,7 @@ async function init() {
       setTimeout(() => { try { toast(t('Machine translation')); } catch (e) {} }, 700);
     }
   } catch (e) {}
+  try { paintLangMark(); } catch (e) {}
   await loadChats();
   applyTheme(); wire(); fillLangSelect(); renderAll(); startTranslator();
   if (!S.chats.length) { /* welcome */ }
@@ -3336,8 +3568,10 @@ function tmRun(raw) {
 }
 
 function tmClose() {
-  const m = $('#term'); if (m) m.hidden = true;
-  document.body.classList.remove('tm-open');
+  const m = $('#term');
+  if (!m) { document.body.classList.remove('tm-open'); return; }
+  /* tm-open only comes off once the sheet has finished leaving, or the layout shifts under the motion. */
+  sheetOut(m, () => document.body.classList.remove('tm-open'));
 }
 
 function openTerm() {
@@ -3345,6 +3579,7 @@ function openTerm() {
   const h = $('#termTitle'); if (h) h.textContent = t('Terminal');
   const st = $('#termStop'); if (st) st.textContent = t('Stop');
   $('#term').hidden = false;
+  sheetIn($('#term'));
   document.body.classList.add('tm-open');
   if (!TM.blocks.length) {
     tmBlock('note', t('Sandbox. It reads and edits the Code Canvas project on this device, nothing else.'));
@@ -3661,8 +3896,8 @@ function tmSave() {
     var av2 = document.querySelector('[data-ver]');
     if (av2 && !av2.dataset.asked) {
       av2.dataset.asked = '1';
-      fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
+      AethonVersionCheck.fetchDoc('version.json')
+        .then(function (x) { return x && x.doc; })
         .then(function (v) { if (v && v.version) av2.textContent = 'Version ' + v.version; })
         .catch(function () {});
     }

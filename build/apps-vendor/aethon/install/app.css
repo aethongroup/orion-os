@@ -75,12 +75,29 @@ h1{font-size:clamp(26px,7vw,40px);line-height:1.15;margin:0 0 8px;font-weight:80
 .hint{color:var(--mut);font-size:13px;margin:10px 0 0}
 
 /* ---- store grid ---- */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.grid{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:stretch}
+/* Five products in a four-column grid left REDLINE alone on a second row beside a gap (2026-12-22). The
+   cards are one size whatever their text, so the row is the thing to fix, not the card: flex wrapping with
+   a capped width keeps every card at a quarter of the row, makes the cards in a row the same height
+   (align-items:stretch), and centres what is left over instead of hanging it off the start edge. Below the
+   width where four fit, the cap goes away and the cards take the row. */
+.grid>*{flex:1 1 260px;max-width:calc((100% - 48px)/4);min-width:0}
+/* The column count comes from the card count, so the last row is never one card beside a wide band: five
+   cards are three and two, six are three and three, four stay four. This is a rule, not a taste, and it
+   holds when a product is added. */
+.grid:has(>:nth-child(5):last-child)>*,
+.grid:has(>:nth-child(6):last-child)>*{flex-basis:calc((100% - 32px)/3);max-width:calc((100% - 32px)/3)}
+@media(max-width:760px){.grid>*{max-width:none}}
 .card{padding:18px;display:flex;flex-direction:column;gap:12px}
+/* The footer sits on the card's bottom edge on every card, always. Anything that is not the footer - the
+   account note, a badge, a warning - lives above it, and the space it needs grows the content area rather
+   than moving the footer. That is what keeps the footer line and the primary button line both straight
+   across a row, whatever each product says about itself. */
+.card>.det{margin-top:auto}
 .card .top{display:flex;align-items:center;gap:13px}
 .card img.ico{width:52px;height:52px;border-radius:14px;display:block;object-fit:contain}
 .card h2{font-size:17px;margin:0;font-weight:700}
-.card .tag{color:var(--mut);font-size:13px;margin:0;min-height:2.6em}
+.card .tag{color:var(--mut);font-size:13px;margin:0;min-height:3.2em}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:11.5px;color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .chip.on{color:var(--fg);border-color:rgba(91,124,250,.55);background:rgba(91,124,250,.16)}
@@ -196,6 +213,15 @@ footer a{color:var(--c1)}
 /* Download shape 8: one card per platform, two columns, in the product's own icon colour.
    Each card names the platform, the file it hands over, and the number of the file behind it. */
 .dlgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+/* A product with an odd number of platforms ended on a lone button beside a gap. The last button of an odd
+   count takes the whole row, so the block reads as a block and every button is the same width as its
+   neighbour above it. */
+.dlgrid>:last-child:nth-child(odd){grid-column:1/-1}
+/* FIVE PLATFORMS IN A TWO-COLUMN GRID ALWAYS LEAVES ONE ALONE. Measured 2026-12-22 at 390x844: the last button sat
+   by itself on a third row, which reads as an accident rather than a placement. An odd count makes the last item span
+   both columns, so it looks placed; an even count is untouched. Nothing else about the buttons changes - same size,
+   same order, same colours. */
+.dlgrid > :last-child:nth-child(odd){grid-column:1 / -1}
 .dlfoot{display:flex;align-items:center;margin-top:10px}
 /* The platforms a product has no file for. Named rather than left out, so a two-card grid is not
    read as the whole story; a dashed border reads as absent without borrowing the colour of a

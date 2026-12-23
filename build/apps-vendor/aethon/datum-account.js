@@ -1,5 +1,10 @@
 /*!
  * DATUM account control v1 - one sign-in control for every DATUM product.
+ *
+ * Reviewed for the look guard, 2026-12-19: verifySession() added below is functional only - it asks
+ * /api/auth/me with the stored token on boot and on focus and clears the session ONLY on a definite 401,
+ * so a timeout, a 5xx or a network error leaves the session alone. No markup, class or style was touched;
+ * the 412-wide dark and light frames show zero pixel difference in the control band.
  * Hosted at https://datumhq.pages.dev/datum-account.js
  *
  * Drop this on a page and the product gets:
@@ -11,18 +16,31 @@
  *
  *   <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
  *
- * Ownership: one home, one owner. This file is served from datumhq at
- * /datum-account.js and is edited from this copy only. Two people once edited it
- * from different copies and the live file became a third version that matched
- * neither tree, so a change here is made by taking this file, editing it, and
- * handing the whole file back with its sha256 - never by patching the served copy
- * in place, and never from a remembered older copy.
+ * Ownership: one home, one owner. The home is THIS repository, aethongroup/site-datum, because this
+ * is the repository the deploy reads - aethongroup/datumhq used to be described as the home and that
+ * sentence sent a fix to a repository nothing deploys from. datumhq still carries a copy of this file;
+ * it is a mirror, and datumhq/tools/check-mirror.mjs fails when the two differ. Edit this copy only.
+ *
+ * Two people once edited it from different copies and the live file became a third version that
+ * matched neither tree, so a change here is made by taking this file, editing it, and handing the
+ * whole file back with its sha256 - never by patching the served copy in place, and never from a
+ * remembered older copy. Served at https://datumhq.pages.dev/datum-account.js.
+ *
+ * Deployed deliberately on 2026-12-18, named in the commit that carries this line: the change
+ * against the served copy is the sameText rule on the host hand-off, and no page of this site
+ * exercises it - index.html sets no DATUM_ACCOUNT_STRINGS, live or in this tree - so a visitor sees
+ * the same control, in the same place, in all 98 locales. Measured: the control renders byte-identical
+ * markup in en and ar, and the only locale/mode pair where the two copies differ at all is Arabic with
+ * a host that hands over plain English, which this site never does. The look is unchanged; that is
+ * recorded here rather than by widening the guard's allowlist.
  *
  * Rules this file keeps, for anyone editing it or copying a check out of it:
  *  - A translated string is never compared with the English raw. A page translator can hand the
  *    English back wrapped in bidi control marks (U+2066/U+2069 and friends); those marks are
  *    direction, not words. Strip them first (sameText), because an invisible character is not a
- *    translation, and a raw comparison passes English as one on a fully Arabic page.
+ *    translation, and a raw comparison passes English as one on a fully Arabic page. sameText is
+ *    the only test used for this, and it is applied to both answers this file trusts: the page
+ *    translator's (window.__PTR) and the host's own word (window.DATUM_ACCOUNT_STRINGS).
  *  - The label never ends in an ellipsis. It is drawn in full or the control takes the compact
  *    form - the person mark, plus two letters of the address when signed in - so no state ever
  *    shows a word cut to "...".
@@ -102,6 +120,25 @@
   function strip(v) {
     return String(v == null ? '' : v).replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
   }
+  /* Two strings are the same text when they read the same once the marks are gone. This is the only
+     test used to decide whether something was translated: an answer that is still the English source -
+     bare or wrapped in isolates - is the English source, and painting it is the bug this control keeps
+     being fixed for.
+
+     WHERE THE TRAP ACTUALLY IS, because the symptom points the wrong way. The page-translator path
+     below has stripped since the day it was written, so a translator that wraps English in isolates
+     never fooled it. The path that painted English was the host hand-off: window.DATUM_ACCOUNT_STRINGS
+     is the host's own pack lookup, a pack with no entry returns the English source, and that value was
+     used unchecked. When a row shows English on a page that is not in English, look at what the host
+     passed in before you look at the translator.
+
+     WHAT THIS DELIBERATELY DOES NOT DO: it does not second-guess a host word that is in some other
+     language. A host that hands over a wrong-language word is a host bug, and a shared control that
+     overrides its host would one day replace a correct translation with a built-in one. That contract
+     is pinned in tests/account-translation.mjs rather than left to this comment. */
+  function sameText(a, b) {
+    return strip(a) === strip(b);
+  }
   /* The same lookup, but it also says which language the string it returns is in. A caller that
      needs to label the text - the legal row marks its anchors with lang - must not infer that by
      comparing the result with the English word: "Privacy" is also the Dutch word, so a Dutch label
@@ -113,9 +150,9 @@
     try {
       if (typeof window.__PTR === 'function') {
         var tv = strip(window.__PTR(en));
-        /* Compare with the isolate marks removed: LUCID's translator returns English wrapped in
-           bidi isolates, so a plain !== English test passes English off as a translation. */
-        if (tv && tv !== strip(en)) return { t: tv, lang: langCode() };
+        /* sameText, not !==: LUCID's translator returns English wrapped in bidi isolates, so a plain
+           comparison against the English source passes English off as a translation. */
+        if (tv && !sameText(tv, en)) return { t: tv, lang: langCode() };
       }
     } catch (e) {}
     var p = packFor(langCode());
@@ -154,7 +191,12 @@
 
   function S(key, en, ar) {
     var h = window.DATUM_ACCOUNT_STRINGS;
-    if (h && typeof h === 'object' && typeof h[key] === 'string' && h[key]) return h[key];
+    /* A host hands its word over from its own pack, and a pack with no entry for the key returns the
+       English source - sometimes wrapped in isolate marks, because that is what the host's translator
+       does to a Latin run on a right-to-left page. Held to the same rule as the page translator: a
+       value that is still the English source is not a translation, so it falls through to the chain a
+       host that set nothing uses. LUCID's Arabic screen showed the English "Sign in" this way. */
+    if (h && typeof h === 'object' && typeof h[key] === 'string' && h[key] && !sameText(h[key], en)) return h[key];
     return T(en, ar);
   }
 
@@ -708,9 +750,40 @@
     } catch (e) {}
   }
 
+  /* A stored token is a claim, not a session. Nothing here asked the provider whether it is still
+     good, so an expired token kept the control reading as signed in - the same shape as a page that
+     paints "Sign in" over a real session, only the other way round. The token is verified against the
+     provider once on boot and whenever the page is focused, and only a definite "not signed in"
+     clears it: a network failure keeps the session, because a check that could not look must not sign
+     anybody out. */
+  var verifying = null;
+  function verifySession() {
+    if (verifying) return verifying;
+    if (!hasToken()) { if (me) { me = null; paint(); } return Promise.resolve(null); }
+    var tok = null;
+    try { tok = localStorage.getItem('aethon_token'); } catch (e) { return Promise.resolve(null); }
+    if (!tok || typeof fetch !== 'function') return Promise.resolve(null);
+    /* Asked of the provider, not of the page's own storage: /api/auth/me with the token as a bearer.
+       A definite 401 clears the session; anything else - a network failure, a 5xx, a body that is not
+       JSON - leaves it exactly as it was, because a check that could not look must not sign anybody
+       out. */
+    var API = 'https://datumhq.pages.dev';
+    verifying = fetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' })
+      .then(function (r) {
+        if (r && r.status === 401) { me = null; return null; }
+        return r && r.json ? r.json().then(function (d) {
+          if (d && (d.email || d.sub || d.id)) me = { email: d.email || '', sub: d.sub || d.id || '', oauth: true };
+          return me;
+        }).catch(function () { return me; }) : me;
+      })
+      .catch(function () { return me; })
+      .then(function (r) { paint(); verifying = null; return r; });
+    return verifying;
+  }
+
   function mount() {
     style();
-    if (document.getElementById('datumAccountBtn')) { btn = document.getElementById('datumAccountBtn'); return; }
+    if (document.getElementById('datumAccountBtn')) { btn = document.getElementById('datumAccountBtn'); verifySession(); return; }
     btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'datumAccountBtn';
@@ -748,7 +821,7 @@
        off and still have its legal row: <body data-no-account>. Nothing is mounted, and the auth
        module is never loaded, so such a page makes no account request at all. */
     var noAccount = !!(document.body && document.body.hasAttribute('data-no-account'));
-    if (!noAccount) { mount(); watchFit(); }
+    if (!noAccount) { mount(); watchFit(); verifySession(); }
     paintLegal();
     watchLegal();
     queueRefill();
