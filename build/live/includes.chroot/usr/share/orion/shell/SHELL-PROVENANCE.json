@@ -2,12 +2,12 @@
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
   "tag": "vb8f03990e3d2",
-  "commit": null,
+  "commit": "c2af6a461f1bd2b6b3817f13da1e434b4d7a467d",
   "deployment": null,
   "build": "b8f03990e3d2",
   "version": "0.5.77",
   "page_stamp": "orion-web-v822",
-  "fetched_at": "2026-12-23T02:11:06+02:00",
+  "fetched_at": "2026-12-23T03:29:50+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
