@@ -501,13 +501,20 @@ def ensure_session():
     bus = session_bus()
     if bus:
         env["DBUS_SESSION_BUS_ADDRESS"] = bus
-    # root does the three things only root can do: the driver, the image, the container
-    rc, out = helper("session-ready", timeout=900)
+    # root does the three things only root can do: the driver, the image, the container.
+    # THE WAIT IS THE SESSION'S OWN, NOT A QUARTER OF AN HOUR. This asked the root half for 900s while
+    # SESSION_WAIT is 120s, so a launch against a machine where the container never comes up sat silent for
+    # fifteen minutes and then reported a timeout - measured 2026-12-23 under faulthandler: the stack was
+    # cmd_launch -> ensure_session (line 505) -> helper -> run -> subprocess.run, still waiting after 75s.
+    # A person reads fifteen minutes of nothing as a crash, so the bound is the session's, and the sentence
+    # says what was being waited for.
+    rc, out = helper("session-ready", timeout=SESSION_WAIT)
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
     if rc is None:
-        say("session", "unknown", "cannot ask the root half: %s" % out)
+        say("session", "unknown", "the root half did not answer within %ss while it was bringing up the driver, "
+            "the image and the container, so nothing about the session was measured (%s)" % (SESSION_WAIT, out))
         return 3
     if rc != 0:
         print(plain(out))
