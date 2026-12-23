@@ -1,1 +1,1 @@
-{"at":"2026-12-23T18:55:19Z","run":"51346650553","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":249}
+{"at":"2026-12-23T19:06:03Z","run":"51347795246","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":11875}
