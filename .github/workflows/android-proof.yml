@@ -27,6 +27,15 @@ on:
         description: "Seconds the proof is given once the machine is booted"
         type: string
         default: "1800"
+      # WHO ASKED. Required, not optional: an optional field that says who dispatched is blank exactly when it
+      # matters. Measured 2026-12-23, when two cancellations thirty-four seconds apart were reconstructed from
+      # timestamps because the API says only "workflow_dispatch" - the runs list cannot tell one lane from
+      # another, and a pattern read without the actor is how the wrong lane gets blamed. This prints in the
+      # first step, so the next collision is a line in a log rather than an argument at seven in the morning.
+      dispatched_by:
+        description: "Which lane dispatched this proof (for example orion-android). Required so two dispatchers cannot be confused for one."
+        type: string
+        required: true
 
 permissions:
   # write, because the verdict is published into the tree and the frames are published as a
@@ -45,6 +54,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
+      - name: Who dispatched this proof
+        # First, before anything else runs, so a cancelled or hung run still says who asked for it.
+        run: |
+          echo "dispatched by: ${{ inputs.dispatched_by }}"
+          echo "### Dispatched by \`${{ inputs.dispatched_by }}\`" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v4
 
       - name: No signing keys in the tree
