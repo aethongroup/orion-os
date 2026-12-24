@@ -1,1 +1,1 @@
-{"at":"2026-12-24T00:01:26Z","run":"51401451533","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":310}
+{"at":"2026-12-24T00:02:20Z","run":"51423168975","job":"build","phase":"stage 4e: the Windows support question answers itself with not now","stage":"firstboot-card-return","elapsed":9349}
