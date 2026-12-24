@@ -54,6 +54,29 @@ def commands(shell_text):
     return out
 
 
+HARNESS = os.path.join(HERE, 'boot-test.sh')
+
+# The two spellings the harness uses to drive the fifo: echo NAME > FIFO (the keybinding form) and
+# printf 'NAME\n' > FIFO (the device test's form). Both are a write of that command to the fifo.
+SCRIPT_WRITE = re.compile(r"(?:echo\s+|printf\s+['\"])([A-Za-z0-9_.:-]+)")
+FIFO_WRITE = re.compile(r'>\s*' + re.escape(FIFO))
+
+
+def harness_writers(path):
+    """{command: 'file:line'} for every command the device harness writes to the fifo."""
+    out = {}
+    try:
+        lines = open(path, encoding='utf-8').read().splitlines()
+    except OSError:
+        return out
+    for i, line in enumerate(lines, 1):
+        if not FIFO_WRITE.search(line):
+            continue
+        for m in SCRIPT_WRITE.finditer(line):
+            out.setdefault(m.group(1), '%s:%d' % (os.path.basename(path), i))
+    return out
+
+
 def check(shell_text, page_text, keys_text):
     problems = []
     cmds = commands(shell_text)
@@ -62,7 +85,9 @@ def check(shell_text, page_text, keys_text):
     if not cmds:
         problems.append('the COMMANDS table is empty, so the FIFO would refuse every line')
     for name, ids in sorted(cmds.items()):
-        if not ids:
+        # A command the device test drives presses no control on purpose: it is not a control a person
+        # presses, and forcing a keybinding onto it would invent one nobody asked for.
+        if not ids and name not in harness_writers(HARNESS):
             problems.append('command %r names no control: it can only be a no-op' % name)
         for i in ids:
             # An element counts if the page writes it or creates it: `id="tl"` is in the markup, and the
@@ -76,10 +101,16 @@ def check(shell_text, page_text, keys_text):
     for name in bound:
         if name not in cmds:
             problems.append('a keybinding writes %r to the fifo and the shell implements no such command' % name)
+    # A SCRIPT WRITES THE FIFO TOO, and the refusal below has always said so ("no keybinding or script
+    # writes it") while only the keybindings were read. perfpanel and perfread are written by the boot-test
+    # harness on the booted image - the device test is their only caller, deliberately - so the harness is
+    # read as a writer and named at the file and line that writes it.
+    driven = harness_writers(HARNESS)
     for name in cmds:
-        if name not in bound:
-            problems.append('command %r is implemented and no keybinding or script writes it, so nothing can '
-                            'reach it - bind it, or take it out' % name)
+        if name in bound or name in driven:
+            continue
+        problems.append('command %r is implemented and no keybinding or script writes it, so nothing can '
+                        'reach it - bind it, or take it out' % name)
     return problems
 
 
@@ -99,12 +130,18 @@ def main(argv):
             print('FAIL: %s' % p)
         return 1
     cmds = commands(shell_text)
-    print('PASS: %d command(s) (%s), each pressing a control the page has, each written by a keybinding'
-          % (len(cmds), ', '.join(sorted(cmds))))
+    driven = harness_writers(HARNESS)
+    print('PASS: %d command(s) (%s); each presses a control the page has, or is written by the device '
+          'harness (%s)' % (len(cmds), ', '.join(sorted(cmds)),
+                            ', '.join('%s at %s' % (n, driven[n]) for n in sorted(driven)) or 'none'))
     return 0
 
 
 def self_test():
+    # The real harness is not part of these fixtures: every case below is about the keybindings, so the
+    # harness read is pointed at a path that is not there and cannot excuse a command by accident.
+    global HARNESS
+    HARNESS = '/nonexistent/boot-test.sh'
     """Both directions, on made-up files: the check has to be able to fail."""
     shell = ('    COMMANDS = {\n'
              '        "launcher": (\n'
