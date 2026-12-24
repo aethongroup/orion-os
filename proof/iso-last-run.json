@@ -1,8 +1,8 @@
 {
-  "run_id": "51587103755",
-  "head_sha": "03ba7ff78ca56c11c9b2ee901f8acbbb4cfd5618",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51587103755",
+  "run_id": "51627514884",
+  "head_sha": "7c36e8b9cd4f94f47eb85f50a909f0f2175b164d",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51627514884",
   "workflow": "build-iso.yml",
-  "verdict": "failure",
+  "verdict": "cancelled",
   "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"
 }
