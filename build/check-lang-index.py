@@ -13,6 +13,13 @@ apply - so it cannot disagree with tools/lang_index.py about what a cognate is, 
 when that rule changes. Those four facts are enough to catch a stale generation, which is the defect it
 exists for.
 
+WHAT THIS CANNOT SEE, NAMED HERE RATHER THAN CLOSED (2026-12-24): it checks a row's arithmetic and the pack's own
+size, not the row's `done` against what the pack actually contains. A row can say 1,094 done while the patched
+pack answers 1,095 and this gate still passes - the si row did exactly that for part of the day. Closing it means
+teaching this check the counting rule it deliberately does not own (the four facts above are picked so it cannot
+disagree with tools/lang_index.py about cognates), which is a design decision, not a repair to slip in at 22:00.
+The hole is written down so the next reader knows the green means "the arithmetic closes", not "the number is right".
+
     python3 build/check-lang-index.py [--shell <shell dir>]
 
 Exit 0 every picker row agrees with the packs, 1 a row disagrees (named with both numbers), 3 could not
@@ -37,7 +44,15 @@ def main():
     ap.add_argument("--shell", default=DEFAULT_SHELL, help="the shell directory that holds lang/")
     args = ap.parse_args()
 
-    lang = os.path.join(args.shell, "lang")
+    # THE TREE THE IMAGE BUILDS, NOT THE RAW VENDORED TREE. A declared shell patch changes a pack after the
+    # vendored copy was written, so an index that describes the raw tree describes a picker nobody ships. This
+    # gate reuses the patch applier the key gate already owns, so both gates measure one tree.
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location("check_lang_keys", os.path.join(HERE, "check-lang-keys.py"))
+    _mod = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    shell = _mod.with_shell_patches(args.shell)
+    lang = os.path.join(shell, "lang")
     index_path = os.path.join(lang, "index.json")
     en_path = os.path.join(lang, "en.json")
     for path in (index_path, en_path):

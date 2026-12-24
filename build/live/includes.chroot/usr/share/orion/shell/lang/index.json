@@ -2134,13 +2134,13 @@
   "file_entries": 1103,
   "tot": 1257,
   "not_applicable": 56,
-  "done": 1094,
-  "translated": 1094,
-  "pending": 107,
-  "pending_total": 107,
+  "done": 1095,
+  "translated": 1095,
+  "pending": 106,
+  "pending_total": 106,
   "explained": {
    "absent": 104,
-   "value_not_translated": 3
+   "value_not_translated": 2
   },
   "cognates": 0,
   "script": "other",
@@ -2157,7 +2157,7 @@
     "agent": 77
    },
    "reviewed_person": 0,
-   "count_moved": "si st_pin went from allowlisted to counted on 2026-12-24: f9b6d6b's prune dropped the si|st_pin pair from orion-web's reviewed baseline, which was right by accident - the pack carries the English 'Pin to dock' - so the cell is a counted gap now, and the language lane's composed Sinhala value for it is awaiting a native look. The number moved because the exemption did, not because a translation was lost."
+   "count_moved": "si st_pin was a counted gap for part of 2026-12-24: f9b6d6b's prune dropped the si|st_pin pair from orion-web's reviewed baseline, which was right by accident - the pack carried the English 'Pin to dock'. 0008-fill-si-pin closes it with the pack's own words (cb_pin's පින් කරන්න plus තටාකයට from st_note), awaiting a native look and never promoted to reviewed. It closes a gap; it does not restore a waiver cell."
   }
  },
  "sk": {
