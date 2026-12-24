@@ -35,7 +35,11 @@
    "file": "lang/ga.json",
    "why": "# why: the ORBIT ISO cannot be built while its key gate is red, and the gate is red because four packs #      are short of strings the shell draws. They are filled here rather than in the vendored tree directly, #      because a re-vendor rewrites that tree: an edit made in place survives until the next fetch-shell.py #      run and then disappears without a trace, which is what happened to the first attempt at this fill #      (99c72ece, erased by 68efbfbf twenty-four minutes later). # # what: cy was filled earlier and is already in the tree; this patch carries ga (72 plural cells), mt (59 #       non-plural strings), be (58 plural + 59 strings) and cs (58 plural + 59 strings). The waiver shrinks #       in the same commit, because a waiver may only shrink and a filled cell must leave it. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 #       non-plural strings are governed by build/lang-59-glossary.md, and those notes travel with the strings #       in build/lang-59-queue.json so a fill that is not a person still sees them.",
    "upstream_sha256": "35430f92be1feca8e54fe80798bdf149dc3b3798621e34ef3e9ceb8fc13fc707",
-   "sha256": "36dfeeb44d0dd183fea04625bed9d72ad0987e7767e9bf1cf3c8bb58573d7558"
+   "sha256": "36dfeeb44d0dd183fea04625bed9d72ad0987e7767e9bf1cf3c8bb58573d7558",
+   "retired": {
+    "date": "2026-12-24",
+    "reason": "the re-vendor fetches the packs the site serves, and this patch no longer applies forward to them: its content is in the fetched lang/ga.json and lang/mt.json, and the run stopped on \"Hunk #1 FAILED at 1\" for lang/mt.json. Reverse-clean is not the question the re-vendor asks - a patch is retired when it stops applying forward to what the site serves. Its hashes stay as the record of what it carried, and the keys gate measures the packs themselves."
+   }
   },
   {
    "path": "build/shell-patches/0003-fill-da-pack.patch",
