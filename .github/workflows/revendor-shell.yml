@@ -97,10 +97,42 @@ jobs:
             echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $BUILD, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
             exit 3
           fi
-          echo "index generator sha256: $(sha256sum /tmp/lang_index.py | cut -d' ' -f1)"
+          GEN_SHA=$(sha256sum /tmp/lang_index.py | cut -d' ' -f1)
+          echo "index generator sha256: $GEN_SHA"
           python3 /tmp/lang_index.py --lang "$LANG_DIR"
           # The gate that would have caught it, run here so the commit carries a verdict rather than a hope.
           python3 build/check-lang-index.py
+          # AND THE PROVENANCE HAS TO AGREE, OR THE NEXT RE-VENDOR REFUSES THIS ONE'S TREE.
+          # fetch-shell.py stops on any recorded file whose bytes moved without a re-vendor writing them -
+          # measured 2026-12-25 on run 51681107549, "the vendored tree carries 1 file(s) no re-vendor wrote:
+          # lang/index.json ... refusing to re-vendor over a hand-edited tree". The index is not hand-edited:
+          # it is derived from the packs this run just fetched. So the record is re-baselined here, with both
+          # hashes and the reason, which is the one deliberate exception to not touching this file by hand.
+          python3 - "$BUILD" "$GEN_SHA" <<'PY'
+          import json, hashlib, sys, datetime
+          build, gen = sys.argv[1], sys.argv[2]
+          prov_path = 'build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'
+          idx_path = 'build/live/includes.chroot/usr/share/orion/shell/lang/index.json'
+          p = json.load(open(prov_path))
+          body = open(idx_path, 'rb').read()
+          new = hashlib.sha256(body).hexdigest()
+          old = (p['files'].get('lang/index.json') or {}).get('sha256')
+          p['files']['lang/index.json'] = {'sha256': new, 'bytes': len(body)}
+          recs = [r for r in (p.get('derived') or []) if r.get('file') != 'lang/index.json']
+          recs.append({
+              'file': 'lang/index.json',
+              'why': 'the language index describes the packs, so the re-vendor that writes the packs regenerates it',
+              'rebaselined_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+              'previous_sha256': old,
+              'sha256': new,
+              'generator': 'orion-web tools/lang_index.py at build ' + build,
+              'generator_sha256': gen,
+          })
+          p['derived'] = recs
+          json.dump(p, open(prov_path, 'w'), ensure_ascii=False, indent=1)
+          open(prov_path, 'a').write('\n')
+          print('provenance re-baselined for lang/index.json: %s -> %s' % (old, new))
+          PY
 
       - name: Commit it, if the shell moved
         run: |
