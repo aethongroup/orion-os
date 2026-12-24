@@ -1901,7 +1901,11 @@ EOS
   # moving forever. A run that reaches the ceiling while still advancing reports
   # "unproven, still installing", which is what it measured - not "failed", which would
   # be a verdict about the product.
-  FB_CEIL=3600
+  # 5400, not 3600. On run 51535361778 the first boot was at done=7 and STILL ADVANCING when the
+  # 3600s ceiling ran out - the machine was working and the harness stopped looking. The row below
+  # reports that as COULD-NOT-RUN, never as failed, and now prints the time it actually took.
+  # 5400 is the budget the disk install already gets; the next number comes from that record.
+  FB_CEIL=5400
   FB_T0="$(date +%s)"
   FB_DONE_PREV=""
   FB_APP_PREV=""
@@ -2126,9 +2130,9 @@ EOS
     # what this stage reads may be either one's. That is not a result, so it is not proven.
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (unproven: ${FB_ALIVE} copies were running at once, so the state is two opinions)" "install-35-ready.png" "unproven"
   elif [ "$FIRSTBOOT_DONE" -eq 1 ] && [ "${FB_FAILED:-1}" = 0 ] && [ "${FB_DONE_N:-0}" -gt 0 ]; then
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
+    claim "firstboot-network" "with a network the first boot installs the pinned list by itself and finishes after ${fb_wait:-?}s, answering the Windows support question without anyone at the screen (${FB_LINE})" "install-35-ready.png" "proven"
   elif [ "$FIRSTBOOT_DONE" -eq 1 ]; then
-    claim "firstboot-network" "with a network the first boot finishes, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
+    claim "firstboot-network" "with a network the first boot finishes after ${fb_wait:-?}s, but ${FB_FAILED:-?} of its programs did not install (${FB_WHY:-no reason recorded})" "install-35-ready.png" "failed"
   elif [ "${FB_STUCK:-0}" -eq 1 ]; then
     claim "firstboot-network" "with a network the first boot finishes by itself; it was still waiting on the Windows support question after ${QUESTION_AGE:-?}s on screen (${FB_LINE})" "install-34-installing.png" "failed"
   elif [ "${FB_STALLED:-0}" -eq 1 ]; then
@@ -2136,7 +2140,7 @@ EOS
   elif [ "${FB_TIMEOUT:-0}" -eq 1 ]; then
     # The ceiling, not the product: it was still installing and still moving. That is a slow
     # machine, and the honest row says so instead of calling the first boot a failure.
-    claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: still installing when the stage's ${FB_CEIL}s ceiling ran out, done=${FB_DONE_PREV:-?} and still advancing, ${FB_LINE})" "install-34-installing.png" "unproven"
+    claim "firstboot-network" "COULD-NOT-RUN: with a network the first boot installs the pinned list by itself, and this stage stopped looking at its ${FB_CEIL}s ceiling while the machine was still advancing (done=${FB_DONE_PREV:-?} and moving, ${fb_wait:-?}s spent, ${FB_LINE}) - a harness ceiling is not a product verdict" "install-34-installing.png" "unproven"
   else
     claim "firstboot-network" "with a network the first boot installs the pinned list by itself (not measured: the wait ended after ${fb_wait:-?}s without a state to read, ${FB_LINE})" "install-34-installing.png" "unproven"
   fi
@@ -2174,7 +2178,12 @@ EOS
     claim "firstboot-wine-default" "the Windows support question's default could not be read from the first boot state (${FB_LINE:-no state})" "install-35-ready.png" "unproven"
   fi
   note "stage 4f: every installed program has to open a window"
-  if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+  # The launch row needs a settled desktop, not merely a state file that says complete: on run
+  # 51479857001 the first boot reported FB=complete while the log's own FBAPP line still carried
+  # "zoom:installing", and the launch row then measured a machine that was still installing. So the
+  # gate is the install list being idle as well as the state being complete, and when it is not,
+  # the four rows say which app was in flight instead of measuring a moving desktop.
+  if [ "$FIRSTBOOT_DONE" -eq 1 ] && [ -z "${FB_APP_NOW:-}" -o "${FB_APP_NOW:-}" = "none" ]; then
     run_step launch 2400 <<'EOS'
 su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=45 /usr/local/bin/orion-launch-check'
 echo ORIONSTEP_launch
@@ -2393,7 +2402,11 @@ EOS
     # Four rows with no artifact and no reason read as four small failures. They are
     # one thing: the first boot never said it was complete, so there was no desktop
     # this stage could stand on. Name it once, in every row.
-    NOWHY="the first boot never reported itself complete, so this stage had no finished desktop to check (last state: ${FB_LINE:-nothing})"
+    if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
+      NOWHY="the first boot's install list was still working when this row would have run (in flight ${FB_APP_NOW:-unknown}), so the desktop it measured would have been moving (last state: ${FB_LINE:-nothing})"
+    else
+      NOWHY="the first boot never reported itself complete, so this stage had no finished desktop to check (last state: ${FB_LINE:-nothing})"
+    fi
     claim "programs-launch" "the programs with a Linux build open a window on the installed system (not measured: $NOWHY)" "" "unproven"
     claim "programs-launch-failed" "the programs with a Linux build that did not open (not measured: $NOWHY)" "" "unproven"
     claim "programs-launch-webapp" "the products that are a web app rather than a program (not measured: $NOWHY)" "" "unproven"
