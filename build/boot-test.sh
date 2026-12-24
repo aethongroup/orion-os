@@ -1,6 +1,45 @@
 #!/bin/bash
 # Boot the built ISO in QEMU and prove the ORION desktop renders: real screenshots, checked pixel by pixel.
 set -uo pipefail
+
+# THE TYPING VERDICT, SEPARATE FROM THE BOOT THAT PRODUCES IT. Run 51628851517 printed
+# "typing-at-boot: characters typed at the desktop land in the shell (0.138 of the screen changed; the page
+# received 2 keydown(s) ... view_is_focus=True view_has_focus=False)": the WebView was the focused view and did
+# not hold focus, so the keys went somewhere else. The old rule proved this claim whenever the screen changed,
+# which is a reading about pixels, not about whether a person could type. The rule now needs both - the screen
+# changed AND the page held focus - and it is a function so the reading that failed can be fed to it in the
+# self-test instead of waiting for a two-hour boot to reproduce it.
+typing_verdict(){ # typing_verdict <same_shot result> <gtk focus text>
+  local r="${1:-}" kf="${2:-}"
+  case "$r" in
+    different*)
+      case "$kf" in
+        *view_has_focus=False*) printf 'failed:the screen changed but the page did not hold focus, so the keys landed somewhere else (%s)' "$kf" ;;
+        *) printf 'proven' ;;
+      esac ;;
+    *) printf 'failed:the screen did not change' ;;
+  esac
+}
+
+# The self-test runs the claim rules against readings, not against a machine. It is the only way a boot
+# claim can be proved to fail without spending a boot: the reading that failed on 24 December is a fixture.
+if [ "${1:-}" = "--self-test" ]; then
+  rc=0
+  got="$(typing_verdict different 'view_is_focus=True view_has_focus=False')"
+  case "$got" in
+    failed:*view_has_focus=False*) echo "PASS self-test: a changed screen with the page not holding focus is a failed typing claim, and it names the focus reading" ;;
+    *) echo "SELF-TEST FAIL: a changed screen with view_has_focus=False gave '$got'"; rc=1 ;;
+  esac
+  got="$(typing_verdict different 'view_is_focus=True view_has_focus=True')"
+  [ "$got" = proven ] && echo "PASS self-test: a changed screen with the page holding focus is proven" || { echo "SELF-TEST FAIL: a changed screen with focus gave '$got'"; rc=1; }
+  got="$(typing_verdict same 'view_is_focus=True view_has_focus=True')"
+  case "$got" in
+    failed:the\ screen\ did\ not\ change) echo "PASS self-test: an unchanged screen is a failed typing claim even with focus" ;;
+    *) echo "SELF-TEST FAIL: an unchanged screen gave '$got'"; rc=1 ;;
+  esac
+  exit $rc
+fi
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # What this step is doing, in the two places a person can see it while the step runs: the file the
 # silence watchdog reads, and the heartbeat branch. See tools/ci/phase.sh for why the log is not enough.
@@ -628,9 +667,10 @@ bootfocus(){
   echo "BOOT-KEYS gtk=${KF:-none}"
   echo "BOOT-KEYS page=${KP:-none}"
   echo "BOOT-KEYS probe=${KPR:-none}"
-  case "$r" in
-    different*) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen (${r#* }; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
-    *)          claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
+  TV="$(typing_verdict "$r" "${KF:-}")"
+  case "$TV" in
+    proven) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen, and the page held focus while they did (${r#* }; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
+    *)      claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; ${TV#failed:}; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }
