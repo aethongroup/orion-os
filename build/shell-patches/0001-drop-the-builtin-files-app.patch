@@ -9,4 +9,4 @@
 +    dock pin, Settings' Open files, the launcher's Documents/Downloads/Pictures rows - now reaches
 +    that program, because the registry fills the id the built-in used to own. renderFiles() itself
 +    is left in place, unused, so this patch is one entry and nothing else. */
-+ term:{{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
++ term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},

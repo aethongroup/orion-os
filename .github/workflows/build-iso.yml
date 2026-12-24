@@ -129,6 +129,16 @@ jobs:
           python3 build/check-conflict-markers.py --self-test
           python3 build/check-conflict-markers.py
 
+      # The shell page ships on the disc and its inline scripts have to parse. On 2026-12-22
+      # the re-vendor's own patch left one brace too many in the page's app table; the script
+      # died at parse time, the shell never built a desktop, and the first check to notice was
+      # the palette render an hour into the build. This asks the browser's question at minute
+      # one instead: a patch that applies cleanly is not a patch that produces a working page.
+      - name: The shell page's inline scripts parse
+        shell: bash
+        run: |
+          python3 build/check-shell-parses.py
+
       - name: No signing keys in the tree
         shell: bash
         run: bash tools/ci/no-keystores.sh

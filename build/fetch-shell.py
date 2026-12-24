@@ -1123,6 +1123,23 @@ def main():
     except Exception:
         old_prov = {}
     patches = apply_declared_patches(SHELL, files, old_prov)
+    # A patch that applies cleanly is not a patch that produces a working page. `patch`
+    # asks whether the context lines match - a question about text; the browser asks
+    # whether the result parses - a question about the page. On 2026-12-22 the patch below
+    # applied cleanly and left one brace too many in the shell's app table, the whole
+    # inline script died at parse time, and the first thing that noticed was a palette
+    # check inside a 96-minute ISO build. Ask the second question here, where the page is
+    # written, and record nothing if the answer is no.
+    if patches:
+        parsed = subprocess.run([sys.executable, os.path.join(HERE, "check-shell-parses.py"),
+                                 "--file", os.path.join(SHELL, "index.html")],
+                                capture_output=True, text=True)
+        sys.stdout.write(parsed.stdout)
+        if parsed.returncode != 0:
+            sys.stderr.write(parsed.stderr)
+            sys.exit("the patched shell page does not parse; nothing was recorded. A patch "
+                     "that applies cleanly is not a patch that produces a working page.")
+        print("verified: the patched page parses")
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
