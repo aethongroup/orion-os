@@ -41,6 +41,7 @@ import datetime
 import glob
 import json
 import os
+import subprocess
 import re
 import sys
 
@@ -329,6 +330,37 @@ def main(argv):
         except ValueError:
             print("UNMEASURED: the waiver's date or expiry is not a YYYY-MM-DD date, so the halfway warning was"
                   " not evaluated", file=sys.stderr)
+        # A WAIVER THAT SHRINKS MUST BE PAID FOR, OR "MAY ONLY SHRINK" IS SATISFIED BY DELETING COVERAGE. The check
+        # below catches a waiver that still names a cell its pack now carries; this one catches the mirror image, a
+        # cell dropped from the file while its pack still lacks the string. Deleting a line is the quietest way to
+        # make a gate green: nothing is added, nothing is translated, and the charged count falls. The comparison is
+        # against the waiver in HEAD, the version this commit replaces, and every removed cell is looked up in the
+        # pack it names rather than counted.
+        try:
+            rel = os.path.relpath(os.path.abspath(args.waiver), os.path.dirname(HERE))
+            prev = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel], cwd=HERE,
+                                                      stderr=subprocess.DEVNULL))
+        except Exception as exc:  # noqa: BLE001
+            prev = None
+            # MISSING HISTORY IS NOT EVIDENCE OF A SHRINK, and it is not evidence of a pass either. Outside a
+            # git checkout, or on a shallow clone whose HEAD has no parent commit to compare against, this
+            # gate cannot see what the waiver covered before, so it says so in its own words and carries the
+            # line into the summary. A green that quietly skipped the comparison is the shape of every guard
+            # this file has had to add: the answer has to name what it did not look at.
+            why = "no git checkout at %s" % HERE if not os.path.isdir(os.path.join(HERE, ".git")) else str(exc).strip().splitlines()[-1][:120] if str(exc).strip() else "HEAD carries no %s" % rel
+            print("waiver shrink: NOT CHECKED, %s - this run did not compare the waiver against HEAD, so a cell "
+                  "dropped without being filled would not be caught here" % why)
+        if prev and isinstance(prev.get("cells"), list):
+            before = {(c[0], c[1]) for c in prev["cells"] if isinstance(c, list) and len(c) == 2}
+            removed = sorted(before - waived)
+            unpaid = [(loc, key) for (loc, key) in removed if key not in (table.get(loc) or {})]
+            if unpaid:
+                print("FAIL: the waiver stopped covering %d cell(s) that their pack still does not carry: %s"
+                      % (len(unpaid), ", ".join("%s %s" % cell for cell in unpaid[:12])))
+                print("      a waiver may only shrink by filling the cells it stops naming, never by deleting them")
+                return 1
+            if removed:
+                print("waiver shrank by %d cell(s), and every one of them is filled in its pack" % len(removed))
         covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
         if covered:
             print("%d cell(s) the waiver names are in their pack now: %s"
