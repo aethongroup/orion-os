@@ -1,1 +1,1 @@
-{"at":"2026-12-24T14:31:10Z","run":"51587103755","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":1857}
+{"at":"2026-12-24T14:34:04Z","run":"51587103755","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it","stage":"install-write","elapsed":2031}
