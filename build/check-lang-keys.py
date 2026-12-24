@@ -421,7 +421,8 @@ def main(argv):
                       "excuses nothing; it names a gap the shell grew into so the gate can count it rather than either "
                       "widening the waiver or going red on work nobody has done yet."),
             "date": __import__("datetime").date.today().isoformat(),
-            "shell": {"build": shell_build, "drawn_keys": len(drawn or reference), "reference_drawn_keys": 960},
+            "shell": {"build": shell_build, "drawn_keys": len(drawn or reference)},  # measured, never typed: a constant in a
+            # generated record drifts the first time the reference set moves, which is a hand-edited index one step quieter
             "cells": sorted([[r["locale"], r["key"]] for r in new]),
         }, open(GROWTH, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         open(GROWTH, "a", encoding="utf-8").write("\n")
