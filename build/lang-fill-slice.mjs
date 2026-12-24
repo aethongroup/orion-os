@@ -93,7 +93,12 @@ for (const pack of slice) {
     if (DRY) { note = `dry run: first call is ${prompt.length} chars for ${keys.length} cell(s)`; break; }
     let res, body;
     try {
-      res = await fetch(DOOR, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, max_tokens: 400, model: MODEL }) });
+      // THE DOOR PROVES WHO IS CALLING. The caller's identity is a GitHub Actions OIDC token minted for this run,
+      // verified by the Worker against GitHub's own keys - not a path segment, which is not authentication and
+      // needed a copy of itself in a second place to be usable.
+      const auth = process.env.LANG_FILL_OIDC || '';
+      if (!auth && !DRY) { console.error('no OIDC token: set LANG_FILL_OIDC to the run\'s id token, or the door will refuse with no_token'); process.exit(3); }
+      res = await fetch(DOOR, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth}` }, body: JSON.stringify({ prompt, max_tokens: 400, model: MODEL }) });
     } catch (e) { stopped = `transport: ${e.message}`; note = `stopped: ${stopped}`; break; }
     if (res.status === 429) { stopped = 'the daily cap is spent (429) - stopped for the day, no retry'; note = `stopped: ${stopped}`; break; }
     if (!res.ok) { stopped = `http ${res.status}`; note = `stopped: ${stopped}`; break; }

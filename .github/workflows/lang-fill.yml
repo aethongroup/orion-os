@@ -2,9 +2,11 @@ name: lang-fill (one slice)
 
 # Fills one slice of build/lang-fill-queue.json through the fill door and prints what landed, per pack.
 #
-# THE PATH IS A SECRET AND STAYS ONE. The door is called with nothing but its URL, and the URL's last
-# segment is the repository secret LANG_FILL_PATH. A secret that only exists in GitHub is used from
-# GitHub: nothing here prints it, and no sandbox or laptop ever holds it.
+# THE DOOR PROVES WHO IS CALLING. There is no path secret: the run mints a GitHub Actions OIDC token and the
+# Worker verifies it against GitHub's published keys - audience, repository, ref, and the signature over all
+# three. Only a workflow running on main in this repository can open it, which is the set of callers that should,
+# and nothing has to be copied into a second place to make it usable. The old comment here claimed a secret was
+# set when it was not; the mechanism it described is gone, so the claim went with it.
 #
 # WHY A DISPATCH AND NOT A LOOP. The door's cap is per UTC day and counted before the model is called,
 # so a slice is one dispatch, one run, and the counts are read from the run. A 429 stops the run for
@@ -35,6 +37,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   fill:
@@ -48,13 +51,22 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Mint the token that proves this run is this run
+        run: |
+          set -euo pipefail
+          token=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethongroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
+          [ -n "$token" ] || { echo "::error::GitHub minted no OIDC token for this run"; exit 1; }
+          echo "LANG_FILL_OIDC=$token" >> "$GITHUB_ENV"
+          echo "an OIDC token was minted for this run; it is not printed"
+
       - name: Look at the door before spending (a GET costs nothing)
         env:
-          DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+          DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
         run: |
           set -u
-          if [ -z "${{ secrets.LANG_FILL_PATH }}" ]; then
-            echo "::error::LANG_FILL_PATH is not set on this repository - the door cannot be called"
+          if [ -z "${{ env.LANG_FILL_OIDC }}" ]; then
+            echo "::error::no OIDC token was minted on this run - the door will refuse with no_token"
             exit 3
           fi
           code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
@@ -69,7 +81,8 @@ jobs:
       - name: Fill the slice
         id: fill
         env:
-          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          LANG_FILL_OIDC: ${{ env.LANG_FILL_OIDC }}
         run: |
           set -o pipefail
           # The driver's exit code is carried out of the pipeline on purpose: with tee in the pipe a
@@ -119,7 +132,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # THE FORGE PRIVACY SENTENCES. LANG_FILL_PATH is set on this repository and on no other, so the run happens
+  # THE FORGE PRIVACY SENTENCES. The door verifies that the caller is this repository on main, so the run happens
   # here and its output is a patch against aethon-desktop: the packs belong to that lane, and a credential
   # never moves between repositories. The four sentences are declared keys there as of 20f7f56.
   forge-privacy:
@@ -139,13 +152,22 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Mint the token that proves this run is this run
+        run: |
+          set -euo pipefail
+          token=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethongroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
+          [ -n "$token" ] || { echo "::error::GitHub minted no OIDC token for this run"; exit 1; }
+          echo "LANG_FILL_OIDC=$token" >> "$GITHUB_ENV"
+          echo "an OIDC token was minted for this run; it is not printed"
+
       - name: Look at the door before spending (a GET costs nothing)
         env:
-          DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+          DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
         run: |
           set -u
-          if [ -z "${{ secrets.LANG_FILL_PATH }}" ]; then
-            echo "::error::LANG_FILL_PATH is not set on this repository - the door cannot be called"
+          if [ -z "${{ env.LANG_FILL_OIDC }}" ]; then
+            echo "::error::no OIDC token was minted on this run - the door will refuse with no_token"
             exit 3
           fi
           code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
@@ -159,7 +181,8 @@ jobs:
 
       - name: Fill the 96 packs in the aethon checkout
         env:
-          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          LANG_FILL_OIDC: ${{ env.LANG_FILL_OIDC }}
         run: |
           set -o pipefail
           status=0

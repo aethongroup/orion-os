@@ -1,0 +1,121 @@
+name: lang-fill door deploy
+
+# DEPLOYS THE FILL DOOR, AND PROVES IT REFUSES AND ANSWERS. Nothing in this repository ever deployed
+# workers/lang-fill, so the door answered 404 error 1042 on every path since it was written while a comment in
+# lang-fill.yml claimed the secret was set and build/lang-fill-queue.json carried 3,216 ISO cells behind it.
+#
+# THE THREE THINGS THAT MAKE THIS SAFE TO RUN TWICE:
+#   1. the KV namespace is FOUND by title before it is created, so a second run does not leak a second namespace;
+#   2. the id is READ BACK from wrangler's own JSON, never from an echo of what was asked for;
+#   3. the id is substituted into THIS RUN's copy of wrangler.toml. The placeholder is never committed and the
+#      real value is never in the repository.
+#
+# WHAT AUTHENTICATES THE DOOR NOW: a GitHub Actions OIDC token, verified by the Worker against GitHub's published
+# keys - audience, repository, ref, and the signature over all three. There is no path secret, so there is no
+# second place to copy it into and no token to bootstrap. This workflow proves both directions: a call with no
+# token is refused, and a call with a token that is not a JWT is refused, with the status each one got printed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_DIR: build/live/includes.chroot/usr/share/orion/shell/workers/lang-fill
+      KV_TITLE: LANG_FILL_CAP
+      DOOR_URL: https://orion-lang-fill.aethongroup.workers.dev/fill
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: The credential is present, and says so rather than failing three steps later
+        run: |
+          set -euo pipefail
+          [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || { echo "::error::CLOUDFLARE_API_TOKEN is not set on this repository, so nothing can be deployed from here"; exit 1; }
+          [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID is not set on this repository"; exit 1; }
+          echo "the credential this repository holds is present; it is not printed"
+
+      - name: Find the counter's namespace by title, and create it only if it is not there
+        run: |
+          set -euo pipefail
+          cd "$WORKER_DIR"
+          list=$(npx --yes wrangler@3 kv namespace list --json)
+          id=$(printf '%s' "$list" | KV_TITLE="$KV_TITLE" node -e '
+            let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const want=process.env.KV_TITLE;
+              const hit=(JSON.parse(s)||[]).find(n=>n.title===want);
+              process.stdout.write(hit?hit.id:"");
+            });')
+          if [ -z "$id" ]; then
+            echo "no namespace titled $KV_TITLE exists; creating it"
+            created=$(npx --yes wrangler@3 kv namespace create "$KV_TITLE")
+            printf '%s\n' "$created"
+            id=$(printf '%s' "$created" | sed -n 's/.*id = "\([^"]*\)".*/\1/p' | head -1)
+            [ -n "$id" ] || { echo "::error::the create printed no id, so nothing was substituted and nothing will be deployed"; exit 1; }
+            echo "created $KV_TITLE and read its id back from the create's own output"
+          else
+            echo "found an existing namespace titled $KV_TITLE; its id was read back from the list, not from this run"
+          fi
+          sed -i "s|REPLACE_WITH_KV_NAMESPACE_ID|$id|" wrangler.toml
+          if grep -q 'REPLACE_WITH_KV_NAMESPACE_ID' wrangler.toml; then
+            echo "::error::the namespace id is still a placeholder in this run's copy"; exit 1
+          fi
+          echo "namespace id substituted into this run's wrangler.toml"
+
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          cd "$WORKER_DIR"
+          npx --yes wrangler@3 deploy | tee /tmp/deploy.out
+          grep -q 'REPLACE_WITH_RANDOM_PATH' wrangler.toml && { echo "::error::the path placeholder survived into the deploy"; exit 1; }
+          echo "deployed"
+
+      - name: The door refuses a call with no token, and says which check refused it
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /tmp/none.json -w '%{http_code}' "$DOOR_URL" || echo 000)
+          echo "GET with no Authorization header answered $code"
+          cat /tmp/none.json || true; echo
+          if grep -q 'error code: 1042\|error code: 1016' /tmp/none.json 2>/dev/null; then
+            echo "::error::the door still answers with a Cloudflare error page, so the Worker is not serving this route"
+            exit 1
+          fi
+          [ "$code" = "401" ] || { echo "::error::a call with no token answered $code, and a door that does not refuse is not a door"; exit 1; }
+          grep -q '"no_token"' /tmp/none.json || { echo "::error::the refusal did not name no_token"; exit 1; }
+          echo "a call with no token is refused with 401 no_token"
+
+      - name: The door refuses a token that GitHub did not sign
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /tmp/junk.json -w '%{http_code}' -H 'Authorization: Bearer not.a.jwt' "$DOOR_URL" || echo 000)
+          echo "GET with a bearer that is not a JWT answered $code"
+          cat /tmp/junk.json || true; echo
+          [ "$code" = "401" ] || { echo "::error::a forged token answered $code"; exit 1; }
+          echo "a token GitHub did not sign is refused with 401"
+
+      - name: Nothing named REPLACE_WITH is left where the Worker reads it
+        run: |
+          set -euo pipefail
+          cd "$WORKER_DIR"
+          out=$(grep -rn 'REPLACE_WITH' . || true)
+          printf '%s\n' "${out:-none}"
+          if [ -n "$out" ]; then echo "::error::a placeholder is still in the worker directory after this run"; exit 1; fi
+          echo "grep -rn REPLACE_WITH in the worker directory found nothing"
+
+      - name: What is left for a person, stated rather than assumed
+        run: |
+          echo "### the door is deployed and refuses what it should" >> "$GITHUB_STEP_SUMMARY"
+          echo "A fill run opens it with its own OIDC token: audience orion-lang-fill.aethongroup.workers.dev, repository aethongroup/orion-os, ref main. No secret to set." >> "$GITHUB_STEP_SUMMARY"
