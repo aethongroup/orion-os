@@ -75,6 +75,33 @@ jobs:
           set -euo pipefail
           python3 build/fetch-shell.py
 
+      # THE INDEX IS A DESCRIPTION OF THE PACKS, SO IT MOVES WITH THEM.
+      #
+      # Measured 2026-12-25: the re-vendor at 3a4b9eac replaced the packs and left lang/index.json
+      # describing the ones that were there before it, so five picker rows (be, cs, da, ga, mt) claimed a
+      # key count their own pack had outgrown and the language gate was the thing that found it. A gate
+      # should confirm a tree, not discover that the record of it is stale.
+      #
+      # The generator is orion-web's own, fetched at the same build the shell was fetched at, so the tool
+      # and the packs come from one commit and cannot drift apart here. If it cannot be fetched, this run
+      # refuses to commit: a re-vendor that writes packs without their index is the defect this step
+      # exists to remove, and handing the step to the language lane is better than landing it stale.
+      - name: Regenerate the language index from the packs this fetch brought
+        run: |
+          set -euo pipefail
+          LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          BUILD=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'))['build'])")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$BUILD/tools/lang_index.py"
+          echo "index generator: $URL"
+          if ! curl -fsS "$URL" -o /tmp/lang_index.py; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $BUILD, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
+            exit 3
+          fi
+          echo "index generator sha256: $(sha256sum /tmp/lang_index.py | cut -d' ' -f1)"
+          python3 /tmp/lang_index.py --lang "$LANG_DIR"
+          # The gate that would have caught it, run here so the commit carries a verdict rather than a hope.
+          python3 build/check-lang-index.py
+
       - name: Commit it, if the shell moved
         run: |
           set -euo pipefail
