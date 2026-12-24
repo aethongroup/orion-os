@@ -131,6 +131,10 @@ case "${1:-}" in
     # A name with a quote in it would be written as broken JSON and the launcher
     # would skip the program silently. Refused here, where the log says why.
     case "$NAME" in ""|*[\"\\]*) die "refusing a name that cannot be quoted: $NAME" ;; esac
+    # The tiles are in the image, so this usually has nothing to do; it is here because an icon
+    # cache built before the tile existed leaves the entry with a blank square, and a blank
+    # square is the same as no icon to the person looking at the list.
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
     mkdir -p /usr/share/orion/apps.d
     # The shape the launcher reads: id, both names, the command, and kind. No opens:
     # in the shell that field is the document a program opens on launch, so an entry
