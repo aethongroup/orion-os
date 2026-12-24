@@ -1,1 +1,1 @@
-{"at":"2026-12-24T02:57:52Z","run":"51479857001","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":676}
+{"at":"2026-12-24T02:58:00Z","run":"51473656178","job":"build","phase":"stage 4b2: whether this machine can host Android at all","stage":"performance","elapsed":3294}
