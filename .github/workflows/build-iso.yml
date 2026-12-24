@@ -28,9 +28,9 @@ on:
         type: boolean
         default: true
       stages:
-        description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages) or kernel (the kernel stages on a first boot told to skip the program installs; every row says so)"
+        description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages) or boot (the boot menu and the desktop on an image that already exists - with iso_run set, minutes instead of hours; it says in its summary that it is the plain shape with no Android stage)"
         type: choice
-        options: [all, tail]
+        options: [all, tail, boot]
         default: all
       iso_run:
         description: "Run id to take the ISO from instead of building it (a stage run against an already-built image)"
@@ -629,7 +629,7 @@ jobs:
           echo "stages, and its table below says which stages it did not run."
 
       - name: Boot the ISO in QEMU and capture screenshots
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
         timeout-minutes: 75
@@ -650,11 +650,11 @@ jobs:
       # 48121590470 was cancelled during "Install build tools" and still printed
       # failures for safe mode, recovery and the install test). They need an ISO.
       - name: Boot menu entry - safe mode
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
       # The three entries an ordinary person meets first, and the three that were never exercised:
@@ -663,11 +663,11 @@ jobs:
       # draw and one is a menu of tools; a marker invented for them would be a claim about the image
       # made by the harness. Each keeps its frames and its serial log for a person to read.
       - name: Boot menu entry - install, the one that asks
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh install-asks "asks the questions" 120
 
       - name: Boot menu entry - fail-safe graphics
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 180
 
       # The fallback session says why it is the fallback session. The check is on the line
@@ -676,12 +676,19 @@ jobs:
       # as "this boot did not need one". The line names the marker it found and what it did
       # with it, so the log distinguishes shown, skipped-untranslated and not-needed.
       - name: Boot menu entry - fail-safe graphics announces itself
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics"
 
       - name: Boot menu entry - utilities
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
+
+      # The run says what it asked, in its own summary, beside the shape of the run. A boot-only
+      # run's green is easy to misread as covering the product when it only booted one disc, and
+      # a full run's summary is the place a reader looks first for what it set out to prove.
+      - name: What this run asked, and what it measured
+        if: always()
+        run: bash tools/ci/run-summary.sh "${{ inputs.stages || 'all' }}" "${{ inputs.iso_run }}"
 
       # Publish the ISO evidence the moment it exists. A slow install test later in
       # this job must never be able to take the ISO and its screenshots down with it:
@@ -741,6 +748,9 @@ jobs:
       # a reader can open.
       - name: Install to a disk, boot the installed system, prove the kernel rules
         id: installtest
+        # A boot-only run measures the menu and the desktop; the install is the next stage, not
+        # this one. Without this the boot run would spend three hours it was dispatched to save.
+        if: always() && steps.iso.outcome == 'success' && inputs.stages != 'boot'
         env:
           ORION_STAGES: ${{ inputs.stages }}
           # The stage the install is in, written by build/install-test.sh on every phase and stage boundary, read
@@ -754,7 +764,6 @@ jobs:
           # failed install.
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
         # a row ended at a cap in the middle of the install, and a step cut off mid-way
@@ -794,8 +803,9 @@ jobs:
       # an unsigned one, put the previous build back. Nothing is published, so the
       # shipped channel stays empty and inert.
       - name: Prove the update path against a local channel
-        # Same rule as the install test above: the ISO measured by the run it came from.
-        if: always() && steps.iso.outcome == 'success' && inputs.iso_run == ''
+        # Same rule as the install test above: the ISO measured by the run it came from, and not
+        # part of a boot-only run.
+        if: always() && steps.iso.outcome == 'success' && inputs.stages != 'boot'
         timeout-minutes: 40
         # Same watchdog, same reason: a boot, an apply and a refusal can each go quiet, and a quiet step
         # is a step nobody can read. Fifteen minutes is well above the longest silence this step shows in
