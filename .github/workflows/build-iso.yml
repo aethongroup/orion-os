@@ -385,6 +385,13 @@ jobs:
       - name: The performance panel's read-back can report a wrong reading, not only a right one
         run: python3 build/check-perf-panel.py
 
+      # check-pin-freshness.py tells its reader that a red means the scheduled re-vendor stopped. On
+      # 2026-12-24 there was no scheduled re-vendor: no workflow in this repository had ever run
+      # bundle-apps.py, and the record was eight days old with all eight products moved. This keeps the
+      # sentence and the workflow from drifting apart in either direction.
+      - name: The scheduled re-vendor the freshness check names exists, and is the one it describes
+        run: python3 build/check-revendor-schedule.py
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.

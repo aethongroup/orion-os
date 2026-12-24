@@ -10,10 +10,14 @@ snapshot from the live sites, and then runs this check with `--vendor`, which co
 about to bake against a fresh crawl. So an ISO built today carries today's bytes whether or not anyone
 bumped a pin.
 
-The pin file is the record of when a human last looked. Left alone it drifts - on 2026-12-12 every one
-of the eight pins was four days old while all eight products had moved - and then every reader of a
-release note quotes a date that is not what the image contains. That is what this check reports: the
-age of the record, in products and dates.
+The pin file is the record of when the payloads were last taken. Nothing human keeps it: it is refreshed
+by .github/workflows/revendor-apps.yml, which re-vendors on a schedule and commits the tree, the pin and
+the vendor log with [skip ci]. That workflow was written on 2026-12-24, because until then there was no
+tick at all - the record was eight days old, all eight products had moved, and this check's own text
+told the reader to look for a broken tick that had never existed. Left alone the record drifts: on
+2026-12-12 every one of the eight pins was four days old while all eight products had moved, and then
+every reader of a release note quotes a date that is not what the image contains. That is what this
+check reports: the age of the record, in products and dates.
 
 So this compares each pin against the site it was taken from and names what it finds:
 
@@ -163,14 +167,18 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=N
           + (f", {from_pin} baked from the pin because the site answered 4xx" if from_pin else ""))
     if behind:
         # What a red means is not fixed: it depends on whether something else is supposed
-        # to be doing this. With the scheduled re-vendor in place (a three-hourly tick that
-        # bumps the pins and commits with [skip ci]), a red no longer means "an app shipped" -
-        # apps ship constantly and the tick absorbs that. It means the tick itself stopped,
-        # which is a defect in the tick and worth reading as one. Until that tick exists this
-        # line describes what a red will mean, not what it means today.
-        print("what a red means here: with the scheduled re-vendor running, this is not "
-              "'an app shipped' - the tick absorbs that within three hours. It is the tick "
-              "being broken, or the pins not being bumped by it.")
+        # to be doing this. The scheduled re-vendor (.github/workflows/revendor-apps.yml) bumps
+        # the pins and commits with [skip ci] every thirty minutes, so a red no longer means
+        # "an app shipped" - apps ship constantly and the tick absorbs that. It means the tick
+        # itself stopped, which is a defect in the tick and worth reading as one. The one
+        # exception is stated rather than hidden: a deploy that lands between the last tick and
+        # this check is caught here and is not a broken tick. build/check-revendor-schedule.py
+        # fails if the workflow this line names is missing, so the line cannot describe a
+        # mechanism that does not exist - which is what it did until 2026-12-24.
+        print("what a red means here: with the scheduled re-vendor running (revendor-apps.yml, "
+              "every 30 minutes), this is not 'an app shipped' - the tick absorbs that, "
+              "except a deploy in the minutes since it last ran. Otherwise it is the tick being "
+              "broken, or the pins not being bumped by it.")
         return 1
     if unreadable:
         return 3
