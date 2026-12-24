@@ -106,6 +106,12 @@ jobs:
     # 350, not 300: the install stage is now allowed 240 minutes of its own so that one
     # run can finish it instead of being cut off mid-install, and the update test still
     # needs its 40 after that. GitHub's own ceiling for a job is 360.
+    # No disc has ever been published from this workflow. Every release that would carry one is
+    # a draft, and the publish step ("Upload the ISO when this run publishes a release") has
+    # never been reached. The artefacts that leave a run are the ISO and the split parts with
+    # their manifest. That is a fact to check rather than trust: gh release list -R
+    # aethongroup/orion-os shows the drafts, and the step list of any run shows the publish step
+    # pending. The ISO stays unpublished until the user says otherwise.
     timeout-minutes: 350
     steps:
       # The commit this run was created for, not the branch head at the moment the job
@@ -500,6 +506,16 @@ jobs:
       # really use, sizes its wait for it (900 s KVM, 2700 s TCG), and writes
       # verdict.txt, timings.txt, accel.txt and the frames. A guest reply is used only
       # when three printed copies agree, because this transport duplicates characters.
+      # What this step proves, said plainly, because a proof that overstates itself is how a
+      # broken disc gets called good. It proves the disc boots to a graphical session and draws
+      # something the proof accepted - a frame, a session, a lightdm. It does NOT prove the
+      # shell's desktop rendered: on 2026-12-24 the page's own script threw at parse time (one
+      # brace in the app table, see build/check-shell-parses.py) and this step was green anyway,
+      # because a graphical session is not a desktop built by the page. The proof that closes
+      # that gap reads the desktop from inside the guest - #desktop laid out, the opening screen
+      # gone, the icons loaded - fails when the page's script throws, carries a fixture that
+      # proves the failure path, and prints the same tree line the palette check prints
+      # (branch, commit, page digest) so the two cannot be green about different trees.
       - name: Boot the ISO and prove the desktop from the guest and its pixels
         timeout-minutes: 60
         env:
