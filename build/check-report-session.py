@@ -63,6 +63,35 @@ with tempfile.TemporaryDirectory(prefix="orion-report-session-") as tmp:
     code, out = run(pathlib.Path(tmp) / "absent.log")
     assert code == 2, ("an unreadable serial is not a pass", code, out)
 
+    # the console route: lightdm inactive BY DESIGN, and X running on tty1 - a session
+    code, out = run(write(tmp, "console-up.log", """ORION_FALLBACK_REPORT begin
+display-manager.service enabled: alias
+display-manager.service active: inactive
+lightdm.service active: inactive
+--- the session route ---
+console-startx: yes
+Xorg: 1234 /usr/lib/xorg/Xorg :0 -keeptty vt1|
+x11 sockets: X0
+session procs: 1250 orion-session|
+ORION_FALLBACK_REPORT end
+"""))
+    assert code == 0, ("the console route with X running is a session", code, out)
+    assert "session=up" in out, out
+
+    # the console route with nothing running: the display manager is inactive by design, so the
+    # row must say that the route itself produced nothing - which is what run 51479857001 was
+    code, out = run(write(tmp, "console-dead.log", """ORION_FALLBACK_REPORT begin
+display-manager.service active: inactive
+lightdm.service active: inactive
+console-startx: yes
+Xorg:
+x11 sockets:
+session procs:
+ORION_FALLBACK_REPORT end
+"""))
+    assert code == 1, ("the console route with nothing running is not a session", code, out)
+    assert "inactive by design" in out, out
+
     # the last block wins: a report that appears twice must be read from the last one
     code, out = run(write(tmp, "twice.log", BLOCK_DOWN + BLOCK_UP))
     assert code == 0, ("the newest block is the one that counts", code, out)
