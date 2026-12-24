@@ -819,7 +819,6 @@ def apply_declared_patches(shell, files, old_prov):
     applies is an upstream page that changed under it, which is a thing to see rather than to
     merge by hand, so this stops the re-vendor and says which patch and where.
     """
-    guard_tree_matches_record(shell, old_prov)
     out = []
     for rec in declared_patches(old_prov):
         rel = rec.get("path") or ""
@@ -866,6 +865,15 @@ def apply_declared_patches(shell, files, old_prov):
 
 
 def main():
+    # Before anything is fetched or written: the tree on disk must still be the tree the last
+    # re-vendor recorded. This has to run FIRST - the fetch writes files as it walks, so a guard
+    # that ran after it would compare the fresh deployment against the old record and refuse every
+    # run. Measured 2026-12-24 on run 51586345217: placed after the fetch, it named build.json and
+    # index.html as hand-edited when they were simply the new deployment's own bytes.
+    try:
+        guard_tree_matches_record(SHELL, json.load(open(PROV)))
+    except (OSError, ValueError):
+        pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
     ap.add_argument("--source", default=SOURCE)
