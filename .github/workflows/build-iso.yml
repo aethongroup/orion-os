@@ -343,6 +343,11 @@ jobs:
           cat "$RUNNER_TEMP/lang-gate.log" || true
           printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true
           tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true
+          # WHICH STEP'S EXIT THIS IS, WRITTEN BY THE STEP ITSELF. The verdict file used to record a bare
+          # "gate_exit": "0" and a reader took it as the language verdict for the whole build, while a
+          # different language step failed in the same run (51588320779, 2026-12-24). A number without its
+          # owner is a number that gets read as the answer to whatever question the reader had.
+          printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true
           exit "$rc"
 
       - name: Every number the language picker shows describes the pack it names
@@ -360,6 +365,7 @@ jobs:
           path: |
             ${{ runner.temp }}/gate-exit.txt
             ${{ runner.temp }}/gate-last-line.txt
+            ${{ runner.temp }}/gate-step.txt
           retention-days: 7
           if-no-files-found: ignore
 
@@ -1283,7 +1289,17 @@ jobs:
           SMOKE_WALL: "2400"
         run: |
           set -euo pipefail
-          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          # THE GUARD BELOW CANNOT FIRE IF THE LINE ABOVE KILLS THE STEP FIRST. Under `set -euo pipefail` a
+          # `find` on a directory that does not exist exits 1, the assignment takes that status, and the shell
+          # aborts before the test runs - so a run whose artifact never arrived died with "find: '/tmp/iso': No
+          # such file or directory" and exit 1, which reads as a broken test rather than as a missing input.
+          # Measured 2026-12-24, run 51588320779, split job. The directory is asked for by name now, and the
+          # find can no longer end the step.
+          if [ ! -d /tmp/iso ]; then
+            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to boot - the build job produced no artifact, or it was not downloaded here"
+            exit 3
+          fi
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
           bash build/smoke-boot.sh "$ISO" /tmp/smoke
 
@@ -1351,7 +1367,15 @@ jobs:
             echo "NOTE: the build job finished '$BUILD_RESULT', so this run installs THAT run's image."
             echo "NOTE: a green row below is a statement about the layout of that image, not a statement that the build passed."
           fi
-          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          # Same defect as the smoke job's guard, and the same fix: with `set -euo pipefail` a find on an absent
+          # directory ends the step at exit 1 before the test below can say what is missing. Run 51588320779's
+          # split job died exactly there at 16:45:20Z, with "find: '/tmp/iso': No such file or directory" as its
+          # last line - a missing artifact reported as a broken test.
+          if [ ! -d /tmp/iso ]; then
+            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to install - the build job produced no artifact, or it was not downloaded here"
+            exit 3
+          fi
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
           bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
 
@@ -1435,11 +1459,26 @@ jobs:
                        'a gate that refused. The stage rows and frames are in the run artifacts.'),
           }
 
+          # GATE_EXIT IS ONE STEP'S EXIT, NOT THE RUN'S LANGUAGE VERDICT, AND THE FILE HAS TO SAY SO.
+          # Measured 2026-12-24 on run 51588320779: the file recorded gate_exit "0" while step 65, "Every
+          # language the picker offers renders, not just English", failed with "FAIL: 2 check(s) are red".
+          # Both were true - the gate step passed and a different language step did not - and a reader took
+          # the 0 as "the languages are green". A field that answers a question nobody asked is worse than a
+          # missing field, so the value is written with the name of the step it came from, and every failed
+          # step in the build job is named beside it whether or not a gate file exists.
           gate_exit = read('/tmp/lang-gate-verdict/gate-exit.txt')
+          gate_step = read('/tmp/lang-gate-verdict/gate-step.txt')
           if gate_exit is not None:
               out['gate_exit'] = gate_exit
+              out['gate_exit_is'] = ('the exit of the step named in gate_exit_step, and of no other step; '
+                                     'it is not the verdict of every language check in this build')
+              out['gate_exit_step'] = gate_step or 'not recorded by the gate (the artifact carries no gate-step.txt)'
               if gate_exit not in ('', '0'):
                   out['gate_last_line'] = (read('/tmp/lang-gate-verdict/gate-last-line.txt') or '')[:500]
+          else:
+              out['gate_exit'] = None
+              out['gate_exit_is'] = ('not written: no gate verdict artifact reached this job, so no gate ran '
+                                     'or none reported - a missing value, not a passing one')
 
           try:
               req = urllib.request.Request(
@@ -1453,6 +1492,9 @@ jobs:
                       continue
                   steps = job.get('steps') or []
                   done = [s for s in steps if s.get('status') == 'completed']
+                  failed_steps = [s.get('name') for s in steps if s.get('conclusion') == 'failure']
+                  if failed_steps:
+                      out['failed_steps'] = failed_steps
                   if done:
                       last = max(done, key=lambda s: s['number'])
                       out['last_completed_step'] = '%d %s (%s)' % (last['number'], last['name'], last.get('conclusion'))
