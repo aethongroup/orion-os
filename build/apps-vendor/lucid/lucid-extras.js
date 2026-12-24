@@ -411,6 +411,11 @@
   function label(s) {
     var st = (s && s.status) || '';
     if (st === 'current') return { text: tt('Version') + ' ' + ((s && s.current) || ''), state: 'current' };
+    /* A STALE FEED IS NOT A NETWORK FAILURE, and saying "could not check" for it tells a person the wrong thing:
+       the service did answer, with something old. The app's updater refuses a document whose own staleAfter has
+       passed (update-doc.cjs, errorKind 'stale'), and that answer gets its own sentence so a person knows the
+       difference between "the network failed" and "our service is answering with old information". */
+    if ((st === 'unknown' || st === 'error') && s && s.errorKind === 'stale') return { text: tt('The update service is answering with old information. Try again shortly.'), state: 'unknown' };
     if (st === 'unknown' || st === 'error') return { text: tt('Could not check for updates.'), state: 'unknown' };
     return null;   /* available is the update card's job; checking and idle have nothing to say yet */
   }
