@@ -6094,13 +6094,13 @@
    "bytes": 50880
   },
   "lang/index.json": {
-   "sha256": "be285b4234f040fbb2c9cd140aa843c7aab2717cfd651c45300d66241f97709f",
+   "sha256": "34853232d8b11fa78410b4c7becbe50de7144a060dc6b9e89e189db154a02cb8",
    "bytes": 45984,
    "rebaselined": {
     "date": "2026-12-24",
-    "from": "1f0368200b6aa180094ac43535bab5705119e6935a33721de5d0a923aa24fb2d",
-    "to": "be285b4234f040fbb2c9cd140aa843c7aab2717cfd651c45300d66241f97709f",
-    "why": "the re-vendor replaced the packs and left the picker describing the old ones; eight rows disagreed with the files beside them. The index was regenerated from the packs in this tree and that is the file recorded here."
+    "from": "be285b4234f040fbb2c9cd140aa843c7aab2717cfd651c45300d66241f97709f",
+    "to": "34853232d8b11fa78410b4c7becbe50de7144a060dc6b9e89e189db154a02cb8",
+    "why": "the re-vendor replaced the packs and left the picker describing the old ones; the index was regenerated from the packs in this tree, and then si's provenance block gained the sentence naming the one cell whose count moved. Both moves are deliberate and this is the file that ships."
    }
   },
   "lang/is.json": {
