@@ -1,12 +1,12 @@
 {
-  "run_id": "51588337343",
-  "head_sha": "d2564c300c8692294f097af9c36f877294ca5a62",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51588337343",
+  "run_id": "51609689317",
+  "head_sha": "959917192667d1ddb85a6fdce4041f345236cad2",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51609689317",
   "workflow": "build-iso.yml",
-  "verdict": "cancelled",
+  "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_exit": "0",
-  "last_completed_step": "60 Upload the screenshots and the build log (success)",
-  "step_in_progress": "61 Install to a disk, boot the installed system, prove the kernel rules",
+  "gate_exit": "3",
+  "gate_last_line": "UNMEASURED: the declared patch 0001-drop-the-builtin-files-app.patch does not apply (1 out of 1 hunk FAILED -- saving rejects to file index.html.rej rejects: index.html.rej), so this run did not measure the tree the image builds",
+  "last_completed_step": "133 Complete job (success)",
   "build_job_status": "completed"
 }
