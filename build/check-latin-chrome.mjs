@@ -378,10 +378,22 @@ async function readShell(url, lang, switchTo) {
           document.querySelectorAll('[aria-label],[title]').forEach(el=>{
             ['aria-label','title'].forEach(attr=>{
               const cur=el.getAttribute(attr); if(!cur) return;
-              const keys=rev[cur]; if(!keys||keys.length!==1) return;
-              const k=keys[0]; const want=t(k);
-              if(want&&want!==cur) out.push({attr:attr,value:cur,key:k,want:want,
-                tag:el.tagName.toLowerCase(),id:el.id||'',cls:String(el.className||'').split(' ')[0]});
+              const keys=rev[cur]; if(!keys) return;
+              const el0={attr:attr,value:cur,tag:el.tagName.toLowerCase(),id:el.id||'',
+                         cls:String(el.className||'').split(' ')[0]};
+              if(keys.length===1){
+                const want=t(keys[0]);
+                if(want&&want!==cur) out.push(Object.assign({key:keys[0],want:want,ambiguous:false},el0));
+              } else {
+                /* MORE THAN ONE KEY CARRIES THIS WORD. The shell's sweep declines these on purpose unless the
+                   element says which key it was labelled from, so an English value here is either a call site
+                   that has not named its key yet or a control that carries data-i18n and did not get swept.
+                   Reporting them is the point: silence here is how the dock's Home, Apps, Language, Power and
+                   Volume stayed English while this check said nothing, and how two instruments disagreed. */
+                const differs=keys.filter(k=>{const v=t(k);return v&&v!==cur});
+                if(differs.length) out.push(Object.assign({key:keys[0],want:t(keys[0]),ambiguous:true,
+                  keys:keys.join('/')},el0));
+              }
             });
           });
           return {was:was, now:S.lang, offenders:out};
@@ -558,7 +570,9 @@ for (const lang of langs) {
         + ` (${got.switched.was} -> ${got.switched.now}):`);
       for (const o of got.switched.offenders.slice(0, 20)) {
         console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
-          + ` should be t('${o.key}') = "${o.want}"`);
+          + ` should be t('${o.key}') = "${o.want}"`
+          + (o.ambiguous ? ` (ambiguous: ${o.keys} all carry it - the sweep will not choose, so the element`
+            + ` must carry data-i18n or its call site must name one key)` : ""));
       }
       bad++;
     } else {
