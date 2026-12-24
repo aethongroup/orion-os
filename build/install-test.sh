@@ -1920,8 +1920,11 @@ EOS
   FB_CLOSE_LINE=""
   FB_CLOSE_WHY=""
   FB_CARD_BACK=""
-  while [ "$fb_wait" -lt $(( FB_CEIL + 300 )) ]; do
-    run_step fb_poll 120 <<'EOS'
+# One reading of the first boot's state, used by the wait below and by the wait for the
+# install list to go idle after it. Two copies of this reading would be two answers to one
+# question the moment either is edited.
+fb_poll_once(){
+  run_step fb_poll 120 <<'EOS'
 python3 - <<'PYFB'
 import json, os
 p = '/var/lib/orion/firstboot.json'
@@ -1933,13 +1936,16 @@ print("FB=%s wine=%s by=%s wsec=%s done=%s failed=%s list=%s" % (d.get("phase"),
 # done count for as long as it runs, so the done count alone cannot tell a slow transfer
 # from a frozen one. The state carries the percentage, and this prints it.
 busy = [(k, v.get("state")) for k, v in (d.get("apps") or {}).items()
-        if v.get("state") not in ("done", "failed", "skipped")]
+      if v.get("state") not in ("done", "failed", "skipped")]
 print("FBAPP=%s" % (",".join("%s:%s" % (k, str(s).replace(" ", "")) for k, s in sorted(busy)) or "-"))
 PYFB
 echo ORIONSTEP_fb_poll
 EOS
-    FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
-    FB_APP_LINE="$(grep -o 'FBAPP=[^ ]*' "$CURLOG" | tail -1)"
+  FB_LINE="$(grep -o 'FB=[^ ]* wine=[^ ]* by=[^ ]* wsec=[^ ]* done=[0-9]* failed=[0-9]* list=[^ ]*' "$CURLOG" | tail -1)"
+  FB_APP_LINE="$(grep -o 'FBAPP=[^ ]*' "$CURLOG" | tail -1)"
+}
+  while [ "$fb_wait" -lt $(( FB_CEIL + 300 )) ]; do
+    fb_poll_once
     fb_wait=$(( $(date +%s) - FB_T0 ))
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet} ${FB_APP_LINE:-FBAPP=-}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
     # The cap and the stall are read here, before the case below can break on a state:
@@ -2066,6 +2072,30 @@ EOS
     if [ $(( fb_wait / 300 )) -gt "$FB_SHOT_AT" ]; then shot2 "$SHOTS/34-installing.ppm"; FB_SHOT_AT=$(( fb_wait / 300 )); fi
     sleep 30
   done
+  # "Complete" is about the list the first boot started with, not about the disk being quiet:
+  # the light programs install first and the heavy ones behind a usable desktop. Run 51587103755
+  # reached FB=complete with android-studio still extracting, and every launch row downstream
+  # read "not measured: the install list was still working" - the harness gave up while the
+  # machine was still working, which is the defect this file has been fixed for most often.
+  # So: complete is not enough, the list has to be idle, and the wait says what it is waiting for.
+  if [ "${FIRSTBOOT_DONE:-0}" -eq 1 ]; then
+    FB_IDLE_CEIL=1800
+    FB_IDLE_T0="$(date +%s)"
+    FB_IDLE_SEEN=""
+    while :; do
+      case "${FB_APP_NOW:--}" in "-"|"") break ;; esac
+      FB_IDLE_WAIT=$(( $(date +%s) - FB_IDLE_T0 ))
+      if [ "$FB_IDLE_WAIT" -ge "$FB_IDLE_CEIL" ]; then break; fi
+      [ "${FB_APP_NOW:-}" != "${FB_IDLE_SEEN:-}" ] && echo "  [idle ${FB_IDLE_WAIT}s] still installing: ${FB_APP_NOW:-none}"
+      FB_IDLE_SEEN="${FB_APP_NOW:-}"
+      sleep 30
+      fb_poll_once
+    done
+    FB_IDLE_WAIT=$(( $(date +%s) - FB_IDLE_T0 ))
+    echo "  the install list after the first boot said complete: ${FB_APP_NOW:--} (waited ${FB_IDLE_WAIT}s, ceiling ${FB_IDLE_CEIL}s)"
+    FB_IDLE_NOTE="the install list was idle when the desktop was measured (waited ${FB_IDLE_WAIT}s after the first boot said complete)"
+    [ "${FB_APP_NOW:--}" != "-" ] && FB_IDLE_NOTE="the install list was STILL working after waiting ${FB_IDLE_WAIT}s for it (in flight ${FB_APP_NOW:-unknown})"
+  fi
   shot2 "$SHOTS/35-ready.ppm"
   # Why the first boot installed what it installed. A frame names a reason per
   # program, but a picture is not something the run can count, and "failed=19" told
@@ -2405,7 +2435,7 @@ EOS
     # one thing: the first boot never said it was complete, so there was no desktop
     # this stage could stand on. Name it once, in every row.
     if [ "$FIRSTBOOT_DONE" -eq 1 ]; then
-      NOWHY="the first boot's install list was still working when this row would have run (in flight ${FB_APP_NOW:-unknown}), so the desktop it measured would have been moving (last state: ${FB_LINE:-nothing})"
+      NOWHY="the first boot's install list was still working when this row would have run (${FB_IDLE_NOTE:-no idle wait ran}; in flight ${FB_APP_NOW:-unknown}), so the desktop it measured would have been moving (last state: ${FB_LINE:-nothing})"
     else
       NOWHY="the first boot never reported itself complete, so this stage had no finished desktop to check (last state: ${FB_LINE:-nothing})"
     fi
