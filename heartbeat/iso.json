@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:01:54Z","run":"51587103755","job":"build","phase":"stage 8: reboot and pick the previous kernel from the menu","stage":"whichnew","elapsed":7301}
+{"at":"2026-12-24T16:03:52Z","run":"51588337343","job":"build","phase":"stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)","stage":"serial-gate","elapsed":5361}
