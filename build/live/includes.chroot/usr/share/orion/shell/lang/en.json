@@ -964,6 +964,8 @@
  "seed_music": "Audio playback is not part of this build yet.",
  "seed_note": "Notes are stored as files in ~/Notes.",
  "seed_note_name": "First note",
+ "seed_ideas_body": "Three things ORBIT should never do:\n\n1. hide a setting three menus deep.\n2. pretend an action worked.\n3. lose work because a tab closed.\n\nEverything else is detail.\n",
+ "seed_ideas_name": "Ideas",
  "seed_week_body": "Sunday  - shell and settings\nMonday  - apps\nTuesday - problems register fixes\nWednesday - languages pass\n",
  "seed_week_name": "Week",
  "seed_welcome": "Welcome to ORBIT, {v1}.\n\nThis is a real file in your ORBIT home folder. Open it from Files, edit it, and the change is kept after a reload.\n\nTry the Terminal: type `help`.",
