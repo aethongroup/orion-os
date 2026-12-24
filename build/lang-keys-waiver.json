@@ -1,7 +1,7 @@
 {
  "date": "2026-12-24",
  "expires": "2027-01-31",
- "issued_cells": 8132,
+ "issued_cells": 8088,
  "may_only_shrink": true,
  "reason": "The ISO cannot be built while this gate is red, and the disc has never been built at all: three runs died here in three seconds. So the build is bought with a dated waiver while the fill runs beside it. The gap is measured, not estimated: 8,688 cells across 96 packs, and it is three separate jobs - 3,024 plural cells a language actually owes (already on the fill track), 3,360 cells in the br_ browser-chrome family (35 keys), and 2,304 cells in the about, security and quick-settings families (24 keys).",
  "retires_when": "Every cell below exists in its pack, or the expiry passes - whichever comes first. THIS FILE MAY ONLY SHRINK. It is deleted cell by cell as translations land, never re-issued with a later date and never reshaped to a new number: a re-issue is a failure of the process, not a routine. The gate prints the count it is carrying and the expiry on every run so a stale one cannot go quiet the way the last one did.",
@@ -6124,174 +6124,6 @@
   ],
   [
    "fr",
-   "plf_apps_many"
-  ],
-  [
-   "fr",
-   "plf_apps_one"
-  ],
-  [
-   "fr",
-   "plf_apps_other"
-  ],
-  [
-   "fr",
-   "plf_boots_many"
-  ],
-  [
-   "fr",
-   "plf_boots_one"
-  ],
-  [
-   "fr",
-   "plf_boots_other"
-  ],
-  [
-   "fr",
-   "plf_chars_many"
-  ],
-  [
-   "fr",
-   "plf_chars_one"
-  ],
-  [
-   "fr",
-   "plf_chars_other"
-  ],
-  [
-   "fr",
-   "plf_cores_many"
-  ],
-  [
-   "fr",
-   "plf_cores_one"
-  ],
-  [
-   "fr",
-   "plf_cores_other"
-  ],
-  [
-   "fr",
-   "plf_files_many"
-  ],
-  [
-   "fr",
-   "plf_files_one"
-  ],
-  [
-   "fr",
-   "plf_files_other"
-  ],
-  [
-   "fr",
-   "plf_folders_many"
-  ],
-  [
-   "fr",
-   "plf_folders_one"
-  ],
-  [
-   "fr",
-   "plf_folders_other"
-  ],
-  [
-   "fr",
-   "plf_items_many"
-  ],
-  [
-   "fr",
-   "plf_items_one"
-  ],
-  [
-   "fr",
-   "plf_items_other"
-  ],
-  [
-   "fr",
-   "plf_langs_many"
-  ],
-  [
-   "fr",
-   "plf_langs_one"
-  ],
-  [
-   "fr",
-   "plf_langs_other"
-  ],
-  [
-   "fr",
-   "plf_lines_many"
-  ],
-  [
-   "fr",
-   "plf_lines_one"
-  ],
-  [
-   "fr",
-   "plf_lines_other"
-  ],
-  [
-   "fr",
-   "plf_mins_many"
-  ],
-  [
-   "fr",
-   "plf_mins_one"
-  ],
-  [
-   "fr",
-   "plf_mins_other"
-  ],
-  [
-   "fr",
-   "plf_secs_many"
-  ],
-  [
-   "fr",
-   "plf_secs_one"
-  ],
-  [
-   "fr",
-   "plf_secs_other"
-  ],
-  [
-   "fr",
-   "plf_strings_many"
-  ],
-  [
-   "fr",
-   "plf_strings_one"
-  ],
-  [
-   "fr",
-   "plf_strings_other"
-  ],
-  [
-   "fr",
-   "plf_windows_many"
-  ],
-  [
-   "fr",
-   "plf_windows_one"
-  ],
-  [
-   "fr",
-   "plf_windows_other"
-  ],
-  [
-   "fr",
-   "plf_words_many"
-  ],
-  [
-   "fr",
-   "plf_words_one"
-  ],
-  [
-   "fr",
-   "plf_words_other"
-  ],
-  [
-   "fr",
    "qs_batpct"
   ],
   [
@@ -6361,14 +6193,6 @@
   [
    "fr",
    "sec_transport"
-  ],
-  [
-   "fr",
-   "seed_ideas_body"
-  ],
-  [
-   "fr",
-   "seed_ideas_name"
   ],
   [
    "fy",
