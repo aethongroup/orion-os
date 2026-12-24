@@ -1698,6 +1698,16 @@ echo "SETUP_WINDOW=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null |
 # frame showed the card hanging over the right edge with its text cut while the stage
 # read the state file and called it proven. The geometry is what a person sees.
 echo "SETUPGEO=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -lG' 2>/dev/null | grep -E 'ORION setup|إعداد ORION' | tr '\n' '|')]"
+# wmctrl -lG reads the window manager's client list, which keeps a window that has been hidden:
+# run 51587103755 listed the no-network card at 254,252 780x640 while the frame showed the bare
+# desktop, and the row could not tell a hidden window from a drawn one. xwininfo answers the
+# question geometry cannot: Map State, the absolute corner, and where the window sits in the
+# stack. IsViewable with nothing above it means the card is drawn and the frame's reading is
+# the thing to fix; IsUnMapped means the card is the defect.
+for CWID in $(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -E 'ORION setup|إعداد ORION' | awk '{print $1}'); do
+  echo "CARDMAP=$(su orion -s /bin/sh -c "DISPLAY=:0 xwininfo -id $CWID" 2>/dev/null | grep -E 'Map State|Absolute upper-left|Width|Height' | tr -s ' ' | tr '\n' '|')"
+done
+echo "STACK=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xwininfo -root -tree' 2>/dev/null | grep -E '^ +0x' | head -8 | sed 's/^ *//' | cut -c1-90 | tr '\n' '|')]"
 # Which window is on top. Run 48195699850's no-network frame had the card at correct
 # geometry with a blank LUCID window over it: geometry said on screen, the pixels said
 # unreadable. A card a person cannot see is not a card, so the stack is read too.
@@ -1725,6 +1735,8 @@ EOS
   WINLIST="$(grep -o 'WINDOWS=\[.*\]' "$CURLOG" | tail -1 | sed 's/^WINDOWS=\[//; s/\]$//')"
   ACTIVE_WIN="$(grep -o 'ACTIVE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^ACTIVE=\[//; s/\]$//')"
   TOPLINE="$(grep -o 'TOPLINE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^TOPLINE=\[//; s/\]$//')"
+  CARDMAP="$(grep -o 'CARDMAP=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
+  STACK="$(grep -o 'STACK=\[.*\]' "$CURLOG" | tail -1 | sed 's/^STACK=\[//; s/\]$//')"
   # the screen the frame was taken at, straight out of the frame itself
   read -r SCR_W SCR_H < <(head -c 32 "$SHOTS/32-no-network.ppm" 2>/dev/null | tr '\n' ' ' | awk '{print $2, $3}')
   # wmctrl -lG: id desktop x y w h host title. The card is on the screen only if all of
@@ -1761,7 +1773,7 @@ EOS
       elif [ "${ONSCREEN:-}" = "on" ]; then
         claim "firstboot-no-network" "with no network the first boot says so plainly and the card is on screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
       else
-        claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame)" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame; xwininfo says ${CARDMAP:-nothing - xwininfo is not on that image}; the stack above it: ${STACK:-nothing})" "install-32-no-network.png" "failed"
       fi ;;
     *)
       # "the first boot had not written its state yet" is a measurement that did not
