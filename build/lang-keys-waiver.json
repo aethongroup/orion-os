@@ -1,7 +1,7 @@
 {
  "date": "2026-12-24",
  "expires": "2027-01-31",
- "issued_cells": 8219,
+ "issued_cells": 8189,
  "may_only_shrink": true,
  "reason": "The ISO cannot be built while this gate is red, and the disc has never been built at all: three runs died here in three seconds. So the build is bought with a dated waiver while the fill runs beside it. The gap is measured, not estimated: 8,688 cells across 96 packs, and it is three separate jobs - 3,024 plural cells a language actually owes (already on the fill track), 3,360 cells in the br_ browser-chrome family (35 keys), and 2,304 cells in the about, security and quick-settings families (24 keys).",
  "retires_when": "Every cell below exists in its pack, or the expiry passes - whichever comes first. THIS FILE MAY ONLY SHRINK. It is deleted cell by cell as translations land, never re-issued with a later date and never reshaped to a new number: a re-issue is a failure of the process, not a routine. The gate prints the count it is carrying and the expiry on every run so a stale one cannot go quiet the way the last one did.",
@@ -3632,118 +3632,6 @@
   ],
   [
    "de",
-   "plf_apps_one"
-  ],
-  [
-   "de",
-   "plf_apps_other"
-  ],
-  [
-   "de",
-   "plf_boots_one"
-  ],
-  [
-   "de",
-   "plf_boots_other"
-  ],
-  [
-   "de",
-   "plf_chars_one"
-  ],
-  [
-   "de",
-   "plf_chars_other"
-  ],
-  [
-   "de",
-   "plf_cores_one"
-  ],
-  [
-   "de",
-   "plf_cores_other"
-  ],
-  [
-   "de",
-   "plf_files_one"
-  ],
-  [
-   "de",
-   "plf_files_other"
-  ],
-  [
-   "de",
-   "plf_folders_one"
-  ],
-  [
-   "de",
-   "plf_folders_other"
-  ],
-  [
-   "de",
-   "plf_items_one"
-  ],
-  [
-   "de",
-   "plf_items_other"
-  ],
-  [
-   "de",
-   "plf_langs_one"
-  ],
-  [
-   "de",
-   "plf_langs_other"
-  ],
-  [
-   "de",
-   "plf_lines_one"
-  ],
-  [
-   "de",
-   "plf_lines_other"
-  ],
-  [
-   "de",
-   "plf_mins_one"
-  ],
-  [
-   "de",
-   "plf_mins_other"
-  ],
-  [
-   "de",
-   "plf_secs_one"
-  ],
-  [
-   "de",
-   "plf_secs_other"
-  ],
-  [
-   "de",
-   "plf_strings_one"
-  ],
-  [
-   "de",
-   "plf_strings_other"
-  ],
-  [
-   "de",
-   "plf_windows_one"
-  ],
-  [
-   "de",
-   "plf_windows_other"
-  ],
-  [
-   "de",
-   "plf_words_one"
-  ],
-  [
-   "de",
-   "plf_words_other"
-  ],
-  [
-   "de",
    "qs_batpct"
   ],
   [
@@ -3813,14 +3701,6 @@
   [
    "de",
    "sec_transport"
-  ],
-  [
-   "de",
-   "seed_ideas_body"
-  ],
-  [
-   "de",
-   "seed_ideas_name"
   ],
   [
    "el",
