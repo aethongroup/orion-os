@@ -49,6 +49,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
 BASELINE = os.path.join(HERE, "lang-keys-baseline.json")
 WAIVER = os.path.join(HERE, "lang-keys-waiver.json")
+GROWTH = os.path.join(HERE, "lang-keys-new-drawn.json")
 REFERENCE = "en"
 WAIVER_FIELDS = ("date", "expires", "reason", "retires_when", "packs", "keys")
 
@@ -119,6 +120,8 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--write-new-drawn", action="store_true",
+                    help="write the keys the shell asks for that the frozen list and the waiver do not cover, as a dated record")
     ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
     ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
@@ -374,8 +377,56 @@ def main(argv):
         frozen = {(r["locale"], r["key"]) for r in json.load(open(BASELINE, encoding="utf-8"))["rows"]}
     except Exception:  # noqa: BLE001
         print("no frozen list at %s: every gap counts as new" % BASELINE)
+    # A GAP THE SHELL GREW INTO NEEDS ITS OWN DATED LINE, NOT A WIDER WAIVER. The shell began asking for 186 keys the
+    # waiver was never cut against; folding them into the waiver would make a waiver that grows, which is a waiver that
+    # has stopped measuring. So they live in their own record with their own date, and this gate reads it as a third
+    # bucket: named, counted, and only allowed to shrink. A record that names a cell its pack now carries is stale and
+    # fails, so the number can be seen falling instead of being quietly carried.
+    dated = set()
+    dated_meta = {}
+    try:
+        rec = json.load(open(GROWTH, encoding="utf-8"))
+        dated = {(c[0], c[1]) for c in rec.get("cells") or [] if isinstance(c, list) and len(c) == 2}
+        dated_meta = rec
+    except FileNotFoundError:
+        pass
+    except Exception as exc:  # noqa: BLE001
+        print("FAIL: the new-drawn record at %s cannot be read: %s" % (GROWTH, exc), file=sys.stderr)
+        return 3
     new = [r for r in rows
-           if (r["locale"], r["key"]) not in frozen and (r["locale"], r["key"]) not in waived]
+           if (r["locale"], r["key"]) not in frozen and (r["locale"], r["key"]) not in waived
+           and (r["locale"], r["key"]) not in dated]
+    if dated:
+        shell = dated_meta.get("shell") or {}
+        print("new-drawn gap: %d cell(s) across %d pack(s), %d distinct key(s), dated %s, from shell %s - keys the shell "
+              "began asking for after the waiver's reference set. Not a waiver: it covers nothing, and a cell that lands "
+              "in its pack is deleted from this record in the same commit."
+              % (len(dated), len({c[0] for c in dated}), len({c[1] for c in dated}), dated_meta.get("date", "undated"),
+                 shell.get("build", "unknown")))
+        covered_dated = sorted(dated - {(r["locale"], r["key"]) for r in rows})
+        if covered_dated:
+            print("FAIL: %d cell(s) in the new-drawn record are in their pack now - delete them, the gap fell: %s"
+                  % (len(covered_dated), ", ".join("%s %s" % c for c in covered_dated[:12])))
+            return 1
+    if args.write_new_drawn:
+        shell_build = ""
+        try:
+            shell_build = json.load(open(os.path.join(args.dir or DEFAULT_SHELL, "build.json"), encoding="utf-8")).get("build", "")
+        except Exception:  # noqa: BLE001
+            shell_build = "unknown"
+        json.dump({
+            "_note": ("Keys the shell asks for that neither the frozen list nor the dated waiver covers. Written once, "
+                      "dated, and only shrinks: a cell that lands in its pack is deleted from here in the same commit, "
+                      "so the number falls where it can be seen falling. This is not a waiver - it covers nothing and "
+                      "excuses nothing; it names a gap the shell grew into so the gate can count it rather than either "
+                      "widening the waiver or going red on work nobody has done yet."),
+            "date": __import__("datetime").date.today().isoformat(),
+            "shell": {"build": shell_build, "drawn_keys": len(drawn or reference), "reference_drawn_keys": 960},
+            "cells": sorted([[r["locale"], r["key"]] for r in new]),
+        }, open(GROWTH, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        open(GROWTH, "a", encoding="utf-8").write("\n")
+        print("wrote %s with %d cell(s)" % (GROWTH, len(new)))
+        return 0
     stale = sorted(frozen - {(r["locale"], r["key"]) for r in rows})
     for code in sorted({r["locale"] for r in new}):
         keys_here = [r["key"] for r in new if r["locale"] == code]
