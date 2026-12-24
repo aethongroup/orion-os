@@ -732,6 +732,86 @@ def source_index_matches(repo, commit, index_sha, token):
         return False
 
 
+PATCH_DIR = os.path.join(os.path.dirname(HERE), "build/shell-patches")
+
+
+def declared_patches(old_prov):
+    """Every patch this tree declares, in order, from the directory that holds them.
+
+    This used to read the list back out of SHELL-PROVENANCE.json, which meant a new patch could
+    not be added by anyone following the rules: the record it had to be added to is the record
+    the re-vendor writes, and hand-editing it is forbidden for the same reason a hand-written
+    provenance is. A patch mechanism nobody can add a patch to is a hand-edit with extra steps -
+    and that is why a language fill landed on 2026-12-24 lasted twenty-four minutes, until the
+    scheduled re-vendor reverted it.
+
+    The directory is the declaration. Numbered files apply in order; the "why" is the comment
+    block at the top of the patch itself, so the reason travels with the change.
+    """
+    old = {r.get("path"): r for r in ((old_prov or {}).get("patches") or [])}
+    out = []
+    for name in sorted(os.listdir(PATCH_DIR)) if os.path.isdir(PATCH_DIR) else []:
+        if not name.endswith(".patch"):
+            continue
+        path = os.path.join(PATCH_DIR, name)
+        rel = os.path.relpath(path, os.path.dirname(HERE))
+        rec = dict(old.get(rel) or {})
+        rec["path"] = rel
+        if not rec.get("file"):
+            # which file the patch changes, read from the patch itself rather than assumed
+            for line in open(path, encoding="utf-8", errors="replace"):
+                if line.startswith("+++ "):
+                    rec["file"] = os.path.basename(line[4:].strip())
+                    break
+        if not rec.get("why"):
+            why = []
+            for line in open(path, encoding="utf-8", errors="replace"):
+                if line.startswith("--- "):
+                    break
+                why.append(line.rstrip())
+            rec["why"] = " ".join(w for w in why if w).strip() or "no reason written in the patch header"
+        out.append(rec)
+    return out
+
+
+def guard_tree_matches_record(shell, old_prov):
+    """Stop before overwriting a tree that carries a change no re-vendor made.
+
+    The packs live INSIDE the vendored tree and the waiver lives OUTSIDE it, so anything landed
+    into the tree without being a declared patch is erased by the next re-vendor while its waiver
+    entry stays deleted - measured on 2026-12-24, when a fill landed at 12:16 and was gone at
+    12:24 with the waiver still pruned. Every change to the vendored tree is a patch, or it is
+    temporary.
+
+    So: every file the last re-vendor recorded must still be the bytes it recorded. A file that
+    differs was changed by something other than a re-vendor, and this stops and names it instead
+    of quietly writing over it.
+    """
+    recorded = ((old_prov or {}).get("files") or {})
+    if not recorded:
+        return
+    moved = []
+    for rel, rec in recorded.items():
+        want = (rec or {}).get("sha256")
+        path = os.path.join(shell, rel)
+        if not want or not os.path.isfile(path):
+            continue
+        got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if got != want:
+            moved.append(rel)
+    if moved:
+        sys.stderr.write("the vendored tree carries %d file(s) no re-vendor wrote:\n" % len(moved))
+        for rel in sorted(moved)[:40]:
+            sys.stderr.write("  %s\n" % rel)
+        if len(moved) > 40:
+            sys.stderr.write("  ... and %d more\n" % (len(moved) - 40))
+        sys.exit("refusing to re-vendor over a hand-edited tree. The packs live inside the vendored "
+                 "tree and the waiver lives outside it, so anything landed into the tree without "
+                 "being a declared patch is erased here while its waiver entry stays deleted. Land "
+                 "the change as build/shell-patches/NNNN-*.patch and run this again, or restore the "
+                 "recorded bytes.")
+
+
 def apply_declared_patches(shell, files, old_prov):
     """Apply the patches this tree declares, and hand back the record of them.
 
@@ -739,8 +819,9 @@ def apply_declared_patches(shell, files, old_prov):
     applies is an upstream page that changed under it, which is a thing to see rather than to
     merge by hand, so this stops the re-vendor and says which patch and where.
     """
+    guard_tree_matches_record(shell, old_prov)
     out = []
-    for rec in (old_prov or {}).get("patches") or []:
+    for rec in declared_patches(old_prov):
         rel = rec.get("path") or ""
         name = rec.get("file") or ""
         path = os.path.join(os.path.dirname(HERE), rel)
