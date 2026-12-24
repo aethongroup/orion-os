@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:11:32Z","run":"51588337343","job":"build","phase":"stage 4b: performance state, read back from the booted installed system","stage":"state","elapsed":5821}
+{"at":"2026-12-24T16:12:27Z","run":"51588337343","job":"build","phase":"stage 4b2: whether this machine can host Android at all","stage":"performance","elapsed":5876}
