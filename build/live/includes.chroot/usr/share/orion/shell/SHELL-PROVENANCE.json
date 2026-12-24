@@ -7,13 +7,13 @@
   "build": "5953429b6018",
   "version": "0.6.14",
   "page_stamp": "orion-web-v837",
-  "fetched_at": "2026-12-24T12:46:28+02:00",
+  "fetched_at": "2026-12-24T13:35:14+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
       "file": "index.html",
       "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
-      "sha256": "4f120891d178fe1370e5c2cb8246519ba32503e8c30b73fbb3e9ee22ce229350",
+      "sha256": "cf53ec14947a46a4c07ab362db418b2a75d10cb54d3578a279bb8e9622c76324",
       "upstream_sha256": "902de547c8deb18eb49304a2764d1e1ec2fa0bae0a443a3cc732c9a3ff3896e4",
       "why": "the deployed shell's built-in Files app drew a tree out of the page's own storage and never asked the machine; the image ships a real file manager under the same id, and the registry fills it once the built-in entry is gone",
       "derived": [
@@ -5780,7 +5780,7 @@
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "557d2fe747d9fff9a3cf6adad193ec8a9408e0e699e30eb9c11ad4efa20d8e18",
+      "sha256": "017d76d28378c6e2ae304db187b054f0aa606b3cb4276a1108b42b83bb11e92f",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5852,8 +5852,8 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "db76afdf74c9eed5fe058e7255d639bd5baaf432d9640fc5de3f2779cc282ecd",
-      "bytes": 1883093,
+      "sha256": "4f83dfc29dc50fc1336c1d12540d718f6af17450b390aef414b35de696146e29",
+      "bytes": 1883092,
       "upstream_sha256": "902de547c8deb18eb49304a2764d1e1ec2fa0bae0a443a3cc732c9a3ff3896e4"
     },
     "lang/af.json": {
