@@ -78,7 +78,11 @@ framefocus(){ # frame path -> <frame>.focus beside it, and one line in the log
   line="$(grep -a 'ORION_FOCUS fifo:focus' /tmp/serial.log 2>/dev/null | tail -1)"
   [ -n "$line" ] || line="ORION_FOCUS fifo:focus missing (the shell did not answer, so the keyboard state at this frame is unknown)"
   printf '%s\n' "$line" > "$f.focus" 2>/dev/null || true
-  echo "frame $(basename "$f") $line"
+  # stderr, not stdout. This is a log line, and noisefloor() is read with "$(...)", so a frame
+  # line on stdout became the noise floor itself: in run 51564270193 same_shot() was handed
+  # "frame p5-noise-small-a ORION_FOCUS fifo:focus ..." and raised ValueError at line 6, which
+  # ended a boot that had worked as a failed run. A log line must not be able to become a value.
+  echo "frame $(basename "$f") $line" >&2
 }
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon "$1" >/dev/null 2>&1 || true; framefocus "$1"; }
 # The frames are .ppm in /tmp/shots; the artefact uploads $OUT/*.png. That conversion used to run
@@ -467,8 +471,16 @@ import sys
 from PIL import Image, ImageChops
 a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
 noise = None
-if len(sys.argv) > 3 and sys.argv[3] not in ("", "-"):
-    noise = float(sys.argv[3])
+raw = sys.argv[3] if len(sys.argv) > 3 else ""
+if raw not in ("", "-"):
+    try:
+        noise = float(raw)
+    except ValueError:
+        # A floor that is not a number is a measurement that did not happen, not a comparison
+        # that failed. Skip it, say what was skipped, and compare against the default floor -
+        # raising here turned a working boot into a failed run in 51564270193.
+        print("same_shot: skipped an unreadable noise floor %r - comparing against the default floor"
+              % raw[:160], file=sys.stderr)
 if a.size != b.size:
     # Two frames of different sizes are not a comparison. Printing "different" here made a size
     # mismatch read as "the screen changed", which is how a launcher probe could pass on two

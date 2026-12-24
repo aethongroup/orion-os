@@ -193,6 +193,11 @@ for (const [code, d] of Object.entries(packs)) {
 const worst = [...lack.entries()].sort((a, b) => b[1] - a[1]);
 console.log('');
 console.log(`== English keys some pack does not carry ==\n${worst.length} keys are absent from at least one of ${Object.keys(packs).length} packs, ${worst.reduce((n, [, c]) => n + c, 0)} cells in all`);
+// Two numbers in one log with nothing between them is how the larger one gets taken for the gap a
+// waiver covers: the count above is the rectangle (every plural category in every pack), while the
+// gate charges a pack only the categories its language defines, and the dated waiver names that
+// charge cell by cell. Say so here, where the larger number is printed, not in a note elsewhere.
+console.log('  the gate charges fewer cells than that: a pack owes only the plural categories its language defines (build/plural-categories.json), and the dated waiver names that charge one cell at a time - this rectangle count is not the number a waiver is compared with.');
 for (const [k, c] of worst.slice(0, 40)) console.log(`${k}\t${c} pack(s)`);
 if (worst.length > 40) console.log(`... ${worst.length - 40} more`);
 
