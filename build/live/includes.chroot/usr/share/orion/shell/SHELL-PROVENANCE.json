@@ -7,7 +7,7 @@
  "build": "9739c91ca344",
  "version": "0.6.22",
  "page_stamp": "orion-web-v845",
- "fetched_at": "2026-12-25T00:33:44+02:00",
+ "fetched_at": "2026-12-25T01:04:25+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -6122,8 +6122,8 @@
    "bytes": 50880
   },
   "lang/index.json": {
-   "sha256": "8a661cdbecdd661b1fa20aa7aef5744ed5e393659a8a1976e47d6bd3d4811056",
-   "bytes": 45964
+   "sha256": "952b57c6f5c6ed91361b3571863e22f609ae3094d91cb7f67e215205d17ea1e8",
+   "bytes": 45921
   },
   "lang/is.json": {
    "sha256": "b1a43a3dca34cbb13c941641c14b60308829d85c5f818e3cd13d872a9fe0043f",
@@ -7026,12 +7026,12 @@
  "derived": [
   {
    "file": "lang/index.json",
-   "why": "the language index describes the packs, so it is regenerated from them. The re-vendor at 3a4b9eac replaced the packs and left this file describing the ones before it, so five picker rows (be, cs, da, ga, mt) claimed a key count their own pack had outgrown.",
-   "rebaselined_at": "2026-12-25T00:47:00+02:00",
+   "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
+   "rebaselined_at": "2026-12-24T23:04:32+00:00",
    "previous_sha256": "9e230103d6ef98a34007bc8842b08cae8d0edce8f7a01c9ce7580834b4e96ff3",
-   "sha256": "8a661cdbecdd661b1fa20aa7aef5744ed5e393659a8a1976e47d6bd3d4811056",
-   "generator": "orion-web tools/lang_index.py, fetched at the build this tree carries",
-   "gate": "build/check-lang-index.py: ok: 97 picker row(s) agree with the packs they name (key set 1257)"
+   "sha256": "952b57c6f5c6ed91361b3571863e22f609ae3094d91cb7f67e215205d17ea1e8",
+   "generator": "orion-web tools/lang_index.py at commit 9739c91ca344",
+   "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
 }
