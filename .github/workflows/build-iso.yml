@@ -378,6 +378,13 @@ jobs:
       - name: Every stale-shell build is a choice somebody can turn off
         run: python3 build/check-stale-shell-input.py
 
+      # The performance panel's join is one of these instruments: the host answers /api/perf,
+      # the page asks it, and both boot-test verdicts are driven here with a match, a mismatch
+      # and nothing at all. Run against the pre-change tree it names fifteen pieces that are
+      # missing, including the sentence that overstated what the row had proved.
+      - name: The performance panel's read-back can report a wrong reading, not only a right one
+        run: python3 build/check-perf-panel.py
+
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.

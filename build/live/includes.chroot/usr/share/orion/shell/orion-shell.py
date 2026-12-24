@@ -719,6 +719,34 @@ class Shell:
     # page line - which left "the script never ran" and "the channel is dead" looking
     # identical. A probe that can only report through a channel that might be broken
     # measures the channel, not the keyboard.
+    # The page asks its host for the machine's performance profile by name - hostCall('perfJson')
+    # in the shell's own source, answered by window.ORBIT_HOST on the desktop and by the Android
+    # wrapper's ORION_HOST there. This host defined neither, so on the image the panel could only
+    # say it had no reading, while orion-performance.service had already written the numbers at
+    # boot. This is the missing half: perfJson reads the host's own loopback route (/api/perf),
+    # which reads the file on every call, so a service that did not run reads as no data with the
+    # reason instead of a number from the last time it did.
+    HOST_PERF_JS = """(function(){
+      var H=window.ORBIT_HOST||{};
+      if(typeof H.perfJson!=='function'){
+        H.perfJson=function(){
+          var why='';
+          try{
+            var x=new XMLHttpRequest();
+            x.open('GET','/api/perf',false);   /* loopback, same origin, one small file */
+            x.send(null);
+            var j=JSON.parse(x.responseText||'{}');
+            if(j&&j.present&&j.data)return JSON.stringify(j.data);
+            why=(j&&j.why)||'the host could not read the performance profile';
+          }catch(e){why='perfJson: '+((e&&e.message)||e)}
+          /* The reason goes where the panel already looks for one, and no number goes with it. */
+          return JSON.stringify({cpu:{online_count:null,why:why},
+                                 cpufreq:{policies:[],turbo:null,why:why,turbo_why:why}});
+        };
+      }
+      window.ORBIT_HOST=H;
+    })();"""
+
     KEYPROBE_JS = """(function(){
       /* No time window. The first version stopped recording ninety seconds after load, and the boot
          test types well after that on a slow boot - so "probe unread" and "no key ever arrived" printed
@@ -920,7 +948,7 @@ class Shell:
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
         return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS
+                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS + self.HOST_PERF_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -2014,6 +2042,33 @@ class Shell:
             "if(document.getElementById('launcher')){return 'already-open';}"
             "t.click();"
             "return document.getElementById('launcher')?'opened':'no:#launcher';"
+            "})()"
+        ),
+        # The Settings > Performance panel, opened and then read. Two commands on purpose: the
+        # panel renders on its own schedule (openSettings scrolls to the row it was given and the
+        # panel's read is asynchronous), so one command that opened and read in the same breath
+        # would read a panel that was not there yet and call that an empty panel. The boot test
+        # sends 'perfpanel', waits, then 'perfread'.
+        "perfpanel": (
+            "(function(){"
+            "try{"
+            "if(typeof openSettings!=='function'){return 'no:openSettings';}"
+            "openSettings('pcpu');"
+            "setTimeout(function(){try{perfLoad()}catch(e){}},80);"
+            "return 'opened';"
+            "}catch(e){return 'err:'+((e&&e.message)||e)}"
+            "})()"
+        ),
+        "perfread": (
+            "(function(){"
+            "try{"
+            "var rows=document.querySelectorAll('#st3rows .st3row[data-row^=\"p\"]');"
+            "if(!rows.length){return 'no:rows';}"
+            "var out={};"
+            "for(var i=0;i<rows.length;i++){var k=rows[i].getAttribute('data-row');"
+            "var v=rows[i].querySelector('.st3v');out[k]=v?v.textContent.trim():'';}"
+            "return JSON.stringify(out);"
+            "}catch(e){return 'err:'+((e&&e.message)||e)}"
             "})()"
         ),
     }

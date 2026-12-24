@@ -862,10 +862,14 @@ else
   claim "live-shutdown-schedule" "nothing in the live session is scheduled to power the machine off while the test runs (the schedule could not be read, so nothing is known about it)" "serial.log" "unproven"
 fi
 
-# The shell's Settings > Performance panel reads perf.js next to index.html and
-# shows real numbers only when it exists. The image is supposed to write it at
-# every boot from what the kernel says, so check the running image, not the plan.
-note "performance: does the booted image write perf.js for the shell's panel"
+# What the booted image does about the performance profile, measured in the image and not in the
+# plan: orion-performance.service ran, orion-perf's own report was written next to the shell, its
+# head was read, and orion-perf's own exit code was read. What this step does NOT measure is the
+# panel. This row used to say perf.js "is what the shell's performance panel reads", and that was
+# a capture nobody made: nothing in the page loaded that file, so the sentence described a read
+# that did not happen. The panel's own read-back is the step below ("the panel's own numbers"),
+# and that is the only thing that can make a sentence about the panel true.
+note "performance: does the booted image write the profile orion-perf reports"
 PERF_EN="$(ask ORIONPERF_ENABLED 'echo "ORIONPERF_ENABLED_${TAG}=$(systemctl is-enabled orion-performance.service 2>&1)"')"
 PERF_ACT="$(ask ORIONPERF_ACTIVE 'echo "ORIONPERF_ACTIVE_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
 PERF_JS="$(ask ORIONPERF_JS 'echo "ORIONPERF_JS_${TAG}=$(test -s /usr/share/orion/shell/perf.js && echo present || echo missing)"')"
@@ -876,9 +880,9 @@ echo "perf: enabled=${PERF_EN:-?} active=${PERF_ACT:-?} perf.js=${PERF_JS:-?} or
 echo "perf.js says: ${PERF_HEAD:-nothing}"
 case "${PERF_JS}:${PERF_EN}" in
   present:enabled)
-    claim "perf-js" "the booted image writes perf.js from the kernel's own values, which is what the shell's performance panel reads" "serial.log" "proven" ;;
+    claim "perf-js" "the booted image ran orion-performance.service and wrote perf.js from what the kernel says (the file is present, its head and orion-perf's exit code were read; whether the panel can read it is the perf-panel row, not this one)" "serial.log" "proven" ;;
   present:*)
-    claim "perf-js" "perf.js is written but orion-performance.service is ${PERF_EN:-not enabled}" "serial.log" "limit" ;;
+    claim "perf-js" "perf.js is written but orion-performance.service is ${PERF_EN:-not enabled} (so the file is whatever last wrote it, not this boot's reading)" "serial.log" "limit" ;;
   unknown:*|unread:*|"":*)
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (the probes could not be read: perf.js ${PERF_JS:-nothing}, service ${PERF_EN:-nothing}/${PERF_ACT:-nothing}, so nothing is known about it)" "serial.log" "unproven" ;;
   *)
@@ -1283,7 +1287,115 @@ GOT_BIG="$(dockshot big 1440x900)"
 # screen the row above it just measured
 focusprobe
 # the same screen, driven by name instead of by key or by position
+# ---- the panel's own numbers ----
+# The rows above measure a file. This measures what a person reads. Two verdict functions rather
+# than one, because the second read asks a different question, and both are driven with a
+# matching stub, a mismatching one and an empty one by build/check-perf-panel.py: a verdict that
+# can only say "proven" is not a verdict.
+perfpanel_verdict(){ # panel-json, kernel-governors, kernel-online -> "proven|limit|failed|unproven: why"
+  python3 - "$1" "$2" "$3" <<'PY'
+import json, sys
+panel, govs, online = (sys.argv[1:4] + ['', '', ''])[:3]
+
+def out(v, why):
+    print('%s: %s' % (v, why))
+    sys.exit(0)
+
+if not panel.strip():
+    out('unproven', 'the shell answered nothing when asked for the panel rows')
+if panel.startswith(('no:', 'err:')):
+    out('unproven', 'the panel was not there to read (%s)' % panel)
+try:
+    rows = json.loads(panel)
+except ValueError:
+    out('unproven', 'the shell answered something that is not JSON (%s)' % panel[:80])
+pgov = (rows.get('pgov') or '').strip()
+pcpu = (rows.get('pcpu') or '').strip()
+want = [g for g in (govs or '').replace(',', ' ').split() if g]
+online = (online or '').strip()
+if not online.isdigit():
+    out('unproven', 'the kernel online count could not be read (the panel says %r)' % pcpu)
+if not pcpu.startswith(online + ' /'):
+    out('failed', 'the panel says %r and the kernel says %s processors online' % (pcpu, online))
+if not want:
+    out('limit', 'the panel\'s processor count is the kernel\'s (%s); this kernel exposes no governor, so the governor row (%r) had nothing to compare against' % (pcpu, pgov))
+missing = [g for g in want if g not in pgov]
+if missing:
+    out('failed', 'the panel says governor %r and the kernel says %s' % (pgov, ','.join(want)))
+out('proven', 'panel governor %r and %r against the kernel %s, %s online' % (pgov, pcpu, ','.join(want), online))
+PY
+}
+perfpanel_nodata_verdict(){ # panel-json -> "proven|failed|unproven: why"
+  python3 - "$1" <<'PY'
+import json, re, sys
+panel = sys.argv[1] if len(sys.argv) > 1 else ''
+
+
+def out(v, why):
+    print('%s: %s' % (v, why))
+    sys.exit(0)
+
+
+if not panel.strip():
+    out('unproven', 'the shell answered nothing for the second read')
+if panel.startswith(('no:', 'err:')):
+    out('unproven', 'the panel was not there to read (%s)' % panel)
+try:
+    rows = json.loads(panel)
+except ValueError:
+    out('unproven', 'the shell answered something that is not JSON (%s)' % panel[:80])
+cpu = (rows.get('pcpu') or '').strip()
+gov = (rows.get('pgov') or '').strip()
+# The session language is Arabic, so this cannot look for an English word: it looks for a
+# reading. A count or a governor word is a number the panel no longer has the right to show.
+if re.search(r'\d+\s*/\s*\d+', cpu):
+    out('failed', 'with no profile on disk the panel still shows a processor count (%r)' % cpu)
+if 'performance' in gov.lower():
+    out('failed', 'with no profile on disk the panel still shows a governor (%r)' % gov)
+if not cpu and not gov:
+    out('unproven', 'both rows are empty, which says nothing either way')
+out('proven', 'with no profile on disk the panel shows no reading (%r / %r)' % (cpu, gov))
+PY
+}
 fifoprobe "${P6_NOISE:-}"
+
+# ---- performance: the panel's own numbers ----
+# The image writes the profile; this asks the panel, in the same breath, whether it is showing
+# what the kernel says. Both sides are read here - the kernel's governor and online count from
+# the guest, the panel's rows from the page - and the comparison happens where both live.
+PERF_SYS_GOV="$(ask ORIONPERFGOV 'cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor 2>/dev/null | sort -u | tr "\n" " "')"
+PERF_SYS_ON="$(ask ORIONPERFON 'nproc')"
+ser --send "printf 'perfpanel\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+sleep 4
+PERF_PANEL_OPEN="$(grep -a -o 'ORION_SHELL command=perfpanel result=[a-z:#]*' /tmp/serial.log 2>/dev/null | tail -1)"
+ser --send "printf 'perfread\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+sleep 2
+PERF_PANEL="$(grep -a -o 'ORION_SHELL command=perfread result=.*' /tmp/serial.log 2>/dev/null | tail -1 | sed 's/.*result=//')"
+echo "perf panel: open=[${PERF_PANEL_OPEN:-nothing}] kernel governor=[${PERF_SYS_GOV:-none}] online=[${PERF_SYS_ON:-?}]"
+echo "perf panel rows: ${PERF_PANEL:-nothing}"
+PERF_PANEL_LINE="$(perfpanel_verdict "$PERF_PANEL" "$PERF_SYS_GOV" "$PERF_SYS_ON")"
+case "${PERF_PANEL_LINE%%:*}" in
+  proven) claim "perf-panel" "the Settings > Performance panel shows the machine's own numbers (${PERF_PANEL_LINE#*: })" "serial.log" "proven" ;;
+  limit)  claim "perf-panel" "the Settings > Performance panel shows the machine's own processor count (${PERF_PANEL_LINE#*: })" "serial.log" "limit" ;;
+  failed) claim "perf-panel" "the Settings > Performance panel shows the machine's own numbers (${PERF_PANEL_LINE#*: })" "serial.log" "failed" ;;
+  *)      claim "perf-panel" "the Settings > Performance panel shows the machine's own numbers (${PERF_PANEL_LINE#*: })" "serial.log" "unproven" ;;
+esac
+# The other half of the same fact: a panel that keeps the number after the source is gone is a
+# panel showing a stale reading, which is the one thing this row exists to prevent.
+ask ORIONPERFAWAY 'mv /run/orion/performance.json /run/orion/performance.json.away 2>/dev/null; echo "ORIONPERFAWAY_${TAG}=moved"' >/dev/null 2>&1
+ser --send "printf 'perfpanel\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+sleep 4
+ser --send "printf 'perfread\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+sleep 2
+PERF_PANEL2="$(grep -a -o 'ORION_SHELL command=perfread result=.*' /tmp/serial.log 2>/dev/null | tail -1 | sed 's/.*result=//')"
+echo "perf panel with no profile: ${PERF_PANEL2:-nothing}"
+PERF_PANEL2_LINE="$(perfpanel_nodata_verdict "$PERF_PANEL2")"
+case "${PERF_PANEL2_LINE%%:*}" in
+  proven) claim "perf-panel-nodata" "with the profile moved away the panel stops showing a reading instead of keeping the last one (${PERF_PANEL2_LINE#*: })" "serial.log" "proven" ;;
+  failed) claim "perf-panel-nodata" "with the profile moved away the panel stops showing a reading instead of keeping the last one (${PERF_PANEL2_LINE#*: })" "serial.log" "failed" ;;
+  *)      claim "perf-panel-nodata" "with the profile moved away the panel stops showing a reading instead of keeping the last one (${PERF_PANEL2_LINE#*: })" "serial.log" "unproven" ;;
+esac
+ask ORIONPERFBACK 'mv /run/orion/performance.json.away /run/orion/performance.json 2>/dev/null; echo "ORIONPERFBACK_${TAG}=back"' >/dev/null 2>&1
 GOT_SMALL="$(dockshot small 1440x640)"
 echo "dock shots: 1440x900 -> ${GOT_BIG:-nothing}; 1440x640 -> ${GOT_SMALL:-nothing}"
 dockclaim big 1440x900 "$GOT_BIG"

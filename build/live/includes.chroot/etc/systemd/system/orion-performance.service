@@ -4,7 +4,8 @@ Description=ORION maximum performance profile
 # multi-user.target. That is an ordering cycle, and systemd breaks it by dropping
 # the start job: on the installed system the unit read enabled, result success,
 # and had no journal entries at all, because it never ran in that boot. It must
-# start as part of multi-user.target, before the desktop reads perf.js.
+# start as part of multi-user.target, before the desktop reads /run/orion/performance.json,
+# which it does through the host's /api/perf route.
 Before=getty@tty1.service display-manager.service
 [Service]
 Type=oneshot
