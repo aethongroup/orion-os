@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="background:#04100b">
+<html lang="en" class="shell-pending" style="background:#04100b">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://datumhq.pages.dev 'sha256-ISxRBBvrNB6Yl2wo32zXb/07wPoF4K/xobFfxu8Nu7o=' 'sha256-vKJDcVwcQF/KzRGsWgwGw4DfZqVmC/DIp6BYDEja2/k=' 'sha256-HR16gAG+2bKt1Xt2Wh9G1cacEfxY8Ed32xNRWEeFQ04=' 'sha256-IAqeEwoqnz/GyOOiYo+sCTYf2G+F/TXNONSX/hCwnvg=' 'sha256-YRfAmwgSRz06yZ6o2qKx8wrHEHPrAiW/OD1g51DcR7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data:; connect-src 'self' https: http: blob: data: https://datumhq.pages.dev https://aethongroup.pages.dev; frame-src https: http:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
@@ -87,6 +87,16 @@ body.nt,body.nt *,body.nt *::before,body.nt *::after{transition:none!important}
      loads the page with /app.css aborted and asserts what a person would see. -->
 <style>
 html,body{margin:0;background:#04100b;color:#e8f5ee;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
+/* THE PAGE IS NOT THE SHELL UNTIL app.css SAYS SO. The rules above are the fallback for a stylesheet that
+   never arrives, but they could not hold it: structure.css loads after this block and paints the aurora
+   wallpaper on body[data-theme], so a failed app.css left a light day page carrying the fallback's pale
+   text - a different, lighter program, which reads as the wrong app rather than as an unstyled one.
+   So <html> carries .shell-pending until the shell confirms its own sheet is applied, structure.css's
+   wallpaper is scoped to html:not(.shell-pending), and this block is what a person sees in between and
+   forever if app.css never lands. src/main.js clears the marker; tests/fallback-css.mjs asserts it. */
+html.shell-pending, html.shell-pending body { background: #04100b !important; color: #e8f5ee !important; }
+html.shell-pending body::before, html.shell-pending body::after { display: none !important; }
+html.shell-pending #root, html.shell-pending .home.os { background: transparent !important; }
 #root{min-height:100vh}
 #topbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);color:#e8f5ee}
 /* A phone gets no desktop chrome. app.css hides the top bar and the taskbar for body[data-ui="phone"],
@@ -96,9 +106,10 @@ html,body{margin:0;background:#04100b;color:#e8f5ee;font:15px/1.35 system-ui,-ap
 body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{display:none}
 @media (max-width:760px),(max-height:459px){#topbar,#taskbar{display:none}}
 .tb-btn,.hs-b{min-width:36px;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;font:inherit}
-.home-search{display:flex;align-items:center;gap:6px;padding:10px 12px}
+.home-search{display:flex;align-items:center;gap:6px;padding:10px 12px;max-width:100%;box-sizing:border-box}
+.hs-btns{flex:0 0 auto;min-width:0}
 .hs-btns{display:flex;gap:6px}
-#hs-input{flex:1;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;padding:0 12px;font:inherit}
+#hs-input{flex:1;min-width:0;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;padding:0 12px;font:inherit}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;padding:12px}
 /* The longest label in the set is "Developer Accounts" and the widest single word is "Converter": the
    tile is sized for those, not for the average, and the label wraps to two lines and shrinks rather than
@@ -113,7 +124,7 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
 <link rel="stylesheet" href="/structure.css">
 <script src="/structure.js" defer></script>
 <script src="/colormix-probe.js"></script>
-<meta name="build" content="v6888d54">
+<meta name="build" content="v0fc021e">
 </head>
 <body>
 
@@ -136,7 +147,7 @@ body[data-ui="phone"] #topbar,body[data-ui="phone"] #taskbar,body.tv #topbar{dis
   <div id="notif-panel" hidden></div>
 </div>
 <script src="https://datumhq.pages.dev/datum-account.js" defer></script>
-<script src="/app.js?v=5276-cd394601" defer></script>
+<script src="/app.js?v=5278-6db5cf59" defer></script>
 <script src="/theme/accent-row.js" defer></script>
 <script>
 /* The dock floats over the home screen, so the scroll container has to reserve the dock's own height. The

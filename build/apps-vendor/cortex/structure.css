@@ -60,7 +60,7 @@
   padding: 14px 2px !important;
   margin: 0 !important;
 }
-.perm-row:first-child {
+.perm-row.lead {
   background: rgba(255, 255, 255, .075) !important;
   border: 1px solid rgba(255, 255, 255, .16) !important;
   border-radius: var(--r-surface) !important;
@@ -270,7 +270,7 @@ body[data-ui="phone"] .home.os > .os-grid .app-icon { padding: 2px 2px !importan
  *
  * The day ground is on the sheet, so it is read, not invented. What is still ours is how the wash maps onto this
  * structure - the bloom positions are placed to keep the icon grid and the search panel over the calm part of it. */
-body[data-theme="aurora-night"] {
+html:not(.shell-pending) body[data-theme="aurora-night"] {
   --bg: #090e1a; --text: #eef2ff; --muted: #8f9bb8; --muted2: #9aa6c2;
   --panel: rgba(16, 22, 40, .82); --panel-solid: #0e1526;
   --line: rgba(124, 155, 255, .20);
@@ -283,7 +283,7 @@ body[data-theme="aurora-night"] {
     radial-gradient(70vmax 60vmax at 50% 102%, rgba(12, 42, 55, .90) 0%, rgba(12, 42, 55, 0) 62%),
     #090e1a !important;
 }
-body[data-theme="aurora-day"] {
+html:not(.shell-pending) body[data-theme="aurora-day"] {
   --bg: #dbe2ef; --text: #0b1226; --muted: #4a5878; --muted2: #56658a;
   --panel: rgba(255, 255, 255, .78); --panel-solid: #ffffff;
   --line: rgba(59, 91, 219, .18);
@@ -327,3 +327,63 @@ body[data-theme="aurora-night"] #topbar .os-time { color: var(--text) !important
 body[data-theme="aurora-day"] #topbar #tb-title,
 body[data-theme="aurora-day"] #topbar .tb-btn,
 body[data-theme="aurora-day"] #topbar .os-time { color: var(--text) !important; }
+
+/* ============================================================
+   FIRST-PAINT RASTER: THE SHELL DOES NOT BLUR ITS BACKDROP.
+
+   Why: CORTEX 5.162.29 ANRed on the Android gate (run 51455280875). The trace is not a crash and
+   not a white screen - the shell was fully painted behind the dialog. The main thread was parked
+   in android::android_view_ThreadedRenderer_syncAndDrawFrame, waiting on the render thread, and the
+   input dispatcher timed out after 5008ms waiting for FocusEvent(hasFocus=true). Same fault, frame
+   for frame, as the LUCID launch ANR in tools/release/known-issues.md: a frame that never completes
+   while the renderer is saturated. On a 2-core guest with software GL, the cost of that first frame
+   is what decides it, so the frame gets cheaper.
+
+   Measured on the home screen at 390x844 before this change: three backdrop-filter surfaces painted
+   at rest - .home-search.os-search at 18px over 370x150, #hs-input at 14px (a second blur of the
+   panel it sits inside, so the same region was blurred twice), and .os-dock at 26px + saturate(1.4)
+   over 300x76 - plus twelve app icons each carrying two drop-shadows. backdrop-filter is a readback
+   and a blur of the backdrop on every paint, and its cost scales with area x radius, which is the
+   wrong shape of cost for a software rasterizer.
+
+   What is given up: nothing visible at rest. Every one of these panels sits on the aurora wallpaper,
+   which is a static, smooth radial gradient - blurring a smooth gradient returns the colours it was
+   given. The fills are untouched, so the composited colour does not move; the pixel diff against the
+   frames taken before this change is in the report. The one place it differs is content that scrolls
+   under the dock, which now shows through sharp rather than smeared, at the same opacity.
+
+   Two surfaces keep their blur on purpose. The desktop top bar (22px, 54px tall) because the home grid
+   scrolls underneath it, so the blur is doing visible work there; the phone shell hides that bar, and
+   the gate runs on the phone. Overlays that open on a tap (the shade, the switcher, app windows, the
+   volume panel) because they are not painted during launch, and the ANR is a launch fault. */
+.home-search, .home-search.os-search, .os-search,
+.home-search input, .os-search input, #hs-input,
+#dock, .os-dock, .dock-bar, .os-dock > div,
+div.glass {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/*   ARABIC TEXT KEEPS ITS OWN FACE WHERE A LATER SHEET FORCED system-ui.
+
+   Measured 2026-12-24 with tests/arabic-display-face.mjs on a phone viewport in Arabic: the shell title
+   and every app label on the home screen resolved to system-ui, not to the bundled Arabic faces. The
+   cascade says why - cortex-mix.css sets `font: ... system-ui, sans-serif !important` on #tb-title,
+   #tb-clock, #hs-input, .datum-account-btn/.hs-account button and .ai-name, and an !important in a sheet
+   loaded after app.css beats the html[lang="ar"] family rules there however specific they are. So the
+   Arabic faces were declared and never applied to those elements, and the Arabic a reader saw came from
+   whatever the handset installs - on a device with no Arabic system face, boxes.
+
+   This sheet loads last, so the same rule here wins. Scoped to html[lang="ar"]: English is untouched,
+   and the test checks that too. Only the family is set, never the rest of the shorthand, so size,
+   weight and line-height stay exactly as cortex-mix.css put them. */
+html[lang="ar"] #tb-title {
+  font-family: "CORTEX Arabic Display", "CORTEX Arabic Sans", system-ui, sans-serif !important;
+}
+html[lang="ar"] #tb-clock,
+html[lang="ar"] #hs-input,
+html[lang="ar"] .datum-account-btn,
+html[lang="ar"] .hs-account button,
+html[lang="ar"] .ai-name {
+  font-family: "CORTEX Arabic Sans", var(--font, "Segoe UI"), system-ui, sans-serif !important;
+}

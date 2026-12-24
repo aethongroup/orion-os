@@ -1745,12 +1745,132 @@ async function sendMessage(text, attachments) {
   $('#input').value = ''; $('#composer').classList.remove('has-text'); attachments = []; renderAttachments();
   autosize(); updateTokenEst(); save(); renderAll();
 
+  /* The computer, on the same rule as the phone: a sentence that orders the machine is answered by the
+     agent behind the shell, never by the model. window.LucidDesk is absent on the web and on Android, so
+     this line changes nothing there - and when it is present, nothing runs until the plan is approved. */
+  const deskAsk = (!(attachments && attachments.length) && window.LucidDesk) ? window.LucidDesk.classify(text) : null;
+
   if (devAsk && devAsk.kind !== 'chat') {
     const dev = window.LucidControl.run(text) || { kind: 'refuse', text: window.LucidControl.strings('refuse') };
     const devMsg = { id: uid(), role: 'assistant', content: dev.text, time: nowTime(), ts: Date.now(), device: dev.kind };
     c.messages.push(devMsg);
     c.updatedAt = Date.now(); saveNow(); renderAll(); scrollBottom(true);
     return;
+  }
+
+  /* THE COMPUTER, ON THE SAME RULE. A sentence that orders the machine goes to the agent behind the
+     shell, and nothing runs until he approves the plan. Everything is inside one try: if any of this
+     is wrong on a build that has the bridge, the sentence falls through to the model as ordinary chat
+     rather than leaving the composer dead. */
+  if (deskAsk && deskAsk.kind !== 'chat') {
+    try {
+      const d = window.LucidDesk.run(text);
+      const dm = { id: uid(), role: 'assistant', content: '', time: nowTime(), ts: Date.now(), desk: d.kind };
+      c.messages.push(dm); c.updatedAt = Date.now(); saveNow(); renderAll();
+      const dnode = $('#messages').lastElementChild; const dmd = dnode.querySelector('.md');
+      if (d.kind === 'refuse') { dm.content = d.text; saveNow(); renderAll(); scrollBottom(true); return; }
+      /* WHAT THE ROW CAN PRINT, AND WHAT A PERSON SEES. Run 51510092478 printed the card as
+         "[object Object]" because the plan's steps are objects and this file joined them into a string;
+         it also had nothing to say about the approve click, so thirty silent seconds could have been a
+         refusal, a permission ask, or a run that said nothing. The trace carries the plan, the approve
+         answer and the last events, and the row prints it as JSON. */
+      window.__lucidDeskTrace = { plan: null, approve: null, events: [], permissions: [] };
+      const card = el('div', 'desk-plan');
+      card.style.cssText = 'border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;max-width:560px';
+      const head = el('div'); head.style.cssText = 'font-weight:600;margin-bottom:6px'; head.textContent = d.planTitle;
+      const steps = el('div'); steps.style.cssText = 'opacity:.8;margin-bottom:12px'; steps.textContent = '…';
+      const row = el('div'); row.style.cssText = 'display:flex;gap:10px';
+      const yes = el('button', 'btn primary'); yes.textContent = d.approve;
+      const no = el('button', 'btn'); no.textContent = d.deny;
+      row.appendChild(yes); row.appendChild(no); card.appendChild(head); card.appendChild(steps); card.appendChild(row);
+      dmd.innerHTML = ''; dmd.appendChild(card); scrollBottom(true);
+      const plan = await d.ask();
+      if (!plan.ok) { dm.content = plan.text; dm.desk = 'refuse'; saveNow(); renderAll(); scrollBottom(true); return; }
+      window.__lucidDeskTrace.plan = plan;
+      /* THE AGENT'S STEPS ARE ARABIC LABELS. Measured on run 51514935928 (1.10.152): the card printed
+         "screenshot" because this list named title, title_ar, label, summary_ar and kind - and the step
+         the agent sends is {kind:'screenshot', label_ar:'قراءة الشاشة'}. The person reads Arabic, so the
+         Arabic label comes first. */
+      const stepName = (st) => (st && (st.label_ar || st.title_ar || st.label || st.title || st.summary_ar || st.kind)) || String(st);
+      steps.textContent = (plan.steps || []).map(stepName).join(' · ');
+      no.onclick = () => { dm.content = d.denyPlan().text; dm.desk = 'denied'; saveNow(); renderAll(); scrollBottom(true); };
+      /* A GATED STEP IS A QUESTION THE PERSON ANSWERS, IN HIS OWN LANGUAGE, WITH THE ANSWER RECORDED.
+         The agent stops and asks before it does anything that needs permission, and it waits. A page with
+         no card for that ask does not lose a sentence - it turns "the agent asked first" into "the agent
+         did nothing", and the day it stops asking nobody notices, because the surface never showed the
+         question. So: what it wants to do, in Arabic, three answers, and both the ask and the answer in
+         the trace the row prints. */
+      const askPermission = (dm, d, ev) => {
+        const tr = window.__lucidDeskTrace;
+        if (tr) tr.permissions.push({ requestId: ev.requestId, kind: ev.kind, asked_ar: ev.title_ar || '' });
+        const lines = (ev.lines_ar || []).filter(Boolean);
+        dm.content = (ev.title_ar || window.LucidDesk.strings('permissionTitle')) + (lines.length ? '\n' + lines.map((l) => '• ' + l).join('\n') : '');
+        dm.desk = 'permission';
+        saveNow(); renderAll(); scrollBottom(true);
+        const node = $('#messages').lastElementChild;
+        const md = node && node.querySelector('.md');
+        if (!md) return;
+        const pcard = el('div', 'desk-permission');
+        pcard.style.cssText = 'border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;max-width:560px;margin-top:10px';
+        const prow = el('div'); prow.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
+        const decide = async (decision) => {
+          if (tr) tr.permissions.push({ requestId: ev.requestId, decision });
+          pcard.remove();
+          const ans = await d.answerPermission(ev.requestId, decision);
+          if (tr) tr.permissionAnswer = ans;
+          dm.content = (dm.content || '') + '\n' + window.LucidDesk.strings('permissionSent');
+          saveNow(); renderAll(); scrollBottom(true);
+        };
+        const buttons = [
+          [ev.confirm_label_ar || window.LucidDesk.strings('allowOnce'), 'once'],
+          [window.LucidDesk.strings('allowAlways'), 'always'],
+          [ev.cancel_label_ar || window.LucidDesk.strings('deny'), 'deny']
+        ];
+        buttons.forEach(([label, decision]) => {
+          const b = el('button', decision === 'deny' ? 'btn' : 'btn primary');
+          b.textContent = label;
+          b.onclick = () => decide(decision);
+          prow.appendChild(b);
+        });
+        pcard.appendChild(prow); md.appendChild(pcard); scrollBottom(true);
+      };
+      yes.onclick = async () => {
+        yes.disabled = true; no.disabled = true; steps.textContent = d.running;
+        if (window.__lucidDeskTrace) window.__lucidDeskTrace.approveSent = { op: 'approve', planId: plan.planId };
+        const stop = d.onEvent((ev) => {
+          if (!ev) return;
+          const tr = window.__lucidDeskTrace;
+          /* THE PAYLOAD, NOT THE NAME. Run 51514935928 printed events ['state','agent','step','agent'] and
+             could not say what any of them carried, which is the same blind instrument again: a step that
+             ran and a step that hung look identical in a list of names. */
+          if (tr && tr.events.length < 40) tr.events.push({ e: ev.event || '?', t: Date.now(), body: (() => { try { return JSON.stringify(ev).slice(0, 300); } catch (x) { return ''; } })() });
+          if (ev.event === 'permission') { askPermission(dm, d, ev); return; }
+          if (ev.event === 'notice') { dm.content = ev.message_ar || ev.message || dm.content; saveNow(); renderAll(); return; }
+          if (ev.event === 'step' && ev.summary_ar) { dm.content = ev.summary_ar; saveNow(); renderAll(); }
+          if (ev.event === 'result' || ev.event === 'stopped' || ev.event === 'error') {
+            dm.content = (ev.summary_ar || ev.message_ar || dm.content || '');
+            dm.desk = 'done';
+            saveNow(); renderAll();
+            if (typeof stop === 'function') stop();
+            return;
+          }
+        });
+        const r = await d.approvePlan(plan.planId);
+        if (window.__lucidDeskTrace) window.__lucidDeskTrace.approve = r;
+        /* THE SUBSCRIPTION OUTLIVES THE REPLY. It used to be stopped one second after approvePlan
+           returned - but the reply to 'approve' is not the plan's result: the agent runs the steps after
+           it answers. Measured on four Windows rows (51514935928, 51521439561, 51527471917): the trace
+           held exactly four events, all from the first second, and the step's 'done', any permission ask
+           and the 'result' all happened with nobody listening. A page that stops listening a second in
+           cannot report anything but silence. */
+        const stopTimer = setTimeout(function () { if (typeof stop === 'function') stop(); }, 180000);
+        if (window.__lucidDeskTrace) window.__lucidDeskTrace.subscribed = true;
+        if (!r.ok) { dm.content = d.running; dm.desk = 'refuse'; }
+        else { dm.desk = 'done'; }
+        saveNow(); renderAll(); scrollBottom(true);
+      };
+      return;
+    } catch (e) { /* falls through to the model, as if the sentence were ordinary chat */ }
   }
 
   const aiMsg = { id: uid(), role: 'assistant', content: '', time: nowTime(), ts: Date.now() };
