@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Every number the language picker shows must describe the pack it names.
+
+On 2026-12-24 the shipped ORION-Android-0.6.9 APK carried a lang/index.json generated against an older
+tree: it said de held 1097 keys and that the key set was 1171, while the de pack in that same package
+held 1102 keys of a 1257-key set. A person reading the picker saw a number that described no file in the
+package, in the one screen whose whole job is to say how complete a language is. The index had been
+generated once, carried forward, and never compared with the packs it travelled with.
+
+This check is the comparison. It is deliberately built from facts that need no counting rule - the pack's
+own size, the English key set's size, and the arithmetic that ties done and pending to the keys that
+apply - so it cannot disagree with tools/lang_index.py about what a cognate is, and so it keeps working
+when that rule changes. Those four facts are enough to catch a stale generation, which is the defect it
+exists for.
+
+    python3 build/check-lang-index.py [--shell <shell dir>]
+
+Exit 0 every picker row agrees with the packs, 1 a row disagrees (named with both numbers), 3 could not
+look - a missing index or an unreadable pack is not a pass.
+"""
+import argparse
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
+
+
+def load(path):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--shell", default=DEFAULT_SHELL, help="the shell directory that holds lang/")
+    args = ap.parse_args()
+
+    lang = os.path.join(args.shell, "lang")
+    index_path = os.path.join(lang, "index.json")
+    en_path = os.path.join(lang, "en.json")
+    for path in (index_path, en_path):
+        if not os.path.exists(path):
+            print("COULD-NOT-RUN: %s is not there, so no picker number was compared" % path)
+            return 3
+    try:
+        index = load(index_path)
+        en = load(en_path)
+    except ValueError as exc:
+        print("COULD-NOT-RUN: %s does not parse (%s), so no picker number was compared" % (lang, exc))
+        return 3
+
+    en_keys = [k for k in en if not k.startswith("_")]
+    findings = []
+    compared = 0
+
+    for code, row in sorted(index.items()):
+        if code == "en":
+            continue
+        pack_path = os.path.join(lang, code + ".json")
+        if not os.path.exists(pack_path):
+            findings.append("%s: the picker offers it and lang/%s.json is not in the tree" % (code, code))
+            continue
+        try:
+            pack = load(pack_path)
+        except ValueError as exc:
+            findings.append("%s: lang/%s.json does not parse (%s), so its row was not compared" % (code, code, exc))
+            continue
+        compared += 1
+        pack_keys = sum(1 for k in pack if not k.startswith("_"))
+        # 1. the number the field's own name promises
+        if row.get("pack_keys") != pack_keys:
+            findings.append("%s: the picker says the pack holds %r key(s); lang/%s.json holds %d"
+                            % (code, row.get("pack_keys"), code, pack_keys))
+        # 2. the denominator is the English key set, so it has to be that set's size
+        if row.get("tot") != len(en_keys):
+            findings.append("%s: the picker says the key set is %r; lang/en.json holds %d"
+                            % (code, row.get("tot"), len(en_keys)))
+        # 3. the row a person reads has to add up: done + pending = the keys that apply
+        done, pending, tot, na = row.get("done"), row.get("pending"), row.get("tot"), row.get("not_applicable") or 0
+        if isinstance(done, int) and isinstance(pending, int) and isinstance(tot, int):
+            applicable = tot - na
+            if done + pending != applicable:
+                findings.append("%s: the picker's row is done %d + pending %d = %d, and the keys that apply are %d"
+                                % (code, done, pending, done + pending, applicable))
+        else:
+            findings.append("%s: the picker's row carries no done/pending pair, so whether it adds up was not measured" % code)
+        # 4. a count cannot exceed the set it counts. blank is the applicable English keys the pack does not
+        # carry, and not_applicable is a subset of the English set, so neither can be larger than the set or
+        # larger than the pack - a generation that mixed two key sets broke this before it broke anything else.
+        if isinstance(row.get("blank"), int):
+            if row["blank"] > pack_keys:
+                findings.append("%s: the picker says %d key(s) are blank and the pack holds %d, so the two numbers "
+                                "were not counted against the same set" % (code, row["blank"], pack_keys))
+            if isinstance(tot, int) and row["blank"] + na > tot:
+                findings.append("%s: the picker says %d blank + %d not applicable and the key set is %d, which does "
+                                "not fit inside it" % (code, row["blank"], na, tot))
+
+    if findings:
+        for line in findings[:40]:
+            print("FAIL: " + line)
+        if len(findings) > 40:
+            print("FAIL: ... and %d more" % (len(findings) - 40))
+        print("FAIL: %d picker row(s) disagree with the pack they name, out of %d compared. Regenerate the index "
+              "from these packs rather than carrying one forward: node tools/lang_index.py --lang <shell>/lang "
+              "in the repository that owns the generator." % (len(findings), compared))
+        return 1
+    print("ok: %d picker row(s) agree with the packs they name (key set %d)" % (compared, len(en_keys)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

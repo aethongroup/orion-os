@@ -345,6 +345,13 @@ jobs:
           tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true
           exit "$rc"
 
+      - name: Every number the language picker shows describes the pack it names
+        # The shipped ORION-Android-0.6.9 APK carried an index generated against an older tree - it said de held
+        # 1097 keys of a 1171-key set while the de pack in that same package held 1102 of a 1257-key set - and a
+        # person read that number in the picker. Nothing compared the index with the packs it travelled with, so
+        # it is compared here, before the ISO is built, on the same tree the ISO carries.
+        run: python3 build/check-lang-index.py
+
       - name: Keep the gate's exit code and last line, so the verdict can say which happened
         if: always()
         uses: actions/upload-artifact@v4
