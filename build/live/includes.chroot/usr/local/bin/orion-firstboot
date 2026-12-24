@@ -947,11 +947,20 @@ def build_ui(apps, state, installer_ref):
     win.connect("delete-event", on_close)
 
     def watch_phase():
-        """Bring the card back when it is the only thing that can answer."""
+        """Bring the card back when it is the only thing that can answer.
+
+        And bring it back on top. The card lets go of the top half a minute into the session so
+        a machine waiting for a network is usable underneath; after that, show() and present()
+        put it back on screen and leave it under the shell's own window, which is a card in the
+        client list and not in the picture. It takes the top again for twenty seconds, which is
+        long enough to be read, and then lets go the same way.
+        """
         try:
             if state.get("phase") in ("wine-choice", "no-network", "error") and not win.get_visible():
                 win.show()
+                win.set_keep_above(True)
                 win.present()
+                GLib.timeout_add_seconds(20, lambda: (win.set_keep_above(False), False)[1])
         except Exception:
             pass
         return True
@@ -1365,7 +1374,14 @@ def build_ui(apps, state, installer_ref):
                       "الجهاز يعمل. اتصل بالإنترنت ثم استخدم إعداد ORION في القائمة لإضافته.")),
                     False)[1])
                 GLib.idle_add(lambda: (offer_retry(), False)[1])
-                GLib.idle_add(lambda: (close_soon(), False)[1])
+                # NOT close_soon. The phase here is "complete", so watch_phase() - which only
+                # brings the card back for wine-choice, no-network and error - will never raise
+                # it again, and close_soon hides it six seconds after it appears. Run
+                # 51587103755's no-network frame caught the result: a bare ORBIT desktop with
+                # nothing on it saying why the programs are missing, and a window in wmctrl's
+                # list at 254,252 780x640 that had already been hidden. The one card that
+                # explains the machine is not the card to get out of the way.
+                log("wine: no network; the card stays up with its Try again button")
                 return
             if inst is not None:
                 ok = inst.install_wine()
