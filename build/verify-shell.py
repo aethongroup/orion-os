@@ -32,6 +32,11 @@ for name, rec in prov["files"].items():
 import subprocess
 import tempfile
 
+# A VERIFIER THAT ASKS A QUESTION IS NOT A VERIFIER. On 2026-12-24 this script stopped on a runner and
+# waited for a keystroke - "Unreversed patch detected!  Ignore -R? [n]" then "Apply anyway? [n]" - skipped the
+# patch and wrote a .rej, so the step that was supposed to prove the record ended with a verdict it never took.
+# patch runs with --batch and --forward now: a patch that will not reverse is a RESULT to report, not a
+# question to ask, and a runner has nobody to answer it.
 for rec in prov.get("patches") or []:
     patch_path = rec.get("path") or ""
     # A patch may change more than one file: 0002 fills four language packs. Every file it names is
@@ -66,7 +71,7 @@ for rec in prov.get("patches") or []:
             bad.append("declared patch %s names %s, which the tree does not carry"
                        % (patch_path, ", ".join(missing)))
             continue
-        rev = subprocess.run(["patch", "-R", "-p1", "-i", patch_file], cwd=td,
+        rev = subprocess.run(["patch", "--batch", "--forward", "-R", "-p1", "-i", patch_file], cwd=td,
                              capture_output=True, text=True)
         if rev.returncode != 0:
             bad.append("%s does not reverse-apply to the shipped %s: %s"
