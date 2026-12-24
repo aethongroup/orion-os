@@ -9022,9 +9022,13 @@ function winCtlBuild(w){try{
  var box=document.createElement('div');box.className='wctl';
  var mk=function(cls,label,fn){var b=document.createElement('button');b.className='dot '+cls;b.setAttribute('aria-label',label);
   b.onclick=function(e){e.stopPropagation();e.preventDefault();try{fn()}catch(err){}};box.appendChild(b);return b};
- mk('c','Close window',function(){closeWin(w)});
- mk('m','Minimise window',function(){minimize(w)});
- mk('x','Maximise or restore',function(){toggleMax(w)});
+ // ASK THE MAP, DO NOT SPELL THE ENGLISH. These three were the only window-chrome labels written as
+ // literals; every other control in this file asks t('sc_*'), and the packs already carry the
+ // translations (ar "إغلاق النافذة", fr "Fermer la fenêtre"). The language check called it what it was:
+ // text the map does not cover - except the map did cover it, and the shell was not asking.
+ mk('c',t('sc_close'),function(){closeWin(w)});
+ mk('m',t('sc_min'),function(){minimize(w)});
+ mk('x',t('sc_max'),function(){toggleMax(w)});
  w.el.appendChild(box);
  try{winShdrEnsure(w)}catch(e){}
 }catch(e){}}
