@@ -74,8 +74,23 @@ if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:
   export ORION_SESSION=1
   exec startx -- -keeptty -nolisten tcp vt1
 fi
-# Reached only when the gate declined, and it says which clause did it.
-_orion_note "declined: tty=$(tty) display=${DISPLAY:-none} orion_session=${ORION_SESSION:-none} switch=$(grep -qw 'orion.console-startx=1' /proc/cmdline && echo yes || echo no)"
+# Reached only when the gate declined, and it names the clause that did it rather than numbering it: the
+# next reader wants "DISPLAY is set", not "clause 2". The order here is the order of the test above, so the
+# first clause that fails is the one reported and the two cannot disagree.
+_orion_decline(){
+  if [ "$(tty)" != "/dev/tty1" ]; then
+    _orion_note "declined: tty is $(tty), not /dev/tty1"
+  elif [ -n "${DISPLAY:-}" ]; then
+    _orion_note "declined: DISPLAY is set (${DISPLAY})"
+  elif [ -n "${ORION_SESSION:-}" ]; then
+    _orion_note "declined: ORION_SESSION is already set"
+  elif ! grep -qw 'orion.console-startx=1' /proc/cmdline; then
+    _orion_note "declined: orion.console-startx=1 is not on the command line"
+  else
+    _orion_note "declined: every condition held and the gate still did not fire - that is a bug in this script"
+  fi
+}
+_orion_decline
 EOP
 chmod 644 /etc/profile.d/00-orion-session.sh
 
