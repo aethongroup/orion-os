@@ -1,1 +1,1 @@
-{"at":"2026-12-24T04:15:14Z","run":"51473656178","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":7928}
+{"at":"2026-12-24T04:16:06Z","run":"51479857001","job":"build","phase":"stage 4d: the same disk on a link so slow it makes no progress","stage":"firstboot-usable","elapsed":5370}
