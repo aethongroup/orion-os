@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:03:52Z","run":"51588337343","job":"build","phase":"stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)","stage":"serial-gate","elapsed":5361}
+{"at":"2026-12-24T16:04:32Z","run":"51588320779","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"wine-on-desktop","elapsed":6640}
