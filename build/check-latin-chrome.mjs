@@ -13,6 +13,8 @@
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
 import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
@@ -38,6 +40,60 @@ const writeBaseline = process.argv.includes("--write-baseline");
 const chromeBin = process.env.ORION_CHROME || "google-chrome";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const langs = args.length ? args : ["ar"];
+
+/* WHICH TREE THIS MEASURED. On 2026-12-24 this gate read a shell that was not on main - a stray
+   worktree carried an unparseable page - and reported "html lang=en, dock=false, 0 strings, PASS"
+   about it. Nothing in the output said which tree it had looked at, so the only thing that caught
+   it was somebody doubting the result. So the identity is printed before any measurement and the
+   run refuses rather than measure a tree it cannot name. ORION_SHELL_DIR is the documented way to
+   point it at a planted copy (that is how the gate is proved to fail), and a planted copy is
+   labelled as one: the refusal is about the repository's own tree. */
+function git(dir, argv) {
+  try { return execFileSync("git", ["-C", dir, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
+  catch { return ""; }
+}
+function treeIdentity(shellDir) {
+  const page = join(shellDir, "index.html");
+  let bytes;
+  try { bytes = readFileSync(page); } catch (exc) {
+    console.log(`tree: CANNOT READ ${page} - ${exc.message}`);
+    console.log("REFUSING: there is no page to measure.");
+    process.exit(2);
+  }
+  const blob = createHash("sha256").update(bytes).digest("hex");
+  const root = git(shellDir, ["rev-parse", "--show-toplevel"]) || "(not a git worktree)";
+  const head = git(shellDir, ["rev-parse", "HEAD"]) || "(no HEAD)";
+  const subject = git(shellDir, ["log", "-1", "--format=%s"]);
+  const dirty = git(shellDir, ["status", "--porcelain", "--", "."]);
+  const planted = !!process.env.ORION_SHELL_DIR;
+  const hasOriginMain = !!git(shellDir, ["rev-parse", "--verify", "--quiet", "origin/main"]);
+  let ancestor = null;
+  if (hasOriginMain) {
+    try { execFileSync("git", ["-C", shellDir, "merge-base", "--is-ancestor", "HEAD", "origin/main"], { stdio: "ignore" }); ancestor = true; }
+    catch { ancestor = false; }
+  }
+  console.log(`tree: ${root}`);
+  console.log(`      HEAD ${head}${subject ? "  (" + subject.slice(0, 70) + ")" : ""}`);
+  console.log(`      index.html sha256 ${blob} (${bytes.length} bytes)`);
+  console.log(ancestor === null
+    ? "      origin/main is not in this checkout, so whether HEAD is on main is unverified here"
+    : `      HEAD is ${ancestor ? "" : "NOT "}an ancestor of origin/main`);
+  if (planted) {
+    console.log("      ORION_SHELL_DIR is set: this is a planted copy, not the repository's tree");
+    return { blob, head, planted };
+  }
+  if (dirty) {
+    console.log("REFUSING: the shell tree is dirty, so this would measure bytes that are not a commit:");
+    for (const line of dirty.split("\n").slice(0, 8)) console.log("      " + line);
+    process.exit(2);
+  }
+  if (ancestor === false) {
+    console.log("REFUSING: HEAD is not an ancestor of origin/main - this checkout is not main, and a report about it is not a report about main.");
+    process.exit(2);
+  }
+  return { blob, head, planted };
+}
+const TREE = treeIdentity(shell);
 
 // Names that are allowed to stay Latin: they are the products, and renaming them would be
 // a different kind of wrong. Everything else on this list is not a word but a unit or a
@@ -365,6 +421,10 @@ const everyText = [];
 // That is not a hypothetical - eight rows were deleted on exactly that mistake, and the only
 // thing that would have stopped it is the gate saying it had not looked.
 const surfaceBody = new Map();
+// What each locale's run actually covered, kept for the closing line. A green that does not say
+// how much of the product it read is read as "every language renders" when it means "the desktop,
+// the launcher and the window chrome render".
+const coverageByLocale = [];
 
 let digitRows = [];
 try {
@@ -527,6 +587,8 @@ for (const lang of langs) {
     + ` inside a window body` + (bodiesEmpty.length ? `; bodies that gave nothing: ${bodiesEmpty.join(", ")}` : "")
     + (noWindow.length ? `; no window to read: ${noWindow.join(", ")}` : "")
     + ". A green here covers what this line says it read, and nothing else.");
+  coverageByLocale.push({ locale: lang, surfaces: all.length, read: opened.length, bodyStrings,
+    unreadBodies: bodiesEmpty.map((x) => x.split(" (")[0]), noWindow });
 
   // ORION_DUMP_TEXTS names a file to write every string this surface actually showed.
   // A gate that cannot show what it looked at is a gate that can be green about nothing.
@@ -669,6 +731,25 @@ for (const [id, e] of identical) {
   }
 }
 
-console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule`
-                : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule");
+/* WHAT THE GREEN COVERS, IN THE LINE THAT SAYS GREEN. Measured 2026-12-24: the Settings window body
+   held 91 text nodes and this read 0 of them, Monitor 41 and 0, and the launcher had no window at
+   all - so a pass covered the desktop, the launcher chrome and the window chrome, and nothing inside
+   any app. A system whose apps are entirely untranslated passes that. The reach is a separate piece
+   of work (each app draws its own body through its own renderer, so reaching in is an entry point
+   per app, not a wider selector); until it lands, the pass says what it did not read, so nobody can
+   read it as a statement about the apps. */
+const cov = coverageByLocale.length
+  ? (() => {
+      const unread = [...new Set(coverageByLocale.flatMap((c) => c.unreadBodies))];
+      const noWin = [...new Set(coverageByLocale.flatMap((c) => c.noWindow))];
+      const surfaces = Math.max(...coverageByLocale.map((c) => c.surfaces));
+      const read = Math.min(...coverageByLocale.map((c) => c.read));
+      return `\n      measured ${read} of ${surfaces} surface(s) per locale`
+        + (unread.length ? `; no window body was read for ${unread.join(", ")}` : "")
+        + (noWin.length ? `; no window exists to read for ${noWin.join(", ")}` : "")
+        + "; the inside of an application is NOT covered by this line";
+    })()
+  : "";
+console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule` + cov
+                : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule" + cov);
 process.exit(bad ? 1 : 0);
