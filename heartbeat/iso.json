@@ -1,1 +1,1 @@
-{"at":"2026-12-24T15:00:01Z","run":"51588320779","job":"build","phase":"stage 3: boot the installed system with the serial console enabled","stage":"serial-enable","elapsed":2769}
+{"at":"2026-12-24T15:01:00Z","run":"51588337343","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":1589}
