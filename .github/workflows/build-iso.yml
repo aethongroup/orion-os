@@ -191,11 +191,15 @@ jobs:
       # was cancelled.
       - name: Say that this run was cancelled
         if: cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "CANCELLED: this run did not finish. A run is cancelled when a newer run"
-          echo "arrives in the same concurrency group (stage: ${{ inputs.stages || 'all' }})."
-          echo "If this was the release gate, the next full run is the gate. If it was a"
-          echo "tail run, dispatch it again once the queue is clear - it measured nothing."
+          # Into the step summary and the heartbeat branch, not only into the log: run
+          # 51628851517 was cancelled three hours in and its log answered BlobNotFound, so the
+          # one sentence that explains a cancellation was written to a file that no longer
+          # existed. Stage: ${{ inputs.stages || 'all' }}. If this was the release gate, the
+          # next full run is the gate; if it was a tail run, dispatch it once the queue is clear.
+          bash tools/ci/say-cancelled.sh "before the build (stage: ${{ inputs.stages || 'all' }})"
 
       # The image's file name is derived from brand.env (build/iso-name.sh), not typed into
       # every step: the version lives in one place, and a step that spelled the name itself is
@@ -1259,3 +1263,23 @@ jobs:
             sleep 5
           done
           echo "::warning title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"
+
+  # A cancelled run says so in a place that outlives its log. A cancelled job's log answers
+  # BlobNotFound, which is how run 51628851517's one explanatory sentence disappeared with the
+  # stages it had already measured. The rows travel with the heartbeat as they are made; this
+  # job is the sentence, and it is a job of its own because a cancelled job does not run its
+  # remaining steps.
+  cancelled-note:
+    if: cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Say that this run was cancelled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/ci/say-cancelled.sh \
+            "in this run (stage: ${{ inputs.stages || 'all' }})" \
+            "The rows this run had made before it stopped are on the heartbeat branch at heartbeat/iso-rows.txt."

@@ -447,10 +447,22 @@ STAGE_FILE="${ORION_STAGE_FILE:-}"
 # The repository is the only surface readable WHILE this runs: the run's log is not retrievable until the job
 # ends (the API answers BlobNotFound), so a heartbeat printed here is invisible for the window that matters.
 # This pushes one small file to a branch nothing watches, every five minutes, and never fails the install.
+# The rows this run has made so far, kept in a file the heartbeat carries with it. A cancelled
+# run used to leave nothing at all: run 51628851517 was cancelled four hours in and its artifact
+# and its log were both gone, so the stages it had already measured went with it. The rows are
+# small, they are the thing a reader needs, and they now travel to the heartbeat branch as they
+# are made - so a run that is stopped still says what it proved.
+ROWS_TMP="${ORION_ROWS_TMP:-/tmp/orion-install-rows.txt}"
+rows_write(){
+  [ "${#PROOF[@]}" -gt 0 ] || return 0
+  printf '%s\n' "${PROOF[@]}" > "$ROWS_TMP" 2>/dev/null || true
+}
 heartbeat_push(){
   [ -n "${ORION_HEARTBEAT:-}" ] || return 0
+  rows_write
   bash "$(cd "$(dirname "$0")" && pwd)/../tools/ci/heartbeat-push.sh" \
-    --phase "${LAST_PHASE:-none}" --stage "${LAST_STAGE:-none}" --elapsed "$(( $(date +%s) - START_TS ))" >/dev/null 2>&1 || true
+    --phase "${LAST_PHASE:-none}" --stage "${LAST_STAGE:-none}" --elapsed "$(( $(date +%s) - START_TS ))" \
+    --rows-file "$ROWS_TMP" >/dev/null 2>&1 || true
 }
 stage_write(){
   [ -n "$STAGE_FILE" ] || return 0
@@ -616,6 +628,7 @@ claim(){
     blocked) PROOF+=("$stage|$what|${artifact:--}|blocked-on-unbuilt-work") ;;
     *)  PROOF+=("$stage|$what|${artifact:--}|$state$why") ;;
   esac
+  rows_write
   case "$state" in
     proven) echo "CLAIM proven    $stage: $what${artifact:+ [$artifact]}" ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage") ;;

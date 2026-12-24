@@ -33,12 +33,19 @@ REPO="${GITHUB_REPOSITORY:-}"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 
 PHASE=""; STAGE=""; ELAPSED=""; DRY=0; SELF=0
+# The rows this run has already made, pushed with the heartbeat. A cancelled run used to lose
+# every stage it had measured: run 51628851517 was cancelled four hours in and left no artifact
+# and no log, so the stages it had passed were gone with it. The rows are small and they are the
+# thing a reader needs, so they travel on the same branch as the heartbeat.
+ROWS_FILE=""
+ROWS_PATH="${ORION_ROWS_PATH:-heartbeat/iso-rows.txt}"
 ASSUME_REF=""; ASSUME_FILE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --phase) PHASE="${2:-}"; shift 2 ;;
     --stage) STAGE="${2:-}"; shift 2 ;;
     --elapsed) ELAPSED="${2:-}"; shift 2 ;;
+    --rows-file) ROWS_FILE="${2:-}"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --assume-ref) ASSUME_REF="${2:-}"; shift 2 ;;
     --assume-file) ASSUME_FILE="${2:-}"; shift 2 ;;
@@ -85,6 +92,20 @@ push_heartbeat() {
     fi
   fi
 
+  PAYLOAD_TEXT="$body"
+  put_current || return 0
+  # The rows, if the caller has any: same branch, one small text file, replaced each time.
+  if [ -n "${ROWS_FILE:-}" ] && [ -f "${ROWS_FILE:-}" ]; then
+    FILE="$ROWS_PATH"
+    PAYLOAD_TEXT="$(cat "$ROWS_FILE")"
+    put_current
+  fi
+  return 0
+}
+
+# One file on the heartbeat branch: create it or replace it by sha. Reads $FILE and $PAYLOAD_TEXT.
+put_current() {
+  local auth="Authorization: Bearer $TOKEN"
   # 2. The file is replaced, never appended. Its sha is what makes the write an update rather than a second file.
   local file_exists=0
   if [ "$DRY" = "1" ]; then
@@ -96,7 +117,7 @@ push_heartbeat() {
   fi
 
   payload=$(printf '{"message":"heartbeat %s","branch":"%s","content":"%s"%s}' \
-    "${STAGE:-stage}" "$BRANCH" "$(printf '%s' "$body" | base64 | tr -d '\n')" \
+    "${STAGE:-stage}" "$BRANCH" "$(printf '%s' "$PAYLOAD_TEXT" | base64 | tr -d '\n')" \
     "$([ "$file_exists" = "1" ] && printf ',"sha":"%s"' "$file_sha")")
 
   if [ "$DRY" = "1" ]; then
@@ -105,7 +126,7 @@ push_heartbeat() {
     else
       printf 'would PUT %s/repos/%s/contents/%s branch=%s create\n' "$API" "$REPO" "$FILE" "$BRANCH"
     fi
-    printf 'would send %s\n' "$body"
+    printf 'would send %s\n' "$PAYLOAD_TEXT"
     return 0
   fi
 
@@ -127,6 +148,10 @@ if [ "$SELF" = "1" ]; then
   printf '%s\n' "$out" | grep -q 'would POST' && { echo "SELF-TEST FAIL: an existing branch was created again"; rc=1; }
   printf '%s\n' "$out" | grep -q 'would PUT .*sha=filesha1234' || { echo "SELF-TEST FAIL: an existing file is not updated by sha, so the write would be a second file"; rc=1; }
   printf '%s\n' "$out" | grep -q '"stage":"boot"' || { echo "SELF-TEST FAIL: the body does not carry the stage"; rc=1; }
+  rowsf=$(mktemp); printf 'stage-a|proven\nstage-b|failed\n' > "$rowsf"
+  out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "stage 5" --stage boot --elapsed 3400 2>&1)
+  printf '%s\n' "$out" | grep -q 'contents/heartbeat/iso-rows.txt' || { echo "SELF-TEST FAIL: the rows file is not written to the branch"; rc=1; }
+  rm -f "$rowsf"
   out=$(env -u GH_TOKEN -u GITHUB_TOKEN GITHUB_REPOSITORY=o/r bash "$0" --dry-run --phase x --stage y --elapsed 1 2>&1); got=$?
   [ "$got" = "0" ] || { echo "SELF-TEST FAIL: no token exited $got"; rc=1; }
   printf '%s\n' "$out" | grep -q 'no GH_TOKEN' || { echo "SELF-TEST FAIL: no token does not say so"; rc=1; }
