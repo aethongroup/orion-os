@@ -358,6 +358,36 @@ async function readShell(url, lang) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); } catch {}
       await sleep(600);
     }
+    // A SWITCH WITH NO RELOAD. Every label the chrome carries was written once, when its control was
+    // built, and a control built before the language changed keeps the language it was built in. That is
+    // how the notification bell and the capture button stayed English after a switch nobody re-read. So
+    // this loads in English, switches the page to the locale under test without a reload, and asks every
+    // element that draws a word through an attribute whether its value is still an English one. It names
+    // the element and the key, because a failure has to be a fix and not a hunt. A value more than one key
+    // carries is skipped, the same rule the shell's own sweep uses: key order is not meaning.
+    if (lang !== "en") {
+      try {
+        got.switched = await evaluate(`(() => {
+          const set=(l)=>{ S.lang=l; applyLang();
+            if(typeof relangAll==='function')relangAll();
+            if(typeof buildBar==='function')buildBar(); };
+          const was=S.lang; set('en'); set(${PACK_LANG});
+          const en=(typeof L!=='undefined'&&L.en)||{}; const rev=Object.create(null);
+          for(const k in en){const v=en[k];if(typeof v!=='string'||!v)continue;(rev[v]||(rev[v]=[])).push(k)}
+          const out=[];
+          document.querySelectorAll('[aria-label],[title]').forEach(el=>{
+            ['aria-label','title'].forEach(attr=>{
+              const cur=el.getAttribute(attr); if(!cur) return;
+              const keys=rev[cur]; if(!keys||keys.length!==1) return;
+              const k=keys[0]; const want=t(k);
+              if(want&&want!==cur) out.push({attr:attr,value:cur,key:k,want:want,
+                tag:el.tagName.toLowerCase(),id:el.id||'',cls:String(el.className||'').split(' ')[0]});
+            });
+          });
+          return {was:was, now:S.lang, offenders:out};
+        })()`);
+      } catch (exc) { got.switched = { error: String((exc && exc.message) || exc) }; }
+    }
     ws.close();
     return { ...got, panels };
   } finally {
@@ -520,6 +550,24 @@ for (const lang of langs) {
     console.log(`   ${p.name}: read, and its status was ${JSON.stringify(p.how)} - counted, and said out loud`);
   }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
+  // The switch assertion. A label that stayed English across a language change with no reload is the defect
+  // this exists for: it is invisible in a fresh load, so a check that only loads each locale cannot see it.
+  if (got.switched && got.switched.offenders) {
+    if (got.switched.offenders.length) {
+      console.log(`   ${got.switched.offenders.length} label(s) stayed English across a switch with no reload`
+        + ` (${got.switched.was} -> ${got.switched.now}):`);
+      for (const o of got.switched.offenders.slice(0, 20)) {
+        console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
+          + ` should be t('${o.key}') = "${o.want}"`);
+      }
+      bad++;
+    } else {
+      console.log(`   switch with no reload (${got.switched.was} -> ${got.switched.now}): no label stayed English`);
+    }
+  } else if (got.switched && got.switched.error) {
+    console.log(`   switch with no reload: UNMEASURED (${got.switched.error}) - not a pass`);
+    bad++;
+  }
   if (got.enKeys && got.enKeys.length) {
     // Two different questions, kept apart. The runtime dictionary is the authority on what a
     // session can render; lang/en.json is the file the shell ships. A key the runtime declares
