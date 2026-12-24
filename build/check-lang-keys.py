@@ -185,6 +185,14 @@ def main(argv):
             json.dump(merged, fh)
         args.waiver = tmp
     waived = set()
+    # A WAIVER PATH THAT DOES NOT EXIST IS NOT "NO WAIVER". The wrapper passes a filename, and when the waiver was
+    # renamed the gate read the missing path as an empty waiver, reported 8,667 cells as new work and charged the debt
+    # to nobody. An absent input read as an empty one is the same defect as the truncated list and the missing stamped
+    # copy: it fails in the direction that looks like progress, so it is refused here and the path is named.
+    if args.waiver and args.waiver != "none" and not os.path.exists(args.waiver):
+        print("FAIL: the waiver path %s does not exist - a named waiver that is missing is not the same as no waiver,"
+              " so this run measured nothing" % waiver_name, file=sys.stderr)
+        return 3
     if args.waiver and args.waiver != "none" and os.path.exists(args.waiver):
         try:
             with open(args.waiver, encoding="utf-8") as handle:

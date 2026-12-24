@@ -73,8 +73,16 @@ waiver_self_test(){
   if [ "$status" != 1 ] || ! grep -qF 'stale' "$D/stale.log"; then
     echo "FAIL: a stale waiver did not fail the gate (status $status)" >&2; cat "$D/stale.log" >&2; return 1
   fi
+  # A NAMED WAIVER THAT IS MISSING IS NOT NO WAIVER: the wrapper passes a filename, and an absent path used to read
+  # as an empty waiver, which reported the whole debt as new work. It must refuse instead, and name the path.
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/does-not-exist.json" > "$D/missing.out" 2> "$D/missing.err" || status=$?
+  if [ "$status" != 3 ] || ! grep -qF "$D/does-not-exist.json" "$D/missing.err"; then
+    echo "FAIL: a waiver path that does not exist did not refuse by name (status $status)" >&2
+    cat "$D/missing.err" >&2; return 1
+  fi
   rm -rf "$D"
-  echo 'PASS: the waiver accepted exactly the cells it names and went red when expired, stale, or asked to cover a key it does not name'
+  echo 'PASS: the waiver accepted exactly the cells it names, went red when expired or stale, and a missing waiver path refused by name'
 }
 
 
