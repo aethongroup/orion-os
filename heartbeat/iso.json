@@ -1,1 +1,1 @@
-{"at":"2026-12-24T04:02:41Z","run":"51473656178","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"wine-on-desktop","elapsed":7175}
+{"at":"2026-12-24T04:05:46Z","run":"51479857001","job":"build","phase":"stage 3: boot the installed system with the serial console enabled","stage":"serial-enable","elapsed":4750}
