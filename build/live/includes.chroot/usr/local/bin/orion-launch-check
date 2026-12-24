@@ -148,10 +148,19 @@ def run_cli(path, env):
 
 def main():
     want = sys.argv[1:]
+    # Which catalogue, at which path, and which bytes. The row's subject is this file and it was
+    # invisible until now: run 51479857001 printed "no-binary:forge kind=deb (tried forgge)" while
+    # the generator's own table says the binary is "forge", and with no path or digest in the row
+    # there was nothing to compare between two runs of the same image line.
     try:
-        apps = json.load(open(APPS)).get("apps", [])
+        with open(APPS, "rb") as fh:
+            raw = fh.read()
+        import hashlib
+        print("ORIONLAUNCH catalogue %s sha256=%s bytes=%d"
+              % (APPS, hashlib.sha256(raw).hexdigest()[:16], len(raw)))
+        apps = json.loads(raw.decode("utf-8")).get("apps", [])
     except Exception as exc:
-        print("ORIONLAUNCH list fail %s" % exc)
+        print("ORIONLAUNCH list fail %s %s" % (APPS, exc))
         return 1
     env = dict(os.environ)
     env["DISPLAY"] = DISPLAY

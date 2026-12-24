@@ -2179,7 +2179,15 @@ EOS
 su orion -s /bin/sh -c 'DISPLAY=:0 ORION_LAUNCH_WAIT=45 /usr/local/bin/orion-launch-check'
 echo ORIONSTEP_launch
 EOS
-    grep -o 'ORIONLAUNCH [a-z0-9.-]* [a-z]*.*' "$CURLOG" | sed 's/^/  /' | tail -40
+    # The whole catalogue, once, into this step's log: it is the row's subject, it is generated at
+    # build time and it is not in the tree, and until run 51479857001 nothing captured it - the
+    # row said "tried forgge" and there was no way to see the entry that said it.
+    run_step catalogue 120 <<'EOS'
+cat /usr/share/orion/firstboot/apps.json 2>/dev/null | head -c 20000
+echo
+echo ORIONSTEP_catalogue
+EOS
+    grep -o 'ORIONLAUNCH [a-z0-9.-]* [a-z]*.*' "$CURLOG" | sed 's/^/  /' | grep -v '^  ORIONLAUNCH catalogue' | tail -60
     OKN="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* ok' "$CURLOG" | wc -l)"
     FAILN="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | wc -l)"
     MISS="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | wc -l)"
@@ -2192,6 +2200,9 @@ EOS
     # script already has for "the check had no subject on this image" (na, printed as n/a and
     # counted apart from proven, failed and unproven). No row is deleted: the launch row still
     # says how many opened and how many did not, by name.
+    # Which catalogue was read, in the row itself: the path and a digest of the bytes, because the
+    # row's subject is that file and it is generated at build time, not in the tree.
+    CATALOGUE="$(grep -o 'ORIONLAUNCH catalogue [^ ]* sha256=[0-9a-f]*' "$CURLOG" | tail -1 | sed 's/^ORIONLAUNCH catalogue //')"
     MISS_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* missing' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
     FAIL_NAMES="$(grep -o 'ORIONLAUNCH [a-z0-9.-]* fail' "$CURLOG" | awk '{print $2}' | sort | tr '\n' ' ')"
     # FOUR ROWS, NOT ONE AGGREGATE. "14 did, 16 did not" put a licence form and a missing binary
@@ -2219,13 +2230,13 @@ EOS
     # failed by the ones that did not - that is row 2's job, and one row that carries both is
     # how "16 did not" came to hide which sixteen and why.
     if [ "$OKN" -ge 10 ]; then
-      claim "programs-launch" "the programs with a Linux build that the first boot installed open a window on the installed system: ${OKN} opened" "install-35-ready.png" "proven"
+      claim "programs-launch" "the programs with a Linux build that the first boot installed open a window on the installed system: ${OKN} opened (catalogue read: ${CATALOGUE:-path and digest not printed})" "install-35-ready.png" "proven"
     else
       claim "programs-launch" "the programs with a Linux build open a window on the installed system (only ${OKN} opened, which is fewer than the list carries, so the check itself did not finish and nothing is known about the rest)" "install-logs/serial-boot-net.log" "unproven"
     fi
     # Row 2: what had a Linux build and did not open, each with the reason the check gave.
     if [ "$FAILN" -gt 0 ]; then
-      claim "programs-launch-failed" "these have a Linux build on this base and did not open a window (${FAILN} of $((OKN + FAILN + MISS))): ${FAIL_NAMES:-unnamed} - the check's own reasons, first few: ${FAIL_DETAIL:-none recorded}" "install-logs/serial-boot-net.log" "failed"
+      claim "programs-launch-failed" "these have a Linux build on this base and did not open a window (${FAILN} of $((OKN + FAILN + MISS))): ${FAIL_NAMES:-unnamed} - the check's own reasons, first few: ${FAIL_DETAIL:-none recorded} (catalogue read: ${CATALOGUE:-path and digest not printed})" "install-logs/serial-boot-net.log" "failed"
     else
       claim "programs-launch-failed" "every program with a Linux build on this base opened a window (0 of $((OKN + FAILN + MISS)) did not)" "install-35-ready.png" "proven"
     fi
