@@ -823,8 +823,23 @@ class Installer(threading.Thread):
                 if not (os.path.exists(dest) and os.path.getsize(dest) == app.get("size")):
                     self.on_status(aid, "downloading")
                     room_for(dest, app.get("size") or 0, name)
-                    download(app["url"], dest, app.get("sha256"),
-                             lambda got, total, a=aid: self.on_status(a, "downloading %d%%" % (100 * got // total if total else 0)))
+                    seen = {aid: -10}
+                    t_dl = time.time()
+
+                    def _prog(got, total, a=aid):
+                        pct = (100 * got // total) if total else 0
+                        self.on_status(a, "downloading %d%%" % pct)
+                        # Every ten percent, with the bytes and the seconds it took to get
+                        # there. Without this the log said "installing" and nothing else,
+                        # so a download that was still running when a stage ended could not
+                        # be told from one that had stopped, and no window could be judged
+                        # too short or long enough by anything but a guess.
+                        if pct - seen.get(a, -10) >= 10:
+                            seen[a] = pct
+                            log("wine download %s %d%% (%d of %d bytes, %ds in)"
+                                % (a, pct, got, total, int(time.time() - t_dl)))
+
+                    download(app["url"], dest, app.get("sha256"), _prog)
                 self.on_status(aid, "installing")
                 env = dict(os.environ)
                 env["DISPLAY"] = ":0"
@@ -1358,8 +1373,17 @@ def build_ui(apps, state, installer_ref):
                     inst.wine_apps()
                     save_state(state)
             else:
+                # Opened later from the menu, there is no first-boot installer object in this
+                # process, so the programs are installed through the same control verb the first
+                # boot uses. Without this the card turned Windows support on and left every
+                # program without a launcher: installed, and impossible to find afterwards.
                 ok, _ = ctl("install-wine", timeout=1800)
                 state["wine"] = "yes" if ok else "failed"
+                if ok:
+                    w = Installer(load_apps().get("apps", []), state,
+                                  lambda *a: None, lambda *a: None)
+                    w.wine_apps()
+                    save_state(state)
             state["wine_seconds"] = int(time.time() - t0)
             log("wine: step took %ss, state %s" % (state["wine_seconds"], state.get("wine")))
             if not ok:
@@ -1381,6 +1405,21 @@ def build_ui(apps, state, installer_ref):
                 GLib.idle_add(lambda: (offer_retry(), False)[1])
             GLib.idle_add(lambda: (close_soon(), False)[1])
         threading.Thread(target=go, daemon=True).start()
+
+    def offer_add_later():
+        """The way back in, for the states whose own text promises one.
+
+        This card said "you can add it later from ORION setup in the menu" and then hid both
+        buttons, so the only way to add Windows support afterwards was --accept-wine from a
+        terminal - which a person with a mouse does not have. Run 51291555658 and 69f78ae both
+        pressed Add Windows support in this state and nothing moved, because the button they
+        pressed was a hidden one. A promise in the text with no control under it is the same
+        defect as an installed program with no launcher.
+        """
+        add = Gtk.Button(label=t("Add Windows support", "أضف دعم ويندوز"))
+        add.connect("clicked", lambda *_: wine_yes(None, by="person"))
+        card.pack_start(add, False, False, 0)
+        add.show()
 
     def wine_no(_b=None, by="person"):
         btns.hide()
@@ -1450,12 +1489,14 @@ def build_ui(apps, state, installer_ref):
                              "Connect, then use ORION setup in the menu.",
                              "لم يُضَف دعم ويندوز لعدم وجود اتصال بالإنترنت. اتصل ثم استخدم "
                              "إعداد ORION في القائمة."))
+        offer_add_later()
     elif state.get("wine") == "no":
         btns.hide()
         card_text.set_text(t("Windows programs are not set up. You can add them later from "
                              "ORION setup in the menu.",
                              "برامج ويندوز غير مهيأة. يمكنك إضافتها لاحقاً من إعداد ORION "
                              "في القائمة."))
+        offer_add_later()
 
     win.connect("delete-event", lambda w, e: (w.hide(), True)[1])
     win.show_all()

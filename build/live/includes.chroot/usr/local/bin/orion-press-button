@@ -16,6 +16,8 @@ action can be asked of it directly. This finds the widget by name and activates 
   exit 3   no widget carries that name; prints ORIONPRESS not-found name=<name> and lists what
            buttons there were, so the next reader knows what the screen offered
   exit 4   the accessibility bus is not there at all; prints ORIONPRESS no-atspi <why>
+  exit 5   the widget is there but disabled or hidden, so nothing was sent: prints
+           ORIONPRESS disabled=<name> with its sensitive/enabled/showing states
 """
 import sys
 
@@ -96,6 +98,23 @@ def main(argv):
         for nm, role in buttons:
             print("ORIONPRESS offered %s [%s]" % (nm, role))
         return 3
+    # Whether the button could be pressed at all, before saying it was. AT-SPI will hand back an
+    # action for a disabled button and accepting it moves nothing, which is exactly what run
+    # 69f78ae's row reported as "pressed" while the state never left "no": the card had hidden
+    # both buttons and this helper pressed a hidden one and called it a press.
+    sens = enab = shown = None
+    try:
+        ss = hit.get_state_set()
+        sens = bool(ss.contains(Atspi.StateType.SENSITIVE))
+        enab = bool(ss.contains(Atspi.StateType.ENABLED))
+        shown = bool(ss.contains(Atspi.StateType.SHOWING))
+    except Exception:
+        pass
+    if sens is False or enab is False or shown is False:
+        print("ORIONPRESS disabled=%s role=%s sensitive=%s enabled=%s showing=%s "
+              "(the button is there and cannot be pressed: nothing was sent)"
+              % (want, role_of(hit), sens, enab, shown))
+        return 5
     try:
         iface = hit.get_action_iface()
         if iface is not None:
@@ -105,7 +124,8 @@ def main(argv):
     except Exception as exc:
         print("ORIONPRESS not-pressed name=%s %s: %s" % (want, type(exc).__name__, exc))
         return 3
-    print("ORIONPRESS pressed=%s role=%s" % (want, role_of(hit)))
+    print("ORIONPRESS pressed=%s role=%s sensitive=%s enabled=%s showing=%s"
+          % (want, role_of(hit), sens, enab, shown))
     return 0
 
 

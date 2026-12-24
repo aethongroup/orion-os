@@ -192,12 +192,19 @@ case "${1:-}" in
     [ -f "$EXE" ] || die "no such program: $EXE"
     printf '#!/bin/sh\n# %s: the Windows program, run under Wine\nexec wine "%s" "$@"\n' "$NAME" "$EXE" > "/usr/local/bin/orion-$ID"
     chmod 755 "/usr/local/bin/orion-$ID"
-    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s (Windows program, runs under Wine)\nExec=/usr/local/bin/orion-%s\nIcon=wine\nTerminal=false\nCategories=Network;Utility;\n' \
-      "$NAME" "$NAME" "$ID" > "/usr/share/applications/orion-$ID.desktop"
+    # Its own icon, not the wine glass: four Windows programs with the same picture are four
+    # rows a person cannot tell apart. The tile is in the image per program; the glass stays
+    # as the fallback for a program the image has no tile for, and the row says which it got.
+    ICON=wine
+    if [ -f "/usr/share/icons/hicolor/48x48/apps/orion-wine-$ID.png" ]; then
+      ICON="orion-wine-$ID"
+    fi
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s (Windows program, runs under Wine)\nExec=/usr/local/bin/orion-%s\nIcon=%s\nTerminal=false\nCategories=Network;Utility;\n' \
+      "$NAME" "$NAME" "$ID" "$ICON" > "/usr/share/applications/orion-$ID.desktop"
     mkdir -p /usr/share/orion/apps.d
     printf '{"id":"%s","name_en":"%s","name_ar":"","exec":"/usr/local/bin/orion-%s","kind":"wine"}\n' \
       "$ID" "$NAME" "$ID" > "/usr/share/orion/apps.d/$ID.json"
-    say ok "wine-launcher $ID"
+    say ok "wine-launcher $ID icon=$ICON"
     ;;
   wine-off)
     shift

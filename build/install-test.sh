@@ -2387,6 +2387,8 @@ EOS
       claim "wine-on-desktop" "ORION setup opens from the desktop, but whether its Add Windows support button installed Windows support could not be read, so nothing is known about it" "install-36b-wine-on.png" "unproven"
     elif printf '%s' "${WINEON_PRESS:-}" | grep -q "no-atspi"; then
       claim "wine-on-desktop" "ORION setup opens from the desktop, but the accessibility bus is not there, so the Add Windows support button could not be pressed by name and nothing is known about it (${WINEON_PRESS})" "install-36b-wine-on.png" "unproven"
+    elif printf '%s' "${WINEON_PRESS:-}" | grep -q "disabled="; then
+      claim "wine-on-desktop" "Windows support can be turned on from the desktop (the Add Windows support button is on the card and cannot be pressed: ${WINEON_PRESS:-nothing}, so a person pressing it with a mouse would get nothing either)" "install-36b-wine-on.png" "failed"
     elif printf '%s' "${WINEON_PRESS:-}" | grep -q "not-found"; then
       claim "wine-on-desktop" "ORION setup opens from the desktop but no button carries the name Add Windows support; the screen offered: ${WINEON_PRESS}" "install-36b-wine-on.png" "failed"
     elif [ "${WINEON_STARTED:-}" = "no" ] && [ "${WINEON_FINAL:-}" = "no" ]; then
@@ -2619,15 +2621,39 @@ fi
     # display, and answered zero. Four rows, three runs, one unescaped dollar.
     run_step "wine_$wid" 420 <<EOS
 XA=\$(ls -1 /home/orion/.Xauthority /var/run/lightdm/root/:0 /run/lightdm/root/:0 2>/dev/null | head -1)
-su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &"
+# The windows that are already on screen, before anything is launched. On run 51291555658 this row
+# counted every window on the desktop - three of them, the shell's own - and called them the
+# program's, so four programs that were never started read as proven. Only a NEW window counts now.
+su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA wmctrl -l" 2>/dev/null | sed 's/^[^ ]* *[^ ]* *[^ ]* *//' | sort > /tmp/wine-pre-$wid.txt
+echo "WINE_${wid}_PRE=\$(wc -l < /tmp/wine-pre-$wid.txt)"
+if [ -x /usr/local/bin/orion-$wid ]; then
+  su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &"
+else
+  echo "WINE_${wid}_NOLAUNCHER=1" >> /tmp/$wid.log
+fi
 sleep 60
+su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA wmctrl -l" 2>/dev/null | sed 's/^[^ ]* *[^ ]* *[^ ]* *//' | sort > /tmp/wine-post-$wid.txt
+echo "WINE_${wid}_NEW=\$(comm -13 /tmp/wine-pre-$wid.txt /tmp/wine-post-$wid.txt | wc -l)"
+echo "WINE_${wid}_NEWTITLES=\$(comm -13 /tmp/wine-pre-$wid.txt /tmp/wine-post-$wid.txt | tr '\n' '|' | cut -c1-160)"
 echo "WINE_${wid}_XAUTH=\$XA"
 echo "WINE_${wid}_WINS=\$(su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA wmctrl -l" 2>/dev/null | wc -l)"
 echo "WINE_${wid}_ALL=\$(su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA wmctrl -l" 2>/dev/null | sed 's/ .*//' | wc -l)"
 # A second instrument for the same question: wmctrl reads the window manager's client list, xdotool
 # asks the X server for the visible windows. The row uses whichever saw more and prints both.
 echo "WINE_${wid}_XDO=\$(su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA xdotool search --onlyvisible --name . 2>/dev/null" | wc -l)"
+# The entry the person finds the program by, in each place the product puts one, read AFTER
+# the install: the launcher menu entry, the shell's own list, and the script its Exec points at.
+# "launcher missing" on run 51291555658 was the whole of this row's knowledge, and it could not
+# say which of the three was absent or why - an installed program with no entry is a program
+# the person has lost, so the row has to name the missing piece and the install's own reason.
 echo "WINE_${wid}_LAUNCHER=\$(test -x /usr/local/bin/orion-$wid && echo present || echo missing)"
+echo "WINE_${wid}_DESKTOP=\$(test -f /usr/share/applications/orion-$wid.desktop && echo present || echo missing)"
+echo "WINE_${wid}_DESKNAME=\$(sed -n 's/^Name=//p' /usr/share/applications/orion-$wid.desktop 2>/dev/null | head -1)"
+echo "WINE_${wid}_DESKEXEC=\$(sed -n 's/^Exec=//p' /usr/share/applications/orion-$wid.desktop 2>/dev/null | head -1)"
+echo "WINE_${wid}_DESKICON=\$(sed -n 's/^Icon=//p' /usr/share/applications/orion-$wid.desktop 2>/dev/null | head -1)"
+echo "WINE_${wid}_SHELLLIST=\$(python3 -c "import json;d=json.load(open('/usr/share/orion/apps.d/$wid.json'));print('%s exec=%s' % (d.get('id'), d.get('exec')))" 2>/dev/null || echo missing)"
+echo "WINE_${wid}_INSTLOG=\$(grep -E 'wine download $wid|wine installer $wid|installed $wid|failed $wid' /var/log/orion-firstboot.log 2>/dev/null | tail -3 | tr '\n' ' ' | cut -c1-320)"
+echo "WINE_${wid}_INSTALL=\$(python3 -c "import json;d=json.load(open('/var/lib/orion/firstboot.json'));a=(d.get('apps') or {}).get('$wid') or {};print('%s %s' % (a.get('state'), (a.get('why') or '')))" 2>/dev/null | cut -c1-150)"
 echo "WINE_${wid}_LOG=\$(tail -3 /tmp/$wid.log 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
 echo ORIONSTEP_wine_$wid
 EOS
@@ -2638,6 +2664,15 @@ EOS
     WALL="$(grep -o "WINE_${wid}_ALL=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
     WLN="$(grep -o "WINE_${wid}_LAUNCHER=[a-z]*" "$CURLOG" | tail -1 | cut -d= -f2)"
     WLOG="$(grep -o "WINE_${wid}_LOG=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WDESK="$(grep -o "WINE_${wid}_DESKTOP=[a-z]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    WDESKN="$(grep -o "WINE_${wid}_DESKNAME=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WDESKE="$(grep -o "WINE_${wid}_DESKEXEC=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WDESKI="$(grep -o "WINE_${wid}_DESKICON=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WSLIST="$(grep -o "WINE_${wid}_SHELLLIST=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WINST="$(grep -o "WINE_${wid}_INSTALL=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WINSTLOG="$(grep -o "WINE_${wid}_INSTLOG=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
+    WNEW="$(grep -o "WINE_${wid}_NEW=[0-9]*" "$CURLOG" | tail -1 | cut -d= -f2)"
+    WNEWT="$(grep -o "WINE_${wid}_NEWTITLES=.*" "$CURLOG" | tail -1 | cut -d= -f2-)"
     echo "$wid under Wine: windows on screen ${WN:-?} (wmctrl listed ${WALL:-?} in total), launcher ${WLN:-?}, log: ${WLOG:-empty}"
     # THE INSTRUMENT FIRST. On run 49930912399 all four rows read "it did not: see the photograph",
     # every photograph showed a healthy desktop with no window, the launcher's own log was EMPTY for
@@ -2646,14 +2681,24 @@ EOS
     # a blind instrument, not a finding about the application: the same shape as a 429 read as a
     # dead product. So the count is only believed when wmctrl can see the desktop at all, and the
     # claim carries the launcher's own last words instead of pointing at a picture.
-    if [ -z "${WN:-}" ] || [ -z "${WALL:-}" ]; then
+    if [ "${WDESK:-}" = "present" ] && [ "${WSLIST:-}" != "missing" ] && [ "${WLN:-}" = "present" ]; then
+      claim "wine-entry-$wid" "an installed Windows program can be found again: $wid has a launcher entry (${WDESKN:-unnamed}, Exec=${WDESKE:-?}, Icon=${WDESKI:-?}), a row in the shell's own list (${WSLIST}), and the script that entry runs (/usr/local/bin/orion-$wid)" "install-38-$wid.png" "proven"
+    else
+      claim "wine-entry-$wid" "an installed Windows program can be found again (it cannot: menu entry ${WDESK:-unread}${WDESKN:+, name ${WDESKN:-none}, exec ${WDESKE:-none}, icon ${WDESKI:-none}}, shell list ${WSLIST:-unread}, launcher script ${WLN:-unread}; the install itself said ${WINST:-nothing}; its own log: ${WINSTLOG:-nothing})" "install-38-$wid.png" "failed"
+    fi
+    if [ "${WLN:-}" = "missing" ]; then
+      # Nothing was started: the launcher script is not on the installed system. The windows on
+      # screen belong to the desktop, and a row that counts them as the program's is the false
+      # pass run 51291555658 shipped four times.
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (nothing was started: /usr/local/bin/orion-$wid does not exist on the installed system, so the ${WALL:-0} window(s) on screen are the desktop's own - the log says: ${WLOG:-empty})" "install-38-$wid.png" "failed"
+    elif [ -z "${WN:-}" ] || [ -z "${WALL:-}" ]; then
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: the window list could not be read)" "install-38-$wid.png" "unproven"
     elif [ "${WALL:-0}" -eq 0 ] && [ "${XD:-0}" -eq 0 ]; then
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: neither wmctrl nor xdotool listed a single window on a desktop that is on screen, so both instruments were blind - launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "unproven"
-    elif [ "${WN:-0}" -ge 1 ] || [ "${XD:-0}" -ge 1 ]; then
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; wmctrl ${WN:-0} window(s), xdotool ${XD:-0}, launcher ${WLN:-unknown})" "install-38-$wid.png" "proven"
+    elif [ "${WNEW:-0}" -ge 1 ]; then
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; a window that was not on screen before: ${WNEWT:-unnamed}, launcher ${WLN:-unknown}, ${WN:-0} window(s) on the desktop in total)" "install-38-$wid.png" "proven"
     else
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: ${WALL} window(s) by wmctrl, ${XD:-0} by xdotool, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: no window appeared that was not already on screen, ${WN:-0} window(s) on the desktop in total, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
     fi
     run_step "wine_kill_$wid" 120 <<EOS
 # The pattern used to be the bare program name, and this script's own command line is
