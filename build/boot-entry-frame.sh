@@ -63,6 +63,12 @@ entry_cleanup(){
   orion_phase "$summary"
 }
 trap entry_cleanup EXIT
+# Same fallback as the marker test: a stage run has no build hook, so the index is read out of
+# the ISO itself. Without it every entry photographed the wrong row, or none.
+if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ ! -f /tmp/orion-bootentries.log ] && [ -f "$ISO" ]; then
+  echo "no /tmp/orion-bootentries.log: reading the menu out of $ISO with menu-index.py"
+  python3 "$HERE/menu-index.py" "$ISO" > /tmp/orion-bootentries.log 2>/dev/null || rm -f /tmp/orion-bootentries.log
+fi
 if [ -z "$DOWNS" ] && [ -f /tmp/orion-bootentries.log ]; then
   DOWNS="$(awk -v m="$MATCH" '$1 == "MENUINDEX" {i=$2; $1=""; $2=""; sub(/^  /,""); if (tolower($0) ~ tolower(m)) {print i; exit}}' /tmp/orion-bootentries.log)"
 fi

@@ -351,6 +351,13 @@ jobs:
       # when it is active - because a row that can only go green has not been fixed.
       - name: A lit console is not a session, and the report decides
         run: python3 build/check-report-session.py
+
+      # A boot-only run fetches an ISO and never runs the build hook, so the menu index the six
+      # entry tests read was not there and every one of them answered "no menu index" against a
+      # disc that boots perfectly well (run 51675402619). The fix reads the menu out of the ISO;
+      # this proves the parser and the match rule agree, without an ISO and without a boot.
+      - name: The boot entries can find their menu on a run that built nothing
+        run: bash build/check-menu-fallback.sh
       # The translated menu is generated from Debian's labels and ours, and the first time it was
       # photographed with a full installer group (run 50953350886) one row was still English:
       # Debian writes its accelerator caret inside the word, "Start ^installer", and the

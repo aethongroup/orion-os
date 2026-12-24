@@ -24,6 +24,15 @@ entry_cleanup(){
   orion_phase "$summary"
 }
 trap entry_cleanup EXIT
+# A run that fetches an ISO instead of building it never runs the build hook, so
+# /tmp/orion-bootentries.log is not there and every entry answered "no menu index" - run
+# 51675402619 reported exit 3 on all six entries against a disc that boots perfectly well. The
+# menu is inside the ISO, and menu-index.py reads it out of there with the hook's own parser, so
+# a stage run has the same index the build would have written, from the same rule.
+if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ ! -f /tmp/orion-bootentries.log ] && [ -f "$ISO" ]; then
+  echo "no /tmp/orion-bootentries.log: reading the menu out of $ISO with menu-index.py"
+  python3 "$HERE/menu-index.py" "$ISO" > /tmp/orion-bootentries.log 2>/dev/null || rm -f /tmp/orion-bootentries.log
+fi
 if [ -z "$DOWNS" ] && [ -n "$MATCH" ] && [ -f /tmp/orion-bootentries.log ]; then
   # $1 is the word MENUINDEX. The old test lowercased the line and then matched
   # an uppercase pattern, so it never matched anything and every run silently
