@@ -15,6 +15,14 @@
 # each need their own refusal that names what was missing. A default that turns absence into "nothing to
 # check" is the defect, not the convenience.
 #
+# THE WAIVER MAY ONLY SHRINK, AND A COMMIT THAT SHRINKS IT MUST ADD THE CELLS IT STOPS COVERING, IN THE
+# SAME COMMIT. On 2026-12-24 the waiver was pruned to 8,536 cells while the cells it had been covering
+# were still missing - ga owed 72 plural cells and mt 24 about/security cells, and the gate charged all
+# 96 of them - so main carried a waiver that had been satisfied on paper by deleting the thing it was
+# measuring. That is the third time that day a gate was satisfied by removing its own subject. The
+# gate refuses a stale entry (a cell whose key is now in its pack must be deleted), which catches the
+# opposite direction; this is the direction nothing was checking, so it is written here.
+#
 # On the pin itself, for whoever next finds it behind: the tree's copy is behind the deployment
 # today (v767 against v804) because the deployed packs miss about 22 keys per pack in the sec_*,
 # ab_* and qs_* families, and re-vendor refuses rather than ship a shell whose own page asks for
