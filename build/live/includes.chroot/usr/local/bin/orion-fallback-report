@@ -54,6 +54,26 @@ say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || true; }
       echo "file: $f"
       grep -n -E 'autologin|greeter-session|user-session|minimum-vt' "$f" 2>/dev/null | head -8
     done
+    # The session route itself. The display manager is only one way to a session: the entry that
+    # carries orion.console-startx=1 skips lightdm on purpose and starts X from tty1, so a report
+    # that only says "lightdm: inactive" calls the working route broken (run 51479857001's row said
+    # exactly that). These lines let the row judge the session instead of the display manager.
+    echo "--- the session route ---"
+    echo "cmdline: $(cat /proc/cmdline 2>&1)"
+    if grep -qw 'orion.console-startx=1' /proc/cmdline 2>/dev/null; then
+      echo "console-startx: yes"
+    else
+      echo "console-startx: no"
+    fi
+    echo "Xorg: $(pgrep -a Xorg 2>/dev/null | head -3 | tr '\n' '|')"
+    echo "x11 sockets: $(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')"
+    echo "session procs: $(pgrep -a -f 'orion-session|orion-shell|openbox|startx|xinit' 2>/dev/null | head -6 | tr '\n' '|')"
+    echo "startx or xorg log, last lines:"
+    for f in /var/log/Xorg.0.log /home/orion/.local/share/xorg/Xorg.0.log /home/orion/.xsession-errors; do
+      [ -f "$f" ] || continue
+      echo "file: $f"
+      tail -8 "$f" 2>&1
+    done
     echo "--- the display device and the console ---"
     echo "fgconsole: $(fgconsole 2>&1)"
     echo "fb0 blank: $(cat /sys/class/graphics/fb0/blank 2>&1)"
