@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:07:57Z","run":"51588337343","job":"build","phase":"stage 3: boot the installed system with the serial console enabled","stage":"serial-enable","elapsed":5606}
+{"at":"2026-12-24T16:08:28Z","run":"51587103755","job":"build","phase":"guest step setup, up to 120s","stage":"guest step setup, up to 120s","elapsed":295}
