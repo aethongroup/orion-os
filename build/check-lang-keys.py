@@ -69,6 +69,51 @@ def packs(shell):
     return out
 
 
+
+def with_shell_patches(shell_dir):
+    """Return a directory holding the shell as the image will build it: the tree with every declared patch applied.
+
+    No patches, or no git in the tree, means the directory is returned unchanged. A patch that will not apply is a
+    refusal rather than a silent skip: a gate that quietly measured a tree the build never produces would be worse
+    than no gate, because it would pass on a state nobody ships.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    repo = os.path.dirname(HERE)
+    patches_dir = os.path.join(repo, "build", "shell-patches")
+    if not os.path.isdir(patches_dir):
+        return shell_dir
+    patches = sorted(f for f in os.listdir(patches_dir) if f.endswith(".patch"))
+    if not patches:
+        return shell_dir
+    tmp = tempfile.mkdtemp(prefix="shell-patched-")
+    dest = os.path.join(tmp, "shell")
+    shutil.copytree(shell_dir, dest)
+    for name in patches:
+        path = os.path.join(patches_dir, name)
+        # A patch already in the tree is skipped, not failed: the vendored tree may already carry it, and the point
+        # of this copy is the result, not a replay of history. Decided by a dry run, because patch creates .rej files
+        # even when it is only skipping a hunk it has seen before.
+        dry = subprocess.run(["patch", "-p1", "-N", "--dry-run", "-s", "-i", path], cwd=dest,
+                             capture_output=True, text=True)
+        blob = dry.stdout + dry.stderr
+        if "previously applied" in blob or "Reversed" in blob:
+            continue
+        r = subprocess.run(["patch", "-p1", "-N", "-s", "-i", path], cwd=dest, capture_output=True, text=True)
+        rejects = []
+        for root, _dirs, files in os.walk(dest):
+            rejects += [f for f in files if f.endswith(".rej")]
+        if r.returncode != 0 or rejects:
+            print("UNMEASURED: the declared patch %s does not apply (%s), so this run did not measure the tree the"
+                  " image builds" % (name, ((r.stdout + r.stderr).strip() + " rejects: " + ", ".join(rejects))[:300]),
+                  file=sys.stderr)
+            sys.exit(3)
+    print("measured: the tree with %d declared shell patch(es) applied (%s)" % (len(patches), ", ".join(patches)))
+    return dest
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
@@ -79,6 +124,12 @@ def main(argv):
     args = ap.parse_args(argv[1:])
 
     try:
+        # MEASURE WHAT THE IMAGE WILL CONTAIN, NOT WHAT THE CHECKOUT HAPPENS TO HOLD. The shell the image ships is
+        # the vendored tree with build/shell-patches/*.patch applied by fetch-shell.py. So a pack fill lives in a
+        # patch, and a waiver cut to match it describes the PATCHED tree. Reading the unpatched checkout made the two
+        # disagree for the length of one commit: the waiver covered the patched result, the gate measured the raw
+        # tree, and 52 drawn keys went red on a tree where nothing was wrong except the moment of reading.
+        args.dir = with_shell_patches(args.dir)
         table = packs(args.dir)
         if args.require_index:
             with open(os.path.join(args.dir, "lang", "index.json"), encoding="utf-8") as handle:
