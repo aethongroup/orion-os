@@ -3,6 +3,18 @@
 # honest: the keys the page draws exist in the packs, and neither the page nor the packs changed
 # after the gate ran.
 #
+# AN ABSENT INPUT MUST FAIL IN THE DIRECTION THAT LOOKS LIKE A PROBLEM, NEVER IN THE DIRECTION THAT
+# LOOKS LIKE PROGRESS. Measured three times on 2026-12-24, in three different checks, and each time the
+# check went green while the thing it exists to measure was missing:
+#   - a release list read to its page ceiling and called a short list, so a route was compared against a
+#     window and reported as compared against the repository;
+#   - a stamped copy that was never written read as a pass, because the comparison had nothing to fail on;
+#   - a waiver path that was named and absent read as "there is no waiver", so 8,667 cells sat on the
+#     record and were charged to nobody.
+# The rule for anything added here: a missing file, an empty read, a truncated list and an unset variable
+# each need their own refusal that names what was missing. A default that turns absence into "nothing to
+# check" is the defect, not the convenience.
+#
 # On the pin itself, for whoever next finds it behind: the tree's copy is behind the deployment
 # today (v767 against v804) because the deployed packs miss about 22 keys per pack in the sec_*,
 # ab_* and qs_* families, and re-vendor refuses rather than ship a shell whose own page asks for
