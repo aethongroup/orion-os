@@ -1748,6 +1748,18 @@ async function sendMessage(text, attachments) {
   /* The computer, on the same rule as the phone: a sentence that orders the machine is answered by the
      agent behind the shell, never by the model. window.LucidDesk is absent on the web and on Android, so
      this line changes nothing there - and when it is present, nothing runs until the plan is approved. */
+  /* A PANEL ASKED FOR BY NAME, before anything goes to a model. The sidebar's Tools menu is gone (see
+     buildTools), and this is how the three capabilities are reached now: the person says what they want and
+     it opens. A refusal is never invented here - an unmatched sentence falls through to the ordinary path. */
+  const wantedTool = (!(attachments && attachments.length)) ? toolIntent(text) : '';
+  if (wantedTool) {
+    const tl = { canvas: t('Code Canvas'), diff: t('File comparison'), term: t('Terminal') }[wantedTool];
+    const tm = { id: uid(), role: 'assistant', content: tl, time: nowTime(), ts: Date.now() };
+    c.messages.push(tm); c.updatedAt = Date.now(); saveNow(); renderAll(); scrollBottom(true);
+    try { if (wantedTool === 'canvas') openCanvas(); else if (wantedTool === 'diff') openDiff(); else openTerm(); } catch (e) {}
+    return;
+  }
+
   const deskAsk = (!(attachments && attachments.length) && window.LucidDesk) ? window.LucidDesk.classify(text) : null;
 
   if (devAsk && devAsk.kind !== 'chat') {
@@ -1837,6 +1849,10 @@ async function sendMessage(text, attachments) {
       yes.onclick = async () => {
         yes.disabled = true; no.disabled = true; steps.textContent = d.running;
         if (window.__lucidDeskTrace) window.__lucidDeskTrace.approveSent = { op: 'approve', planId: plan.planId };
+        /* WHAT IT DID AND THAT IT FINISHED, BOTH. The result sentence used to replace the step's summary, so
+           the only evidence a person had that it looked at the right thing vanished the moment it finished.
+           Main's ruling, 24 Dec: قرأت الشاشة is what it did, خلصت 1 خطوة is that it is done, and both stay. */
+        let stepSaid = '';
         const stop = d.onEvent((ev) => {
           if (!ev) return;
           const tr = window.__lucidDeskTrace;
@@ -1846,9 +1862,10 @@ async function sendMessage(text, attachments) {
           if (tr && tr.events.length < 40) tr.events.push({ e: ev.event || '?', t: Date.now(), body: (() => { try { return JSON.stringify(ev).slice(0, 300); } catch (x) { return ''; } })() });
           if (ev.event === 'permission') { askPermission(dm, d, ev); return; }
           if (ev.event === 'notice') { dm.content = ev.message_ar || ev.message || dm.content; saveNow(); renderAll(); return; }
-          if (ev.event === 'step' && ev.summary_ar) { dm.content = ev.summary_ar; saveNow(); renderAll(); }
+          if (ev.event === 'step' && ev.summary_ar) { stepSaid = ev.summary_ar; dm.content = stepSaid; saveNow(); renderAll(); }
           if (ev.event === 'result' || ev.event === 'stopped' || ev.event === 'error') {
-            dm.content = (ev.summary_ar || ev.message_ar || dm.content || '');
+            const finished = ev.summary_ar || ev.message_ar || '';
+            dm.content = [stepSaid, finished].filter(Boolean).join('\n') || dm.content || '';
             dm.desk = 'done';
             saveNow(); renderAll();
             if (typeof stop === 'function') stop();
@@ -3305,23 +3322,27 @@ const TICO = {
   term: '<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l4 5-4 5M12 17h7"/></svg>'
 };
 
+/* NO TOOLS MENU. The sidebar carried a row of three labelled buttons - Code Canvas, File comparison,
+   Terminal - which is an engine list with a heading, and the standing rule is that features arrive
+   without one in sight. The capabilities stay; the menu that names them goes. Each is reached the way
+   everything else in this app is reached: by asking for it in the chat. */
 function buildTools() {
-  const side = $('#sidebar'); if (!side) return;
-  let row = $('#toolRow');
-  if (!row) {
-    row = el('div', 'tool-row'); row.id = 'toolRow';
-    row.innerHTML = '<button type="button" class="tool-btn" id="canvasBtn">' + TICO.code + '<span></span></button>' +
-      '<button type="button" class="tool-btn" id="diffBtn">' + TICO.diff + '<span></span></button>' +
-      '<button type="button" class="tool-btn" id="termBtn">' + TICO.term + '<span></span></button>';
-    const dl = side.querySelector('.dl-btn');
-    side.insertBefore(row, dl || side.querySelector('.side-foot'));
-    $('#canvasBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openCanvas, 60); };
-    $('#diffBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openDiff, 60); };
-    $('#termBtn').onclick = () => { try { $('#sideClose').click(); } catch (e) {} setTimeout(openTerm, 60); };
-  }
-  $('#canvasBtn').querySelector('span').textContent = t('Code Canvas');
-  $('#diffBtn').querySelector('span').textContent = t('File comparison');
-  const tb = $('#termBtn'); if (tb) tb.querySelector('span').textContent = t('Terminal');
+  const row = $('#toolRow'); if (row) row.remove();
+}
+
+/* The words that open each one, matched on the sentence a person types. Narrow on purpose: a verb and the
+   thing it names, so ordinary chat never opens a panel. Arabic is normalised the same way the desk reader
+   normalises it (no harakat, ta-marbuta as ha, shadda dropped). */
+function toolIntent(text) {
+  const norm = (s) => String(s || '').toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/\u0629/g, '\u0647').replace(/\u0640/g, '').trim();
+  const s = norm(text);
+  if (/^(افتح|شغل|open|launch)\s+(ال)?(كانفس|كانفاس|canvas)\s*[.!]?$/.test(s)) return 'canvas';
+  if (/^(افتح|open)\s+(ال)?(مقارنه|مقارنة|diff|comparison)\s*[.!]?$/.test(s)) return 'diff';
+  if (/^(افتح|شغل|open|launch)\s+(ال)?(تيرمنال|ترمنال|terminal|طرفيه)\s*[.!]?$/.test(s)) return 'term';
+  if (/^(قارن|compare)\s+(ملفين|ملفان|two files|files)\s*[.!]?$/.test(s)) return 'diff';
+  return '';
 }
 
 /* ---------- Code Canvas ---------- */

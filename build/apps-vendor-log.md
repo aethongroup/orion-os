@@ -141,3 +141,7 @@
 - cortex: 9154196850e4 -> 074dc734848d (34 files, 2490217 bytes)
 - sentrix: 581385dde309 -> a777e879939c (5 files, 444750 bytes)
 - aethon: b46427604761 -> f4ba0ed11ea0 (72 files, 2033214 bytes)
+
+## Bump 2026-12-24 08:51 UTC
+- lucid: 89136a0b60f5 -> 3b1326837de8 (43 files, 1722692 bytes)
+- aethon: f4ba0ed11ea0 -> 719f3887f940 (72 files, 2033214 bytes)
