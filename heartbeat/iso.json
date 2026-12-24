@@ -1,1 +1,1 @@
-{"at":"2026-12-24T15:47:15Z","run":"51588337343","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it","stage":"install-write","elapsed":4364}
+{"at":"2026-12-24T15:53:03Z","run":"51588320779","job":"build","phase":"stage 4e: the Windows support question answers itself with not now","stage":"firstboot-card-return","elapsed":5951}
