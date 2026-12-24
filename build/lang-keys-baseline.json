@@ -422,146 +422,6 @@
    "key": "br_start_title"
   },
   {
-   "locale": "be",
-   "key": "br_addr"
-  },
-  {
-   "locale": "be",
-   "key": "br_back"
-  },
-  {
-   "locale": "be",
-   "key": "br_bm_off"
-  },
-  {
-   "locale": "be",
-   "key": "br_bm_on"
-  },
-  {
-   "locale": "be",
-   "key": "br_bookmark"
-  },
-  {
-   "locale": "be",
-   "key": "br_bookmarks"
-  },
-  {
-   "locale": "be",
-   "key": "br_cleared"
-  },
-  {
-   "locale": "be",
-   "key": "br_close"
-  },
-  {
-   "locale": "be",
-   "key": "br_close_tab"
-  },
-  {
-   "locale": "be",
-   "key": "br_delete"
-  },
-  {
-   "locale": "be",
-   "key": "br_dl_big"
-  },
-  {
-   "locale": "be",
-   "key": "br_dl_cors"
-  },
-  {
-   "locale": "be",
-   "key": "br_dl_done"
-  },
-  {
-   "locale": "be",
-   "key": "br_dl_page"
-  },
-  {
-   "locale": "be",
-   "key": "br_downloads"
-  },
-  {
-   "locale": "be",
-   "key": "br_engine_silent"
-  },
-  {
-   "locale": "be",
-   "key": "br_failed"
-  },
-  {
-   "locale": "be",
-   "key": "br_filter"
-  },
-  {
-   "locale": "be",
-   "key": "br_fwd"
-  },
-  {
-   "locale": "be",
-   "key": "br_history"
-  },
-  {
-   "locale": "be",
-   "key": "br_home"
-  },
-  {
-   "locale": "be",
-   "key": "br_menu"
-  },
-  {
-   "locale": "be",
-   "key": "br_new_tab"
-  },
-  {
-   "locale": "be",
-   "key": "br_no_downloads"
-  },
-  {
-   "locale": "be",
-   "key": "br_none_closed"
-  },
-  {
-   "locale": "be",
-   "key": "br_now"
-  },
-  {
-   "locale": "be",
-   "key": "br_recent"
-  },
-  {
-   "locale": "be",
-   "key": "br_reload"
-  },
-  {
-   "locale": "be",
-   "key": "br_reopen"
-  },
-  {
-   "locale": "be",
-   "key": "br_retry"
-  },
-  {
-   "locale": "be",
-   "key": "br_saved_to"
-  },
-  {
-   "locale": "be",
-   "key": "br_search_engine"
-  },
-  {
-   "locale": "be",
-   "key": "br_search_for"
-  },
-  {
-   "locale": "be",
-   "key": "br_search_ph"
-  },
-  {
-   "locale": "be",
-   "key": "br_start_title"
-  },
-  {
    "locale": "bg",
    "key": "br_addr"
   },
@@ -1262,146 +1122,6 @@
    "key": "br_start_title"
   },
   {
-   "locale": "cs",
-   "key": "br_addr"
-  },
-  {
-   "locale": "cs",
-   "key": "br_back"
-  },
-  {
-   "locale": "cs",
-   "key": "br_bm_off"
-  },
-  {
-   "locale": "cs",
-   "key": "br_bm_on"
-  },
-  {
-   "locale": "cs",
-   "key": "br_bookmark"
-  },
-  {
-   "locale": "cs",
-   "key": "br_bookmarks"
-  },
-  {
-   "locale": "cs",
-   "key": "br_cleared"
-  },
-  {
-   "locale": "cs",
-   "key": "br_close"
-  },
-  {
-   "locale": "cs",
-   "key": "br_close_tab"
-  },
-  {
-   "locale": "cs",
-   "key": "br_delete"
-  },
-  {
-   "locale": "cs",
-   "key": "br_dl_big"
-  },
-  {
-   "locale": "cs",
-   "key": "br_dl_cors"
-  },
-  {
-   "locale": "cs",
-   "key": "br_dl_done"
-  },
-  {
-   "locale": "cs",
-   "key": "br_dl_page"
-  },
-  {
-   "locale": "cs",
-   "key": "br_downloads"
-  },
-  {
-   "locale": "cs",
-   "key": "br_engine_silent"
-  },
-  {
-   "locale": "cs",
-   "key": "br_failed"
-  },
-  {
-   "locale": "cs",
-   "key": "br_filter"
-  },
-  {
-   "locale": "cs",
-   "key": "br_fwd"
-  },
-  {
-   "locale": "cs",
-   "key": "br_history"
-  },
-  {
-   "locale": "cs",
-   "key": "br_home"
-  },
-  {
-   "locale": "cs",
-   "key": "br_menu"
-  },
-  {
-   "locale": "cs",
-   "key": "br_new_tab"
-  },
-  {
-   "locale": "cs",
-   "key": "br_no_downloads"
-  },
-  {
-   "locale": "cs",
-   "key": "br_none_closed"
-  },
-  {
-   "locale": "cs",
-   "key": "br_now"
-  },
-  {
-   "locale": "cs",
-   "key": "br_recent"
-  },
-  {
-   "locale": "cs",
-   "key": "br_reload"
-  },
-  {
-   "locale": "cs",
-   "key": "br_reopen"
-  },
-  {
-   "locale": "cs",
-   "key": "br_retry"
-  },
-  {
-   "locale": "cs",
-   "key": "br_saved_to"
-  },
-  {
-   "locale": "cs",
-   "key": "br_search_engine"
-  },
-  {
-   "locale": "cs",
-   "key": "br_search_for"
-  },
-  {
-   "locale": "cs",
-   "key": "br_search_ph"
-  },
-  {
-   "locale": "cs",
-   "key": "br_start_title"
-  },
-  {
    "locale": "cy",
    "key": "br_addr"
   },
@@ -1539,146 +1259,6 @@
   },
   {
    "locale": "cy",
-   "key": "br_start_title"
-  },
-  {
-   "locale": "da",
-   "key": "br_addr"
-  },
-  {
-   "locale": "da",
-   "key": "br_back"
-  },
-  {
-   "locale": "da",
-   "key": "br_bm_off"
-  },
-  {
-   "locale": "da",
-   "key": "br_bm_on"
-  },
-  {
-   "locale": "da",
-   "key": "br_bookmark"
-  },
-  {
-   "locale": "da",
-   "key": "br_bookmarks"
-  },
-  {
-   "locale": "da",
-   "key": "br_cleared"
-  },
-  {
-   "locale": "da",
-   "key": "br_close"
-  },
-  {
-   "locale": "da",
-   "key": "br_close_tab"
-  },
-  {
-   "locale": "da",
-   "key": "br_delete"
-  },
-  {
-   "locale": "da",
-   "key": "br_dl_big"
-  },
-  {
-   "locale": "da",
-   "key": "br_dl_cors"
-  },
-  {
-   "locale": "da",
-   "key": "br_dl_done"
-  },
-  {
-   "locale": "da",
-   "key": "br_dl_page"
-  },
-  {
-   "locale": "da",
-   "key": "br_downloads"
-  },
-  {
-   "locale": "da",
-   "key": "br_engine_silent"
-  },
-  {
-   "locale": "da",
-   "key": "br_failed"
-  },
-  {
-   "locale": "da",
-   "key": "br_filter"
-  },
-  {
-   "locale": "da",
-   "key": "br_fwd"
-  },
-  {
-   "locale": "da",
-   "key": "br_history"
-  },
-  {
-   "locale": "da",
-   "key": "br_home"
-  },
-  {
-   "locale": "da",
-   "key": "br_menu"
-  },
-  {
-   "locale": "da",
-   "key": "br_new_tab"
-  },
-  {
-   "locale": "da",
-   "key": "br_no_downloads"
-  },
-  {
-   "locale": "da",
-   "key": "br_none_closed"
-  },
-  {
-   "locale": "da",
-   "key": "br_now"
-  },
-  {
-   "locale": "da",
-   "key": "br_recent"
-  },
-  {
-   "locale": "da",
-   "key": "br_reload"
-  },
-  {
-   "locale": "da",
-   "key": "br_reopen"
-  },
-  {
-   "locale": "da",
-   "key": "br_retry"
-  },
-  {
-   "locale": "da",
-   "key": "br_saved_to"
-  },
-  {
-   "locale": "da",
-   "key": "br_search_engine"
-  },
-  {
-   "locale": "da",
-   "key": "br_search_for"
-  },
-  {
-   "locale": "da",
-   "key": "br_search_ph"
-  },
-  {
-   "locale": "da",
    "key": "br_start_title"
   },
   {
@@ -4627,10 +4207,6 @@
   },
   {
    "locale": "id",
-   "key": "br_back"
-  },
-  {
-   "locale": "id",
    "key": "br_bm_off"
   },
   {
@@ -4655,19 +4231,7 @@
   },
   {
    "locale": "id",
-   "key": "br_close_tab"
-  },
-  {
-   "locale": "id",
    "key": "br_delete"
-  },
-  {
-   "locale": "id",
-   "key": "br_dl_big"
-  },
-  {
-   "locale": "id",
-   "key": "br_dl_cors"
   },
   {
    "locale": "id",
@@ -4680,14 +4244,6 @@
   {
    "locale": "id",
    "key": "br_downloads"
-  },
-  {
-   "locale": "id",
-   "key": "br_engine_silent"
-  },
-  {
-   "locale": "id",
-   "key": "br_failed"
   },
   {
    "locale": "id",
@@ -4711,22 +4267,6 @@
   },
   {
    "locale": "id",
-   "key": "br_new_tab"
-  },
-  {
-   "locale": "id",
-   "key": "br_no_downloads"
-  },
-  {
-   "locale": "id",
-   "key": "br_none_closed"
-  },
-  {
-   "locale": "id",
-   "key": "br_now"
-  },
-  {
-   "locale": "id",
    "key": "br_recent"
   },
   {
@@ -4735,19 +4275,11 @@
   },
   {
    "locale": "id",
-   "key": "br_reopen"
-  },
-  {
-   "locale": "id",
    "key": "br_retry"
   },
   {
    "locale": "id",
    "key": "br_saved_to"
-  },
-  {
-   "locale": "id",
-   "key": "br_search_engine"
   },
   {
    "locale": "id",
@@ -7839,146 +7371,6 @@
   },
   {
    "locale": "ms",
-   "key": "br_start_title"
-  },
-  {
-   "locale": "mt",
-   "key": "br_addr"
-  },
-  {
-   "locale": "mt",
-   "key": "br_back"
-  },
-  {
-   "locale": "mt",
-   "key": "br_bm_off"
-  },
-  {
-   "locale": "mt",
-   "key": "br_bm_on"
-  },
-  {
-   "locale": "mt",
-   "key": "br_bookmark"
-  },
-  {
-   "locale": "mt",
-   "key": "br_bookmarks"
-  },
-  {
-   "locale": "mt",
-   "key": "br_cleared"
-  },
-  {
-   "locale": "mt",
-   "key": "br_close"
-  },
-  {
-   "locale": "mt",
-   "key": "br_close_tab"
-  },
-  {
-   "locale": "mt",
-   "key": "br_delete"
-  },
-  {
-   "locale": "mt",
-   "key": "br_dl_big"
-  },
-  {
-   "locale": "mt",
-   "key": "br_dl_cors"
-  },
-  {
-   "locale": "mt",
-   "key": "br_dl_done"
-  },
-  {
-   "locale": "mt",
-   "key": "br_dl_page"
-  },
-  {
-   "locale": "mt",
-   "key": "br_downloads"
-  },
-  {
-   "locale": "mt",
-   "key": "br_engine_silent"
-  },
-  {
-   "locale": "mt",
-   "key": "br_failed"
-  },
-  {
-   "locale": "mt",
-   "key": "br_filter"
-  },
-  {
-   "locale": "mt",
-   "key": "br_fwd"
-  },
-  {
-   "locale": "mt",
-   "key": "br_history"
-  },
-  {
-   "locale": "mt",
-   "key": "br_home"
-  },
-  {
-   "locale": "mt",
-   "key": "br_menu"
-  },
-  {
-   "locale": "mt",
-   "key": "br_new_tab"
-  },
-  {
-   "locale": "mt",
-   "key": "br_no_downloads"
-  },
-  {
-   "locale": "mt",
-   "key": "br_none_closed"
-  },
-  {
-   "locale": "mt",
-   "key": "br_now"
-  },
-  {
-   "locale": "mt",
-   "key": "br_recent"
-  },
-  {
-   "locale": "mt",
-   "key": "br_reload"
-  },
-  {
-   "locale": "mt",
-   "key": "br_reopen"
-  },
-  {
-   "locale": "mt",
-   "key": "br_retry"
-  },
-  {
-   "locale": "mt",
-   "key": "br_saved_to"
-  },
-  {
-   "locale": "mt",
-   "key": "br_search_engine"
-  },
-  {
-   "locale": "mt",
-   "key": "br_search_for"
-  },
-  {
-   "locale": "mt",
-   "key": "br_search_ph"
-  },
-  {
-   "locale": "mt",
    "key": "br_start_title"
   },
   {

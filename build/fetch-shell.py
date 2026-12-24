@@ -823,6 +823,20 @@ def guard_tree_matches_record(shell, old_prov):
                  "recorded bytes.")
 
 
+def carried_retired(live, old_prov):
+    """The retired rows this pass must keep. A retirement is a statement about the tree, not a deletion."""
+    live_paths = {r.get("path") for r in live}
+    out = []
+    for rel, rec in sorted(({r.get("path"): r for r in ((old_prov or {}).get("patches") or [])}).items()):
+        if not rec or not rec.get("retired") or rel in live_paths:
+            continue
+        if os.path.isfile(os.path.join(os.path.dirname(HERE), rel)):
+            raise SystemExit("fetch: %s is recorded as retired but the file is back in the tree. Remove it, "
+                             "or drop the retired row deliberately - this will not guess which you meant." % rel)
+        out.append(rec)
+    return out
+
+
 def apply_declared_patches(shell, files, old_prov):
     """Apply the patches this tree declares, and hand back the record of them.
 
@@ -1283,7 +1297,12 @@ def main():
             "page_stamp": stamp,
             "fetched_at": now.isoformat(timespec="seconds"),
             "note": NOTE,
-            "patches": patches,
+            # A RETIRED PATCH IS STILL PART OF THE RECORD, AND THIS PASS MUST NOT ERASE IT. Measured
+            # 2026-12-24: a re-vendor ran after six patches had been retired and the provenance came back
+            # carrying only the live ones. The directory declares what is APPLIED; the record also holds what
+            # WAS, so retired rows are carried forward verbatim, after the live ones. A row whose file is back
+            # in the tree is a contradiction that stops the run rather than being silently resolved.
+            "patches": patches + carried_retired(patches, old_prov),
             "files": dict(sorted(files.items())),
         }, fh, indent=2)
         fh.write("\n")

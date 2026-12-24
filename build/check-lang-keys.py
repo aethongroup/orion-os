@@ -390,6 +390,17 @@ def main(argv):
         print("FAIL: %d drawn key(s) are not in their pack%s: %s"
               % (len(new), " and not on the waiver" if waived else "",
                  ", ".join(unwaived[:12]) + ("" if len(unwaived) <= 12 else " ...")))
+        # A COUNT WHOSE RULE IS UNSETATED CANNOT BE CHECKED BY A SECOND LANE, and on 2026-12-24 two lanes measured
+        # the same shell and published three different numbers. Each was right about a different question, and none
+        # of them said which. So the rule is printed beside the number: what is counted, against which reference,
+        # and what makes a cell "not in its pack". Two lanes that disagree can now point at the rule that differs.
+        packs_hit = sorted({r["locale"] for r in new})
+        print("  the rule this number counts: drawn keys only (the shell's own asked-for list), counted per (pack, key), "
+              "where the key is not a non-empty string in the pack and that pair is not named in the frozen list or the "
+              "dated waiver. Not the number of packs short, and not the number of cells: %d (pack, key) pair(s) across "
+              "%d pack(s), %d distinct key(s)." % (len(new), len(packs_hit), len(unwaived)))
+        print("  a different question gives a different number, and that is expected: keys absent from at least one "
+              "pack, and keys absent or still carrying the English, are two other rules with their own counts.")
         return 1
     if waived:
         print("PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above")
