@@ -28,6 +28,60 @@
     } catch (e) {}
     return isAr() ? ar : en;
   };
+  /* A count is a phrase in several states and the states belong to the language: a Russian pack could
+     only say "1 чатов" because the source offered one form. These are ICU plural templates, one per
+     phrase, evaluated with Intl.PluralRules for the language in use, carrying the categories that
+     language actually has - Russian and Polish one/few/many, Arabic zero/one/two/few/many. A language
+     with no template keeps its pack string exactly as it is, so nothing that reads correctly today
+     changes. Follow-up for the language lane: the templates belong in the packs as keys; they live here
+     because moving them is a pack migration, not a fix. */
+  var PLURAL = {
+    '{n} chats': {
+      en: '{n, plural, one {# chat} other {# chats}}',
+      ru: '{n, plural, one {# чат} few {# чата} many {# чатов} other {# чата}}',
+      pl: '{n, plural, one {# czat} few {# czaty} many {# czatów} other {# czatu}}',
+      ar: '{n, plural, zero {لا محادثات} one {محادثة واحدة} two {محادثتان} few {# محادثات} many {# محادثة} other {# محادثة}}'
+    }
+  };
+  var curLang = function () {
+    var lang = '';
+    try { lang = (JSON.parse(localStorage.getItem('lucid.v1') || '{}').lang) || ''; } catch (e) {}
+    if (!lang) lang = ROOT.lang || 'en';
+    return String(lang);
+  };
+  /* Pick the branch the language's own rules name and put the number where the branch puts '#'. A
+     template that does not parse falls back to the old substitution, so a malformed string shows the
+     pack's sentence rather than a literal template to the reader. */
+  var pluralOf = function (tpl, n) {
+    var head = /^\s*\{\s*n\s*,\s*plural\s*,/.exec(tpl);
+    if (!head) return tpl.replace('{n}', n);
+    var cat = 'other';
+    try { cat = new Intl.PluralRules(curLang().replace('_', '-')).select(Number(n)); } catch (e) {}
+    var bodies = {}, i = head[0].length;
+    while (i < tpl.length) {
+      while (i < tpl.length && /[\s,]/.test(tpl.charAt(i))) i++;
+      if (i >= tpl.length || tpl.charAt(i) === '}') break;
+      var j = i;
+      while (j < tpl.length && /[A-Za-z]/.test(tpl.charAt(j))) j++;
+      var name = tpl.slice(i, j);
+      while (j < tpl.length && /\s/.test(tpl.charAt(j))) j++;
+      if (tpl.charAt(j) !== '{') break;
+      var depth = 0, k = j;
+      for (; k < tpl.length; k++) { if (tpl.charAt(k) === '{') depth++; else if (tpl.charAt(k) === '}') { depth--; if (depth === 0) break; } }
+      bodies[name] = tpl.slice(j + 1, k); i = k + 1;
+    }
+    var body = (bodies[cat] !== undefined) ? bodies[cat] : bodies.other;
+    if (body === undefined) return tpl.replace('{n}', n);
+    return body.split('#').join(String(n));
+  };
+  /* tp takes the same two literals t() takes, so the call sites read the same, and a language without a
+     template gets exactly what t() gave it before. */
+  var tp = function (ar, en, n) {
+    var table = PLURAL[en];
+    var tpl = table && (table[curLang()] || table[curLang().split('-')[0]] || table.en);
+    if (tpl) return pluralOf(tpl, n);
+    return t(ar, en).replace('{n}', n);
+  };
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   /* The three game pages are built as one srcdoc string, so their labels cannot go through t() one at
@@ -611,7 +665,7 @@
            only ever sees " chats" cannot put the number where their language wants it. One key with a
            placeholder puts that choice where it belongs, and the placeholder-parity check in
            tools/release/i18n_pack_add_missing.mjs refuses any answer that drops it. */
-        var sm = document.createElement('small'); sm.textContent = t('{n} محادثة', '{n} chats').replace('{n}', n);
+        var sm = document.createElement('small'); sm.textContent = tp('{n} محادثة', '{n} chats', n);
         box.appendChild(b); box.appendChild(sm);
         var rn = document.createElement('button'); rn.className = 'un-btn'; rn.textContent = t('تسمية', 'Rename');
         rn.onclick = async function () {
