@@ -1,1 +1,1 @@
-{"at":"2026-12-24T15:01:00Z","run":"51588337343","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":1589}
+{"at":"2026-12-24T15:01:13Z","run":"51588320779","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares","stage":"serial-shell","elapsed":2841}
