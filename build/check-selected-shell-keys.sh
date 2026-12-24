@@ -77,6 +77,43 @@ waiver_self_test(){
   echo 'PASS: the waiver accepted exactly the cells it names and went red when expired, stale, or asked to cover a key it does not name'
 }
 
+
+# A PACK OWES ONLY THE CATEGORIES ITS LANGUAGE DEFINES. Two fixtures, because the rule has two halves and the
+# half that has never been tested is the one that lets a language off: a pack missing a category its language
+# DOES define must still fail, and a pack missing one it does not define must pass. cy defines few; ja does not.
+plural_category_self_test(){
+  local D status
+  D=$(mktemp -d)
+  mkdir -p "$D/shell/lang"
+  printf '%s\n' '{"en":{},"cy":{},"ja":{}}' > "$D/shell/lang/index.json"
+  printf '%s\n' "<script>t('plf_apps_one') t('plf_apps_few') t('plf_apps_other')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"plf_apps_one":"1 application","plf_apps_few":"{n} applications","plf_apps_other":"{n} applications"}' > "$D/shell/lang/en.json"
+  # both packs carry one and other and neither carries few: cy owes few and must be named, ja does not and must not be
+  printf '%s\n' '{"plf_apps_one":"1 cais","plf_apps_other":"{n} o geisiadau"}' > "$D/shell/lang/cy.json"
+  printf '%s\n' '{"plf_apps_one":"1 件のアプリ","plf_apps_other":"{n} 件のアプリ"}' > "$D/shell/lang/ja.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/cat.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'cy'; then
+    echo "FAIL: a pack missing a category its language defines was not refused (status $status)" >&2
+    cat "$D/cat.log" >&2; rm -rf "$D"; return 1
+  fi
+  if grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'ja'; then
+    echo "FAIL: a pack was charged for a plural category its language does not define" >&2
+    cat "$D/cat.log" >&2; rm -rf "$D"; return 1
+  fi
+  # give cy the form it owed: the same fixture must now pass, so the first failure was the category and not the pack
+  printf '%s\n' '{"plf_apps_one":"1 cais","plf_apps_few":"{n} o geisiadau","plf_apps_other":"{n} o geisiadau"}' > "$D/shell/lang/cy.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/cat2.log" 2>&1 || status=$?
+  if [ "$status" != 0 ]; then
+    echo "FAIL: the fixture did not pass once the owed category was filled (status $status)" >&2
+    cat "$D/cat2.log" >&2; rm -rf "$D"; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: a pack missing a category its language defines was refused by name, and the category its language does not define was not charged'
+}
+
 case "${1:-}" in
   --prepare)
     LOCK="${2:?lock file}"
@@ -110,6 +147,7 @@ case "${1:-}" in
       exit 1
     fi
     echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected'
-    waiver_self_test ;;
+    waiver_self_test
+    plural_category_self_test ;;
   *) echo 'Use --prepare LOCK, --verify LOCK or --self-test' >&2; exit 2 ;;
 esac

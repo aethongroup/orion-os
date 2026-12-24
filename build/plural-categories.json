@@ -1,0 +1,436 @@
+{
+ "what": "The plural categories each shipped language uses, one entry per locale in lang/index.json.",
+ "source": "Intl.PluralRules(<code>).resolvedOptions().pluralCategories, read by tools/plural-categories.mjs --write on Node v22.24.0",
+ "why": "A pack owes a plural form only for the categories its language distinguishes. Counting every category in every pack charges Japanese for forms it cannot use, and counting none is how 96 packs came to carry no plural family at all.",
+ "generated_by": "node tools/plural-categories.mjs --write",
+ "categories": [
+  "zero",
+  "one",
+  "two",
+  "few",
+  "many",
+  "other"
+ ],
+ "locales": {
+  "af": [
+   "one",
+   "other"
+  ],
+  "am": [
+   "one",
+   "other"
+  ],
+  "ar": [
+   "few",
+   "many",
+   "one",
+   "other",
+   "two",
+   "zero"
+  ],
+  "az": [
+   "one",
+   "other"
+  ],
+  "be": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "bg": [
+   "one",
+   "other"
+  ],
+  "bn": [
+   "one",
+   "other"
+  ],
+  "bs": [
+   "few",
+   "one",
+   "other"
+  ],
+  "ca": [
+   "many",
+   "one",
+   "other"
+  ],
+  "ceb": [
+   "one",
+   "other"
+  ],
+  "cs": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "cy": [
+   "few",
+   "many",
+   "one",
+   "other",
+   "two",
+   "zero"
+  ],
+  "da": [
+   "one",
+   "other"
+  ],
+  "de": [
+   "one",
+   "other"
+  ],
+  "el": [
+   "one",
+   "other"
+  ],
+  "en": [
+   "one",
+   "other"
+  ],
+  "eo": [
+   "one",
+   "other"
+  ],
+  "es": [
+   "many",
+   "one",
+   "other"
+  ],
+  "et": [
+   "one",
+   "other"
+  ],
+  "eu": [
+   "one",
+   "other"
+  ],
+  "fa": [
+   "one",
+   "other"
+  ],
+  "fi": [
+   "one",
+   "other"
+  ],
+  "fr": [
+   "many",
+   "one",
+   "other"
+  ],
+  "fy": [
+   "one",
+   "other"
+  ],
+  "ga": [
+   "few",
+   "many",
+   "one",
+   "other",
+   "two"
+  ],
+  "gl": [
+   "one",
+   "other"
+  ],
+  "gu": [
+   "one",
+   "other"
+  ],
+  "ha": [
+   "one",
+   "other"
+  ],
+  "haw": [
+   "one",
+   "other"
+  ],
+  "he": [
+   "one",
+   "other",
+   "two"
+  ],
+  "hi": [
+   "one",
+   "other"
+  ],
+  "hr": [
+   "few",
+   "one",
+   "other"
+  ],
+  "ht": [
+   "one",
+   "other"
+  ],
+  "hu": [
+   "one",
+   "other"
+  ],
+  "hy": [
+   "one",
+   "other"
+  ],
+  "id": [
+   "other"
+  ],
+  "ig": [
+   "other"
+  ],
+  "is": [
+   "one",
+   "other"
+  ],
+  "it": [
+   "many",
+   "one",
+   "other"
+  ],
+  "ja": [
+   "other"
+  ],
+  "ka": [
+   "one",
+   "other"
+  ],
+  "kk": [
+   "one",
+   "other"
+  ],
+  "km": [
+   "other"
+  ],
+  "kn": [
+   "one",
+   "other"
+  ],
+  "ko": [
+   "other"
+  ],
+  "ku": [
+   "one",
+   "other"
+  ],
+  "ky": [
+   "one",
+   "other"
+  ],
+  "la": [
+   "one",
+   "other"
+  ],
+  "lb": [
+   "one",
+   "other"
+  ],
+  "lo": [
+   "other"
+  ],
+  "lt": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "lv": [
+   "one",
+   "other",
+   "zero"
+  ],
+  "mg": [
+   "one",
+   "other"
+  ],
+  "mk": [
+   "one",
+   "other"
+  ],
+  "ml": [
+   "one",
+   "other"
+  ],
+  "mn": [
+   "one",
+   "other"
+  ],
+  "mr": [
+   "one",
+   "other"
+  ],
+  "ms": [
+   "other"
+  ],
+  "mt": [
+   "few",
+   "many",
+   "one",
+   "other",
+   "two"
+  ],
+  "my": [
+   "other"
+  ],
+  "ne": [
+   "one",
+   "other"
+  ],
+  "nl": [
+   "one",
+   "other"
+  ],
+  "no": [
+   "one",
+   "other"
+  ],
+  "ny": [
+   "one",
+   "other"
+  ],
+  "pa": [
+   "one",
+   "other"
+  ],
+  "pl": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "ps": [
+   "one",
+   "other"
+  ],
+  "pt": [
+   "many",
+   "one",
+   "other"
+  ],
+  "ro": [
+   "few",
+   "one",
+   "other"
+  ],
+  "ru": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "rw": [
+   "one",
+   "other"
+  ],
+  "sd": [
+   "one",
+   "other"
+  ],
+  "si": [
+   "one",
+   "other"
+  ],
+  "sk": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "sl": [
+   "few",
+   "one",
+   "other",
+   "two"
+  ],
+  "sm": [
+   "one",
+   "other"
+  ],
+  "sn": [
+   "one",
+   "other"
+  ],
+  "so": [
+   "one",
+   "other"
+  ],
+  "sq": [
+   "one",
+   "other"
+  ],
+  "sr": [
+   "few",
+   "one",
+   "other"
+  ],
+  "sv": [
+   "one",
+   "other"
+  ],
+  "sw": [
+   "one",
+   "other"
+  ],
+  "ta": [
+   "one",
+   "other"
+  ],
+  "te": [
+   "one",
+   "other"
+  ],
+  "tg": [
+   "one",
+   "other"
+  ],
+  "th": [
+   "other"
+  ],
+  "tl": [
+   "one",
+   "other"
+  ],
+  "tr": [
+   "one",
+   "other"
+  ],
+  "uk": [
+   "few",
+   "many",
+   "one",
+   "other"
+  ],
+  "ur": [
+   "one",
+   "other"
+  ],
+  "uz": [
+   "one",
+   "other"
+  ],
+  "vi": [
+   "other"
+  ],
+  "xh": [
+   "one",
+   "other"
+  ],
+  "yi": [
+   "one",
+   "other"
+  ],
+  "yo": [
+   "other"
+  ],
+  "zh-CN": [
+   "other"
+  ],
+  "zh-TW": [
+   "other"
+  ],
+  "zu": [
+   "one",
+   "other"
+  ]
+ }
+}

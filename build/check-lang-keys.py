@@ -114,11 +114,30 @@ def main(argv):
     reference = drawn
     print("reference: %d drawn keys of the %d lang/%s.json holds" % (len(reference), len(table.get(REFERENCE) or ()), REFERENCE))
 
+    # A LANGUAGE OWES ONLY THE PLURAL CATEGORIES IT DISTINGUISHES. Measured 2026-12-24 on the ISO tree: this gate
+    # asked every pack for all six plf_*_<category> keys and reported 8,256 cells. 3,216 of them are cells a
+    # language actually owes; the other 5,040 are forms no reader of that language can ever be shown - a Japanese
+    # pack charged for a `few`, a French pack for a `two`. The rule is the one orion-web's check-tree already
+    # applies, and the table is the fleet's own, carried here so this gate reads the same authority.
+    plural = {}
+    cats_path = os.path.join(HERE, "plural-categories.json")
+    try:
+        plural = json.load(open(cats_path, encoding="utf-8"))["locales"]
+    except Exception as exc:  # noqa: BLE001
+        print("UNMEASURED: no plural-category table at %s (%s), so every pack is charged for every form"
+              % (cats_path, exc), file=sys.stderr)
+
+    def not_owed(code, key):
+        if not key.startswith("plf_"):
+            return False
+        need = plural.get(code)
+        return bool(need) and key.rsplit("_", 1)[-1] not in need
+
     missing = {}
     for code, have in table.items():
         if code == REFERENCE:
             continue
-        gap = sorted(reference - have)
+        gap = sorted(k for k in reference - have if not not_owed(code, k))
         if gap:
             missing[code] = gap
     total = sum(len(v) for v in missing.values())
@@ -140,6 +159,31 @@ def main(argv):
         print("baseline: %s (%d rows)" % (BASELINE, len(rows)))
         return 0
 
+    # A WAIVER PER CAUSE, ONE FILE EACH. Two gaps can carry two dates and two reasons, and folding them into one
+    # file loses which cause expires when. A comma-separated --waiver names several; they are unioned into one
+    # temporary file here so every check below reads exactly one waiver, as it always has. The merged expiry is the
+    # EARLIEST of them, because a union of waivers must not outlive the shortest one it contains.
+    # WHAT A MESSAGE NAMES. The merged file below is a temporary the caller never wrote, so a message that
+    # points at it sends the next person to a path that will not exist by the time they look. Keep the
+    # sources as the name every message uses, and let the merge stay an implementation detail.
+    waiver_name = args.waiver or ""
+    if args.waiver and "," in args.waiver:
+        waiver_name = " + ".join(x.strip() for x in args.waiver.split(",") if x.strip())
+        merged = {"date": None, "expires": None, "reason": "", "retires_when": "", "cells": []}
+        for path in [x for x in args.waiver.split(",") if x.strip()]:
+            with open(path, encoding="utf-8") as fh:
+                w = json.load(fh)
+            merged["cells"].extend(w.get("cells") or [[q, k] for q in w.get("packs", []) for k in w.get("keys", [])])
+            if merged["date"] is None or str(w.get("date")) < str(merged["date"]):
+                merged["date"] = w.get("date")
+            if merged["expires"] is None or str(w.get("expires")) < str(merged["expires"]):
+                merged["expires"] = w.get("expires")
+            merged["reason"] = (merged["reason"] + " | " if merged["reason"] else "") + str(w.get("reason", ""))
+            merged["retires_when"] = (merged["retires_when"] + " | " if merged["retires_when"] else "") + str(w.get("retires_when", ""))
+        tmp = os.path.join(HERE, ".waiver-merged.json")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(merged, fh)
+        args.waiver = tmp
     waived = set()
     if args.waiver and args.waiver != "none" and os.path.exists(args.waiver):
         try:
@@ -147,25 +191,57 @@ def main(argv):
                 waiver = json.load(handle)
             if not isinstance(waiver, dict):
                 raise ValueError("not a JSON object")
-            for field in WAIVER_FIELDS:
+            for field in ("date", "expires", "reason", "retires_when"):
                 if not waiver.get(field):
                     raise ValueError("field %r is missing or empty" % field)
-            keys = [str(k) for k in waiver["keys"]]
-            locales = [str(p) for p in waiver["packs"]]
-            if len(set(keys)) != len(keys) or len(set(locales)) != len(locales):
-                raise ValueError("it names a key or a pack twice")
+            # A WAIVER MAY ONLY SHRINK. The last one went quiet because nothing refused a later, larger version of it, and a
+            # date that moves to fit the work is not a date. A waiver that declares how many cells it was issued with cannot
+            # grow without someone editing that number in the same diff, which is the point: the growth is then visible
+            # rather than arithmetic nobody re-reads.
+            if waiver.get("issued_cells") is not None:
+                issued = int(waiver["issued_cells"])
+                named = len(waiver.get("cells") or [])
+                if named > issued:
+                    raise ValueError("it names %d cells but was issued with %d: a waiver may only shrink"
+                                     % (named, issued))
+            if not waiver.get("cells") and not (waiver.get("packs") and waiver.get("keys")):
+                raise ValueError("it names neither cells nor packs x keys")
             for field in ("date", "expires"):
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(waiver[field])):
                     raise ValueError("%s is not a YYYY-MM-DD date" % field)
         except Exception as exc:  # noqa: BLE001
-            print("FAIL: the waiver at %s cannot be read: %s" % (args.waiver, exc), file=sys.stderr)
+            print("FAIL: the waiver at %s cannot be read: %s" % (waiver_name, exc), file=sys.stderr)
             print("a waiver that cannot be read is not a pass: fix it, or delete it and let the gate speak",
                   file=sys.stderr)
             return 1
-        waived = {(code, key) for code in locales for key in keys}
-        print("waiver: %d key(s) x %d pack(s) = %d cell(s), dated %s, expires %s"
-              % (len(keys), len(locales), len(waived), waiver["date"], waiver["expires"]))
-        print("  keys: %s" % ", ".join(sorted(keys)))
+        # TWO SHAPES, BECAUSE ONE OF THEM WOULD LIE. packs x keys describes a rectangle, and a plural gap is not one:
+        # a language owes a `few` form only if it has a `few`, so the cells are ragged, and a rectangle waiver would
+        # claim cells that are not gaps - and this gate fails a waiver that names a covered cell. So a waiver may
+        # name its cells one by one, and the count it prints is the count it measured.
+        if waiver.get("cells"):
+            waived = set()
+            for row in waiver["cells"]:
+                if isinstance(row, dict):
+                    loc, key = str(row.get("locale") or ""), str(row.get("key") or "")
+                else:
+                    loc, key = str(row[0]), str(row[1])
+                if not loc or not key:
+                    raise ValueError("a cell names no locale or no key")
+                if (loc, key) in waived:
+                    raise ValueError("it names the cell %s|%s twice" % (loc, key))
+                waived.add((loc, key))
+            print("waiver: %d cell(s) named one by one across %d pack(s) and %d key(s), dated %s, expires %s"
+                  % (len(waived), len({c for c, _ in waived}), len({k for _, k in waived}),
+                     waiver["date"], waiver["expires"]))
+        else:
+            keys = [str(k) for k in waiver["keys"]]
+            locales = [str(p) for p in waiver["packs"]]
+            if len(set(keys)) != len(keys) or len(set(locales)) != len(locales):
+                raise ValueError("it names a key or a pack twice")
+            waived = {(code, key) for code in locales for key in keys}
+            print("waiver: %d key(s) x %d pack(s) = %d cell(s), dated %s, expires %s"
+                  % (len(keys), len(locales), len(waived), waiver["date"], waiver["expires"]))
+            print("  keys: %s" % ", ".join(sorted(keys)))
         print("  reason: %s" % waiver["reason"])
         print("  retires when: %s" % waiver["retires_when"])
         today = args.today or datetime.date.today().isoformat()
@@ -181,7 +257,7 @@ def main(argv):
             print("%d cell(s) the waiver names are in their pack now: %s"
                   % (len(covered), ", ".join("%s %s" % cell for cell in covered[:12])))
             print("FAIL: the waiver is stale - the translation landed, so delete %s and let the gate measure"
-                  " the gap it names" % args.waiver)
+                  " the gap it names" % waiver_name)
             return 1
 
     frozen = set()
