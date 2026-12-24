@@ -782,15 +782,15 @@
 }
 },
 "id": {
-"pack_keys": 1102,
+"pack_keys": 1129,
 "tot": 1257,
 "not_applicable": 70,
-"done": 1021,
-"pending": 90,
-"pending_total": 166,
+"done": 1048,
+"pending": 63,
+"pending_total": 139,
 "cognates": 76,
 "script": "latin",
-"blank": 90,
+"blank": 63,
 "placeholder_only": 0,
 "identical_allowlisted": 1,
 "provenance": {
@@ -798,7 +798,7 @@
 "origin": {
 "english-copy": 86,
 "authored": 8,
-"machine": 934,
+"machine": 961,
 "agent": 74
 },
 "reviewed_person": 0

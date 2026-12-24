@@ -1,20 +1,20 @@
 {
   "source": "https://orion-2t5.pages.dev/",
   "repo": "aethongroup/orion-web",
-  "tag": "v15244e3d9906",
-  "commit": null,
+  "tag": "v5953429b6018",
+  "commit": "be65c091f312af66d8ad5ff0a8e5969dd582793b",
   "deployment": null,
-  "build": "15244e3d9906",
-  "version": "0.6.12",
-  "page_stamp": "orion-web-v835",
-  "fetched_at": "2026-12-24T10:49:41+02:00",
+  "build": "5953429b6018",
+  "version": "0.6.14",
+  "page_stamp": "orion-web-v837",
+  "fetched_at": "2026-12-24T11:44:44+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
       "file": "index.html",
       "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
       "sha256": "4f120891d178fe1370e5c2cb8246519ba32503e8c30b73fbb3e9ee22ce229350",
-      "upstream_sha256": "eb21560906d1e6b788b701b25c7170ba195a3545288fc6f105c42f29c7b4762f",
+      "upstream_sha256": "902de547c8deb18eb49304a2764d1e1ec2fa0bae0a443a3cc732c9a3ff3896e4",
       "why": "the deployed shell's built-in Files app drew a tree out of the page's own storage and never asked the machine; the image ships a real file manager under the same id, and the registry fills it once the built-in entry is gone",
       "derived": [
         "build.json"
@@ -5776,11 +5776,11 @@
       "bytes": 1257
     },
     "boot.html": {
-      "sha256": "05c3e136722126862f95638f059f6ae538d9e7e653732f087ee9e2afd7b3249b",
+      "sha256": "6098061b3f662aa4aae1b80735993ae021a066ac39e7ff15bfc910577013b4f2",
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "08d77358371d2d075ffc4b955651539101d2e9c67dfd1fb0c974cfba15059349",
+      "sha256": "557d2fe747d9fff9a3cf6adad193ec8a9408e0e699e30eb9c11ad4efa20d8e18",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5852,9 +5852,9 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "6c6b9b264066dc296f9c6fee4d92a801bfac230fb47196b7ef554ba13d3bf65c",
+      "sha256": "db76afdf74c9eed5fe058e7255d639bd5baaf432d9640fc5de3f2779cc282ecd",
       "bytes": 1883093,
-      "upstream_sha256": "eb21560906d1e6b788b701b25c7170ba195a3545288fc6f105c42f29c7b4762f"
+      "upstream_sha256": "902de547c8deb18eb49304a2764d1e1ec2fa0bae0a443a3cc732c9a3ff3896e4"
     },
     "lang/af.json": {
       "sha256": "17a030ada6c7aac733dca584ed08c54f30fa621d11f7b13e66de7ed2191fff09",
@@ -5997,15 +5997,15 @@
       "bytes": 73145
     },
     "lang/id.json": {
-      "sha256": "17e20a0dd316f095cf0b30775d7387d1d8ec750ed12499532e9b172fbca47ecf",
-      "bytes": 47543
+      "sha256": "281a269a9cb27b998e2bfebed1bc6fa714fcd935a25b6b1076a1103de3b31910",
+      "bytes": 49760
     },
     "lang/ig.json": {
       "sha256": "1e78913c6c74850885c9c9bdfff849029443be8c8c74e1e330fbd6afab56d4af",
       "bytes": 50880
     },
     "lang/index.json": {
-      "sha256": "c918ae86a5875a73bd8e31556c7b3eb5551e8a2bdde4e74c6172579ca8ead150",
+      "sha256": "59e87f4474caa8cf5624ed7da8a1551633d1e5d990c7181798f36ff2f4c3224a",
       "bytes": 34736
     },
     "lang/is.json": {
@@ -6253,7 +6253,7 @@
       "bytes": 50943
     },
     "manifest-files.json": {
-      "sha256": "e5489f5d90e21613a499973428a7b8080fa0c36c4aa0f154cd2f3a66648c64b1",
+      "sha256": "a1cbffd5d2490fbe76b546b7c4fb345814bd269ecd0a248a2759a716e023dab7",
       "bytes": 164809
     },
     "manifest.webmanifest": {
@@ -6261,7 +6261,7 @@
       "bytes": 769
     },
     "motion.html": {
-      "sha256": "e7a9a1ae09db5cacb42aba92095c4e10a3333aca31b787669dc12e3a5ba5e207",
+      "sha256": "2f5d021ee5d61c72fac241c2a0dd0913646b9a9864929a920466dc2d530fb1f3",
       "bytes": 5480
     },
     "og.png": {
@@ -6269,7 +6269,7 @@
       "bytes": 155980
     },
     "opening.html": {
-      "sha256": "5bde68cb90c76d0745bb1366bf048f2bc9a868204fc6cbb05448d8e592bfde1d",
+      "sha256": "f225aedf091903eb01d8f733e6d06d7ff54b67df0dd7e3eaed79694be508d677",
       "bytes": 11824
     },
     "orion-bar-glyph-192.png": {
@@ -6449,11 +6449,11 @@
       "bytes": 12303
     },
     "sw.js": {
-      "sha256": "4fb3a289a4b3c9424a96a8ab803857a2a49f2af210d576f7f49f81b43b74d922",
+      "sha256": "9e261635c587486e5883bcd3ecf894e97271390465816b1813f00616b2e88cf7",
       "bytes": 10333
     },
     "version.json": {
-      "sha256": "cdc160f5926a07d8dedad4b37d4106355796b91d41ac1cec0ff32c2810e8983e",
+      "sha256": "bc670eead3f3fd737597fa1626d85eb368ea9c9ba8b06e33c154523b281ff929",
       "bytes": 1801
     },
     "wall/201-fold-sweep-dark.jpg": {
