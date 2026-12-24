@@ -33,30 +33,52 @@ import subprocess
 import tempfile
 
 for rec in prov.get("patches") or []:
-    name, patch_path = rec.get("file") or "", rec.get("path") or ""
-    shipped = os.path.join(SHELL, name)
+    patch_path = rec.get("path") or ""
+    # A patch may change more than one file: 0002 fills four language packs. Every file it names is
+    # copied out and reversed, and each one is compared with its own upstream digest - a check that
+    # read only rec["file"] would prove one pack of four and call the patch proved. Measured
+    # 2026-12-24: run 51587358947 died here with IsADirectoryError because a multi-file record had
+    # no single "file" and the reader joined the empty string onto the shell directory.
+    names = rec.get("files") or ([rec["file"]] if rec.get("file") else [])
     patch_file = os.path.join(os.path.dirname(HERE), patch_path)
     if not os.path.isfile(patch_file):
         bad.append("declared patch %s is missing" % patch_path)
+        continue
+    if not names:
+        bad.append("declared patch %s names no file to check" % patch_path)
         continue
     got = hashlib.sha256(open(patch_file, "rb").read()).hexdigest()
     if got != rec.get("sha256"):
         bad.append("%s is %s, recorded %s" % (patch_path, got[:16], (rec.get("sha256") or "")[:16]))
         continue
     with tempfile.TemporaryDirectory(prefix="orion-shell-patch-") as td:
-        copy = os.path.join(td, name)
-        with open(shipped, "rb") as fh, open(copy, "wb") as out:
-            out.write(fh.read())
+        missing = []
+        for name in names:
+            shipped = os.path.join(SHELL, name)
+            if not os.path.isfile(shipped):
+                missing.append(name)
+                continue
+            copy = os.path.join(td, name)
+            os.makedirs(os.path.dirname(copy) or td, exist_ok=True)
+            with open(shipped, "rb") as fh, open(copy, "wb") as out:
+                out.write(fh.read())
+        if missing:
+            bad.append("declared patch %s names %s, which the tree does not carry"
+                       % (patch_path, ", ".join(missing)))
+            continue
         rev = subprocess.run(["patch", "-R", "-p1", "-i", patch_file], cwd=td,
                              capture_output=True, text=True)
         if rev.returncode != 0:
             bad.append("%s does not reverse-apply to the shipped %s: %s"
-                       % (patch_path, name, (rev.stdout + rev.stderr).strip()[:200]))
+                       % (patch_path, ", ".join(names), (rev.stdout + rev.stderr).strip()[:200]))
             continue
-        back = hashlib.sha256(open(copy, "rb").read()).hexdigest()
-        if back != rec.get("upstream_sha256"):
-            bad.append("%s reversed gives %s, not the upstream %s the record names"
-                       % (patch_path, back[:16], (rec.get("upstream_sha256") or "")[:16]))
+        for name in names:
+            back = hashlib.sha256(open(os.path.join(td, name), "rb").read()).hexdigest()
+            want = ((prov.get("files") or {}).get(name) or {}).get("upstream_sha256") \
+                or rec.get("upstream_sha256") or ""
+            if want and back != want:
+                bad.append("%s reversed gives %s for %s, not the upstream %s the record names"
+                           % (patch_path, back[:16], name, want[:16]))
 
 # build.json carries the page's own digest, and the ISO check compares the packed page against
 # both. A declared patch that changes the page has to move this with it, or the image ships a

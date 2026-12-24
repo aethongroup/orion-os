@@ -771,7 +771,9 @@ def declared_patches(old_prov):
                 targets.append(t)
         if targets:
             rec["files"] = targets
-            rec["file"] = targets[0] if len(targets) == 1 else ""
+            # "file" stays a real path for the readers that expect one (verify-shell.py reverses
+            # the patch on a copy of it); "files" is the full list a multi-file patch needs.
+            rec["file"] = targets[0]
         if not rec.get("why"):
             why = []
             for line in open(path, encoding="utf-8", errors="replace"):
@@ -849,10 +851,15 @@ def apply_declared_patches(shell, files, old_prov):
                      % (rel, name, (r.stdout + r.stderr).strip()[:800]))
         shipped = {}
         for target in names:
+            # What the fetch wrote for this file IS the upstream bytes, so its digest is the
+            # upstream digest until the patch replaces it. Record it per file: a multi-file patch
+            # needs one upstream per file, and verify-shell.py proves each one separately.
+            prev = files.get(target) or {}
+            upstream_of = prev.get("upstream_sha256") or prev.get("sha256") or ""
             body = open(os.path.join(shell, target), "rb").read()
             shipped[target] = hashlib.sha256(body).hexdigest()
             files[target] = {"sha256": shipped[target], "bytes": len(body),
-                             "upstream_sha256": (files.get(target) or {}).get("upstream_sha256", "")}
+                             "upstream_sha256": upstream_of}
         body = open(os.path.join(shell, name), "rb").read()
         # build.json carries the page's digest, and the ISO check compares the packed page against
         # both. A patch that changes the page has to move this with it, or the image ships a page
