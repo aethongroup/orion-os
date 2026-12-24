@@ -1,0 +1,195 @@
+name: lang-fill (one slice)
+
+# Fills one slice of build/lang-fill-queue.json through the fill door and prints what landed, per pack.
+#
+# THE PATH IS A SECRET AND STAYS ONE. The door is called with nothing but its URL, and the URL's last
+# segment is the repository secret LANG_FILL_PATH. A secret that only exists in GitHub is used from
+# GitHub: nothing here prints it, and no sandbox or laptop ever holds it.
+#
+# WHY A DISPATCH AND NOT A LOOP. The door's cap is per UTC day and counted before the model is called,
+# so a slice is one dispatch, one run, and the counts are read from the run. A 429 stops the run for
+# the day; the driver does not retry, because retrying a spent cap only burns the next day's first calls.
+#
+# A RUN THAT TRANSLATED NOTHING MUST FAIL. The driver exits non-zero when any pack in the slice took
+# fewer cells than it owed, so a 200 with an empty answer is a red run, not a green one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slice:
+        description: 'slice index (0-based); packs are taken in sorted order'
+        required: true
+        default: '0'
+      size:
+        description: 'packs per slice'
+        required: true
+        default: '8'
+      chunk:
+        description: 'cells per door call (prompt must stay under the door limit)'
+        required: false
+        default: '18'
+      target:
+        description: 'orion = the ISO queue; forge-privacy = the four FORGE privacy sentences, emitted as a patch against aethon-desktop'
+        required: true
+        default: 'orion'
+
+permissions:
+  contents: read
+
+jobs:
+  fill:
+    if: inputs.target == 'orion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Look at the door before spending (a GET costs nothing)
+        env:
+          DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+        run: |
+          set -u
+          if [ -z "${{ secrets.LANG_FILL_PATH }}" ]; then
+            echo "::error::LANG_FILL_PATH is not set on this repository - the door cannot be called"
+            exit 3
+          fi
+          code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
+          echo "door GET http $code"
+          cat /tmp/door.json || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::the door did not answer a GET with 200 (http $code) - nothing was spent, nothing was sent"
+            exit 3
+          fi
+
+      - name: Fill the slice
+        id: fill
+        env:
+          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+        run: |
+          set -o pipefail
+          # The driver's exit code is carried out of the pipeline on purpose: with tee in the pipe a
+          # failing fill would otherwise end on a successful summary write, and the run would be green
+          # while every pack took zero - the exact failure this workflow exists to make impossible.
+          status=0
+          node build/lang-fill-slice.mjs \
+            --queue build/lang-fill-queue.json \
+            --slice "${{ inputs.slice }}" \
+            --size "${{ inputs.size }}" \
+            --chunk "${{ inputs.chunk }}" \
+            | tee /tmp/fill.txt || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          {
+            echo "### lang-fill slice ${{ inputs.slice }} (size ${{ inputs.size }})"
+            echo '```'
+            cat /tmp/fill.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 3 ]; then
+            echo "::warning::the door stopped the run (http 429 or unreachable) - do not re-dispatch today"
+          elif [ "$status" -ne 0 ]; then
+            echo "::error::a pack in this slice took fewer cells than it owed - see the table in the step summary"
+          fi
+          exit "$status"
+
+      - name: The gate's own count, so the number moving is visible (not fatal on a partial fill)
+        if: always()
+        run: |
+          set -u
+          if [ -f build/check-lang-keys.py ]; then
+            python3 build/check-lang-keys.py \
+              --waiver build/lang-keys-waiver.json,build/lang-keys-waiver-plurals.json \
+              > /tmp/gate.txt 2>&1 || true
+            grep -E 'drawn key|waiver|PASS|FAIL' /tmp/gate.txt | tail -6 | tee -a "$GITHUB_STEP_SUMMARY" || true
+            echo "a partial fill is expected to leave the gate red until every cell in the queue has landed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no build/check-lang-keys.py in this tree - the gate was not run" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Hand back the packs this run wrote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lang-fill-slice-${{ inputs.slice }}
+          path: build/live/includes.chroot/usr/share/orion/shell/lang
+          if-no-files-found: warn
+          retention-days: 14
+
+  # THE FORGE PRIVACY SENTENCES. LANG_FILL_PATH is set on this repository and on no other, so the run happens
+  # here and its output is a patch against aethon-desktop: the packs belong to that lane, and a credential
+  # never moves between repositories. The four sentences are declared keys there as of 20f7f56.
+  forge-privacy:
+    if: inputs.target == 'forge-privacy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: aethongroup/aethon-desktop
+          path: aethon
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Look at the door before spending (a GET costs nothing)
+        env:
+          DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+        run: |
+          set -u
+          if [ -z "${{ secrets.LANG_FILL_PATH }}" ]; then
+            echo "::error::LANG_FILL_PATH is not set on this repository - the door cannot be called"
+            exit 3
+          fi
+          code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
+          echo "door GET http $code"
+          cat /tmp/door.json || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::the door did not answer a GET with 200 (http $code) - nothing was spent, nothing was sent"
+            exit 3
+          fi
+
+      - name: Fill the 96 packs in the aethon checkout
+        env:
+          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/${{ secrets.LANG_FILL_PATH }}
+        run: |
+          set -o pipefail
+          status=0
+          node build/forge-privacy-fill.mjs --all --langdir aethon/forge-desk-src/app/i18n \
+            | tee /tmp/forge.txt || status=$?
+          {
+            echo "### forge privacy sentences"
+            echo '```'
+            cat /tmp/forge.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 3 ]; then
+            echo "::warning::the door stopped the run (http 429 or unreachable) - do not re-dispatch today"
+          elif [ "$status" -ne 0 ]; then
+            echo "::error::a pack took fewer cells than it owed - see the table in the step summary"
+          fi
+          exit "$status"
+
+      - name: Turn the fill into a patch against aethon-desktop
+        if: always()
+        run: |
+          git -C aethon diff --stat || true
+          git -C aethon diff > /tmp/forge-privacy.patch || true
+          wc -l /tmp/forge-privacy.patch || true
+
+      - name: Hand back the patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-privacy-patch
+          path: /tmp/forge-privacy.patch
+          if-no-files-found: warn
+          retention-days: 14
