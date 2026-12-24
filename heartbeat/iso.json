@@ -1,1 +1,1 @@
-{"at":"2026-12-24T15:41:19Z","run":"51588337343","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":4008}
+{"at":"2026-12-24T15:44:10Z","run":"51587103755","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"wine-winrar","elapsed":6237}
