@@ -10,7 +10,7 @@ The proof is the point, not the splitting: after writing the parts this joins th
 the hash to the hash of the file it started with. A split that does not rejoin byte-identical is a
 failed split, and it says so with both hashes rather than publishing a manifest nobody checked.
 
-  split-iso.py --iso output/orbit-os-0.9-amd64.iso --out output/parts
+  split-iso.py --iso output/$(build/iso-name.sh) --out output/parts
   split-iso.py --iso ... --out ... --part-size 2000000000 --no-verify
   split-iso.py --verify-only --iso ignored --out output/parts
 
