@@ -757,12 +757,21 @@ def declared_patches(old_prov):
         rel = os.path.relpath(path, os.path.dirname(HERE))
         rec = dict(old.get(rel) or {})
         rec["path"] = rel
-        if not rec.get("file"):
-            # which file the patch changes, read from the patch itself rather than assumed
-            for line in open(path, encoding="utf-8", errors="replace"):
-                if line.startswith("+++ "):
-                    rec["file"] = os.path.basename(line[4:].strip())
-                    break
+        # Which files the patch changes, read from the patch itself rather than assumed. A patch
+        # may change more than one file - 0002 fills four packs - and a record that named only the
+        # first would have the re-vendor read the wrong path. Measured 2026-12-24: run 51586817583
+        # crashed with FileNotFoundError on "ga.json" because the record kept the basename of the
+        # first +++ line instead of the path inside the tree.
+        targets = []
+        for line in open(path, encoding="utf-8", errors="replace"):
+            if line.startswith("+++ "):
+                t = line[4:].strip().split("\t")[0]
+                if t.startswith("b/"):
+                    t = t[2:]
+                targets.append(t)
+        if targets:
+            rec["files"] = targets
+            rec["file"] = targets[0] if len(targets) == 1 else ""
         if not rec.get("why"):
             why = []
             for line in open(path, encoding="utf-8", errors="replace"):
@@ -822,7 +831,11 @@ def apply_declared_patches(shell, files, old_prov):
     out = []
     for rec in declared_patches(old_prov):
         rel = rec.get("path") or ""
-        name = rec.get("file") or ""
+        names = rec.get("files") or ([rec["file"]] if rec.get("file") else [])
+        if not names:
+            sys.exit("declared patch %s names no file to patch; the shell cannot be re-vendored "
+                     "without knowing what it changes" % rel)
+        name = names[0]
         path = os.path.join(os.path.dirname(HERE), rel)
         if not os.path.isfile(path):
             sys.exit("declared patch %s is missing from the tree; the shell cannot be re-vendored "
@@ -834,25 +847,29 @@ def apply_declared_patches(shell, files, old_prov):
             sys.exit("declared patch %s no longer applies to the fetched %s:\n%s\n"
                      "The upstream page changed under it. Nothing was recorded."
                      % (rel, name, (r.stdout + r.stderr).strip()[:800]))
+        shipped = {}
+        for target in names:
+            body = open(os.path.join(shell, target), "rb").read()
+            shipped[target] = hashlib.sha256(body).hexdigest()
+            files[target] = {"sha256": shipped[target], "bytes": len(body),
+                             "upstream_sha256": (files.get(target) or {}).get("upstream_sha256", "")}
         body = open(os.path.join(shell, name), "rb").read()
-        files[name] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
-                       "upstream_sha256": upstream}
         # build.json carries the page's digest, and the ISO check compares the packed page against
         # both. A patch that changes the page has to move this with it, or the image ships a page
         # and a record that disagree.
         bj_path = os.path.join(shell, "build.json")
-        if name == "index.html" and os.path.isfile(bj_path):
+        if "index.html" in names and os.path.isfile(bj_path):
             try:
                 with open(bj_path, encoding="utf-8") as fh:
                     bj = json.load(fh)
-                bj["digest"] = files[name]["sha256"]
+                bj["digest"] = shipped["index.html"]
                 bj["bytes"] = len(body)
                 with open(bj_path, "w", encoding="utf-8") as fh:
                     json.dump(bj, fh, indent=1)
                     fh.write("\n")
                 files["build.json"] = {"sha256": hashlib.sha256(open(bj_path, "rb").read()).hexdigest(),
                                        "bytes": os.path.getsize(bj_path)}
-                print("patched: build.json digest follows the page (%s)" % files[name]["sha256"][:16])
+                print("patched: build.json digest follows the page (%s)" % shipped["index.html"][:16])
             except (OSError, ValueError) as exc:
                 sys.exit("cannot update build.json after patching %s: %s" % (name, exc))
         rec = dict(rec)
@@ -860,7 +877,7 @@ def apply_declared_patches(shell, files, old_prov):
         rec["sha256"] = hashlib.sha256(open(path, "rb").read()).hexdigest()
         out.append(rec)
         print("patched: %s applied to %s (upstream %s -> shipped %s)"
-              % (rel, name, (upstream or "")[:16], files[name]["sha256"][:16]))
+              % (rel, ", ".join(names), (upstream or "")[:16], shipped[name][:16]))
     return out
 
 
