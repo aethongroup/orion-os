@@ -1,1 +1,1 @@
-{"at":"2026-12-24T06:18:01Z","run":"51479857001","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":12685}
+{"at":"2026-12-24T06:18:17Z","run":"51479857001","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":12701}
