@@ -1,0 +1,356 @@
+{
+ "a_sec": {
+  "en": "Security",
+  "where": "app grid",
+  "labels": "the Security app's name",
+  "note": "An app name: the shortest form the language puts on an icon, not \"Security settings\"."
+ },
+ "ab_boot_none": {
+  "en": "the firmware’s boot mode is not readable from a page",
+  "where": "About ORBIT, boot requirement",
+  "labels": "why the boot row is blank",
+  "note": "A whole clause, not a label. It explains an absence, so it must not read as an error the user caused."
+ },
+ "ab_disk_note": {
+  "en": "available to ORBIT on this device",
+  "where": "About ORBIT, disk row",
+  "labels": "the qualifier after a disk figure",
+  "note": "Fragment: it follows a number (\"40 GB available to ORBIT on this device\")."
+ },
+ "ab_measuring": {
+  "en": "measuring…",
+  "where": "About ORBIT, disk row",
+  "labels": "a value being read",
+  "note": "An ellipsis character, not three dots. Fragment: it replaces a number, so it must read as a value in progress."
+ },
+ "br_addr": {
+  "en": "Address",
+  "where": "browser toolbar, field",
+  "labels": "the address field's label",
+  "note": "The field's name, not a command."
+ },
+ "br_back": {
+  "en": "Back",
+  "where": "browser toolbar",
+  "labels": "the back button",
+  "note": "Button, shortest form."
+ },
+ "br_bm_off": {
+  "en": "Removed from bookmarks",
+  "where": "toast",
+  "labels": "confirmation after removing",
+  "note": "**Past tense**, same rule."
+ },
+ "br_bm_on": {
+  "en": "Added to bookmarks",
+  "where": "toast",
+  "labels": "confirmation after saving",
+  "note": "**Past tense.** It reports what happened. A present-tense translation reads as a button."
+ },
+ "br_bookmark": {
+  "en": "Bookmark",
+  "where": "page, toolbar",
+  "labels": "the button that saves the page",
+  "note": "Button."
+ },
+ "br_bookmarks": {
+  "en": "Bookmarks",
+  "where": "browser menu",
+  "labels": "the list's name",
+  "note": "Noun, plural, the list itself."
+ },
+ "br_cleared": {
+  "en": "Cleared",
+  "where": "toast",
+  "labels": "confirmation after clearing history",
+  "note": "**Past tense**, one word where the language allows it."
+ },
+ "br_close": {
+  "en": "Close",
+  "where": "browser toolbar",
+  "labels": "close the browser",
+  "note": "Button."
+ },
+ "br_close_tab": {
+  "en": "Close tab",
+  "where": "tab strip, tab menu",
+  "labels": "the menu item",
+  "note": "Menu item, imperative."
+ },
+ "br_delete": {
+  "en": "Delete",
+  "where": "downloads row",
+  "labels": "the action",
+  "note": "Button, imperative."
+ },
+ "br_dl_big": {
+  "en": "This file is larger than 25 MB, so ORBIT did not keep it",
+  "where": "downloads, failure",
+  "labels": "why a download is not kept",
+  "note": "A whole sentence with a cause and a consequence. The number and the unit stay as written."
+ },
+ "br_dl_cors": {
+  "en": "The site does not allow ORBIT to read the file, or the network failed. Open it in a tab to download it there.",
+  "where": "downloads, failure",
+  "labels": "the cause and what to do instead",
+  "note": "Two sentences: a cause, then an action. Neither half may be dropped."
+ },
+ "br_dl_done": {
+  "en": "Downloaded",
+  "where": "downloads row",
+  "labels": "a finished download",
+  "note": "**Past tense.** A state, not a command."
+ },
+ "br_dl_page": {
+  "en": "Download this page",
+  "where": "browser menu",
+  "labels": "the menu item",
+  "note": "Menu item. \"Page\" means the page, not the site."
+ },
+ "br_downloads": {
+  "en": "Downloads",
+  "where": "browser menu",
+  "labels": "the list's name",
+  "note": "Noun."
+ },
+ "br_engine_silent": {
+  "en": "no reason was given",
+  "where": "downloads, failure, parenthetical",
+  "labels": "the engine gave no reason",
+  "note": "Fragment, lower case, follows a failure message."
+ },
+ "br_failed": {
+  "en": "Failed",
+  "where": "downloads row",
+  "labels": "a failed download",
+  "note": "State, one word."
+ },
+ "br_filter": {
+  "en": "Filter",
+  "where": "downloads panel",
+  "labels": "the filter control",
+  "note": "Button or field label; the shortest noun."
+ },
+ "br_fwd": {
+  "en": "Forward",
+  "where": "browser toolbar",
+  "labels": "the forward button",
+  "note": "Button. Pairs with Back, and the pair should be the same length in the target as each other."
+ },
+ "br_history": {
+  "en": "History",
+  "where": "browser menu",
+  "labels": "the list's name",
+  "note": "Noun."
+ },
+ "br_home": {
+  "en": "Home",
+  "where": "browser, start page",
+  "labels": "the start page's name",
+  "note": "If a language needs a different word here from the toolbar's Home button, use it and say so."
+ },
+ "br_menu": {
+  "en": "Menu",
+  "where": "browser toolbar",
+  "labels": "the overflow menu button",
+  "note": "Button. A single noun."
+ },
+ "br_new_tab": {
+  "en": "New tab",
+  "where": "tab strip",
+  "labels": "the button that opens a tab",
+  "note": "Button."
+ },
+ "br_no_downloads": {
+  "en": "No downloads yet.",
+  "where": "downloads panel",
+  "labels": "the empty case",
+  "note": "Empty-state sentence with a full stop."
+ },
+ "br_none_closed": {
+  "en": "No closed tab to reopen",
+  "where": "tab strip, menu",
+  "labels": "the empty case of the item above",
+  "note": "Empty-state text, a whole sentence. Not an error."
+ },
+ "br_now": {
+  "en": "now",
+  "where": "downloads row, timestamp",
+  "labels": "the relative time of a download that just finished",
+  "note": "**The fragment that gets mistranslated.** It is a relative-time suffix (\"3 minutes ago\" / \"now\"), never the adverb on its own and never a noun."
+ },
+ "br_recent": {
+  "en": "Recent",
+  "where": "browser menu, section",
+  "labels": "a section heading",
+  "note": "Heading, not a button."
+ },
+ "br_reload": {
+  "en": "Reload",
+  "where": "browser toolbar",
+  "labels": "the reload button",
+  "note": "Button. Not \"refresh the page\"."
+ },
+ "br_reopen": {
+  "en": "Reopen closed tab",
+  "where": "tab strip, menu",
+  "labels": "the menu item",
+  "note": "Menu item."
+ },
+ "br_retry": {
+  "en": "Retry",
+  "where": "downloads, failure row",
+  "labels": "the action after a failure",
+  "note": "Button, imperative."
+ },
+ "br_saved_to": {
+  "en": "Saved to",
+  "where": "downloads row",
+  "labels": "the destination of a saved file",
+  "note": "Fragment: it is followed by a path. It must not read as a completed sentence."
+ },
+ "br_search_engine": {
+  "en": "Search engine",
+  "where": "browser settings",
+  "labels": "the setting's label",
+  "note": "Setting label."
+ },
+ "br_search_for": {
+  "en": "Search for",
+  "where": "browser menu, selection",
+  "labels": "the menu item that searches the selected text",
+  "note": "Fragment: it is followed by the selected words."
+ },
+ "br_search_ph": {
+  "en": "Search the web",
+  "where": "address field, placeholder",
+  "labels": "the placeholder in an empty address field",
+  "note": "Placeholder register: an invitation, not a command with an exclamation mark."
+ },
+ "br_start_title": {
+  "en": "ORBIT Browser",
+  "where": "browser window title",
+  "labels": "the browser's own title",
+  "note": "\"ORBIT\" stays untranslated; the word for browser is the one that pack uses elsewhere."
+ },
+ "qs_batpct": {
+  "en": "Battery percentage",
+  "where": "quick settings, tile",
+  "labels": "the toggle's label",
+  "note": "The tile shows or hides a percentage, so the label is the thing shown, not \"show battery\"."
+ },
+ "qs_game": {
+  "en": "Game mode",
+  "where": "quick settings, tile",
+  "labels": "the toggle's label",
+  "note": "Toggle label names the setting, not the state. \"Mode\" is part of the name."
+ },
+ "sec_boot": {
+  "en": "Secure Boot",
+  "where": "Security panel, row",
+  "labels": "the Secure Boot row's label",
+  "note": "A platform feature name. Where the language keeps the English term (as many do for firmware terms), keep it."
+ },
+ "sec_clean": {
+  "en": "nothing found",
+  "where": "Security panel, result",
+  "labels": "the zero case",
+  "note": "Lower case in English because it follows a separator. The zero case of `sec_found`, not a success banner."
+ },
+ "sec_found": {
+  "en": "{n} found",
+  "where": "Security panel, result",
+  "labels": "how many hits were found",
+  "note": "`{n}` stays. Follows \"Scanned {n} strings · \" on the same line, so it is a fragment."
+ },
+ "sec_fw": {
+  "en": "Firewall",
+  "where": "Security panel, row",
+  "labels": "the firewall row's label",
+  "note": "One word, the noun for the thing, not \"firewall settings\"."
+ },
+ "sec_host_none": {
+  "en": "The host did not answer",
+  "where": "Security panel, row value",
+  "labels": "the host is present but silent",
+  "note": "A statement about the host, not about the user."
+ },
+ "sec_no_firmware": {
+  "en": "No firmware to ask",
+  "where": "Security panel, row value",
+  "labels": "there is no firmware to query",
+  "note": "Same distinction again, for firmware."
+ },
+ "sec_no_host": {
+  "en": "No host to ask",
+  "where": "Security panel, row value",
+  "labels": "there is no host at all",
+  "note": "Different from the row above: nothing to ask, rather than nothing answered."
+ },
+ "sec_not_yet": {
+  "en": "Not run yet",
+  "where": "Security panel, status",
+  "labels": "no scan has been run",
+  "note": "Status form, not an instruction."
+ },
+ "sec_note": {
+  "en": "The scan reads ORBIT’s own saved state and its browser storage for strings that can act inside a page: javascript: URLs, inline scripts, event handlers, HTML data URLs and vbscript: URLs. It cannot read the operating system, other tabs or files on disk, and finding nothing here is not a promise that nothing is there.",
+  "where": "Security panel, footnote",
+  "labels": "the paragraph that states the scan's limits",
+  "note": "**The hardest string here.** It has three parts and all three must survive: what it reads, what it cannot read, and the disclaimer that finding nothing proves nothing. Dropping the third turns a limit into a promise. `javascript:`, `vbscript:`, `HTML data URLs` are technical terms and stay recognisable."
+ },
+ "sec_reading": {
+  "en": "Reading…",
+  "where": "Security panel, status",
+  "labels": "a row is being read",
+  "note": "Ellipsis character. Different from scanning: this is one value being read."
+ },
+ "sec_scan": {
+  "en": "Page scan",
+  "where": "Security panel, row",
+  "labels": "the scan row's label",
+  "note": "\"Page\" is literal: it scans page strings, not the device."
+ },
+ "sec_scan_now": {
+  "en": "Scan now",
+  "where": "Security panel, button",
+  "labels": "the button that starts the scan",
+  "note": "Button register: shortest imperative form."
+ },
+ "sec_scanned": {
+  "en": "Scanned {n} strings",
+  "where": "Security panel, result",
+  "labels": "how many strings were read",
+  "note": "`{n}` stays. \"strings\" here means text strings, not cord."
+ },
+ "sec_scanning": {
+  "en": "Scanning…",
+  "where": "Security panel, status",
+  "labels": "the scan is running",
+  "note": "Ellipsis character. Status form."
+ },
+ "sec_title": {
+  "en": "What this build can check",
+  "where": "Security panel, heading",
+  "labels": "the panel's heading",
+  "note": "Not \"Security\". The panel lists checks, and the heading says so."
+ },
+ "sec_transport": {
+  "en": "transport",
+  "where": "Security panel, parenthetical",
+  "labels": "the protocol in brackets",
+  "note": "Fragment, lower case, inside brackets after a value: \"(transport: https)\"."
+ },
+ "seed_ideas_body": {
+  "en": "Three things ORBIT should never do:\n\n1. hide a setting three menus deep.\n2. pretend an action worked.\n3. lose work because a tab closed.\n\nEverything else is detail.\n",
+  "where": "Files, seed note body",
+  "labels": "the note's text",
+  "note": "Prose with a numbered list and blank lines between. The list structure and the line breaks are part of the string and must survive. \"ORBIT\" stays."
+ },
+ "seed_ideas_name": {
+  "en": "Ideas",
+  "where": "Files, seed note title",
+  "labels": "the file's name",
+  "note": "A file name: short, no punctuation a file name cannot carry."
+ }
+}
