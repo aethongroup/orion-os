@@ -7,7 +7,7 @@
   "build": "5953429b6018",
   "version": "0.6.14",
   "page_stamp": "orion-web-v837",
-  "fetched_at": "2026-12-24T14:44:31+02:00",
+  "fetched_at": "2026-12-24T14:47:58+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -32,7 +32,7 @@
         "lang/be.json",
         "lang/cs.json"
       ],
-      "file": "",
+      "file": "lang/ga.json",
       "why": "# why: the ORBIT ISO cannot be built while its key gate is red, and the gate is red because four packs #      are short of strings the shell draws. They are filled here rather than in the vendored tree directly, #      because a re-vendor rewrites that tree: an edit made in place survives until the next fetch-shell.py #      run and then disappears without a trace, which is what happened to the first attempt at this fill #      (99c72ece, erased by 68efbfbf twenty-four minutes later). # # what: cy was filled earlier and is already in the tree; this patch carries ga (72 plural cells), mt (59 #       non-plural strings), be (58 plural + 59 strings) and cs (58 plural + 59 strings). The waiver shrinks #       in the same commit, because a waiver may only shrink and a filled cell must leave it. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 #       non-plural strings are governed by build/lang-59-glossary.md, and those notes travel with the strings #       in build/lang-59-queue.json so a fill that is not a person still sees them.",
       "upstream_sha256": "35430f92be1feca8e54fe80798bdf149dc3b3798621e34ef3e9ceb8fc13fc707",
       "sha256": "36dfeeb44d0dd183fea04625bed9d72ad0987e7767e9bf1cf3c8bb58573d7558"
@@ -5870,7 +5870,7 @@
     "index.html": {
       "sha256": "4f83dfc29dc50fc1336c1d12540d718f6af17450b390aef414b35de696146e29",
       "bytes": 1883092,
-      "upstream_sha256": ""
+      "upstream_sha256": "902de547c8deb18eb49304a2764d1e1ec2fa0bae0a443a3cc732c9a3ff3896e4"
     },
     "lang/af.json": {
       "sha256": "17a030ada6c7aac733dca584ed08c54f30fa621d11f7b13e66de7ed2191fff09",
@@ -5891,7 +5891,7 @@
     "lang/be.json": {
       "sha256": "67ed273daefe400b1d750f1999369445ccd36237d71df1a7ae8f471f8476bf1b",
       "bytes": 80042,
-      "upstream_sha256": ""
+      "upstream_sha256": "013b04166397f818f4dd482a6816faca4f5f7743fe221b9c31ab7719bec8cc9c"
     },
     "lang/bg.json": {
       "sha256": "4fb95c57306c4d781bd5649f42d43a7957894cd38ae83de828b8df06bec0c487",
@@ -5916,7 +5916,7 @@
     "lang/cs.json": {
       "sha256": "9f69130dea57cdf46cb53edcac81151f7214477317f4a758eb06718b662deb62",
       "bytes": 57411,
-      "upstream_sha256": ""
+      "upstream_sha256": "87926d4e789cd62265d7f47e9dbefe8c0e50796e8f19db6bd23529bce39d27ec"
     },
     "lang/cy.json": {
       "sha256": "86a5adb3ee5619e5660df7146aa24e99f45a76c2ba761e86ff12735fc49bbfcd",
@@ -5973,7 +5973,7 @@
     "lang/ga.json": {
       "sha256": "f691c4073ea56ff835fe47172703eea48d431cb4ba874d05fc8da76ae0705c8e",
       "bytes": 57993,
-      "upstream_sha256": ""
+      "upstream_sha256": "35430f92be1feca8e54fe80798bdf149dc3b3798621e34ef3e9ceb8fc13fc707"
     },
     "lang/gl.json": {
       "sha256": "7c6cfd3c94e04490e25651429780f3c72be5fda54855381c4542a782a2a10e45",
@@ -6114,7 +6114,7 @@
     "lang/mt.json": {
       "sha256": "d591b52105418731281725bac252e9076e0125fa8d06bf872c75d584f530d90d",
       "bytes": 54658,
-      "upstream_sha256": ""
+      "upstream_sha256": "ebb8f01a22aa4567715757ba9908983511aa2f0624db7815568c3b86df10a89d"
     },
     "lang/my.json": {
       "sha256": "6042d08a87490af905a46f4fe5d67c0222c26c54bc03d4e256786f4b61c5e7ff",
