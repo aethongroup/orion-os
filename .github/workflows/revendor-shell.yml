@@ -90,11 +90,17 @@ jobs:
         run: |
           set -euo pipefail
           LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          # THE COMMIT, NOT THE BUILD ID. Measured 2026-12-25 on run 51681645894: this step asked
+          # raw.githubusercontent for the file at the provenance's `build` (9739c91ca344) and got a 404,
+          # because that value is the page's build id / tag (v9739c91ca344), not a commit. The step refused
+          # to commit, which is what it is for, but the re-vendor was then blocked by its own helper. The
+          # provenance carries `commit` beside it and that is the ref a raw URL resolves.
           BUILD=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'))['build'])")
-          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$BUILD/tools/lang_index.py"
-          echo "index generator: $URL"
+          REF=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          echo "index generator: $URL (shell build $BUILD, orion-web commit $REF)"
           if ! curl -fsS "$URL" -o /tmp/lang_index.py; then
-            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $BUILD, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
             exit 3
           fi
           GEN_SHA=$(sha256sum /tmp/lang_index.py | cut -d' ' -f1)
@@ -125,7 +131,7 @@ jobs:
               'rebaselined_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
               'previous_sha256': old,
               'sha256': new,
-              'generator': 'orion-web tools/lang_index.py at build ' + build,
+              'generator': 'orion-web tools/lang_index.py at commit ' + build,
               'generator_sha256': gen,
           })
           p['derived'] = recs
