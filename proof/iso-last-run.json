@@ -1,8 +1,10 @@
 {
-  "run_id": "51563023619",
-  "head_sha": "5197b151429d72e4d0ea0c01d7ba0508bbda46d7",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51563023619",
+  "run_id": "51579770245",
+  "head_sha": "f6f12e87b522f576cc3ba6824757d5aebc803a0c",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51579770245",
   "workflow": "build-iso.yml",
   "verdict": "failure",
-  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"
+  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
+  "last_completed_step": "131 Complete job (success)",
+  "build_job_status": "completed"
 }
