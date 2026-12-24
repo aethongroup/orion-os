@@ -843,6 +843,18 @@ def apply_declared_patches(shell, files, old_prov):
             sys.exit("declared patch %s is missing from the tree; the shell cannot be re-vendored "
                      "without it" % rel)
         upstream = (files.get(name) or {}).get("sha256", "")
+        # THE BYTES THIS PATCH IS CUT AGAINST, hashed before it runs. Two patches that touch the same
+        # file are ordinary here - 0004 fills German plurals, 0005 fills German strings, both in
+        # lang/de.json - and this used to carry the FIRST patch's upstream forward to the second, so
+        # 0005 was recorded as being cut against the site's file when it was cut against 0004's output.
+        # Measured 2026-12-24: reversing the chain gave f5a4e7c736d2db19 for de.json where the record
+        # claimed 399b46ce30587643, and verify-shell reported a patch that is perfectly good as broken.
+        before = {}
+        for target in names:
+            target_path = os.path.join(shell, target)
+            if os.path.isfile(target_path):
+                with open(target_path, "rb") as fh:
+                    before[target] = hashlib.sha256(fh.read()).hexdigest()
         r = subprocess.run(["patch", "-p1", "-i", os.path.abspath(path)], cwd=shell,
                            capture_output=True, text=True)
         if r.returncode != 0:
@@ -855,7 +867,7 @@ def apply_declared_patches(shell, files, old_prov):
             # upstream digest until the patch replaces it. Record it per file: a multi-file patch
             # needs one upstream per file, and verify-shell.py proves each one separately.
             prev = files.get(target) or {}
-            upstream_of = prev.get("upstream_sha256") or prev.get("sha256") or ""
+            upstream_of = before.get(target) or prev.get("upstream_sha256") or prev.get("sha256") or ""
             body = open(os.path.join(shell, target), "rb").read()
             shipped[target] = hashlib.sha256(body).hexdigest()
             files[target] = {"sha256": shipped[target], "bytes": len(body),
