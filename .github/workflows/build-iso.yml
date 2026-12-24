@@ -1487,14 +1487,22 @@ jobs:
                            'Accept': 'application/vnd.github+json',
                            'User-Agent': 'orion-ci'})
               jobs = json.load(urllib.request.urlopen(req, timeout=20)).get('jobs') or []
+              # EVERY JOB, NOT JUST THE BUILD JOB. On 2026-12-24 the file named the build job's failures and
+              # said nothing about the split job's, so a reader who wanted "what failed in this run" had to
+              # open four jobs to find out. The file answers that question itself now: one entry per failed
+              # step, carrying the job it was in, because a step name alone does not say where to look.
+              every_failed = []
+              for job in jobs:
+                  for st in (job.get('steps') or []):
+                      if st.get('conclusion') == 'failure':
+                          every_failed.append({'job': job.get('name'), 'step': st.get('name')})
+              if every_failed:
+                  out['failed_steps'] = every_failed
               for job in jobs:
                   if job.get('name') != 'build':
                       continue
                   steps = job.get('steps') or []
                   done = [s for s in steps if s.get('status') == 'completed']
-                  failed_steps = [s.get('name') for s in steps if s.get('conclusion') == 'failure']
-                  if failed_steps:
-                      out['failed_steps'] = failed_steps
                   if done:
                       last = max(done, key=lambda s: s['number'])
                       out['last_completed_step'] = '%d %s (%s)' % (last['number'], last['name'], last.get('conclusion'))
