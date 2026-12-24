@@ -59,11 +59,23 @@ EOA
 # explicit console-startx boot option preserves the original fallback route
 # without racing LightDM for X or looping back into a failed X server.
 cat > /etc/profile.d/00-orion-session.sh <<'EOP'
+# THIS ROUTE ANNOUNCES ITSELF ON THE SERIAL CONSOLE, because nothing else can. Run 51628851517 booted the
+# fail-safe entry, which carries orion.console-startx=1 on purpose, and the report showed the switch present,
+# no Xorg, no X11 socket, no session process and an empty "startx or xorg log" section - and from that record
+# nobody could tell whether startx ran and said nothing or was never invoked at all. startx writes to the tty it
+# runs on, tty1, which is not the console the harness reads; so the gate has to say what it decided, on the one
+# channel that survives, or the next boot asks the same unanswerable question.
+_orion_note(){
+  if [ -w /dev/ttyS0 ]; then printf 'ORION_CONSOLE_STARTX %s\n' "$1" > /dev/ttyS0 2>/dev/null || true; fi
+}
 if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:-}" ] &&
    grep -qw 'orion.console-startx=1' /proc/cmdline; then
+  _orion_note "running: tty=$(tty) display=${DISPLAY:-none} startx=$(command -v startx || echo MISSING)"
   export ORION_SESSION=1
   exec startx -- -keeptty -nolisten tcp vt1
 fi
+# Reached only when the gate declined, and it says which clause did it.
+_orion_note "declined: tty=$(tty) display=${DISPLAY:-none} orion_session=${ORION_SESSION:-none} switch=$(grep -qw 'orion.console-startx=1' /proc/cmdline && echo yes || echo no)"
 EOP
 chmod 644 /etc/profile.d/00-orion-session.sh
 
