@@ -1,0 +1,9 @@
+{
+ "a_net": "Network",
+ "a_store": "Store",
+ "d_disk1": "ORBIT virtual disk",
+ "f_title": "ORBIT is installed",
+ "net_none": "No requests from the shell yet. This page records only traffic ORBIT itself makes; it cannot see what other tabs or apps do.",
+ "per_sub": "Pick a look and what you use ORBIT for. This changes the shelf and the theme right now.",
+ "sec_note": "The scan reads ORBIT’s own saved state and its browser storage for strings that can act inside a page: javascript: URLs, inline scripts, event handlers, HTML data URLs and vbscript: URLs. It cannot read the operating system, other tabs or files on disk, and finding nothing here is not a promise that nothing is there."
+}
