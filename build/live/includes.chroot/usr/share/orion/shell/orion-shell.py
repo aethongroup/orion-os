@@ -405,8 +405,41 @@ def app_argv(app):
     return registry_argv(app)
 
 
+# A launch that fails has to say so. Six product rows pointed at a name PATH could not
+# resolve, Popen raised, the bare except below swallowed it, and the only symptom was a
+# program that was not there - which reads as "the program is broken" and names nothing
+# anyone can fix. The sentence names what was tried and why it did not start.
+LAUNCH_LOG = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
+                          "orion", "launch.log")
+LAUNCH_NOTICE = None   # the Shell sets this once it exists, so the person hears it too
+
+
+def launch_failed(message):
+    """Say a program did not start: in the shell if there is one, and always in a log."""
+    try:
+        os.makedirs(os.path.dirname(LAUNCH_LOG), exist_ok=True)
+        with open(LAUNCH_LOG, "a", encoding="utf-8") as fh:
+            fh.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), message))
+    except OSError:
+        pass
+    say = globals().get("LAUNCH_NOTICE")
+    if callable(say):
+        try:
+            say(message)
+            return
+        except Exception:
+            pass
+    print(message, file=sys.stderr)
+
+
 def run(argv):
     if not argv:
+        return
+    exe = argv[0]
+    # A row whose path is not on disk is skipped before it reaches here, so an absolute
+    # path that does not exist means the row was built from a name rather than a path.
+    if exe.startswith("/") and not os.path.exists(exe):
+        launch_failed("could not start %s: nothing is installed at that path" % exe)
         return
     try:
         subprocess.Popen(
@@ -415,8 +448,8 @@ def run(argv):
             stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        launch_failed("could not start %s: %s" % (" ".join(argv), exc))
 
 
 def sysinfo():
@@ -496,6 +529,9 @@ class Shell:
         self.win.set_accept_focus(True)
         self.win.stick()
         Gdk.set_program_class("orion-shell")
+
+        # A failed launch has to reach the person, and the shell is where the person is.
+        globals()["LAUNCH_NOTICE"] = self.show_notice
 
         self.lang = LANG_DEFAULT
         self.ucm = WebKit2.UserContentManager()
