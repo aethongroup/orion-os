@@ -128,7 +128,23 @@ if [ -f "$B/isolinux/live.cfg" ]; then
   # console=ttyS0 is the other half of the same defect: without it the entry writes nothing to
   # the serial log (nine lines, all of them the agetty banner), so the row that has to prove
   # this entry has no log to read when it fails. Every other live entry in this menu carries it.
-  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 xforcevesa console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles/' "$B/isolinux/live.cfg"
+  # orion.console-startx=1 is the half that was still missing. Without it the entry hands the
+  # machine to lightdm, and lightdm cannot start a session in this image: run 51423168975's own
+  # report carried its log, which says "Seat seat0: Can't login unknown user 'user'", "Failed to
+  # find session configuration orion-no-greeter", "Failed to start seat: seat0", and no X log at
+  # all because X was never started. The normal entry never hits that path: 90-orion.conf skips
+  # lightdm when orion.console-startx=1 is on the command line, and /etc/profile.d/00-orion-session.sh
+  # execs startx on tty1 instead. A fail-safe entry should differ from the normal one in the
+  # graphics driver and in nothing else, so it now carries the same parameter.
+  # The lightdm "user" explanation is a READING of that log, not a proof of lightdm's internals:
+  # the accounts service is absent (the warning is at +0.17s), "Creating user session" at +0.16s
+  # comes before users.conf is read at +0.19s, and the failure lands at +0.21s. Nothing on the box
+  # asks for a user called "user": /etc/lightdm/lightdm.conf is all comments and
+  # lightdm.conf.d/90-orion.conf says autologin-user=orion, both read back from that boot.
+  # And the vesa half was inert too: there was no /etc/X11/xorg.conf on that boot, so live-config's
+  # xforcevesa wrote nothing. The word stays on the entry because it is the driver we ask for, but
+  # no run has yet proved that it produces one.
+  sed -i -E '/^label live-amd64-failsafe$/,/^[[:space:]]*$/ s/^([[:space:]]*append .*[^ ])$/\1 xforcevesa orion.console-startx=1 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles/' "$B/isolinux/live.cfg"
   grep -a -A4 '^label live-amd64-failsafe$' "$B/isolinux/live.cfg" >> "$LOG" 2>&1 || true
   # The label is a promise and the test reads two words back from the image. A build that
   # ships an entry without them would fail that test at the end of a two-hour run; it fails
@@ -145,6 +161,12 @@ if [ -f "$B/isolinux/live.cfg" ]; then
   case "$FAILSAFE_APPEND" in
     *console=ttyS0*) ;;
     *) echo "FAIL: the fail-safe entry writes nothing to the serial log: $FAILSAFE_APPEND" >&2; exit 1 ;;
+  esac
+  # and it must carry the session route that works in this image, or it hands the machine to a
+  # display manager that cannot start one (see above)
+  case "$FAILSAFE_APPEND" in
+    *orion.console-startx=1*) ;;
+    *) echo "FAIL: the fail-safe entry does not carry orion.console-startx=1, so it takes the display-manager path that cannot start a session in this image: $FAILSAFE_APPEND" >&2; exit 1 ;;
   esac
 fi
 for g in "$B/boot/grub/grub.cfg" "$B/EFI/boot/grub.cfg"; do

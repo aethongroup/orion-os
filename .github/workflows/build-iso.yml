@@ -341,6 +341,12 @@ jobs:
       # honest: black frames are unmeasured, one lit frame is found and named.
       - name: The boot-entry frame verdict cannot pass on a black screen
         run: python3 build/check-entry-frame-verdict.py
+      # A lit console read as a pass for the fail-safe entry once (run 51423168975: 12,665 lit
+      # pixels and "lightdm.service active: failed" in the same boot's report). The decision that
+      # reads the report is exercised both ways here - red when the display manager failed, green
+      # when it is active - because a row that can only go green has not been fixed.
+      - name: A lit console is not a session, and the report decides
+        run: python3 build/check-report-session.py
       # The translated menu is generated from Debian's labels and ours, and the first time it was
       # photographed with a full installer group (run 50953350886) one row was still English:
       # Debian writes its accelerator caret inside the word, "Start ^installer", and the

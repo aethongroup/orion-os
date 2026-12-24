@@ -232,17 +232,20 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
 # The entry that promises a desktop is judged by its own report first, and by pixels second.
-if grep -Fqa -- "ORION_FALLBACK_REPORT begin" "/tmp/serial-$NAME.log" 2>/dev/null; then
-  REPORT="$(sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' "/tmp/serial-$NAME.log" 2>/dev/null | tr -d '\r')"
-  DM_STATE="$(printf '%s\n' "$REPORT" | sed -n 's/^display-manager.service active: //p' | tail -1)"
-  SESSION_STATE="$(printf '%s\n' "$REPORT" | sed -n 's/^lightdm.service active: //p' | tail -1)"
-  echo "entry $NAME: the boot's own report says display-manager=${DM_STATE:-unread}, lightdm=${SESSION_STATE:-unread}"
-  if [ "${DM_STATE:-unread}" != "active" ]; then
+# The decision lives in report-session.py so it can be exercised without booting anything: on run
+# 51423168975 this entry read result=pass on 12,665 lit pixels - one per cent of a 1280x800 screen,
+# a text console - while the same boot's report said "lightdm.service active: failed". A row that
+# can only go green has not been fixed, it has been reworded, so check-report-session.py exercises
+# both the red and the green case.
+SESSION_RC=0
+python3 "$HERE/report-session.py" "/tmp/serial-$NAME.log" > "/tmp/session-$NAME.txt" 2>&1 || SESSION_RC=$?
+if [ "$SESSION_RC" -ne 2 ]; then
+  cat "/tmp/session-$NAME.txt"
+  if [ "$SESSION_RC" -ne 0 ]; then
     echo "MEASURED BUT NO SESSION: $NAME drew something (${VERDICT}) and the boot's own report says"
-    echo "the display manager is ${DM_STATE:-unread} and lightdm is ${SESSION_STATE:-unread}: there is no"
-    echo "session on that screen. A lit console is not a desktop, so this entry fails on its own"
-    echo "evidence, not on the frames. What the machine said about the session:"
-    printf '%s\n' "$REPORT" | head -60
+    echo "no session came up on that screen. A lit console is not a desktop, so this entry fails on"
+    echo "its own evidence, not on the frames. What the machine said about the session:"
+    sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' "/tmp/serial-$NAME.log" 2>/dev/null | tr -d '\r' | head -60 || true
     exit 5
   fi
 fi
