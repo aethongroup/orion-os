@@ -248,10 +248,28 @@ def main(argv):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
             print("UNMEASURED: --today %r is not a YYYY-MM-DD date" % today, file=sys.stderr)
             return 3
-        if today > str(waiver["expires"]):
+        # THE EXPIRY DATE ITSELF IS THE DEADLINE, NOT THE DAY AFTER IT. A waiver that still passes on the day it
+        # expires is a waiver with an extra day nobody wrote down.
+        if today >= str(waiver["expires"]):
             print("FAIL: the waiver expired on %s and today is %s - the gap it names is still here, so the gate"
                   " is red again" % (waiver["expires"], today))
             return 1
+        # A DEADLINE THAT ONLY ANNOUNCES ITSELF ON THE DAY IS HOW THE LAST WAIVER WENT STALE. From the halfway point
+        # between the date it was issued and the date it expires, every run says how many cells are left and how long
+        # there is, and still passes: the warning is for the person reading the log, not for the gate. On the expiry
+        # date itself the gate refuses above.
+        try:
+            issued = datetime.date.fromisoformat(str(waiver["date"]))
+            expiry = datetime.date.fromisoformat(str(waiver["expires"]))
+            now = datetime.date.fromisoformat(today)
+            halfway = issued + (expiry - issued) / 2
+            if halfway < now <= expiry:
+                print("WARNING: the waiver expires in %d day(s) on %s and is still carrying %d cell(s) across %d"
+                      " pack(s) - fill them, or the gate goes red on the day"
+                      % ((expiry - now).days, waiver["expires"], len(waived), len({c for c, _ in waived})))
+        except ValueError:
+            print("UNMEASURED: the waiver's date or expiry is not a YYYY-MM-DD date, so the halfway warning was"
+                  " not evaluated", file=sys.stderr)
         covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
         if covered:
             print("%d cell(s) the waiver names are in their pack now: %s"
