@@ -1,1 +1,1 @@
-{"at":"2026-12-24T11:33:47Z","run":"51535361778","job":"build","phase":"stage 4f: every installed program has to open a window","stage":"firstboot-wine-default","elapsed":9254}
+{"at":"2026-12-24T11:35:29Z","run":"51535361778","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"whatsapp-web","elapsed":9356}
