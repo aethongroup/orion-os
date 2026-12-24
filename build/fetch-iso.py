@@ -52,7 +52,13 @@ def main():
     # Only the ISO artifact carries these: "orion-os-" was tried and matched
     # orion-os-install-proof and orion-os-evidence, which are not discs.
     prefixes = [p for p in (stem, "orion-iso-") if p]
-    iso = [a for a in arts if any(a["name"].startswith(p) for p in prefixes)]
+    # And the split step keeps a second artifact whose name begins with the same stem,
+    # <stem>-<run>-<sha>-parts, created a minute AFTER the disc. Picking the newest by id therefore
+    # chose the parts zip: a proof pointed at a run that had split its disc would have been handed
+    # three parts to mount as one disc. Measured on run 51588337343, where the disc artifact is id
+    # 17771233753 and the parts artifact 17771706316. A disc is the artifact that is not a part set.
+    iso = [a for a in arts if any(a["name"].startswith(p) for p in prefixes)
+           and not a["name"].endswith("-parts")]
     if not iso:
         print("ERROR: run %s has no %s artifact; it is kept only when the build reached the "
               "ISO step" % (run_id, " or ".join(prefixes)), file=sys.stderr)

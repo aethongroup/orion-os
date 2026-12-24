@@ -848,6 +848,18 @@ jobs:
             build.log
           retention-days: 14
 
+      # A step that ran for twenty-five minutes renders about fifty lines on the run page, and the
+      # rest is not there to read. On 2026-12-24 a lane read a healthy 25-minute "Build ISO" as a
+      # build that went silent after the app bundling, because that is exactly what the page showed.
+      # Say where the whole log is, in the log, so the next reader does not have to discover it.
+      - name: Say where this run's full log is, since the page shows only the start of a long step
+        if: always()
+        run: |
+          echo "The run page renders only the first lines of a long step. The whole build log is in the"
+          echo "artifact named orion-os-evidence, under this run's Artifacts section:"
+          echo "  $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "A step's last rendered line is not evidence that the step stopped there."
+
       # Install to a disk, boot the installed system, then prove the kernel rules on
       # it: the kernel is held, the updater is gone, and a kernel installed by hand
       # leaves the previous one in the menu and bootable. Slow under emulation, so
