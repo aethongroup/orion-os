@@ -1,1 +1,1 @@
-{"at":"2026-12-24T04:16:06Z","run":"51479857001","job":"build","phase":"stage 4d: the same disk on a link so slow it makes no progress","stage":"firstboot-usable","elapsed":5370}
+{"at":"2026-12-24T04:16:10Z","run":"51473656178","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":7984}
