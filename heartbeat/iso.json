@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:09:19Z","run":"51587103755","job":"build","phase":"guest step rollback, up to 240s","stage":"guest step rollback, up to 240s","elapsed":346}
+{"at":"2026-12-24T16:09:37Z","run":"51588337343","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares","stage":"serial-shell","elapsed":5706}
