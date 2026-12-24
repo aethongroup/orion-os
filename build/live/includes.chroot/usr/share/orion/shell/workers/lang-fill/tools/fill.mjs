@@ -6,8 +6,12 @@
 //   node workers/lang-fill/tools/fill.mjs --stale [--pending tools/stale-copy-pending.json] --keys 'icf_*'
 //
 // Two kinds of debt, and they need two different tests.
-//   By default a cell is wholly English: the pack's value IS the English value, so the string is visibly
-//   untranslated and check-tree can see it. --stale is the other debt: the key has a translation, but it is
+//   By default a cell is wholly English: either the pack's value IS the English value, or the pack does not
+//   carry the key at all and the interface draws the English sentence anyway. Both are the same debt and both
+//   are selected; the run line counts them apart, because an absent key is the debt a newly added string
+//   arrives with and an echoed one is the debt an older fill left behind. Until 2026-12-24 the absent case was
+//   skipped without a count, so a run asked for the newest keys answered "no wholly-English cell matches" -
+//   the one run that had to see them could not. --stale is the other debt: the key has a translation, but it is
 //   the sentence that was corrected in English, and tools/stale-copy-pending.json holds the hash of the value
 //   that was replaced. A stale cell is one whose pack value still hashes to that recorded value. A row that
 //   is still listed but whose pack value has changed is already clear and is skipped - a mode that
@@ -109,7 +113,7 @@ const matches = (key) => KEYS.some((k) => (k.endsWith('*') ? key.startsWith(k.sl
 const cells = [];
 const STALE = has('stale');
 const PENDING = opt('pending', path.join(ROOT, 'tools', 'stale-copy-pending.json'));
-const skipped = { clear: 0, missing: 0, unreadable: 0 };
+const skipped = { clear: 0, missing: 0, unreadable: 0, absent: 0, done: 0 };
 const h = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex').slice(0, 16);
 if (STALE) {
   let doc;
@@ -141,8 +145,14 @@ if (STALE) {
     const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'lang', file), 'utf8'));
     for (const key of Object.keys(en)) {
       if (!matches(key)) continue;
-      if (typeof pack[key] !== 'string') continue;
-      if (pack[key].trim() !== en[key].trim()) continue;
+      if (typeof pack[key] !== 'string') {
+        // The pack does not carry the key, so the interface draws the English sentence: a gap a reader sees,
+        // and the same debt as an echoed value. It is selected, and marked so the batch says which kind it was.
+        cells.push({ lang: code, key, source: en[key], absent: true });
+        skipped.absent++;
+        continue;
+      }
+      if (pack[key].trim() !== en[key].trim()) { skipped.done++; continue; }
       cells.push({ lang: code, key, source: en[key] });
     }
   }
@@ -150,7 +160,7 @@ if (STALE) {
 if (!cells.length) {
   refuse(STALE
     ? `no stale cell matches ${KEYS.join(', ')} in ${PENDING} - ${skipped.clear} listed row(s) are already clear, ${skipped.missing} name a pack or a key that is not there, ${skipped.unreadable} are unreadable. Nothing to fill, and a run that fills nothing is not a pass`
-    : `no wholly-English cell matches ${KEYS.join(', ')} - nothing to fill, and a run that fills nothing is not a pass`);
+    : `no cell matches ${KEYS.join(', ')} - ${skipped.done} pack(s) already carry a translation, ${skipped.absent} are absent, ${skipped.missing} name a pack or key that is not there. Nothing to fill, and a run that fills nothing is not a pass`);
 }
 
 const nameOf = (code) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code; } catch { return code; } };
@@ -203,7 +213,7 @@ if (ROUTE.kind === 'worker' && (!usage || typeof usage.remaining !== 'number')) 
 
 console.log(STALE
   ? `fill: ${cells.length} stale cell(s) from ${PENDING} for ${KEYS.join(', ')}, ${todo.length} still to do, ${skipped.clear} listed row(s) already clear, ${skipped.missing} naming a missing pack or key`
-  : `fill: ${cells.length} wholly-English cell(s) for ${KEYS.join(', ')}, ${todo.length} still to do`);
+  : `fill: ${cells.length} wholly-English cell(s) for ${KEYS.join(', ')} (${skipped.absent} of them a key the pack does not carry, ${cells.length - skipped.absent} an echoed value), ${todo.length} still to do`);
 console.log(`fill: route ${ROUTE.label}; address from ${addressFrom}`);
 if (ROUTE.kind === 'worker') console.log(`fill: today ${usage.used}/${usage.cap} used, ${usage.remaining} left`);
 console.log(`fill: estimated ${Math.round(estimate)} neurons for ${cells.length} call(s), ${ROUTE.neuronsPerCall} per call at the route's published rate`);
@@ -290,7 +300,8 @@ fs.appendFileSync(path.join(OUT, 'spend.jsonl'), JSON.stringify(spendRow(ROUTE, 
 fs.writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({
   keys: KEYS, route: ROUTE.label, product: PRODUCT,
   mode: STALE ? 'stale' : 'english',
-  ...(STALE ? { pending: PENDING, cleared: skipped.clear, missing: skipped.missing } : {}),
+  ...(STALE ? { pending: PENDING, cleared: skipped.clear, missing: skipped.missing }
+    : { absent: skipped.absent, echoed: cells.length - skipped.absent, already_translated: skipped.done }),
   batch_cells: Object.values(batchFromReview).reduce((n, o) => n + Object.keys(o).length, 0),
   cells: cells.length, attempted: todo.length, accepted, refused: refusedCount,
   address_from: addressFrom, used_before: usage.used, cap: usage.cap,
