@@ -43,7 +43,7 @@ const langs = args.length ? args : ["ar"];
 // a different kind of wrong. Everything else on this list is not a word but a unit or a
 // key cap - MB, GB, Ctrl, Super - which no language translates.
 const ALLOW = [
-  "ORION", "DATUM", "EON", "FORGE", "PRISM", "REDLINE", "CORTEX", "LUCID", "SENTRIX",
+  "ORION", "DATUM", "EON", "FORGE", "PRISM", "REDLINE", "CORTEX", "LUCID", "IDENT",
   "VSCodium", "Chromium", "Chrome", "Firefox", "GIMP", "Inkscape", "Krita", "Blender",
   "LibreOffice", "Node.js", "Node", "Java", "OpenJDK", "NetBeans", "Android Studio",
   "Claude", "Copilot", "Kiro", "Parsec", "Figma", "Notion", "CapCut", "Lovable",

@@ -49,7 +49,7 @@ VENDOR = os.path.join(HERE, "apps-vendor")
 # Products this gate does not measure, and why. An absent row reads as covered; a named row with a
 # reason reads as true. Move one up into CASES when it gets a control whose effect can be read.
 NOT_MEASURED = [
-    ("sentrix", "the IDENT console answers 'The server could not answer just now' without its backend, "
+    ("ident", "the IDENT console answers 'The server could not answer just now' without its backend, "
                 "so no press on it reaches an effect that is the console's own"),
     ("forge", "no control chosen yet whose effect is readable without its backend"),
     ("cortex", "no control chosen yet whose effect is readable from the page"),

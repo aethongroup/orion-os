@@ -118,7 +118,7 @@
    "repo": null
   }
  },
- "sentrix": {
+ "ident": {
   "build_identity": {
    "kind": "meta-build",
    "value": "ident-console/fa8a37148da7"

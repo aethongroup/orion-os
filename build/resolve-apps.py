@@ -40,11 +40,20 @@ COMPANY = [
     ("forge", "FORGE", "forge-desktop-", "forge"),
     ("cortex", "CORTEX", "cortex-desktop-", "cortex"),
     ("redline", "REDLINE", "redline-", "overdrive"),
-    # SENTRIX is its own product and keeps its own name. It has no Linux build
-    # published, and that is the honest reason, not a resolver bug. IDENT is a
-    # different product, not a rename, so its ident-v2.2.13 package is not this
-    # row's package and must never be installed under this name.
-    ("sentrix", "SENTRIX", "sentrix-v", "sentrix"),
+    # This row used to ask the feed for a product called "sentrix", and there is none:
+    # SENTRIX is the old name of IDENT, and the feed carries it as ident with a Linux
+    # AppImage and .deb at 2.2.90 (read 2026-12-24T10:51Z). The old name survives in
+    # sentrix-v tag prefixes and in the console's host name, which is why the row looked
+    # right - the lookup missed, and the first-boot list told the person "no Linux build
+    # for this device" about a product that ships one. The id follows the product; the
+    # host it is served from does not have to.
+    #
+    # The last field is the command the shell runs, not the product's name. The 2.2.90
+    # .deb installs /opt/IDENT/sentrix-desktop and puts nothing on PATH - its own
+    # .desktop entry runs that path - and the shell Popens the exec string as given, so
+    # a bare "sentrix-desktop" would fail to launch and be swallowed. Named as the path
+    # the package actually installs (read out of IDENT-Linux-x64-2.2.90.deb, 2026-12-24).
+    ("ident", "IDENT", "ident-v", "/opt/IDENT/sentrix-desktop"),
 ]
 
 # Where a product's releases actually live. REDLINE publishes from its own downloads
