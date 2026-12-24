@@ -280,10 +280,36 @@ jobs:
       # refresh a pack, delete the rows it covered. The count it holds is the gate's own
       # output: run the gate for it, do not read a number out of this comment.
       - name: Every key the selected shell can show exists in its language packs
+        id: lang_gate
         if: ${{ inputs.iso_run == '' }}
         run: |
-          bash build/check-selected-shell-keys.sh --self-test
-          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+          # This job's steps are invisible to the verdict job, so the gate leaves its own
+          # answer behind: its exit code, and the last line it printed. On 24 Dec run
+          # 51563023619 was recorded as "failure" when its runner died in "Free disk space"
+          # and the gate had never run - a verdict that cannot tell a gate's refusal from a
+          # dead runner names the code for a fault of the machine. The two facts are written
+          # here, where they exist, and folded into the verdict below.
+          set -uo pipefail
+          rc=0
+          bash build/check-selected-shell-keys.sh --self-test > "$RUNNER_TEMP/lang-gate.log" 2>&1; rc=$?
+          if [ "$rc" -eq 0 ]; then
+            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1; rc=$?
+          fi
+          cat "$RUNNER_TEMP/lang-gate.log"
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt"
+          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt"
+          exit "$rc"
+
+      - name: Keep the gate's exit code and last line, so the verdict can say which happened
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lang-gate-verdict
+          path: |
+            ${{ runner.temp }}/gate-exit.txt
+            ${{ runner.temp }}/gate-last-line.txt
+          retention-days: 7
+          if-no-files-found: ignore
 
       # A path in a stylesheet or an <img> is a promise to the person looking at the screen: if
       # the file behind it is not in the tree, the tile is blank and every other gate stays
@@ -1293,6 +1319,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - name: Take the gate's own answer from the build job, if it left one
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: lang-gate-verdict
+          path: /tmp/lang-gate-verdict
+
       - name: Write proof/iso-last-run.json and push it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1300,9 +1333,67 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p proof
-          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"\n}\n' \
-            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
-            "$BUILD_RESULT" > proof/iso-last-run.json
+          # Two facts, so a reader can tell which kind of failure this was: the language
+          # gate's own exit code and last line when it refused (a fact about the code), and
+          # the build job's last completed step and the step it was inside when it stopped
+          # (a fact about the machine). "failure" alone named neither.
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          def read(path):
+              try:
+                  with open(path, encoding='utf-8') as f:
+                      return f.read().strip()
+              except OSError:
+                  return None
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          run_id = os.environ['GITHUB_RUN_ID']
+          out = {
+              'run_id': run_id,
+              'head_sha': os.environ['GITHUB_SHA'],
+              'run_url': '%s/%s/actions/runs/%s' % (os.environ['GITHUB_SERVER_URL'], repo, run_id),
+              'workflow': 'build-iso.yml',
+              'verdict': os.environ['BUILD_RESULT'],
+              'note': ('verdict is the build job\'s result. gate_exit and gate_last_line are the language '
+                       'gate\'s own refusal when it made one; last_completed_step and step_in_progress are '
+                       'where the build job stopped, which is how a runner that died reads differently from '
+                       'a gate that refused. The stage rows and frames are in the run artifacts.'),
+          }
+
+          gate_exit = read('/tmp/lang-gate-verdict/gate-exit.txt')
+          if gate_exit is not None:
+              out['gate_exit'] = gate_exit
+              if gate_exit not in ('', '0'):
+                  out['gate_last_line'] = (read('/tmp/lang-gate-verdict/gate-last-line.txt') or '')[:500]
+
+          try:
+              req = urllib.request.Request(
+                  'https://api.github.com/repos/%s/actions/runs/%s/jobs?per_page=20' % (repo, run_id),
+                  headers={'Authorization': 'Bearer ' + os.environ.get('GH_TOKEN', ''),
+                           'Accept': 'application/vnd.github+json',
+                           'User-Agent': 'orion-ci'})
+              jobs = json.load(urllib.request.urlopen(req, timeout=20)).get('jobs') or []
+              for job in jobs:
+                  if job.get('name') != 'build':
+                      continue
+                  steps = job.get('steps') or []
+                  done = [s for s in steps if s.get('status') == 'completed']
+                  if done:
+                      last = max(done, key=lambda s: s['number'])
+                      out['last_completed_step'] = '%d %s (%s)' % (last['number'], last['name'], last.get('conclusion'))
+                  running = [s for s in steps if s.get('status') == 'in_progress']
+                  if running:
+                      out['step_in_progress'] = '%d %s' % (running[0]['number'], running[0]['name'])
+                  out['build_job_status'] = job.get('status')
+                  break
+          except Exception as e:
+              out['build_job_facts_error'] = str(e)[:200]
+
+          with open('proof/iso-last-run.json', 'w', encoding='utf-8') as f:
+              json.dump(out, f, indent=2)
+              f.write('\n')
+          PY
           cat proof/iso-last-run.json
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"
