@@ -1,8 +1,8 @@
 {
  "dir": "/home/runner/work/orion-os/orion-os/build/live/includes.chroot/usr/share/orion/shell",
- "gap_keys": 108,
- "gap_cells": 10359,
- "frozen_cells": 3348,
+ "gap_keys": 143,
+ "gap_cells": 10499,
+ "frozen_cells": 3208,
  "families": {
   "plf": {
    "keys": 84,
@@ -23,6 +23,10 @@
   "qs": {
    "keys": 2,
    "cells": 190
+  },
+  "br": {
+   "keys": 35,
+   "cells": 140
   },
   "a": {
    "keys": 1,
@@ -434,6 +438,356 @@
     "zh-CN",
     "zh-TW",
     "zu"
+   ]
+  },
+  {
+   "key": "br_addr",
+   "english": "Address",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_back",
+   "english": "Back",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_bm_off",
+   "english": "Removed from bookmarks",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_bm_on",
+   "english": "Added to bookmarks",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_bookmark",
+   "english": "Bookmark",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_bookmarks",
+   "english": "Bookmarks",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_cleared",
+   "english": "Cleared",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_close",
+   "english": "Close",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_close_tab",
+   "english": "Close tab",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_delete",
+   "english": "Delete",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_dl_big",
+   "english": "This file is larger than 25 MB, so ORBIT did not keep it",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_dl_cors",
+   "english": "The site does not allow ORBIT to read the file, or the network failed. Open it in a tab to download it there.",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_dl_done",
+   "english": "Downloaded",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_dl_page",
+   "english": "Download this page",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_downloads",
+   "english": "Downloads",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_engine_silent",
+   "english": "no reason was given",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_failed",
+   "english": "Failed",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_filter",
+   "english": "Filter",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_fwd",
+   "english": "Forward",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_history",
+   "english": "History",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_home",
+   "english": "Home",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_menu",
+   "english": "Menu",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_new_tab",
+   "english": "New tab",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_no_downloads",
+   "english": "No downloads yet.",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_none_closed",
+   "english": "No closed tab to reopen",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_now",
+   "english": "now",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_recent",
+   "english": "Recent",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_reload",
+   "english": "Reload",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_reopen",
+   "english": "Reopen closed tab",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_retry",
+   "english": "Retry",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_saved_to",
+   "english": "Saved to",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_search_engine",
+   "english": "Search engine",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_search_for",
+   "english": "Search for",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_search_ph",
+   "english": "Search the web",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
+   ]
+  },
+  {
+   "key": "br_start_title",
+   "english": "ORBIT Browser",
+   "packs": [
+    "be",
+    "cs",
+    "da",
+    "mt"
    ]
   },
   {
