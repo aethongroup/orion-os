@@ -321,7 +321,7 @@ jobs:
             RC=3
           fi
           echo "== the boot stage's own rows =="
-          grep -h "^CLAIM\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -30 || true
+          grep -h "^CLAIM\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -30 || true  # printed for the log only; a run that died before boot wrote no rows, and $RC below is the verdict
           echo "boot stage exit: $RC"
           exit "$RC"
 
@@ -335,9 +335,9 @@ jobs:
           D="${{ runner.temp }}/vm-state-artifact"
           mkdir -p "$D"
           for f in "${{ runner.temp }}/vm-state.gz" "${{ runner.temp }}/vm-state.json" /tmp/android-proof-status.txt /tmp/android-serial.log /tmp/android-claims.txt; do
-            [ -f "$f" ] && cp -f "$f" "$D/" || true
+            [ -f "$f" ] && cp -f "$f" "$D/" || true  # the list is what evidence MIGHT exist; a file the run never wrote is absent, not a failure
           done
-          ls -l "$D" || true
+          ls -l "$D" || true  # a listing for a human; the [ -s "$D/vm-state.gz" ] test below is what decides
           if [ -s "$D/vm-state.gz" ]; then
             echo "state-saved: $(stat -c%s "$D/vm-state.gz") bytes in $D/vm-state.gz"
           else
@@ -553,13 +553,13 @@ jobs:
           fi
           BOOT_STATUS="${{ runner.temp }}/state/android-proof-status.txt"
           if [ -s "$BOOT_STATUS" ]; then
-            grep -h 'state=assert-failed' "$BOOT_STATUS" >> "$ARRIVAL" 2>/dev/null || true
+            grep -h 'state=assert-failed' "$BOOT_STATUS" >> "$ARRIVAL" 2>/dev/null || true  # the boot job may have written no assert-failed row; the arrival marker is what matters here
           fi
           cat "$ARRIVAL"
           if [ -s "$S" ]; then
             echo "stage=measure" >> "$GITHUB_OUTPUT"
             echo "the boot job saved $S ($(stat -c%s "$S") bytes); this job restores it"
-            cat "${{ runner.temp }}/state/vm-state.json" 2>/dev/null || true
+            cat "${{ runner.temp }}/state/vm-state.json" 2>/dev/null || true  # printed so the log shows what was restored; the restore itself is decided by the checks below
           else
             REASON="the boot job saved no machine state ($(tr -d '\n' < "${{ runner.temp }}/state/vm-state.json" 2>/dev/null || echo 'no state.json reached this job'))"
             printf 'stage=all\n' >> "$GITHUB_OUTPUT"
@@ -601,7 +601,7 @@ jobs:
             RC=3
           fi
           echo "== the proof's own verdict lines =="
-          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true
+          grep -h "^CLAIM\|^ORION_ANDROID\|^RESULT\|^PROOF" /tmp/android-serial.log 2>/dev/null | tail -40 || true  # printed for the log only; $RC below is the proof's verdict, not this line
           echo "proof exit: $RC"
           exit "$RC"
 
@@ -618,12 +618,12 @@ jobs:
           set -uo pipefail
           D=evidence
           mkdir -p "$D"
-          cp -f screenshots-android/*.png "$D/" 2>/dev/null || true
-          cp -f screenshots-android/*.log "$D/" 2>/dev/null || true
+          cp -f screenshots-android/*.png "$D/" 2>/dev/null || true  # screenshots are best effort - a renderer that could not draw writes none - and the verdict rows decide
+          cp -f screenshots-android/*.log "$D/" 2>/dev/null || true  # the log files are copied if the run wrote them; their absence is not a failure of the proof
           for f in /tmp/android-serial.log /tmp/android-proof-run.log /tmp/android-claims.txt /tmp/android-proof-status.txt /tmp/android-state-pre.txt; do
-            [ -f "$f" ] && cp -f "$f" "$D/" || true
+            [ -f "$f" ] && cp -f "$f" "$D/" || true  # the list is what evidence MIGHT exist; a file the run never wrote is absent, not a failure
           done
-          ls -l "$D" || true
+          ls -l "$D" || true  # a listing for a human; the byte count below and the checks above are what decide
           echo "evidence bytes: $(du -sb "$D" 2>/dev/null | cut -f1)"
           [ -s "$D/android-serial.log" ] || echo "::warning title=no-serial-log::the guest console is not in the evidence directory"
           [ -s "$D/android-proof-run.log" ] || echo "::warning title=no-host-log::the proof's own output is not in the evidence directory"
