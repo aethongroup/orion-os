@@ -7,7 +7,7 @@
   "build": "5953429b6018",
   "version": "0.6.14",
   "page_stamp": "orion-web-v837",
-  "fetched_at": "2026-12-24T15:41:05+02:00",
+  "fetched_at": "2026-12-24T16:29:57+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -36,6 +36,16 @@
       "why": "# why: the ORBIT ISO cannot be built while its key gate is red, and the gate is red because four packs #      are short of strings the shell draws. They are filled here rather than in the vendored tree directly, #      because a re-vendor rewrites that tree: an edit made in place survives until the next fetch-shell.py #      run and then disappears without a trace, which is what happened to the first attempt at this fill #      (99c72ece, erased by 68efbfbf twenty-four minutes later). # # what: cy was filled earlier and is already in the tree; this patch carries ga (72 plural cells), mt (59 #       non-plural strings), be (58 plural + 59 strings) and cs (58 plural + 59 strings). The waiver shrinks #       in the same commit, because a waiver may only shrink and a filled cell must leave it. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 #       non-plural strings are governed by build/lang-59-glossary.md, and those notes travel with the strings #       in build/lang-59-queue.json so a fill that is not a person still sees them.",
       "upstream_sha256": "35430f92be1feca8e54fe80798bdf149dc3b3798621e34ef3e9ceb8fc13fc707",
       "sha256": "36dfeeb44d0dd183fea04625bed9d72ad0987e7767e9bf1cf3c8bb58573d7558"
+    },
+    {
+      "path": "build/shell-patches/0003-fill-da-pack.patch",
+      "files": [
+        "lang/da.json"
+      ],
+      "file": "lang/da.json",
+      "why": "# why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002 #      proved that the declared form survives one (re-vendor 6a9f6a9 kept ga, mt, be and cs filled). # # what: da (Danish) - 30 plural cells (two categories: one, other) and all 59 non-plural strings. The waiver #       shrinks in the same commit: 8,306 -> 8,219 cells, 94 -> 93 packs owing. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 strings #       are governed by build/lang-59-glossary.md, whose notes travel in build/lang-59-queue.json.",
+      "upstream_sha256": "9258f744f402d37020761d089db5b97607971ea607d612cfd5842408ae5c1f48",
+      "sha256": "b8b96d767a76dc65b7f01e3b2c4b3626e0ae81e1502dd7fed5d5296de1818a66"
     }
   ],
   "files": {
@@ -5923,8 +5933,9 @@
       "bytes": 48416
     },
     "lang/da.json": {
-      "sha256": "9258f744f402d37020761d089db5b97607971ea607d612cfd5842408ae5c1f48",
-      "bytes": 46836
+      "sha256": "6609ee1bc5fb8278a86e80dcd2596c684aed4464a353df910bbf8393d6b71f77",
+      "bytes": 53693,
+      "upstream_sha256": "9258f744f402d37020761d089db5b97607971ea607d612cfd5842408ae5c1f48"
     },
     "lang/de.json": {
       "sha256": "399b46ce30587643bcb999ff44d13a78201bfbfe80715d3739223ebefbc354ef",

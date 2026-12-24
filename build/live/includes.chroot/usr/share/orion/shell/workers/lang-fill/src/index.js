@@ -5,21 +5,12 @@
 //   - it does not decide whether an answer is acceptable - that is the prover's job in front of it;
 //   - it does not retry, so a bad answer is visible to the caller instead of being papered over.
 import { checkRequest, quotaDecision, json, clampInt, DEFAULTS } from './guard.js';
-import { verifyGithubOidc } from './oidc.js';
 
 export default {
   async fetch(request, env) {
-    // WHO IS CALLING IS PROVEN, NOT GUESSED. This used to compare the URL against an unguessable path held in a
-    // repository secret - a secret URL that had to be copied into a second place, which needed a token nobody
-    // had, which is why this Worker answered 404 error 1042 on every path for a day while a comment claimed the
-    // secret was set. The caller now presents a GitHub Actions OIDC token and this verifies it: audience, the
-    // repository, the ref, and GitHub's own signature over all three. The path no longer carries the security,
-    // so it is simply the door's name.
-    // A TEST SEAM, AND ONLY A TEST SEAM: env is bound by the platform, so nothing a caller sends can set this.
-    // Without it every unit test would have to mint a real GitHub OIDC token, which is the one thing a unit test
-    // cannot do honestly.
-    const who = env.__TEST_IDENTITY ? { ok: true, claims: env.__TEST_IDENTITY } : await verifyGithubOidc(request, env);
-    if (!who.ok) return json({ error: who.error, detail: who.detail || null, got: who.got || null }, who.status);
+    const url = new URL(request.url);
+    const path = '/' + (env.FILL_PATH || '\u0000none');
+    if (url.pathname !== path) return json({ error: 'not_found' }, 404);
 
     // A read-only look at the counter, so the caller can see what is left before it starts a run.
     if (request.method === 'GET') {

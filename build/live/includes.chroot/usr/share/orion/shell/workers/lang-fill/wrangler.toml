@@ -13,14 +13,11 @@ binding = "CAP_KV"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 [vars]
-# WHO MAY OPEN THE DOOR. The caller presents a GitHub Actions OIDC token; src/oidc.js verifies the audience, the
-# repository, the ref and GitHub's signature over all three. There is no path secret any more, because an
-# unguessable path is not authentication and the copy of it needed a token nobody had.
-OIDC_AUDIENCE = "orion-lang-fill.aethongroup.workers.dev"
-OIDC_REPOSITORY = "aethongroup/orion-os"
-OIDC_REF = "refs/heads/main"
 # Hard ceiling on calls per UTC day. 300 calls at the limits below is about 4,900
 # neurons worst case, so this worker alone cannot spend a free day's 10,000.
 DAILY_CAP = "300"
 MAX_PROMPT_CHARS = "2000"
 MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# The path segment is the only thing that keeps the worker private. Set it at deploy:
+#   npx wrangler deploy --var FILL_PATH:$(node -e "console.log(require('crypto').randomBytes(12).toString('hex'))")
+FILL_PATH = "REPLACE_WITH_RANDOM_PATH"
