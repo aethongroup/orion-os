@@ -86,6 +86,33 @@ def main():
                                 % (code, done, pending, done + pending, applicable))
         else:
             findings.append("%s: the picker's row carries no done/pending pair, so whether it adds up was not measured" % code)
+        # 5. pending is a residual and has to behave like one: it is tot - not_applicable - done, never an
+        #    independent count. A cell can carry a value and still not be translated - a cognate, an
+        #    allow-listed identical, a placeholder-only value - so pending can legitimately be larger than
+        #    blank, and a row that leaves that difference unexplained shows a person a number they cannot
+        #    account for. The row must carry the count of those cells, by kind, and it must equal the gap.
+        gap = None
+        if isinstance(pending, int) and isinstance(row.get("blank"), int):
+            gap = pending - row["blank"]
+        explained = row.get("explained")
+        if explained is None:
+            findings.append("%s: the row does not say what its pending count is made of, so pending %r against "
+                            "blank %r leaves %r cell(s) a reader cannot account for"
+                            % (code, row.get("pending"), row.get("blank"), gap))
+        else:
+            parts = explained if isinstance(explained, dict) else {"unstated": explained}
+            bad = [k for k, v in parts.items() if not isinstance(v, int) or isinstance(v, bool) or v < 0]
+            if bad:
+                findings.append("%s: the row's explained block carries %s that is not a count of cells"
+                                % (code, ", ".join(sorted(bad))))
+            elif gap is None:
+                findings.append("%s: the row carries an explained block and no pending/blank pair to check it against"
+                                % code)
+            elif sum(parts.values()) != gap:
+                findings.append("%s: the row says %d cell(s) carry a value and are not counted as translated (%s), "
+                                "and pending %d - blank %d = %d"
+                                % (code, sum(parts.values()), ", ".join("%s %d" % (k, parts[k]) for k in sorted(parts)),
+                                   pending, row["blank"], gap))
         # 4. a count cannot exceed the set it counts. blank is the applicable English keys the pack does not
         # carry, and not_applicable is a subset of the English set, so neither can be larger than the set or
         # larger than the pack - a generation that mixed two key sets broke this before it broke anything else.
