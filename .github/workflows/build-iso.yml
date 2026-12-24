@@ -4,23 +4,14 @@ name: Build ORION OS ISO
 run-name: ORION ISO ${{ inputs.stages || 'all' }}${{ inputs.iso_run && format(' (ISO from run {0})', inputs.iso_run) || '' }}
 
 on:
-  push:
-    branches: [main]
-    # An image build costs 19 minutes of build and two and a half hours of harness, and on
-    # 2026-12-12 a pin bump queued one behind another while the run carrying the fix waited.
-    # So a push only builds when it touched something the image is made of: the build tree
-    # (scripts, the live tree, the hooks, the vendored apps and their pins), the vendored shell
-    # the image ships byte for byte, or the build's own definition. A README, a note, a doc or a
-    # change to another workflow starts no image build.
-    #
-    # A pin bump inside build/ still builds, because it changes what lands on the image; if that
-    # turns out to be churn too, the lever is a "would this image be identical" check, not a
-    # narrower filter that would silently skip a real change.
-    paths:
-      - 'build/**'
-      - 'shell/**'
-      - '.github/workflows/build-iso.yml'
-      - '.github/workflows/publish-from-run.yml'
+  # A disc is a deliberate act: a workflow_dispatch naming the commit it builds, never a push.
+  # Until 2026-12-24 this workflow also ran on a push to main when the push touched the image's
+  # inputs, and the concurrency group meant every push-triggered run queued behind the last and
+  # was then cancelled by the next push. In one hour that produced four runs reading "cancelled"
+  # with zero jobs each, which is indistinguishable from a broken workflow to anyone reading the
+  # run list - and it made "the disc of record" whichever push happened to survive rather than a
+  # choice somebody made. A disc costs 19 minutes of build and two and a half hours of harness;
+  # that is worth a dispatch, and a dispatch names the tree it builds.
   workflow_dispatch:
     inputs:
       publish:
@@ -89,7 +80,12 @@ concurrency:
   # runs 49777933712, 49778329666, 49778496383 and 49778638610: each shows "cancelled" and each had
   # zero jobs, so none of them had started building. The run that was actually building
   # (49777825423) kept the group for 53 minutes while all four came and went.
-  group: iso-${{ github.ref }}
+  # Split by what is being built. An android disc stages a 1.3 GB system image and produces a
+  # disc of about 4.42 GB in three parts; a plain disc produces 2.59 GB in two. They measure
+  # different things and must not share one slot: on 2026-12-24 dispatching the plain disc
+  # cancelled a queued android disc that had not started a job, so the two could never be in
+  # flight together even though nothing about them competes.
+  group: iso-${{ github.ref }}-${{ inputs.android_image && 'android' || 'plain' }}
   cancel-in-progress: false
 
 jobs:
