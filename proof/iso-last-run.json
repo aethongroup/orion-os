@@ -1,10 +1,12 @@
 {
-  "run_id": "51579492326",
-  "head_sha": "560e6043bcdad563b63883869f450caf0692e3f5",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51579492326",
+  "run_id": "51582653823",
+  "head_sha": "c2113f70b670cb3d982037ae15ace5c271f1164d",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51582653823",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
+  "gate_exit": "1",
+  "gate_last_line": "FAIL: 96 drawn key(s) are not in their pack and not on the waiver: a_sec, ab_boot_none, ab_disk_note, ab_measuring, plf_apps_few, plf_apps_many, plf_apps_one, plf_apps_other, plf_apps_two, plf_boots_few, plf_boots_many, plf_boots_one ...",
   "last_completed_step": "131 Complete job (success)",
   "build_job_status": "completed"
 }
