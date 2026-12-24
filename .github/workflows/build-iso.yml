@@ -301,15 +301,22 @@ jobs:
           # and the gate had never run - a verdict that cannot tell a gate's refusal from a
           # dead runner names the code for a fault of the machine. The two facts are written
           # here, where they exist, and folded into the verdict below.
+          # The gate's failure must survive long enough to be read. This step runs under
+          # `bash -e`, and `cmd; rc=$?` does NOT shield a failing command from -e: it aborts the
+          # step at that line. On 2026-12-24 that is exactly what happened - runs 51579770245 and
+          # 51579788185 died here with no gate output at all, no gate-exit.txt and no
+          # gate-last-line.txt, so the verdict job reported "failure" and could say nothing about
+          # why, and the artifact step above found "No files were found". Every command below is
+          # written so a non-zero exit becomes a value instead of ending the step.
           set -uo pipefail
           rc=0
-          bash build/check-selected-shell-keys.sh --self-test > "$RUNNER_TEMP/lang-gate.log" 2>&1; rc=$?
+          bash build/check-selected-shell-keys.sh --self-test > "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
           if [ "$rc" -eq 0 ]; then
-            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1; rc=$?
+            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
           fi
-          cat "$RUNNER_TEMP/lang-gate.log"
-          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt"
-          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt"
+          cat "$RUNNER_TEMP/lang-gate.log" || true
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true
+          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true
           exit "$rc"
 
       - name: Keep the gate's exit code and last line, so the verdict can say which happened
