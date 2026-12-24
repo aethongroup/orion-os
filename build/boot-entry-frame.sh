@@ -46,6 +46,12 @@ entry_cleanup(){
   # A screen that was drawn and then lost is measured, and it is not a pass: the entry left a
   # person looking at a dark screen. It is not "unmeasured" either, so it gets its own word.
   [ "$status" -eq 4 ] && result=lost
+  # A fail-safe boot whose own report says the display manager never came up is not a pass,
+  # whatever the pixels show: on run 51423168975 this entry read result=pass on 12,665 lit pixels
+  # (one per cent of a 1280x800 screen - a text console) while the same boot's report said
+  # "lightdm.service active: failed". Pixels can say something is drawn; only the report can say
+  # a session is up.
+  [ "$status" -eq 5 ] && result=fail
   [ "$preseed" = "WRONG-PRESEED" ] && result=fail
   summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} last_lit=${LAST_LIT:-none} drawn_then_lost=${LOST:-no} preseed=${preseed:-none}"
   mkdir -p "$OUT"
@@ -225,6 +231,21 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # made by the harness. So the split is drawn against not-drawn, and the frames stay as the record
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
+# The entry that promises a desktop is judged by its own report first, and by pixels second.
+if grep -Fqa -- "ORION_FALLBACK_REPORT begin" "/tmp/serial-$NAME.log" 2>/dev/null; then
+  REPORT="$(sed -n '/ORION_FALLBACK_REPORT begin/,/ORION_FALLBACK_REPORT end/p' "/tmp/serial-$NAME.log" 2>/dev/null | tr -d '\r')"
+  DM_STATE="$(printf '%s\n' "$REPORT" | sed -n 's/^display-manager.service active: //p' | tail -1)"
+  SESSION_STATE="$(printf '%s\n' "$REPORT" | sed -n 's/^lightdm.service active: //p' | tail -1)"
+  echo "entry $NAME: the boot's own report says display-manager=${DM_STATE:-unread}, lightdm=${SESSION_STATE:-unread}"
+  if [ "${DM_STATE:-unread}" != "active" ]; then
+    echo "MEASURED BUT NO SESSION: $NAME drew something (${VERDICT}) and the boot's own report says"
+    echo "the display manager is ${DM_STATE:-unread} and lightdm is ${SESSION_STATE:-unread}: there is no"
+    echo "session on that screen. A lit console is not a desktop, so this entry fails on its own"
+    echo "evidence, not on the frames. What the machine said about the session:"
+    printf '%s\n' "$REPORT" | head -60
+    exit 5
+  fi
+fi
 if [ "$FRAME_RC" -eq 4 ]; then
   # Drawn and then lost. Run 51291555658's fail-safe entry drew its boot log from t005 to t155
   # and every frame from t160 to t540 was black, because the display manager took the screen and
