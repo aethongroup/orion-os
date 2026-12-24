@@ -187,10 +187,36 @@ jobs:
             echo "UNMEASURED: could not read main's tip from origin, so this run proceeds as if it were current"
             echo "stale=false" >> "$GITHUB_OUTPUT"
           elif [ "$tip" != "$head" ]; then
-            echo "STALE: main has moved past this run's commit, so this run stands aside."
-            echo "STALE: it builds nothing and gives the concurrency slot back to the newer run."
-            echo "STALE: nothing failed here - the tree it would have built is no longer the tree."
-            echo "stale=true" >> "$GITHUB_OUTPUT"
+            # Main moved. The question is not whether the tree moved but whether the IMAGE moved.
+            # Every run's verdict job commits proof/iso-last-run.json to main, so with two discs in
+            # flight each one's verdict makes the other look stale - measured on 2026-12-24, when
+            # 7b09c102 ("verdict: build-iso run 51582653823 (failure)") stood down a disc that had
+            # been dispatched one minute earlier. A commit that touches only proof/, docs/ or a
+            # Markdown file changes nothing the image is made of, and standing a run down for it
+            # spends a runner to learn nothing.
+            if git fetch --depth=1 origin "$tip" >/dev/null 2>&1; then
+              all_moved=$(git diff --name-only "$head" "$tip")
+              moved=$(printf '%s\n' "$all_moved" | grep -Ev '^(proof/|docs/)|[.]md$' || true)
+            else
+              moved="UNMEASURED"
+            fi
+            if [ "$moved" = "UNMEASURED" ]; then
+              echo "UNMEASURED: main moved, but the newer commit could not be fetched, so which paths"
+              echo "UNMEASURED: moved is unknown. This run proceeds and says so, the same way an"
+              echo "UNMEASURED: unreadable tip does - cannot tell is not stale."
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+            elif [ -z "$moved" ]; then
+              echo "main moved past this commit, but only in paths the image is not made of:"
+              printf '%s\n' "$all_moved" | sed 's/^/  /'
+              echo "this run builds the same image inputs, so it proceeds"
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "STALE: main has moved past this run's commit in paths the image is built from:"
+              printf '%s\n' "$moved" | sed 's/^/  /'
+              echo "STALE: this run builds nothing and gives the concurrency slot back to the newer run."
+              echo "STALE: nothing failed here - the image inputs it would have built are no longer main's."
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "this run is for the tip of main"
             echo "stale=false" >> "$GITHUB_OUTPUT"
