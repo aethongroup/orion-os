@@ -181,7 +181,7 @@ function seedFor(lang) {
 // clean session, so it gets its own error and its own exit code, and the message carries
 // what the browser itself said on its way out.
 class Unmeasured extends Error {}
-async function readShell(url, lang) {
+async function readShell(url, lang, switchTo) {
   const { target, stop } = await launchChrome(chromeBin, [
     `--lang=${lang}`, `--accept-lang=${lang}`, "--window-size=1440,900",
   ]);
@@ -365,13 +365,13 @@ async function readShell(url, lang) {
     // element that draws a word through an attribute whether its value is still an English one. It names
     // the element and the key, because a failure has to be a fix and not a hunt. A value more than one key
     // carries is skipped, the same rule the shell's own sweep uses: key order is not meaning.
-    if (lang !== "en") {
+    if (switchTo) {
       try {
         got.switched = await evaluate(`(() => {
           const set=(l)=>{ S.lang=l; applyLang();
             if(typeof relangAll==='function')relangAll();
             if(typeof buildBar==='function')buildBar(); };
-          const was=S.lang; set('en'); set(${PACK_LANG});
+          const was='en (boot)'; set('en'); set(${JSON.stringify(switchTo)});
           const en=(typeof L!=='undefined'&&L.en)||{}; const rev=Object.create(null);
           for(const k in en){const v=en[k];if(typeof v!=='string'||!v)continue;(rev[v]||(rev[v]=[])).push(k)}
           const out=[];
@@ -399,12 +399,12 @@ async function readShell(url, lang) {
 // test. A string that comes back byte-identical in both has not been translated, whatever
 // the reason - a missing entry or a literal in the markup. Product names are excluded, so
 // what is left is copy that reaches an Arabic screen in English.
-async function surfacesIn(lang) {
+async function surfacesIn(lang, switchTo) {
   const dir = page();
   const srv = await serve(dir);
   const url = `http://127.0.0.1:${srv.address().port}/index.html`;
   try {
-    return await readShell(url, lang);
+    return await readShell(url, lang, switchTo);
   } finally {
     srv.close();
   }
@@ -568,6 +568,37 @@ for (const lang of langs) {
     console.log(`   switch with no reload: UNMEASURED (${got.switched.error}) - not a pass`);
     bad++;
   }
+  // THE CASE A PERSON ACTUALLY HITS: the machine boots in one language and they switch later, so every
+  // control built at boot was built in the language it booted in. Reading each locale from a fresh load
+  // cannot see that, and neither can a switch that starts from the locale under test - which is what the
+  // block above did before this existed, and why it named the window dots and never the notification bell.
+  // So this run boots in English and switches to the locale, and asks the same question of every label.
+  if (lang !== "en") {
+    try {
+      const boot = await surfacesIn("en", lang);
+      const s2 = boot.switched;
+      if (s2 && s2.offenders) {
+        if (s2.offenders.length) {
+          console.log(`   ${s2.offenders.length} label(s) stayed English when the machine booted in English and`
+            + ` switched to ${lang}:`);
+          for (const o of s2.offenders.slice(0, 20)) {
+            console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
+              + ` should be t('${o.key}') = "${o.want}"`);
+          }
+          bad++;
+        } else {
+          console.log(`   booted in English, switched to ${lang}: no label stayed English`);
+        }
+      } else {
+        console.log(`   booted in English, switched to ${lang}: UNMEASURED`
+          + ` (${(s2 && s2.error) || "the switch did not report"}) - not a pass`);
+        bad++;
+      }
+    } catch (exc) {
+      console.log(`   booted in English, switched to ${lang}: UNMEASURED (${exc.message}) - not a pass`);
+      bad++;
+    }
+  }
   if (got.enKeys && got.enKeys.length) {
     // Two different questions, kept apart. The runtime dictionary is the authority on what a
     // session can render; lang/en.json is the file the shell ships. A key the runtime declares
@@ -575,8 +606,14 @@ for (const lang of langs) {
     const published = new Set(Object.keys(JSON.parse(readFileSync(join(shell, "lang/en.json"), "utf8"))));
     const runtimeOnly = got.enKeys.filter((k) => !published.has(k));
     const fileOnly = [...published].filter((k) => !got.enKeys.includes(k));
-    console.log(`   runtime dictionary: ${got.enKeys.length} keys; ${lang} pack carries ${got.packKeys};`
-      + ` ${got.missing.length} English key(s) absent from it (count only: check-lang-keys.py owns that gate)`);
+    // A NOTE, NOT A FINDING, AND IT HAS TO LOOK LIKE ONE. This line counts keys the runtime can render and
+    // the pack does not carry; it never adds to `bad`, because check-lang-keys.py is the gate for that and
+    // this is a count. It used to sit in the same shape as the findings above it, so a run that was red for
+    // a real reason and a run that merely had four runtime-only keys read the same way at a glance. It is
+    // marked now, and it says what it is not.
+    console.log(`   NOTE (not a finding, does not affect the verdict): ${got.missing.length} English key(s)`
+      + ` absent from the ${lang} pack - the runtime can render ${got.enKeys.length} keys and the pack carries`
+      + ` ${got.packKeys}; check-lang-keys.py owns whether that is red`);
     console.log(`   runtime vs lang/en.json (${published.size} keys): ${runtimeOnly.length} only at runtime`
       + `${runtimeOnly.length ? " (" + runtimeOnly.slice(0, 6).join(", ") + ")" : ""},`
       + ` ${fileOnly.length} only in the file${fileOnly.length ? " (" + fileOnly.slice(0, 6).join(", ") + ")" : ""}`);
