@@ -30,7 +30,12 @@ jobs:
         shell: bash
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # THE SAME ACCOUNT THE SITE DEPLOYS TO, AS A LITERAL. Every other place in the fleet names this account by
+      # its id - orion-web's deploy workflow at workflow level, tools/ship.sh, and the credential probe that
+      # exercises the token against it - so a secret override here was the one place the worker could be aimed
+      # at a different account than the site that ships beside it. Measured 2026-12-24: the KV step failed on a
+      # token that could not read what it asked for, while the Pages deploys on this account kept working.
+      CLOUDFLARE_ACCOUNT_ID: '958e5017e0e74e6858938ea978382ae9'
       WORKER_DIR: build/live/includes.chroot/usr/share/orion/shell/workers/lang-fill
       KV_TITLE: LANG_FILL_CAP
       DOOR_URL: https://orion-lang-fill.aethongroup.workers.dev/fill
