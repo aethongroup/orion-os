@@ -943,7 +943,11 @@ jobs:
         # was killing a working kernel update: run 49215813291 printed nothing for 15
         # minutes while apt was installing a kernel and the whole step was torn down, so
         # the kernel rows came out unmeasured rather than measured.
-        run: bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 13800 bash build/install-test.sh
+        # The heartbeat is the second clock. This step prints while it loops, so silence never fires; on
+        # 2026-12-24 it sat 143 minutes while heartbeat/iso stopped at 19:54:32Z and nobody was watching the
+        # branch. Twenty minutes is four times the healthy cadence (a heartbeat every five) and a third of
+        # the 45-minute silence bound, so it fires while the step still looks busy rather than after it.
+        run: bash tools/ci/no-silence.sh --minutes 45 --heartbeat-minutes 20 -- timeout --signal=TERM 13800 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse
