@@ -1,1 +1,1 @@
-{"at":"2026-12-24T15:26:12Z","run":"51588337343","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":3101}
+{"at":"2026-12-24T15:30:42Z","run":"51587103755","job":"build","phase":"stage 4e: the Windows support question answers itself with not now","stage":"firstboot-card-return","elapsed":5429}
