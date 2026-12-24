@@ -24,6 +24,13 @@ import { dirname, extname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const here = dirname(new URL(import.meta.url).pathname);
+function git(...args) {
+  try {
+    return spawnSync("git", args, { cwd: here, encoding: "utf8" }).stdout.trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
 const chroot = join(here, "live/includes.chroot");
 const palettes = JSON.parse(
   readFileSync(join(chroot, "usr/share/orion/palette/palettes.json"), "utf8")).palettes;
@@ -170,6 +177,15 @@ async function readPage(url) {
   }
 }
 
+// A green that does not say which tree it measured is not a green for main. On 2026-12-24 the
+// only greens this check produced in two days were on branch android-shell-and-link, carrying a
+// shell page from 2026-12-20, while every run on main failed it - and the result line said the
+// same words either way. The branch, the commit and the page's digest go in the output, so a
+// reader can tell what a green was green about without opening the run.
+const treeBranch = process.env.GITHUB_REF_NAME || process.env.GITHUB_HEAD_REF || git("rev-parse", "--abbrev-ref", "HEAD");
+const treeCommit = process.env.GITHUB_SHA || git("rev-parse", "HEAD");
+const pageDigest = createHash("sha256").update(readFileSync(join(shell, "index.html"))).digest("hex");
+console.log(`palette tree: branch ${treeBranch} commit ${treeCommit} page sha256 ${pageDigest}`);
 console.log(`palette command: ${JSON.stringify([process.execPath, ...process.argv.slice(1)])}`);
 console.log(`palette browser: ${chromeBin} (${browserVersion(chromeBin)}); Node ${process.version}`);
 for (const path of [engine, join(palDir, "palettes.json"), join(shell, "index.html")]) {
@@ -239,7 +255,7 @@ for (let i = 0; i < palettes.length; i++) {
 }
 if (process.exitCode === 3) process.exit(3);
 if (bad) {
-  console.log(`\n${bad} palette(s) did not render the desktop the palette asks for.`);
+  console.log(`\n${bad} palette(s) did not render the desktop the palette asks for - on branch ${treeBranch} commit ${treeCommit} page sha256 ${pageDigest}.`);
   process.exit(1);
 }
 console.log(`\nall ${palettes.length} palettes render their icons, their accent and a wallpaper that follows it`);
