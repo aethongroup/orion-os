@@ -1,1 +1,1 @@
-{"at":"2026-12-24T16:23:15Z","run":"51588337343","job":"build","phase":"stage 4e: the same disk on a normal link, to the end","stage":"firstboot-slow-network","elapsed":6524}
+{"at":"2026-12-24T16:34:28Z","run":"51588320779","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":8436}
