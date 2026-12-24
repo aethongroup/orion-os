@@ -44,11 +44,33 @@ import tempfile
 # alone said "does not reverse-apply", while reversing 0005 and then 0004 gave 399b46ce30587643, exactly the
 # upstream the record names. So: copy the shipped files once, walk the chain backwards, and after each patch
 # compare the files it names with that patch's own recorded upstream.
+# A RETIRED PATCH IS STILL A RECORD. On 2026-12-24 the re-vendor brought four declared fills into the packs
+# directly, so 0004-0007 describe a tree that no longer exists and there is nothing left to reverse them
+# against. Deleting the rows would have deleted the only trace of what they carried, which is the defect
+# this file exists to prevent, so each keeps its path and both hashes and gains a retired date and reason.
+# The guard is the other half: a row marked retired whose patch file is still in the tree is a contradiction
+# and fails here, so "retire" can never mean "skip a patch that is still being applied", and a retired row
+# without its hashes or its reason is a row that stopped being evidence.
 recs = []
+retired = []
 for rec in prov.get("patches") or []:
     patch_path = rec.get("path") or ""
     names = rec.get("files") or ([rec["file"]] if rec.get("file") else [])
     patch_file = os.path.join(os.path.dirname(HERE), patch_path)
+    was = rec.get("retired")
+    if was is not None:
+        if not isinstance(was, dict) or not was.get("date") or not was.get("reason"):
+            bad.append("declared patch %s is marked retired without a date and a reason" % patch_path)
+            continue
+        if not rec.get("sha256") or not rec.get("upstream_sha256"):
+            bad.append("declared patch %s is retired and kept no hashes to remember it by" % patch_path)
+            continue
+        if os.path.isfile(patch_file):
+            bad.append("declared patch %s is marked retired on %s but the file is still in the tree"
+                       % (patch_path, was.get("date")))
+            continue
+        retired.append((patch_path, was))
+        continue
     if not os.path.isfile(patch_file):
         bad.append("declared patch %s is missing" % patch_path)
         continue
@@ -106,7 +128,11 @@ if bad:
     for b in bad:
         print("  " + b)
     sys.exit(1)
+tail = ""
+if recs:
+    tail += ", plus %d declared patch(es) proved against upstream" % len(recs)
+if retired:
+    tail += ", and %d retired and named: %s" % (
+        len(retired), ", ".join("%s (%s)" % (os.path.basename(p), r["date"]) for p, r in retired))
 print("shell provenance ok: index.html %s (%d files from %s%s)"
-      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"],
-         ", plus %d declared patch(es) proved against upstream" % len(prov.get("patches") or [])
-         if prov.get("patches") else ""))
+      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"], tail))
