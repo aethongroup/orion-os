@@ -133,6 +133,8 @@ def main(argv):
         # patch, and a waiver cut to match it describes the PATCHED tree. Reading the unpatched checkout made the two
         # disagree for the length of one commit: the waiver covered the patched result, the gate measured the raw
         # tree, and 52 drawn keys went red on a tree where nothing was wrong except the moment of reading.
+        orig_dir = args.dir  # the tree as committed: the growth guard compares this with HEAD, and
+                             # args.dir becomes a temp copy the moment the patches are applied
         args.dir = with_shell_patches(args.dir)
         table = packs(args.dir)
         if args.require_index:
@@ -364,6 +366,31 @@ def main(argv):
                 return 1
             if removed:
                 print("waiver shrank by %d cell(s), and every one of them is filled in its pack" % len(removed))
+            # A WAIVER THAT GROWS ABSORBS NEW DEBT WITHOUT ANYBODY SAYING SO, and until 2026-12-25 only the
+            # shrinking direction was enforced. Measured that night: two cells added back to the file, 8,002 ->
+            # 8,004, and the gate printed PASS while the file's own text says it may only shrink. A cell may be
+            # added only for a key the drawn reference gained in this commit - a new key the shell started asking
+            # for arrives in every pack at once, so it legitimately adds a cell per pack, but a cell on a key the
+            # reference already had is a quiet widening however few, and it is refused by name.
+            added = sorted(waived - before)
+            if added:
+                newkeys = set()
+                try:
+                    rel_drawn = os.path.relpath(os.path.join(orig_dir, "tools", "asked-for-keys.json"),
+                                                os.path.dirname(HERE))
+                    prev_drawn = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel_drawn],
+                                                                    cwd=HERE, stderr=subprocess.DEVNULL))
+                    newkeys = drawn - set(prev_drawn.get("keys") or [])
+                except Exception:  # noqa: BLE001
+                    newkeys = set()
+                offkey = [(loc, key) for (loc, key) in added if key not in newkeys]
+                if offkey:
+                    print("FAIL: the waiver grew by %d cell(s) on key(s) the drawn reference did not gain in this"
+                          " commit: %s" % (len(offkey), ", ".join("%s %s" % cell for cell in offkey[:12])))
+                    print("      a waiver may only shrink; a cell may be added only for a key the reference gained")
+                    return 1
+                print("waiver grew by %d cell(s), all on %d key(s) the drawn reference gained in this commit (%s)"
+                      % (len(added), len(newkeys), ", ".join(sorted(newkeys)[:6])))
         covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
         if covered:
             print("%d cell(s) the waiver names are in their pack now: %s"
