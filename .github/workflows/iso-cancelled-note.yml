@@ -1,0 +1,36 @@
+name: Say when an ISO run was cancelled
+# A cancelled ISO run has no log: the job log answers BlobNotFound and nothing is uploaded, so
+# the one sentence that explains the cancellation, and every row the run had already made, go
+# with it. Run 51628851517 died three hours in and left nothing at all.
+#
+# The rows are solved inside the run: install-test.sh writes them as they are claimed and pushes
+# them to the heartbeat branch at every stage boundary, so a run that is stopped keeps what it
+# proved. This workflow is the sentence.
+#
+# Why not a job inside build-iso.yml with if: cancelled(): that job is SKIPPED when the run is
+# cancelled - run 51702169927 proved it, its cancelled-note job came out "skipped" - because a
+# cancelled run does not start new jobs, whatever their condition. A workflow_run trigger is a
+# new run of its own, so it always starts, and it runs whatever branch the cancelled run was on.
+on:
+  workflow_run:
+    workflows: ["Build ORION OS ISO"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  note:
+    if: github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Say that this run was cancelled, where the log cannot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/ci/say-cancelled.sh \
+            "in run ${{ github.event.workflow_run.id }} on ${{ github.event.workflow_run.head_branch }} (head ${{ github.event.workflow_run.head_sha }})" \
+            "The rows it had made before it stopped are on the heartbeat branch at heartbeat/iso-rows.txt, written as they were claimed."

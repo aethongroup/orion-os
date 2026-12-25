@@ -1281,22 +1281,3 @@ jobs:
           done
           echo "::warning title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"
 
-  # A cancelled run says so in a place that outlives its log. A cancelled job's log answers
-  # BlobNotFound, which is how run 51628851517's one explanatory sentence disappeared with the
-  # stages it had already measured. The rows travel with the heartbeat as they are made; this
-  # job is the sentence, and it is a job of its own because a cancelled job does not run its
-  # remaining steps.
-  cancelled-note:
-    if: cancelled()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Say that this run was cancelled
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          bash tools/ci/say-cancelled.sh \
-            "in this run (stage: ${{ inputs.stages || 'all' }})" \
-            "The rows this run had made before it stopped are on the heartbeat branch at heartbeat/iso-rows.txt."
