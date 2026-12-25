@@ -1576,12 +1576,32 @@ class Shell:
         """Ask the page to say it is alive every ten seconds, through the channel it has.
 
         A page with nothing to do and a page that is dead look the same from outside. This is
-        one fetch on a timer, so a boot log shows the second the page stopped - and the command
-        path below refuses to dispatch into a page that has already stopped.
+        one fetch on a timer, so a boot log shows the second the page stopped.
+
+        Run 51758972651 shows one `kp=hb` line in the whole run, so the timer died and the page
+        looked dead from then on. The heartbeat now re-arms itself from inside the page with a
+        timer that sets its own stamp, and a watcher here re-injects it when the page has been
+        quiet for 45s, so a heartbeat that stops is restarted instead of being waited on.
         """
-        self.send("(function(){try{if(window.__orionHb)return;window.__orionHb=1;"
-                  "setInterval(function(){try{fetch('/api/health?kp=hb',{cache:'no-store'})}"
-                  "catch(e){}},10000)}catch(e){}})()")
+        self._inject_heartbeat()
+        GLib.timeout_add_seconds(60, self._heartbeat_watch)
+
+    def _inject_heartbeat(self):
+        self.send("(function(){try{"
+                  "if(window.__orionHb&&Date.now()-window.__orionHb<30000)return;"
+                  "var beat=function(){try{fetch('/api/health?kp=hb',{cache:'no-store'})"
+                  ".catch(function(){})}catch(e){}"
+                  "window.__orionHb=Date.now();setTimeout(beat,10000)};"
+                  "window.__orionHb=Date.now();setTimeout(beat,10000)}catch(e){}})()")
+
+    def _heartbeat_watch(self):
+        """Re-inject the heartbeat when the page has gone quiet, and say that it did."""
+        age = page_age()
+        if age is None or age > 45:
+            self.emit("ORION_SHELL heartbeat=rearm page-alive=%s"
+                      % ("never" if age is None else "%ds" % age))
+            self._inject_heartbeat()
+        return True
 
     def _poll_selftest(self):
         if selftest_wanted():
@@ -2121,6 +2141,8 @@ class Shell:
 
             def done(out, name=name, box=box):
                 box["done"] = True
+                # The page answered, so it is alive: the same proof the kp= fetches give.
+                LAST_PAGE_CONTACT[0] = time.time()
                 self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
 
             def watch(box=box, name=name):
@@ -2148,12 +2170,17 @@ class Shell:
             age = page_age()
             self.emit("ORION_SHELL command=%s page-alive=%s"
                       % (name, "never" if age is None else "%ds" % age))
-            if age is None or age > 30:
-                # Sending an evaluation to a page that has stopped only produces a three-second
-                # silence that reads like a broken command. Say what it is.
-                self.emit("ORION_SHELL command=%s page-dead last-contact=%s refused=yes"
-                          % (name, "never" if age is None else "%ds" % age))
+            if age is None:
+                # A page that has never spoken cannot be reached, so this one is refused. A page
+                # that spoke a while ago is NOT refused: run 51758972651 refused the launcher
+                # 342s after the last contact while the desktop was on screen, because the only
+                # contact after the first minute was a probe five minutes apart. Dispatch it and
+                # let the watchdog below report what happened, which it can do either way.
+                self.emit("ORION_SHELL command=%s page-dead last-contact=never refused=yes" % name)
                 continue
+            if age > 30:
+                self.emit("ORION_SHELL command=%s page-quiet last-contact=%ds dispatch-anyway=yes"
+                          % (name, age))
             self.emit("ORION_SHELL command=%s dispatched=yes" % name)
             GLib.timeout_add(3000, watch)
             try:
