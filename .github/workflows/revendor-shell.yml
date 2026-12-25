@@ -73,6 +73,16 @@ jobs:
       # generator runs BEFORE the guard looks: the index in the tree is then whatever the generator says for those
       # packs, the guard compares a current tree, and a pack someone edited by hand still differs and is still
       # named. The same step runs again after the fetch, on the packs the fetch brought.
+      - name: The pack fills are cells, and they apply to any shell generation
+        # The fills used to be declared patches - diffs whose base is one shell generation - and every deploy
+        # of the site moved that base: 0003 failed at 02:24 and 0010 failed twice on 2026-12-25 (declared base
+        # orion-web-v855, site on v857). build/shell-fill-cells.json names a pack and a key and nothing else,
+        # so it has no base to move. The fixture proves the directions: the same cells land on two different
+        # pack sets, revert is byte-exact, an English copy and a missing pack are refused by name, and a tree
+        # with no packs is not a pass.
+        run: |
+          python3 build/shell-fills.py --self-test
+          sh build/tests/shell-fill-cells.sh
       - name: A declared patch may add cells; it may not delete a key
         # A pack is one line of JSON, so a patch that replaces it is a whole-file snapshot. Cut by hand it
         # can carry a pack from before later keys landed and delete them on the way in - measured 2026-12-25:

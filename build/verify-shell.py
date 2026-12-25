@@ -110,6 +110,44 @@ if recs:
                         bad.append("%s reversed gives %s for %s, not the upstream %s the record names"
                                    % (patch_path, back[:16], name, want[:16]))
 
+# THE FILLS ARE CELLS, NOT A DIFF, so the upstream bytes are proved by taking them back out. The cells
+# name a pack and a key; revert removes exactly the cells whose value the file wrote, and refuses (naming
+# the cell) when a pack carries a different value - removing that would delete a translation to make a
+# hash come out right. This runs before the patch chain is judged, because the packs it touches are the
+# ones a patch used to rewrite.
+FILLS = os.path.join(HERE, "shell-fill-cells.json")
+FILL_TOOL = os.path.join(HERE, "shell-fills.py")
+if os.path.isfile(FILLS):
+    cells = json.load(open(FILLS, encoding="utf-8")).get("cells") or {}
+    unrecorded = []
+    names = sorted("lang/%s.json" % code for code in cells)
+    with tempfile.TemporaryDirectory(prefix="orion-shell-fills-") as td:
+        missing = [n for n in names if not os.path.isfile(os.path.join(SHELL, n))]
+        if missing:
+            bad.append("the pack fills name %s, which the tree does not carry" % ", ".join(missing))
+        else:
+            os.makedirs(os.path.join(td, "lang"), exist_ok=True)
+            for name in names:
+                with open(os.path.join(SHELL, name), "rb") as fh, open(os.path.join(td, name), "wb") as out:
+                    out.write(fh.read())
+            rev = subprocess.run([sys.executable, FILL_TOOL, "--tree", td, "--revert", "--quiet"],
+                                 capture_output=True, text=True)
+            if rev.returncode != 0:
+                bad.append("the pack fills do not revert to the upstream bytes: %s"
+                           % (rev.stdout + rev.stderr).strip()[:300])
+            else:
+                for name in names:
+                    back = hashlib.sha256(open(os.path.join(td, name), "rb").read()).hexdigest()
+                    want = ((prov.get("files") or {}).get(name) or {}).get("upstream_sha256") or ""
+                    if not want:
+                        # The packs a fill touches that no patch ever recorded have no upstream digest until
+                        # the re-vendor that applies the fill writes one. Named and counted, not failed: the
+                        # fill file is in git and the revert above proved the bytes come out clean.
+                        unrecorded.append(name)
+                    elif back != want:
+                        bad.append("%s with the fills reverted is %s, not the upstream %s the record names"
+                                   % (name, back[:16], want[:16]))
+
 # build.json carries the page's own digest, and the ISO check compares the packed page against
 # both. A declared patch that changes the page has to move this with it, or the image ships a
 # page and a record that disagree - which is what run 50621637912 stopped on.
@@ -129,6 +167,15 @@ if bad:
         print("  " + b)
     sys.exit(1)
 tail = ""
+if os.path.isfile(FILLS):
+    try:
+        filled = json.load(open(FILLS, encoding="utf-8")).get("cells") or {}
+    except (OSError, ValueError):
+        filled = {}
+    if filled:
+        tail += ", %d pack(s) carry declared fill cells" % len(filled)
+if unrecorded:
+    tail += " (%d with no upstream digest recorded yet - the next re-vendor writes them)" % len(unrecorded)
 if recs:
     tail += ", plus %d declared patch(es) proved against upstream" % len(recs)
 if retired:

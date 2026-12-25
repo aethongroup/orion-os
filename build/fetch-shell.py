@@ -837,6 +837,44 @@ def carried_retired(live, old_prov):
     return out
 
 
+def apply_fill_cells(shell, files):
+    """Write the pack fills, which are cells and not a diff, and record the digests they moved.
+
+    A fill used to be a declared patch: a diff whose "-" side is the bytes of one shell generation. Every
+    deploy of the site moved that base and the re-vendor refused - 0003 at 02:24, 0010 twice in one day
+    (declared base orion-web-v855, site on v857). Regenerating answers the failure and keeps the cause.
+    build/shell-fill-cells.json names a pack and a key and nothing else, so it has no base to move: the
+    cells go in by key, whatever the site served, and build/shell-fills.py refuses an empty value, an
+    English copy, and a cell whose pack is not in the tree.
+    """
+    lang = os.path.join(shell, "lang")
+    before = {}
+    if os.path.isdir(lang):
+        for name in sorted(os.listdir(lang)):
+            if name.endswith(".json"):
+                with open(os.path.join(lang, name), "rb") as fh:
+                    before["lang/" + name] = hashlib.sha256(fh.read()).hexdigest()
+    r = subprocess.run([sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("the pack fills did not apply (exit %d): %s\nNothing was recorded."
+                 % (r.returncode, (r.stdout + r.stderr).strip()[:800]))
+    print(r.stdout.strip())
+    moved = 0
+    for rel, was in sorted(before.items()):
+        path = os.path.join(shell, rel)
+        with open(path, "rb") as fh:
+            now = hashlib.sha256(fh.read()).hexdigest()
+        if now == was:
+            continue
+        rec = files.get(rel) or {}
+        files[rel] = {"sha256": now, "bytes": os.path.getsize(path),
+                      "upstream_sha256": rec.get("upstream_sha256") or was}
+        moved += 1
+    print("fills: %d pack file(s) carry cells the site did not" % moved)
+    return moved
+
+
 def apply_declared_patches(shell, files, old_prov):
     """Apply the patches this tree declares, and hand back the record of them.
 
@@ -1262,6 +1300,7 @@ def main():
     except Exception:
         old_prov = {}
     patches = apply_declared_patches(SHELL, files, old_prov)
+    apply_fill_cells(SHELL, files)
     # A patch that applies cleanly is not a patch that produces a working page. `patch`
     # asks whether the context lines match - a question about text; the browser asks
     # whether the result parses - a question about the page. On 2026-12-22 the patch below

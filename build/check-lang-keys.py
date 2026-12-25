@@ -85,11 +85,9 @@ def with_shell_patches(shell_dir):
 
     repo = os.path.dirname(HERE)
     patches_dir = os.path.join(repo, "build", "shell-patches")
-    if not os.path.isdir(patches_dir):
-        return shell_dir
-    patches = sorted(f for f in os.listdir(patches_dir) if f.endswith(".patch"))
-    if not patches:
-        return shell_dir
+    patches = sorted(f for f in os.listdir(patches_dir) if f.endswith(".patch")) if os.path.isdir(patches_dir) else []
+    # No early return on an empty patch list: the pack fills are not patches, and a gate that skipped them
+    # because no patch was declared would measure a tree with no fills in it and call it the image's tree.
     tmp = tempfile.mkdtemp(prefix="shell-patched-")
     dest = os.path.join(tmp, "shell")
     shutil.copytree(shell_dir, dest)
@@ -112,7 +110,18 @@ def with_shell_patches(shell_dir):
                   " image builds" % (name, ((r.stdout + r.stderr).strip() + " rejects: " + ", ".join(rejects))[:300]),
                   file=sys.stderr)
             sys.exit(3)
+    # THE FILLS ARE CELLS APPLIED BY KEY, not a diff against a shell generation, so the gate applies them
+    # the same way the re-vendor does. A gate that measured the patches and not the fills would measure a
+    # tree nobody builds - which is the defect this whole function exists to prevent.
+    fills = subprocess.run([sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", dest],
+                           capture_output=True, text=True)
+    if fills.returncode != 0:
+        print("UNMEASURED: the pack fills did not apply (exit %d): %s, so this run did not measure the tree "
+              "the image builds" % (fills.returncode, (fills.stdout + fills.stderr).strip()[:300]),
+              file=sys.stderr)
+        sys.exit(3)
     print("measured: the tree with %d declared shell patch(es) applied (%s)" % (len(patches), ", ".join(patches)))
+    print(fills.stdout.strip())
     return dest
 
 
