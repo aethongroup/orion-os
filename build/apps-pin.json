@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "37fa5399b741"
+   "value": "16cdf0a4d547"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "727c4673bbdd275b0c80cd61aea489acc2df393e6668e27faff4e030d488ffcc",
-  "pinned_at": "2026-12-25 11:10 UTC",
+  "payload_sha256": "b83e33703370c19d8bfe6d8590492d231d539691e24c7909658f4a20969f769c",
+  "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
    "head": null,
    "path": "",
@@ -71,29 +71,29 @@
  "ident": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "ident-console/bbcb825ce432"
+   "value": "ident-console/4da6e44fc2af"
   },
-  "bytes": 447180,
+  "bytes": 446796,
   "deploy": {
    "compared_against": "declared_sha256",
-   "declared_sha256": "0d5b07a05d439e91039b8b9c347e94300b488fb3c51da78b8f3e5c11c5619c43",
+   "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-25T09:27:55Z",
-   "matches_fetched_index": false,
-   "page_build": "ident-console/191efe0d6029",
+   "last_at": "2026-12-25T11:25:26Z",
+   "matches_fetched_index": true,
+   "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
    "read": "recorded by the product itself",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
-   "runs_latest": "51762737179",
-   "runs_recorded": 64
+   "runs_latest": "51777411031",
+   "runs_recorded": 65
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
-  "payload_sha256": "8c3765d24df0d94af92b2e24097674e434ddfaa1df7e659b043f3b98cc3aa75a",
-  "pinned_at": "2026-12-25 11:10 UTC",
+  "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
+  "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
-   "head": "52a0c47e259820af47ecb8141a93da78d03e6d4e",
-   "head_at": "2026-12-25T09:49:07Z",
+   "head": "dd6c5e83a1ec8d1c8dcbb021ea7add86e3a9b50a",
+   "head_at": "2026-12-25T11:25:26Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
