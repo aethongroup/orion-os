@@ -1288,6 +1288,39 @@ def build_ui(apps, state, installer_ref):
             win.resize(width, need)
             win.move(max(0, (sw - width) // 2), max(0, (sh - need) // 2))
 
+    def keep_inside(_w, alloc):
+        """A card that grows after it was placed must not grow off the screen.
+
+        grow_to_fit places the window for the height it asked for, and the window can still
+        grow afterwards - a box packed a moment later, a label that wraps once the font is
+        known. Run 51702169927's no-network stage caught the result in the machine's own words:
+        "Absolute upper-left X: 253 Absolute upper-left Y: 206 Width: 780 Height: 640", on a
+        1280x800 screen, so the card's bottom edge sat 46 px below the screen. It was placed for
+        a 388-high window ((800-388)//2 = 206) and then grew to 640 without being moved again.
+
+        So the position is corrected whenever the size changes, and only when it has to be: the
+        inequality is what stops a move and a configure from chasing each other.
+        """
+        try:
+            display = Gdk.Display.get_default()
+            mon = display.get_primary_monitor() or display.get_monitor(0)
+            geo = mon.get_geometry()
+            sw, sh = geo.width, geo.height
+            x, y = win.get_position()
+            nx = min(max(0, x), max(0, sw - alloc.width - 8))
+            ny = min(max(0, y), max(0, sh - alloc.height - 8))
+            if (nx, ny) != (x, y):
+                win.move(nx, ny)
+                log("card moved inside the screen: %dx%d at %d,%d in %dx%d" % (alloc.width, alloc.height, nx, ny, sw, sh))
+        except Exception as exc:
+            log("card placement could not be corrected: %s" % exc)
+        return False
+
+    try:
+        win.connect("size-allocate", keep_inside)
+    except Exception as exc:
+        log("card placement watch not connected: %s" % exc)
+
     # the states are reachable from outside so a check can render each one and read
     # the pixels: a window whose states cannot be reached is a window nobody can test
     state["_ui"]["finished"] = finished
