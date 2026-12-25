@@ -1686,7 +1686,13 @@ else
   claim "programs-wine" "a Windows program runs under Wine" "p1-wine.png" "unproven"
 fi
 # 2. a .deb opened the way a person would: through its default handler
-ser --send "DISPLAY=:0 sudo -n gdebi-gtk /usr/share/orion/samples/orion-hello.deb >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+# The route a person takes, which is the route orion_host.py takes: the session user runs
+# xdg-open and the system's mimeapps.list picks gdebi. This line used to run gdebi-gtk under
+# sudo, and root has no X cookie, so GTK died with "Can't create a GtkStyleContext without a
+# display connection" and the row proved the test's own route rather than the product's. The
+# next boot is this change's verification: until a run opens the window this way, the row keeps
+# saying what it measured.
+ser --send "runuser -l orion -c 'DISPLAY=:0 xdg-open /usr/share/orion/samples/orion-hello.deb' >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 sleep 30
 shot /tmp/shots/p2-gdebi.ppm
 WINS_DEB="$(ask WINSDEB "$(winprobe WINSDEB)")"
