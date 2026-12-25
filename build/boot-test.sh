@@ -1653,15 +1653,28 @@ ser --send "DISPLAY=:0 wine notepad >/tmp/wine.log 2>&1 &" --timeout 15 >/dev/nu
 # "wmctrl -l" with a wait for a marker nothing printed was a 30 s timeout on every
 # pass, twelve times over in run 48417774327, and it read the whole log for a word
 # rather than the answer to the question it asked.
+# A window list is a fact about a display. With no DISPLAY, wmctrl prints nothing and exits
+# non-zero, and an empty list then reads as "no desktop" - which is exactly how step 45 of run
+# 51702169927 was read as a machine with no session when the probe had no display at all. Only the
+# gdebi line in that step set DISPLAY=:0; every wmctrl call ran without it. build/probe/files-open.sh
+# has always done it right, with DISPLAY on every call: the probes below had drifted.
+# The token cannot be mistaken for a count, and a row that sees it says "unmeasured".
+winprobe(){ # tag -> the guest command that prints <tag>_${TAG}=<window list>|NO-DISPLAY
+  printf 'if DISPLAY=:0 wmctrl -l >/tmp/wins.$$ 2>/dev/null; then echo "%s_${TAG}=$(tr "\\n" "|" < /tmp/wins.$$)"; else echo "%s_${TAG}=NO-DISPLAY"; fi; rm -f /tmp/wins.$$' "$1" "$1"
+}
 w=0; WINOK=0; WINS=""
 while [ "$w" -lt 180 ]; do
-  WINS="$(ask WINS 'echo "WINS_${TAG}=$(wmctrl -l 2>/dev/null | tr "\n" "|")"')"
+  WINS="$(ask WINS "$(winprobe WINS)")"
   case "$WINS" in *notepad*) WINOK=1; break ;; esac
   w=$((w+15)); sleep 15
 done
 shot /tmp/shots/p1-wine.ppm
 if [ "$WINOK" = 1 ]; then
   claim "programs-wine" "a Windows program (notepad) runs under Wine in a window of its own" "p1-wine.png" "proven"
+elif printf '%s' "${WINS:-}" | grep -q "NO-DISPLAY"; then
+  # The probe could not reach a display, so its empty list is not a fact about the desktop. The row
+  # says what happened instead of turning a blind instrument into a verdict.
+  claim "programs-wine" "a Windows program runs under Wine in a window of its own (unmeasured: the window probe had no display, so its empty list says nothing about the desktop)" "p1-wine.png" "unproven"
 elif ! command -v wine >/dev/null 2>&1 && [ "$(ask WINEPATH 'echo "WINEPATH_${TAG}=$(command -v wine || echo none)"')" = none ]; then
   # the ISO ships without Wine on purpose: it arrives on the first boot of an
   # installed machine, where the .exe path is proven instead
@@ -1673,9 +1686,13 @@ fi
 ser --send "DISPLAY=:0 sudo -n gdebi-gtk /usr/share/orion/samples/orion-hello.deb >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 sleep 30
 shot /tmp/shots/p2-gdebi.ppm
-WINS_DEB="$(ask WINSDEB 'echo "WINSDEB_${TAG}=$(wmctrl -l 2>/dev/null | tr "\n" "|")"')"
+WINS_DEB="$(ask WINSDEB "$(winprobe WINSDEB)")"
 if printf '%s' "${WINS_DEB:-}" | grep -aqi "orion-hello"; then
   claim "programs-deb-open" "double-clicking a .deb opens a graphical installer" "p2-gdebi.png" "proven"
+elif printf '%s' "${WINS_DEB:-}" | grep -q "NO-DISPLAY"; then
+  # Same rule as the Wine row: a probe with no display cannot say the installer did not open.
+  GDEBI_LOG="$(ask GDEBILOG 'printf "GDEBILOG_${TAG}=%s\n" "$(tail -c 300 /tmp/gdebi.log 2>/dev/null | tr "\n" " ")"' || true)"
+  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer (unmeasured: the window probe had no display; the installer's own log says: ${GDEBI_LOG:-it wrote nothing})" "p2-gdebi.png" "unproven"
 else
   # The installer's own words are the only record of why it did not open. gdebi-gtk died with
   # Trace/breakpoint trap and the log that names the assert was thrown away by the redirect, so
@@ -1687,7 +1704,7 @@ fi
 # 3. and the install completes when the installer is told to go ahead
 ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
 sleep 30
-PKGINFO="$(ask ORIONPKG 'echo "ORIONPKG_${TAG}=$(dpkg -s orion-hello 2>/dev/null | head -2 | tr "\n" "|")"')"
+PKGINFO="$(ask ORIONPKG 'echo "ORIONPKG_${TAG}=$(dpkg -s orion-hello 2>/dev/null | head -2 | tr "\n" "|")"' || true)"
 shot /tmp/shots/p3-installed.ppm
 if printf '%s' "${PKGINFO:-}" | grep -aq "Package: orion-hello"; then
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "proven"
