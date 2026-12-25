@@ -87,6 +87,38 @@ english_copy_self_test(){
   echo 'PASS: an English copy fails the gate by name, a same-word cell is excused by name, and a translated pack passes'
 }
 
+frozen_list_self_test(){
+  # THE FROZEN LIST IS A RATCHET. It carries the number of rows it was issued with, a commit that raises the count
+  # fails by name, and the rows whose cell is filled are printed every run so pruning is the gate's job. Without
+  # this the list could absorb a new gap in any commit while the count that is meant to fall quietly rose.
+  local D status
+  D=$(mktemp -d)
+  mkdir -p "$D/shell/lang"
+  printf '%s\n' '{"en":{},"fr":{}}' > "$D/shell/lang/index.json"
+  printf '%s\n' "<script>t('k_one') t('k_two')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"k_one":"One","k_two":"Two"}' > "$D/shell/lang/en.json"
+  printf '%s\n' '{"k_one":"Un"}' > "$D/shell/lang/fr.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two"}]}' > "$D/base-ok.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-ok.json" \
+      --fill-cells "$D/none.json" > "$D/ok.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -qF 'frozen list: 1 row(s)' "$D/ok.log"; then
+    echo "FAIL: a frozen list at its issued number did not pass and print the count (status $status)" >&2
+    cat "$D/ok.log" >&2; return 1
+  fi
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two"},{"locale":"fr","key":"k_one"}]}' > "$D/base-grew.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-grew.json" \
+      --fill-cells "$D/none.json" > "$D/grew.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'was issued with 1' "$D/grew.log"; then
+    echo "FAIL: a frozen list past its issued number did not fail by name (status $status)" >&2
+    cat "$D/grew.log" >&2; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: the frozen list passes at its issued number, prints the count, and a commit that raises it fails by name'
+}
+
 waiver_self_test(){
   local D status
   D=$(mktemp -d)
@@ -213,6 +245,7 @@ case "${1:-}" in
     echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected'
     waiver_self_test
     english_copy_self_test
+    frozen_list_self_test
     plural_category_self_test ;;
   *) echo 'Use --prepare LOCK, --verify LOCK or --self-test' >&2; exit 2 ;;
 esac

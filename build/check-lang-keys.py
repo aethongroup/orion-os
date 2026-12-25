@@ -165,6 +165,7 @@ def main(argv):
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--write-new-drawn", action="store_true",
                     help="write the keys the shell asks for that the frozen list and the waiver do not cover, as a dated record")
+    ap.add_argument("--baseline", default=BASELINE, help="the frozen list of known gaps; the fixture passes its own")
     ap.add_argument("--fill-cells", default=os.path.join(HERE, "shell-fill-cells.json"),
                     help="the fill file whose same-word declarations excuse an English copy; the fixture passes its own")
     ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
@@ -520,11 +521,51 @@ def main(argv):
               " the gap it names" % waiver_name)
         return 1
 
+    # THE FROZEN LIST IS A RATCHET, AND A RATCHET THAT CAN BE TURNED BACKWARDS IS A BASELINE THAT HIDES. Until
+    # 2026-12-25 this list could be extended in any commit: rows added for a gap nobody fixed, the gate green, and
+    # the count that is supposed to fall quietly rising. So the file carries the number it was issued with, and:
+    #   * more rows than issued_rows is refused by name - the count cannot go up without saying so in a number a
+    #     reviewer sees in the diff;
+    #   * a row added relative to HEAD while issued_rows stands still is refused too, so a quiet append fails even
+    #     when the total still fits under the issued number;
+    #   * rows whose cell is filled are printed every run, so pruning is the gate's job and not a reader's memory.
     frozen = set()
+    frozen_meta = {}
     try:
-        frozen = {(r["locale"], r["key"]) for r in json.load(open(BASELINE, encoding="utf-8"))["rows"]}
+        doc = json.load(open(args.baseline, encoding="utf-8"))
+        frozen = {(r["locale"], r["key"]) for r in doc["rows"]}
+        frozen_meta = doc
     except Exception:  # noqa: BLE001
-        print("no frozen list at %s: every gap counts as new" % BASELINE)
+        print("no frozen list at %s: every gap counts as new" % args.baseline)
+    if frozen:
+        issued = frozen_meta.get("issued_rows")
+        print("frozen list: %d row(s) at %s, issued with %s" % (len(frozen), os.path.basename(args.baseline),
+                                                                issued if issued is not None else "no number"))
+        if issued is not None and len(frozen) > int(issued):
+            print("FAIL: the frozen list carries %d row(s) and was issued with %d - a frozen list may only shrink,"
+                  " so a new gap is charged, never absorbed" % (len(frozen), int(issued)))
+            return 1
+        try:
+            rel_base = os.path.relpath(os.path.abspath(args.baseline), os.path.dirname(HERE))
+            prev_base = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel_base], cwd=HERE,
+                                                           stderr=subprocess.DEVNULL))
+            prev_rows = {(r.get("locale"), r.get("key")) for r in (prev_base.get("rows") or [])
+                         if isinstance(r, dict)}
+            grown = sorted(frozen - prev_rows)
+            if grown and prev_base.get("issued_rows") == frozen_meta.get("issued_rows"):
+                print("FAIL: the frozen list grew by %d row(s) and the number it was issued with did not change: %s"
+                      % (len(grown), ", ".join("%s %s" % cell for cell in grown[:12])))
+                print("      raise issued_rows in the same commit if the growth is meant, or charge the cells")
+                return 1
+            if grown:
+                print("frozen list grew by %d row(s), and issued_rows was raised from %s to %s in the same commit"
+                      % (len(grown), prev_base.get("issued_rows"), frozen_meta.get("issued_rows")))
+            gone = sorted(prev_rows - frozen)
+            if gone:
+                print("frozen list shrank by %d row(s) this commit" % len(gone))
+        except Exception as exc:  # noqa: BLE001
+            print("frozen-list growth: NOT CHECKED, %s - this run did not compare the list against HEAD, so a row"
+                  " added without a word would not be caught here" % str(exc).strip().splitlines()[-1][:120])
     # A GAP THE SHELL GREW INTO NEEDS ITS OWN DATED LINE, NOT A WIDER WAIVER. The shell began asking for 186 keys the
     # waiver was never cut against; folding them into the waiver would make a waiver that grows, which is a waiver that
     # has stopped measuring. So they live in their own record with their own date, and this gate reads it as a third
