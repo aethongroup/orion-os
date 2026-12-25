@@ -1,1 +1,3 @@
 install-start|the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto)|serial-install.log|proven
+install-finish|the installer ran to the end, with d-i's own GRUB step skipped by the preseed and the loader installed by our late_command|install-logs/serial-install.log|proven
+install-write|the installer partitions the disk and writes the system (log: partitioning, 7985823744 bytes on the disk)|install-logs/serial-install.log|proven
