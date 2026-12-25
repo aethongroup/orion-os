@@ -309,29 +309,17 @@ def ancestors(pid):
     return chain
 
 
-def ours(wpid):
-    """Is this window drawn by the Android runtime or the compositor under it?
-
-    Not "a window appeared": a new window could be anything the machine decided to draw. The
-    Android screen is a surface held by the compositor, and the compositor's process is the
-    one this program started, so the window's process tree has to contain one of those
-    programs by name.
-    """
-    marks = ("waydroid", os.path.basename(COMPOSITOR))
-    for pid in ancestors(wpid)[:6]:
-        try:
-            with open("/proc/%d/cmdline" % pid, "rb") as fh:
-                line = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
-        except Exception:
-            continue
-        for mark in marks:
-            if mark and mark in line:
-                return True
-    return False
-
-
 def owns_compositor(wpid, wtitle=""):
-    """Is this window the compositor's own?
+    """Is this window the Android runtime's? THE predicate - there is no second one.
+
+    There used to be two: this one, which falls back to the window's title when the window carries
+    no pid, and ours(), which walked the process tree only. Run 51782983402's fixture is what that
+    costs, and it is the shape of the whole night: find_window() said "window ok window=0x0000002a"
+    and, three rows later in the same run, ensure_screen said "no window within 12s", because the
+    compositor's window on that machine has no _NET_WM_PID and only one of the two functions knew
+    that a pid of 0 is the absence of an answer rather than a window belonging to nothing. Two
+    readers of one fact, disagreeing, inside one run - the same defect as two rows under one verb,
+    and the same fix: one function, asked by everything.
 
     By process tree first, and by title when there is no process to ask. Run 50703308411's own
     window list is the reason: "0x00c00005 pid=0 'Weston Compositor - screen0'" - the compositor's
@@ -648,7 +636,7 @@ def name_window(title="ORBIT Android"):
     if shutil.which(tool) is None:
         return
     for wid, pid, wtitle in windows():
-        if ours(pid) and (wtitle or "") != title:
+        if owns_compositor(pid, wtitle) and (wtitle or "") != title:
             try:
                 subprocess.run([tool, "set_window", "--name", title, wid], timeout=10,
                                capture_output=True)
@@ -657,10 +645,21 @@ def name_window(title="ORBIT Android"):
             return
 
 
-def find_window():
-    """The compositor's window on the desktop, or None. One look, no waiting."""
-    comp = [w for w in windows() if owns_compositor(w[1], w[2])]
-    return comp[0] if comp else None
+def find_window(timeout=0):
+    """The compositor's window on the desktop, or None.
+
+    One look by default. A caller with a deadline passes it here rather than growing its own copy of
+    this loop: the wait and the predicate are the same question, and splitting them is how the two
+    answers in run 51782983402's fixture came apart.
+    """
+    deadline = time.time() + max(0, timeout)
+    while True:
+        comp = [w for w in windows() if owns_compositor(w[1], w[2])]
+        if comp:
+            return comp[0]
+        if time.time() >= deadline:
+            return None
+        time.sleep(2)
 
 
 def report_window(found=None, since=None):
@@ -709,11 +708,11 @@ def ensure_screen():
     screen did not appear". The compositor's window is a display fact; Android on it is a boot
     fact, and only boot_completed=1 makes the second true.
     """
-    live = [w for w in windows() if ours(w[1])]
+    live = find_window()
     if live and android_booted() == "1":
-        report_window()
+        report_window(live)
         name_window()
-        say("screen", "ok", "window=%s, boot_completed=1" % (live[0][2] or live[0][0]))
+        say("screen", "ok", "window=%s, boot_completed=1" % (live[2] or live[0]))
         return 0
     env = dict(os.environ)
     env["WAYLAND_DISPLAY"] = SOCKET
@@ -779,12 +778,12 @@ def ensure_screen():
             boot = android_booted()
             platform = "" if boot == "1" else android_platform()
             if boot == "1" or platform:
-                live_now = [w for w in windows() if ours(w[1])]
+                live_now = find_window()
                 if live_now:
-                    report_window(live_now[0], started)
+                    report_window(live_now, started)
                     name_window()
                     say("screen", "ok", "window=%s, %s after %ds"
-                        % (live_now[0][2] or live_now[0][0],
+                        % (live_now[2] or live_now[0],
                            "boot_completed=1" if boot == "1" else "waydroidplatform registered",
                            int(time.time() - started)))
                     return 0
@@ -806,10 +805,24 @@ def ensure_screen():
         closed = "the Android screen closed before it drew (exit %s)" % last_exit
     else:
         closed = "the Android screen never opened and the client did not exit"
-    say("screen", "fail", "%s; no window within %ds (this row does not judge "
-        "the boot state; the probe's boot row is the source for it; client relaunches: "
-        "%d, last exit %s; %s; the container probe follows in this run's evidence)"
-        % (closed, BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
+    # The number in the sentence is the one this loop actually ran on, measured, not a constant
+    # typed beside it: a row that names a bound it is not using is the same defect as a check that
+    # greps for the wrong word, and this one named 12s while the loop ran on BOOT_WAIT.
+    waited = int(time.time() - started)
+    # WHICH fact is missing, said as itself. This row used to end "no window within Ns" whether or not
+    # a window had been found - so run 51782983402's fixture carried "window ok window=0x0000002a"
+    # and, three rows below it, "no window within 12s": one run, two answers, and the sentence was
+    # the one that lied. The window row is the window's source; this row says what is still missing
+    # after it, which in that run was Android's boot and not the window at all.
+    if seen_window:
+        missing = ("the compositor's window was there (%s) and Android never reported boot_completed=1 "
+                   "or waydroidplatform, so the screen never drew" % (seen_window[2] or seen_window[0]))
+    else:
+        missing = ("no window from %s was on the desktop at any point in %ds, of the %ds it was "
+                   "allowed" % (os.path.basename(COMPOSITOR), waited, BOOT_WAIT))
+    say("screen", "fail", "%s; %s (client relaunches: %d, last exit %s; %s; the container probe "
+        "follows in this run's evidence)"
+        % (closed, missing, relaunches, last_exit, waydroid_bus_names()))
     if last_exit is not None:
         print("Android's screen closed before it appeared. Its log is %s." % LOG)
     else:
@@ -989,13 +1002,10 @@ def cmd_launch(pkg):
         if rc != 0:
             print(plain(out))
             return rc
-        deadline = time.time() + WINDOW_WAIT
-        while time.time() < deadline:
-            time.sleep(2)
-            live = [w for w in windows() if ours(w[1])]
-            if live:
-                say("launch", "ok", "package=%s window=%s" % (pkg, live[0][2] or live[0][0]))
-                return 0
+        live = find_window(timeout=WINDOW_WAIT)
+        if live:
+            say("launch", "ok", "package=%s window=%s" % (pkg, live[2] or live[0]))
+            return 0
         # the screen went away between the check above and the launch: bring it back and try
         # once more, because a window that does not come back is the defect this guards
         if attempt == 1:
