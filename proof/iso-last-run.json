@@ -1,14 +1,31 @@
 {
-  "run_id": "51809162894",
-  "head_sha": "f9b2909953a29abd580de8d3e4329938216d6e81",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51809162894",
+  "run_id": "51809977668",
+  "head_sha": "50df28428dfd06724eeb6d8c55b8a234889d8da6",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51809977668",
   "workflow": "build-iso.yml",
-  "verdict": "cancelled",
+  "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
   "gate_exit": "0",
   "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
-  "last_completed_step": "59 The boot tests belong to the run that built the ISO (skipped)",
-  "step_in_progress": "60 Boot the ISO in QEMU and capture screenshots",
+  "failed_steps": [
+    {
+      "job": "build",
+      "step": "Boot the ISO in QEMU and capture screenshots"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics"
+    },
+    {
+      "job": "build",
+      "step": "Install to a disk, boot the installed system, prove the kernel rules"
+    },
+    {
+      "job": "build",
+      "step": "Every language the picker offers renders, not just English"
+    }
+  ],
+  "last_completed_step": "151 Complete job (success)",
   "build_job_status": "completed"
 }
