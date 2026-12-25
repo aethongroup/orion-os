@@ -1031,6 +1031,102 @@
   "af wx_wind": {
    "kind": "same-word",
    "why": "'wind' is the Afrikaans word for it"
+  },
+  "bs arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "bs c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "bs d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "bs ins_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Bosnian word for it"
+  },
+  "bs m_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Bosnian word for it"
+  },
+  "bs r_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Bosnian word for it"
+  },
+  "bs ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "bs m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Bosnian too"
+  },
+  "bs m_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Bosnian word for it"
+  },
+  "bs m_online": {
+   "kind": "same-word",
+   "why": "'online' is the Bosnian word for it"
+  },
+  "bs s3_p_online": {
+   "kind": "same-word",
+   "why": "'online' is the Bosnian word for it"
+  },
+  "bs m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "bs ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Bosnian word for it"
+  },
+  "bs prog_kind_other": {
+   "kind": "same-word",
+   "why": "'program' is the Bosnian word for it"
+  },
+  "bs a_term": {
+   "kind": "same-word",
+   "why": "'terminal' is the Bosnian word for it"
+  },
+  "bs terminal": {
+   "kind": "same-word",
+   "why": "'terminal' is the Bosnian word for it"
+  },
+  "bs s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Bosnian keeps"
+  },
+  "bs s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Bosnian keeps"
+  },
+  "bs s3_p_turbline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Bosnian keeps"
+  },
+  "bs sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "bs w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "bs w_ember": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "bs w_nebula": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "bs w_void": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
   }
  },
  "cells": {
@@ -2697,6 +2793,62 @@
    "s3_p_unread": "nie leesbaar uit hierdie blaaier-oortjie nie",
    "s3_runstyle": "Merk vir lopende app",
    "s3_sbnav": "Sykolomkleure"
+  },
+  "bs": {
+   "a_edit": "Uređivač teksta",
+   "fs_missing_how": "Popravka u Postavkama ga ponovo izgrađuje.",
+   "launcher": "Aplikacije",
+   "m_up": "Vrijeme rada",
+   "md_title": "Media plejer",
+   "n_title": "Bez naslova",
+   "off": "isključeno",
+   "on": "uključeno",
+   "prog_no_registry": "Lista instaliranih programa nije se mogla pročitati, pa ova verzija prikazuje samo svoje aplikacije.",
+   "qs_air_on": "Mreža isključena",
+   "qs_airplane": "Način rada u avionu",
+   "qs_saver": "Štednja energije",
+   "r_mode": "Način",
+   "r_pass_y": "Postavi",
+   "s3_dockstyle": "Stil doka",
+   "s3_p_ask": "Pitaj preglednik",
+   "s3_p_badhost": "aplikacija je odgovorila nečim što nije očitanje",
+   "s3_p_below": "ispod maksimuma hardvera:",
+   "s3_p_ceilline": "Gornja granica takta",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (šta hardver dozvoljava) prema scaling_max_freq (šta je sada postavljeno)",
+   "s3_p_checking": "Provjera računara",
+   "s3_p_clip": "Čitanje međuspremnika",
+   "s3_p_cores_d": "broj ovog preglednika za uređaj, ne očitanje mašine",
+   "s3_p_cpuline": "Procesori online",
+   "s3_p_cpuline_d": "pročitano iz /sys/devices/system/cpu/online na uređaju",
+   "s3_p_denied": "Blokirano",
+   "s3_p_govaline": "Ponuđeni governors",
+   "s3_p_govaline_d": "pročitano iz scaling_available_governors",
+   "s3_p_govline_d": "pročitano iz scaling_governor za svaku politiku procesora",
+   "s3_p_granted": "Dozvoljeno",
+   "s3_p_hw": "maksimum hardvera",
+   "s3_p_mem_d": "broj ovog preglednika za uređaj, ne očitanje mašine",
+   "s3_p_na": "Ovaj preglednik to ne prijavljuje",
+   "s3_p_nofile": "nema ponuđenog očitanja",
+   "s3_p_nohost": "ova verzija aplikacije ne prijavljuje procesor",
+   "s3_p_note": "Na računaru ORBIT standardno radi na maksimalnim performansama: svako jezgro procesora je online, takt ostaje na najvišem što CPU dozvoljava, turbo je uključen i nijedna politika štednje energije ga ne usporava. ORBIT taj profil primjenjuje pri podizanju. Unutar aplikacije očitava ove brojeve sa uređaja na kojem radi: procesore koji su online, postavljeni governor, governors koje jezgro nudi, gornju granicu takta prema maksimumu hardvera, i turbo. Kartica preglednika ne može pročitati CPU na kojem radi i to kaže ovdje umjesto da ispiše broj.",
+   "s3_p_notif": "Obavještenja",
+   "s3_p_off": "isključeno",
+   "s3_p_on": "uključeno",
+   "s3_p_parked": "neka jezgra su parkirana",
+   "s3_p_prof_d": "standardno na svakoj ORBIT instalaciji; ORBIT ga primjenjuje pri podizanju na ovom uređaju",
+   "s3_p_prompt": "Pitaj",
+   "s3_p_scr": "Snimanje ekrana",
+   "s3_p_set": "postavljeno",
+   "s3_p_state": "Stanje na ovom uređaju",
+   "s3_p_state_d": "pročitano iz samog ORBIT-a, ne sačuvani prekidač",
+   "s3_p_turbline_d": "pročitano iz boost prekidača jezgra; nema ga svako jezgro",
+   "s3_p_unavail": "nedostupno",
+   "s3_p_unread": "nije čitljivo iz ove kartice preglednika",
+   "s3_runstyle": "Oznaka pokrenute aplikacije",
+   "s3_sbnav": "Boje bočne trake",
+   "skip": "Preskoči",
+   "st_dark": "Tamno",
+   "st_light": "Svijetlo"
   }
  }
 }
