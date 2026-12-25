@@ -126,3 +126,18 @@ iptables
 polkitd
 python3-dbus
 # (shared-mime-info and desktop-file-utils are already above: the file association reuses them)
+
+# --- multimedia: what a person means by "the system plays it" -----------------
+# The image shipped Audacity, Blender and a WebKitGTK shell with no codecs and no sound
+# stack at all: no H.264, no AAC, no MP3, and no card for Audacity to open. WebKitGTK
+# decodes through GStreamer, so the base plugins WebKit pulls in are the only ones a
+# video in Files had. These are the codecs and the card, and pipewire for a session bus.
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-libav
+gstreamer1.0-alsa
+alsa-utils
+pipewire
+pipewire-pulse
+wireplumber
