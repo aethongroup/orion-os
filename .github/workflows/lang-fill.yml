@@ -109,6 +109,13 @@ jobs:
           fi
           exit "$status"
 
+      # A GUARD NOBODY HAS SEEN FAIL IS A GUARD NOBODY KNOWS WORKS. On 2026-12-25 a re-vendor took 217 translated
+      # cells out of de, fr and cy and every gate stayed green; this is the check that would have caught it, so it is
+      # run against two trees built for the test rather than against whatever main happens to hold.
+      - name: The vanish guard refuses a filled cell that left its pack
+        if: always()
+        run: bash build/tests/vanish-guard.sh
+
       - name: The gate's own count, so the number moving is visible (not fatal on a partial fill)
         if: always()
         run: |

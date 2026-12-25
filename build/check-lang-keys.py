@@ -125,6 +125,10 @@ def main(argv):
     ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
     ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
+    ap.add_argument("--head-dir", default=None,
+                    help="read the packs the previous commit carried from this directory instead of git HEAD, so the "
+                         "vanish guard can be proved against a tree built for the test rather than against whatever "
+                         "main happens to hold")
     args = ap.parse_args(argv[1:])
 
     try:
@@ -391,6 +395,34 @@ def main(argv):
                     return 1
                 print("waiver grew by %d cell(s), all on %d key(s) the drawn reference gained in this commit (%s)"
                       % (len(added), len(newkeys), ", ".join(sorted(newkeys)[:6])))
+        # A FILL THAT VANISHES IS THE DEFECT THIS GATE COULD NOT SEE. On 2026-12-25 a re-vendor replaced the shell's
+    # packs and took 217 translated cells out of de, fr and cy; every gate stayed green, because a cell that leaves
+    # its pack and the waiver lands on the dated new-drawn record and nothing counted the loss. A pack may gain
+    # cells; it may not lose a cell it carried as a translation in HEAD. A removal is a declared change, not a
+    # side effect of re-vendoring, so it has to be made where somebody can see it.
+    lost = []
+    for locale in sorted(table):
+        try:
+            if args.head_dir:
+                prev_pack = json.load(open(os.path.join(args.head_dir, "lang", locale + ".json"), encoding="utf-8"))
+            else:
+                rel_pack = os.path.relpath(os.path.join(orig_dir, "lang", locale + ".json"), os.path.dirname(HERE))
+                prev_pack = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel_pack], cwd=HERE,
+                                                               stderr=subprocess.DEVNULL))
+        except Exception:  # noqa: BLE001
+            continue
+        now = table.get(locale) or set()
+        for key, value in prev_pack.items():
+            if key.startswith("_") or not isinstance(value, str) or not value.strip():
+                continue
+            if key not in now:
+                lost.append((locale, key))
+    if lost:
+        print("FAIL: %d cell(s) that HEAD carried as a translation are gone from their pack: %s"
+              % (len(lost), ", ".join("%s %s" % cell for cell in lost[:12]) + ("" if len(lost) <= 12 else " ...")))
+        print("      a fill is a declared shell patch, so a re-vendor cannot remove it - restore the cells or declare")
+        print("      the removal, and never let a pack lose a translation to a re-vendor again")
+        return 1
         covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
         if covered:
             print("%d cell(s) the waiver names are in their pack now: %s"
