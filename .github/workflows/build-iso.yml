@@ -461,6 +461,14 @@ jobs:
       - name: Every step that runs a command has a bound, and every bound escalates
         timeout-minutes: 10
         run: python3 build/check-step-bounds.py --selftest && python3 build/check-step-bounds.py
+
+      # The step timeout above bounds the runner; this bounds the script. install-test.sh's own total cap was checked
+      # only at phase boundaries, so a phase that hung never reached it - run 51702169927 ran 31 minutes past a
+      # 13200s cap. The script now re-executes itself under `timeout`, and this proves the wrapper fires and that the
+      # same stub without it runs to the end.
+      - name: The install test's total cap fires from wall clock, not from a phase boundary
+        timeout-minutes: 10
+        run: bash build/check-total-watchdog.sh
       # The translated menu is generated from Debian's labels and ours, and the first time it was
       # photographed with a full installer group (run 50953350886) one row was still English:
       # Debian writes its accelerator caret inside the word, "Start ^installer", and the

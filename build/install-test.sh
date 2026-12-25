@@ -81,6 +81,19 @@ STEP_TIMEOUT="${STEP_TIMEOUT:-300}"
 # off mid-install and reported as a hang. No run has needed more than 124 minutes yet.
 MAX_TOTAL="${MAX_TOTAL:-13200}"
 START_TS=$(date +%s)
+# THE CAP MUST NOT DEPEND ON REACHING A PHASE BOUNDARY. total_guard below is called between phases, and a phase that
+# hangs never reaches one: measured 2026-12-25, run 51702169927 sat in this script from 02:56:40Z past 07:08 - more
+# than half an hour past MAX_TOTAL - because the later phases are chains of bounded waits that each reset. The same
+# number is enforced here from wall clock: the script re-executes itself under `timeout`, and the parent prints why
+# when it ends. A background watchdog was tried first and is wrong: a sleeping child that inherits the step's pipe
+# keeps it open after the script has gone, so `$(...)` around this script hangs for as long as the child lives.
+if [ -z "${ORION_TOTAL_WRAPPED:-}" ] && [ "${ORION_TOTAL_WATCHDOG:-1}" = 1 ]; then
+  ORION_TOTAL_WRAPPED=1 timeout --signal=TERM --kill-after=60 "$MAX_TOTAL" bash "$0" "$@"; _rc=$?
+  if [ "$_rc" = 124 ] || [ "$_rc" = 137 ]; then
+    echo "PHASE_TOTAL_CAP reached ${MAX_TOTAL}s (wall clock, not a phase boundary) - ending here so the log stays readable"
+  fi
+  exit "$_rc"
+fi
 # What the machine was doing when the cap ended the run. A cap that exits with only
 # "reached the cap" is the most expensive kind of failure there is: it cannot be told
 # apart from a hang, and the next run repeats it. So the cap leaves evidence: a frame,
