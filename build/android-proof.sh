@@ -289,13 +289,14 @@ PYF
   # timeout: failed to run command 'lxc-attach': No such file or directory". So the crash buffer is
   # read the way everything else in the guest is read, as a row typed into its console, and what
   # travels is the head of it: the console carries a line, not a file.
-  LOGCAT_ROW="$(ask ALOGC 'echo "ALOGC_${TAG}=$(waydroid shell logcat -d -b crash -v brief 2>/dev/null | head -20 | tr "\n" "|")"' 2>/dev/null || true)"
-  printf '%s\n' "${LOGCAT_ROW#*ALOGC_}" | tr '|' '\n' > "$OUT/logcat-android.log" 2>/dev/null || true
-  if [ -s "$OUT/logcat-android.log" ]; then
+  if android_log ALOGC "-d -b crash -v brief"; then
+    log_line "${LOG_ANSWER:-}" | head -20 > "$OUT/logcat-android.log"
     echo "logcat (head of the crash buffer, read inside the guest): $(wc -l < "$OUT/logcat-android.log") lines in $OUT/logcat-android.log"
   else
-    echo "logcat could not be read inside the guest: no ALOGC row came back"
-    rm -f "$OUT/logcat-android.log"
+    # The reader's own words are the artifact. An empty file says nothing about why, and the word
+    # "unread" says less: this one carries the refusal that was thrown away on 2026-12-25.
+    printf '%s\n' "logcat could not be read inside the guest: ${LOG_WHY:-the reader gave no answer}" > "$OUT/logcat-android.log"
+    echo "logcat could not be read inside the guest: ${LOG_WHY:-the reader gave no answer}"
   fi
 }
 # flush_shots first: the verdict file lists the frames it kept, and a verdict written before
@@ -491,6 +492,36 @@ row() {
   fi
   printf '%s' "$_hit"
 }
+
+# ---- Android's own log: one reader, because three copies were wrong the same way ---------------
+# `waydroid shell logcat -d -s ORIONAPK:I` is not a logcat invocation. waydroid parses its own
+# options before `shell` passes anything on, so it refuses the flags itself, and run 51782983402's
+# console carries its own words: "waydroid: error: unrecognized arguments: -b all -v threadtime".
+# Where the proof threw its stderr away (2>/dev/null) the refusal went with it, and three rows said
+# "unread" - the app's log, the crash buffer, and the app's counter - about a machine whose
+# container was stopped anyway. Two different failures, one word, and no way to tell them apart.
+#
+# So: the guest command goes as one quoted word, with `--` as the second form for a waydroid whose
+# parser wants its own options ended first; the reader's own words are kept rather than discarded;
+# and the answer is judged by its shape, not by being non-empty. A logcat line carries a threadtime
+# timestamp or a brief level/tag, and neither "usage: waydroid" nor "[12:47:43] WayDroid container
+# is STOPPED" is one. A read that answered a log and carried no app line is a measurement of the
+# app's silence; a read that was refused is not a measurement of anything, and says so.
+LOGCAT_SHAPE_RE='[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]\.[0-9][0-9][0-9]|[VDIWEF]/[A-Za-z0-9_.-]+ *\('
+LOG_ANSWER=""; LOG_WHY=""
+android_log(){  # <tag> <logcat args> -> 0 when a log answered, 1 when it did not; sets LOG_ANSWER, LOG_WHY
+  local tag="$1" args="$2" quoted dashed
+  LOG_ANSWER=""; LOG_WHY=""
+  quoted="$(ask "${tag}Q" "waydroid shell \"logcat $args\" 2>&1 | tr '\n' '|'" | tr -d '\r')"
+  if printf '%s' "${quoted:-}" | grep -aqE "$LOGCAT_SHAPE_RE"; then LOG_ANSWER="$quoted"; return 0; fi
+  dashed="$(ask "${tag}D" "waydroid shell -- logcat $args 2>&1 | tr '\n' '|'" | tr -d '\r')"
+  if printf '%s' "${dashed:-}" | grep -aqE "$LOGCAT_SHAPE_RE"; then LOG_ANSWER="$dashed"; return 0; fi
+  LOG_WHY="the quoted form said '${quoted:-nothing}'; the -- form said '${dashed:-nothing}'"
+  return 1
+}
+# The console doubles a letter at random, so a line is matched with its runs of letters squeezed
+# back to one - the digits a timestamp and a counter are made of are not touched.
+log_line(){ printf '%s' "${1:-}" | tr '|' '\n' | tr -s 'a-z'; }
 
 if [ "$STAGE" != "measure" ]; then
 # Before anything about Android: what kind of machine is this, and can its timing-sensitive paths be
@@ -718,6 +749,20 @@ else
 # a pid, a level and a tag; anything else is the tool talking, not Android.
 LOGCAT_SHAPED=0
 printf '%s' "${LOGCAT_HEAD:-}" | tr '|' '\n' | grep -Eq '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+ +[0-9]+ +[0-9]+ [VDIWEF] ' && LOGCAT_SHAPED=1
+# The capture the daemon starts is `waydroid shell logcat -b all -v threadtime`, and waydroid
+# refuses those flags itself: run 51782983402's capture file holds "waydroid: error: unrecognized
+# arguments: -b all -v threadtime" - the tool talking, not Android. The daemon inside that disc has
+# the broken form (it is fixed in this tree, and a disc is not rebuilt to fix a proof's reader), so
+# the proof starts the same capture itself, with the command as one quoted word, in the console it
+# is already typing into. The row then measures Android instead of a parser error, and when the
+# capture is refused again the row quotes the refusal rather than the word "not logcat" alone.
+if [ -n "${LOGCAT_HEAD:-}" ] && [ "$LOGCAT_SHAPED" = "0" ]; then
+  ask LOGCATFIX 'sudo -n waydroid shell "logcat -b all -v threadtime" > /tmp/orion-android-logcat.log 2>&1 & echo "LOGCATFIX_${TAG}=started"'
+  sleep 20
+  LOGCAT_HEAD="$(ask ALOGCATFIX 'echo "ALOGCATFIX_${TAG}=$(f=/tmp/orion-android-logcat.log; head -60 "$f" 2>/dev/null | tr "\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 60 ] && printf "[... %d later lines not shown]|" $((t-60)))"' | cutd 3000)"
+  printf '%s' "${LOGCAT_HEAD:-}" | tr '|' '\n' | grep -Eq '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+ +[0-9]+ +[0-9]+ [VDIWEF] ' && LOGCAT_SHAPED=1
+  proof_state logcat-capture "form=one-quoted-word by=the-proof reason=the-daemon's-command-was-refused"
+fi
 if [ -n "${LOGCAT_HEAD:-}" ] && [ "$LOGCAT_SHAPED" = "0" ]; then
   claim failed "android-logcat-boot" "Android's own log from boot was not captured: the capture holds text that is not logcat (${LOGCAT_HEAD%%|*}), so the tool that was asked for the log did not give it" "serial-android.log"
 elif [ -n "${LOGCAT_HEAD:-}" ]; then
@@ -1147,17 +1192,36 @@ fi
 # ---- 7. the app's own words: two log lines, five seconds apart, with a moving counter ----
 orion_phase "reading the app's own log"
 # The launch is issued again to make the app tick, and its own answer is kept as a serial row rather
-# than thrown away: the same discard that lost the vendorhal row also sat here.
-T1="$(ask AT1 'echo "LAUNCHROW_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' 2>&1 | tr "\n" " ")"; echo "AT1_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
+# than thrown away: the same discard that lost the vendorhal row also sat here. The row is asked for
+# on its own now, because the read beside it can take two console round trips and a marker that
+# arrives late is a row the verdict cannot see.
+LAUNCH_ROW="$(ask LAUNCHROW 'echo "LAUNCHROW_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' 2>&1 | tr "\n" " ")"')"
+echo "launch row: ${LAUNCH_ROW:-no answer}"
+android_log AT1 "-d -s ORIONAPK:I"
+L1_N="$(log_line "${LOG_ANSWER:-}" | grep -c . || true)"
+T1="$(log_line "${LOG_ANSWER:-}" | grep -a tick | tail -1)"
+WHY1="${LOG_WHY:-}"
 sleep 5
-T2="$(ask AT2 'echo "AT2_${TAG}=$(waydroid shell logcat -d -s ORIONAPK:I 2>/dev/null | grep tick | tail -1)"')"
-echo "log line 1: ${T1:-unread}"
-echo "log line 2: ${T2:-unread}"
+android_log AT2 "-d -s ORIONAPK:I"
+L2_N="$(log_line "${LOG_ANSWER:-}" | grep -c . || true)"
+T2="$(log_line "${LOG_ANSWER:-}" | grep -a tick | tail -1)"
+WHY2="${LOG_WHY:-}"
+echo "log line 1: ${T1:-no ORIONAPK tick line}"
+echo "log line 2: ${T2:-no ORIONAPK tick line}"
+echo "log read 1: ${L1_N:-0} line(s)${WHY1:+ - refused: ${WHY1}}"
+echo "log read 2: ${L2_N:-0} line(s)${WHY2:+ - refused: ${WHY2}}"
 shot /tmp/shots-android/a5-running.ppm
+APP_READS=0
+[ -z "${WHY1:-}" ] && APP_READS=$((APP_READS + 1))
+[ -z "${WHY2:-}" ] && APP_READS=$((APP_READS + 1))
 if [ -n "${T1:-}" ] && [ -n "${T2:-}" ]; then
   claim proven "android-app-log" "the app's own log was read from inside the runtime ('${T1}' then '${T2}')" "serial-android.log"
+elif [ "$APP_READS" = "2" ]; then
+  # Both reads answered as logcat and neither carries the app's tag: that is the app being silent,
+  # which is a measurement, and the row that judges it is android-app-running below.
+  claim failed "android-app-log" "the app's own log was read twice and carries no ORIONAPK line (${L1_N:-0} and ${L2_N:-0} lines read), so the app wrote nothing to its own log" "serial-android.log"
 else
-  claim unmeasured "android-app-log" "the app's own log could not be read (the two reads came back '${T1:-unread}' and '${T2:-unread}'), so whether the app logged anything is not measured - which is not the same as the app having logged nothing" "serial-android.log"
+  claim unmeasured "android-app-log" "the app's own log could not be read (read 1: ${L1_N:-0} line(s), ${WHY1:-a log with no tick line}; read 2: ${L2_N:-0} line(s), ${WHY2:-a log with no tick line}), so whether the app logged anything is not measured - which is not the same as the app having logged nothing" "serial-android.log"
 fi
 N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"

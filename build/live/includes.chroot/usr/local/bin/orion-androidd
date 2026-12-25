@@ -1177,8 +1177,15 @@ def main(argv):
             pass
         with open(path, "wb") as sink:
             try:
-                proc = subprocess.Popen(["/usr/bin/waydroid", "shell", "logcat", "-b", "all",
-                                         "-v", "threadtime"], stdout=sink,
+                # The guest command is ONE argument, and that is not a style choice. waydroid
+                # parses its own options before `shell` passes anything on, so a list whose tail is
+                # "-b", "all", "-v", "threadtime" is refused by waydroid itself - run 51782983402's
+                # capture file holds its words, "waydroid: error: unrecognized arguments: -b all
+                # -v threadtime", and the proof's row then said the capture held text that is not
+                # logcat. It did: the tool was talking. Joined, the flags are inside the command
+                # waydroid hands to the container's shell, which is where logcat can read them.
+                proc = subprocess.Popen(["/usr/bin/waydroid", "shell",
+                                         "logcat -b all -v threadtime"], stdout=sink,
                                         stderr=subprocess.STDOUT, start_new_session=True)
                 say("container", "logcatboot", "capturing Android's log from boot to %s (pid %d)"
                     % (path, proc.pid))
