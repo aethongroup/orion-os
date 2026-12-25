@@ -253,6 +253,49 @@ def initialized():
             and os.path.isdir(os.path.join(DATA, "rootfs")))
 
 
+SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
+
+
+def stage(phase, note=""):
+    """Say what the root half is doing, and when it last moved.
+
+    Run 51782983402: the client waited 120s on this verb while the verb allows `waydroid init -f`
+    600s and `waydroid container start` 180s, so it gave up while the machine was still laying the
+    image down, and every row after it measured a half-built container. A larger number is the same
+    defect with a longer fuse, because one blocking call cannot say whether it is working. So the
+    phase goes in a file before each step and is rewritten while a step runs: the file's age is the
+    answer to "is this still moving", and the client can read it from outside the sudo.
+    """
+    try:
+        d = os.path.dirname(SESSION_STAGE)
+        if d and not os.path.isdir(d):
+            os.makedirs(d, exist_ok=True)
+        with open(SESSION_STAGE, "w") as fh:
+            fh.write("%s%s at %.0f\n" % (phase, (" " + note) if note else "", time.time()))
+    except Exception:
+        pass  # a stage file that cannot be written must not stop the work it describes
+
+
+def run_staged(args, phase, timeout, env=None):
+    """Run a long command, moving the stage file while it runs. (rc|None, output)."""
+    stage(phase, "started")
+    t0 = time.time()
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    except Exception as exc:
+        return None, "%s: %s" % (type(exc).__name__, exc)
+    while proc.poll() is None:
+        elapsed = time.time() - t0
+        stage(phase, "elapsed=%ds" % int(elapsed))
+        if elapsed > timeout:
+            proc.kill()
+            proc.wait()
+            return None, "stopped after %ds, its own allowance, so it is not reported as a failure" % int(elapsed)
+        time.sleep(5)
+    out = proc.stdout.read().decode("utf-8", "replace") if proc.stdout else ""
+    return proc.returncode, out
+
+
 def _append(path, text):
     try:
         with open(path, "a") as fh:
@@ -1284,6 +1327,7 @@ def main(argv):
         # 50646661644 measured what that costs: started as root, the session manager has neither a
         # display nor a session bus ("Autolaunch error: X11 initialization failed.") and the session
         # stays STOPPED while everything under it is correct.
+        stage("binder")
         rc = load_binder()
         if rc != 0:
             return rc
@@ -1320,7 +1364,7 @@ def main(argv):
             # arrive on the disc, in waydroid's own preinstalled path, and init runs here instead,
             # where the driver does load. With preinstalled images present, waydroid 1.6.3 writes
             # its config, points at those images and returns without touching the network.
-            rc, out = run([WAYDROID, "init", "-f"], timeout=600)
+            rc, out = run_staged([WAYDROID, "init", "-f"], "waydroid-init", 600)
             _append(SESSION_LOG, out)
             if rc != 0:
                 say("init", "fail", "waydroid init exit %s: %s"
@@ -1329,7 +1373,7 @@ def main(argv):
             say("init", "ok", "waydroid is initialized from the images on the disc")
         # The container first: a session with no container is a socket with nothing behind it, and
         # waydroid starts them as two services for that reason.
-        rc, out = run([WAYDROID, "container", "start"], timeout=180)
+        rc, out = run_staged([WAYDROID, "container", "start"], "container-start", 180)
         if rc is None or rc != 0:
             say("session-ready", "fail", "waydroid container start exited %s: %s"
                 % (rc, clip((out or "").strip().replace("\n", " | "), 300)))

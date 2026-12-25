@@ -142,6 +142,66 @@ def helper(verb, *extra, timeout=300):
     return run(SUDO + [HELPER, "run", verb] + [a for a in extra if a], timeout=timeout)
 
 
+SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
+# How long the root half may go without moving before it is called stuck, and the point past which
+# a root half that IS still moving is called slow rather than stopped. Neither is a deadline for the
+# work: the work's own allowances (600s for waydroid init, 180s for the container) are inside.
+SESSION_STALL = int(os.environ.get("ORION_ANDROID_SESSION_STALL", "180"))
+SESSION_CEILING = int(os.environ.get("ORION_ANDROID_SESSION_CEILING", "1500"))
+
+
+def session_stage():
+    """(phase, age_seconds) from the root half's stage file, or (None, None) when there is none."""
+    try:
+        with open(SESSION_STAGE) as fh:
+            lines = [l for l in fh.read().splitlines() if l.strip()]
+        if not lines:
+            return None, None
+        phase, _, ts = lines[-1].rpartition(" at ")
+        return (phase.strip() or "unknown"), max(0.0, time.time() - float(ts))
+    except Exception:
+        return None, None
+
+
+def helper_watched(verb):
+    """Ask the root half to bring the session up, and judge it by whether it is still moving.
+
+    SESSION_WAIT was 120s here on a verb that allows 600s for `waydroid init -f` and 180s for
+    `waydroid container start` (run 51782983402), so the client stopped waiting while the machine
+    was still working and every row below measured a container that was still coming up. A larger
+    number would be the same defect with a longer fuse: a fixed bound cannot tell a slow machine
+    from a wedged one. The root half writes the phase it is in and moves it while it works, and this
+    reads that file: no movement for SESSION_STALL seconds is stuck and says where, and a root half
+    that is still moving at SESSION_CEILING is slow and says so, without being called dead.
+    """
+    try:
+        proc = subprocess.Popen(SUDO + [HELPER, "run", verb], stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+    except Exception as exc:
+        return None, "could not start the root half: %s: %s" % (type(exc).__name__, exc), None
+    t0 = time.time()
+    phase, age = session_stage()
+    last = phase
+    while proc.poll() is None:
+        phase, age = session_stage()
+        if phase:
+            last = phase
+        if phase is not None and age is not None and age > SESSION_STALL:
+            proc.kill()
+            proc.wait()
+            return None, ("the root half has not moved for %ds at phase '%s': it is stuck, not slow"
+                          % (int(age), phase)), phase
+        if time.time() - t0 > SESSION_CEILING:
+            proc.kill()
+            proc.wait()
+            return None, ("the root half is still moving at phase '%s' after %ds: slow, not stuck, "
+                          "and it was stopped at the ceiling rather than called dead"
+                          % (last or "unknown", int(time.time() - t0))), last
+        time.sleep(2)
+    out = proc.stdout.read().decode("utf-8", "replace") if proc.stdout else ""
+    return proc.returncode, out, last
+
+
 def images_present():
     return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
 
@@ -508,13 +568,14 @@ def ensure_session():
     # cmd_launch -> ensure_session (line 505) -> helper -> run -> subprocess.run, still waiting after 75s.
     # A person reads fifteen minutes of nothing as a crash, so the bound is the session's, and the sentence
     # says what was being waited for.
-    rc, out = helper("session-ready", timeout=SESSION_WAIT)
+    rc, out, _phase = helper_watched("session-ready")
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
     if rc is None:
-        say("session", "unknown", "the root half did not answer within %ss while it was bringing up the driver, "
-            "the image and the container, so nothing about the session was measured (%s)" % (SESSION_WAIT, out))
+        # out is the watching loop's own sentence: either the phase it stopped moving at, or the
+        # phase it was still working in at the ceiling. Both are measurements; neither is a timeout.
+        say("session", "unknown", "the session was not measured: %s" % out)
         return 3
     if rc != 0:
         print(plain(out))
