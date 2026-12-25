@@ -1,0 +1,20 @@
+#!/bin/sh
+# The fail-safe entry promises the vesa driver by carrying xforcevesa on its command line, and
+# until now nothing ever wrote the config that word is supposed to produce. The hook's own record
+# says it: "there was no /etc/X11/xorg.conf on that boot, so live-config's xforcevesa wrote
+# nothing. The word stays on the entry because it is the driver we ask for, but no run has yet
+# proved that it produces one." This writes it, for the boots that carry the word and no others,
+# because a static xorg.conf would force vesa on every entry including the normal one.
+say(){ [ -w /dev/ttyS0 ] && printf 'ORION_VESA_CONF %s\n' "$1" > /dev/ttyS0 2>/dev/null; }
+if ! grep -qw 'xforcevesa' /proc/cmdline 2>/dev/null; then
+    say "skipped: xforcevesa is not on the command line"
+    exit 0
+fi
+mkdir -p /etc/X11/xorg.conf.d 2>/dev/null || true
+cat > /etc/X11/xorg.conf.d/10-orion-vesa.conf <<'EOV'
+Section "Device"
+    Identifier "orion-vesa"
+    Driver     "vesa"
+EndSection
+EOV
+say "wrote /etc/X11/xorg.conf.d/10-orion-vesa.conf (Driver vesa)"

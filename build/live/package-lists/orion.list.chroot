@@ -3,6 +3,7 @@ live-config
 live-config-systemd
 systemd-sysv
 xserver-xorg-core
+xserver-xorg-legacy
 xserver-xorg-video-vesa
 xserver-xorg-video-fbdev
 xserver-xorg-video-qxl

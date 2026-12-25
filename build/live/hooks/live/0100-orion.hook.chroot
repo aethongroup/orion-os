@@ -54,6 +54,12 @@ ExecStart=-/sbin/agetty --autologin orion --noclear %I $TERM
 Type=simple
 EOA
 
+# ---------- the vesa config the fail-safe entry promises ----------
+# A unit, not a static xorg.conf: the config has to exist on the entry that carries xforcevesa and
+# on no other, and a file in /etc/X11/xorg.conf.d applies to every entry including the normal one.
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /etc/systemd/system/orion-vesa-conf.service /etc/systemd/system/multi-user.target.wants/orion-vesa-conf.service
+
 # ---------- tty1 stays a console even if the display manager fails ----------
 # A developer at tty1 can run startx manually using the same .xinitrc. The
 # explicit console-startx boot option preserves the original fallback route
@@ -72,7 +78,16 @@ if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:
    grep -qw 'orion.console-startx=1' /proc/cmdline; then
   _orion_note "running: tty=$(tty) display=${DISPLAY:-none} startx=$(command -v startx || echo MISSING)"
   export ORION_SESSION=1
-  exec startx -- -keeptty -nolisten tcp vt1
+  # A non-root Xorg writes its log to ~/.local/share/xorg and says nothing anywhere a reader can
+  # reach when that directory is absent, and startx's own words go to tty1, which nothing captures.
+  # So the log directory is made here, and startx speaks into a file the report can open.
+  mkdir -p "$HOME/.local/share/xorg" 2>/dev/null || true
+  _orion_log="$HOME/.local/share/orion-session.log"
+  : > "$_orion_log" 2>/dev/null || true
+  startx -- -keeptty -nolisten tcp vt1 >>"$_orion_log" 2>&1
+  _orion_rc=$?
+  _orion_note "startx exited status=$_orion_rc; last lines: $(tail -5 "$_orion_log" 2>/dev/null | tr '\n' '|' | cut -c1-600)"
+  exit "$_orion_rc"
 fi
 # Reached only when the gate declined, and it names the clause that did it rather than numbering it: the
 # next reader wants "DISPLAY is set", not "clause 2". The order here is the order of the test above, so the
