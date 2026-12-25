@@ -87,6 +87,40 @@ jobs:
           python3 /tmp/lang_index-pre.py --lang "$LANG_DIR"
           echo "derived index refreshed before the guard: $(sha256sum "$LANG_DIR/index.json" | cut -d' ' -f1)"
 
+      # A PATCH THAT CANNOT APPLY IS A NAMED GAP IN BUILDS, NOT A FAILED HUNK.
+      #
+      # Measured 2026-12-25: this workflow failed at 02:24 with "declared patch
+      # build/shell-patches/0003-fill-da-pack.patch no longer applies to the fetched lang/da.json: Hunk #1
+      # FAILED at 1", having alternated all night (failure 01:34, success 01:38, success 01:55, failure 02:24).
+      # The cause is structural - the fetch brings whatever the site serves today and the patches were cut
+      # against an earlier shell - and a failed hunk says nothing about which shell a patch was cut against or
+      # how far the tree has fallen behind.
+      #
+      # So every patch declares its base in its own header (# base-shell: and # base-sha256:), and this step
+      # reads the shell the site is serving right now and says the distance before the fetch runs. A gap is a
+      # warning with the build count in it, because blocking the re-vendor on every shell deploy would freeze
+      # the ISO; a patch with NO declared base is COULD-NOT-RUN (exit 3), because a patch nobody can date is a
+      # patch that will fail as a hunk the next time the shell moves.
+      - name: The shell about to be fetched, against the base each declared patch was cut from
+        run: |
+          set -euo pipefail
+          STAMP=$(curl -fsS --max-time 20 "https://orion-2t5.pages.dev/build.json?v=$(date +%s)" \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['stamp'])")
+          echo "the site serves $STAMP"
+          echo "declared bases: $(grep -h '^# base-shell:' build/shell-patches/*.patch | sed 's/^# base-shell: //' | sort -u | tr '\n' ' ')"
+          set +e
+          python3 build/patch-base.py --fetched-stamp "$STAMP" > /tmp/patch-base.txt 2>&1
+          rc=$?
+          set -e
+          cat /tmp/patch-base.txt
+          if [ "$rc" -eq 3 ]; then
+            echo "::error title=patch base unknown::COULD-NOT-RUN: a declared patch carries no base, so whether it applies to $STAMP cannot be judged"
+            exit 3
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning title=tree behind the shell::the declared patches are not cut against $STAMP - the fetch below will apply them to bytes they were not cut from. Re-cut the patches against $STAMP, or fetch the shell they declare."
+          fi
+
       - name: Re-fetch the deployed shell
         env:
           # The fetch diffs the tree against the deployment's own file list, which lives in

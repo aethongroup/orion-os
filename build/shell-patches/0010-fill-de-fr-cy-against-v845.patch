@@ -1,3 +1,5 @@
+# base-shell: orion-web-v847
+# base-sha256: 5ad781e6ec8ade825a47015de82c16e2b1851a9a44030d7a59b7cdcd3222ec6c
 # why: the de, fr and cy fills were carried in the vendored packs and a re-vendor (f190683, stamp orion-web-v845)
 #      took them out: de 1,189 -> 1,102 keys, fr 1,146 -> 1,102, cy 1,192 -> 1,106, and the picker went backwards
 #      with them. A fill that lives only in the vendored tree is a fill the next re-vendor removes, which is what

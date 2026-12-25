@@ -1,3 +1,5 @@
+# base-shell: orion-web-v847
+# base-sha256: 0995851318292166925b65848da116c3c18335a4342e92fceddc0757b8328858
 # why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared
 #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002
 #      proved that the declared form survives one (re-vendor 6a9f6a9 kept ga, mt, be and cs filled).

@@ -1,3 +1,5 @@
+# base-shell: orion-web-v847
+# base-sha256: 7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64
 # why: 0002 carried these fills and stopped applying forward: the re-vendor fetches the packs the site serves,
 #      and those bytes moved under it. Retiring it left the cells it used to fill missing again, so this patch
 #      carries the same values against the bytes the site serves today (orion-web-v845, build 9739c91ca344).
