@@ -130,6 +130,15 @@ if os.path.isfile(FILLS):
             for name in names:
                 with open(os.path.join(SHELL, name), "rb") as fh, open(os.path.join(td, name), "wb") as out:
                     out.write(fh.read())
+            # en.json comes along: the revert has to know which pack value IS the English, or a cell that
+            # replaces an English copy looks like a cell someone else wrote and is refused by name.
+            src_en = os.path.join(SHELL, "lang", "en.json")
+            if not os.path.isfile(src_en):
+                bad.append("the tree carries no lang/en.json, so a fill that replaces an English copy cannot "
+                           "be told from a translation nobody here wrote")
+            else:
+                with open(src_en, "rb") as fh, open(os.path.join(td, "lang", "en.json"), "wb") as out:
+                    out.write(fh.read())
             rev = subprocess.run([sys.executable, FILL_TOOL, "--tree", td, "--revert", "--quiet"],
                                  capture_output=True, text=True)
             if rev.returncode != 0:

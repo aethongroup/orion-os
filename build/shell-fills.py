@@ -300,6 +300,7 @@ def revert(tree, cells, verbose=True, record_path=None):
     removed = 0
     restored = 0
     record = load_over_english(record_path)
+    english = english_source(tree)
     for code in sorted(cells):
         path = _pack_path(tree, code)
         if not os.path.isfile(path):
@@ -320,6 +321,11 @@ def revert(tree, cells, verbose=True, record_path=None):
             if data[key] == value:
                 drop.append(key)
             elif isinstance(data[key], str) and data[key].strip():
+                if data[key].strip() == (english.get(key) or "").strip():
+                    # The English copy this cell would replace, on a tree the fill has not been applied to:
+                    # nothing this file wrote, and not a translation anyone would lose. Left alone, unnamed -
+                    # refusing here would make every unfilled tree look like a provenance failure.
+                    continue
                 problems.append("%s %s carries %r, not the %r this file wrote - leaving it alone"
                                 % (code, key, data[key], value))
         if not drop:

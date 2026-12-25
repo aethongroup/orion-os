@@ -81,4 +81,21 @@ echo "$out" | grep -qE "removed 2 cell\(s\), 1 of them put the English copy back
   && note "ok: the run says which of the cells it removed were restorations" \
   || bad "the revert did not print the split between restored and removed cells"
 
+# 5. an UNFILLED pack that still carries the English copy is not a provenance failure: revert has nothing of
+#    this file's to take out, and refusing here would make every tree the fill has not run on look broken.
+mkdir -p "$tmp/u/lang"
+printf '%s' '{"c_own":"Own"}' > "$tmp/u/lang/en.json"
+printf '%s' '{"c_own":"Own"}' > "$tmp/u/lang/xx.json"
+out=$(python3 "$tool" --tree "$tmp/u" --cells "$tmp/cells.json" --record "$tmp/rec-u.json" --revert 2>&1); rc=$?
+note "revert on an unfilled pack: exit $rc"
+echo "$out" | sed 's/^/    /'
+[ "$rc" -eq 0 ] || bad "revert refused a pack that still carries the English copy"
+python3 - "$tmp" <<'PY2' || fail=1
+import json, sys
+d = json.load(open(sys.argv[1] + "/u/lang/xx.json", encoding="utf-8"))
+if d.get("c_own") != "Own":
+    print("    FAIL the pack's own English copy was touched: %r" % d.get("c_own")); sys.exit(1)
+print("    ok: the English copy was left exactly where it stood")
+PY2
+
 exit "$fail"
