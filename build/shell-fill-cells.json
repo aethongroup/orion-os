@@ -1127,6 +1127,202 @@
   "bs w_void": {
    "kind": "same-word",
    "why": "a theme's name, not a translatable string"
+  },
+  "fy a_browse": {
+   "kind": "same-word",
+   "why": "'browser' is the Frisian word for it"
+  },
+  "fy br_title": {
+   "kind": "same-word",
+   "why": "'browser' is the Frisian word for it"
+  },
+  "fy browser": {
+   "kind": "same-word",
+   "why": "'browser' is the Frisian word for it"
+  },
+  "fy a_term": {
+   "kind": "same-word",
+   "why": "'terminal' is the Frisian word for it"
+  },
+  "fy terminal": {
+   "kind": "same-word",
+   "why": "'terminal' is the Frisian word for it"
+  },
+  "fy app": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy app_2": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy launcher": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy sp_apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy prog_kind_app": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Frisian words for them"
+  },
+  "fy bios_1": {
+   "kind": "same-word",
+   "why": "a product name and a version number, kept as they are"
+  },
+  "fy c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "fy d_data": {
+   "kind": "same-word",
+   "why": "'data' is the Frisian word for it"
+  },
+  "fy d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "fy dir_downloads": {
+   "kind": "same-word",
+   "why": "'downloads' is the Frisian word for it"
+  },
+  "fy br_downloads": {
+   "kind": "same-word",
+   "why": "'downloads' is the Frisian word for it"
+  },
+  "fy f_items": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Frisian words for them"
+  },
+  "fy pl_f_items_one": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Frisian words for them"
+  },
+  "fy pl_f_items_other": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Frisian words for them"
+  },
+  "fy pl_f_items_zero": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Frisian words for them"
+  },
+  "fy grp_media": {
+   "kind": "same-word",
+   "why": "'media' is the Frisian word for it"
+  },
+  "fy ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "fy ins_preflight": {
+   "kind": "same-word",
+   "why": "Frisian print shops use preflight as their own term"
+  },
+  "fy lucid_time": {
+   "kind": "same-word",
+   "why": "«It is {v1}.» is a correct Frisian sentence - 'it' and 'is' are Frisian words"
+  },
+  "fy m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Frisian too"
+  },
+  "fy m_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Frisian word for it"
+  },
+  "fy qs_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Frisian word for it"
+  },
+  "fy m_online": {
+   "kind": "same-word",
+   "why": "'online' is the Frisian word for it"
+  },
+  "fy qs_online": {
+   "kind": "same-word",
+   "why": "'online' is the Frisian word for it"
+  },
+  "fy pf_net_on": {
+   "kind": "same-word",
+   "why": "'online' is the Frisian word for it"
+  },
+  "fy s3_p_online": {
+   "kind": "same-word",
+   "why": "'online' is the Frisian word for it"
+  },
+  "fy m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "fy m_up": {
+   "kind": "same-word",
+   "why": "'uptime' is the Frisian word for it"
+  },
+  "fy s3_uptime": {
+   "kind": "same-word",
+   "why": "'uptime' is the Frisian word for it"
+  },
+  "fy ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Frisian word for it"
+  },
+  "fy privacy": {
+   "kind": "same-word",
+   "why": "'privacy' is the Frisian word for it"
+  },
+  "fy s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Frisian keeps"
+  },
+  "fy s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Frisian keeps"
+  },
+  "fy s3_p_turbline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Frisian keeps"
+  },
+  "fy sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "fy s3_upd": {
+   "kind": "same-word",
+   "why": "'updates' is the Frisian word for them"
+  },
+  "fy updates": {
+   "kind": "same-word",
+   "why": "'updates' is the Frisian word for them"
+  },
+  "fy update": {
+   "kind": "same-word",
+   "why": "'update' is the Frisian word for it"
+  },
+  "fy sn_title": {
+   "kind": "same-word",
+   "why": "'snapshots' is the Frisian word for them"
+  },
+  "fy w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "fy w_ember": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "fy w_nebula": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "fy w_void": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
   }
  },
  "cells": {
@@ -1929,7 +2125,34 @@
    "s3_p_state": "Steat op dit apparaat",
    "s3_p_unavail": "net beskikber",
    "s3_p_unread": "net lêsber út dit tabblêd",
-   "s3_runstyle": "Markearring foar in draaiende app"
+   "s3_runstyle": "Markearring foar in draaiende app",
+   "a_calc": "Rekkenmasine",
+   "gfx_fallback_note": "Fallback-grafyk: dizze sesje brûkt in basis-skermstjoerder om't de gewoane net starte koe. Alles wurket, mar animaasje en transparânsje kinne minder wêze.",
+   "m_boots": "Opstarts",
+   "m_heap": "JS-heap",
+   "md_open_hint": "Iepenje in klip út Bestannen en hy spilet hjir.",
+   "n_title": "Sûnder titel",
+   "prog_no_registry": "De list fan ynstallearre programma's koe net lêzen wurde, dus dizze build lit allinnich syn eigen apps sjen.",
+   "q_yes": "Ofslute",
+   "r_pass_y": "Ynstelle",
+   "s3_awake": "Hâld it skerm wekker",
+   "s3_awake_d": "Stopet it skerm fan sliepen wylst de shell iepen is. Freget in browser dy't in wake lock stypje.",
+   "s3_awake_no": "Dizze browser hâldt it skerm net wekker.",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (wat de hardware tastean) tsjin scaling_max_freq (wat no ynsteld is)",
+   "s3_p_cores_d": "it getal fan dizze browser foar it apparaat, gjin lêzing fan 'e masine",
+   "s3_p_cpuline_d": "lêzen út /sys/devices/system/cpu/online op it apparaat",
+   "s3_p_govaline": "Governors oanbean",
+   "s3_p_govaline_d": "lêzen út scaling_available_governors",
+   "s3_p_govline_d": "lêzen út scaling_governor foar elk prosessorpoad",
+   "s3_p_mem_d": "it getal fan dizze browser foar it apparaat, gjin lêzing fan 'e masine",
+   "s3_p_nohost": "dizze app-build rapportearret de prosessor net",
+   "s3_p_note": "Op 'e kompjûter rint ORBIT standert op maksimale prestaasjes: elke kearn fan 'e prosessor is online, de klok bliuwt op it heechste dat de CPU tastean, turbo is oan en gjin enerzjybesparringsbelied makket it stadiger. ORBIT past dat profyl ta by it opstarten. Binnen de app lêast it dizze getallen fan it apparaat dêr't it op rint: de prosessors dy't online binne, de governor dy't ynsteld is, de governors dy't de kernel oanbiedt, it klokplafond tsjin it maksimum fan 'e hardware, en turbo. In browser-tab kin de CPU dêr't er op rint net lêze, en seit dat hjir ynstee fan in getal te printsjen.",
+   "s3_p_notif": "Notifikaasjes",
+   "s3_p_prof_d": "standert op elke ORBIT-ynstallaasje; troch ORBIT tapast by it opstarten op dit apparaat",
+   "s3_p_state_d": "lêzen út ORBIT sels, net in bewarre skeakel",
+   "s3_p_turbline_d": "lêzen út 'e boost-skeakel fan 'e kernel; net elke kernel hat ien",
+   "s3_sbnav": "Kleuren fan 'e sydbalke",
+   "st_wall": "Eftergrûnôfbylding"
   },
   "ga": {
    "plf_apps_few": "3 fheidhmchlár",
