@@ -1,0 +1,1 @@
+install-start|the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto)|serial-install.log|proven
