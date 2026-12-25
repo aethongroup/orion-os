@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "29e8cf982108"
+   "value": "20639ffb54bd"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "666e71a272e0075209d75310b2cd605c8d61ec889d5eddc9e310529274c8949e",
-  "pinned_at": "2026-12-25 13:26 UTC",
+  "payload_sha256": "4e02c011f902421a9a9bf914e4ecaebeb16913f08f0ede81524063d020a1e3b4",
+  "pinned_at": "2026-12-25 14:17 UTC",
   "source": {
    "head": null,
    "path": "",
@@ -102,13 +102,13 @@
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v68ad74d"
+   "value": "v75cf76e"
   },
   "bytes": 1728175,
   "files": 43,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "a642264ab85df1693717a639336e7c5f0eed43f269e36af60f94701c4583d627",
-  "pinned_at": "2026-12-25 09:15 UTC",
+  "payload_sha256": "a230d5d62fd83aae05ef559937102aac69d16260ac666b402ad499f3377abbc2",
+  "pinned_at": "2026-12-25 14:17 UTC",
   "source": {
    "head": null,
    "path": "lucid-web",
