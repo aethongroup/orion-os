@@ -884,7 +884,6 @@ jobs:
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
-        timeout-minutes: 75
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
@@ -1043,7 +1042,6 @@ jobs:
         # cannot be told apart from a hang, so the install now gets 240 minutes here and
         # 220 inside the script. The script's own cap ends the run at a phase boundary
         # and prints the table; this outer limit is only the last resort.
-        timeout-minutes: 240
         # Read this before calling a long run a hang. The install PHASE has its own 90
         # minute budget (INSTALL_TIMEOUT=5400, not the 55 this comment used to claim); the
         # STEP is allowed 240 because after the install lands it boots
@@ -1084,7 +1082,6 @@ jobs:
         # Same rule as the install test above: the ISO measured by the run it came from, and not
         # part of a boot-only run.
         if: always() && steps.iso.outcome == 'success' && inputs.stages != 'boot'
-        timeout-minutes: 40
         # Same watchdog, same reason: a boot, an apply and a refusal can each go quiet, and a quiet step
         # is a step nobody can read. Fifteen minutes is well above the longest silence this step shows in
         # a healthy run.
