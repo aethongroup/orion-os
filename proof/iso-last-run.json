@@ -1,8 +1,38 @@
 {
-  "run_id": "51681168343",
-  "head_sha": "e6d71ec8eff6b1f9aa62490c67e6ad8405a391b5",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51681168343",
+  "run_id": "51697068778",
+  "head_sha": "c9d131c90dd3d321d0b6ee61cb19eac07428e277",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51697068778",
   "workflow": "build-iso.yml",
   "verdict": "failure",
-  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"
+  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
+  "gate_exit": null,
+  "gate_exit_is": "not written: no gate verdict artifact reached this job, so no gate ran or none reported - a missing value, not a passing one",
+  "failed_steps": [
+    {
+      "job": "build",
+      "step": "Guard (rename safety)"
+    },
+    {
+      "job": "build",
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
+    },
+    {
+      "job": "build",
+      "step": "Split the disc into parts a release asset can hold"
+    },
+    {
+      "job": "build",
+      "step": "Keep the parts, their manifest and the disc's own digest"
+    },
+    {
+      "job": "build",
+      "step": "Every long step says what it is doing while it runs"
+    },
+    {
+      "job": "build",
+      "step": "Every language the picker offers renders, not just English"
+    }
+  ],
+  "last_completed_step": "143 Complete job (success)",
+  "build_job_status": "completed"
 }
