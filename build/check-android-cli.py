@@ -15,10 +15,12 @@ the image, by build/android-proof.sh, and this file says so in its own output.
     build/check-android-cli.py            # run it
     exit 0 all checks passed, 1 a check failed, 3 could not run (no python3, no stub could start)
 """
+import atexit
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -170,6 +172,12 @@ def env_for(tmp, **extra):
     # instead of about how long this box takes, and it is the no-file bound rather than the stall:
     # the stall is what a root half that DOES report is judged by.
     e["ORION_ANDROID_SESSION_NO_STAGE"] = "5"
+    # The same reasoning for the other waits: this gate measures what the CLI says, not how long this
+    # box takes to say it. Each case that tests a bound overrides these when the number is the point.
+    e.setdefault("ORION_ANDROID_SESSION_WAIT", "5")
+    e.setdefault("ORION_ANDROID_WINDOW_WAIT", "5")
+    e.setdefault("ORION_ANDROID_COMPOSITOR_WAIT", "5")
+    e.setdefault("ORION_ANDROID_BOOT_WAIT", "12")
     e["PYTHONDONTWRITEBYTECODE"] = "1"
     e["ORION_ANDROID_CLI"] = str(CLI)
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
@@ -271,15 +279,140 @@ def setup(tmp, cli=None):
     return cli or CLI
 
 
+# ---- the stubs are killed, on every exit path --------------------------------------------------
+# A stand-in runtime starts a compositor and a screen client of its own, so the gate leaves processes
+# behind that outlive the case that made them: thirty were still running twenty-nine minutes after the
+# run that started them, each holding its own wayland socket under a temp tree that no longer existed,
+# and a later launch in a fresh tree then waited on a socket a stale stub was answering. Every suite
+# run made the next one slower and stranger. Two things follow: every process this gate starts runs in
+# its own session so its children can be killed with it, and anything left over from an earlier run is
+# swept before the first case.
+LAUNCHED = []
+TMP_ROOT = "orion-android-cli-"
+
+
+def _track(proc):
+    # The group id is taken NOW, while the leader is alive: os.getpgid(pid) on a leader that has
+    # already exited raises, and the group it left behind keeps running - which is how three stubs
+    # survived the first version of this reap.
+    try:
+        LAUNCHED.append((proc, os.getpgid(proc.pid)))
+    except OSError:
+        pass
+    return proc
+
+
+def _kill(entry):
+    proc, pgid = entry
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(pgid, sig)
+        except OSError:
+            return
+        time.sleep(0.05)
+        if proc.poll() is not None:
+            # the leader is gone; the group may not be. One more sweep by group id is the only thing
+            # that reaches a child the stub started in this session.
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except OSError:
+                pass
+            return
+
+
+def _reap_all():
+    for entry in list(LAUNCHED):
+        _kill(entry)
+    LAUNCHED[:] = []
+    # And the ones the group kill cannot reach: the CLI starts its compositor and its screen client
+    # with start_new_session=True, so each of them leads a session of its own and no killpg on the
+    # CLI's group touches it. Their environment still names the stub tree, which is what finds them.
+    sweep_leftovers()
+
+
+atexit.register(_reap_all)
+
+
+def _on_signal(signum, _frame):
+    """A gate killed by a timeout is still an exit path: reap, then report COULD-NOT-RUN.
+
+    atexit does not run on SIGTERM, and SIGTERM is exactly how a bounded run kills this gate - so
+    without this the stubs outlive the run that started them, which is the leak that was measured.
+    """
+    _reap_all()
+    print("COULD NOT RUN: the gate was stopped by signal %d, so this is not a pass" % signum,
+          flush=True)
+    sys.exit(3)
+
+
+for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    try:
+        signal.signal(_sig, _on_signal)
+    except (ValueError, OSError):
+        pass
+
+
+def _leftover_pids():
+    """Processes from any earlier run of this gate: a stub's own cmdline, or its temp tree in env."""
+    found = []
+    for name in os.listdir("/proc"):
+        if not name.isdigit() or int(name) == os.getpid():
+            continue
+        pid = int(name)
+        try:
+            with open("/proc/%d/cmdline" % pid, "rb") as fh:
+                cmd = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+        except OSError:
+            continue
+        if TMP_ROOT in cmd:
+            found.append(pid)
+            continue
+        try:
+            with open("/proc/%d/environ" % pid, "rb") as fh:
+                env = fh.read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        if ("STUB_STATE=/tmp/" + TMP_ROOT) in env or ("XDG_RUNTIME_DIR=/tmp/" + TMP_ROOT) in env:
+            found.append(pid)
+    return found
+
+
+def sweep_leftovers():
+    """Kill what earlier runs left, and say how many: a leak that is not counted is a leak nobody sees."""
+    killed = 0
+    for pid in _leftover_pids():
+        try:
+            os.kill(pid, signal.SIGKILL)
+            killed += 1
+        except OSError:
+            pass
+    return killed
+
+
 def run(cmd, tmp, **extra):
     # The ceiling belongs to the command, not to the gate. `start` brings up a compositor, a container
     # and a session in sequence, so 120s was a bound on this box's speed rather than on the CLI: the
     # whole gate died on subprocess.TimeoutExpired at that call and reported none of the cases before
     # it (measured 2026-12-25, 10m30s in). A caller that needs longer says so.
     t = extra.pop("timeout", 120)
-    p = subprocess.run([sys.executable, str(cmd)] + list(extra.pop("args", [])),
-                       capture_output=True, text=True, env=env_for(tmp, **extra), timeout=t)
-    return p.returncode, p.stdout + p.stderr
+    args = [sys.executable, str(cmd)] + list(extra.pop("args", []))
+    # A line before and after every command: eleven minutes with nothing printed is a wait, not a
+    # check, and a hang has to name the command it hung on rather than the whole suite.
+    print("  CMD %s ..." % " ".join(args[1:])[:140], flush=True)
+    started = time.time()
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         env=env_for(tmp, **extra), start_new_session=True)
+    _track(p)
+    try:
+        out, _ = p.communicate(timeout=t)
+    except subprocess.TimeoutExpired:
+        _kill(p)
+        p.communicate()
+        print("  CMD %s ... no answer in %ss" % (" ".join(args[1:])[:140], t), flush=True)
+        raise
+    print("  CMD %s -> rc=%s in %.1fs" % (" ".join(args[1:])[:140], p.returncode, time.time() - started),
+          flush=True)
+    return p.returncode, out or ""
 
 
 def run_or_timeout(cmd, tmp, **extra):
@@ -293,10 +426,14 @@ def run_or_timeout(cmd, tmp, **extra):
     # into the child's environment and raised TypeError before anything ran.
     t = extra.pop("timeout", 120)
     try:
-        p = subprocess.run([sys.executable, str(cmd)] + list(extra.pop("args", [])),
-                           capture_output=True, text=True, env=env_for(tmp, **extra), timeout=t)
-        return p.returncode, p.stdout + p.stderr
+        p = subprocess.Popen([sys.executable, str(cmd)] + list(extra.pop("args", [])),
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             env=env_for(tmp, **extra), start_new_session=True)
+        _track(p)
+        out, _ = p.communicate(timeout=t)
+        return p.returncode, out or ""
     except subprocess.TimeoutExpired:
+        _kill(p)
         return None, "the CLI did not return within %ss" % t
 
 
@@ -310,10 +447,16 @@ def main():
     checks = []
 
     def expect(name, cond, detail):
+        # Printed as it happens, not only at the end: the suite is minutes long, and a reader who can
+        # see which case just finished does not have to guess which one is hanging.
         checks.append((name, bool(cond), detail))
+        print("%s %s" % ("PASS" if cond else "FAIL", name), flush=True)
 
-    with tempfile.TemporaryDirectory(prefix="orion-android-cli-") as td:
+    with tempfile.TemporaryDirectory(prefix=TMP_ROOT) as td:
         tmp = Path(td)
+        stale = sweep_leftovers()
+        if stale:
+            print("NOTE: killed %d process(es) an earlier run of this gate left behind" % stale, flush=True)
         cli = setup(tmp)
 
         # 1. no runtime on the machine: that is a measured "no", not an unknown
