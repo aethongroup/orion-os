@@ -399,7 +399,27 @@
    "s3_p_unavail": "недаступна"
   },
   "ceb": {
-   "cat_sty": "Estilo sa sistema"
+   "cat_sty": "Estilo sa sistema",
+   "qs_air_on": "Naka-off ang network",
+   "qs_airplane": "Mode sa eroplano",
+   "qs_saver": "Pagtipig sa kuryente",
+   "s3_dockstyle": "Estilo sa dock",
+   "s3_p_ask": "Pangutan-a ang browser",
+   "s3_p_below": "ubos sa maximum sa hardware:",
+   "s3_p_checking": "Gisusi ang computer",
+   "s3_p_clip": "Pagbasa sa clipboard",
+   "s3_p_cpuline": "Mga processor nga online",
+   "s3_p_denied": "Gibabagan",
+   "s3_p_granted": "Gitugotan",
+   "s3_p_hw": "maximum sa hardware",
+   "s3_p_na": "Wala gitaho sa kining browser",
+   "s3_p_nofile": "walay pagbasa nga gitanyag",
+   "s3_p_prompt": "Pangutana",
+   "s3_p_scr": "Pagkuha sa screen",
+   "s3_p_state": "Kahimtang niining device",
+   "s3_p_unavail": "wala magamit",
+   "s3_p_unread": "dili mabasa gikan niining tab",
+   "s3_runstyle": "Marka sa nagdagan nga app"
   },
   "cs": {
    "a_sec": "Zabezpečení",
@@ -1132,7 +1152,10 @@
    "cat_sty": "Системанын стили"
   },
   "la": {
-   "cat_sty": "Modus systematis"
+   "cat_sty": "Modus systematis",
+   "s3_p_denied": "Interclusum",
+   "s3_p_granted": "Concessum",
+   "s3_p_unavail": "Non praesto"
   },
   "lb": {
    "cat_sty": "Systemstil"
@@ -1218,10 +1241,51 @@
    "s3_p_on": "mixgħul",
    "s3_p_prompt": "Staqsi",
    "s3_p_scr": "Qbid tal-iskrin",
-   "s3_p_unavail": "mhux disponibbli"
+   "s3_p_unavail": "mhux disponibbli",
+   "s3_p_ask": "Staqsi lill-browser",
+   "s3_p_badhost": "l-app wieġeb b'xi ħaġa li mhix qari",
+   "s3_p_below": "taħt il-massimu tal-hardware:",
+   "s3_p_ceilline": "Limitu tal-arloġġ",
+   "s3_p_checking": "Qed jiċċekkja l-kompjuter",
+   "s3_p_clip": "Qari tal-clipboard",
+   "s3_p_hw": "massimu tal-hardware",
+   "s3_p_na": "Mhux irrappurtat minn dan il-browser",
+   "s3_p_nofile": "l-ebda qari offrut",
+   "s3_p_parked": "xi qlub ipparkjati",
+   "s3_p_set": "issettjat",
+   "s3_p_state": "Stat fuq dan l-apparat",
+   "s3_p_unread": "ma jistax jinqara minn dan it-tab",
+   "s3_runstyle": "Markatur tal-app li qed taħdem"
   },
   "my": {
-   "cat_sty": "စန်စံပုံစံ"
+   "cat_sty": "စန်စံပုံစံ",
+   "qs_air_on": "ကွန်ရက် ပိတ်ထားသည်",
+   "qs_airplane": "လေယာဉ်မုဒ်",
+   "qs_saver": "ပါဝါ ချွေတာရန်",
+   "s3_dockstyle": "ဒေါ့ခ် ပုံစံ",
+   "s3_p_ask": "ဘရောက်ဇာကို မေးပါ",
+   "s3_p_below": "ဟာ့ဒ်ဝဲ အများဆုံးအောက်:",
+   "s3_p_ceilline": "ကလော့ အများဆုံး",
+   "s3_p_checking": "ကွန်ပျူတာကို စစ်ဆေးနေသည်",
+   "s3_p_clip": "ကလစ်ဘုတ် ဖတ်ခြင်း",
+   "s3_p_cpuline": "ပရိုဆက်ဆာများ အွန်လိုင်း",
+   "s3_p_denied": "ပိတ်ဆို့ထားသည်",
+   "s3_p_granted": "ခွင့်ပြုထားသည်",
+   "s3_p_hw": "ဟာ့ဒ်ဝဲ အများဆုံး",
+   "s3_p_na": "ဤဘရောက်ဇာက မတင်ပြပါ",
+   "s3_p_nofile": "ဖတ်ရန် မပေးပါ",
+   "s3_p_off": "ပိတ်",
+   "s3_p_on": "ဖွင့်",
+   "s3_p_online": "အွန်လိုင်း",
+   "s3_p_parked": "ကိုးအချို့ ရပ်ထားသည်",
+   "s3_p_prompt": "မေးပါ",
+   "s3_p_scr": "မျက်နှာပြင် ဖမ်းခြင်း",
+   "s3_p_set": "သတ်မှတ်ထားသည်",
+   "s3_p_state": "ဤစက်ပစ္စည်းပေါ်ရှိ အခြေအနေ",
+   "s3_p_turbline": "တာဘို",
+   "s3_p_unavail": "မရနိုင်ပါ",
+   "s3_p_unread": "ဤတဘ်မှ ဖတ်၍မရပါ",
+   "s3_runstyle": "လည်ပတ်နေသော အက်ပ် အမှတ်အသား"
   },
   "ne": {
    "cat_sty": "प्रणाली शैली"
@@ -1248,7 +1312,17 @@
    "cat_sty": "Sitaili o le faiga"
   },
   "sn": {
-   "cat_sty": "Maitiro ehurongwa"
+   "cat_sty": "Maitiro ehurongwa",
+   "qs_air_on": "Netiweki yadzimwa",
+   "qs_saver": "Kuchengetedza simba",
+   "s3_p_ask": "Bvunza browser",
+   "s3_p_checking": "Kutarisa kombuyuta",
+   "s3_p_denied": "Kuvharwa",
+   "s3_p_granted": "Kubvumidzwa",
+   "s3_p_off": "Kudzimwa",
+   "s3_p_on": "Kubatidzwa",
+   "s3_p_prompt": "Bvunza",
+   "s3_p_unavail": "Hazviwanikwe"
   },
   "so": {
    "cat_sty": "Qaabka nidaamka"
@@ -1260,7 +1334,33 @@
    "cat_sty": "Услуби система"
   },
   "tl": {
-   "cat_sty": "Estilo ng system"
+   "cat_sty": "Estilo ng system",
+   "qs_air_on": "Patay ang network",
+   "qs_airplane": "Mode ng eroplano",
+   "qs_saver": "Tipid sa kuryente",
+   "s3_dockstyle": "Estilo ng dock",
+   "s3_p_ask": "Itanong sa browser",
+   "s3_p_badhost": "sumagot ang app ng hindi isang pagbasa",
+   "s3_p_below": "mas mababa sa maximum ng hardware:",
+   "s3_p_ceilline": "Pinakamataas na clock",
+   "s3_p_checking": "Sinusuri ang computer",
+   "s3_p_clip": "Pagbasa ng clipboard",
+   "s3_p_cpuline": "Mga processor na online",
+   "s3_p_denied": "Naka-block",
+   "s3_p_granted": "Pinapayagan",
+   "s3_p_hw": "maximum ng hardware",
+   "s3_p_na": "Hindi iniuulat ng browser na ito",
+   "s3_p_nofile": "walang pagbasang inaalok",
+   "s3_p_off": "patay",
+   "s3_p_on": "bukas",
+   "s3_p_parked": "may mga core na naka-park",
+   "s3_p_prompt": "Itanong",
+   "s3_p_scr": "Pagkuha ng screen",
+   "s3_p_set": "nakatakda",
+   "s3_p_state": "Estado sa device na ito",
+   "s3_p_unavail": "hindi magagamit",
+   "s3_p_unread": "hindi mabasa mula sa tab na ito ng browser",
+   "s3_runstyle": "Tanda ng tumatakbong app"
   },
   "uz": {
    "cat_sty": "Tizim uslubi"
