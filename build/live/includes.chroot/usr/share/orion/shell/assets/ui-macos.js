@@ -181,12 +181,12 @@
         ]
       },
       {
-        k: 'File', items: [{ l: T('mac_newwin', 'New Window'), sc: '⌘N', run: function () { try { W.openApp && W.openApp(f && f.app); } catch (e) { } } }]
+        k: T('mac_m_file', 'File'), items: [{ l: T('mac_newwin', 'New Window'), sc: '⌘N', run: function () { try { W.openApp && W.openApp(f && f.app); } catch (e) { } } }]
           .concat(appItems.length ? [{ sep: 1 }].concat(appItems) : [])
           .concat([{ sep: 1 }, { l: T('mac_close', 'Close Window'), sc: '⌘W', run: function () { click('.dot.c'); } }])
       },
       {
-        k: 'Edit', items: [
+        k: T('mac_m_edit', 'Edit'), items: [
           { l: T('mac_undo', 'Undo'), sc: '⌘Z', run: function () { try { document.execCommand('undo'); } catch (e) { } } },
           { l: T('mac_redo', 'Redo'), sc: '⇧⌘Z', run: function () { try { document.execCommand('redo'); } catch (e) { } } },
           { sep: 1 },
@@ -198,13 +198,13 @@
         ]
       },
       {
-        k: 'View', items: [
+        k: T('mac_m_view', 'View'), items: [
           { l: T('mac_full', 'Enter Full Screen'), sc: '⌃⌘F', run: function () { click('.dot.x'); } },
           { l: T('mac_toolbar', 'Show Toolbar'), dis: 1 }
         ]
       },
       {
-        k: 'Go', items: [
+        k: T('mac_m_go', 'Go'), items: [
           { l: T('mac_back', 'Back'), sc: '⌘[', run: function () { var b = el('#wins .win.focus .mf-tb[data-nav=up]'); if (b) b.click(); } },
           { l: T('mac_fwd', 'Forward'), sc: '⌘]', dis: 1 },
           { l: T('mac_encl', 'Enclosing Folder'), sc: '⌘↑', run: function () { var b = el('#wins .win.focus .mf-tb[data-nav=up]'); if (b) b.click(); } },
@@ -220,7 +220,7 @@
         ]
       },
       {
-        k: 'Window', items: [
+        k: T('mac_m_window', 'Window'), items: [
           { l: T('mac_min', 'Minimise'), sc: '⌘M', run: function () { click('.dot.m'); } },
           { l: T('mac_zoom', 'Zoom'), run: function () { click('.dot.x'); } },
           { sep: 1 },
@@ -228,7 +228,7 @@
         ]
       },
       {
-        k: 'Help', items: [
+        k: T('mac_m_help', 'Help'), items: [
           { l: T('mac_help', name + ' Help'), run: function () { try { W.openApp && W.openApp('set'); } catch (e) { } } }
         ]
       }

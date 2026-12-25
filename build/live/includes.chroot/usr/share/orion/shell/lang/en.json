@@ -1255,5 +1255,11 @@
  "plf_mins_two": "{n} min",
  "plf_mins_few": "{n} min",
  "plf_mins_many": "{n} min",
- "plf_mins_other": "{n} min"
+ "plf_mins_other": "{n} min",
+ "mac_m_file": "File",
+ "mac_m_edit": "Edit",
+ "mac_m_view": "View",
+ "mac_m_go": "Go",
+ "mac_m_window": "Window",
+ "mac_m_help": "Help"
 }
