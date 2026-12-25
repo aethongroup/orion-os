@@ -17,7 +17,7 @@
   function mac() { return ui() === 'macos'; }
   function el(sel, root) { return (root || document).querySelector(sel); }
   function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function T(k, fb) { try { if (typeof W.t === 'function') { var v = W.t(k); if (v && v !== k) return v; } } catch (e) { } return fb; }
+  function T(k, fb) { try { if (typeof W.t === 'function') { var v = W.t(k); if (v && v !== k && String(v).indexOf('[[') !== 0) return v; } } catch (e) { } return fb; }
   function focusedWin() { try { return W.focused || null; } catch (e) { return null; } }
   function winBtn(sel) { var w = focusedWin(); if (!w || !w.el) return null; return el(sel, w.el); }
   function click(sel) { var b = winBtn(sel); if (b) { b.click(); return true; } return false; }

@@ -1125,5 +1125,9 @@
  "mac_m_go": "Gehe zu",
  "mac_m_window": "Fenster",
  "mac_m_help": "Hilfe",
- "cat_sty": "Systemstil"
+ "cat_sty": "Systemstil",
+ "m_copy": "Kopieren",
+ "m_cut": "Ausschneiden",
+ "m_paste": "Einfügen",
+ "m_refresh": "Aktualisieren"
 }

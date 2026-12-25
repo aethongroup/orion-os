@@ -1132,5 +1132,9 @@
  "mac_m_go": "Mynd",
  "mac_m_window": "Ffenestr",
  "mac_m_help": "Cymorth",
- "cat_sty": "Arddull y system"
+ "cat_sty": "Arddull y system",
+ "m_copy": "Copïo",
+ "m_cut": "Torri",
+ "m_paste": "Gludo",
+ "m_refresh": "Adnewyddu"
 }

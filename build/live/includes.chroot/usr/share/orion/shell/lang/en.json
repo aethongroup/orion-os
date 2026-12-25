@@ -1262,5 +1262,9 @@
  "mac_m_go": "Go",
  "mac_m_window": "Window",
  "mac_m_help": "Help",
- "cat_sty": "System style"
+ "cat_sty": "System style",
+ "m_copy": "Copy",
+ "m_cut": "Cut",
+ "m_paste": "Paste",
+ "m_refresh": "Refresh"
 }

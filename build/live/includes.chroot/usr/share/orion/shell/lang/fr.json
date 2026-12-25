@@ -1128,5 +1128,9 @@
  "mac_m_window": "Fenêtre",
  "mac_m_help": "Aide",
  "cat_sty": "Style du système",
- "a_sec": "Sécurité"
+ "a_sec": "Sécurité",
+ "m_copy": "Copier",
+ "m_cut": "Couper",
+ "m_paste": "Coller",
+ "m_refresh": "Actualiser"
 }
