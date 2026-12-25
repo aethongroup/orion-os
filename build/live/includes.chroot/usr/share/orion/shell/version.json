@@ -1,6 +1,6 @@
 {
- "version": "0.6.22",
- "build": "9739c91ca344",
+ "version": "0.6.24",
+ "build": "eb7888c901cb",
  "notes": [
   {
    "en": "The home screen is the app list now: eight apps, and each one opens. The dock keeps the four you use most, so the same five no longer appear twice. Long names wrap onto a second line instead of shrinking, so every label is one size.",
@@ -8,37 +8,37 @@
   }
  ],
  "exe": {
-  "version": "0.3.3",
-  "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe"
+  "version": "0.6.22",
+  "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-desktop-v0.6.22/ORION-0.6.22-x64.exe"
  },
- "indexSha256": "15746b158b6659327049aca90a4dedd9d6f4429e5842da5cef439b482d91a1de",
+ "indexSha256": "226785375e5b4e85c330b9739fa6ebb89e3325ed2d04c22dd03f85e4ad728af8",
  "indexBytes": 1888720,
- "stamp": "orion-web-v845",
- "buildDigest": "9739c91ca344",
- "updated": "2026-12-24T19:34:48.730Z",
+ "stamp": "orion-web-v847",
+ "buildDigest": "eb7888c901cb",
+ "updated": "2026-12-25T00:40:16.501Z",
  "surfaces": [
   {
    "surface": "web",
-   "version": "0.6.22",
-   "build": "9739c91ca344",
-   "stamp": "orion-web-v845",
-   "updated": "2026-12-24T19:34:48.730Z",
+   "version": "0.6.24",
+   "build": "eb7888c901cb",
+   "stamp": "orion-web-v847",
+   "updated": "2026-12-25T00:40:16.501Z",
    "source": "derived from this build",
    "status": "read"
   },
   {
    "surface": "simulator",
-   "version": "0.3.3",
+   "version": "0.6.22",
    "build": null,
-   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-sim-v0.3.3/ORION-Simulator-0.3.3-x64.exe",
+   "url": "https://github.com/aethongroup/aethon-desktop/releases/download/orion-desktop-v0.6.22/ORION-0.6.22-x64.exe",
    "source": "version.json exe.version (aethon-desktop release)",
    "status": "read"
   },
   {
    "surface": "android",
    "source": "android-build.json",
-   "version": "0.6.9",
-   "build": "b8f03990e3d2",
+   "version": "0.6.22",
+   "build": "9739c91ca344",
    "date": null,
    "release": null,
    "status": "read"
