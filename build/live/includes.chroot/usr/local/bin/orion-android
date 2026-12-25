@@ -989,6 +989,19 @@ def cmd_launch(pkg):
     # that does not come back is a defect, not a message.
     rc = ensure_session()
     if rc != 0:
+        # Before this reports "could not measure", ask the question that needs no session at all: is
+        # the package even installed? Run 51782983402's gate had this command return 3 in seven
+        # seconds for a package that is not installed - a fact the root half answers from its own
+        # list in a fraction of a second - because the session was brought up first and the session
+        # was the thing that could not be measured. A verdict the machine already knows is not a
+        # failure to look, so it is asked here instead of after a wait. Only an absent package from
+        # a list that was actually read turns this into a verdict; anything else stays unmeasured.
+        lrc, lout = helper("list", timeout=60)
+        if lrc == 0 and ("list package %s" % pkg) not in (lout or ""):
+            say("launch", "fail", "package %s is not installed in the runtime (the session could not "
+                "be brought up, so this is the one fact that could be established)" % pkg)
+            print("%s is not installed in the Android runtime." % pkg)
+            return 1
         return rc
     rc = ensure_screen()
     if rc != 0:
