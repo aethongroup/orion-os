@@ -1,8 +1,8 @@
 {
   "product": "orion",
-  "version": "0.6.22",
-  "build": "9739c91ca344",
-  "built_at": "2026-12-24T23:26:49Z",
-  "release_tag": "orion-android-v0.6.22",
-  "written_by": "orion-android.yml run 51684816996"
+  "version": "0.6.32",
+  "build": "7138bfd83dc6",
+  "built_at": "2026-12-25T06:08:03Z",
+  "release_tag": "orion-android-v0.6.32",
+  "written_by": "orion-android.yml run 51735624982"
 }
