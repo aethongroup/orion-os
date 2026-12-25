@@ -7,7 +7,7 @@
  "build": "458b2fa5ec30",
  "version": "0.6.42",
  "page_stamp": "orion-web-v866",
- "fetched_at": "2026-12-25T19:57:15+02:00",
+ "fetched_at": "2026-12-25T20:37:10+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -7106,7 +7106,7 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T17:57:28+00:00",
+   "rebaselined_at": "2026-12-25T18:37:25+00:00",
    "previous_sha256": "4fdb2ad5b383ec1a8521bd3996f9d24984c75b4425e6c23b8b3261c1920a7e14",
    "sha256": "4fdb2ad5b383ec1a8521bd3996f9d24984c75b4425e6c23b8b3261c1920a7e14",
    "generator": "orion-web tools/lang_index.py at commit 458b2fa5ec30",
