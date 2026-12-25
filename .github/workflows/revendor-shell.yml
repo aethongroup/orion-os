@@ -126,6 +126,17 @@ jobs:
             | python3 -c "import json,sys;print(json.load(sys.stdin)['stamp'])")
           echo "the site serves $STAMP"
           echo "declared bases: $(grep -h '^# base-shell:' build/shell-patches/*.patch | sed 's/^# base-shell: //' | sort -u | tr '\n' ' ')"
+          # NO DECLARED PATCH IS NOT A COULD-NOT-RUN ANY MORE. The fills stopped being diffs against a shell
+          # version on 2026-12-25 (build/shell-fill-cells.json, applied by build/shell-fills.py) and the last
+          # declared patch was retired with them, so this step found nothing to date and exited 3 - which turned
+          # a tree that is correct by design into a red on every re-vendor. A directory with no patches and a
+          # cells file beside it has nothing here to judge, and says so as a fact rather than as a failure.
+          if ! ls build/shell-patches/*.patch >/dev/null 2>&1; then
+            if [ -f build/shell-fill-cells.json ]; then
+              echo "no declared patches: the pack fills are cells in build/shell-fill-cells.json, applied by build/shell-fills.py, so there is no patch base to date here"
+              exit 0
+            fi
+          fi
           set +e
           python3 build/patch-base.py --fetched-stamp "$STAMP" > /tmp/patch-base.txt 2>&1
           rc=$?
