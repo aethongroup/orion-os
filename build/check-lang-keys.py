@@ -639,7 +639,16 @@ def main(argv):
         open(GROWTH, "a", encoding="utf-8").write("\n")
         print("wrote %s with %d cell(s)" % (GROWTH, len(new)))
         return 0
-    stale = sorted(frozen - {(r["locale"], r["key"]) for r in rows})
+    # A FROZEN ROW IS COVERED ONLY IF THIS RUN READ THE PACK THAT WOULD CARRY IT. `frozen - rows` called every row
+    # covered whose locale had no pack in the tree being measured, so the gate's own one-pack self-test printed
+    # "8813 row(s) in the frozen list are covered now; delete them" and listed the whole list - advice to delete the
+    # record, produced by measuring a tree that carries none of the packs. That is the absent-pack-read-as-covered
+    # shape the new-drawn record was already guarded against a few lines above; this is the same guard on the frozen
+    # list, and the rows it cannot see are printed as unmeasured instead of passing for done.
+    packs_read = set(table)
+    measured = {(r["locale"], r["key"]) for r in rows}
+    stale = sorted(cell for cell in frozen if cell[0] in packs_read and cell not in measured)
+    unmeasured = sorted(cell for cell in frozen if cell[0] not in packs_read)
     for code in sorted({r["locale"] for r in new}):
         keys_here = [r["key"] for r in new if r["locale"] == code]
         print("  %-8s %3d new missing key(s): %s" % (code, len(keys_here), ", ".join(keys_here[:12])
@@ -648,6 +657,11 @@ def main(argv):
         print("%d row(s) in the frozen list are covered now; delete them:" % len(stale))
         for locale, key in stale[:15]:
             print("   %s %s" % (locale, key))
+    if unmeasured:
+        print("%d row(s) in the frozen list name a language this tree does not carry, so this run measured nothing"
+              " about them: %s%s"
+              % (len(unmeasured), ", ".join(sorted({cell[0] for cell in unmeasured})[:12]),
+                 "" if len({cell[0] for cell in unmeasured}) <= 12 else " ..."))
     if new:
         unwaived = sorted({r["key"] for r in new})
         print("FAIL: %d drawn key(s) are not in their pack%s: %s"
