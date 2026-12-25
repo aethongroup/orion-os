@@ -459,7 +459,15 @@ jobs:
       # The claim that failed on 2026-12-24 needs no boot to be shown failing: the reading is a fixture.
       # A boot claim whose rule is only exercised by a two-hour boot is a rule nobody has seen work.
       - name: The typing claim fails when the page does not hold focus
-        run: bash build/boot-test.sh --self-test
+        # The self-test runs the claim's rule against three readings and needs no boot, but it
+        # starts the same script a boot does, and this workflow's own rule is that a long step
+        # says what it is doing: without the wrapper a step that went quiet would only be noticed
+        # at its timeout, and without the stage file the watchdog could only say it was silent.
+        # Caught by check-long-steps.py, which named this step the day it landed.
+        timeout-minutes: 10
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/typing-selftest-stage.txt
+        run: bash tools/ci/no-silence.sh --minutes 10 -- bash build/boot-test.sh --self-test
 
       # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
       # that switch a dispatch-time choice with a stated default in every workflow that sets it,
