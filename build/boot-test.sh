@@ -83,6 +83,7 @@ qemu-system-x86_64 $KVM -m 2048 -smp 2 -machine q35 \
   -monitor unix:/tmp/qmon,server,nowait \
   -chardev "socket,id=ser0,path=/tmp/ser.sock,server=on,wait=off,logfile=/tmp/serial.log" \
   -serial chardev:ser0 -no-reboot \
+  -audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0 \
   $NICARG &   # network OFF by default: the apps must come from the image
 
 QPID=$!
@@ -1726,6 +1727,44 @@ if printf '%s' "${PKGINFO:-}" | grep -aq "Package: orion-hello"; then
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "proven"
 else
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "unproven"
+fi
+
+# 4. sound and codecs. The claim is that a file plays, not that a package installed. QEMU is given
+# a sound card above so the guest has a device to open; its output goes nowhere, so the strongest
+# honest reading here is that the stream reached the sink, and the rows say exactly that.
+SNDCARD="$(ask SNDCARD 'echo "SNDCARD_${TAG}=$(aplay -l 2>/dev/null | grep "^card " | head -1)"')"
+case "${SNDCARD:-}" in
+  *"card "*) claim "multimedia-sound-card" "the system has a sound card to open (${SNDCARD#SNDCARD_${TAG}=})" "-" "proven" ;;
+  *)         claim "multimedia-sound-card" "the system has a sound card to open (aplay -l named none)" "-" "failed" ;;
+esac
+MP4RC="$(ask MP4RC 'timeout 90 gst-play-1.0 --no-interactive --videosink=fakesink --audiosink=fakesink /usr/share/orion/samples/tone.mp4 >/tmp/mp4.log 2>&1; echo "MP4RC_${TAG}=$?"')"
+MP4TAIL="$(ask MP4TAIL 'echo "MP4TAIL_${TAG}=$(tail -c 160 /tmp/mp4.log 2>/dev/null | tr "\n" " ")"')"
+if [ "${MP4RC#MP4RC_${TAG}=}" = "0" ]; then
+  claim "multimedia-mp4" "an mp4 (H.264 with AAC) decodes to the end in the shell's own pipeline" "-" "proven"
+else
+  claim "multimedia-mp4" "an mp4 (H.264 with AAC) decodes to the end in the shell's own pipeline (exit ${MP4RC#MP4RC_${TAG}=}; ${MP4TAIL#MP4TAIL_${TAG}=})" "-" "failed"
+fi
+MP3RC="$(ask MP3RC 'timeout 90 gst-play-1.0 --no-interactive --audiosink=fakesink /usr/share/orion/samples/tone.mp3 >/tmp/mp3.log 2>&1; echo "MP3RC_${TAG}=$?"')"
+MP3TAIL="$(ask MP3TAIL 'echo "MP3TAIL_${TAG}=$(tail -c 160 /tmp/mp3.log 2>/dev/null | tr "\n" " ")"')"
+if [ "${MP3RC#MP3RC_${TAG}=}" = "0" ]; then
+  claim "multimedia-mp3" "an mp3 decodes to the end in the shell's own pipeline" "-" "proven"
+else
+  claim "multimedia-mp3" "an mp3 decodes to the end in the shell's own pipeline (exit ${MP3RC#MP3RC_${TAG}=}; ${MP3TAIL#MP3TAIL_${TAG}=})" "-" "failed"
+fi
+ser --send "DISPLAY=:0 audacity /usr/share/orion/samples/tone.wav >/tmp/audacity.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+a=0; AUDOK=0; AUDW=""
+while [ "$a" -lt 60 ]; do
+  AUDW="$(ask AUDW "$(winprobe AUDW)")"
+  case "$AUDW" in *[Aa]udacity*) AUDOK=1; break ;; esac
+  a=$((a+10)); sleep 10
+done
+shot /tmp/shots/p4-audacity.ppm
+if [ "$AUDOK" = 1 ]; then
+  claim "multimedia-audacity-wav" "Audacity opens a wav in a window of its own" "p4-audacity.png" "proven"
+elif printf '%s' "${AUDW:-}" | grep -q "NO-DISPLAY"; then
+  claim "multimedia-audacity-wav" "Audacity opens a wav (unmeasured: the window probe had no display)" "p4-audacity.png" "unproven"
+else
+  claim "multimedia-audacity-wav" "Audacity opens a wav (no Audacity window appeared; its log says: $(ask AUDLOG 'echo "AUDLOG_${TAG}=$(tail -c 160 /tmp/audacity.log 2>/dev/null | tr "\n" " ")"' | cut -c1-200))" "p4-audacity.png" "failed"
 fi
 
 # the boot menu must offer the live session first and the installer second
