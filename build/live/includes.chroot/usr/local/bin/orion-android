@@ -481,7 +481,17 @@ def start_compositor():
         reason = "%s did not answer on %s within 30s with %s%s (see %s): %s" % (
             COMPOSITOR, sock, name, exited, LOG, log_tail(LOG))
         if n < len(attempts):
-            say("compositor", "retry", reason)
+            # Its own verb, for the reason the screen's retry has its own: say() gives each name one
+            # row per run, so a retry written under "compositor" claims the name and the attempt that
+            # works is then refused as a duplicate. Run 51782983402 is exactly that: gl exited -6 on
+            # "LLVM ERROR: 64-bit code requested on a subtarget that doesn't support it!", pixman came
+            # up thirty seconds later, and the record kept the dead attempt -
+            #   "state duplicate compositor already recorded as: compositor=retry weston did not
+            #    answer ... with gl, it exited -6 ... LLVM ERROR ..."
+            # - so the compositor read as failed in a machine where it was running, and the start
+            # returned 3 on a state conflict its own retry had created. The fallback was never the
+            # missing piece; the row that says which backend drew was.
+            say("compositorretry", "retry", reason)
     rc, ver = run([COMPOSITOR, "--version"], timeout=20)
     say("compositor", "fail", "%s (compositor: %s)" % (reason, (ver or "").strip().splitlines()[0]
                                                        if ver else "version unreadable"))
