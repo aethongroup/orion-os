@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v9e063c7d8643",
- "commit": "5b7074841b470a63493584e404ecde9672c3cdc4",
+ "tag": "v99058fe0bdf0",
+ "commit": "7e816e9af4daa07296f1d58b2cdcca26d6e63f36",
  "deployment": null,
- "build": "9e063c7d8643",
- "version": "0.6.38",
- "page_stamp": "orion-web-v862",
- "fetched_at": "2026-12-25T15:16:37+02:00",
+ "build": "99058fe0bdf0",
+ "version": "0.6.41",
+ "page_stamp": "orion-web-v865",
+ "fetched_at": "2026-12-25T16:08:10+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -5907,11 +5907,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "2f8dfac9693c570df0b689e01663b3ba427f3da0b058470b87a22fabc75a6eba",
+   "sha256": "ef3374dff6b706f951f14c8787e7ab3a3520b5244ae1f97e90c526d818cb57dc",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "4857245c32adda38d0eb2ec54e1814d2d357defccef7c255b8d668682bb855fe",
+   "sha256": "c50d9a10e23ca6abf61c8f1ae6948e88e4ad310d955b62e99ff69e553a17023f",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5983,8 +5983,8 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "b018c8b7d69edd95ea3ca8666c69442701b0b9929d7ec8d2becd0b98ba902b87",
-   "bytes": 1895206
+   "sha256": "304f69e969877e427cf9477138d60ed94e3c683f2c45db8103a20058261fd0c6",
+   "bytes": 1899719
   },
   "lang/af.json": {
    "sha256": "be90b2310c89f42fff394ee8df5053317d03aac38ff7709700c46e722b5946e8",
@@ -6127,8 +6127,9 @@
    "bytes": 89051
   },
   "lang/hr.json": {
-   "sha256": "381e2b25a8e3e05800678c404d9e5cbd265755bbc7110d02f01608a36876c4bc",
-   "bytes": 48604
+   "sha256": "672c3dd0046e5011a0e29652fec615df5024a844142681bf98da3f2eac551396",
+   "bytes": 48696,
+   "upstream_sha256": "381e2b25a8e3e05800678c404d9e5cbd265755bbc7110d02f01608a36876c4bc"
   },
   "lang/ht.json": {
    "sha256": "8ecec33fe5f71fc130c6480f5c09fbc41a7b7c9081ec793244f3a0df54cbffd5",
@@ -6155,7 +6156,7 @@
    "upstream_sha256": "dc2bd120067ef8d260e08a5d574260d970f4635ec782b000c587e437121f3b55"
   },
   "lang/index.json": {
-   "sha256": "2a8eb3c4adacd886ce3b5307124e78194b0fafb3e9f9b2478ad8e1ad1d131169",
+   "sha256": "f3c2cb5139a9f13e979bea5456dd4cce6ca4c0250e8a335660c32047984515f9",
    "bytes": 46003
   },
   "lang/is.json": {
@@ -6307,8 +6308,9 @@
    "upstream_sha256": "8d7896da16d3baca57d0d1a0f2a1bd771e3218466108bac3f959a21927006685"
   },
   "lang/ro.json": {
-   "sha256": "1669acef34b8dfdd1054cecb961591e9e12edf972f0e9d0dbbf60f05d6c60adf",
-   "bytes": 50627
+   "sha256": "8bfbfcad94b8d5d72684b7d65bef6bce27821bc1b6f1d37deb39483d382eb6ad",
+   "bytes": 50678,
+   "upstream_sha256": "1669acef34b8dfdd1054cecb961591e9e12edf972f0e9d0dbbf60f05d6c60adf"
   },
   "lang/ru.json": {
    "sha256": "457b2523b05f9a317894cc881bb5a124aeac3ce031af64ba6d48c2cc551afe97",
@@ -6354,8 +6356,9 @@
    "upstream_sha256": "e88656ea22ba189b9e882a589b8c7e3494f7bc35156f0bfc9be0d6ad89e85068"
   },
   "lang/sq.json": {
-   "sha256": "c1f716d1651c6dd23a417ae6898088b02aec110a80bdc2ee85c4115031e53344",
-   "bytes": 51303
+   "sha256": "2b70693644ba317202a20f6af625f4e0553730619150188b07c808da06cd43ff",
+   "bytes": 51414,
+   "upstream_sha256": "c1f716d1651c6dd23a417ae6898088b02aec110a80bdc2ee85c4115031e53344"
   },
   "lang/sr.json": {
    "sha256": "5037926c5f4fe0e391ee814d682ad5ad72f30d0565749ed6eada5a4bedd98b02",
@@ -6443,7 +6446,7 @@
    "upstream_sha256": "00ecb74e0837968b5892954d919386fab703a936a64a6a4e25798a60011174f4"
   },
   "manifest-files.json": {
-   "sha256": "e40a42300d6a67fc9ed8a4ef4b9016d9b434965f1cc4e4d3b5f4cf79b28a62a1",
+   "sha256": "472135dcac51fcae9484acd6dee67240d0f83a59f8ec3b3c8bcf59c215b54304",
    "bytes": 165199
   },
   "manifest.webmanifest": {
@@ -6451,7 +6454,7 @@
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "09026e4d3844b7bb2e13791f99cc9cefe0ff4b24f5c2fe39c62b882c1ec249ba",
+   "sha256": "20cde989de9f71b711425a7facce34b9f12b06df317b496d7bd67451c64c0f54",
    "bytes": 5480
   },
   "og.png": {
@@ -6459,7 +6462,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "dc72e7f022b34e822e95ef4e2ddeb0adc1b402d1c325c65c850f94ab75923735",
+   "sha256": "365a1c802455888b522f52a74c72400baa2b2aa60f8e0efcb3f969fd8092830c",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6639,11 +6642,11 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "1b2b0e84e15cccb12764a461104069a8dd37b80ca05d33e08be729bf28664610",
+   "sha256": "333335634cc26262eb0a4b7a4d58c2b60b5db70b1a50c3b43dde4ec33800397f",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "2fd3c02ad5cd83342c6b0938c86fdee07f89b2fc6a9ae8344d317e804c2f0ead",
+   "sha256": "bdc90f6130ae94b9a1d0182c4d365027b82a30852f93d71e773f6cb4f62f31f9",
    "bytes": 1833
   },
   "wall/201-fold-sweep-dark.jpg": {
@@ -7099,10 +7102,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T13:16:49+00:00",
-   "previous_sha256": "2a8eb3c4adacd886ce3b5307124e78194b0fafb3e9f9b2478ad8e1ad1d131169",
-   "sha256": "2a8eb3c4adacd886ce3b5307124e78194b0fafb3e9f9b2478ad8e1ad1d131169",
-   "generator": "orion-web tools/lang_index.py at commit 9e063c7d8643",
+   "rebaselined_at": "2026-12-25T14:08:22+00:00",
+   "previous_sha256": "f3c2cb5139a9f13e979bea5456dd4cce6ca4c0250e8a335660c32047984515f9",
+   "sha256": "f3c2cb5139a9f13e979bea5456dd4cce6ca4c0250e8a335660c32047984515f9",
+   "generator": "orion-web tools/lang_index.py at commit 99058fe0bdf0",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
