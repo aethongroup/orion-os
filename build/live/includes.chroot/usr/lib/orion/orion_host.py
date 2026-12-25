@@ -761,6 +761,50 @@ def network_state():
     return out
 
 
+def firmware_mode(efi_present):
+    """`uefi` or `legacy`, from whether the firmware's filesystem is there."""
+    return "uefi" if efi_present else "legacy"
+
+
+def parse_secure_boot(raw):
+    """The SecureBoot EFI variable -> True/False/None.
+
+    The file is four attribute bytes then one value byte: 1 is on, 0 is off. Anything shorter
+    than five bytes is not a SecureBoot variable and answers None rather than a guess.
+    """
+    try:
+        raw = bytes(raw)
+    except TypeError:
+        return None
+    return bool(raw[4]) if len(raw) >= 5 else None
+
+
+def firmware_state():
+    """How this machine booted, from the firmware's own filesystem.
+
+    The About panel's boot requirement had no figure beside it in a browser, and it said so:
+    a page cannot read the firmware. The host can. UEFI is /sys/firmware/efi existing, and
+    Secure Boot is SecureBoot-1 in the EFI variables; a machine that booted Legacy BIOS has
+    neither, which is a fact rather than an unreadable one.
+    """
+    out = {"orion_host": 1, "mode": "", "secure_boot": None, "readable": True, "error": ""}
+    efi = os.path.isdir("/sys/firmware/efi")
+    out["mode"] = firmware_mode(efi)
+    if not efi:
+        # Secure Boot does not exist without EFI, so on a Legacy boot the honest answer is
+        # "not applicable", which is null, not false.
+        return out
+    var = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    try:
+        with open(var, "rb") as fh:
+            raw = fh.read(8)
+        out["secure_boot"] = parse_secure_boot(raw)
+    except OSError as exc:
+        out["readable"] = False
+        out["error"] = "the EFI variables are not readable here (%s)" % (exc.strerror or exc)
+    return out
+
+
 def power_state():
     """What this machine's own battery says, or that it has none.
 
@@ -1018,6 +1062,10 @@ class H(BaseHTTPRequestHandler):
             # it volume. This answers with the mixer's own reading and names the tool that
             # gave it, so a row can show what the system says or say that nothing answered.
             return self._json(200, sound_state())
+        if u.path == "/api/firmware":
+            # The About panel's boot row: the firmware's own answer instead of "not readable
+            # from a page", which was true only of the page.
+            return self._json(200, firmware_state())
         if u.path == "/api/brightness":
             return self._json(200, brightness_state())
         if u.path == "/api/disks":

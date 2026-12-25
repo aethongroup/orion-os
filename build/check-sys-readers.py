@@ -76,6 +76,19 @@ def main():
     dev, why = mod.set_brightness_level(50)
     check("brightness write names a device or a reason", bool(dev) != bool(why), True)
 
+    # the firmware, driven by fixtures rather than by the machine this runs on
+    check("firmware mode with EFI", mod.firmware_mode(True), "uefi")
+    check("firmware mode without EFI", mod.firmware_mode(False), "legacy")
+    check("secure boot on", mod.parse_secure_boot(b"\x06\x00\x00\x00\x01"), True)
+    check("secure boot off", mod.parse_secure_boot(b"\x06\x00\x00\x00\x00"), False)
+    check("secure boot short is unknown", mod.parse_secure_boot(b"\x06\x00"), None)
+    check("secure boot garbage is unknown", mod.parse_secure_boot("not bytes at all"), None)
+    fw = mod.firmware_state()
+    check("firmware mode is uefi or legacy", fw.get("mode") in ("uefi", "legacy"), True)
+    if fw.get("mode") == "legacy":
+        check("legacy has no Secure Boot answer", fw.get("secure_boot"), None)
+    check("firmware readable is a boolean", isinstance(fw.get("readable"), bool), True)
+
     # the readers themselves, on a machine that has none of the tools: they must say so
     snd = mod.sound_state()
     check("sound names its source", isinstance(snd.get("source"), str), True)
