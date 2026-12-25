@@ -48,6 +48,18 @@
    "text": "ORBIT {n}.{n}.{n}",
    "reason": "a product name and a version triple: an identifier, not a sentence, and it stays Latin in every language.",
    "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "ar",
+   "text": "ORBIT {n}.{n}.{n} · orion-web-v{n}",
+   "reason": "a product name and a version or build stamp: an identifier, not a sentence, and it stays Latin in every language so the stamp still matches the artefact it names. Arabic reads Latin digits everywhere by the recorded decision, so nothing here is drift.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "ar",
+   "text": "ORBIT {n}.{n}.{n}",
+   "reason": "a product name and a version or build stamp: an identifier, not a sentence, and it stays Latin in every language so the stamp still matches the artefact it names. Arabic reads Latin digits everywhere by the recorded decision, so nothing here is drift.",
+   "reviewed": "2026-12-25"
   }
  ]
 }
