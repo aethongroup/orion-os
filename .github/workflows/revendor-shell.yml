@@ -73,6 +73,14 @@ jobs:
       # generator runs BEFORE the guard looks: the index in the tree is then whatever the generator says for those
       # packs, the guard compares a current tree, and a pack someone edited by hand still differs and is still
       # named. The same step runs again after the fetch, on the packs the fetch brought.
+      - name: A declared patch may add cells; it may not delete a key
+        # A pack is one line of JSON, so a patch that replaces it is a whole-file snapshot. Cut by hand it
+        # can carry a pack from before later keys landed and delete them on the way in - measured 2026-12-25:
+        # 0009 and 0010 dropped the five browser labels from cy, de, fr and ga. The rule is checked before
+        # anything is applied, and the fixture proves both directions.
+        run: |
+          python3 build/check-shell-patches-keep-keys.py
+          sh build/tests/shell-patch-keys.sh
       - name: Refresh the derived language index before the guard compares the tree
         run: |
           set -euo pipefail
