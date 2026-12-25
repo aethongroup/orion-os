@@ -59,6 +59,23 @@ def main():
                                     "fstype": "", "mountpoint": ""}])
     check("lsblk garbage is empty", mod.parse_lsblk("not json"), [])
 
+    # the write path's one rule: an integer in range, or a refusal - never a clamp
+    check("level 50", mod.parse_level(50), 50)
+    check("level '50'", mod.parse_level("50"), 50)
+    check("level 50.0", mod.parse_level(50.0), 50)
+    check("level 50.5 refused", mod.parse_level(50.5), None)
+    check("level -1 refused", mod.parse_level(-1), None)
+    check("level 101 refused", mod.parse_level(101), None)
+    check("level True refused", mod.parse_level(True), None)
+    check("level 'abc' refused", mod.parse_level("abc"), None)
+    check("level None refused", mod.parse_level(None), None)
+
+    # the writers, on a machine with no mixer and no backlight: they must name what is missing
+    tool, why = mod.set_sound_level(50)
+    check("sound write names a tool or a reason", bool(tool) != bool(why), True)
+    dev, why = mod.set_brightness_level(50)
+    check("brightness write names a device or a reason", bool(dev) != bool(why), True)
+
     # the readers themselves, on a machine that has none of the tools: they must say so
     snd = mod.sound_state()
     check("sound names its source", isinstance(snd.get("source"), str), True)

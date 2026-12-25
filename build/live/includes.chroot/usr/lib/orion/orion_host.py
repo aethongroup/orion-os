@@ -525,6 +525,76 @@ def _run(argv, timeout=2):
     return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
 
 
+def parse_level(value, low=0, high=100):
+    """A number a page sent, as an integer inside a range, or None.
+
+    The panel sends a slider value. A float, a string, a negative number and 1000 all arrive
+    here, and every one of them that is not an integer in range is refused rather than clamped:
+    a clamped 1000 would look like the page had asked for 100, which it did not.
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, float):
+        if value != int(value):
+            return None
+        value = int(value)
+    if not isinstance(value, int):
+        if isinstance(value, str) and re.fullmatch(r"-?\d+", value.strip()):
+            value = int(value.strip())
+        else:
+            return None
+    if value < low or value > high:
+        return None
+    return value
+
+
+def set_sound_level(percent):
+    """Set the default sink's volume with whichever mixer answered the read."""
+    if shutil.which("wpctl"):
+        rc, so, se = _run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "%d%%" % percent])
+        if rc == 0:
+            return "wpctl", ""
+        err = se
+    else:
+        err = ""
+    if shutil.which("pactl"):
+        rc, so, se = _run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", "%d%%" % percent])
+        if rc == 0:
+            return "pactl", ""
+        err = err or se
+    if shutil.which("amixer"):
+        rc, so, se = _run(["amixer", "-q", "sset", "Master", "%d%%" % percent])
+        if rc == 0:
+            return "amixer", ""
+        err = err or se
+    return "", (err or "no mixer tool answered (looked for wpctl, pactl, amixer)")
+
+
+def set_brightness_level(percent):
+    """Set the backlight, if this machine has one this process may write."""
+    try:
+        names = sorted(os.listdir(BACKLIGHT_DIR))
+    except OSError:
+        return "", "this machine has no backlight"
+    for name in names:
+        base = os.path.join(BACKLIGHT_DIR, name)
+        top = _read(os.path.join(base, "max_brightness"))
+        try:
+            top = int(top)
+        except (TypeError, ValueError):
+            continue
+        if top <= 0:
+            continue
+        raw = int(round(percent * top / 100.0))
+        try:
+            with open(os.path.join(base, "brightness"), "w") as fh:
+                fh.write(str(raw))
+            return name, ""
+        except OSError as exc:
+            return "", "the backlight is not writable by this user (%s)" % exc.strerror
+    return "", "no backlight device answered"
+
+
 def parse_amixer_percent(text):
     """`amixer sget Master` -> (percent, muted) or (None, None).
 
@@ -1046,7 +1116,44 @@ class H(BaseHTTPRequestHandler):
             return self._browse()
         if path == "/api/open":
             return self._open()
+        if path in ("/api/sound", "/api/brightness"):
+            return self._set_level(path)
         return self._json(404, {"error": "not found"})
+
+    def _set_level(self, path):
+        """Set the mixer or the backlight from a number the page sent, and answer with the read.
+
+        The answer is the same shape a GET returns, read back after the write, so a row can show
+        what the system says now rather than what it asked for. A number out of range is a 400
+        with the reason: a slider that sends 1000 and is silently clamped to 100 teaches the page
+        the wrong thing about its own range.
+        """
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 4096:
+            return self._json(413, {"error": "too large"})
+        try:
+            body = json.loads(self.rfile.read(n).decode("utf-8", "replace") or "{}")
+        except ValueError:
+            return self._json(400, {"error": "not json"})
+        if path == "/api/sound":
+            want = parse_level(body.get("volume"))
+            if want is None:
+                return self._json(400, {"error": "volume must be an integer 0-100",
+                                        "sent": body.get("volume")})
+            tool, err = set_sound_level(want)
+            out = sound_state()
+            out["wrote"] = tool
+            out["error"] = err or out.get("error", "")
+            return self._json(200 if tool else 503, out)
+        want = parse_level(body.get("percent"))
+        if want is None:
+            return self._json(400, {"error": "percent must be an integer 0-100",
+                                    "sent": body.get("percent")})
+        dev, err = set_brightness_level(want)
+        out = brightness_state()
+        out["wrote"] = dev
+        out["error"] = err or ""
+        return self._json(200 if dev else 503, out)
 
     def _open(self):
         """Hand one file to whatever the system says opens it.
