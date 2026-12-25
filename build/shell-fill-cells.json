@@ -170,7 +170,7 @@
   },
   "nl s3_p_turbline": {
    "kind": "same-word",
-   "why": "Turbo is the word Dutch tools use for the boost state"
+   "why": "the kernel's own word for this, which Dutch keeps"
   },
   "pl s3_p_turbline": {
    "kind": "same-word",
@@ -186,7 +186,7 @@
   },
   "nl s3_p_govline": {
    "kind": "same-word",
-   "why": "Governor is the kernel's own term and Dutch tools keep it"
+   "why": "the kernel's own word for this, which Dutch keeps"
   },
   "pl s3_p_govline": {
    "kind": "same-word",
@@ -202,7 +202,7 @@
   },
   "nl s3_p_online": {
    "kind": "same-word",
-   "why": "Dutch tools show processors as 'online'"
+   "why": "'online' is the Dutch word for it"
   },
   "pl s3_p_online": {
    "kind": "same-word",
@@ -263,6 +263,206 @@
   "es seed_ideas_name": {
    "kind": "same-word",
    "why": "'Ideas' is the Spanish word"
+  },
+  "nl a_browse": {
+   "kind": "same-word",
+   "why": "'browser' is the Dutch word for it"
+  },
+  "nl br_title": {
+   "kind": "same-word",
+   "why": "'browser' is the Dutch word for it"
+  },
+  "nl browser": {
+   "kind": "same-word",
+   "why": "'browser' is the Dutch word for it"
+  },
+  "nl a_cam": {
+   "kind": "same-word",
+   "why": "'camera' is the Dutch word for it"
+  },
+  "nl s3_p_cam": {
+   "kind": "same-word",
+   "why": "'camera' is the Dutch word for it"
+  },
+  "nl a_prod": {
+   "kind": "same-word",
+   "why": "'product' is the Dutch word for it"
+  },
+  "nl a_term": {
+   "kind": "same-word",
+   "why": "'terminal' is the Dutch word for it"
+  },
+  "nl terminal": {
+   "kind": "same-word",
+   "why": "'terminal' is the Dutch word for it"
+  },
+  "nl app": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Dutch words for them"
+  },
+  "nl app_2": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Dutch words for them"
+  },
+  "nl apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Dutch words for them"
+  },
+  "nl sp_apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Dutch words for them"
+  },
+  "nl arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "nl c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "nl d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "nl ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "nl grp_media": {
+   "kind": "same-word",
+   "why": "'media' is the Dutch word for it"
+  },
+  "nl m_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Dutch word for it"
+  },
+  "nl qs_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Dutch word for it"
+  },
+  "nl m_online": {
+   "kind": "same-word",
+   "why": "'online' is the Dutch word for it"
+  },
+  "nl qs_online": {
+   "kind": "same-word",
+   "why": "'online' is the Dutch word for it"
+  },
+  "nl pf_net_on": {
+   "kind": "same-word",
+   "why": "'online' is the Dutch word for it"
+  },
+  "nl m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "nl n_focus": {
+   "kind": "same-word",
+   "why": "'focus' is the Dutch word for it"
+  },
+  "nl ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Dutch word for it"
+  },
+  "nl privacy": {
+   "kind": "same-word",
+   "why": "'privacy' is the Dutch word for it"
+  },
+  "nl qs_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Dutch word for it"
+  },
+  "nl s3_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Dutch word for it"
+  },
+  "nl s3_cpu": {
+   "kind": "same-word",
+   "why": "'processor' is the Dutch word for it"
+  },
+  "nl s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Dutch keeps"
+  },
+  "nl sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "nl s3_upd": {
+   "kind": "same-word",
+   "why": "'updates' is the Dutch word for them"
+  },
+  "nl updates": {
+   "kind": "same-word",
+   "why": "'updates' is the Dutch word for them"
+  },
+  "nl update": {
+   "kind": "same-word",
+   "why": "'update' is the Dutch word for it"
+  },
+  "nl w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "nl wx_wind": {
+   "kind": "same-word",
+   "why": "'wind' is the Dutch word for it"
+  },
+  "nl mac_m_help": {
+   "kind": "same-word",
+   "why": "'help' is the Dutch word for it"
+  },
+  "nl sn_title": {
+   "kind": "same-word",
+   "why": "'snapshots' is the Dutch word for them"
+  },
+  "nl seed_week_name": {
+   "kind": "same-word",
+   "why": "'week' is the Dutch word for it"
+  },
+  "nl dir_downloads": {
+   "kind": "same-word",
+   "why": "'downloads' is the Dutch word for them"
+  },
+  "nl br_downloads": {
+   "kind": "same-word",
+   "why": "'downloads' is the Dutch word for them"
+  },
+  "nl upd_later": {
+   "kind": "same-word",
+   "why": "'later' is the Dutch word for it"
+  },
+  "nl open": {
+   "kind": "same-word",
+   "why": "'open' is the Dutch imperative too"
+  },
+  "nl open_2": {
+   "kind": "same-word",
+   "why": "'open' is the Dutch imperative too"
+  },
+  "nl open_3": {
+   "kind": "same-word",
+   "why": "'open' is the Dutch imperative too"
+  },
+  "nl net_open": {
+   "kind": "same-word",
+   "why": "'open' is the Dutch imperative too"
+  },
+  "nl r_host": {
+   "kind": "same-word",
+   "why": "'computer' is the Dutch word for it"
+  },
+  "nl ab_build": {
+   "kind": "same-word",
+   "why": "'build' is the Dutch word for a software build"
+  },
+  "nl launcher": {
+   "kind": "same-word",
+   "why": "'apps' is the Dutch word for them"
+  },
+  "nl m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Dutch too"
   }
  },
  "cells": {
@@ -1508,7 +1708,35 @@
    "s3_p_state": "Status op dit apparaat",
    "s3_p_unavail": "niet beschikbaar",
    "s3_p_unread": "niet leesbaar vanuit dit browsertabblad",
-   "s3_runstyle": "Markering voor draaiende app"
+   "s3_runstyle": "Markering voor draaiende app",
+   "fs_missing": "Het bestandssysteem ontbreekt, dus er is hier niets te tonen.",
+   "fs_missing_how": "Herstel in Instellingen bouwt het opnieuw op.",
+   "gfx_fallback_note": "Terugvalgrafisch: deze sessie gebruikt een eenvoudig beeldschermstuurprogramma omdat het gebruikelijke niet kon starten. Alles werkt, maar animaties en transparantie kunnen beperkter zijn.",
+   "md_open_hint": "Open een clip uit Bestanden en die speelt hier af.",
+   "prog_no_registry": "De lijst met geïnstalleerde programma's kon niet worden gelezen, dus deze build toont alleen de eigen apps.",
+   "s3_accent_d": "Hier komen de kleur van de knoppen, de ringen en de focusstatus vandaan.",
+   "s3_p_ask_d": "Elke knop opent de browservraag voor die ene toestemming, en de status ernaast is wat de browser meldt.",
+   "s3_p_busy": "Een andere app houdt dat apparaat bezet, dus de browser kon het niet openen.",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (wat de hardware toestaat) tegenover scaling_max_freq (wat nu is ingesteld)",
+   "s3_p_cores_d": "het aantal van deze browser voor het apparaat, geen meting van de machine",
+   "s3_p_cpuline_d": "gelezen uit /sys/devices/system/cpu/online op het apparaat",
+   "s3_p_govline_d": "gelezen uit scaling_governor voor elk processorbeleid",
+   "s3_p_mem_d": "het aantal van deze browser voor het apparaat, geen meting van de machine",
+   "s3_p_nodev": "De browser vond geen apparaat om te openen.",
+   "s3_p_nohost": "deze app-build meldt de processor niet",
+   "s3_p_note": "Op de computer draait ORBIT standaard op maximale prestaties: elke kern van de processor is online, de klok blijft op het hoogste dat de CPU toestaat, turbo staat aan en geen energiebesparingsbeleid remt het af. ORBIT past dat profiel toe bij het opstarten. Binnen de app leest hij deze cijfers van het apparaat waarop hij draait: de processors die online zijn, de ingestelde governor, de governors die de kernel aanbiedt, het klokplafond tegenover het hardwaremaximum, en turbo. Een browsertab kan de CPU waarop hij draait niet lezen en zegt dat hier in plaats van een getal te tonen.",
+   "s3_p_prof_d": "standaard op elke ORBIT-installatie; bij het opstarten door ORBIT toegepast op dit apparaat",
+   "s3_p_state_d": "gelezen uit ORBIT zelf, geen opgeslagen schakelaar",
+   "s3_p_turbline_d": "gelezen uit de boost-schakelaar van de kernel; niet elke kernel heeft er een",
+   "cat_acct": "Accounts en privacy",
+   "open_in_browser": "Openen in browser",
+   "r_pass_y": "Instellen",
+   "pl_f_items_one": "artikel",
+   "pl_f_items_other": "artikelen",
+   "m_up": "Looptijd",
+   "s3_uptime": "Looptijd",
+   "s3_p_govaline": "Aangeboden governors",
+   "s3_p_govaline_d": "gelezen uit scaling_available_governors"
   },
   "pl": {
    "qs_air_on": "Sieć wyłączona",
