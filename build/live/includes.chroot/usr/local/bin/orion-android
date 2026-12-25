@@ -744,7 +744,9 @@ def ensure_screen():
     seen_window = None
     relaunches, last_exit = 0, None
     while time.time() < deadline:
-        time.sleep(5)
+        # Sleep to the deadline, not past it: this loop allowed 12s and ran 15, because the last 5s
+        # sleep crossed the line, and the row then printed a wait longer than the bound it named.
+        time.sleep(min(5, max(0, deadline - time.time())))
         if seen_window is None:
             seen_window = find_window()
         if ui.poll() is not None:
@@ -818,8 +820,8 @@ def ensure_screen():
         missing = ("the compositor's window was there (%s) and Android never reported boot_completed=1 "
                    "or waydroidplatform, so the screen never drew" % (seen_window[2] or seen_window[0]))
     else:
-        missing = ("no window from %s was on the desktop at any point in %ds, of the %ds it was "
-                   "allowed" % (os.path.basename(COMPOSITOR), waited, BOOT_WAIT))
+        missing = ("no window from %s was on the desktop at any point in %ds, of the %ds it was allowed"
+                   % (os.path.basename(COMPOSITOR), waited, BOOT_WAIT))
     say("screen", "fail", "%s; %s (client relaunches: %d, last exit %s; %s; the container probe "
         "follows in this run's evidence)"
         % (closed, missing, relaunches, last_exit, waydroid_bus_names()))
