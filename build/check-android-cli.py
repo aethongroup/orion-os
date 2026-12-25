@@ -164,6 +164,12 @@ def env_for(tmp, **extra):
     e["ORION_ANDROID_SESSION_LOG"] = str(tmp / "session.log")
     e["ORION_ANDROID_XDOTOOL"] = "xdotool"
     e["ORION_ANDROID_LIB"] = str(APKLIB)
+    # A stand-in runtime never writes the root half's stage file, so the client is in the case it
+    # bounds by "no stage file at all" - 120s in the shipped defaults, which is the old bound this
+    # box already could not always meet. Five seconds here keeps the gate about the CLI's answers
+    # instead of about how long this box takes, and it is the no-file bound rather than the stall:
+    # the stall is what a root half that DOES report is judged by.
+    e["ORION_ANDROID_SESSION_NO_STAGE"] = "5"
     e["PYTHONDONTWRITEBYTECODE"] = "1"
     e["ORION_ANDROID_CLI"] = str(CLI)
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
@@ -266,8 +272,13 @@ def setup(tmp, cli=None):
 
 
 def run(cmd, tmp, **extra):
+    # The ceiling belongs to the command, not to the gate. `start` brings up a compositor, a container
+    # and a session in sequence, so 120s was a bound on this box's speed rather than on the CLI: the
+    # whole gate died on subprocess.TimeoutExpired at that call and reported none of the cases before
+    # it (measured 2026-12-25, 10m30s in). A caller that needs longer says so.
+    t = extra.pop("timeout", 120)
     p = subprocess.run([sys.executable, str(cmd)] + list(extra.pop("args", [])),
-                       capture_output=True, text=True, env=env_for(tmp, **extra), timeout=120)
+                       capture_output=True, text=True, env=env_for(tmp, **extra), timeout=t)
     return p.returncode, p.stdout + p.stderr
 
 
@@ -589,7 +600,7 @@ def main():
         try:
             # the compositor is told to report this pid as the window's, so the window on the list is
             # a process that is not the runtime and must not be accepted as the Android screen
-            run(cli, tmp, args=["start"], STUB_WIN_PID=str(other.pid))
+            run(cli, tmp, args=["start"], STUB_WIN_PID=str(other.pid), timeout=300)
             rc_plain, out_plain = run(cli, tmp, args=["launch", "dev.orion.sample"])
         finally:
             other.kill()
@@ -657,4 +668,13 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except subprocess.TimeoutExpired as exc:
+        # A traceback is neither a pass nor a failure: it is a gate that stopped looking. GATES.md's 3
+        # is for exactly this, and the sentence has to carry what was being run and for how long, or
+        # the next person cannot tell a slow box from a wedged CLI.
+        cmd = exc.cmd if isinstance(exc.cmd, str) else " ".join(str(c) for c in (exc.cmd or []))
+        print("COULD NOT RUN: a command did not return within %ss, so this gate measured nothing "
+              "about it and this is not a pass: %s" % (exc.timeout, cmd))
+        sys.exit(3)

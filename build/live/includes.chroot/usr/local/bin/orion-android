@@ -148,6 +148,13 @@ SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-androi
 # work: the work's own allowances (600s for waydroid init, 180s for the container) are inside.
 SESSION_STALL = int(os.environ.get("ORION_ANDROID_SESSION_STALL", "180"))
 SESSION_CEILING = int(os.environ.get("ORION_ANDROID_SESSION_CEILING", "1500"))
+# A root half that writes no stage file at all is a third case, and it gets the number the old fixed
+# bound had: a disc older than this client cannot write one (run 51782983402's is 1977c81), so the
+# question there is not "is it moving" but "how long may a root half that cannot say take", and 120s
+# is the bound this lane already lived with. Bounding it by the stall instead was measured wrong:
+# the gate's stand-in runtime writes no stage file, and a 5s stall killed a session that was working
+# and turned "the CLI never reports a launch it could not make" into a red about the fixture.
+SESSION_NO_STAGE = int(os.environ.get("ORION_ANDROID_SESSION_NO_STAGE", "120"))
 
 
 def session_stage():
@@ -186,7 +193,14 @@ def helper_watched(verb):
         phase, age = session_stage()
         if phase:
             last = phase
-        if phase is not None and age is not None and age > SESSION_STALL:
+        if phase is None:
+            if time.time() - t0 > SESSION_NO_STAGE:
+                proc.kill()
+                proc.wait()
+                return None, ("the root half wrote no stage file in %ds, so it cannot say what it is "
+                              "doing: it is treated as stuck, not waited on - a disc older than this "
+                              "client writes none, and this is the bound it gets" % SESSION_NO_STAGE), None
+        elif age is not None and age > SESSION_STALL:
             proc.kill()
             proc.wait()
             return None, ("the root half has not moved for %ds at phase '%s': it is stuck, not slow"
