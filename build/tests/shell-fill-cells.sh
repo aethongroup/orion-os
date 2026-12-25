@@ -9,8 +9,10 @@
 #   a cell for a pack the tree does not carry is refused, not counted as applied
 #   a tree with no packs exits 3, never 0
 #   --check and apply say the SAME thing on the same tree, including the case that was invisible: a cell whose
-#   word is the English word too (Czech "Menu", French "1 min") is not missing, it is a same-word cell that no
-#   write can change, and it is in the clear only once the record carries it
+#   word is the English word too (Czech "Menu", French "1 min") is not missing and is not a fault - no write can
+#   change it, and it is NOT recorded, because a record entry invents a key the site never carried
+#   apply then revert gives the upstream bytes back; a second apply records nothing new; a changed fill set
+#   changes the tree's bytes, so the provenance record is re-derived in the same cut and never after it
 # Run: sh build/tests/shell-fill-cells.sh   (exit 0 every direction holds, exit 1 one did not)
 set -u
 here=$(cd "$(dirname "$0")/../.." && pwd)

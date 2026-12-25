@@ -31,6 +31,7 @@ USAGE
   python3 build/shell-fills.py --self-test                                                # the fixture, no tree
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -269,12 +270,14 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
             data = json.load(fh)
         for key, value in pack.items():
             if key in data and data[key] == value:
-                # A CELL THE PACK ALREADY SAYS EXACTLY. It is written again because the pack's value is the English
-                # and the cell is a same-word cell, so the fill cannot tell "the site already says this" from "the
-                # site says it in English" - and it must write, because a pack that carries an English copy has a
-                # gap the fill is there to close. But it changes no byte, so it is counted here and NOT as applied:
-                # 42 of them were reported as applied on every run, a number that never moved and looked like work.
+                # A CELL THE PACK ALREADY SAYS EXACTLY, SO NOTHING IS REPLACED AND NOTHING IS RECORDED. The value
+                # here is either the site's own word or a fill that landed on an earlier run, and there is no way
+                # to tell them apart from the tree - so this used to record it as "the English this fill replaced",
+                # which invents a key the site never carried whenever the fill is re-run over its own output.
+                # Measured 2026-12-26: 42 cells were recorded that way by a second apply, the re-vendor's revert
+                # then put those keys back, and seven packs hashed to bytes the site never served.
                 unchanged += 1
+                continue
             if key in data and isinstance(data[key], str) and data[key].strip():
                 # The only way a cell is written over an existing value is that the value IS the English:
                 # an English copy is the gap standing in the cell, not the site's wording. The position is
@@ -391,9 +394,11 @@ def check(tree, cells):
       missing      the pack does not carry the key at all - the site dropped a cell the file still names
       over-english the pack answers with the English copy and the fill carries another word - apply lands these
       same-word    the fill's word is the English word too (Czech "Menu", French "1 min", the product name
-                   "ORBIT Browser") - no write can change it, the gate counts it as a gap and never as done, and
-                   it is in the clear only when the record carries it, because the record is what revert reads
-    Exit 0 only when nothing is missing, nothing would be landed, and every same-word cell is on the record.
+                   "ORBIT Browser") - no write can change it, and the gate counts it as a gap and never as done.
+                   It is NOT a fault and it is NOT required on the record: the record holds the cells a fill
+                   replaced where the site already answered in English, and a same-word cell the fill added
+                   upstream never had is deleted on revert, which is what makes the reverted bytes the site's.
+    Exit 0 when nothing is missing and nothing would be landed.
     """
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
@@ -425,14 +430,9 @@ def check(tree, cells):
                 same.setdefault(code, {})[key] = value
             else:
                 landed.setdefault(code, {})[key] = value
-    record = load_over_english()
-    unrecorded = {c: {k: v for k, v in p.items() if k not in (record.get(c) or {})} for c, p in same.items()}
-    unrecorded = {c: p for c, p in unrecorded.items() if p}
-
     n_absent = sum(len(p) for p in absent.values())
     n_landed = sum(len(p) for p in landed.values())
     n_same = sum(len(p) for p in same.values())
-    n_unrec = sum(len(p) for p in unrecorded.values())
 
     print("fills: read %d pack(s) of %d the cells name, %d cell(s) present" % (packs_read, packs_named, carried))
     if n_same:
@@ -440,11 +440,6 @@ def check(tree, cells):
               "a gap the gate counts, never a done cell" % n_same)
         for code in sorted(same):
             print("    %s: %s" % (code, ", ".join(sorted(same[code])[:8])))
-    if n_unrec:
-        print("  not on the record: %d of those cell(s) are not in %s, so apply would write them and revert would "
-              "have nothing to read (%s)"
-              % (n_unrec, os.path.basename(OVER_ENGLISH),
-                 ", ".join("%s %d" % (c, len(unrecorded[c])) for c in sorted(unrecorded))))
     if n_landed:
         print("  over-english: %d cell(s) answer with the English copy and the fill carries another word - "
               "apply would land these" % n_landed)
@@ -454,9 +449,10 @@ def check(tree, cells):
         print("  missing: %d cell(s) the pack does not carry at all" % n_absent)
         for code in sorted(absent):
             print("    %s: %s" % (code, ", ".join(sorted(absent[code])[:8])))
-    if n_absent or n_landed or n_unrec:
+    if n_absent or n_landed:
         return 1
-    print("PASS: every cell the file names is in its pack, or is the same word the English uses and on the record")
+    print("PASS: every cell the file names is in its pack, or is the same word the English uses - and a same-word "
+          "cell is a gap the gate counts, not a fault in the fill")
     return 0
 
 
@@ -564,27 +560,30 @@ def self_test():
         ok(rc == 0 and got.get("a_sec") == "Sicherheit", "a cell the pack carries as English is replaced")
         ok(got.get("b_new") == "Neu von der Seite", "a cell the pack translates its own way is left alone")
 
-        # 9. THE CASE THAT WAS INVISIBLE: the pack answers with the word the English uses, and the fill's word is
-        #    that same word. Nothing can be written, so it is not missing and it is not work - but the record has
-        #    to carry it, because the record is what revert reads. check and apply must say the same thing here:
-        #    this is the pair that disagreed on the real tree on 2026-12-25 ("42 missing" against "applied 0").
+        # 9. THE CASE THAT WAS INVISIBLE, AND THE ONE THAT COST A RE-VENDOR ITS RUN. The fill's word is the word
+        #    the English uses too (Czech "Menu", French "1 min"), and the site does not carry the key at all. apply
+        #    writes it, check calls it a same-word cell - a gap the gate counts, not a cell the site dropped - and
+        #    NOTHING IS RECORDED, because nothing was replaced. Recording it would invent a key the site never
+        #    carried; the revert would then put it back and the bytes would stop being the site's. Measured
+        #    2026-12-26: exactly that, on 42 cells across seven packs, and the re-vendor failed on the hashes.
         same = os.path.join(td, "same")
-        tree(same, {"de": {"_meta": {}, "br_menu": "Menu"}, "en": {"br_menu": "Menu"}})
+        tree(same, {"de": {"_meta": {}}, "en": {"br_menu": "Menu"}})
+        upstream_bytes = open(os.path.join(same, "lang", "de.json"), "rb").read()
         same_cells = {"cells": {"de": {"br_menu": "Menu"}},
                       "identical": {"de br_menu": {"kind": "same-word",
-                                                   "why": "Danish, German and Czech all call it Menu"}}}
+                                                   "why": "German, Danish and Czech all call it Menu"}}}
         p = os.path.join(td, "same.json")
         json.dump(same_cells, open(p, "w", encoding="utf-8"))
         same_loaded = load_cells(p)
         same_identical = load_identical(p)
-        first = check(same, same_loaded)
-        ok(first == 1, "check refuses a same-word cell the record does not carry")
-        ok(apply(same, same_loaded, identical=same_identical, verbose=False) == 0,
-           "apply lands nothing for it, and does not call it work")
-        got = json.load(open(os.path.join(same, "lang", "de.json"), encoding="utf-8"))
-        ok(got.get("br_menu") == "Menu", "the pack keeps the word it already carried, byte for byte")
-        ok("br_menu" in (load_over_english().get("de") or {}), "the same-word cell is on the record after apply")
-        ok(check(same, same_loaded) == 0, "check and apply agree on the same tree once the record carries it")
+        ok(apply(same, same_loaded, identical=same_identical, verbose=False) == 0, "apply lands the same-word cell")
+        ok(check(same, same_loaded) == 0,
+           "check counts it as a gap, not as a missing cell and not as a fault")
+        ok("br_menu" not in (load_over_english().get("de") or {}),
+           "nothing is recorded for a cell that replaced nothing - the record holds what a fill replaced")
+        ok(revert(same, same_loaded, verbose=False) == 0, "revert runs")
+        ok(open(os.path.join(same, "lang", "de.json"), "rb").read() == upstream_bytes,
+           "revert gives the upstream bytes back byte for byte, with no key the site never carried")
 
         # 10. the other side of the same split: the pack answers with the English and the fill carries another
         #     word. check must name it as work apply would do, not as a missing cell, and the two must agree
@@ -600,6 +599,40 @@ def self_test():
         got = json.load(open(os.path.join(side, "lang", "de.json"), encoding="utf-8"))
         ok(got.get("a_sec") == "Sicherheit", "the pack now carries the fill's word")
         ok(check(side, side_loaded) == 0, "check is green on the tree apply just finished")
+
+        # 11. THE PROVENANCE PAIR. The record exists so a revert can give the site its bytes back, and the shell's
+        #     provenance hashes are taken of those bytes - so three things have to hold together, and each one is a
+        #     way the re-vendor failed or could fail:
+        #       - apply then revert gives the upstream bytes back;
+        #       - a second apply over its own output records nothing new, because a re-run replaces nothing;
+        #       - a CHANGED fill set changes the tree's own bytes, so the provenance record's file hash has to be
+        #         re-derived in the same cut as the change and never after it.
+        prov = os.path.join(td, "prov")
+        tree(prov, {"de": {"_meta": {}, "a_sec": "Security", "b_new": "New"},
+                    "en": {"a_sec": "Security", "b_new": "New"}})
+        prov_upstream = open(os.path.join(prov, "lang", "de.json"), "rb").read()
+        p = os.path.join(td, "prov.json")
+        json.dump({"cells": {"de": {"a_sec": "Sicherheit"}}}, open(p, "w", encoding="utf-8"))
+        prov_loaded = load_cells(p)
+        ok(apply(prov, prov_loaded, verbose=False) == 0, "the provenance case lands its cell")
+        filled_first = hashlib.sha256(open(os.path.join(prov, "lang", "de.json"), "rb").read()).hexdigest()
+        first_record = json.dumps(load_over_english().get("de"), sort_keys=True)
+        ok(revert(prov, prov_loaded, verbose=False) == 0, "and reverts")
+        ok(open(os.path.join(prov, "lang", "de.json"), "rb").read() == prov_upstream,
+           "revert reproduces the upstream bytes, which is what the provenance hash is taken of")
+        ok(apply(prov, prov_loaded, verbose=False) == 0, "a second apply over its own output")
+        ok(json.dumps(load_over_english().get("de"), sort_keys=True) == first_record,
+           "a second apply records nothing new - it replaced nothing")
+        p = os.path.join(td, "prov2.json")
+        json.dump({"cells": {"de": {"a_sec": "Sicherheit", "b_new": "Neu"}}}, open(p, "w", encoding="utf-8"))
+        grew_loaded = load_cells(p)
+        ok(apply(prov, grew_loaded, verbose=False) == 0, "a fill set that grew lands its new cell")
+        filled_grew = hashlib.sha256(open(os.path.join(prov, "lang", "de.json"), "rb").read()).hexdigest()
+        ok(filled_grew != filled_first,
+           "a changed fill set changes the tree's own bytes, so the provenance file hash is re-derived in the same cut")
+        ok(revert(prov, grew_loaded, verbose=False) == 0, "and reverts")
+        ok(open(os.path.join(prov, "lang", "de.json"), "rb").read() == prov_upstream,
+           "and still gives the upstream bytes back, because the record grew with it")
     print("%s: %d failure(s)" % ("FAIL" if fails else "PASS", fails))
     return 1 if fails else 0
 

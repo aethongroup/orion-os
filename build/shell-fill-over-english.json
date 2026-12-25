@@ -180,10 +180,6 @@
    }
   },
   "be": {
-   "br_start_title": {
-    "at": 1143,
-    "english": "ORBIT Browser"
-   },
    "s3_dockstyle": {
     "at": 721,
     "english": "Dock style"
@@ -538,46 +534,6 @@
    }
   },
   "cs": {
-   "br_menu": {
-    "at": 1141,
-    "english": "Menu"
-   },
-   "br_start_title": {
-    "at": 1154,
-    "english": "ORBIT Browser"
-   },
-   "plf_mins_few": {
-    "at": 1191,
-    "english": "{n} min"
-   },
-   "plf_mins_many": {
-    "at": 1192,
-    "english": "{n} min"
-   },
-   "plf_mins_one": {
-    "at": 1193,
-    "english": "1 min"
-   },
-   "plf_mins_other": {
-    "at": 1194,
-    "english": "{n} min"
-   },
-   "plf_secs_few": {
-    "at": 1195,
-    "english": "{n} s"
-   },
-   "plf_secs_many": {
-    "at": 1196,
-    "english": "{n} s"
-   },
-   "plf_secs_one": {
-    "at": 1197,
-    "english": "1 s"
-   },
-   "plf_secs_other": {
-    "at": 1198,
-    "english": "{n} s"
-   },
    "qs_air_on": {
     "at": 625,
     "english": "Network off"
@@ -681,14 +637,6 @@
    "s3_runstyle": {
     "at": 818,
     "english": "Running app marker"
-   },
-   "sec_boot": {
-    "at": 1215,
-    "english": "Secure Boot"
-   },
-   "sec_fw": {
-    "at": 1218,
-    "english": "Firewall"
    }
   },
   "cy": {
@@ -786,30 +734,6 @@
    }
   },
   "da": {
-   "br_menu": {
-    "at": 1141,
-    "english": "Menu"
-   },
-   "br_start_title": {
-    "at": 1154,
-    "english": "ORBIT Browser"
-   },
-   "plf_mins_one": {
-    "at": 1173,
-    "english": "1 min"
-   },
-   "plf_mins_other": {
-    "at": 1174,
-    "english": "{n} min"
-   },
-   "plf_secs_one": {
-    "at": 1175,
-    "english": "1 s"
-   },
-   "plf_secs_other": {
-    "at": 1176,
-    "english": "{n} s"
-   },
    "prog_no_registry": {
     "at": 609,
     "english": "The list of installed programs could not be read, so this build shows its own apps only."
@@ -969,51 +893,9 @@
    "s3_runstyle": {
     "at": 818,
     "english": "Running app marker"
-   },
-   "sec_boot": {
-    "at": 1187,
-    "english": "Secure Boot"
-   },
-   "sec_fw": {
-    "at": 1190,
-    "english": "Firewall"
-   },
-   "sec_transport": {
-    "at": 1202,
-    "english": "transport"
-   }
-  },
-  "de": {
-   "plf_secs_one": {
-    "at": 1145,
-    "english": "1 s"
-   },
-   "plf_secs_other": {
-    "at": 1146,
-    "english": "{n} s"
    }
   },
   "es": {
-   "br_start_title": {
-    "at": 1168,
-    "english": "ORBIT Browser"
-   },
-   "plf_mins_one": {
-    "at": 1197,
-    "english": "1 min"
-   },
-   "plf_mins_other": {
-    "at": 1198,
-    "english": "{n} min"
-   },
-   "plf_secs_one": {
-    "at": 1200,
-    "english": "1 s"
-   },
-   "plf_secs_other": {
-    "at": 1201,
-    "english": "{n} s"
-   },
    "qs_air_on": {
     "at": 625,
     "english": "Network off"
@@ -1125,36 +1007,6 @@
    "s3_runstyle": {
     "at": 818,
     "english": "Running app marker"
-   },
-   "seed_ideas_name": {
-    "at": 1232,
-    "english": "Ideas"
-   }
-  },
-  "fr": {
-   "plf_apps_one": {
-    "at": 1123,
-    "english": "1 application"
-   },
-   "plf_apps_other": {
-    "at": 1124,
-    "english": "{n} applications"
-   },
-   "plf_mins_one": {
-    "at": 1150,
-    "english": "1 min"
-   },
-   "plf_mins_other": {
-    "at": 1151,
-    "english": "{n} min"
-   },
-   "plf_secs_one": {
-    "at": 1153,
-    "english": "1 s"
-   },
-   "plf_secs_other": {
-    "at": 1154,
-    "english": "{n} s"
    }
   },
   "fy": {
@@ -1976,22 +1828,6 @@
    }
   },
   "mt": {
-   "br_bookmark": {
-    "at": 1116,
-    "english": "Bookmark"
-   },
-   "br_bookmarks": {
-    "at": 1117,
-    "english": "Bookmarks"
-   },
-   "br_menu": {
-    "at": 1129,
-    "english": "Menu"
-   },
-   "br_start_title": {
-    "at": 1142,
-    "english": "ORBIT Browser"
-   },
    "qs_air_on": {
     "at": 625,
     "english": "Network off"
@@ -2095,14 +1931,6 @@
    "s3_runstyle": {
     "at": 818,
     "english": "Running app marker"
-   },
-   "sec_boot": {
-    "at": 1145,
-    "english": "Secure Boot"
-   },
-   "sec_fw": {
-    "at": 1148,
-    "english": "Firewall"
    }
   },
   "my": {
