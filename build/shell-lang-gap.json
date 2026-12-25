@@ -1,8 +1,8 @@
 {
  "dir": "/home/runner/work/orion-os/orion-os/build/live/includes.chroot/usr/share/orion/shell",
  "gap_keys": 139,
- "gap_cells": 10522,
- "frozen_cells": 2752,
+ "gap_cells": 10520,
+ "frozen_cells": 2754,
  "families": {
   "plf": {
    "keys": 84,
@@ -26,7 +26,7 @@
   },
   "br": {
    "keys": 30,
-   "cells": 120
+   "cells": 118
   },
   "a": {
    "keys": 1,
@@ -479,8 +479,7 @@
    "packs": [
     "be",
     "cs",
-    "da",
-    "mt"
+    "da"
    ]
   },
   {
@@ -489,8 +488,7 @@
    "packs": [
     "be",
     "cs",
-    "da",
-    "mt"
+    "da"
    ]
   },
   {
