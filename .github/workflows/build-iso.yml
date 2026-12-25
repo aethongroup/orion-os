@@ -389,7 +389,28 @@ jobs:
         # 1097 keys of a 1171-key set while the de pack in that same package held 1102 of a 1257-key set - and a
         # person read that number in the picker. Nothing compared the index with the packs it travelled with, so
         # it is compared here, before the ISO is built, on the same tree the ISO carries.
-        run: python3 build/check-lang-index.py
+        #
+        # THE GENERATOR, FETCHED THE WAY THE RE-VENDOR FETCHES IT. The check measures the tree the image
+        # builds: the vendored shell with the declared patches applied and the declared fill cells landed. A
+        # cell landing in a tree that already carries lang/index.json changes the numbers that index must
+        # show, so the check refuses to measure without the tool that owns the counting rule - and it was
+        # given none here. Measured on main b614457, 2026-12-25: "REFUSED: 158 cell(s) would be written into
+        # the packs and lang/index.json would then describe numbers the packs no longer hold", exit 3, at the
+        # step before the disc is built. The same file that regenerated the index at re-vendor time is the one
+        # that recomputes it here, at the commit the shell's own provenance names - one rule, one copy.
+        env:
+          ORION_LANG_INDEX: ${{ runner.temp }}/lang_index.py
+        run: |
+          set -euo pipefail
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          if ! curl -fsS "$URL" -o "$ORION_LANG_INDEX"; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the picker index was not recomputed over the filled tree and no picker number was compared. The disc was not built."
+            exit 3
+          fi
+          echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$ORION_LANG_INDEX" | cut -d' ' -f1)"
+          python3 build/check-lang-index.py
 
       - name: Keep the gate's exit code and last line, so the verdict can say which happened
         if: always()
