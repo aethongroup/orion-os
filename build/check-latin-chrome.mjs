@@ -333,6 +333,7 @@ async function readShell(url, lang, switchTo) {
         windowTitle: titleCount,
         enKeys: en,
         packKeys: Object.keys(pack).length,
+        dictKeys: Object.keys(pack),
         missing: en.filter((k) => !(k in pack)).map((k) => ({ key: k, en: String((DICT.en || {})[k] || "") }))
           .filter((r) => !packValues.has(r.en)),
         dock: !!document.querySelector('#mdock'),
@@ -399,11 +400,26 @@ async function readShell(url, lang, switchTo) {
     // carries is skipped, the same rule the shell's own sweep uses: key order is not meaning.
     if (switchTo) {
       try {
-        got.switched = await evaluate(`(() => {
-          const set=(l)=>{ S.lang=l; applyLang();
-            if(typeof relangAll==='function')relangAll();
-            if(typeof buildBar==='function')buildBar(); };
-          const was='en (boot)'; set('en'); set(${JSON.stringify(switchTo)});
+        got.switched = await evaluate(`(async () => {
+          /* THE SWITCH THE PRODUCT HAS, NOT A SIMULATION OF IT. The check used to set S.lang itself and
+             repaint, which is a path no person takes: the picker calls langSet2, which now loads the pack
+             before repainting. Setting the language by hand skipped that load, so the repaint ran against
+             a partial dictionary and the check called the result a stale label. A gate that drives its own
+             copy of the mechanism measures the copy. So this calls langSet2 when it exists, and waits for
+             the pack the way a person waits for the screen: until the language reports itself loaded. */
+          const nap=(ms)=>new Promise(function(r){setTimeout(r,ms)});
+          const set=async function(l){
+            if(typeof langSet2==='function'){
+              try{ langSet2(l) }catch(e){ S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
+            } else { S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
+            for(let i=0;i<60;i++){
+              if(l==='en')break;
+              if(typeof LANGLOADED!=='undefined'&&LANGLOADED[l])break;
+              await nap(50);
+            }
+            await nap(80);
+          };
+          const was='en (boot)'; await set('en'); await set(${JSON.stringify(switchTo)});
           const en=(typeof L!=='undefined'&&L.en)||{}; const rev=Object.create(null);
           for(const k in en){const v=en[k];if(typeof v!=='string'||!v)continue;(rev[v]||(rev[v]=[])).push(k)}
           const out=[];
@@ -411,8 +427,28 @@ async function readShell(url, lang, switchTo) {
             ['aria-label','title'].forEach(attr=>{
               const cur=el.getAttribute(attr); if(!cur) return;
               const keys=rev[cur]; if(!keys) return;
-              const el0={attr:attr,value:cur,tag:el.tagName.toLowerCase(),id:el.id||'',
-                         cls:String(el.className||'').split(' ')[0]};
+              /* THE PROBE. A label that stayed English is either in a window the switch never walks or a
+                 word whose key the sweep refused; the two need different fixes, and the message could not
+                 tell them apart. So the offender carries the window it lives in, whether that window is a
+                 registered one the relabel visits, the key the element declares for itself (if any), the
+                 value every candidate key has in the pack right now, and the path the sweep would take. */
+              const winOf=function(el){
+                const w=el.closest&&el.closest('.win');
+                if(!w)return {win:null,where:(el.closest&&el.closest('#tbar'))?'top bar':(el.closest&&el.closest('#mdock'))?'dock':(el.closest&&el.closest('#launcher'))?'launcher panel':'desktop'};
+                let reg=false; try{reg=(typeof WINS!=='undefined')&&WINS.some(function(x){return x.el===w})}catch(e){}
+                const tt=w.querySelector('.tt');
+                return {win:{app:(w.dataset&&w.dataset.app)||'',title:tt?String(tt.textContent||'').trim():'',
+                             registered:reg,connected:!!w.isConnected,
+                             visible:!!(w.offsetWidth||w.offsetHeight)},where:'window'};
+              };
+              const packOf=function(keys){
+                const cur=(typeof L!=='undefined'&&L[S.lang])||{}; const enD=(typeof L!=='undefined'&&L.en)||{};
+                const o={}; keys.forEach(function(k){o[k]={pack:(cur[k]===undefined?'(absent)':String(cur[k])),en:String(enD[k]===undefined?'':enD[k])}}); return o;
+              };
+              const el0=Object.assign({attr:attr,value:cur,tag:el.tagName.toLowerCase(),id:el.id||'',
+                         cls:String(el.className||'').split(' ')[0],
+                         dataKey:el.getAttribute('data-i18n-aria')||el.getAttribute('data-i18n')||''},
+                         winOf(el),{pack:packOf(keys)});
               if(keys.length===1){
                 const want=t(keys[0]);
                 if(want&&want!==cur) out.push(Object.assign({key:keys[0],want:want,ambiguous:false},el0));
@@ -428,7 +464,14 @@ async function readShell(url, lang, switchTo) {
               }
             });
           });
-          return {was:was, now:S.lang, offenders:out};
+          const D=(typeof L!=='undefined'&&L[S.lang])||{};
+          const EN=(typeof L!=='undefined'&&L.en)||{};
+          return {was:was, now:S.lang, offenders:out, how:(typeof langSet2==='function'?'langSet2':'raw'),
+                  dictSize:Object.keys(D).length, enSize:Object.keys(EN).length,
+                  langLoaded:(typeof LANGLOADED!=='undefined'&&LANGLOADED[S.lang])?1:0,
+                  hasSc:(Object.prototype.hasOwnProperty.call(D,'sc_close')?1:0),
+                  hasS3:(Object.prototype.hasOwnProperty.call(D,'s3_dnd')?1:0),
+                  how:(typeof langSet2==='function'?"langSet2 (the picker path)":"raw set - langSet2 is not in this build")};
         })()`);
       } catch (exc) { got.switched = { error: String((exc && exc.message) || exc) }; }
     }
@@ -607,6 +650,12 @@ for (const lang of langs) {
           + ` should be t('${o.key}') = "${o.want}"`
           + (o.ambiguous ? ` (ambiguous: ${o.keys} all carry it - the sweep will not choose, so the element`
             + ` must carry data-i18n or its call site must name one key)` : ""));
+        console.log(`       where: ${o.where}`
+          + (o.win ? ` - app "${o.win.app}" title "${o.win.title}", registered in WINS: ${o.win.registered},`
+            + ` connected: ${o.win.connected}, visible: ${o.win.visible}` : "")
+          + (o.win && !o.win.registered ? `  <-- THE SWITCH NEVER WALKS THIS WINDOW, so no relabel reaches it` : ""));
+        console.log(`       declared key: ${o.dataKey || "(none - the element names no key, so only a lookup by text can find one)"}`);
+        console.log(`       pack values: ` + Object.entries(o.pack || {}).map(([k, v]) => k + '="' + v.pack + '" (en "' + v.en + '")').join(', '));
       }
       bad++;
     } else {
@@ -631,7 +680,16 @@ for (const lang of langs) {
             + ` switched to ${lang}:`);
           for (const o of s2.offenders.slice(0, 20)) {
             console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
-              + ` should be t('${o.key}') = "${o.want}"`);
+              + ` should be t('${o.key}') = "${o.want}"`
+              + (o.ambiguous ? ` (ambiguous: ${o.keys} all carry it)` : ""));
+            console.log(`       where: ${o.where}`
+              + (o.win ? ` - app "${o.win.app}" title "${o.win.title}", registered in WINS: ${o.win.registered},`
+                + ` connected: ${o.win.connected}, visible: ${o.win.visible}` : "")
+              + (o.win && !o.win.registered ? `  <-- THE SWITCH NEVER WALKS THIS WINDOW, so no relabel reaches it` : ""));
+            console.log(`       declared key: ${o.dataKey || "(none - the element names no key, so only a lookup by text can find one)"}`);
+            console.log(`       pack values: ` + Object.entries(o.pack || {}).map(([k, v]) => k + '="' + v.pack + '" (en "' + v.en + '")').join(', '));
+            console.log(`       dictionary at that moment: ${s2.dictSize} key(s), English table ${s2.enSize},`
+              + ` the language's pack loaded: ${s2.langLoaded ? 'yes' : 'NO'}, has sc_close: ${s2.hasSc ? 'yes' : 'no'}, has s3_dnd: ${s2.hasS3 ? 'yes' : 'no'}`);
           }
           bad++;
         } else {
@@ -721,6 +779,20 @@ for (const lang of langs) {
     + ` inside a window body` + (bodiesEmpty.length ? `; bodies that gave nothing: ${bodiesEmpty.join(", ")}` : "")
     + (noWindow.length ? `; no window to read: ${noWindow.join(", ")}` : "")
     + ". A green here covers what this line says it read, and nothing else.");
+  /* THE CLASS BEHIND THE THREE LABELS. A cell the pack carries and the page's dictionary does not is a
+     cell no screen can ever draw: it is not a missing translation and no other counter sees it. Two of
+     them showed themselves only because an English label made them visible, so this measures the whole
+     class per locale instead of waiting for the next one to announce itself. */
+  try {
+    const packFile = JSON.parse(readFileSync(join(shell, 'lang', lang + '.json'), 'utf8'));
+    const dict = new Set((got && got.dictKeys) || []);
+    const dropped = Object.keys(packFile).filter((k) => !k.startsWith('_') && !dict.has(k));
+    console.log(`   dictionary: the pack carries ${Object.keys(packFile).filter((k) => !k.startsWith('_')).length} key(s),`
+      + ` the page's dictionary holds ${[...dict].filter((k) => !k.startsWith('_')).length}, and ${dropped.length} carried by the pack never reach the page`
+      + (dropped.length ? ': ' + dropped.slice(0, 8).join(', ') + (dropped.length > 8 ? ' (+' + (dropped.length - 8) + ' more)' : '') : ''));
+  } catch (e) {
+    console.log('   dictionary: UNMEASURED (' + e.message + ') - the pack could not be read, so the class size is unknown from this run');
+  }
   coverageByLocale.push({ locale: lang, surfaces: all.length, read: opened.length, bodyStrings,
     unreadBodies: bodiesEmpty.map((x) => x.split(" (")[0]), noWindow });
 
