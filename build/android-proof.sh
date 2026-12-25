@@ -1075,7 +1075,31 @@ if [ "$STAGE" = "measure" ]; then
   _arr_sha="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("sha256") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
   claim proven "state-arrival" "the machine arrived: $(basename "$STATE_FILE") is ${_arr_bytes} bytes, saved by ${_arr_head}" "serial-android.log"
   _r0=$SECONDS
-  _probe="$(ASK_TIMEOUT=900 ask ARST 'echo "ARST_${TAG}=restored"')"
+  # The wait watches the machine, not only the console. Run 51782983402 waited the whole 900s and the
+  # row could only say the guest did not answer; if QEMU had refused the stream and exited, that
+  # sentence would have been about a guest that was never there. QEMU's own life is the one fact the
+  # row can always have, and its exit status says whether this was a machine that refused the restore
+  # or a guest that stayed silent - two different findings that read the same without it.
+  _qdead=""
+  _pf="$(mktemp)"
+  ( ASK_TIMEOUT=900 ask ARST 'echo "ARST_${TAG}=restored"' > "$_pf" 2>/dev/null ) &
+  _ask_pid=$!
+  while kill -0 "$_ask_pid" 2>/dev/null; do
+    if ! kill -0 "$QPID" 2>/dev/null; then
+      wait "$QPID" 2>/dev/null
+      _qdead="QEMU exited $? after $((SECONDS - QSTART))s, so the guest never got the chance to answer: this is a machine that refused the restore, not a guest that stayed silent"
+      kill "$_ask_pid" 2>/dev/null
+      break
+    fi
+    sleep 2
+  done
+  wait "$_ask_pid" 2>/dev/null
+  _probe="$(cat "$_pf" 2>/dev/null)"
+  rm -f "$_pf"
+  if [ -z "$_qdead" ] && ! kill -0 "$QPID" 2>/dev/null; then
+    wait "$QPID" 2>/dev/null
+    _qdead="QEMU exited $? while the row waited for the guest's answer, so this is a machine that refused the restore, not a guest that stayed silent"
+  fi
   _secs=$((SECONDS - _r0))
   waited=$((SECONDS - QSTART))
   _meta_run="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("head_short") or d.get("run_id") or "unknown")' "$STATE_META" 2>/dev/null || echo unknown)"
@@ -1093,7 +1117,7 @@ if [ "$STAGE" = "measure" ]; then
     _sha_now=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -d' ' -f1)
     if [ "${_sha_now:-unread}" = "${_arr_sha:-none}" ]; then _same="the file read is the file written (sha256 ${_sha_now})"; else _same="the file read is NOT the file written (wrote ${_arr_sha}, read ${_sha_now:-unread})"; fi
     _tail="$(tail -c 400 "$LOG" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
-    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s; ${_same}; the console's last bytes were: $(printf '%s' "$_tail" | cutd 200)"
+    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s; ${_same}${_qdead:+; ${_qdead}}; the console's last bytes were: $(printf '%s' "$_tail" | cutd 200)"
     echo "FINDING: ${_why}. This run boots from zero instead of measuring a machine that is not there."
     proof_state stage-fallback "restore-did-not-answer"
     printf '%s\n' "$_why" > /tmp/android-state-pre.txt
