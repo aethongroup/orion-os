@@ -1132,7 +1132,11 @@ LB_X_LTR=50
 LB_Y=34
 lbtnprobe(){ # name, the dock shot, the noise floor -> "opened by the launcher button <fraction>"
   local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-btn-$1.ppm" r=""
-  ser --send "DISPLAY=:0 xdotool mousemove $LB_X_RTL $LB_Y click 1" --timeout 15 >/dev/null 2>&1
+  # A warp and a click in one invocation can reach the page with no pointer motion before the
+  # click, and WebKit then hit-tests a pointer that never moved. Move, let it land, then click.
+  ser --send "DISPLAY=:0 xdotool mousemove $LB_X_RTL $LB_Y" --timeout 15 >/dev/null 2>&1
+  sleep 1
+  ser --send "DISPLAY=:0 xdotool click 1" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
     different*) echo "opened by the launcher button (${r#different })"; return 0;;
