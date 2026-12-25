@@ -1323,6 +1323,74 @@
   "fy w_void": {
    "kind": "same-word",
    "why": "a theme's name, not a translatable string"
+  },
+  "sw arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "sw c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "sw d_data": {
+   "kind": "same-word",
+   "why": "'data' is the Swahili word for it"
+  },
+  "sw d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "sw ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "sw ins_preflight": {
+   "kind": "same-word",
+   "why": "Swahili print shops use preflight as their own term"
+  },
+  "sw m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Swahili too"
+  },
+  "sw m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "sw sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "sw s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Swahili keeps"
+  },
+  "sw s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Swahili keeps"
+  },
+  "sw s3_p_turbline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Swahili keeps"
+  },
+  "sw terminal": {
+   "kind": "same-word",
+   "why": "'terminal' is the Swahili word for it"
+  },
+  "sw w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "sw w_ember": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "sw w_nebula": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "sw wx_place": {
+   "kind": "same-word",
+   "why": "a place name, kept as it is"
   }
  },
  "cells": {
@@ -3072,6 +3140,61 @@
    "skip": "Preskoči",
    "st_dark": "Tamno",
    "st_light": "Svijetlo"
+  },
+  "sw": {
+   "fs_missing": "Mfumo wa faili haupo, kwa hivyo hakuna cha kuonyesha hapa.",
+   "fs_missing_how": "Ukarekebisha katika Mipangilio huuijenga upya.",
+   "m_up": "Muda wa kufanya kazi",
+   "md_open_hint": "Fungua klipu kutoka Faili na itachezwa hapa.",
+   "pl_cores_other": "viini",
+   "prog_no_registry": "Orodha ya programu zilizosakinishwa haikuweza kusomwa, kwa hivyo toleo hili linaonyesha programu zake tu.",
+   "qs_air_on": "Mtandao umezimwa",
+   "qs_airplane": "Hali ya ndege",
+   "qs_saver": "Kiokoa nishati",
+   "s3_accent_d": "Rangi za vitufe, pete na hali za kuzingatia zinatokana na hii.",
+   "s3_dockstyle": "Mtindo wa docki",
+   "s3_p_ask": "Uliza kivinjari",
+   "s3_p_ask_d": "Kila kitufe hufungua ombi la kivinjari kwa ruhusa hiyo moja, na hali kando yake ni kile kivinjari kinachoripoti.",
+   "s3_p_badhost": "programu ilijibu kwa kitu ambacho si usomaji",
+   "s3_p_below": "chini ya kiwango cha juu cha maunzi:",
+   "s3_p_busy": "Programu nyingine inashikilia kifaa hicho, kwa hivyo kivinjari hakikuweza kukifungua.",
+   "s3_p_ceilline": "Kikomo cha saa",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (kinachoruhusiwa na maunzi) dhidi ya scaling_max_freq (kilichowekwa sasa)",
+   "s3_p_checking": "Inakagua kompyuta",
+   "s3_p_clip": "Usomaji wa ubao wa kunakili",
+   "s3_p_cores_d": "namba ya kivinjari hiki kwa kifaa, si usomaji wa mashine",
+   "s3_p_cpuline": "Vichakataji mtandaoni",
+   "s3_p_cpuline_d": "imesomwa kutoka /sys/devices/system/cpu/online kwenye kifaa",
+   "s3_p_denied": "Imezuiwa",
+   "s3_p_geo": "Mahali",
+   "s3_p_govaline": "Governors zinazotolewa",
+   "s3_p_govaline_d": "imesomwa kutoka scaling_available_governors",
+   "s3_p_govline_d": "imesomwa kutoka scaling_governor kwa kila sera ya kichakataji",
+   "s3_p_granted": "Imeruhusiwa",
+   "s3_p_hw": "kiwango cha juu cha maunzi",
+   "s3_p_mem_d": "namba ya kivinjari hiki kwa kifaa, si usomaji wa mashine",
+   "s3_p_na": "Haijaripotiwa na kivinjari hiki",
+   "s3_p_nodev": "Kivinjari hakikupata kifaa cha kufungua.",
+   "s3_p_nofile": "hakuna usomaji uliotolewa",
+   "s3_p_nohost": "toleo hili la programu haliripoti kichakataji",
+   "s3_p_note": "Kwenye kompyuta ORBIT huendesha kwa utendaji wa juu kabisa kwa chaguo-msingi: kila kiini cha kichakataji kiko mtandaoni, saa inabaki juu kabisa kama CPU inavyoruhusu, turbo imewashwa, na hakuna sera ya kuokoa nishati inayopunguza kasi. ORBIT hutumia wasifu huo wakati wa kuwasha. Ndani ya programu husoma namba hizi kutoka kifaa inachoendesha: vichakataji vilivyo mtandaoni, governor iliyowekwa, governors ambazo kerneli inatoa, kikomo cha saa dhidi ya kiwango cha juu cha maunzi, na turbo. Kichupo cha kivinjari hakiwezi kusoma CPU inayoendesha, na husema hivyo hapa badala ya kuchapisha namba.",
+   "s3_p_notif": "Arifa",
+   "s3_p_off": "imezimwa",
+   "s3_p_on": "imewashwa",
+   "s3_p_online": "mtandaoni",
+   "s3_p_parked": "baadhi ya viini vimeegeshwa",
+   "s3_p_prof_d": "chaguo-msingi kwenye kila usakinishaji wa ORBIT; hutumiwa na ORBIT wakati wa kuwasha kwenye kifaa hiki",
+   "s3_p_prompt": "Uliza",
+   "s3_p_scr": "Kunasa skrini",
+   "s3_p_set": "imewekwa",
+   "s3_p_state": "Hali kwenye kifaa hiki",
+   "s3_p_state_d": "imesomwa kutoka ORBIT yenyewe, si swichi iliyohifadhiwa",
+   "s3_p_turbline_d": "imesomwa kutoka swichi ya boost ya kerneli; si kila kerneli inayo",
+   "s3_p_unavail": "haipatikani",
+   "s3_p_unread": "haiwezi kusomwa kutoka kichupo hiki cha kivinjari",
+   "s3_runstyle": "Alama ya programu inayoendesha",
+   "s3_sbnav": "Rangi za upau wa kando",
+   "s3_uptime": "Muda wa kufanya kazi"
   }
  }
 }
