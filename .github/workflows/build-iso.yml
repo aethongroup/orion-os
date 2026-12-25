@@ -1018,8 +1018,13 @@ jobs:
         if: always() && inputs.iso_run == ''
         run: |
           set +e
+          # The digits rule's own fixture first: a version stamp is exempt and a readout is still judged.
+          # A rule that clears a red without this file passing has not been shown to still bite.
+          node build/tests/digits-rule.test.mjs
+          rule_rc=$?
           node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
           rc=$?
+          [ $rule_rc -ne 0 ] && rc=$rule_rc
           python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 

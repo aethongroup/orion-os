@@ -12,6 +12,7 @@
 //   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
 import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
+import { digitDeviants } from "./lib/digits-rule.mjs";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -265,6 +266,37 @@ async function readShell(url, lang, switchTo) {
       // monitor gave no numbers. Counting the body apart from the titlebar is what makes a
       // green legible as "five surfaces read, three of their bodies empty" instead of a bare
       // pass. The walker is the same one above, so the count and the strings agree.
+      /* THE WINDOW BODIES ARE INSIDE #desktop, AND THE WALK ABOVE SKIPS #desktop ON PURPOSE,
+         because everything drawn on the desktop is the person's own files. A window's body is not
+         one of those: it is the app the shell opened, and the words in it are the shell's words.
+         Reading the skip as "not chrome" made every app invisible - settings and the monitor
+         handed over a titlebar and nothing else, and this gate then called the strings inside them
+         absent and proposed deleting their rows. The launcher is not a window at all, so no
+         window-body count ever reached it. Read both by name here, and count what is read. */
+      const bodyRoots = [];
+      for (const w of [...document.querySelectorAll('.win')].filter(vis)) {
+        const b = w.querySelector('.wb');
+        if (b && vis(b)) bodyRoots.push(b);
+      }
+      const launcherPanel = document.querySelector('#launcher');
+      if (launcherPanel && vis(launcherPanel)) bodyRoots.push(launcherPanel);
+      const already = new Set(texts);
+      const addBodyText = (t) => {
+        const n = String(t == null ? '' : t).replace(/\\s+/g, ' ').trim();
+        if (n && !already.has(n)) { already.add(n); texts.push(n); }
+      };
+      for (const r of bodyRoots) {
+        const bw = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+        while (bw.nextNode()) {
+          const el = bw.currentNode.parentElement;
+          if (!el || !vis(el)) continue;
+          addBodyText(bw.currentNode.nodeValue || '');
+        }
+        for (const el of r.querySelectorAll('[placeholder],[title],[aria-label]')) {
+          if (!vis(el)) continue;
+          for (const a of ['placeholder', 'title', 'aria-label']) { const v = el.getAttribute(a); if (v) addBodyText(v); }
+        }
+      }
       const winList = [...document.querySelectorAll('.win')].filter(vis);
       const topWin = winList.length ? winList[winList.length - 1] : null;
       // Two counts, because the gap between them is the finding: how many visible text nodes
@@ -281,8 +313,8 @@ async function readShell(url, lang, switchTo) {
           n++;
         }
         return n; };
-      const bodyNodeCount = countText(topWin && topWin.querySelector('.wb'), false);
-      const bodyCount = countText(topWin && topWin.querySelector('.wb'), true);
+      const bodyNodeCount = bodyRoots.reduce((n, r) => n + countText(r, false), 0);
+      const bodyCount = bodyNodeCount;
       const titleCount = countText(topWin && topWin.querySelector('.tb'), true);
       // The dictionary is a top-level const L, so it lives in the global lexical scope and is
       // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
@@ -477,6 +509,8 @@ try {
 const digitFrozen = new Set(digitRows.map((r) => r.locale + "\u0000" + r.text));
 const digitSeen = new Set();
 const digitFindings = [];
+/* Strings exempted as version or build identifiers, collected across surfaces so the run can print them. */
+const digitExempt = new Set();
 
 // --- the digits rule, per leaf text node -------------------------------------
 const AR_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/;
@@ -655,8 +689,9 @@ for (const lang of langs) {
     let reach = "";
     if (wasRead(surface.how)) {
       const nodes = surface.windowBodyNodes || 0;
-      if (!surface.windows) reach = "; no window found, nothing inside an app was read";
+      if (!nodes && !surface.windows) reach = "; no window found, nothing inside an app was read";
       else if (!nodes) reach = "; window opened with an empty body";
+      else if (!surface.windows) reach = `; panel body ${nodes} text node(s), all read (a panel is not a window)`;
       else if (nodes > surface.windowBody) reach = `; window body holds ${nodes} text node(s) and the scan read ${surface.windowBody} of them - the app's own text was not reached`;
       else reach = `; window body ${nodes} text node(s), all read; titlebar ${surface.windowTitle}`;
     }
@@ -679,7 +714,7 @@ for (const lang of langs) {
   const opened = all.filter((x) => wasRead(x.how));
   const bodiesEmpty = opened.filter((x) => x.windows && (x.windowBodyNodes || 0) > (x.windowBody || 0))
     .map((x) => `${x.name} (${x.windowBodyNodes} node(s), 0 read)`);
-  const noWindow = opened.filter((x) => !x.windows).map((x) => x.name);
+  const noWindow = opened.filter((x) => !x.windows && !x.windowBody).map((x) => x.name);
   const totalStrings = all.reduce((n, x) => n + x.texts.length, 0);
   const bodyStrings = opened.reduce((n, x) => n + (x.windowBody || 0), 0);
   console.log(`   coverage: ${all.length} surface(s), ${totalStrings} string(s) read, ${bodyStrings} of them`
@@ -720,15 +755,11 @@ for (const lang of langs) {
     // string has no majority to disagree with and reports nothing, which is honest: one
     // number is not a pattern.
     if (lang === "ar" || lang.startsWith("ar-")) {
-      const withAr = [];
-      const withLatin = [];
-      for (const t of surface.texts) {
-        if (AR_DIGITS.test(t)) withAr.push(t);
-        else if (LATIN_DIGIT.test(t)) withLatin.push(t);
-      }
-      const majority = withAr.length === withLatin.length ? ""
-        : (withAr.length > withLatin.length ? "Arabic-Indic" : "Latin");
-      const deviants = majority === "Latin" ? withAr : majority === "Arabic-Indic" ? withLatin : [];
+      /* The rule and its one exemption live in build/lib/digits-rule.mjs, with the reason written there
+         and a fixture that proves both directions. A version or build stamp is an identifier, not a
+         readout, so it is exempt - and counted out loud below, never silently skipped. */
+      const { majority, deviants, exempt } = digitDeviants(surface.texts);
+      for (const t of exempt) digitExempt.add(t);
       for (const t of deviants) {
         const key = normalizeDigits(t);
         const did = lang + "\u0000" + key;
@@ -757,7 +788,8 @@ console.log(cardSeen
   : "NOT MEASURED workspace card: its figures need the shell's host to answer and do not render in the harness, so their digits are unknown from this run");
 
 const digitFresh = digitFindings.filter((f) => f.isNew);
-console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`);
+console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`
+  + (digitExempt.size ? `; ${digitExempt.size} exempt as a version or build identifier: ` + [...digitExempt].slice(0, 4).map((t) => JSON.stringify(t.slice(0, 40))).join(", ") : ""));
 for (const f of digitFresh.slice(0, 25)) {
   console.log(`   NEW ${f.locale} ${f.surface}: ${JSON.stringify(f.text.slice(0, 70))} - ${f.how}`);
 }

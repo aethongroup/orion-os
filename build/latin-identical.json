@@ -12,6 +12,42 @@
    "text": "Capture",
    "reason": "the same word in French - Capture is the French noun for a screen capture",
    "reviewed": "2026-12-16"
+  },
+  {
+   "locale": "fr",
+   "text": "Version",
+   "reason": "Version is the French word for the row, spelled exactly as the English one; the cell is translated, not copied.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "fr",
+   "text": "Turbo",
+   "reason": "Turbo is the product's own word for this setting and French keeps it; there is no French coinage that a reader would recognise.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "fr",
+   "text": "{n} ms",
+   "reason": "ms is the unit symbol, printed the same in every language; a translated unit would be wrong rather than local.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "fr",
+   "text": "max {n} ms",
+   "reason": "max and ms are the standard abbreviations in French too; only the numbers change, and they read Latin.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "fr",
+   "text": "ORBIT {n}.{n}.{n} · orion-web-v{n}",
+   "reason": "a product name and a build stamp: neither is prose, and both stay Latin in every language so the stamp still matches the artefact it names.",
+   "reviewed": "2026-12-25"
+  },
+  {
+   "locale": "fr",
+   "text": "ORBIT {n}.{n}.{n}",
+   "reason": "a product name and a version triple: an identifier, not a sentence, and it stays Latin in every language.",
+   "reviewed": "2026-12-25"
   }
  ]
 }
