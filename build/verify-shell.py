@@ -32,31 +32,83 @@ for name, rec in prov["files"].items():
 import subprocess
 import tempfile
 
+# A VERIFIER THAT ASKS A QUESTION IS NOT A VERIFIER. On 2026-12-24 this script stopped on a runner and
+# waited for a keystroke - "Unreversed patch detected!  Ignore -R? [n]" then "Apply anyway? [n]" - skipped the
+# patch and wrote a .rej, so the step that was supposed to prove the record ended with a verdict it never took.
+# patch runs with --batch and --forward now: a patch that will not reverse is a RESULT to report, not a
+# question to ask, and a runner has nobody to answer it.
+# THE CHAIN IS REVERSED AS A CHAIN, not one patch at a time. Two patches that touch the same file are
+# ordinary here - 0004 fills German plurals and 0005 fills German strings, both in lang/de.json - and a
+# verifier that reverses each one against the SHIPPED file reports the earlier one as a failure, because by
+# then the later one has already changed the bytes it was cut against. Measured 2026-12-24: reversing 0004
+# alone said "does not reverse-apply", while reversing 0005 and then 0004 gave 399b46ce30587643, exactly the
+# upstream the record names. So: copy the shipped files once, walk the chain backwards, and after each patch
+# compare the files it names with that patch's own recorded upstream.
+# A RETIRED PATCH IS STILL A RECORD. On 2026-12-24 the re-vendor brought four declared fills into the packs
+# directly, so 0004-0007 describe a tree that no longer exists and there is nothing left to reverse them
+# against. Deleting the rows would have deleted the only trace of what they carried, which is the defect
+# this file exists to prevent, so each keeps its path and both hashes and gains a retired date and reason.
+# The guard is the other half: a row marked retired whose patch file is still in the tree is a contradiction
+# and fails here, so "retire" can never mean "skip a patch that is still being applied", and a retired row
+# without its hashes or its reason is a row that stopped being evidence.
+recs = []
+retired = []
 for rec in prov.get("patches") or []:
-    name, patch_path = rec.get("file") or "", rec.get("path") or ""
-    shipped = os.path.join(SHELL, name)
+    patch_path = rec.get("path") or ""
+    names = rec.get("files") or ([rec["file"]] if rec.get("file") else [])
     patch_file = os.path.join(os.path.dirname(HERE), patch_path)
+    was = rec.get("retired")
+    if was is not None:
+        if not isinstance(was, dict) or not was.get("date") or not was.get("reason"):
+            bad.append("declared patch %s is marked retired without a date and a reason" % patch_path)
+            continue
+        if not rec.get("sha256") or not rec.get("upstream_sha256"):
+            bad.append("declared patch %s is retired and kept no hashes to remember it by" % patch_path)
+            continue
+        if os.path.isfile(patch_file):
+            bad.append("declared patch %s is marked retired on %s but the file is still in the tree"
+                       % (patch_path, was.get("date")))
+            continue
+        retired.append((patch_path, was))
+        continue
     if not os.path.isfile(patch_file):
         bad.append("declared patch %s is missing" % patch_path)
+        continue
+    if not names:
+        bad.append("declared patch %s names no file to check" % patch_path)
         continue
     got = hashlib.sha256(open(patch_file, "rb").read()).hexdigest()
     if got != rec.get("sha256"):
         bad.append("%s is %s, recorded %s" % (patch_path, got[:16], (rec.get("sha256") or "")[:16]))
         continue
+    recs.append((rec, patch_path, patch_file, names))
+
+if recs:
     with tempfile.TemporaryDirectory(prefix="orion-shell-patch-") as td:
-        copy = os.path.join(td, name)
-        with open(shipped, "rb") as fh, open(copy, "wb") as out:
-            out.write(fh.read())
-        rev = subprocess.run(["patch", "-R", "-p1", "-i", patch_file], cwd=td,
-                             capture_output=True, text=True)
-        if rev.returncode != 0:
-            bad.append("%s does not reverse-apply to the shipped %s: %s"
-                       % (patch_path, name, (rev.stdout + rev.stderr).strip()[:200]))
-            continue
-        back = hashlib.sha256(open(copy, "rb").read()).hexdigest()
-        if back != rec.get("upstream_sha256"):
-            bad.append("%s reversed gives %s, not the upstream %s the record names"
-                       % (patch_path, back[:16], (rec.get("upstream_sha256") or "")[:16]))
+        wanted = sorted({n for _rec, _pp, _pf, names in recs for n in names})
+        missing = [n for n in wanted if not os.path.isfile(os.path.join(SHELL, n))]
+        if missing:
+            bad.append("declared patches name %s, which the tree does not carry" % ", ".join(missing))
+        else:
+            for name in wanted:
+                copy = os.path.join(td, name)
+                os.makedirs(os.path.dirname(copy) or td, exist_ok=True)
+                with open(os.path.join(SHELL, name), "rb") as fh, open(copy, "wb") as out:
+                    out.write(fh.read())
+            for rec, patch_path, patch_file, names in reversed(recs):
+                rev = subprocess.run(["patch", "--batch", "--forward", "-R", "-p1", "-i", patch_file], cwd=td,
+                                     capture_output=True, text=True)
+                if rev.returncode != 0:
+                    bad.append("%s does not reverse-apply to the shipped %s: %s"
+                               % (patch_path, ", ".join(names), (rev.stdout + rev.stderr).strip()[:200]))
+                    break
+                for name in names:
+                    back = hashlib.sha256(open(os.path.join(td, name), "rb").read()).hexdigest()
+                    want = ((prov.get("files") or {}).get(name) or {}).get("upstream_sha256") \
+                        or rec.get("upstream_sha256") or ""
+                    if want and back != want:
+                        bad.append("%s reversed gives %s for %s, not the upstream %s the record names"
+                                   % (patch_path, back[:16], name, want[:16]))
 
 # build.json carries the page's own digest, and the ISO check compares the packed page against
 # both. A declared patch that changes the page has to move this with it, or the image ships a
@@ -76,7 +128,11 @@ if bad:
     for b in bad:
         print("  " + b)
     sys.exit(1)
+tail = ""
+if recs:
+    tail += ", plus %d declared patch(es) proved against upstream" % len(recs)
+if retired:
+    tail += ", and %d retired and named: %s" % (
+        len(retired), ", ".join("%s (%s)" % (os.path.basename(p), r["date"]) for p, r in retired))
 print("shell provenance ok: index.html %s (%d files from %s%s)"
-      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"],
-         ", plus %d declared patch(es) proved against upstream" % len(prov.get("patches") or [])
-         if prov.get("patches") else ""))
+      % (prov["files"]["index.html"]["sha256"], len(prov["files"]), prov["source"], tail))

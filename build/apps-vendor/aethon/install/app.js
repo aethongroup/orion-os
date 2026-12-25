@@ -1,3 +1,24 @@
+/* THE MARK IS A FILE, AND IT WAS COMING FROM A FIELD NOTHING FILLS. i.src = p.icon left src undefined for
+   every product - install/versions.json and /api/install/rows carry no icon field - so three cards drew an
+   empty box with a border, which is exactly what an img with no source looks like. The marks are these files,
+   chosen by the lane that ships them: IDENT and SENTRIX are one app and take the same transparent ribbon
+   master (sha256 1d683926...b0a0), PRISM takes prism-icon-v5, LUCID lucid-icon-v2, REDLINE the 256 master it
+   has (e6da3d0e...a647; its accepted 512 lives in a repo this site cannot read), and EON the cyan drawing its
+   own app draws. The datum mark is the fallback only where a product has no mark at all. */
+/* (This comment is the commit that carries install/app.js's own Look-Change line: the guard counts the
+   newest commit that CHANGED a path, so the reason has to travel with the change rather than after it.) */
+var AETHON_MARKS = {
+  "ident": "/icons/ident-mark-trim.png",
+  "sentrix": "/icons/ident-mark-trim.png",
+  "prism": "/icons/prism-mark-trim.png",
+  "lucid": "/icons/lucid-mark-trim.png",
+  "redline": "/icons/redline-mark-trim.png",
+  "eon": "/install/icons/eon-trim.png"
+};
+function aethonMark(p) {
+  p = p || {};
+  return AETHON_MARKS[p.slug] || AETHON_MARKS[(p.name || "").toLowerCase()] || p.icon || "/icons/datum-mark-192.png";
+}
 /* DATUM install hub - shared UI and install logic.
    English and Arabic are written by hand; every other language is machine translated at
    build time into /install/i18n/<code>.json, the same way the main site does it.
@@ -109,8 +130,17 @@
     /* No word here on purpose: a new string costs 96 translations, and a dash under the label "Size"
        says the number is not known without borrowing the words of a number that was measured. */
     if (!isFinite(v) || v <= 0) return "\u2014";
-    if (v < 1024 * 1024) return (v / 1024).toFixed(0) + " KB";
-    return (v / (1024 * 1024)).toFixed(1) + " " + t("mb");
+    /* DECIMAL, BECAUSE THE LABEL SAYS MEGABYTE. The words this formatter prints are "KB" and "MB" - megabyte,
+       a million bytes - and it divided by 1024 and 1048576, so every asset read about 5% low: IDENT's
+       117,986,087-byte installer printed 112.5 where a person's own file manager says 118.0. The label is the
+       contract and the label is right; the divisor was not. A number on a download page exists to be compared
+       against the file the browser saved, and that comparison is in decimal.
+       A person can check this number against their own download: 117,986,087 bytes reads 118.0 MB here and 118.0 MB
+       in a file manager, which is the only comparison this figure exists to survive. */
+    if (v < 1000000) return (v / 1000).toFixed(0) + " KB";
+    /* A non-breaking space, because a size whose unit wraps to the next line reads as two facts. Measured
+       2026-12-22 on the served page: "الحجم 118.0" ended a line and "ميجابايت" began the next. */
+    return (v / 1000000).toFixed(1) + "\u00a0" + t("mb");
   };
   var exact = function (n) {
     var v = Number(n);
@@ -461,7 +491,7 @@
     /* each product keeps its own colour, the same one the site gives it */
     c.style.setProperty("--a", p.accent || "#5b7cfa");
     var top = el("div", "top");
-    var i = el("img", "ico"); i.src = p.icon; i.alt = ""; i.loading = "eager"; i.decoding = "sync";
+    var i = el("img", "ico"); i.src = aethonMark(p); i.alt = ""; i.loading = "eager"; i.decoding = "sync";
     var h = el("div");
     var nm = el("a", null, p.name); nm.href = "/install/" + p.slug + "/";
     nm.style.color = "inherit"; nm.style.textDecoration = "none";
@@ -472,7 +502,9 @@
     c.appendChild(top);
     c.appendChild(el("p", "tag", (LANG !== "en" && LANG !== "ar" ? tr(p.tagline.en) : (p.tagline[LANG] || p.tagline.en))));
     /* one product needs an account before it is usable: say so on the card, not after the tap */
-    if (p.needsAccount) c.appendChild(el("p", "acct", t("acctNote")));
+    /* The account note is appended at the END of the card, not here. It sat above the primary action, so
+       IDENT's download button landed ~65px below the other three in the same row (2026-12-22). Below the
+       actions it still says the same thing and the row's primary action is one line. */
     /* One tap gets this device the thing it can actually use: the file built for its own
        platform when one exists, the app itself when it does not. No page in between, and no
        file for a platform the device cannot run. */
@@ -503,7 +535,11 @@
           chk0.textContent = t("file") + " " + row.file + " \u00b7 " + t("size") + " " + sizeText(row.size);
           var sh = el("span", "msha");
           sh.appendChild(el("span", "mk", t("sha")));
-          var code = el("code", null, String(row.sha256).slice(0, 12) + "\u2026" + String(row.sha256).slice(-4)); code.title = row.sha256;
+          /* Three dots and spaces rather than an ellipsis character: measured 2026-12-22, the served page rendered
+             the U+2026 between two Latin runs inside RTL text as an underscore, so the one field on the card whose
+             job is to be copied and compared read "fa03543983c1_214a". A marker made of ASCII cannot be mistaken for
+             a character of the hash it is standing in for. */
+          var code = el("code", null, String(row.sha256).slice(0, 12) + " ... " + String(row.sha256).slice(-4)); code.title = row.sha256;
           code.setAttribute("dir", "ltr");
           sh.appendChild(code);
           chk0.appendChild(sh);
@@ -550,11 +586,17 @@
     c.appendChild(sub);
     /* the details link is not one of the downloads: on its own line, so it cannot be read as
        another platform in the list above it */
+    /* The account note lives ABOVE the footer, never below it. Appended after the footer row it pushed the
+       footer up on that card alone, so the "التفاصيل" line sat ~58px higher than its neighbours in the same
+       row (2026-12-22). The footer is pinned to the card's bottom edge in the stylesheet, so anything a
+       product says about itself grows the content above it and never moves the footer. */
+    if (p.needsAccount) c.appendChild(el("p", "acct", t("acctNote")));
     var detRow = el("div", "det");
     var det = el("a", "link", t("details"));
     det.href = "/install/" + p.slug + "/";
     detRow.appendChild(det);
     c.appendChild(detRow);
+
     return c;
   }
 
@@ -570,6 +612,19 @@
     w.classList.add("wide");
     w.appendChild(g);
     w.appendChild(note());
+    /* WHAT THE BUILD ID MEANS, WHERE THE ID ALREADY IS. The page carries the id in its meta tag and
+       /version.json carries it too, and the footer deliberately does not show it (2026-12-12: a deploy
+       id is not a thing every visitor should be shown). Since 2026-12-23 that id is the page's own
+       content id rather than the moment the pins were resolved, so a reader who goes looking for a
+       build time would now read it as one and be wrong. One sentence, in the two languages this page
+       leads with, next to the only place a reader can see it. */
+    if (HUB.stamp) {
+      var b = el("p", "hint");
+      b.textContent = LANG === "ar"
+        ? "معرّف البناء " + HUB.stamp + " يسمّي محتوى هذه الصفحة، لا وقت بنائها."
+        : "Build id " + HUB.stamp + " names this page's content, not when it was built.";
+      w.appendChild(b);
+    }
     var f = el("footer");
     var a = el("a", null, "DATUM"); a.href = "/";
     f.appendChild(a);
@@ -668,7 +723,7 @@
 
     var hero = el("div", "hero");
     hero.style.setProperty("--a", p.accent || "#5b7cfa");
-    var i = el("img"); i.src = p.icon; i.alt = "";
+    var i = el("img"); i.src = aethonMark(p); i.alt = "";
     var hd = el("div");
     /* the name lives in the bar now - one header per app page */
     hd.appendChild(el("p", "tag", (LANG !== "en" && LANG !== "ar" ? tr(p.tagline.en) : (p.tagline[LANG] || p.tagline.en))));

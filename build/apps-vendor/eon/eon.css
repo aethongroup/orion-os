@@ -1,4 +1,14 @@
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38);--btn1:#5fe3f7;--btn2:#8b7cf6;--btn-on:#04121a}
+/* THE FOUR INSETS COME FROM TWO SOURCES, AND THE LARGER ONE WINS.
+   env(safe-area-inset-*) is what the browser reports. On Android it describes the display cutout and
+   nothing else - 0 on a phone without a notch, whatever the status bar takes - so the Android shell
+   measures the window's real insets and hands them to the page (window.__aethonInsets, called from
+   MainActivity) in device pixels; the page divides them by devicePixelRatio once, at that boundary, and
+   writes CSS pixels into --native-sa*.
+   Neither source is trusted alone. A browser has no push; a phone without a notch has no env(); and a
+   phone that reports both must not be padded twice, which is why this is max() and not a sum.
+   --env-sa* exists so a machine with no notch can be made to report one and both halves measured. It is
+   undefined in production and must stay that way: a build that set it would ship a hard-coded inset. */
+:root{--sat:max(var(--env-sat,env(safe-area-inset-top,0px)),var(--native-sat,0px));--sab:max(var(--env-sab,env(safe-area-inset-bottom,0px)),var(--native-sab,0px));--sal:max(var(--env-sal,env(safe-area-inset-left,0px)),var(--native-sal,0px));--sar:max(var(--env-sar,env(safe-area-inset-right,0px)),var(--native-sar,0px));--bg:#030c1b;--bg2:#061a33;--card:rgba(8,28,54,.72);--line:rgba(125,225,245,.18);--tx:#eaf9ff;--mu:#8fb3c4;--c1:#5fe3f7;--c2:#e6fbff;--on:#04142a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--glow:rgba(95,227,247,.38);--btn1:#5fe3f7;--btn2:#8b7cf6;--btn-on:#04121a}
 [data-theme=light]{--bg:#eef8fc;--bg2:#dff1f8;--card:rgba(255,255,255,.88);--line:rgba(8,70,100,.16);--tx:#06203a;--mu:#4a6a7c;--c1:#0e7490;--c2:#075985;--on:#fff;--ok:#047857;--warn:#9a4a08;--bad:#b91c1c;--glow:rgba(8,145,178,.22);--btn1:#0e7490;--btn2:#6d28d9;--btn-on:#ffffff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* [hidden] is a browser default, not a rule: any class that sets display beats it, so an element marked
@@ -685,6 +695,14 @@ input,textarea,select{background:var(--glass)!important;backdrop-filter:blur(8px
   outline: 2px solid var(--c1);
   outline-offset: 2px;
   box-shadow: var(--btn-dp-hi), var(--btn-dp-edge), var(--btn-dp-rest);
+}
+
+/* Ghost (.btn.g) is a deliberate difference: transparent ground, one hairline, no depth.
+   The blanket above matched it through `button` and `.btn` as well as `.btn.g`, so the ghost
+   was carrying the same three layers as the primary - measured 2026-12-21 at 390: .btn.g
+   computed 4 layers while site and Rooms ghosts are flat. */
+.btn.g:not(.d), .btn.g:not(.d):hover:not(:disabled), .btn.g:not(.d):active:not(:disabled) {
+  box-shadow: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

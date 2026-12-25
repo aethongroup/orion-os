@@ -292,6 +292,29 @@
         try { poll = setInterval(function () { if (!done && chromeUp()) fire(); }, 80); } catch (e) {}
       }
 
+      /* What a person sees when the opening screen falls over a page that never painted. English only on
+         purpose: the app's own dictionaries are loaded by app.js, and app.js failing to arrive is exactly
+         the case this sentence exists for, so it cannot depend on the thing that did not load. */
+      function sayIt() {
+        try {
+          if (document.getElementById('cortexopen-failed')) return;
+          var d = document.createElement('div');
+          d.id = 'cortexopen-failed';
+          d.setAttribute('role', 'alert');
+          /* Direction is stated, not inherited: the app sets dir on <html> from the chosen language, and in a
+             right-to-left UI this one English sentence rendered with its full stop at the front and its last
+             word off the edge - measured on the same run, before this line was added. */
+          d.dir = 'ltr';
+          d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483001;padding:18px 22px;' +
+            'background:#04100b;color:#e8f5ee;border-top:1px solid rgba(255,255,255,.16);text-align:center;' +
+            'direction:ltr;unicode-bidi:isolate;white-space:normal;overflow-wrap:anywhere;' +
+            'font:500 15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+          d.textContent = 'CORTEX could not start: a file it needs did not load, so this page stayed empty. '
+            + 'Reinstall the app, or run it from a complete copy of it.';
+          document.body.appendChild(d);
+        } catch (e) {}
+      }
+
       function finish() {
         /* the visual end is the CSS animation's job; this only cleans the node up */
         if (done) return;
@@ -381,8 +404,13 @@
       raf = requestAnimationFrame(frame);
       ceil = setTimeout(function () {
         /* a backstop that fires is a FAILED opening, not a slow one: the mark came down over a page
-           that had not painted. It is logged so no probe can read it as a pass. */
+           that had not painted. It is logged so no probe can read it as a pass - and it is now also
+           SAID ON SCREEN. Measured 2026-12-16: a desk copy missing app.js opened its window, printed
+           only the CSP warning, and left #04100B under a person's eyes with nothing to act on, which
+           reads as "the app is broken" and gives no next step. The mark fades at 8s whatever happens;
+           this sentence is what is left behind when the page underneath never arrived. */
         try { console.log('[cortex] open backstop fired now=' + Math.round(performance.now())); } catch (e) {}
+        try { sayIt(); } catch (e) {}
         finish();
       }, 8000);   /* last resort only: a page that never paints cannot hold the mark */
       watchChrome();                     /* and the normal exit is the app's first paint */

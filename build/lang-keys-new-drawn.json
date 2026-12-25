@@ -1,0 +1,30 @@
+{
+ "_note": "Keys the shell asks for that neither the frozen list nor the dated waiver covers. Written once, dated, and only shrinks: a cell that lands in its pack is deleted from here in the same commit, so the number falls where it can be seen falling. This is not a waiver - it covers nothing and excuses nothing; it names a gap the shell grew into so the gate can count it rather than either widening the waiver or going red on work nobody has done yet. Cells the 0010 fill supplies are deleted in the commit that fills them; a record names a gap, it does not hold one. The five de cells the 0010 fill would have written with the English source stay here: an English copy in a pack is a gap, not a translation.",
+ "date": "2026-12-24",
+ "shell": {
+  "build": "9739c91ca344",
+  "drawn_keys": 962
+ },
+ "cells": [
+  [
+   "de",
+   "br_downloads"
+  ],
+  [
+   "de",
+   "br_filter"
+  ],
+  [
+   "de",
+   "br_start_title"
+  ],
+  [
+   "de",
+   "sec_boot"
+  ],
+  [
+   "de",
+   "sec_fw"
+  ]
+ ]
+}

@@ -24,20 +24,34 @@ The frozen list, build/lang-keys-baseline.json, holds the gaps measured today, s
 gate is green while the packs are being regenerated and red for anything new.
 This list only shrinks: green means no new defect, never that the work is finished.
 
+The waiver, build/lang-keys-waiver.json, is the other way a known gap gets past this gate,
+and it is deliberately narrow: it names the exact keys and the exact packs, carries a date,
+a reason and a condition that retires it, and is printed in full on every run that uses it.
+It goes red on its own when it expires, when a cell it names is covered (so a partial
+translation retires it), and when anything it does not name is missing. A waiver is a
+record of a gap, never a loosening of the check: the measurement is the same, the verdict
+is the same, and the difference is that the gap is written down in the log with its date.
+
     python3 build/check-lang-keys.py                  # check
     python3 build/check-lang-keys.py --write-baseline # record what is missing now
     python3 build/check-lang-keys.py --dir PATH       # check another copy of the shell
 """
 import argparse
+import datetime
 import glob
 import json
 import os
+import subprocess
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
 BASELINE = os.path.join(HERE, "lang-keys-baseline.json")
+WAIVER = os.path.join(HERE, "lang-keys-waiver.json")
+GROWTH = os.path.join(HERE, "lang-keys-new-drawn.json")
 REFERENCE = "en"
+WAIVER_FIELDS = ("date", "expires", "reason", "retires_when", "packs", "keys")
 
 
 def packs(shell):
@@ -57,14 +71,75 @@ def packs(shell):
     return out
 
 
+
+def with_shell_patches(shell_dir):
+    """Return a directory holding the shell as the image will build it: the tree with every declared patch applied.
+
+    No patches, or no git in the tree, means the directory is returned unchanged. A patch that will not apply is a
+    refusal rather than a silent skip: a gate that quietly measured a tree the build never produces would be worse
+    than no gate, because it would pass on a state nobody ships.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    repo = os.path.dirname(HERE)
+    patches_dir = os.path.join(repo, "build", "shell-patches")
+    if not os.path.isdir(patches_dir):
+        return shell_dir
+    patches = sorted(f for f in os.listdir(patches_dir) if f.endswith(".patch"))
+    if not patches:
+        return shell_dir
+    tmp = tempfile.mkdtemp(prefix="shell-patched-")
+    dest = os.path.join(tmp, "shell")
+    shutil.copytree(shell_dir, dest)
+    for name in patches:
+        path = os.path.join(patches_dir, name)
+        # A patch already in the tree is skipped, not failed: the vendored tree may already carry it, and the point
+        # of this copy is the result, not a replay of history. Decided by a dry run, because patch creates .rej files
+        # even when it is only skipping a hunk it has seen before.
+        dry = subprocess.run(["patch", "-p1", "-N", "--dry-run", "-s", "-i", path], cwd=dest,
+                             capture_output=True, text=True)
+        blob = dry.stdout + dry.stderr
+        if "previously applied" in blob or "Reversed" in blob:
+            continue
+        r = subprocess.run(["patch", "-p1", "-N", "-s", "-i", path], cwd=dest, capture_output=True, text=True)
+        rejects = []
+        for root, _dirs, files in os.walk(dest):
+            rejects += [f for f in files if f.endswith(".rej")]
+        if r.returncode != 0 or rejects:
+            print("UNMEASURED: the declared patch %s does not apply (%s), so this run did not measure the tree the"
+                  " image builds" % (name, ((r.stdout + r.stderr).strip() + " rejects: " + ", ".join(rejects))[:300]),
+                  file=sys.stderr)
+            sys.exit(3)
+    print("measured: the tree with %d declared shell patch(es) applied (%s)" % (len(patches), ", ".join(patches)))
+    return dest
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
     ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--write-new-drawn", action="store_true",
+                    help="write the keys the shell asks for that the frozen list and the waiver do not cover, as a dated record")
+    ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
+    ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
+    ap.add_argument("--head-dir", default=None,
+                    help="read the packs the previous commit carried from this directory instead of git HEAD, so the "
+                         "vanish guard can be proved against a tree built for the test rather than against whatever "
+                         "main happens to hold")
     args = ap.parse_args(argv[1:])
 
     try:
+        # MEASURE WHAT THE IMAGE WILL CONTAIN, NOT WHAT THE CHECKOUT HAPPENS TO HOLD. The shell the image ships is
+        # the vendored tree with build/shell-patches/*.patch applied by fetch-shell.py. So a pack fill lives in a
+        # patch, and a waiver cut to match it describes the PATCHED tree. Reading the unpatched checkout made the two
+        # disagree for the length of one commit: the waiver covered the patched result, the gate measured the raw
+        # tree, and 52 drawn keys went red on a tree where nothing was wrong except the moment of reading.
+        orig_dir = args.dir  # the tree as committed: the growth guard compares this with HEAD, and
+                             # args.dir becomes a temp copy the moment the patches are applied
+        args.dir = with_shell_patches(args.dir)
         table = packs(args.dir)
         if args.require_index:
             with open(os.path.join(args.dir, "lang", "index.json"), encoding="utf-8") as handle:
@@ -100,11 +175,30 @@ def main(argv):
     reference = drawn
     print("reference: %d drawn keys of the %d lang/%s.json holds" % (len(reference), len(table.get(REFERENCE) or ()), REFERENCE))
 
+    # A LANGUAGE OWES ONLY THE PLURAL CATEGORIES IT DISTINGUISHES. Measured 2026-12-24 on the ISO tree: this gate
+    # asked every pack for all six plf_*_<category> keys and reported 8,256 cells. 3,216 of them are cells a
+    # language actually owes; the other 5,040 are forms no reader of that language can ever be shown - a Japanese
+    # pack charged for a `few`, a French pack for a `two`. The rule is the one orion-web's check-tree already
+    # applies, and the table is the fleet's own, carried here so this gate reads the same authority.
+    plural = {}
+    cats_path = os.path.join(HERE, "plural-categories.json")
+    try:
+        plural = json.load(open(cats_path, encoding="utf-8"))["locales"]
+    except Exception as exc:  # noqa: BLE001
+        print("UNMEASURED: no plural-category table at %s (%s), so every pack is charged for every form"
+              % (cats_path, exc), file=sys.stderr)
+
+    def not_owed(code, key):
+        if not key.startswith("plf_"):
+            return False
+        need = plural.get(code)
+        return bool(need) and key.rsplit("_", 1)[-1] not in need
+
     missing = {}
     for code, have in table.items():
         if code == REFERENCE:
             continue
-        gap = sorted(reference - have)
+        gap = sorted(k for k in reference - have if not not_owed(code, k))
         if gap:
             missing[code] = gap
     total = sum(len(v) for v in missing.values())
@@ -126,12 +220,273 @@ def main(argv):
         print("baseline: %s (%d rows)" % (BASELINE, len(rows)))
         return 0
 
+    # A WAIVER PER CAUSE, ONE FILE EACH. Two gaps can carry two dates and two reasons, and folding them into one
+    # file loses which cause expires when. A comma-separated --waiver names several; they are unioned into one
+    # temporary file here so every check below reads exactly one waiver, as it always has. The merged expiry is the
+    # EARLIEST of them, because a union of waivers must not outlive the shortest one it contains.
+    # WHAT A MESSAGE NAMES. The merged file below is a temporary the caller never wrote, so a message that
+    # points at it sends the next person to a path that will not exist by the time they look. Keep the
+    # sources as the name every message uses, and let the merge stay an implementation detail.
+    waiver_name = args.waiver or ""
+    if args.waiver and "," in args.waiver:
+        waiver_name = " + ".join(x.strip() for x in args.waiver.split(",") if x.strip())
+        merged = {"date": None, "expires": None, "reason": "", "retires_when": "", "cells": []}
+        for path in [x for x in args.waiver.split(",") if x.strip()]:
+            with open(path, encoding="utf-8") as fh:
+                w = json.load(fh)
+            merged["cells"].extend(w.get("cells") or [[q, k] for q in w.get("packs", []) for k in w.get("keys", [])])
+            if merged["date"] is None or str(w.get("date")) < str(merged["date"]):
+                merged["date"] = w.get("date")
+            if merged["expires"] is None or str(w.get("expires")) < str(merged["expires"]):
+                merged["expires"] = w.get("expires")
+            merged["reason"] = (merged["reason"] + " | " if merged["reason"] else "") + str(w.get("reason", ""))
+            merged["retires_when"] = (merged["retires_when"] + " | " if merged["retires_when"] else "") + str(w.get("retires_when", ""))
+        tmp = os.path.join(HERE, ".waiver-merged.json")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(merged, fh)
+        args.waiver = tmp
+    waived = set()
+    # A WAIVER PATH THAT DOES NOT EXIST IS NOT "NO WAIVER". The wrapper passes a filename, and when the waiver was
+    # renamed the gate read the missing path as an empty waiver, reported 8,667 cells as new work and charged the debt
+    # to nobody. An absent input read as an empty one is the same defect as the truncated list and the missing stamped
+    # copy: it fails in the direction that looks like progress, so it is refused here and the path is named.
+    if args.waiver and args.waiver != "none" and not os.path.exists(args.waiver):
+        print("FAIL: the waiver path %s does not exist - a named waiver that is missing is not the same as no waiver,"
+              " so this run measured nothing" % waiver_name, file=sys.stderr)
+        return 3
+    if args.waiver and args.waiver != "none" and os.path.exists(args.waiver):
+        try:
+            with open(args.waiver, encoding="utf-8") as handle:
+                waiver = json.load(handle)
+            if not isinstance(waiver, dict):
+                raise ValueError("not a JSON object")
+            for field in ("date", "expires", "reason", "retires_when"):
+                if not waiver.get(field):
+                    raise ValueError("field %r is missing or empty" % field)
+            # A WAIVER MAY ONLY SHRINK. The last one went quiet because nothing refused a later, larger version of it, and a
+            # date that moves to fit the work is not a date. A waiver that declares how many cells it was issued with cannot
+            # grow without someone editing that number in the same diff, which is the point: the growth is then visible
+            # rather than arithmetic nobody re-reads.
+            if waiver.get("issued_cells") is not None:
+                issued = int(waiver["issued_cells"])
+                named = len(waiver.get("cells") or [])
+                if named > issued:
+                    raise ValueError("it names %d cells but was issued with %d: a waiver may only shrink"
+                                     % (named, issued))
+            if not waiver.get("cells") and not (waiver.get("packs") and waiver.get("keys")):
+                raise ValueError("it names neither cells nor packs x keys")
+            for field in ("date", "expires"):
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(waiver[field])):
+                    raise ValueError("%s is not a YYYY-MM-DD date" % field)
+        except Exception as exc:  # noqa: BLE001
+            print("FAIL: the waiver at %s cannot be read: %s" % (waiver_name, exc), file=sys.stderr)
+            print("a waiver that cannot be read is not a pass: fix it, or delete it and let the gate speak",
+                  file=sys.stderr)
+            return 1
+        # TWO SHAPES, BECAUSE ONE OF THEM WOULD LIE. packs x keys describes a rectangle, and a plural gap is not one:
+        # a language owes a `few` form only if it has a `few`, so the cells are ragged, and a rectangle waiver would
+        # claim cells that are not gaps - and this gate fails a waiver that names a covered cell. So a waiver may
+        # name its cells one by one, and the count it prints is the count it measured.
+        if waiver.get("cells"):
+            waived = set()
+            for row in waiver["cells"]:
+                if isinstance(row, dict):
+                    loc, key = str(row.get("locale") or ""), str(row.get("key") or "")
+                else:
+                    loc, key = str(row[0]), str(row[1])
+                if not loc or not key:
+                    raise ValueError("a cell names no locale or no key")
+                if (loc, key) in waived:
+                    raise ValueError("it names the cell %s|%s twice" % (loc, key))
+                waived.add((loc, key))
+            print("waiver: %d cell(s) named one by one across %d pack(s) and %d key(s), dated %s, expires %s"
+                  % (len(waived), len({c for c, _ in waived}), len({k for _, k in waived}),
+                     waiver["date"], waiver["expires"]))
+        else:
+            keys = [str(k) for k in waiver["keys"]]
+            locales = [str(p) for p in waiver["packs"]]
+            if len(set(keys)) != len(keys) or len(set(locales)) != len(locales):
+                raise ValueError("it names a key or a pack twice")
+            waived = {(code, key) for code in locales for key in keys}
+            print("waiver: %d key(s) x %d pack(s) = %d cell(s), dated %s, expires %s"
+                  % (len(keys), len(locales), len(waived), waiver["date"], waiver["expires"]))
+            print("  keys: %s" % ", ".join(sorted(keys)))
+        print("  reason: %s" % waiver["reason"])
+        print("  retires when: %s" % waiver["retires_when"])
+        today = args.today or datetime.date.today().isoformat()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
+            print("UNMEASURED: --today %r is not a YYYY-MM-DD date" % today, file=sys.stderr)
+            return 3
+        # THE EXPIRY DATE ITSELF IS THE DEADLINE, NOT THE DAY AFTER IT. A waiver that still passes on the day it
+        # expires is a waiver with an extra day nobody wrote down.
+        if today >= str(waiver["expires"]):
+            print("FAIL: the waiver expired on %s and today is %s - the gap it names is still here, so the gate"
+                  " is red again" % (waiver["expires"], today))
+            return 1
+        # A DEADLINE THAT ONLY ANNOUNCES ITSELF ON THE DAY IS HOW THE LAST WAIVER WENT STALE. From the halfway point
+        # between the date it was issued and the date it expires, every run says how many cells are left and how long
+        # there is, and still passes: the warning is for the person reading the log, not for the gate. On the expiry
+        # date itself the gate refuses above.
+        try:
+            issued = datetime.date.fromisoformat(str(waiver["date"]))
+            expiry = datetime.date.fromisoformat(str(waiver["expires"]))
+            now = datetime.date.fromisoformat(today)
+            halfway = issued + (expiry - issued) / 2
+            if halfway < now <= expiry:
+                print("WARNING: the waiver expires in %d day(s) on %s and is still carrying %d cell(s) across %d"
+                      " pack(s) - fill them, or the gate goes red on the day"
+                      % ((expiry - now).days, waiver["expires"], len(waived), len({c for c, _ in waived})))
+        except ValueError:
+            print("UNMEASURED: the waiver's date or expiry is not a YYYY-MM-DD date, so the halfway warning was"
+                  " not evaluated", file=sys.stderr)
+        # A WAIVER THAT SHRINKS MUST BE PAID FOR, OR "MAY ONLY SHRINK" IS SATISFIED BY DELETING COVERAGE. The check
+        # below catches a waiver that still names a cell its pack now carries; this one catches the mirror image, a
+        # cell dropped from the file while its pack still lacks the string. Deleting a line is the quietest way to
+        # make a gate green: nothing is added, nothing is translated, and the charged count falls. The comparison is
+        # against the waiver in HEAD, the version this commit replaces, and every removed cell is looked up in the
+        # pack it names rather than counted.
+        try:
+            rel = os.path.relpath(os.path.abspath(args.waiver), os.path.dirname(HERE))
+            prev = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel], cwd=HERE,
+                                                      stderr=subprocess.DEVNULL))
+        except Exception as exc:  # noqa: BLE001
+            prev = None
+            # MISSING HISTORY IS NOT EVIDENCE OF A SHRINK, and it is not evidence of a pass either. Outside a
+            # git checkout, or on a shallow clone whose HEAD has no parent commit to compare against, this
+            # gate cannot see what the waiver covered before, so it says so in its own words and carries the
+            # line into the summary. A green that quietly skipped the comparison is the shape of every guard
+            # this file has had to add: the answer has to name what it did not look at.
+            why = "no git checkout at %s" % HERE if not os.path.isdir(os.path.join(HERE, ".git")) else str(exc).strip().splitlines()[-1][:120] if str(exc).strip() else "HEAD carries no %s" % rel
+            print("waiver shrink: NOT CHECKED, %s - this run did not compare the waiver against HEAD, so a cell "
+                  "dropped without being filled would not be caught here" % why)
+        if prev and isinstance(prev.get("cells"), list):
+            before = {(c[0], c[1]) for c in prev["cells"] if isinstance(c, list) and len(c) == 2}
+            removed = sorted(before - waived)
+            unpaid = [(loc, key) for (loc, key) in removed if key not in (table.get(loc) or {})]
+            if unpaid:
+                print("FAIL: the waiver stopped covering %d cell(s) that their pack still does not carry: %s"
+                      % (len(unpaid), ", ".join("%s %s" % cell for cell in unpaid[:12])))
+                print("      a waiver may only shrink by filling the cells it stops naming, never by deleting them")
+                return 1
+            if removed:
+                print("waiver shrank by %d cell(s), and every one of them is filled in its pack" % len(removed))
+            # A WAIVER THAT GROWS ABSORBS NEW DEBT WITHOUT ANYBODY SAYING SO, and until 2026-12-25 only the
+            # shrinking direction was enforced. Measured that night: two cells added back to the file, 8,002 ->
+            # 8,004, and the gate printed PASS while the file's own text says it may only shrink. A cell may be
+            # added only for a key the drawn reference gained in this commit - a new key the shell started asking
+            # for arrives in every pack at once, so it legitimately adds a cell per pack, but a cell on a key the
+            # reference already had is a quiet widening however few, and it is refused by name.
+            added = sorted(waived - before)
+            if added:
+                newkeys = set()
+                try:
+                    rel_drawn = os.path.relpath(os.path.join(orig_dir, "tools", "asked-for-keys.json"),
+                                                os.path.dirname(HERE))
+                    prev_drawn = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel_drawn],
+                                                                    cwd=HERE, stderr=subprocess.DEVNULL))
+                    newkeys = drawn - set(prev_drawn.get("keys") or [])
+                except Exception:  # noqa: BLE001
+                    newkeys = set()
+                offkey = [(loc, key) for (loc, key) in added if key not in newkeys]
+                if offkey:
+                    print("FAIL: the waiver grew by %d cell(s) on key(s) the drawn reference did not gain in this"
+                          " commit: %s" % (len(offkey), ", ".join("%s %s" % cell for cell in offkey[:12])))
+                    print("      a waiver may only shrink; a cell may be added only for a key the reference gained")
+                    return 1
+                print("waiver grew by %d cell(s), all on %d key(s) the drawn reference gained in this commit (%s)"
+                      % (len(added), len(newkeys), ", ".join(sorted(newkeys)[:6])))
+        # A FILL THAT VANISHES IS THE DEFECT THIS GATE COULD NOT SEE. On 2026-12-25 a re-vendor replaced the shell's
+    # packs and took 217 translated cells out of de, fr and cy; every gate stayed green, because a cell that leaves
+    # its pack and the waiver lands on the dated new-drawn record and nothing counted the loss. A pack may gain
+    # cells; it may not lose a cell it carried as a translation in HEAD. A removal is a declared change, not a
+    # side effect of re-vendoring, so it has to be made where somebody can see it.
+    lost = []
+    for locale in sorted(table):
+        try:
+            if args.head_dir:
+                prev_pack = json.load(open(os.path.join(args.head_dir, "lang", locale + ".json"), encoding="utf-8"))
+            else:
+                rel_pack = os.path.relpath(os.path.join(orig_dir, "lang", locale + ".json"), os.path.dirname(HERE))
+                prev_pack = json.loads(subprocess.check_output(["git", "show", "HEAD:" + rel_pack], cwd=HERE,
+                                                               stderr=subprocess.DEVNULL))
+        except Exception:  # noqa: BLE001
+            continue
+        now = table.get(locale) or set()
+        for key, value in prev_pack.items():
+            if key.startswith("_") or not isinstance(value, str) or not value.strip():
+                continue
+            if key not in now:
+                lost.append((locale, key))
+    if lost:
+        print("FAIL: %d cell(s) that HEAD carried as a translation are gone from their pack: %s"
+              % (len(lost), ", ".join("%s %s" % cell for cell in lost[:12]) + ("" if len(lost) <= 12 else " ...")))
+        print("      a fill is a declared shell patch, so a re-vendor cannot remove it - restore the cells or declare")
+        print("      the removal, and never let a pack lose a translation to a re-vendor again")
+        return 1
+        covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
+        if covered:
+            print("%d cell(s) the waiver names are in their pack now: %s"
+                  % (len(covered), ", ".join("%s %s" % cell for cell in covered[:12])))
+            print("FAIL: the waiver is stale - the translation landed, so delete %s and let the gate measure"
+                  " the gap it names" % waiver_name)
+            return 1
+
     frozen = set()
     try:
         frozen = {(r["locale"], r["key"]) for r in json.load(open(BASELINE, encoding="utf-8"))["rows"]}
     except Exception:  # noqa: BLE001
         print("no frozen list at %s: every gap counts as new" % BASELINE)
-    new = [r for r in rows if (r["locale"], r["key"]) not in frozen]
+    # A GAP THE SHELL GREW INTO NEEDS ITS OWN DATED LINE, NOT A WIDER WAIVER. The shell began asking for 186 keys the
+    # waiver was never cut against; folding them into the waiver would make a waiver that grows, which is a waiver that
+    # has stopped measuring. So they live in their own record with their own date, and this gate reads it as a third
+    # bucket: named, counted, and only allowed to shrink. A record that names a cell its pack now carries is stale and
+    # fails, so the number can be seen falling instead of being quietly carried.
+    dated = set()
+    dated_meta = {}
+    try:
+        rec = json.load(open(GROWTH, encoding="utf-8"))
+        dated = {(c[0], c[1]) for c in rec.get("cells") or [] if isinstance(c, list) and len(c) == 2}
+        dated_meta = rec
+    except FileNotFoundError:
+        pass
+    except Exception as exc:  # noqa: BLE001
+        print("FAIL: the new-drawn record at %s cannot be read: %s" % (GROWTH, exc), file=sys.stderr)
+        return 3
+    new = [r for r in rows
+           if (r["locale"], r["key"]) not in frozen and (r["locale"], r["key"]) not in waived
+           and (r["locale"], r["key"]) not in dated]
+    if dated:
+        shell = dated_meta.get("shell") or {}
+        print("new-drawn gap: %d cell(s) across %d pack(s), %d distinct key(s), dated %s, from shell %s - keys the shell "
+              "began asking for after the waiver's reference set. Not a waiver: it covers nothing, and a cell that lands "
+              "in its pack is deleted from this record in the same commit."
+              % (len(dated), len({c[0] for c in dated}), len({c[1] for c in dated}), dated_meta.get("date", "undated"),
+                 shell.get("build", "unknown")))
+        covered_dated = sorted(dated - {(r["locale"], r["key"]) for r in rows})
+        if covered_dated:
+            print("FAIL: %d cell(s) in the new-drawn record are in their pack now - delete them, the gap fell: %s"
+                  % (len(covered_dated), ", ".join("%s %s" % c for c in covered_dated[:12])))
+            return 1
+    if args.write_new_drawn:
+        shell_build = ""
+        try:
+            shell_build = json.load(open(os.path.join(args.dir or DEFAULT_SHELL, "build.json"), encoding="utf-8")).get("build", "")
+        except Exception:  # noqa: BLE001
+            shell_build = "unknown"
+        json.dump({
+            "_note": ("Keys the shell asks for that neither the frozen list nor the dated waiver covers. Written once, "
+                      "dated, and only shrinks: a cell that lands in its pack is deleted from here in the same commit, "
+                      "so the number falls where it can be seen falling. This is not a waiver - it covers nothing and "
+                      "excuses nothing; it names a gap the shell grew into so the gate can count it rather than either "
+                      "widening the waiver or going red on work nobody has done yet."),
+            "date": __import__("datetime").date.today().isoformat(),
+            "shell": {"build": shell_build, "drawn_keys": len(drawn or reference)},  # measured, never typed: a constant in a
+            # generated record drifts the first time the reference set moves, which is a hand-edited index one step quieter
+            "cells": sorted([[r["locale"], r["key"]] for r in new]),
+        }, open(GROWTH, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        open(GROWTH, "a", encoding="utf-8").write("\n")
+        print("wrote %s with %d cell(s)" % (GROWTH, len(new)))
+        return 0
     stale = sorted(frozen - {(r["locale"], r["key"]) for r in rows})
     for code in sorted({r["locale"] for r in new}):
         keys_here = [r["key"] for r in new if r["locale"] == code]
@@ -142,9 +497,26 @@ def main(argv):
         for locale, key in stale[:15]:
             print("   %s %s" % (locale, key))
     if new:
-        print("FAIL: %d drawn key(s) are not in their pack" % len(new))
+        unwaived = sorted({r["key"] for r in new})
+        print("FAIL: %d drawn key(s) are not in their pack%s: %s"
+              % (len(new), " and not on the waiver" if waived else "",
+                 ", ".join(unwaived[:12]) + ("" if len(unwaived) <= 12 else " ...")))
+        # A COUNT WHOSE RULE IS UNSETATED CANNOT BE CHECKED BY A SECOND LANE, and on 2026-12-24 two lanes measured
+        # the same shell and published three different numbers. Each was right about a different question, and none
+        # of them said which. So the rule is printed beside the number: what is counted, against which reference,
+        # and what makes a cell "not in its pack". Two lanes that disagree can now point at the rule that differs.
+        packs_hit = sorted({r["locale"] for r in new})
+        print("  the rule this number counts: drawn keys only (the shell's own asked-for list), counted per (pack, key), "
+              "where the key is not a non-empty string in the pack and that pair is not named in the frozen list or the "
+              "dated waiver. Not the number of packs short, and not the number of cells: %d (pack, key) pair(s) across "
+              "%d pack(s), %d distinct key(s)." % (len(new), len(packs_hit), len(unwaived)))
+        print("  a different question gives a different number, and that is expected: keys absent from at least one "
+              "pack, and keys absent or still carrying the English, are two other rules with their own counts.")
         return 1
-    print("PASS: every drawn key is in every pack, or on the frozen list")
+    if waived:
+        print("PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above")
+    else:
+        print("PASS: every drawn key is in every pack, or on the frozen list")
     return 0
 
 

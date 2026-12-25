@@ -32,19 +32,40 @@ API = "https://api.github.com"
 COMPANY_REPO = "aethongroup/aethon-desktop"
 UA = "orion-os-build/1.0 (+https://github.com/aethongroup/orion-os)"
 
-# the seven company programs, by the prefix of the release tag that ships them
+# The seven company programs: the prefix of the release tag that ships each, and the
+# command the shell runs for it.
+#
+# The last field is an absolute path, not the product's name. Every one of these .debs
+# installs its executable under /opt and puts nothing in /usr/bin, so a bare name is a
+# command PATH cannot find. The shell checks the path is on disk before it shows a
+# program and skips the row when it is not, so six products were missing from the
+# launcher and the only sentence about it was "a program is not installed".
+#
+# Each path is the Exec= line of that package's own .desktop file, read out of the deb
+# itself on 2026-12-24. Not copied from the row above: the three strings a package
+# carries are three different strings. IDENT's package is sentrix-desktop, its directory
+# is /opt/IDENT and its executable is sentrix-desktop; EON's package is eon and its path
+# is /opt/EON/eon; REDLINE's package is redline and its path is /opt/REDLINE/redline.
+#   prism    prism-desktop_1.0.156        Exec=/opt/PRISM/prism-desktop %U
+#   lucid    lucid-desktop_1.10.156       Exec=/opt/LUCID/lucid-desktop %U
+#   eon      EON-1.12.35-amd64            Exec=/opt/EON/eon %U
+#   forge    FORGE-Linux-1.0.59-amd64     Exec=/opt/FORGE/forge-desktop %U
+#   cortex   CORTEX-Linux-5.162.26-amd64  Exec=/opt/CORTEX/cortex-desktop %U
+#   redline  REDLINE-0.8.59-linux         Exec=/opt/REDLINE/redline %U
+#   ident    IDENT-Linux-x64-2.2.90       Exec=/opt/IDENT/sentrix-desktop %U
+#
+# The seventh row also answers a product question: it used to ask the feed for a product
+# called "sentrix", and there is none. SENTRIX is the old name of IDENT, the feed carries
+# it as ident, and the old name survives only in sentrix-v tag prefixes and in the
+# console's host name - which is why the row looked right while the lookup missed.
 COMPANY = [
-    ("prism", "PRISM", "prism-", "prism"),
-    ("lucid", "LUCID", "lucid-desktop-", "lucid"),
-    ("eon", "EON", "eon-", "eon"),
-    ("forge", "FORGE", "forge-desktop-", "forge"),
-    ("cortex", "CORTEX", "cortex-desktop-", "cortex"),
-    ("redline", "REDLINE", "redline-", "overdrive"),
-    # SENTRIX is its own product and keeps its own name. It has no Linux build
-    # published, and that is the honest reason, not a resolver bug. IDENT is a
-    # different product, not a rename, so its ident-v2.2.13 package is not this
-    # row's package and must never be installed under this name.
-    ("sentrix", "SENTRIX", "sentrix-v", "sentrix"),
+    ("prism", "PRISM", "prism-", "/opt/PRISM/prism-desktop"),
+    ("lucid", "LUCID", "lucid-desktop-", "/opt/LUCID/lucid-desktop"),
+    ("eon", "EON", "eon-", "/opt/EON/eon"),
+    ("forge", "FORGE", "forge-desktop-", "/opt/FORGE/forge-desktop"),
+    ("cortex", "CORTEX", "cortex-desktop-", "/opt/CORTEX/cortex-desktop"),
+    ("redline", "REDLINE", "redline-", "/opt/REDLINE/redline"),
+    ("ident", "IDENT", "ident-v", "/opt/IDENT/sentrix-desktop"),
 ]
 
 # Where a product's releases actually live. REDLINE publishes from its own downloads

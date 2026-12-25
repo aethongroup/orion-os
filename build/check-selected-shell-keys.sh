@@ -3,6 +3,26 @@
 # honest: the keys the page draws exist in the packs, and neither the page nor the packs changed
 # after the gate ran.
 #
+# AN ABSENT INPUT MUST FAIL IN THE DIRECTION THAT LOOKS LIKE A PROBLEM, NEVER IN THE DIRECTION THAT
+# LOOKS LIKE PROGRESS. Measured three times on 2026-12-24, in three different checks, and each time the
+# check went green while the thing it exists to measure was missing:
+#   - a release list read to its page ceiling and called a short list, so a route was compared against a
+#     window and reported as compared against the repository;
+#   - a stamped copy that was never written read as a pass, because the comparison had nothing to fail on;
+#   - a waiver path that was named and absent read as "there is no waiver", so 8,667 cells sat on the
+#     record and were charged to nobody.
+# The rule for anything added here: a missing file, an empty read, a truncated list and an unset variable
+# each need their own refusal that names what was missing. A default that turns absence into "nothing to
+# check" is the defect, not the convenience.
+#
+# THE WAIVER MAY ONLY SHRINK, AND A COMMIT THAT SHRINKS IT MUST ADD THE CELLS IT STOPS COVERING, IN THE
+# SAME COMMIT. On 2026-12-24 the waiver was pruned to 8,536 cells while the cells it had been covering
+# were still missing - ga owed 72 plural cells and mt 24 about/security cells, and the gate charged all
+# 96 of them - so main carried a waiver that had been satisfied on paper by deleting the thing it was
+# measuring. That is the third time that day a gate was satisfied by removing its own subject. The
+# gate refuses a stale entry (a cell whose key is now in its pack must be deleted), which catches the
+# opposite direction; this is the direction nothing was checking, so it is written here.
+#
 # On the pin itself, for whoever next finds it behind: the tree's copy is behind the deployment
 # today (v767 against v804) because the deployed packs miss about 22 keys per pack in the sec_*,
 # ab_* and qs_* families, and re-vendor refuses rather than ship a shell whose own page asks for
@@ -27,16 +47,111 @@ verify_inputs(){
     return 1
   fi
 }
-check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1"; }
+check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --waiver "${2:-$HERE/lang-keys-waiver.json}"; }
+
+measured_tree(){ git -C "$HERE/.." rev-parse --short=9 HEAD 2>/dev/null || echo 'no git in this tree'; }
+
+waiver_self_test(){
+  local D status
+  D=$(mktemp -d)
+  mkdir -p "$D/shell/lang"
+  printf '%s\n' '{"en":{},"fr":{}}' > "$D/shell/lang/index.json"
+  printf '%s\n' "<script>t('k_one') t('k_two')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"k_one":"One","k_two":"Two"}' > "$D/shell/lang/en.json"
+  printf '%s\n' '{"k_one":"Un"}' > "$D/shell/lang/fr.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/plain.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'k_two' "$D/plain.log"; then
+    echo "FAIL: an unwaived gap did not fail the gate naming its key (status $status)" >&2; cat "$D/plain.log" >&2; return 1
+  fi
+  printf '%s\n' '{"date":"2026-12-22","expires":"2027-01-15","reason":"fixture","retires_when":"the fixture key lands","packs":["fr"],"keys":["k_two"]}' > "$D/waiver.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2026-12-22 > "$D/waived.log" 2>&1 || status=$?
+  if [ "$status" != 0 ]; then
+    echo "FAIL: the waiver did not accept the cell it names (status $status)" >&2; cat "$D/waived.log" >&2; return 1
+  fi
+  for want in 'waiver: 1 key(s) x 1 pack(s) = 1 cell(s), dated 2026-12-22, expires 2027-01-15' 'k_two' 'fixture'; do
+    grep -qF "$want" "$D/waived.log" || { echo "FAIL: the waiver run did not print: $want" >&2; cat "$D/waived.log" >&2; return 1; }
+  done
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2027-01-16 > "$D/expired.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'expired on 2027-01-15' "$D/expired.log"; then
+    echo "FAIL: an expired waiver did not fail the gate naming its date (status $status)" >&2; cat "$D/expired.log" >&2; return 1
+  fi
+  printf '%s\n' "<script>t('k_one') t('k_two') t('k_three')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"k_one":"One","k_two":"Two","k_three":"Three"}' > "$D/shell/lang/en.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan2.log"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2026-12-22 > "$D/extra.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'not on the waiver' "$D/extra.log" || ! grep -qF 'k_three' "$D/extra.log"; then
+    echo "FAIL: a key outside the waiver did not fail the gate (status $status)" >&2; cat "$D/extra.log" >&2; return 1
+  fi
+  printf '%s\n' '{"k_one":"Un","k_two":"Deux","k_three":"Trois"}' > "$D/shell/lang/fr.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2026-12-22 > "$D/stale.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'stale' "$D/stale.log"; then
+    echo "FAIL: a stale waiver did not fail the gate (status $status)" >&2; cat "$D/stale.log" >&2; return 1
+  fi
+  # A NAMED WAIVER THAT IS MISSING IS NOT NO WAIVER: the wrapper passes a filename, and an absent path used to read
+  # as an empty waiver, which reported the whole debt as new work. It must refuse instead, and name the path.
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/does-not-exist.json" > "$D/missing.out" 2> "$D/missing.err" || status=$?
+  if [ "$status" != 3 ] || ! grep -qF "$D/does-not-exist.json" "$D/missing.err"; then
+    echo "FAIL: a waiver path that does not exist did not refuse by name (status $status)" >&2
+    cat "$D/missing.err" >&2; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: the waiver accepted exactly the cells it names, went red when expired or stale, and a missing waiver path refused by name'
+}
+
+
+# A PACK OWES ONLY THE CATEGORIES ITS LANGUAGE DEFINES. Two fixtures, because the rule has two halves and the
+# half that has never been tested is the one that lets a language off: a pack missing a category its language
+# DOES define must still fail, and a pack missing one it does not define must pass. cy defines few; ja does not.
+plural_category_self_test(){
+  local D status
+  D=$(mktemp -d)
+  mkdir -p "$D/shell/lang"
+  printf '%s\n' '{"en":{},"cy":{},"ja":{}}' > "$D/shell/lang/index.json"
+  printf '%s\n' "<script>t('plf_apps_one') t('plf_apps_few') t('plf_apps_other')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"plf_apps_one":"1 application","plf_apps_few":"{n} applications","plf_apps_other":"{n} applications"}' > "$D/shell/lang/en.json"
+  # both packs carry one and other and neither carries few: cy owes few and must be named, ja does not and must not be
+  printf '%s\n' '{"plf_apps_one":"1 cais","plf_apps_other":"{n} o geisiadau"}' > "$D/shell/lang/cy.json"
+  printf '%s\n' '{"plf_apps_one":"1 件のアプリ","plf_apps_other":"{n} 件のアプリ"}' > "$D/shell/lang/ja.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/cat.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'cy'; then
+    echo "FAIL: a pack missing a category its language defines was not refused (status $status)" >&2
+    cat "$D/cat.log" >&2; rm -rf "$D"; return 1
+  fi
+  if grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'ja'; then
+    echo "FAIL: a pack was charged for a plural category its language does not define" >&2
+    cat "$D/cat.log" >&2; rm -rf "$D"; return 1
+  fi
+  # give cy the form it owed: the same fixture must now pass, so the first failure was the category and not the pack
+  printf '%s\n' '{"plf_apps_one":"1 cais","plf_apps_few":"{n} o geisiadau","plf_apps_other":"{n} o geisiadau"}' > "$D/shell/lang/cy.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/cat2.log" 2>&1 || status=$?
+  if [ "$status" != 0 ]; then
+    echo "FAIL: the fixture did not pass once the owed category was filled (status $status)" >&2
+    cat "$D/cat2.log" >&2; rm -rf "$D"; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: a pack missing a category its language defines was refused by name, and the category its language does not define was not charged'
+}
 
 case "${1:-}" in
   --prepare)
     LOCK="${2:?lock file}"
+    echo "measured tree: $(measured_tree)"
     bash "$HERE/generate-shell-keys.sh" "$SHELL_DIR"
     check_keys "$SHELL_DIR"
     key_inputs "$SHELL_DIR" > "$LOCK" ;;
   --verify)
     LOCK="${2:?lock file}"
+    echo "measured tree: $(measured_tree)"
     verify_inputs "$LOCK" "$SHELL_DIR" ;;
   --self-test)
     DIR=$(mktemp -d)
@@ -47,18 +162,20 @@ case "${1:-}" in
     printf '%s\n' '{"fixture_rendered_key":"A drawn label"}' > "$DIR/lang/en.json"
     printf '%s\n' '{"fixture_rendered_key":"Un libellé affiché"}' > "$DIR/lang/fr.json"
     bash "$HERE/generate-shell-keys.sh" "$DIR" > "$DIR/scanner.log"
-    check_keys "$DIR"
+    check_keys "$DIR" none
     key_inputs "$DIR" > "$DIR/inputs.sha256"
     verify_inputs "$DIR/inputs.sha256" "$DIR"
     printf '%s\n' '{"spare_key":"Une autre valeur"}' > "$DIR/lang/fr.json"
     status=0
-    check_keys "$DIR" > "$DIR/gate.log" 2>&1 || status=$?
+    check_keys "$DIR" none > "$DIR/gate.log" 2>&1 || status=$?
     test "$status" = 1
     grep -F 'fr' "$DIR/gate.log" | grep -F 'fixture_rendered_key'
     if verify_inputs "$DIR/inputs.sha256" "$DIR"; then
       echo 'FAIL: changed pack accepted after gate' >&2
       exit 1
     fi
-    echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected' ;;
+    echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected'
+    waiver_self_test
+    plural_category_self_test ;;
   *) echo 'Use --prepare LOCK, --verify LOCK or --self-test' >&2; exit 2 ;;
 esac

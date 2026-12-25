@@ -21,6 +21,10 @@ html[data-theme=dark]{
   --sg-glass-sh:rgba(4,2,10,.55);
   --sg-well:rgba(10,7,16,.42);--sg-well-b:rgba(255,255,255,.07);
   --sg-on:#ffb4cf;
+  /* WHAT IS WRITTEN ON THE ACTIVE KEY. Its gradient is bright in this theme, so the ink is dark;
+     light mode's gradient runs dark and the same ink measured 2.6:1 there - a label that could not
+     be read on the key he picked. The key keeps its colour; only the ink changes per theme. */
+  --sg-on-ink:#14060d;
 }
 html[data-theme=light]{
   --bg:#eeeaf3!important;--panel:#eeeaf3!important;--panel2:#eeeaf3!important;--line:rgba(120,110,160,.18)!important;
@@ -30,6 +34,9 @@ html[data-theme=light]{
   --sg-glass-sh:rgba(90,78,140,.22);
   --sg-well:rgba(255,255,255,.42);--sg-well-b:rgba(120,110,160,.16);
   --sg-on:#a3115a;
+  /* The active key's gradient in light runs #c2156b to #b84a08, so the ink on it is white: 7.7:1 on
+     the near end and 5.8:1 on the far one, where dark ink measured 2.6:1 and 2.1:1. */
+  --sg-on-ink:#ffffff;
 }
 html,body,#app{background:var(--bg)!important;color:var(--txt)}
 body{font-feature-settings:"tnum"}
@@ -55,13 +62,16 @@ body{font-feature-settings:"tnum"}
 #tabs{background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none;padding:10px 12px 6px!important;gap:8px!important}
 
 /* ---------- controls: panes, not extrusions ---------- */
+/* Export's lift shadows are defined in index.html. Keep the rest of soft glass for Export,
+   and keep these shadows on the other buttons. Disabled and reduced-motion rules stay in place. */
 #topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button{
   background:var(--sg-glass-2)!important;color:var(--txt)!important;
   border:1px solid var(--sg-glass-b)!important;border-radius:12px!important;
-  box-shadow:inset 0 1px 0 var(--sg-glass-hi),0 6px 16px -10px var(--sg-glass-sh)!important;
+
   -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
   transition:background .16s ease,box-shadow .16s ease,transform .12s ease;text-shadow:none!important;
 }
+#topbar button:where(:not(#topbar #btnExport)),#transport button:where(:not(#topbar #btnExport)),#tlHead button:where(:not(#topbar #btnExport)),#tabs button:where(:not(#topbar #btnExport)),#tabBody button:where(:not(#topbar #btnExport)),#xbox button:where(:not(#topbar #btnExport)),#pmbox button:where(:not(#topbar #btnExport)),#about button:where(:not(#topbar #btnExport)),#morePop button:where(:not(#topbar #btnExport)),#tlOverPop button:where(:not(#topbar #btnExport)),#musicBox button:where(:not(#topbar #btnExport)),#sfxBox button:where(:not(#topbar #btnExport)),#permDlg button:where(:not(#topbar #btnExport)),#recm button:where(:not(#topbar #btnExport)){box-shadow:inset 0 1px 0 var(--sg-glass-hi),0 6px 16px -10px var(--sg-glass-sh)!important;}
 #topbar button:hover,#transport button:hover,#tlHead button:hover,#tabs button:hover,#tabBody button:hover{
   background:color-mix(in srgb,var(--sg-glass-2) 78%,#fff 22%)!important;
 }
@@ -80,8 +90,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.clip:focus-visibl
 #btnExport,button.accent{
   background:linear-gradient(135deg,var(--acc1),var(--acc2))!important;color:#fff!important;font-weight:800!important;
   border:1px solid color-mix(in srgb,#fff 30%,transparent)!important;
-  box-shadow:0 10px 26px -12px color-mix(in srgb,var(--acc1) 65%,transparent)!important;
+
 }
+#btnExport:where(:not(#topbar #btnExport)),button.accent:where(:not(#topbar #btnExport)){box-shadow:0 10px 26px -12px color-mix(in srgb,var(--acc1) 65%,transparent)!important;}
 #btnTheme,#btnAbout,#btnUndo,#btnRedo,#btnPlay{border-radius:50%!important}
 #btnPlay{
   width:44px;height:44px;color:#fff!important;
@@ -144,7 +155,7 @@ html[data-theme=light] #topbar .sub{color:#a8480a!important}
 /* ---------- the sibling studios take the same glass ---------- */
 #modeBar button.on{
   background:var(--sg-glass-2)!important;background-image:none!important;
-  color:var(--sg-on)!important;font-weight:800!important;
+  color:var(--sg-on-ink,#14060d)!important;font-weight:800!important;
   border-color:transparent!important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent)!important;
 }
@@ -161,7 +172,7 @@ html[data-theme=light] #topbar .sub{color:#a8480a!important}
    next to a top bar that is now properly dark. In light it takes the ink token; in dark the app's own
    dim already sits at 7.8:1 and is left alone. */
 html[data-theme=light] #modeBar button{color:var(--txt)!important}
-html[data-theme=light] #modeBar button.on{color:var(--sg-on)!important}
+html[data-theme=light] #modeBar button.on{color:var(--sg-on-ink,#14060d)!important}
 
 /* ---------- light: the glow thins out, the hairlines do the work ---------- */
 html[data-theme=light] #app::before{opacity:.85}
@@ -185,16 +196,18 @@ html[data-theme=dark]{--sg-dp-1:0 2px 4px rgba(0,0,0,.45);--sg-dp-2:0 1px 2px rg
  --sg-dp-hi:inset 0 1px 0 rgba(255,255,255,.12);--sg-dp-ed:inset 0 -1px 0 rgba(0,0,0,.45);
  --sg-dp-hover:0 4px 10px rgba(0,0,0,.50),0 2px 4px rgba(0,0,0,.35);--sg-dp-in:inset 0 2px 4px rgba(0,0,0,.45)}
 #topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button,#modeBar button,#dlOv button,.chips button,.pill,button{
- box-shadow:var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important;
+
  transition:background .16s ease,box-shadow .16s ease,transform .12s ease!important}
+#topbar button:where(:not(#topbar #btnExport)),#transport button:where(:not(#topbar #btnExport)),#tlHead button:where(:not(#topbar #btnExport)),#tabs button:where(:not(#topbar #btnExport)),#tabBody button:where(:not(#topbar #btnExport)),#xbox button:where(:not(#topbar #btnExport)),#pmbox button:where(:not(#topbar #btnExport)),#about button:where(:not(#topbar #btnExport)),#morePop button:where(:not(#topbar #btnExport)),#tlOverPop button:where(:not(#topbar #btnExport)),#musicBox button:where(:not(#topbar #btnExport)),#sfxBox button:where(:not(#topbar #btnExport)),#permDlg button:where(:not(#topbar #btnExport)),#recm button:where(:not(#topbar #btnExport)),#modeBar button:where(:not(#topbar #btnExport)),#dlOv button:where(:not(#topbar #btnExport)),.chips button:where(:not(#topbar #btnExport)),.pill:where(:not(#topbar #btnExport)),button:where(:not(#topbar #btnExport)){box-shadow:var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important;}
 #tabs button.on,.chips button.on,#tabBody button.on,.pill.on,#modeBar button.on{
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent),var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important}
-#btnExport,button.accent,#btnPlay{
- box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc1) 55%,transparent),var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important}
+#btnExport:where(:not(#topbar #btnExport)),button.accent:where(:not(#topbar #btnExport)),#btnPlay:where(:not(#topbar #btnExport)){box-shadow:0 6px 16px -8px color-mix(in srgb,var(--acc1) 55%,transparent),var(--sg-dp-1),var(--sg-dp-2),var(--sg-dp-hi),var(--sg-dp-ed)!important}
 #topbar button:hover,#transport button:hover,#tlHead button:hover,#tabs button:hover,#tabBody button:hover,#modeBar button:hover,.chips button:hover,.pill:hover,button:hover{
- transform:translateY(-1px)!important;box-shadow:var(--sg-dp-hover),var(--sg-dp-hi),var(--sg-dp-ed)!important}
+ transform:translateY(-1px)!important;}
+#topbar button:hover:where(:not(#topbar #btnExport)),#transport button:hover:where(:not(#topbar #btnExport)),#tlHead button:hover:where(:not(#topbar #btnExport)),#tabs button:hover:where(:not(#topbar #btnExport)),#tabBody button:hover:where(:not(#topbar #btnExport)),#modeBar button:hover:where(:not(#topbar #btnExport)),.chips button:hover:where(:not(#topbar #btnExport)),.pill:hover:where(:not(#topbar #btnExport)),button:hover:where(:not(#topbar #btnExport)){box-shadow:var(--sg-dp-hover),var(--sg-dp-hi),var(--sg-dp-ed)!important}
 #topbar button:active,#transport button:active,#tlHead button:active,#tabs button:active,#tabBody button:active,#modeBar button:active,.chips button:active,.pill:active,button:active{
- transform:translateY(1px)!important;box-shadow:var(--sg-dp-in)!important}
+ transform:translateY(1px)!important;}
+#topbar button:active:where(:not(#topbar #btnExport)),#transport button:active:where(:not(#topbar #btnExport)),#tlHead button:active:where(:not(#topbar #btnExport)),#tabs button:active:where(:not(#topbar #btnExport)),#tabBody button:active:where(:not(#topbar #btnExport)),#modeBar button:active:where(:not(#topbar #btnExport)),.chips button:active:where(:not(#topbar #btnExport)),.pill:active:where(:not(#topbar #btnExport)),button:active:where(:not(#topbar #btnExport)){box-shadow:var(--sg-dp-in)!important}
 button:disabled,button[aria-disabled=true]{box-shadow:none!important;transform:none!important}
 @media (prefers-reduced-motion:reduce){button:hover,button:active{transform:none!important}}
 
@@ -213,3 +226,128 @@ header#topbar>button{height:40px!important;min-height:40px!important;box-sizing:
    min-height rather than height, so the row's own stretch behaviour is untouched, and desktop-scoped because
    on a phone the row stretches them anyway and the phone row must stay as it is. */
 @media (min-width:481px){ header#topbar #datumAccountBtn{ min-height:40px !important; box-sizing:border-box !important } }
+
+/* ---------- the bottom row: one glass dock, five keys ----------
+   The mode row leaves the bottom edge. It was a full-bleed bar cut into five cells by
+   hairlines, sitting where the phone's gesture strip lives; it is now one capsule inset
+   10px from the sides and 10px up, with the five modes as raised keys inside it and the
+   mode you are in drawn as a solid gradient pill. Nothing above the row changes.
+
+   Three notes for whoever touches this next:
+   - It loads after the page's own <style>, so it is the last word on the row; the
+     !important flags are here because soft-glass's button rules set background,
+     background-image, colour and box-shadow with !important of their own, and without
+     them the active key keeps the glass tile and loses the gradient.
+   - The pressed state is the app's own :active (translateY(1px) + inset shadow) and is
+     left alone; a key that is already active is drawn as a pill that is pressed in, so
+     the two read as the same gesture.
+   - The row is 8px taller than the bar it replaces (54 + 10 instead of 54 + 2), so the
+     app column reserves 64px instead of 56px. Without that the dock sits over the last
+     8px of the panel. */
+@media (max-width:899px) and (orientation:portrait){
+  #modeBar{
+    left:10px; right:10px; bottom:calc(10px + var(--sab));
+    height:54px; box-sizing:border-box;
+    display:flex; flex-direction:row; align-items:center;
+    padding:0 4px; gap:2px;
+    border:1px solid var(--line); border-radius:19px;
+    background:rgba(20,24,40,.86);
+    box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  html[data-theme=light] #modeBar{background:rgba(255,255,255,.88)}
+  #modeBar button{
+    flex:1 1 0; min-width:0; height:44px; min-height:44px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    padding:0 1px; position:relative;
+    border:0 !important; border-radius:14px !important;
+    background:linear-gradient(180deg,var(--key1),var(--key2)) !important;
+    box-shadow:var(--keysh) !important;
+    color:var(--dim) !important;
+    font-size:9.5px; font-weight:800; letter-spacing:.01em; text-transform:uppercase;
+  }
+  html[data-theme=dark] #modeBar button{
+    --key1:rgba(255,255,255,.10); --key2:rgba(255,255,255,.015);
+    --keysh:0 2px 0 rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.13);
+  }
+  html[data-theme=light] #modeBar button{
+    --key1:#ffffff; --key2:#e9ecf8;
+    --keysh:0 2px 0 rgba(20,26,60,.16), inset 0 1px 0 #ffffff;
+    color:var(--dim) !important;
+  }
+
+  /* ---------- the five drawn icons ----------
+     The row shipped with symbol characters (a dotted grid, a half moon, a dot, two rings, five
+     bars) that name nothing. These are the five drawn in the frame he picked. Each is a mask
+     filled with currentColor, so a key keeps its own ink: dim at rest, dark on the gradient
+     pill when active. The glyph stays in the markup, so if a mask ever fails to paint the row
+     falls back to what it shipped with rather than to nothing. */
+  #modeBar button .mi{font-size:0; line-height:0; display:block; width:19px; height:19px;
+    background-color:currentColor;
+    -webkit-mask-image:var(--ico); mask-image:var(--ico);
+    -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+    -webkit-mask-position:center; mask-position:center;
+    -webkit-mask-size:contain; mask-size:contain;
+  }
+  #mb_edit .mi{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.6' y='5.4' width='18.8' height='13.2' rx='2.2'/%3E%3Cpath d='M7.4 5.4v13.2M16.6 5.4v13.2'/%3E%3Cpath d='M11 9.6l3.4 2.4-3.4 2.4z' fill='%23fff' stroke='none'/%3E%3C/svg%3E")}
+  #mb_photo .mi{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.6' width='18' height='14.8' rx='2.2'/%3E%3Ccircle cx='8.4' cy='9.9' r='1.7'/%3E%3Cpath d='M3.4 16.6l4.9-4.7 4.2 4.1 3.1-2.6 4.9 4'/%3E%3C/svg%3E")}
+  #mb_record .mi{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='%23fff' stroke='none'/%3E%3C/svg%3E")}
+  #mb_broadcast .mi{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='2.3' fill='%23fff' stroke='none'/%3E%3Cpath d='M7.9 7.9a5.8 5.8 0 000 8.2M16.1 7.9a5.8 5.8 0 010 8.2'/%3E%3Cpath d='M5 5a9.9 9.9 0 000 14M19 5a9.9 9.9 0 010 14'/%3E%3C/svg%3E")}
+  #mb_studio .mi{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7.4h5.4M14.4 7.4h5.6M4 12h9.2M17.6 12h2.4M4 16.6h3.2M11.6 16.6h8.4'/%3E%3Ccircle cx='12' cy='7.4' r='2.1'/%3E%3Ccircle cx='15.8' cy='12' r='2.1'/%3E%3Ccircle cx='9.4' cy='16.6' r='2.1'/%3E%3C/svg%3E")}
+  #modeBar button .ml{line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+  #modeBar button.on{
+    background-image:linear-gradient(135deg,var(--acc1),var(--acc2)) !important;
+    background-color:transparent !important;
+    color:#14060d !important;
+    box-shadow:0 4px 14px rgba(214,23,122,.45) !important;
+  }
+  /* The label flips ink with the fill rather than the fill changing colour. The light theme's
+     accent pair is deep (#c2156b to #b84a08) and carries white at 5.56:1 at its worst point;
+     the dark theme's pair is bright and carries the near-black ink at 6.22:1 at its worst. So
+     the pill keeps the colour he picked in both themes and only the ink follows the fill. */
+  html[data-theme=light] #modeBar button.on{color:#fff !important}
+  #modeBar button.on::before{content:none !important}
+  #app{height:calc(100dvh - 64px - var(--sab)) !important}
+}
+
+/* Lift (Al-Hayat treatment 5), limited to PRISM's action buttons. The editor's geometry,
+   navigation, and focus rings are unchanged. Existing accent colors determine the fill. */
+html { --prism-lift-ink:#14060d; }
+html[data-theme=light] { --prism-lift-ink:#fff; }
+html :is(#topbar #btnExport, #transport #btnPlay, button.accent):not(:disabled):not([aria-disabled="true"]) {
+  background:linear-gradient(135deg,var(--acc1),var(--acc2))!important;
+  color:var(--prism-lift-ink)!important;
+  transform:translateY(0)!important;
+
+  transition:transform .09s ease,box-shadow .09s ease,filter .09s ease!important;
+}
+html :is(#topbar #btnExport, #transport #btnPlay, button.accent):not(:disabled):not([aria-disabled="true"]):where(:not(#topbar #btnExport)){box-shadow:0 8px 20px color-mix(in srgb,var(--acc1) 45%,transparent)!important;}
+/* The topbar Export was the one accent button carrying a hard offset edge instead of the
+   soft accent glow every other accent button uses. Prism is soft glass, so the topbar comes
+   to the glow rather than the rest coming to the offset - measured 2026-12-21. */
+#topbar #btnExport:not(:active){box-shadow:0 8px 20px color-mix(in srgb,var(--acc1) 45%,transparent)!important;}
+html :is(#topbar #btnExport, #transport #btnPlay, button.accent):active:not(:disabled):not([aria-disabled="true"]) {
+  transform:translateY(3px)!important;
+
+  filter:brightness(.96);
+}
+html :is(#topbar #btnExport, #transport #btnPlay, button.accent):active:not(:disabled):not([aria-disabled="true"]):where(:not(#topbar #btnExport)){box-shadow:0 2px 6px color-mix(in srgb,var(--acc1) 38%,transparent)!important;}
+html :is(#topbar #btnExport, #transport #btnPlay, button.accent):is(:disabled,[aria-disabled="true"]) {
+  background:var(--sg-well)!important;
+  color:var(--dim)!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+@media (prefers-reduced-motion:reduce) {
+  html :is(#topbar #btnExport, #transport #btnPlay, button.accent) {transition:none!important;}
+  html :is(#topbar #btnExport, #transport #btnPlay, button.accent):active:not(:disabled):not([aria-disabled="true"]) {transform:none!important;}
+}
+
+
+/* ---------- color-mix that does not compute ----------
+   On an engine that cannot compute a color-mix the selected tab loses its accent ring AND its fill, because
+   both are mixes and a value that fails at computed-value time takes no value at all (see
+   tools/release/css-color-mix.md; a plain declaration before the mix rescues nothing).
+   colormix-probe.js reads one value back before the first paint and sets html.no-colormix when it comes back
+   empty. The flat fill is the unselected tab's own colour, so the selected one still reads as a surface and
+   the ring still names the accent. */
+html.no-colormix #tabs button.on { background: rgba(44,35,58,.62) !important; border-color: var(--acc1) !important }

@@ -1,10 +1,7 @@
 --- a/index.html
 +++ b/index.html
-@@ -4668,7 +4668,14 @@
-    list. Only apps that call notify({app:<their id>}) carry it: the list used to be every installed app,
-    which offered a mute switch for 31 apps that never notify anyone, and a control that does nothing is
-    worse than a short list. A new app gets a chip by gaining a notify path and this flag, not by existing. */
-- files:{k:'a_files',w:560,h:440,r:renderFiles,notif:1},term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
+@@ -4740 +4740,8 @@
+- files:{k:'a_files',w:560,h:580,r:renderFiles,notif:1},term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
 + /* The built-in Files app is removed here, and only here. It drew a tree out of the page's own
 +    storage - fsReady(), node(), readFile() - and never asked the machine, so a person who opened
 +    Files saw folders that were not their disk. The image ships a real one instead
@@ -12,7 +9,4 @@
 +    dock pin, Settings' Open files, the launcher's Documents/Downloads/Pictures rows - now reaches
 +    that program, because the registry fills the id the built-in used to own. renderFiles() itself
 +    is left in place, unused, so this patch is one entry and nothing else. */
-+term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
-  edit:{k:'a_edit',w:560,h:440,r:renderNotes},set:{k:'a_set',w:520,h:520,r:renderSettings,single:true},mon:{k:'a_mon',w:520,h:540,r:renderMon,single:true},
-  calc:{k:'a_calc',w:300,h:430,r:renderCalc,single:true},about:{k:'a_about',w:520,h:640,r:renderAbout,single:true},legal:{k:'privacy',w:860,h:660,r:renderLegal}};
- const PIN=['files','term','notes','set'];
++ term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},

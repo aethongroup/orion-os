@@ -8,6 +8,9 @@ The shell talks to it over 127.0.0.1 only:
     GET  /api/health              -> {"orion_host":1,"root":"/"}
     GET  /api/power              -> {"orion_host":1,"present":true,"level":37,"charging":false}
     GET  /api/net                -> {"orion_host":1,"online":true,"kind":"wifi","iface":"wlan0"}
+    GET  /api/perf               -> {"orion_host":1,"present":true,"data":{...}}
+                                    the performance profile as orion-perf last wrote it,
+                                    or present:false with the reason it could not be read
     GET  /api/perm               -> {"orion_host":1,"decisions":[{origin,kind,decision,at}]}
     GET  /api/apps               -> {"apps":[{id,exec,...}]}   the registry this image ships
     GET  /api/programs/issues    -> programs the launcher was told about and cannot show
@@ -492,6 +495,10 @@ def browser_exec():
 
 POWER_DIR = "/sys/class/power_supply"
 NET_DIR = "/sys/class/net"
+# What orion-performance.service writes at boot: orion-perf's own report, the same JSON it
+# prints. The shell's Settings > Performance panel reads it through this route. The path is a
+# variable so a gate can point it at a fixture instead of the machine.
+PERF_JSON = os.environ.get("ORION_PERF_JSON") or "/run/orion/performance.json"
 
 
 def _read(path):
@@ -532,6 +539,33 @@ def power_state():
                    status=status, name=name)
         break
     return out
+
+
+def perf_state():
+    """The performance profile the machine wrote, read fresh on every call.
+
+    The file is read here, per request, and never kept: a cached copy would keep showing a
+    governor the machine no longer has, and the panel's whole value is that it says what the
+    machine says now. When the file is not there the answer is `present: false` with the reason
+    and no numbers - not a zero and not the last reading. `orion-perf report` writes it with
+    --write-js for a host that injects the value into the page; this route is for the shell that
+    asks over HTTP.
+    """
+    try:
+        with open(PERF_JSON) as fh:
+            raw = fh.read(MAX_READ)
+    except OSError as exc:
+        return {"orion_host": 1, "present": False, "path": PERF_JSON,
+                "why": "no %s (%s)" % (PERF_JSON, exc.strerror or exc.__class__.__name__)}
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        return {"orion_host": 1, "present": False, "path": PERF_JSON,
+                "why": "%s is not JSON (%s)" % (PERF_JSON, exc)}
+    if not isinstance(data, dict):
+        return {"orion_host": 1, "present": False, "path": PERF_JSON,
+                "why": "%s is JSON but not an object" % PERF_JSON}
+    return {"orion_host": 1, "present": True, "path": PERF_JSON, "data": data}
 
 
 def net_state():
@@ -731,6 +765,11 @@ class H(BaseHTTPRequestHandler):
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.
             return self._json(200, power_state())
+        if u.path == "/api/perf":
+            # The Settings > Performance panel. The page cannot read /sys, so the panel used to
+            # show "this app build does not report the processor" on the machine that had the
+            # numbers all along. This answers with orion-perf's own report, read now.
+            return self._json(200, perf_state())
         if u.path == "/api/session":
             # Tokens are minted on the unix socket, not here. Over HTTP this route answered any
             # local process that asked, which made the scope a scope in name only: it said what a

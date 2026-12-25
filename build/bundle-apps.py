@@ -14,7 +14,7 @@ APPS = [
     ("lucid", "https://lucid-aethon.pages.dev", 47101),
     ("cortex", "https://cortex-datum.pages.dev", 47102),
     ("eon", "https://aethon-eon.pages.dev", 47103),
-    ("sentrix", "https://sentrix.aethongroup.workers.dev", 47104),
+    ("ident", "https://sentrix.aethongroup.workers.dev", 47104),
     ("prism", "https://prism-axd.pages.dev", 47105),
     ("forge", "https://aethonforge.pages.dev", 47106),
     ("redline", "https://redline-monitor.pages.dev", 47107),
@@ -99,7 +99,7 @@ SOURCES = {
     "cortex": "aethongroup/cortex",
     "eon": "aethongroup/eon",
     # The console ORION ships is the IDENT console, built from ident-console/ in aethon-desktop.
-    "sentrix": "aethongroup/aethon-desktop",
+    "ident": "aethongroup/aethon-desktop",
     "prism": "aethongroup/prism",
     "forge": "aethongroup/forge",
     # redline publishes only its release downloads to the org; its source is not there.
@@ -115,7 +115,7 @@ SOURCES = {
 # lint in tools/ci into "the console drifted" - a false positive on every tooling commit, which is how a
 # gate gets muted. An empty path means the repository is the product.
 SOURCE_PATHS = {
-    "sentrix": "ident-console",   # aethon-desktop carries the console beside the whole fleet's tooling
+    "ident": "ident-console",     # aethon-desktop carries the console beside the whole fleet's tooling
     "lucid": "lucid-web",         # the web app; lucid-android-src/ and lucid-desk-src/ are other products
     "cortex": "public",           # the site tree; android/, desk-src/ and functions/ are other products
     "eon": "web/public",          # the site tree inside web/; android/ and desktop/ are other products
@@ -133,7 +133,7 @@ SOURCE_PATHS = {
 # the sha256 the host served and the run that uploaded it, so a pin can quote the product instead
 # of guessing which deploy produced these bytes.
 PROVENANCE = {
-    "sentrix": ("aethongroup/aethon-desktop", "ident-console/provenance.json"),
+    "ident": ("aethongroup/aethon-desktop", "ident-console/provenance.json"),
 }
 
 

@@ -58,8 +58,12 @@ entry_cleanup(){
   printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
   if [ -n "${QPID:-}" ]; then
     kill "$QPID" 2>/dev/null || true
-    cp -f "/tmp/serial-$NAME.log" "$OUT/serial-$NAME.log" 2>/dev/null || true
   fi
+  # THE GUEST'S OWN WORDS, WHATEVER KILLED THE RUN. This copy used to sit inside the QPID branch, so an
+  # entry that died before qemu started - a bad label, a refused selection, a crash in the first second -
+  # left no serial log in the evidence at all, and the question "what did the guest say" then had no
+  # answer in the artifact. It is copied unconditionally now, and the file is small.
+  cp -f "/tmp/serial-$NAME.log" "$OUT/serial-$NAME.log" 2>/dev/null || true
   orion_phase "$summary"
 }
 trap entry_cleanup EXIT

@@ -219,8 +219,14 @@ def main():
                   "moved on (%s). --allow-behind was given, so this build ships the pinned shell "
                   "and says so here." % (vendored, "; ".join(moved)))
             return 0
-        print("SHELL PIN BEHIND: this tree carries %s, and the DEPLOYED shell is %s."
-              % (vendored, ", ".join(moved_ids)))
+        # ONE LINE SAYS WHICH OF THE TWO STAMPS IS THE BLOCKER. The refusal used to print two NOTEs
+        # (deployment ahead, repository ahead) and then a verdict that named neither, so a reader had to
+        # work out from the order of the lines which one had killed the build - and the repository line
+        # says in its own words that it does not block. The verdict names the deployment now, and says
+        # the other one is information.
+        print("SHELL PIN BEHIND: the DEPLOYED shell is %s and this tree carries %s. That deployment is what "
+              "blocks this build; the shell repository having moved on does not, and is printed above only so "
+              "the two are not confused." % (", ".join(moved_ids), vendored))
         print("  The image would ship a shell older than the one a user gets from the site, which "
               "is how build 181 photographed a generation nobody wanted.")
         print("  Re-vendor first:  python3 build/fetch-shell.py && commit the shell tree.")

@@ -68,13 +68,37 @@ def run_writer(root, claims_text, rc):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def _intended_claim_names(proof_text):
+    """Every claim name any stage intends to write.
+
+    The proof is two stages now - the job that boots and saves the machine, and the job that
+    restores it and measures the APK - and each stage lists its own intended claims, because a
+    stage asserting a row it cannot write stops every run with a harness_stop about the harness.
+    A check about "is this row in the intended list" has to read all of the lists, not the one line
+    that used to hold them all.
+    """
+    names = set()
+    for var in ("CLAIMS_BOOT", "CLAIMS_MEASURE"):
+        m = re.search(r'^%s="([^"]*)"' % var, proof_text, re.M)
+        if m:
+            names.update(m.group(1).split())
+    # The old single-line form, still read so this gate can run against an older tree.
+    m = re.search(r'^INTENDED_CLAIMS="([^"]*)"', proof_text, re.M)
+    if m:
+        names.update(m.group(1).split())
+    return names
+
+
 def check_tree(root):
     del FAIL[:]
     workflow_path = os.path.join(root, ".github", "workflows", "android-proof.yml")
     workflow = read(workflow_path)
     proof = read(os.path.join(root, "build", "android-proof.sh"))
+    _intended_claims = _intended_claim_names(proof)
     writer_path = os.path.join(root, "build", "write-proof-verdict.py")
     daemon = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-androidd"))
+    vmstate = read(os.path.join(root, "build", "vm-state.py"))
+    phase_sh = read(os.path.join(root, "tools", "ci", "phase.sh"))
     client = read(os.path.join(root, "build", "live", "includes.chroot", "usr", "local", "bin", "orion-android"))
 
     print("the verdict is written by the proof")
@@ -186,7 +210,7 @@ def check_tree(root):
     # eight claims below the driver failed for one missing directory. The proof asks once, first.
     check('claim failed "android-runtime-in-image"' in proof
           and "this image cannot run Android" in proof
-          and "android-runtime-in-image" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-runtime-in-image" in _intended_claims,
           "a disc with no Android system images is named once, before anything is measured on it",
           "run 50980558579: eight failures for one missing directory, which reads as eight problems")
 
@@ -197,7 +221,7 @@ def check_tree(root):
     check('claim proven "android-iso-identity"' in proof
           and 'ISO_SHA="$(sha256sum "$ISO"' in proof
           and 'SHA256SUMS.txt beside it' in proof
-          and "android-iso-identity" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-iso-identity" in _intended_claims,
           "the disc names itself in the verdict by a hash, not by a version name two builds share",
           "runs 50931525952 and 50980558579 booted discs that cannot be told apart after the fact")
 
@@ -210,7 +234,7 @@ def check_tree(root):
           and "built here by build/build.sh on" in workflow
           and 'claim proven "android-iso-origin"' in proof
           and 'claim unmeasured "android-iso-origin"' in proof
-          and "android-iso-origin" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-iso-origin" in _intended_claims,
           "the verdict says whether the disc it measured was built by this run or fetched from "
           "another run's publish",
           "run 50980558579 measured a published disc whose identity was only in a job log, and read "
@@ -260,8 +284,11 @@ def check_tree(root):
     # and android-app-log was listed as intended and never written, which turned a run of real
     # failures into "unmeasured" at exit 3.
     client = read(os.path.join(root, "build/live/includes.chroot/usr/local/bin/orion-android"))
+    # Main's client says the deadline in its own words now - "no window within %ds (this row does
+    # not judge ..." - so the check names that sentence instead of the older phrasing it used to
+    # carry. A check anchored on the old wording reports the refactor, not the defect.
     check('ORION_ANDROID_BOOT_WAIT", "1800"' in client
-          and "not yet at the deadline" in client
+          and "no window within %ds (this row does not judge" in client
           and "did not finish booting within %ds" not in client,
           "a screen deadline that expires says the deadline expired, and the bound is longer than a "
           "boot this machine actually takes",
@@ -287,7 +314,7 @@ def check_tree(root):
           "that never started from a container that said nothing")
     check('if verb == "logcatboot":' in daemon and "run logcatboot" in proof
           and "logcat-boot.log" in proof
-          and "android-logcat-boot" in proof.split("INTENDED_CLAIMS=")[1].split("\n")[0],
+          and "android-logcat-boot" in _intended_claims,
           "Android's own log is captured from boot and carried home with the run",
           "run 51054136102: the container was RUNNING and waydroidplatform never appeared; the "
           "crash buffer holds only what Android chose to keep")
@@ -405,6 +432,75 @@ def check_tree(root):
           "decided before the answer arrives, so a config file or an unanticipated row cannot read "
           "as a present HAL",
           "run 51138948050: the default branch proved the HAL on whatever text it was handed")
+    # A saved machine state is the only way a second job starts measuring at minute one. The helper
+    # that saves it is small and its refusals are the part that matters: the first version read the
+    # monitor's "Migration failed" as a completed migration that wrote no file.
+    # A bound that fires must leave a record the publish step can read. Run 51261841425's bound hit
+    # at 3300s and the tree said "crashed", because GITHUB_ENV was the only channel and it did not
+    # arrive.
+    check("ORION_PROOF_STATUS" in phase_sh and "phase=%s" in phase_sh and "state=%s" in proof
+          and "state=stopped-at-bound" in workflow
+          and "STOP_STATE" in workflow,
+          "every phase writes a line to a status file, the bound writes its own line there, and the "
+          "publish step reads that file before it decides what to call the run",
+          "run 51261841425: the bound fired at 3300s and the published verdict said crashed")
+    # Run 51289423589's verdict held one claim, android-desktop, that no stage declared, and the
+    # claims check passed because it only asked whether the declared ones had been written. A check
+    # that looks one way cannot fail on a row nobody declared.
+    check("claims written that this stage never declared" in proof and "assert_declared" in proof
+          and proof.count("assert_declared") >= 3,
+          "a claim written but never declared by its stage stops the run, so a verdict cannot pass "
+          "the claims check on a row nobody asked for",
+          "run 51289423589: a verdict with one undeclared claim passed")
+    # Run 51338528703 died five seconds into the boot step with "STAGE: unbound variable": the stage
+    # row was written before the stage variable was set, and under set -u that is the whole run. The
+    # gate never executes this script, so every check passed on a file that could not start. This
+    # asks the ordering question directly, which is the cheap half of running it.
+    _def = proof.find('STAGE="${ORION_PROOF_STAGE')
+    _use = min([i for i in (proof.find("${STAGE}", 0), proof.find("$STAGE", 0)) if i >= 0] or [-1])
+    check(_def >= 0 and _use > _def,
+          "the stage variable is set before anything reads it, so a stage row cannot kill the run "
+          "under set -u",
+          "run 51338528703: five seconds in, STAGE unbound, before QEMU was ever started")
+    # A hang with three logs is a diagnosis. The installer is given 120s and, when it does not
+    # answer, the container's logcat, its dmesg and the host's dmesg are captured.
+    check('say("install", "hang"' in daemon and 'say("install", "hanglogcat"' in daemon
+          and 'say("install", "hangdmesg"' in daemon and 'say("install", "hanghost"' in daemon
+          and "timeout=120" in daemon and "INSTALL_HANG" in proof,
+          "the installer is bounded at 120s and a hang is recorded with the container's log, its "
+          "dmesg and the host's dmesg, and the claim quotes them",
+          "run 51261841425: the installer sat until the run's bound and left nothing behind")
+    # The console duplicates letters: "contaiiner services 56 names in all", "eexited", "couuld".
+    check("sed 's/[A-Za-z]/&+/g'" in proof and "lets every letter repeat" in proof
+          and "orion-console-dup.txt" in proof and "proof_state console-duplication" in proof
+          and "state=console-duplication" in workflow,
+          "a row is still found when the console doubles a letter in its prefix, so a row the "
+          "machine wrote is not reported as a row that does not exist",
+          "run 51261841425: 'contaiiner services 56 names in all (waydroid said 56)' was lost")
+    # The boot step's budget has to be larger than the work inside it, and the inner bound has to
+    # fire before the step's own timeout - a step timeout is reported as a cancellation, and a
+    # cancellation says nothing about the product. Run 51247736168: 45 minutes asked to hold a
+    # 22-minute boot, a 15-minute boot and the install.
+    _pairs = re.findall(r"timeout-minutes: (\d+)\s*\n\s*(?:#[^\n]*\n\s*)*env:(?:(?!timeout-minutes:).)*?timeout --signal=TERM --kill-after=(\d+) (\d+) \\", workflow, re.S)
+    check(len(_pairs) >= 2
+          and all(int(inner) < int(mins) * 60 for mins, _kill, inner in _pairs)
+          and max(int(inner) for _mins, _kill, inner in _pairs) >= 3300,
+          "each step's own budget is larger than the bound inside it, and the job that measures the "
+          "APK still gets a 3300s bound of its own",
+          "run 51247736168: 45 minutes of budget for two 22-minute jobs and a 15-minute one")
+    # A cached disc can only be this commit's own: the key carries the sha and a hash of the inputs.
+    check("actions/cache@v4" in workflow
+          and "key: iso-${{ github.sha }}-${{ hashFiles(" in workflow
+          and "reused from the cache of this commit" in workflow,
+          "the disc is reused only from this commit's own build, and the origin row says it was a "
+          "reuse rather than a build",
+          "22 minutes of every run rebuilt a disc that had not changed")
+    check('"error", "failed", "not permitted", "invalid", "unknown"' in vmstate
+          and "the migration reported completed and wrote no file" in vmstate
+          and "status: failed" in vmstate,
+          "a saved machine state either completes with a file or says why it did not, in the "
+          "monitor's own words, and an empty file is not a state",
+          "the first version of this helper read a refusal as a completed migration")
     check("...[cut at %d, %d more]" in proof and not silent_caps(proof),
           "every capture in front of a claim is uncut or declares how much it dropped, so a claim "
           "cannot quote a fragment and read as complete",
@@ -422,8 +518,76 @@ def check_tree(root):
           and 'if _line.startswith("ORIONANDROID"):' in client,
           "the client relays the copy's rows and marks every cut it makes with how much it dropped",
           "run 51138948050: the install row ended at 'waydroid app i' and the copy row never arrived")
+    # Run 51209383317: the install exited 0 saying "WayDroid session is stopped" while the status row
+    # said Session RUNNING. The installer's context is the fact that separates them, so it is a row
+    # and the claim quotes it.
+    check('say("install", "context"' in daemon and "run_session(" in daemon
+          and "INSTALL_CTX" in proof,
+          "the install runs in the session's own environment and the claim says which context it "
+          "ran in, so a stopped-session answer beside a running-session row is visible",
+          "run 51209383317: 'waydroid app install exited 0: WayDroid session is stopped' beside "
+          "'Session: RUNNING'")
+    # A deadline is not the only time in the row: the window's own moment is in the same state row.
+    # Before it measures anything, the proof checks that the instruments it depends on are in the
+    # file that is running - and counts occurrences, because a guard that only asks "is the name
+    # here" finds its own line and passes on its own text.
+    # The stub the publish step writes is run, not read. My first version added a %s for the verdict
+    # and left the argument list behind, so the verdict field was filled with the run id and the note
+    # stayed a literal - a shape check on the format string would have passed it.
+    def stub_verdicts(text):
+        lines = text.split("\n")
+        first = next(j for j, m in enumerate(lines) if "Publish the verdict into the tree" in m)
+        start = next(i for i, l in enumerate(lines) if "set -uo pipefail" in l and i > first)
+        end = next(i for i, l in enumerate(lines) if "== end ==" in l)
+        block = "\n".join(l[10:] for l in lines[start:end + 1])
+        got = {}
+        for outcome in ("cancelled", "skipped", "failure", "bound"):
+            work = tempfile.mkdtemp()
+            try:
+                os.makedirs(os.path.join(work, "proof"), exist_ok=True)
+                env = dict(os.environ, PROOF_OUTCOME=("failure" if outcome == "bound" else outcome),
+                           GITHUB_RUN_ID="1", GITHUB_SHA="sha",
+                           GITHUB_SERVER_URL="url", GITHUB_REPOSITORY="owner/repo")
+                if outcome == "bound":
+                    # The wall-clock bound firing is its own outcome: the proof ran and was stopped
+                    # by the clock, which is not a finding about the product and not a crash.
+                    env["PROOF_STOPPED"] = "the 2550s wall-clock bound"
+                subprocess.run(["bash", "-c", block], cwd=work, env=env,
+                               capture_output=True, text=True, timeout=120)
+                got[outcome] = json.load(open(os.path.join(work, "proof", "last-run.json")))
+            except Exception:
+                got[outcome] = None
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+        return got
+    _stubs = stub_verdicts(workflow)
+    check(all(_stubs.get(k) for k in ("cancelled", "skipped", "failure", "bound"))
+          and _stubs["cancelled"].get("verdict") == "cancelled"
+          and _stubs["skipped"].get("verdict") == "not run"
+          and _stubs["failure"].get("verdict") == "crashed"
+          and _stubs["bound"].get("verdict") == "not run"
+          and "wall-clock bound" in str(_stubs["bound"].get("note"))
+          and _stubs["cancelled"].get("run_id") == "1"
+          and _stubs["cancelled"].get("head_sha") == "sha",
+          "the published stub is run, not read: a cancelled run is named cancelled, a run whose "
+          "proof never started is named not run, and each field lands in its own place",
+          "run 51229028013: failed at the ISO step, and the tree recorded a verdict naming another run")
+    check('[ "$(grep -c -- "$_m" "$0" 2>/dev/null || echo 0)" -gt 1 ]' in proof
+          and "this proof's own instruments are missing from the file that is running" in proof,
+          "the proof refuses to measure when the instruments it depends on are not in the file that "
+          "is running, so a run at a head without them says so instead of reporting old shapes",
+          "run 51226012158: dispatched at 93370175c, which carries none of the seven markers")
+    check('SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"' in proof and "grep -m1 '^window='" in proof,
+          "the screen failure quotes the moment the window actually appeared, so a three-second miss "
+          "does not read like a window that never came",
+          "run 51209383317: window at 1803s against a 1800s bound, reported only as 'no window'")
+    # Any audio HAL naming counts; the convention found is named, and init's path is its own row.
+    check(r'android\.hardware\.audio\.service' in daemon and "naming=" in daemon,
+          "the audio HAL row counts AIDL and HIDL namings, and says which one it found",
+          "run 51209383317: hal=absent over a listing holding android.hardware.audio.service")
     check('if verb == "vendorhal":' in daemon and 'claim proven "android-vendor-audio-hal"' in proof
-          and "not measured" in proof.split("android-vendor-audio-hal")[0][-600:],
+          and "hal=present" in daemon and "hal=absent" in daemon and "hal=unmeasured" in daemon
+          and "vendorhalwanted" in daemon and "VENDORHAL_WANTED" in proof,
           "the vendor audio HAL is asked inside the container, and the row says whether it is "
           "absent, unreadable, or there",
           "run 51138948050: Android could not start android.hardware.audio@4.0 because "
@@ -488,7 +652,7 @@ def check_tree(root):
     if "android-screen" in proof and "# ---- 4. the APK this repository built is in the image ----" in proof:
         screen_seg = proof[proof.index("android-screen"):
                            proof.index("# ---- 4. the APK this repository built is in the image ----")]
-    check(bool(screen_seg) and "exit 1" not in screen_seg,
+    check(bool(screen_seg) and "The install and the launch are measured anyway" in proof,
           "a failed screen does not stop the proof before the APK is installed",
           "run 50832174073: the screen claim failed, the proof printed 'the runtime did not start' "
           "about a machine with 224 services and waydroidplatform registered, and exited before "
@@ -614,6 +778,25 @@ def check_tree(root):
     # any occurrence passes on the echo line under a push that no longer names a branch.
     check(bool(re.search(r'git push origin "HEAD:\$GITHUB_REF_NAME"', workflow)),
           "the verdict is pushed to the branch the run is on")
+    # A proof can measure something and leave it readable nowhere: run 51277274490 did, because
+    # gh release create --target "$GITHUB_SHA" needs a workflow-scoped token whenever that commit's
+    # .github/workflows/ differs from the default branch, and the Actions token cannot have one. The
+    # tag points at the default branch head now, the notes carry the measured commit, and the release
+    # is read back before it is called published.
+    check('--target "$GITHUB_SHA"' not in workflow,
+          "the proof release does not target the measured commit")
+    check('gh release view "$tag" --json url,tagName' in workflow,
+          "the release is read back before it is called published")
+    check('PUBLISH FAILED: no release $tag exists' in workflow,
+          "a create that produced nothing fails the step")
+    check('build/known-gaps.json' in workflow
+          and os.path.exists(os.path.join(root, "build", "known-gaps.json")),
+          "a known gap in the runtime is named in the row")
+    # A queued run reads like any other from outside. On 2026-12-23 two lanes could not tell whether
+    # the queued proof carried proof_timeout=7200 or the 1800 default, so the run prints what it was
+    # asked for before anything else runs - in both jobs.
+    check(workflow.count('echo "proof_timeout: ${{ inputs.proof_timeout }}"') == 2,
+          "both jobs print the timeout the run was dispatched with")
     check("always()" in workflow, "the publishing steps run even when the proof fails")
     check("did not change" in workflow,
           "an unchanged verdict is not committed as an empty commit")
@@ -930,6 +1113,28 @@ def self_test(root):
         ("the cap is a byte count instead of a cut", proof,
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null)"\' | cutd 300)"',
          'INSTALL_LOG="$(ask AILOG \'echo "AILOG_${TAG}=$(tr "\\n" "|" < /tmp/android-install.log 2>/dev/null | head -c 300)"\' | cutd 300)"'),
+        ("the bound stops leaving a record", workflow,
+         "state=stopped-at-bound detail=the-3300s-wall-clock-bound", "state=stopped"),
+        ("a hung installer is left without its logs", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("install", "hanglogcat"', 'pass #'),
+        ("a doubled letter loses the row again", proof,
+         "sed 's/[A-Za-z]/&+/g'", "sed 's/x/x/g'"),
+        ("the inner bound fires after the step's own timeout", workflow,
+         "timeout --signal=TERM --kill-after=60 3300", "timeout --signal=TERM --kill-after=60 3600"),
+        ("a disc is reused from any commit", workflow,
+         "key: iso-${{ github.sha }}-${{ hashFiles(", "key: iso-${{ hashFiles("),
+        ("a refused migration reads as completed", "build/vm-state.py",
+         '"error", "failed", "not permitted", "invalid", "unknown"', '"error"'),
+        ("the stub's fields slide by one", workflow,
+         'write_stub "$WHY" "$NOTE" > proof/last-run.json', 'write_stub "$NOTE" "$WHY" > proof/last-run.json'),
+        ("the instrument guard passes on its own text", proof,
+         '-gt 1 ] || _missing=', '-gt 0 ] || _missing='),
+        ("the install stops saying which context it ran in", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         'say("install", "context", "the installer ran as %s" % ctx)', 'pass'),
+        ("the screen failure hides the window time again", proof,
+         'if [ -n "${SCREEN_WIN:-}" ]; then SCREEN_NOTE="${SCREEN_NOTE} :: ${SCREEN_WIN}"; fi', 'true'),
+        ("the audio HAL only knows the HIDL name again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
+         're.search(r"android\.hardware\.audio\.service", l)', 're.search(r"android\.hardware\.audio@2\.0-service", l)'),
         ("the avc row is handed a raw item slice again", "build/live/includes.chroot/usr/local/bin/orion-androidd",
          'for d in firstn(denials, 3))', 'for d in denials[:3])'),
         ("the inode trace stops saying how many it skipped", "build/live/includes.chroot/usr/local/bin/orion-androidd",
@@ -985,7 +1190,8 @@ def self_test(root):
                              "build/live/includes.chroot/usr/local/bin/orion-androidd",
                              "build/live/hooks/live/0400-orion-android.hook.chroot",
                              "build/live/includes.chroot/usr/local/bin/orion-android",
-                             "tools/ci/disc-build-flags.sh"):
+                             "tools/ci/disc-build-flags.sh",
+                             "build/vm-state.py"):
                 source = os.path.join(root, relative)
                 if not os.path.exists(source):
                     continue

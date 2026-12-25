@@ -20,6 +20,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { refuseCells } from './refuse.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d = '') => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
@@ -94,11 +95,30 @@ const who = readers();
 const latest = {};
 for (const r of review) latest[r.lang + '|' + r.key] = r;
 
+/* The fill guard runs before the reader: a reader is shown a sample and reads one family's answers, and the
+   shapes this refuses are invisible in a sample because every one of them is well-formed text. A cell the
+   guard refuses keeps its English and is listed in gaps.json with the rule that refused it, exactly like a
+   family nobody read. */
+const EN = JSON.parse(fs.readFileSync(path.join(PACKS, 'en.json'), 'utf8'));
 const written = [], gaps = [], byFamily = {};
+let guardRefused = 0;
 for (const [lang, cells] of Object.entries(batch)) {
+  let pack = {};
+  try { pack = JSON.parse(fs.readFileSync(path.join(PACKS, lang + '.json'), 'utf8')); } catch (e) { pack = {}; }
+  const verdict = refuseCells({ en: EN, pack, cells });
+  if (verdict.overwrite.overLimit) {
+    guardRefused += Object.keys(cells).length;
+    gaps.push({ lang, key: '*', family: '-', why: `the fill guard refused the whole pack: the batch would overwrite ${verdict.overwrite.overwritten} of the pack's ${verdict.overwrite.translated} translated cell(s) (${Math.round(verdict.overwrite.share * 100)}%, limit ${Math.round(verdict.overwrite.limit * 100)}%)` });
+    console.error(`apply: ${lang} held whole - the batch would overwrite ${verdict.overwrite.overwritten} of ${verdict.overwrite.translated} translated cell(s)`);
+    continue;
+  }
+  const refused = new Map(verdict.refused.map((r) => [r.key, r]));
+  guardRefused += refused.size;
   for (const [key, answer] of Object.entries(cells)) {
     const fam = familyOfText(answer);
     (byFamily[fam] ||= []).push(`${lang}/${key}`);
+    const ref = refused.get(key);
+    if (ref) { gaps.push({ lang, key, family: fam, why: `the fill guard refused it: ${ref.rule} - ${ref.why}` }); continue; }
     if (!who[fam]) { gaps.push({ lang, key, family: fam, why: `no one read a ${fam} answer, so this cell keeps its English` }); continue; }
     const p = path.join(PACKS, lang + '.json');
     if (DRY) { written.push({ lang, key, family: fam }); continue; }
@@ -135,6 +155,7 @@ const families = Object.keys(byFamily).sort();
 const readFamilies = families.filter((f) => who[f]);
 const unreadFamilies = families.filter((f) => !who[f]);
 console.log(`apply: ${written.length} cell(s) written across ${new Set(written.map((w) => w.lang)).size} pack(s)`);
+if (guardRefused) console.log(`apply: the fill guard refused ${guardRefused} cell(s) before the reader saw them - each one is listed in the gaps file with its rule`);
 for (const f of families) console.log(`apply:   ${f}: ${byFamily[f].length} cell(s), read by ${who[f] || 'NOBODY'}`);
 if (gaps.length) {
   fs.writeFileSync(opt('gaps', path.join(path.dirname(BATCH), 'gaps.json')), JSON.stringify({ families: unreadFamilies, gaps }, null, 1) + '\n');

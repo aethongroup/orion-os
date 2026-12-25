@@ -30,6 +30,16 @@ ROOT = os.path.dirname(HERE)
 # A "|| true" inside a command substitution cannot carry a trailing "#" reason - the closing
 # quote comes first - so the reason for these is recorded here instead, where it can still be read.
 EXEMPT_INSIDE_SUBSTITUTION = [
+    # The three below cannot carry a trailing comment: the closing quote of $( ) comes before it.
+    (".github/workflows/android-proof.yml", 'NESTED="$(find',
+     "a state archive may not have been written; an empty answer falls through to the checks below, "
+     "which decide whether the restore is usable"),
+    (".github/workflows/android-proof.yml", 'DUP_LINE="$(grep -o',
+     "the status file may carry no duplication row; an empty answer means 'none reported', and the "
+     "warning is only emitted when the row exists"),
+    (".github/workflows/android-proof.yml", 'STOP_STATE="$(grep -o',
+     "the status file may carry no stop state; an empty answer matches none of the states compared "
+     "below, which is the correct answer for a run that never reached them"),
     (".github/workflows/android-proof.yml", 'wrote="$(jq -r',
      "the verdict file may be absent or unreadable; an empty answer is handled by the comparison "
      "on the next line, which treats it as 'not this run'"),

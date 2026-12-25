@@ -75,6 +75,71 @@ jobs:
           set -euo pipefail
           python3 build/fetch-shell.py
 
+      # THE INDEX IS A DESCRIPTION OF THE PACKS, SO IT MOVES WITH THEM.
+      #
+      # Measured 2026-12-25: the re-vendor at 3a4b9eac replaced the packs and left lang/index.json
+      # describing the ones that were there before it, so five picker rows (be, cs, da, ga, mt) claimed a
+      # key count their own pack had outgrown and the language gate was the thing that found it. A gate
+      # should confirm a tree, not discover that the record of it is stale.
+      #
+      # The generator is orion-web's own, fetched at the same build the shell was fetched at, so the tool
+      # and the packs come from one commit and cannot drift apart here. If it cannot be fetched, this run
+      # refuses to commit: a re-vendor that writes packs without their index is the defect this step
+      # exists to remove, and handing the step to the language lane is better than landing it stale.
+      - name: Regenerate the language index from the packs this fetch brought
+        run: |
+          set -euo pipefail
+          LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          # THE COMMIT, NOT THE BUILD ID. Measured 2026-12-25 on run 51681645894: this step asked
+          # raw.githubusercontent for the file at the provenance's `build` (9739c91ca344) and got a 404,
+          # because that value is the page's build id / tag (v9739c91ca344), not a commit. The step refused
+          # to commit, which is what it is for, but the re-vendor was then blocked by its own helper. The
+          # provenance carries `commit` beside it and that is the ref a raw URL resolves.
+          BUILD=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'))['build'])")
+          REF=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          echo "index generator: $URL (shell build $BUILD, orion-web commit $REF)"
+          if ! curl -fsS "$URL" -o /tmp/lang_index.py; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
+            exit 3
+          fi
+          GEN_SHA=$(sha256sum /tmp/lang_index.py | cut -d' ' -f1)
+          echo "index generator sha256: $GEN_SHA"
+          python3 /tmp/lang_index.py --lang "$LANG_DIR"
+          # The gate that would have caught it, run here so the commit carries a verdict rather than a hope.
+          python3 build/check-lang-index.py
+          # AND THE PROVENANCE HAS TO AGREE, OR THE NEXT RE-VENDOR REFUSES THIS ONE'S TREE.
+          # fetch-shell.py stops on any recorded file whose bytes moved without a re-vendor writing them -
+          # measured 2026-12-25 on run 51681107549, "the vendored tree carries 1 file(s) no re-vendor wrote:
+          # lang/index.json ... refusing to re-vendor over a hand-edited tree". The index is not hand-edited:
+          # it is derived from the packs this run just fetched. So the record is re-baselined here, with both
+          # hashes and the reason, which is the one deliberate exception to not touching this file by hand.
+          python3 - "$BUILD" "$GEN_SHA" <<'PY'
+          import json, hashlib, sys, datetime
+          build, gen = sys.argv[1], sys.argv[2]
+          prov_path = 'build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'
+          idx_path = 'build/live/includes.chroot/usr/share/orion/shell/lang/index.json'
+          p = json.load(open(prov_path))
+          body = open(idx_path, 'rb').read()
+          new = hashlib.sha256(body).hexdigest()
+          old = (p['files'].get('lang/index.json') or {}).get('sha256')
+          p['files']['lang/index.json'] = {'sha256': new, 'bytes': len(body)}
+          recs = [r for r in (p.get('derived') or []) if r.get('file') != 'lang/index.json']
+          recs.append({
+              'file': 'lang/index.json',
+              'why': 'the language index describes the packs, so the re-vendor that writes the packs regenerates it',
+              'rebaselined_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+              'previous_sha256': old,
+              'sha256': new,
+              'generator': 'orion-web tools/lang_index.py at commit ' + build,
+              'generator_sha256': gen,
+          })
+          p['derived'] = recs
+          json.dump(p, open(prov_path, 'w'), ensure_ascii=False, indent=1)
+          open(prov_path, 'a').write('\n')
+          print('provenance re-baselined for lang/index.json: %s -> %s' % (old, new))
+          PY
+
       - name: Commit it, if the shell moved
         run: |
           set -euo pipefail
@@ -90,7 +155,14 @@ jobs:
           PY
           git config user.name "ORION CI"
           git config user.email "ci@aethongroup.example"
-          git add build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json
+          # WHAT THE FETCH WROTE, NOT A HAND LIST OF IT. The add named the shell directory and
+          # guard-baseline.json, and fetch-shell.py also writes build/shell-manifest.json and the tree's own
+          # index - so after the commit there were unstaged changes, and the push retry below could not
+          # rebase: measured 2026-12-23 on run 51247378221, "error: cannot rebase: You have unstaged changes.
+          # Please commit or stash them", which reads as a git complaint rather than as a check that broke,
+          # and left the pin behind while every later build refused it. A runner checkout is clean, so
+          # everything dirty here is the fetch's own output.
+          git add -A
           git commit -m "shell: re-vendor the deployed shell ($(cat /tmp/revendor.txt)) [skip ci]"
           # This run fetched the tree a minute ago, and anything pushed to main since then makes the
           # push a non-fast-forward. Run 50485281919 failed exactly that way at 12:08:08, eight
@@ -99,7 +171,22 @@ jobs:
           # and try once more; a second rejection is a real conflict and is left to fail loudly.
           if ! git push origin HEAD:main; then
             echo "push rejected; rebasing onto main and trying once more"
-            git fetch --depth=1 origin main
+            # DEEPEN, NOT --depth=1. The checkout is one commit deep, so a depth-1 fetch of the new main
+            # leaves the clone with no merge base: every file both sides touched then reads as an add/add
+            # conflict, and the retry dies on a conflict that does not exist in the history. Measured
+            # 2026-12-23 on run 51258104648, where the proof lane pushed proof/last-run.json while this run
+            # was fetching: "Auto-merging proof/last-run.json / CONFLICT (add/add): Merge conflict in
+            # proof/last-run.json" - and main was linear the whole time.
+            git fetch --deepen=50 origin main
+            # A REBASE THAT CANNOT RUN MUST SAY SO IN ITS OWN WORDS. If anything is still unstaged here, the
+            # add above missed a file and the rebase dies with git's own complaint; say which file instead, so
+            # the next reader is not left reading "cannot rebase" as a verdict about the tree.
+            if [ -n "$(git status --porcelain)" ]; then
+              echo "FAIL: the retry cannot rebase because the fetch left files uncommitted:"
+              git status --porcelain | head -10
+              echo "      that is a gap in this workflow's add, not a conflict on main"
+              exit 1
+            fi
             git rebase origin/main
             git push origin HEAD:main
           fi

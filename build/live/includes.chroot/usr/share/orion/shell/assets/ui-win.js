@@ -384,6 +384,14 @@
 
     wrap.appendChild(tabs); wrap.appendChild(cmd); wrap.appendChild(addr);
     fm.insertBefore(wrap, fm.firstChild);
+    /* THE MENU ROW FOLLOWS THE CAPTION, AND THE CAPTION IS BUILT HERE. The shell put the row at the top of the
+       body when the window was made, which is before this strip exists, so the row has to be re-placed once
+       the tab strip is in the document - otherwise the window opens with the menu where its caption should be. */
+    try {
+      var wobj = null;
+      for (var wi = 0; wi < WINS.length; wi++) if (WINS[wi].el === win) { wobj = WINS[wi]; break; }
+      if (wobj) winShdrEnsure(wobj);
+    } catch (e) { }
     fm.classList.add('wx-on');
     if (hdr) hdr.style.display = 'none';
     var tt = win.querySelector('.tb .tt');
