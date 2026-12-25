@@ -336,6 +336,32 @@ jobs:
         timeout-minutes: 15
         run: python3 build/check-credit.py
 
+      # THE GENERATOR BOTH LANGUAGE GATES COUNT WITH, FETCHED THE WAY THE RE-VENDOR FETCHES IT.
+      # The gates measure the tree the image builds: the vendored shell with the declared patches applied
+      # and the declared fill cells landed. A cell landing in a tree that already carries lang/index.json
+      # changes the numbers that index must show, so both gates refuse to measure without the tool that owns
+      # the counting rule - and neither was given one here. Measured on main e14447d3, 2026-12-25, run
+      # 51806350474: "gate_exit": "3", "gate_exit_step": "Every key the selected shell can show exists in
+      # its language packs", "gate_last_line": "UNMEASURED: the pack fills did not apply (exit 1): REFUSED:
+      # 158 cell(s) would be written into the packs and lang/index.json would then describe numbers the packs
+      # no longer hold". The disc steps after it failed because there was no disc. The same file that
+      # regenerated the index at re-vendor time is the one that recomputes it here, at the commit the shell's
+      # own provenance names, so there stays one copy of the rule. Unreachable is COULD-NOT-RUN with the ref
+      # named, never a skip: a gate that measured a tree without the fills would pass on a picker nobody ships.
+      - name: The generator the picker's numbers are counted with
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          if ! curl -fsS "$URL" -o "$RUNNER_TEMP/lang_index.py"; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so neither language gate could measure the tree the image builds. The disc was not built."
+            exit 3
+          fi
+          echo "ORION_LANG_INDEX=$RUNNER_TEMP/lang_index.py" >> "$GITHUB_ENV"
+          echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)"
+
       # The shell offers 98 languages in Settings and fetches each one's words at runtime.
       # This runs the vendored shell in Arabic and in French and compares every visible
       # string, and every placeholder, title and aria-label, with the same surface in the
