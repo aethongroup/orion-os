@@ -254,6 +254,19 @@ def main(argv):
 
     rows = [{"locale": code, "key": key} for code, gap in missing.items() for key in gap]
 
+    # A BLOCKED PACK IS A NUMBER ON SCREEN, NOT A SILENCE. Some packs cannot be filled honestly without a native
+    # reader - Latin has no grounded modern-UI vocabulary, Shona has no word for a clock ceiling. Those are recorded
+    # in build/lang-native-review-needed.json with the reason and the count of cells still English, and this gate
+    # prints them every run so "pending" and "stopped" can never look the same in a log.
+    try:
+        blocked = json.load(open(os.path.join(HERE, "lang-native-review-needed.json"), encoding="utf-8")).get("packs") or {}
+        if blocked:
+            print("blocked on a native reader: %s" % ", ".join(
+                "%s %s cell(s) (%s)" % (code, info.get("cells_left_english", "?"), info.get("blocked_on", "a reader"))
+                for code, info in sorted(blocked.items())))
+    except (OSError, ValueError):
+        pass
+
     # A PACK THAT ANSWERS A KEY IN ENGLISH IS NOT DONE, AND UNTIL 2026-12-25 THIS GATE COULD NOT SEE ONE. The charge
     # above is built from keys a pack does not carry, so a pack that carries every key and answers 29 of them in
     # English was called complete: measured on the deployed shell that day, 7,071 cells across 97 packs were the
