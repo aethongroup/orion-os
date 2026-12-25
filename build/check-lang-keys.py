@@ -83,6 +83,16 @@ def with_shell_patches(shell_dir):
     import subprocess
     import tempfile
 
+    # A TREE THAT IS NOT THE VENDORED ONE IS A FIXTURE, NOT THE IMAGE. Applying the repo's declared patches to a
+    # synthetic tree fails on the first hunk (0001 expects the real index.html at its own line), and the failure
+    # arrived as UNMEASURED in the gate's own self-test, which then exited 3 before any waiver question was asked -
+    # so the CI sequence stopped at step one. Measured 2026-12-25 on main 92bdc1d: sh build/check-selected-shell-keys.sh
+    # --self-test exited 3 with "the declared patch 0001 ... does not apply". The patches and the fills describe the
+    # vendored tree; a fixture measures its own.
+    if os.path.realpath(shell_dir) != os.path.realpath(DEFAULT_SHELL):
+        print("measured: %s is not the vendored shell, so no declared patch and no fill was applied - this run "
+              "measures that tree as it stands" % shell_dir)
+        return shell_dir
     repo = os.path.dirname(HERE)
     patches_dir = os.path.join(repo, "build", "shell-patches")
     patches = sorted(f for f in os.listdir(patches_dir) if f.endswith(".patch")) if os.path.isdir(patches_dir) else []
@@ -432,13 +442,17 @@ def main(argv):
         print("      a fill is a declared shell patch, so a re-vendor cannot remove it - restore the cells or declare")
         print("      the removal, and never let a pack lose a translation to a re-vendor again")
         return 1
-        covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
-        if covered:
-            print("%d cell(s) the waiver names are in their pack now: %s"
-                  % (len(covered), ", ".join("%s %s" % cell for cell in covered[:12])))
-            print("FAIL: the waiver is stale - the translation landed, so delete %s and let the gate measure"
-                  " the gap it names" % waiver_name)
-            return 1
+    # THE STALE-WAIVER CHECK WAS DEAD CODE, and its own self-test is what said so: the case "a stale waiver did not
+    # fail the gate" ran green on 2026-12-25 because this block sat after a `return 1` inside the lost-cell guard,
+    # so it only ran when a pack had already lost a translation - the one case where the waiver is not the question.
+    # Lifted out, it runs on every green path, which is what "the waiver names a cell its pack carries" needs.
+    covered = sorted(waived - {(r["locale"], r["key"]) for r in rows})
+    if covered:
+        print("%d cell(s) the waiver names are in their pack now: %s"
+              % (len(covered), ", ".join("%s %s" % cell for cell in covered[:12])))
+        print("FAIL: the waiver is stale - the translation landed, so delete %s and let the gate measure"
+              " the gap it names" % waiver_name)
+        return 1
 
     frozen = set()
     try:
@@ -452,7 +466,16 @@ def main(argv):
     # fails, so the number can be seen falling instead of being quietly carried.
     dated = set()
     dated_meta = {}
+    # THE RECORD DESCRIBES THE VENDORED TREE, so a run over any other tree does not read it. Measured 2026-12-25:
+    # the gate's own self-test builds a one-pack fixture, the record's four de cells were "in their pack now" because
+    # that fixture has no de pack at all, and the self-test failed on a gap that does not exist. An absent pack read
+    # as a covered one is the same defect shape as an absent input read as an empty one.
+    vendored = os.path.realpath(orig_dir) == os.path.realpath(DEFAULT_SHELL)
+    if not vendored:
+        print("new-drawn record: not read - this run measures %s, and the record describes the vendored tree" % orig_dir)
     try:
+        if not vendored:
+            raise FileNotFoundError(GROWTH)
         rec = json.load(open(GROWTH, encoding="utf-8"))
         dated = {(c[0], c[1]) for c in rec.get("cells") or [] if isinstance(c, list) and len(c) == 2}
         dated_meta = rec

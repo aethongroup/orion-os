@@ -28,10 +28,6 @@
   ],
   [
    "af",
-   "br_back"
-  ],
-  [
-   "af",
    "br_bm_off"
   ],
   [
@@ -52,15 +48,7 @@
   ],
   [
    "af",
-   "br_close"
-  ],
-  [
-   "af",
    "br_close_tab"
-  ],
-  [
-   "af",
-   "br_delete"
   ],
   [
    "af",
@@ -77,10 +65,6 @@
   [
    "af",
    "br_dl_page"
-  ],
-  [
-   "af",
-   "br_downloads"
   ],
   [
    "af",
@@ -101,10 +85,6 @@
   [
    "af",
    "br_history"
-  ],
-  [
-   "af",
-   "br_home"
   ],
   [
    "af",
@@ -376,10 +356,6 @@
   ],
   [
    "am",
-   "br_back"
-  ],
-  [
-   "am",
    "br_bm_off"
   ],
   [
@@ -400,15 +376,7 @@
   ],
   [
    "am",
-   "br_close"
-  ],
-  [
-   "am",
    "br_close_tab"
-  ],
-  [
-   "am",
-   "br_delete"
   ],
   [
    "am",
@@ -425,10 +393,6 @@
   [
    "am",
    "br_dl_page"
-  ],
-  [
-   "am",
-   "br_downloads"
   ],
   [
    "am",
@@ -449,10 +413,6 @@
   [
    "am",
    "br_history"
-  ],
-  [
-   "am",
-   "br_home"
   ],
   [
    "am",
@@ -724,10 +684,6 @@
   ],
   [
    "az",
-   "br_back"
-  ],
-  [
-   "az",
    "br_bm_off"
   ],
   [
@@ -748,15 +704,7 @@
   ],
   [
    "az",
-   "br_close"
-  ],
-  [
-   "az",
    "br_close_tab"
-  ],
-  [
-   "az",
-   "br_delete"
   ],
   [
    "az",
@@ -773,10 +721,6 @@
   [
    "az",
    "br_dl_page"
-  ],
-  [
-   "az",
-   "br_downloads"
   ],
   [
    "az",
@@ -797,10 +741,6 @@
   [
    "az",
    "br_history"
-  ],
-  [
-   "az",
-   "br_home"
   ],
   [
    "az",
@@ -1072,10 +1012,6 @@
   ],
   [
    "bg",
-   "br_back"
-  ],
-  [
-   "bg",
    "br_bm_off"
   ],
   [
@@ -1096,15 +1032,7 @@
   ],
   [
    "bg",
-   "br_close"
-  ],
-  [
-   "bg",
    "br_close_tab"
-  ],
-  [
-   "bg",
-   "br_delete"
   ],
   [
    "bg",
@@ -1121,10 +1049,6 @@
   [
    "bg",
    "br_dl_page"
-  ],
-  [
-   "bg",
-   "br_downloads"
   ],
   [
    "bg",
@@ -1145,10 +1069,6 @@
   [
    "bg",
    "br_history"
-  ],
-  [
-   "bg",
-   "br_home"
   ],
   [
    "bg",
@@ -1420,10 +1340,6 @@
   ],
   [
    "bn",
-   "br_back"
-  ],
-  [
-   "bn",
    "br_bm_off"
   ],
   [
@@ -1444,15 +1360,7 @@
   ],
   [
    "bn",
-   "br_close"
-  ],
-  [
-   "bn",
    "br_close_tab"
-  ],
-  [
-   "bn",
-   "br_delete"
   ],
   [
    "bn",
@@ -1469,10 +1377,6 @@
   [
    "bn",
    "br_dl_page"
-  ],
-  [
-   "bn",
-   "br_downloads"
   ],
   [
    "bn",
@@ -1493,10 +1397,6 @@
   [
    "bn",
    "br_history"
-  ],
-  [
-   "bn",
-   "br_home"
   ],
   [
    "bn",
@@ -1768,10 +1668,6 @@
   ],
   [
    "bs",
-   "br_back"
-  ],
-  [
-   "bs",
    "br_bm_off"
   ],
   [
@@ -1792,15 +1688,7 @@
   ],
   [
    "bs",
-   "br_close"
-  ],
-  [
-   "bs",
    "br_close_tab"
-  ],
-  [
-   "bs",
-   "br_delete"
   ],
   [
    "bs",
@@ -1817,10 +1705,6 @@
   [
    "bs",
    "br_dl_page"
-  ],
-  [
-   "bs",
-   "br_downloads"
   ],
   [
    "bs",
@@ -1841,10 +1725,6 @@
   [
    "bs",
    "br_history"
-  ],
-  [
-   "bs",
-   "br_home"
   ],
   [
    "bs",
@@ -2172,10 +2052,6 @@
   ],
   [
    "ca",
-   "br_back"
-  ],
-  [
-   "ca",
    "br_bm_off"
   ],
   [
@@ -2196,15 +2072,7 @@
   ],
   [
    "ca",
-   "br_close"
-  ],
-  [
-   "ca",
    "br_close_tab"
-  ],
-  [
-   "ca",
-   "br_delete"
   ],
   [
    "ca",
@@ -2221,10 +2089,6 @@
   [
    "ca",
    "br_dl_page"
-  ],
-  [
-   "ca",
-   "br_downloads"
   ],
   [
    "ca",
@@ -2245,10 +2109,6 @@
   [
    "ca",
    "br_history"
-  ],
-  [
-   "ca",
-   "br_home"
   ],
   [
    "ca",
@@ -2576,10 +2436,6 @@
   ],
   [
    "ceb",
-   "br_back"
-  ],
-  [
-   "ceb",
    "br_bm_off"
   ],
   [
@@ -2600,15 +2456,7 @@
   ],
   [
    "ceb",
-   "br_close"
-  ],
-  [
-   "ceb",
    "br_close_tab"
-  ],
-  [
-   "ceb",
-   "br_delete"
   ],
   [
    "ceb",
@@ -2625,10 +2473,6 @@
   [
    "ceb",
    "br_dl_page"
-  ],
-  [
-   "ceb",
-   "br_downloads"
   ],
   [
    "ceb",
@@ -2649,10 +2493,6 @@
   [
    "ceb",
    "br_history"
-  ],
-  [
-   "ceb",
-   "br_home"
   ],
   [
    "ceb",
@@ -2924,10 +2764,6 @@
   ],
   [
    "cy",
-   "br_back"
-  ],
-  [
-   "cy",
    "br_bm_off"
   ],
   [
@@ -2948,15 +2784,7 @@
   ],
   [
    "cy",
-   "br_close"
-  ],
-  [
-   "cy",
    "br_close_tab"
-  ],
-  [
-   "cy",
-   "br_delete"
   ],
   [
    "cy",
@@ -2973,10 +2801,6 @@
   [
    "cy",
    "br_dl_page"
-  ],
-  [
-   "cy",
-   "br_downloads"
   ],
   [
    "cy",
@@ -2997,10 +2821,6 @@
   [
    "cy",
    "br_history"
-  ],
-  [
-   "cy",
-   "br_home"
   ],
   [
    "cy",
@@ -3152,10 +2972,6 @@
   ],
   [
    "el",
-   "br_back"
-  ],
-  [
-   "el",
    "br_bm_off"
   ],
   [
@@ -3176,15 +2992,7 @@
   ],
   [
    "el",
-   "br_close"
-  ],
-  [
-   "el",
    "br_close_tab"
-  ],
-  [
-   "el",
-   "br_delete"
   ],
   [
    "el",
@@ -3201,10 +3009,6 @@
   [
    "el",
    "br_dl_page"
-  ],
-  [
-   "el",
-   "br_downloads"
   ],
   [
    "el",
@@ -3225,10 +3029,6 @@
   [
    "el",
    "br_history"
-  ],
-  [
-   "el",
-   "br_home"
   ],
   [
    "el",
@@ -3500,10 +3300,6 @@
   ],
   [
    "eo",
-   "br_back"
-  ],
-  [
-   "eo",
    "br_bm_off"
   ],
   [
@@ -3524,15 +3320,7 @@
   ],
   [
    "eo",
-   "br_close"
-  ],
-  [
-   "eo",
    "br_close_tab"
-  ],
-  [
-   "eo",
-   "br_delete"
   ],
   [
    "eo",
@@ -3549,10 +3337,6 @@
   [
    "eo",
    "br_dl_page"
-  ],
-  [
-   "eo",
-   "br_downloads"
   ],
   [
    "eo",
@@ -3573,10 +3357,6 @@
   [
    "eo",
    "br_history"
-  ],
-  [
-   "eo",
-   "br_home"
   ],
   [
    "eo",
@@ -3848,10 +3628,6 @@
   ],
   [
    "es",
-   "br_back"
-  ],
-  [
-   "es",
    "br_bm_off"
   ],
   [
@@ -3872,15 +3648,7 @@
   ],
   [
    "es",
-   "br_close"
-  ],
-  [
-   "es",
    "br_close_tab"
-  ],
-  [
-   "es",
-   "br_delete"
   ],
   [
    "es",
@@ -3897,10 +3665,6 @@
   [
    "es",
    "br_dl_page"
-  ],
-  [
-   "es",
-   "br_downloads"
   ],
   [
    "es",
@@ -3921,10 +3685,6 @@
   [
    "es",
    "br_history"
-  ],
-  [
-   "es",
-   "br_home"
   ],
   [
    "es",
@@ -4252,10 +4012,6 @@
   ],
   [
    "et",
-   "br_back"
-  ],
-  [
-   "et",
    "br_bm_off"
   ],
   [
@@ -4276,15 +4032,7 @@
   ],
   [
    "et",
-   "br_close"
-  ],
-  [
-   "et",
    "br_close_tab"
-  ],
-  [
-   "et",
-   "br_delete"
   ],
   [
    "et",
@@ -4301,10 +4049,6 @@
   [
    "et",
    "br_dl_page"
-  ],
-  [
-   "et",
-   "br_downloads"
   ],
   [
    "et",
@@ -4325,10 +4069,6 @@
   [
    "et",
    "br_history"
-  ],
-  [
-   "et",
-   "br_home"
   ],
   [
    "et",
@@ -4600,10 +4340,6 @@
   ],
   [
    "eu",
-   "br_back"
-  ],
-  [
-   "eu",
    "br_bm_off"
   ],
   [
@@ -4624,15 +4360,7 @@
   ],
   [
    "eu",
-   "br_close"
-  ],
-  [
-   "eu",
    "br_close_tab"
-  ],
-  [
-   "eu",
-   "br_delete"
   ],
   [
    "eu",
@@ -4649,10 +4377,6 @@
   [
    "eu",
    "br_dl_page"
-  ],
-  [
-   "eu",
-   "br_downloads"
   ],
   [
    "eu",
@@ -4673,10 +4397,6 @@
   [
    "eu",
    "br_history"
-  ],
-  [
-   "eu",
-   "br_home"
   ],
   [
    "eu",
@@ -4948,10 +4668,6 @@
   ],
   [
    "fa",
-   "br_back"
-  ],
-  [
-   "fa",
    "br_bm_off"
   ],
   [
@@ -4972,15 +4688,7 @@
   ],
   [
    "fa",
-   "br_close"
-  ],
-  [
-   "fa",
    "br_close_tab"
-  ],
-  [
-   "fa",
-   "br_delete"
   ],
   [
    "fa",
@@ -4997,10 +4705,6 @@
   [
    "fa",
    "br_dl_page"
-  ],
-  [
-   "fa",
-   "br_downloads"
   ],
   [
    "fa",
@@ -5021,10 +4725,6 @@
   [
    "fa",
    "br_history"
-  ],
-  [
-   "fa",
-   "br_home"
   ],
   [
    "fa",
@@ -5296,10 +4996,6 @@
   ],
   [
    "fi",
-   "br_back"
-  ],
-  [
-   "fi",
    "br_bm_off"
   ],
   [
@@ -5320,15 +5016,7 @@
   ],
   [
    "fi",
-   "br_close"
-  ],
-  [
-   "fi",
    "br_close_tab"
-  ],
-  [
-   "fi",
-   "br_delete"
   ],
   [
    "fi",
@@ -5345,10 +5033,6 @@
   [
    "fi",
    "br_dl_page"
-  ],
-  [
-   "fi",
-   "br_downloads"
   ],
   [
    "fi",
@@ -5369,10 +5053,6 @@
   [
    "fi",
    "br_history"
-  ],
-  [
-   "fi",
-   "br_home"
   ],
   [
    "fi",
@@ -5624,10 +5304,6 @@
   ],
   [
    "fr",
-   "a_sec"
-  ],
-  [
-   "fr",
    "ab_boot_none"
   ],
   [
@@ -5641,10 +5317,6 @@
   [
    "fr",
    "br_addr"
-  ],
-  [
-   "fr",
-   "br_back"
   ],
   [
    "fr",
@@ -5668,15 +5340,7 @@
   ],
   [
    "fr",
-   "br_close"
-  ],
-  [
-   "fr",
    "br_close_tab"
-  ],
-  [
-   "fr",
-   "br_delete"
   ],
   [
    "fr",
@@ -5693,10 +5357,6 @@
   [
    "fr",
    "br_dl_page"
-  ],
-  [
-   "fr",
-   "br_downloads"
   ],
   [
    "fr",
@@ -5717,10 +5377,6 @@
   [
    "fr",
    "br_history"
-  ],
-  [
-   "fr",
-   "br_home"
   ],
   [
    "fr",
@@ -5872,10 +5528,6 @@
   ],
   [
    "fy",
-   "br_back"
-  ],
-  [
-   "fy",
    "br_bm_off"
   ],
   [
@@ -5896,15 +5548,7 @@
   ],
   [
    "fy",
-   "br_close"
-  ],
-  [
-   "fy",
    "br_close_tab"
-  ],
-  [
-   "fy",
-   "br_delete"
   ],
   [
    "fy",
@@ -5921,10 +5565,6 @@
   [
    "fy",
    "br_dl_page"
-  ],
-  [
-   "fy",
-   "br_downloads"
   ],
   [
    "fy",
@@ -5945,10 +5585,6 @@
   [
    "fy",
    "br_history"
-  ],
-  [
-   "fy",
-   "br_home"
   ],
   [
    "fy",
@@ -6220,10 +5856,6 @@
   ],
   [
    "ga",
-   "br_back"
-  ],
-  [
-   "ga",
    "br_bm_off"
   ],
   [
@@ -6244,15 +5876,7 @@
   ],
   [
    "ga",
-   "br_close"
-  ],
-  [
-   "ga",
    "br_close_tab"
-  ],
-  [
-   "ga",
-   "br_delete"
   ],
   [
    "ga",
@@ -6269,10 +5893,6 @@
   [
    "ga",
    "br_dl_page"
-  ],
-  [
-   "ga",
-   "br_downloads"
   ],
   [
    "ga",
@@ -6293,10 +5913,6 @@
   [
    "ga",
    "br_history"
-  ],
-  [
-   "ga",
-   "br_home"
   ],
   [
    "ga",
@@ -6448,10 +6064,6 @@
   ],
   [
    "gl",
-   "br_back"
-  ],
-  [
-   "gl",
    "br_bm_off"
   ],
   [
@@ -6472,15 +6084,7 @@
   ],
   [
    "gl",
-   "br_close"
-  ],
-  [
-   "gl",
    "br_close_tab"
-  ],
-  [
-   "gl",
-   "br_delete"
   ],
   [
    "gl",
@@ -6497,10 +6101,6 @@
   [
    "gl",
    "br_dl_page"
-  ],
-  [
-   "gl",
-   "br_downloads"
   ],
   [
    "gl",
@@ -6521,10 +6121,6 @@
   [
    "gl",
    "br_history"
-  ],
-  [
-   "gl",
-   "br_home"
   ],
   [
    "gl",
@@ -6796,10 +6392,6 @@
   ],
   [
    "gu",
-   "br_back"
-  ],
-  [
-   "gu",
    "br_bm_off"
   ],
   [
@@ -6820,15 +6412,7 @@
   ],
   [
    "gu",
-   "br_close"
-  ],
-  [
-   "gu",
    "br_close_tab"
-  ],
-  [
-   "gu",
-   "br_delete"
   ],
   [
    "gu",
@@ -6845,10 +6429,6 @@
   [
    "gu",
    "br_dl_page"
-  ],
-  [
-   "gu",
-   "br_downloads"
   ],
   [
    "gu",
@@ -6869,10 +6449,6 @@
   [
    "gu",
    "br_history"
-  ],
-  [
-   "gu",
-   "br_home"
   ],
   [
    "gu",
@@ -7144,10 +6720,6 @@
   ],
   [
    "ha",
-   "br_back"
-  ],
-  [
-   "ha",
    "br_bm_off"
   ],
   [
@@ -7168,15 +6740,7 @@
   ],
   [
    "ha",
-   "br_close"
-  ],
-  [
-   "ha",
    "br_close_tab"
-  ],
-  [
-   "ha",
-   "br_delete"
   ],
   [
    "ha",
@@ -7193,10 +6757,6 @@
   [
    "ha",
    "br_dl_page"
-  ],
-  [
-   "ha",
-   "br_downloads"
   ],
   [
    "ha",
@@ -7217,10 +6777,6 @@
   [
    "ha",
    "br_history"
-  ],
-  [
-   "ha",
-   "br_home"
   ],
   [
    "ha",
@@ -7492,10 +7048,6 @@
   ],
   [
    "haw",
-   "br_back"
-  ],
-  [
-   "haw",
    "br_bm_off"
   ],
   [
@@ -7516,15 +7068,7 @@
   ],
   [
    "haw",
-   "br_close"
-  ],
-  [
-   "haw",
    "br_close_tab"
-  ],
-  [
-   "haw",
-   "br_delete"
   ],
   [
    "haw",
@@ -7541,10 +7085,6 @@
   [
    "haw",
    "br_dl_page"
-  ],
-  [
-   "haw",
-   "br_downloads"
   ],
   [
    "haw",
@@ -7565,10 +7105,6 @@
   [
    "haw",
    "br_history"
-  ],
-  [
-   "haw",
-   "br_home"
   ],
   [
    "haw",
@@ -7840,10 +7376,6 @@
   ],
   [
    "he",
-   "br_back"
-  ],
-  [
-   "he",
    "br_bm_off"
   ],
   [
@@ -7864,15 +7396,7 @@
   ],
   [
    "he",
-   "br_close"
-  ],
-  [
-   "he",
    "br_close_tab"
-  ],
-  [
-   "he",
-   "br_delete"
   ],
   [
    "he",
@@ -7889,10 +7413,6 @@
   [
    "he",
    "br_dl_page"
-  ],
-  [
-   "he",
-   "br_downloads"
   ],
   [
    "he",
@@ -7913,10 +7433,6 @@
   [
    "he",
    "br_history"
-  ],
-  [
-   "he",
-   "br_home"
   ],
   [
    "he",
@@ -8244,10 +7760,6 @@
   ],
   [
    "hi",
-   "br_back"
-  ],
-  [
-   "hi",
    "br_bm_off"
   ],
   [
@@ -8268,15 +7780,7 @@
   ],
   [
    "hi",
-   "br_close"
-  ],
-  [
-   "hi",
    "br_close_tab"
-  ],
-  [
-   "hi",
-   "br_delete"
   ],
   [
    "hi",
@@ -8293,10 +7797,6 @@
   [
    "hi",
    "br_dl_page"
-  ],
-  [
-   "hi",
-   "br_downloads"
   ],
   [
    "hi",
@@ -8317,10 +7817,6 @@
   [
    "hi",
    "br_history"
-  ],
-  [
-   "hi",
-   "br_home"
   ],
   [
    "hi",
@@ -8592,10 +8088,6 @@
   ],
   [
    "hr",
-   "br_back"
-  ],
-  [
-   "hr",
    "br_bm_off"
   ],
   [
@@ -8616,15 +8108,7 @@
   ],
   [
    "hr",
-   "br_close"
-  ],
-  [
-   "hr",
    "br_close_tab"
-  ],
-  [
-   "hr",
-   "br_delete"
   ],
   [
    "hr",
@@ -8641,10 +8125,6 @@
   [
    "hr",
    "br_dl_page"
-  ],
-  [
-   "hr",
-   "br_downloads"
   ],
   [
    "hr",
@@ -8665,10 +8145,6 @@
   [
    "hr",
    "br_history"
-  ],
-  [
-   "hr",
-   "br_home"
   ],
   [
    "hr",
@@ -8996,10 +8472,6 @@
   ],
   [
    "ht",
-   "br_back"
-  ],
-  [
-   "ht",
    "br_bm_off"
   ],
   [
@@ -9020,15 +8492,7 @@
   ],
   [
    "ht",
-   "br_close"
-  ],
-  [
-   "ht",
    "br_close_tab"
-  ],
-  [
-   "ht",
-   "br_delete"
   ],
   [
    "ht",
@@ -9045,10 +8509,6 @@
   [
    "ht",
    "br_dl_page"
-  ],
-  [
-   "ht",
-   "br_downloads"
   ],
   [
    "ht",
@@ -9069,10 +8529,6 @@
   [
    "ht",
    "br_history"
-  ],
-  [
-   "ht",
-   "br_home"
   ],
   [
    "ht",
@@ -9344,10 +8800,6 @@
   ],
   [
    "hu",
-   "br_back"
-  ],
-  [
-   "hu",
    "br_bm_off"
   ],
   [
@@ -9368,15 +8820,7 @@
   ],
   [
    "hu",
-   "br_close"
-  ],
-  [
-   "hu",
    "br_close_tab"
-  ],
-  [
-   "hu",
-   "br_delete"
   ],
   [
    "hu",
@@ -9393,10 +8837,6 @@
   [
    "hu",
    "br_dl_page"
-  ],
-  [
-   "hu",
-   "br_downloads"
   ],
   [
    "hu",
@@ -9417,10 +8857,6 @@
   [
    "hu",
    "br_history"
-  ],
-  [
-   "hu",
-   "br_home"
   ],
   [
    "hu",
@@ -9692,10 +9128,6 @@
   ],
   [
    "hy",
-   "br_back"
-  ],
-  [
-   "hy",
    "br_bm_off"
   ],
   [
@@ -9716,15 +9148,7 @@
   ],
   [
    "hy",
-   "br_close"
-  ],
-  [
-   "hy",
    "br_close_tab"
-  ],
-  [
-   "hy",
-   "br_delete"
   ],
   [
    "hy",
@@ -9741,10 +9165,6 @@
   [
    "hy",
    "br_dl_page"
-  ],
-  [
-   "hy",
-   "br_downloads"
   ],
   [
    "hy",
@@ -9765,10 +9185,6 @@
   [
    "hy",
    "br_history"
-  ],
-  [
-   "hy",
-   "br_home"
   ],
   [
    "hy",
@@ -10052,23 +9468,11 @@
   ],
   [
    "id",
-   "br_close"
-  ],
-  [
-   "id",
-   "br_delete"
-  ],
-  [
-   "id",
    "br_dl_done"
   ],
   [
    "id",
    "br_dl_page"
-  ],
-  [
-   "id",
-   "br_downloads"
   ],
   [
    "id",
@@ -10081,10 +9485,6 @@
   [
    "id",
    "br_history"
-  ],
-  [
-   "id",
-   "br_home"
   ],
   [
    "id",
@@ -10248,10 +9648,6 @@
   ],
   [
    "ig",
-   "br_back"
-  ],
-  [
-   "ig",
    "br_bm_off"
   ],
   [
@@ -10272,15 +9668,7 @@
   ],
   [
    "ig",
-   "br_close"
-  ],
-  [
-   "ig",
    "br_close_tab"
-  ],
-  [
-   "ig",
-   "br_delete"
   ],
   [
    "ig",
@@ -10297,10 +9685,6 @@
   [
    "ig",
    "br_dl_page"
-  ],
-  [
-   "ig",
-   "br_downloads"
   ],
   [
    "ig",
@@ -10321,10 +9705,6 @@
   [
    "ig",
    "br_history"
-  ],
-  [
-   "ig",
-   "br_home"
   ],
   [
    "ig",
@@ -10540,10 +9920,6 @@
   ],
   [
    "is",
-   "br_back"
-  ],
-  [
-   "is",
    "br_bm_off"
   ],
   [
@@ -10564,15 +9940,7 @@
   ],
   [
    "is",
-   "br_close"
-  ],
-  [
-   "is",
    "br_close_tab"
-  ],
-  [
-   "is",
-   "br_delete"
   ],
   [
    "is",
@@ -10589,10 +9957,6 @@
   [
    "is",
    "br_dl_page"
-  ],
-  [
-   "is",
-   "br_downloads"
   ],
   [
    "is",
@@ -10613,10 +9977,6 @@
   [
    "is",
    "br_history"
-  ],
-  [
-   "is",
-   "br_home"
   ],
   [
    "is",
@@ -10888,10 +10248,6 @@
   ],
   [
    "it",
-   "br_back"
-  ],
-  [
-   "it",
    "br_bm_off"
   ],
   [
@@ -10912,15 +10268,7 @@
   ],
   [
    "it",
-   "br_close"
-  ],
-  [
-   "it",
    "br_close_tab"
-  ],
-  [
-   "it",
-   "br_delete"
   ],
   [
    "it",
@@ -10937,10 +10285,6 @@
   [
    "it",
    "br_dl_page"
-  ],
-  [
-   "it",
-   "br_downloads"
   ],
   [
    "it",
@@ -10961,10 +10305,6 @@
   [
    "it",
    "br_history"
-  ],
-  [
-   "it",
-   "br_home"
   ],
   [
    "it",
@@ -11292,10 +10632,6 @@
   ],
   [
    "ja",
-   "br_back"
-  ],
-  [
-   "ja",
    "br_bm_off"
   ],
   [
@@ -11316,15 +10652,7 @@
   ],
   [
    "ja",
-   "br_close"
-  ],
-  [
-   "ja",
    "br_close_tab"
-  ],
-  [
-   "ja",
-   "br_delete"
   ],
   [
    "ja",
@@ -11341,10 +10669,6 @@
   [
    "ja",
    "br_dl_page"
-  ],
-  [
-   "ja",
-   "br_downloads"
   ],
   [
    "ja",
@@ -11365,10 +10689,6 @@
   [
    "ja",
    "br_history"
-  ],
-  [
-   "ja",
-   "br_home"
   ],
   [
    "ja",
@@ -11584,10 +10904,6 @@
   ],
   [
    "ka",
-   "br_back"
-  ],
-  [
-   "ka",
    "br_bm_off"
   ],
   [
@@ -11608,15 +10924,7 @@
   ],
   [
    "ka",
-   "br_close"
-  ],
-  [
-   "ka",
    "br_close_tab"
-  ],
-  [
-   "ka",
-   "br_delete"
   ],
   [
    "ka",
@@ -11633,10 +10941,6 @@
   [
    "ka",
    "br_dl_page"
-  ],
-  [
-   "ka",
-   "br_downloads"
   ],
   [
    "ka",
@@ -11657,10 +10961,6 @@
   [
    "ka",
    "br_history"
-  ],
-  [
-   "ka",
-   "br_home"
   ],
   [
    "ka",
@@ -11932,10 +11232,6 @@
   ],
   [
    "kk",
-   "br_back"
-  ],
-  [
-   "kk",
    "br_bm_off"
   ],
   [
@@ -11956,15 +11252,7 @@
   ],
   [
    "kk",
-   "br_close"
-  ],
-  [
-   "kk",
    "br_close_tab"
-  ],
-  [
-   "kk",
-   "br_delete"
   ],
   [
    "kk",
@@ -11981,10 +11269,6 @@
   [
    "kk",
    "br_dl_page"
-  ],
-  [
-   "kk",
-   "br_downloads"
   ],
   [
    "kk",
@@ -12005,10 +11289,6 @@
   [
    "kk",
    "br_history"
-  ],
-  [
-   "kk",
-   "br_home"
   ],
   [
    "kk",
@@ -12280,10 +11560,6 @@
   ],
   [
    "km",
-   "br_back"
-  ],
-  [
-   "km",
    "br_bm_off"
   ],
   [
@@ -12304,15 +11580,7 @@
   ],
   [
    "km",
-   "br_close"
-  ],
-  [
-   "km",
    "br_close_tab"
-  ],
-  [
-   "km",
-   "br_delete"
   ],
   [
    "km",
@@ -12329,10 +11597,6 @@
   [
    "km",
    "br_dl_page"
-  ],
-  [
-   "km",
-   "br_downloads"
   ],
   [
    "km",
@@ -12353,10 +11617,6 @@
   [
    "km",
    "br_history"
-  ],
-  [
-   "km",
-   "br_home"
   ],
   [
    "km",
@@ -12572,10 +11832,6 @@
   ],
   [
    "kn",
-   "br_back"
-  ],
-  [
-   "kn",
    "br_bm_off"
   ],
   [
@@ -12596,15 +11852,7 @@
   ],
   [
    "kn",
-   "br_close"
-  ],
-  [
-   "kn",
    "br_close_tab"
-  ],
-  [
-   "kn",
-   "br_delete"
   ],
   [
    "kn",
@@ -12621,10 +11869,6 @@
   [
    "kn",
    "br_dl_page"
-  ],
-  [
-   "kn",
-   "br_downloads"
   ],
   [
    "kn",
@@ -12645,10 +11889,6 @@
   [
    "kn",
    "br_history"
-  ],
-  [
-   "kn",
-   "br_home"
   ],
   [
    "kn",
@@ -12920,10 +12160,6 @@
   ],
   [
    "ko",
-   "br_back"
-  ],
-  [
-   "ko",
    "br_bm_off"
   ],
   [
@@ -12944,15 +12180,7 @@
   ],
   [
    "ko",
-   "br_close"
-  ],
-  [
-   "ko",
    "br_close_tab"
-  ],
-  [
-   "ko",
-   "br_delete"
   ],
   [
    "ko",
@@ -12969,10 +12197,6 @@
   [
    "ko",
    "br_dl_page"
-  ],
-  [
-   "ko",
-   "br_downloads"
   ],
   [
    "ko",
@@ -12993,10 +12217,6 @@
   [
    "ko",
    "br_history"
-  ],
-  [
-   "ko",
-   "br_home"
   ],
   [
    "ko",
@@ -13212,10 +12432,6 @@
   ],
   [
    "ku",
-   "br_back"
-  ],
-  [
-   "ku",
    "br_bm_off"
   ],
   [
@@ -13236,15 +12452,7 @@
   ],
   [
    "ku",
-   "br_close"
-  ],
-  [
-   "ku",
    "br_close_tab"
-  ],
-  [
-   "ku",
-   "br_delete"
   ],
   [
    "ku",
@@ -13261,10 +12469,6 @@
   [
    "ku",
    "br_dl_page"
-  ],
-  [
-   "ku",
-   "br_downloads"
   ],
   [
    "ku",
@@ -13285,10 +12489,6 @@
   [
    "ku",
    "br_history"
-  ],
-  [
-   "ku",
-   "br_home"
   ],
   [
    "ku",
@@ -13560,10 +12760,6 @@
   ],
   [
    "ky",
-   "br_back"
-  ],
-  [
-   "ky",
    "br_bm_off"
   ],
   [
@@ -13584,15 +12780,7 @@
   ],
   [
    "ky",
-   "br_close"
-  ],
-  [
-   "ky",
    "br_close_tab"
-  ],
-  [
-   "ky",
-   "br_delete"
   ],
   [
    "ky",
@@ -13609,10 +12797,6 @@
   [
    "ky",
    "br_dl_page"
-  ],
-  [
-   "ky",
-   "br_downloads"
   ],
   [
    "ky",
@@ -13633,10 +12817,6 @@
   [
    "ky",
    "br_history"
-  ],
-  [
-   "ky",
-   "br_home"
   ],
   [
    "ky",
@@ -13908,10 +13088,6 @@
   ],
   [
    "la",
-   "br_back"
-  ],
-  [
-   "la",
    "br_bm_off"
   ],
   [
@@ -13932,15 +13108,7 @@
   ],
   [
    "la",
-   "br_close"
-  ],
-  [
-   "la",
    "br_close_tab"
-  ],
-  [
-   "la",
-   "br_delete"
   ],
   [
    "la",
@@ -13957,10 +13125,6 @@
   [
    "la",
    "br_dl_page"
-  ],
-  [
-   "la",
-   "br_downloads"
   ],
   [
    "la",
@@ -13981,10 +13145,6 @@
   [
    "la",
    "br_history"
-  ],
-  [
-   "la",
-   "br_home"
   ],
   [
    "la",
@@ -14256,10 +13416,6 @@
   ],
   [
    "lb",
-   "br_back"
-  ],
-  [
-   "lb",
    "br_bm_off"
   ],
   [
@@ -14280,15 +13436,7 @@
   ],
   [
    "lb",
-   "br_close"
-  ],
-  [
-   "lb",
    "br_close_tab"
-  ],
-  [
-   "lb",
-   "br_delete"
   ],
   [
    "lb",
@@ -14305,10 +13453,6 @@
   [
    "lb",
    "br_dl_page"
-  ],
-  [
-   "lb",
-   "br_downloads"
   ],
   [
    "lb",
@@ -14329,10 +13473,6 @@
   [
    "lb",
    "br_history"
-  ],
-  [
-   "lb",
-   "br_home"
   ],
   [
    "lb",
@@ -14604,10 +13744,6 @@
   ],
   [
    "lo",
-   "br_back"
-  ],
-  [
-   "lo",
    "br_bm_off"
   ],
   [
@@ -14628,15 +13764,7 @@
   ],
   [
    "lo",
-   "br_close"
-  ],
-  [
-   "lo",
    "br_close_tab"
-  ],
-  [
-   "lo",
-   "br_delete"
   ],
   [
    "lo",
@@ -14653,10 +13781,6 @@
   [
    "lo",
    "br_dl_page"
-  ],
-  [
-   "lo",
-   "br_downloads"
   ],
   [
    "lo",
@@ -14677,10 +13801,6 @@
   [
    "lo",
    "br_history"
-  ],
-  [
-   "lo",
-   "br_home"
   ],
   [
    "lo",
@@ -14896,10 +14016,6 @@
   ],
   [
    "lt",
-   "br_back"
-  ],
-  [
-   "lt",
    "br_bm_off"
   ],
   [
@@ -14920,15 +14036,7 @@
   ],
   [
    "lt",
-   "br_close"
-  ],
-  [
-   "lt",
    "br_close_tab"
-  ],
-  [
-   "lt",
-   "br_delete"
   ],
   [
    "lt",
@@ -14945,10 +14053,6 @@
   [
    "lt",
    "br_dl_page"
-  ],
-  [
-   "lt",
-   "br_downloads"
   ],
   [
    "lt",
@@ -14969,10 +14073,6 @@
   [
    "lt",
    "br_history"
-  ],
-  [
-   "lt",
-   "br_home"
   ],
   [
    "lt",
@@ -15356,10 +14456,6 @@
   ],
   [
    "lv",
-   "br_back"
-  ],
-  [
-   "lv",
    "br_bm_off"
   ],
   [
@@ -15380,15 +14476,7 @@
   ],
   [
    "lv",
-   "br_close"
-  ],
-  [
-   "lv",
    "br_close_tab"
-  ],
-  [
-   "lv",
-   "br_delete"
   ],
   [
    "lv",
@@ -15405,10 +14493,6 @@
   [
    "lv",
    "br_dl_page"
-  ],
-  [
-   "lv",
-   "br_downloads"
   ],
   [
    "lv",
@@ -15429,10 +14513,6 @@
   [
    "lv",
    "br_history"
-  ],
-  [
-   "lv",
-   "br_home"
   ],
   [
    "lv",
@@ -15760,10 +14840,6 @@
   ],
   [
    "mg",
-   "br_back"
-  ],
-  [
-   "mg",
    "br_bm_off"
   ],
   [
@@ -15784,15 +14860,7 @@
   ],
   [
    "mg",
-   "br_close"
-  ],
-  [
-   "mg",
    "br_close_tab"
-  ],
-  [
-   "mg",
-   "br_delete"
   ],
   [
    "mg",
@@ -15809,10 +14877,6 @@
   [
    "mg",
    "br_dl_page"
-  ],
-  [
-   "mg",
-   "br_downloads"
   ],
   [
    "mg",
@@ -15833,10 +14897,6 @@
   [
    "mg",
    "br_history"
-  ],
-  [
-   "mg",
-   "br_home"
   ],
   [
    "mg",
@@ -16108,10 +15168,6 @@
   ],
   [
    "mk",
-   "br_back"
-  ],
-  [
-   "mk",
    "br_bm_off"
   ],
   [
@@ -16132,15 +15188,7 @@
   ],
   [
    "mk",
-   "br_close"
-  ],
-  [
-   "mk",
    "br_close_tab"
-  ],
-  [
-   "mk",
-   "br_delete"
   ],
   [
    "mk",
@@ -16157,10 +15205,6 @@
   [
    "mk",
    "br_dl_page"
-  ],
-  [
-   "mk",
-   "br_downloads"
   ],
   [
    "mk",
@@ -16181,10 +15225,6 @@
   [
    "mk",
    "br_history"
-  ],
-  [
-   "mk",
-   "br_home"
   ],
   [
    "mk",
@@ -16456,10 +15496,6 @@
   ],
   [
    "ml",
-   "br_back"
-  ],
-  [
-   "ml",
    "br_bm_off"
   ],
   [
@@ -16480,15 +15516,7 @@
   ],
   [
    "ml",
-   "br_close"
-  ],
-  [
-   "ml",
    "br_close_tab"
-  ],
-  [
-   "ml",
-   "br_delete"
   ],
   [
    "ml",
@@ -16505,10 +15533,6 @@
   [
    "ml",
    "br_dl_page"
-  ],
-  [
-   "ml",
-   "br_downloads"
   ],
   [
    "ml",
@@ -16529,10 +15553,6 @@
   [
    "ml",
    "br_history"
-  ],
-  [
-   "ml",
-   "br_home"
   ],
   [
    "ml",
@@ -16804,10 +15824,6 @@
   ],
   [
    "mn",
-   "br_back"
-  ],
-  [
-   "mn",
    "br_bm_off"
   ],
   [
@@ -16828,15 +15844,7 @@
   ],
   [
    "mn",
-   "br_close"
-  ],
-  [
-   "mn",
    "br_close_tab"
-  ],
-  [
-   "mn",
-   "br_delete"
   ],
   [
    "mn",
@@ -16853,10 +15861,6 @@
   [
    "mn",
    "br_dl_page"
-  ],
-  [
-   "mn",
-   "br_downloads"
   ],
   [
    "mn",
@@ -16877,10 +15881,6 @@
   [
    "mn",
    "br_history"
-  ],
-  [
-   "mn",
-   "br_home"
   ],
   [
    "mn",
@@ -17152,10 +16152,6 @@
   ],
   [
    "mr",
-   "br_back"
-  ],
-  [
-   "mr",
    "br_bm_off"
   ],
   [
@@ -17176,15 +16172,7 @@
   ],
   [
    "mr",
-   "br_close"
-  ],
-  [
-   "mr",
    "br_close_tab"
-  ],
-  [
-   "mr",
-   "br_delete"
   ],
   [
    "mr",
@@ -17201,10 +16189,6 @@
   [
    "mr",
    "br_dl_page"
-  ],
-  [
-   "mr",
-   "br_downloads"
   ],
   [
    "mr",
@@ -17225,10 +16209,6 @@
   [
    "mr",
    "br_history"
-  ],
-  [
-   "mr",
-   "br_home"
   ],
   [
    "mr",
@@ -17500,10 +16480,6 @@
   ],
   [
    "ms",
-   "br_back"
-  ],
-  [
-   "ms",
    "br_bm_off"
   ],
   [
@@ -17524,15 +16500,7 @@
   ],
   [
    "ms",
-   "br_close"
-  ],
-  [
-   "ms",
    "br_close_tab"
-  ],
-  [
-   "ms",
-   "br_delete"
   ],
   [
    "ms",
@@ -17549,10 +16517,6 @@
   [
    "ms",
    "br_dl_page"
-  ],
-  [
-   "ms",
-   "br_downloads"
   ],
   [
    "ms",
@@ -17573,10 +16537,6 @@
   [
    "ms",
    "br_history"
-  ],
-  [
-   "ms",
-   "br_home"
   ],
   [
    "ms",
@@ -18072,10 +17032,6 @@
   ],
   [
    "my",
-   "br_back"
-  ],
-  [
-   "my",
    "br_bm_off"
   ],
   [
@@ -18096,15 +17052,7 @@
   ],
   [
    "my",
-   "br_close"
-  ],
-  [
-   "my",
    "br_close_tab"
-  ],
-  [
-   "my",
-   "br_delete"
   ],
   [
    "my",
@@ -18121,10 +17069,6 @@
   [
    "my",
    "br_dl_page"
-  ],
-  [
-   "my",
-   "br_downloads"
   ],
   [
    "my",
@@ -18145,10 +17089,6 @@
   [
    "my",
    "br_history"
-  ],
-  [
-   "my",
-   "br_home"
   ],
   [
    "my",
@@ -18364,10 +17304,6 @@
   ],
   [
    "ne",
-   "br_back"
-  ],
-  [
-   "ne",
    "br_bm_off"
   ],
   [
@@ -18388,15 +17324,7 @@
   ],
   [
    "ne",
-   "br_close"
-  ],
-  [
-   "ne",
    "br_close_tab"
-  ],
-  [
-   "ne",
-   "br_delete"
   ],
   [
    "ne",
@@ -18413,10 +17341,6 @@
   [
    "ne",
    "br_dl_page"
-  ],
-  [
-   "ne",
-   "br_downloads"
   ],
   [
    "ne",
@@ -18437,10 +17361,6 @@
   [
    "ne",
    "br_history"
-  ],
-  [
-   "ne",
-   "br_home"
   ],
   [
    "ne",
@@ -18712,10 +17632,6 @@
   ],
   [
    "nl",
-   "br_back"
-  ],
-  [
-   "nl",
    "br_bm_off"
   ],
   [
@@ -18736,15 +17652,7 @@
   ],
   [
    "nl",
-   "br_close"
-  ],
-  [
-   "nl",
    "br_close_tab"
-  ],
-  [
-   "nl",
-   "br_delete"
   ],
   [
    "nl",
@@ -18761,10 +17669,6 @@
   [
    "nl",
    "br_dl_page"
-  ],
-  [
-   "nl",
-   "br_downloads"
   ],
   [
    "nl",
@@ -18785,10 +17689,6 @@
   [
    "nl",
    "br_history"
-  ],
-  [
-   "nl",
-   "br_home"
   ],
   [
    "nl",
@@ -19060,10 +17960,6 @@
   ],
   [
    "no",
-   "br_back"
-  ],
-  [
-   "no",
    "br_bm_off"
   ],
   [
@@ -19084,15 +17980,7 @@
   ],
   [
    "no",
-   "br_close"
-  ],
-  [
-   "no",
    "br_close_tab"
-  ],
-  [
-   "no",
-   "br_delete"
   ],
   [
    "no",
@@ -19109,10 +17997,6 @@
   [
    "no",
    "br_dl_page"
-  ],
-  [
-   "no",
-   "br_downloads"
   ],
   [
    "no",
@@ -19133,10 +18017,6 @@
   [
    "no",
    "br_history"
-  ],
-  [
-   "no",
-   "br_home"
   ],
   [
    "no",
@@ -19408,10 +18288,6 @@
   ],
   [
    "ny",
-   "br_back"
-  ],
-  [
-   "ny",
    "br_bm_off"
   ],
   [
@@ -19432,15 +18308,7 @@
   ],
   [
    "ny",
-   "br_close"
-  ],
-  [
-   "ny",
    "br_close_tab"
-  ],
-  [
-   "ny",
-   "br_delete"
   ],
   [
    "ny",
@@ -19457,10 +18325,6 @@
   [
    "ny",
    "br_dl_page"
-  ],
-  [
-   "ny",
-   "br_downloads"
   ],
   [
    "ny",
@@ -19481,10 +18345,6 @@
   [
    "ny",
    "br_history"
-  ],
-  [
-   "ny",
-   "br_home"
   ],
   [
    "ny",
@@ -19756,10 +18616,6 @@
   ],
   [
    "pa",
-   "br_back"
-  ],
-  [
-   "pa",
    "br_bm_off"
   ],
   [
@@ -19780,15 +18636,7 @@
   ],
   [
    "pa",
-   "br_close"
-  ],
-  [
-   "pa",
    "br_close_tab"
-  ],
-  [
-   "pa",
-   "br_delete"
   ],
   [
    "pa",
@@ -19805,10 +18653,6 @@
   [
    "pa",
    "br_dl_page"
-  ],
-  [
-   "pa",
-   "br_downloads"
   ],
   [
    "pa",
@@ -19829,10 +18673,6 @@
   [
    "pa",
    "br_history"
-  ],
-  [
-   "pa",
-   "br_home"
   ],
   [
    "pa",
@@ -20104,10 +18944,6 @@
   ],
   [
    "pl",
-   "br_back"
-  ],
-  [
-   "pl",
    "br_bm_off"
   ],
   [
@@ -20128,15 +18964,7 @@
   ],
   [
    "pl",
-   "br_close"
-  ],
-  [
-   "pl",
    "br_close_tab"
-  ],
-  [
-   "pl",
-   "br_delete"
   ],
   [
    "pl",
@@ -20153,10 +18981,6 @@
   [
    "pl",
    "br_dl_page"
-  ],
-  [
-   "pl",
-   "br_downloads"
   ],
   [
    "pl",
@@ -20177,10 +19001,6 @@
   [
    "pl",
    "br_history"
-  ],
-  [
-   "pl",
-   "br_home"
   ],
   [
    "pl",
@@ -20564,10 +19384,6 @@
   ],
   [
    "ps",
-   "br_back"
-  ],
-  [
-   "ps",
    "br_bm_off"
   ],
   [
@@ -20588,15 +19404,7 @@
   ],
   [
    "ps",
-   "br_close"
-  ],
-  [
-   "ps",
    "br_close_tab"
-  ],
-  [
-   "ps",
-   "br_delete"
   ],
   [
    "ps",
@@ -20613,10 +19421,6 @@
   [
    "ps",
    "br_dl_page"
-  ],
-  [
-   "ps",
-   "br_downloads"
   ],
   [
    "ps",
@@ -20637,10 +19441,6 @@
   [
    "ps",
    "br_history"
-  ],
-  [
-   "ps",
-   "br_home"
   ],
   [
    "ps",
@@ -20912,10 +19712,6 @@
   ],
   [
    "pt",
-   "br_back"
-  ],
-  [
-   "pt",
    "br_bm_off"
   ],
   [
@@ -20936,15 +19732,7 @@
   ],
   [
    "pt",
-   "br_close"
-  ],
-  [
-   "pt",
    "br_close_tab"
-  ],
-  [
-   "pt",
-   "br_delete"
   ],
   [
    "pt",
@@ -20961,10 +19749,6 @@
   [
    "pt",
    "br_dl_page"
-  ],
-  [
-   "pt",
-   "br_downloads"
   ],
   [
    "pt",
@@ -20985,10 +19769,6 @@
   [
    "pt",
    "br_history"
-  ],
-  [
-   "pt",
-   "br_home"
   ],
   [
    "pt",
@@ -21316,10 +20096,6 @@
   ],
   [
    "ro",
-   "br_back"
-  ],
-  [
-   "ro",
    "br_bm_off"
   ],
   [
@@ -21340,15 +20116,7 @@
   ],
   [
    "ro",
-   "br_close"
-  ],
-  [
-   "ro",
    "br_close_tab"
-  ],
-  [
-   "ro",
-   "br_delete"
   ],
   [
    "ro",
@@ -21365,10 +20133,6 @@
   [
    "ro",
    "br_dl_page"
-  ],
-  [
-   "ro",
-   "br_downloads"
   ],
   [
    "ro",
@@ -21389,10 +20153,6 @@
   [
    "ro",
    "br_history"
-  ],
-  [
-   "ro",
-   "br_home"
   ],
   [
    "ro",
@@ -21720,10 +20480,6 @@
   ],
   [
    "ru",
-   "br_back"
-  ],
-  [
-   "ru",
    "br_bm_off"
   ],
   [
@@ -21744,15 +20500,7 @@
   ],
   [
    "ru",
-   "br_close"
-  ],
-  [
-   "ru",
    "br_close_tab"
-  ],
-  [
-   "ru",
-   "br_delete"
   ],
   [
    "ru",
@@ -21769,10 +20517,6 @@
   [
    "ru",
    "br_dl_page"
-  ],
-  [
-   "ru",
-   "br_downloads"
   ],
   [
    "ru",
@@ -21793,10 +20537,6 @@
   [
    "ru",
    "br_history"
-  ],
-  [
-   "ru",
-   "br_home"
   ],
   [
    "ru",
@@ -22180,10 +20920,6 @@
   ],
   [
    "rw",
-   "br_back"
-  ],
-  [
-   "rw",
    "br_bm_off"
   ],
   [
@@ -22204,15 +20940,7 @@
   ],
   [
    "rw",
-   "br_close"
-  ],
-  [
-   "rw",
    "br_close_tab"
-  ],
-  [
-   "rw",
-   "br_delete"
   ],
   [
    "rw",
@@ -22229,10 +20957,6 @@
   [
    "rw",
    "br_dl_page"
-  ],
-  [
-   "rw",
-   "br_downloads"
   ],
   [
    "rw",
@@ -22253,10 +20977,6 @@
   [
    "rw",
    "br_history"
-  ],
-  [
-   "rw",
-   "br_home"
   ],
   [
    "rw",
@@ -22528,10 +21248,6 @@
   ],
   [
    "sd",
-   "br_back"
-  ],
-  [
-   "sd",
    "br_bm_off"
   ],
   [
@@ -22552,15 +21268,7 @@
   ],
   [
    "sd",
-   "br_close"
-  ],
-  [
-   "sd",
    "br_close_tab"
-  ],
-  [
-   "sd",
-   "br_delete"
   ],
   [
    "sd",
@@ -22577,10 +21285,6 @@
   [
    "sd",
    "br_dl_page"
-  ],
-  [
-   "sd",
-   "br_downloads"
   ],
   [
    "sd",
@@ -22601,10 +21305,6 @@
   [
    "sd",
    "br_history"
-  ],
-  [
-   "sd",
-   "br_home"
   ],
   [
    "sd",
@@ -22876,10 +21576,6 @@
   ],
   [
    "si",
-   "br_back"
-  ],
-  [
-   "si",
    "br_bm_off"
   ],
   [
@@ -22900,15 +21596,7 @@
   ],
   [
    "si",
-   "br_close"
-  ],
-  [
-   "si",
    "br_close_tab"
-  ],
-  [
-   "si",
-   "br_delete"
   ],
   [
    "si",
@@ -22925,10 +21613,6 @@
   [
    "si",
    "br_dl_page"
-  ],
-  [
-   "si",
-   "br_downloads"
   ],
   [
    "si",
@@ -22949,10 +21633,6 @@
   [
    "si",
    "br_history"
-  ],
-  [
-   "si",
-   "br_home"
   ],
   [
    "si",
@@ -23224,10 +21904,6 @@
   ],
   [
    "sk",
-   "br_back"
-  ],
-  [
-   "sk",
    "br_bm_off"
   ],
   [
@@ -23248,15 +21924,7 @@
   ],
   [
    "sk",
-   "br_close"
-  ],
-  [
-   "sk",
    "br_close_tab"
-  ],
-  [
-   "sk",
-   "br_delete"
   ],
   [
    "sk",
@@ -23273,10 +21941,6 @@
   [
    "sk",
    "br_dl_page"
-  ],
-  [
-   "sk",
-   "br_downloads"
   ],
   [
    "sk",
@@ -23297,10 +21961,6 @@
   [
    "sk",
    "br_history"
-  ],
-  [
-   "sk",
-   "br_home"
   ],
   [
    "sk",
@@ -23684,10 +22344,6 @@
   ],
   [
    "sl",
-   "br_back"
-  ],
-  [
-   "sl",
    "br_bm_off"
   ],
   [
@@ -23708,15 +22364,7 @@
   ],
   [
    "sl",
-   "br_close"
-  ],
-  [
-   "sl",
    "br_close_tab"
-  ],
-  [
-   "sl",
-   "br_delete"
   ],
   [
    "sl",
@@ -23733,10 +22381,6 @@
   [
    "sl",
    "br_dl_page"
-  ],
-  [
-   "sl",
-   "br_downloads"
   ],
   [
    "sl",
@@ -23757,10 +22401,6 @@
   [
    "sl",
    "br_history"
-  ],
-  [
-   "sl",
-   "br_home"
   ],
   [
    "sl",
@@ -24144,10 +22784,6 @@
   ],
   [
    "sm",
-   "br_back"
-  ],
-  [
-   "sm",
    "br_bm_off"
   ],
   [
@@ -24168,15 +22804,7 @@
   ],
   [
    "sm",
-   "br_close"
-  ],
-  [
-   "sm",
    "br_close_tab"
-  ],
-  [
-   "sm",
-   "br_delete"
   ],
   [
    "sm",
@@ -24193,10 +22821,6 @@
   [
    "sm",
    "br_dl_page"
-  ],
-  [
-   "sm",
-   "br_downloads"
   ],
   [
    "sm",
@@ -24217,10 +22841,6 @@
   [
    "sm",
    "br_history"
-  ],
-  [
-   "sm",
-   "br_home"
   ],
   [
    "sm",
@@ -24544,10 +23164,6 @@
   ],
   [
    "sn",
-   "br_downloads"
-  ],
-  [
-   "sn",
    "br_engine_silent"
   ],
   [
@@ -24565,10 +23181,6 @@
   [
    "sn",
    "br_history"
-  ],
-  [
-   "sn",
-   "br_home"
   ],
   [
    "sn",
@@ -24840,10 +23452,6 @@
   ],
   [
    "so",
-   "br_back"
-  ],
-  [
-   "so",
    "br_bm_off"
   ],
   [
@@ -24864,15 +23472,7 @@
   ],
   [
    "so",
-   "br_close"
-  ],
-  [
-   "so",
    "br_close_tab"
-  ],
-  [
-   "so",
-   "br_delete"
   ],
   [
    "so",
@@ -24889,10 +23489,6 @@
   [
    "so",
    "br_dl_page"
-  ],
-  [
-   "so",
-   "br_downloads"
   ],
   [
    "so",
@@ -24913,10 +23509,6 @@
   [
    "so",
    "br_history"
-  ],
-  [
-   "so",
-   "br_home"
   ],
   [
    "so",
@@ -25188,10 +23780,6 @@
   ],
   [
    "sq",
-   "br_back"
-  ],
-  [
-   "sq",
    "br_bm_off"
   ],
   [
@@ -25212,15 +23800,7 @@
   ],
   [
    "sq",
-   "br_close"
-  ],
-  [
-   "sq",
    "br_close_tab"
-  ],
-  [
-   "sq",
-   "br_delete"
   ],
   [
    "sq",
@@ -25237,10 +23817,6 @@
   [
    "sq",
    "br_dl_page"
-  ],
-  [
-   "sq",
-   "br_downloads"
   ],
   [
    "sq",
@@ -25261,10 +23837,6 @@
   [
    "sq",
    "br_history"
-  ],
-  [
-   "sq",
-   "br_home"
   ],
   [
    "sq",
@@ -25536,10 +24108,6 @@
   ],
   [
    "sr",
-   "br_back"
-  ],
-  [
-   "sr",
    "br_bm_off"
   ],
   [
@@ -25560,15 +24128,7 @@
   ],
   [
    "sr",
-   "br_close"
-  ],
-  [
-   "sr",
    "br_close_tab"
-  ],
-  [
-   "sr",
-   "br_delete"
   ],
   [
    "sr",
@@ -25585,10 +24145,6 @@
   [
    "sr",
    "br_dl_page"
-  ],
-  [
-   "sr",
-   "br_downloads"
   ],
   [
    "sr",
@@ -25609,10 +24165,6 @@
   [
    "sr",
    "br_history"
-  ],
-  [
-   "sr",
-   "br_home"
   ],
   [
    "sr",
@@ -25940,10 +24492,6 @@
   ],
   [
    "sv",
-   "br_back"
-  ],
-  [
-   "sv",
    "br_bm_off"
   ],
   [
@@ -25964,15 +24512,7 @@
   ],
   [
    "sv",
-   "br_close"
-  ],
-  [
-   "sv",
    "br_close_tab"
-  ],
-  [
-   "sv",
-   "br_delete"
   ],
   [
    "sv",
@@ -25989,10 +24529,6 @@
   [
    "sv",
    "br_dl_page"
-  ],
-  [
-   "sv",
-   "br_downloads"
   ],
   [
    "sv",
@@ -26013,10 +24549,6 @@
   [
    "sv",
    "br_history"
-  ],
-  [
-   "sv",
-   "br_home"
   ],
   [
    "sv",
@@ -26288,10 +24820,6 @@
   ],
   [
    "sw",
-   "br_back"
-  ],
-  [
-   "sw",
    "br_bm_off"
   ],
   [
@@ -26312,15 +24840,7 @@
   ],
   [
    "sw",
-   "br_close"
-  ],
-  [
-   "sw",
    "br_close_tab"
-  ],
-  [
-   "sw",
-   "br_delete"
   ],
   [
    "sw",
@@ -26337,10 +24857,6 @@
   [
    "sw",
    "br_dl_page"
-  ],
-  [
-   "sw",
-   "br_downloads"
   ],
   [
    "sw",
@@ -26361,10 +24877,6 @@
   [
    "sw",
    "br_history"
-  ],
-  [
-   "sw",
-   "br_home"
   ],
   [
    "sw",
@@ -26636,10 +25148,6 @@
   ],
   [
    "ta",
-   "br_back"
-  ],
-  [
-   "ta",
    "br_bm_off"
   ],
   [
@@ -26660,15 +25168,7 @@
   ],
   [
    "ta",
-   "br_close"
-  ],
-  [
-   "ta",
    "br_close_tab"
-  ],
-  [
-   "ta",
-   "br_delete"
   ],
   [
    "ta",
@@ -26685,10 +25185,6 @@
   [
    "ta",
    "br_dl_page"
-  ],
-  [
-   "ta",
-   "br_downloads"
   ],
   [
    "ta",
@@ -26709,10 +25205,6 @@
   [
    "ta",
    "br_history"
-  ],
-  [
-   "ta",
-   "br_home"
   ],
   [
    "ta",
@@ -26984,10 +25476,6 @@
   ],
   [
    "te",
-   "br_back"
-  ],
-  [
-   "te",
    "br_bm_off"
   ],
   [
@@ -27008,15 +25496,7 @@
   ],
   [
    "te",
-   "br_close"
-  ],
-  [
-   "te",
    "br_close_tab"
-  ],
-  [
-   "te",
-   "br_delete"
   ],
   [
    "te",
@@ -27033,10 +25513,6 @@
   [
    "te",
    "br_dl_page"
-  ],
-  [
-   "te",
-   "br_downloads"
   ],
   [
    "te",
@@ -27057,10 +25533,6 @@
   [
    "te",
    "br_history"
-  ],
-  [
-   "te",
-   "br_home"
   ],
   [
    "te",
@@ -27332,10 +25804,6 @@
   ],
   [
    "tg",
-   "br_back"
-  ],
-  [
-   "tg",
    "br_bm_off"
   ],
   [
@@ -27356,15 +25824,7 @@
   ],
   [
    "tg",
-   "br_close"
-  ],
-  [
-   "tg",
    "br_close_tab"
-  ],
-  [
-   "tg",
-   "br_delete"
   ],
   [
    "tg",
@@ -27381,10 +25841,6 @@
   [
    "tg",
    "br_dl_page"
-  ],
-  [
-   "tg",
-   "br_downloads"
   ],
   [
    "tg",
@@ -27405,10 +25861,6 @@
   [
    "tg",
    "br_history"
-  ],
-  [
-   "tg",
-   "br_home"
   ],
   [
    "tg",
@@ -27680,10 +26132,6 @@
   ],
   [
    "th",
-   "br_back"
-  ],
-  [
-   "th",
    "br_bm_off"
   ],
   [
@@ -27704,15 +26152,7 @@
   ],
   [
    "th",
-   "br_close"
-  ],
-  [
-   "th",
    "br_close_tab"
-  ],
-  [
-   "th",
-   "br_delete"
   ],
   [
    "th",
@@ -27729,10 +26169,6 @@
   [
    "th",
    "br_dl_page"
-  ],
-  [
-   "th",
-   "br_downloads"
   ],
   [
    "th",
@@ -27753,10 +26189,6 @@
   [
    "th",
    "br_history"
-  ],
-  [
-   "th",
-   "br_home"
   ],
   [
    "th",
@@ -27972,10 +26404,6 @@
   ],
   [
    "tl",
-   "br_back"
-  ],
-  [
-   "tl",
    "br_bm_off"
   ],
   [
@@ -27996,15 +26424,7 @@
   ],
   [
    "tl",
-   "br_close"
-  ],
-  [
-   "tl",
    "br_close_tab"
-  ],
-  [
-   "tl",
-   "br_delete"
   ],
   [
    "tl",
@@ -28021,10 +26441,6 @@
   [
    "tl",
    "br_dl_page"
-  ],
-  [
-   "tl",
-   "br_downloads"
   ],
   [
    "tl",
@@ -28045,10 +26461,6 @@
   [
    "tl",
    "br_history"
-  ],
-  [
-   "tl",
-   "br_home"
   ],
   [
    "tl",
@@ -28320,10 +26732,6 @@
   ],
   [
    "tr",
-   "br_back"
-  ],
-  [
-   "tr",
    "br_bm_off"
   ],
   [
@@ -28344,15 +26752,7 @@
   ],
   [
    "tr",
-   "br_close"
-  ],
-  [
-   "tr",
    "br_close_tab"
-  ],
-  [
-   "tr",
-   "br_delete"
   ],
   [
    "tr",
@@ -28369,10 +26769,6 @@
   [
    "tr",
    "br_dl_page"
-  ],
-  [
-   "tr",
-   "br_downloads"
   ],
   [
    "tr",
@@ -28393,10 +26789,6 @@
   [
    "tr",
    "br_history"
-  ],
-  [
-   "tr",
-   "br_home"
   ],
   [
    "tr",
@@ -28668,10 +27060,6 @@
   ],
   [
    "uk",
-   "br_back"
-  ],
-  [
-   "uk",
    "br_bm_off"
   ],
   [
@@ -28692,15 +27080,7 @@
   ],
   [
    "uk",
-   "br_close"
-  ],
-  [
-   "uk",
    "br_close_tab"
-  ],
-  [
-   "uk",
-   "br_delete"
   ],
   [
    "uk",
@@ -28717,10 +27097,6 @@
   [
    "uk",
    "br_dl_page"
-  ],
-  [
-   "uk",
-   "br_downloads"
   ],
   [
    "uk",
@@ -28741,10 +27117,6 @@
   [
    "uk",
    "br_history"
-  ],
-  [
-   "uk",
-   "br_home"
   ],
   [
    "uk",
@@ -29128,10 +27500,6 @@
   ],
   [
    "ur",
-   "br_back"
-  ],
-  [
-   "ur",
    "br_bm_off"
   ],
   [
@@ -29152,15 +27520,7 @@
   ],
   [
    "ur",
-   "br_close"
-  ],
-  [
-   "ur",
    "br_close_tab"
-  ],
-  [
-   "ur",
-   "br_delete"
   ],
   [
    "ur",
@@ -29177,10 +27537,6 @@
   [
    "ur",
    "br_dl_page"
-  ],
-  [
-   "ur",
-   "br_downloads"
   ],
   [
    "ur",
@@ -29201,10 +27557,6 @@
   [
    "ur",
    "br_history"
-  ],
-  [
-   "ur",
-   "br_home"
   ],
   [
    "ur",
@@ -29476,10 +27828,6 @@
   ],
   [
    "uz",
-   "br_back"
-  ],
-  [
-   "uz",
    "br_bm_off"
   ],
   [
@@ -29500,15 +27848,7 @@
   ],
   [
    "uz",
-   "br_close"
-  ],
-  [
-   "uz",
    "br_close_tab"
-  ],
-  [
-   "uz",
-   "br_delete"
   ],
   [
    "uz",
@@ -29525,10 +27865,6 @@
   [
    "uz",
    "br_dl_page"
-  ],
-  [
-   "uz",
-   "br_downloads"
   ],
   [
    "uz",
@@ -29549,10 +27885,6 @@
   [
    "uz",
    "br_history"
-  ],
-  [
-   "uz",
-   "br_home"
   ],
   [
    "uz",
@@ -29824,10 +28156,6 @@
   ],
   [
    "vi",
-   "br_back"
-  ],
-  [
-   "vi",
    "br_bm_off"
   ],
   [
@@ -29848,15 +28176,7 @@
   ],
   [
    "vi",
-   "br_close"
-  ],
-  [
-   "vi",
    "br_close_tab"
-  ],
-  [
-   "vi",
-   "br_delete"
   ],
   [
    "vi",
@@ -29873,10 +28193,6 @@
   [
    "vi",
    "br_dl_page"
-  ],
-  [
-   "vi",
-   "br_downloads"
   ],
   [
    "vi",
@@ -29897,10 +28213,6 @@
   [
    "vi",
    "br_history"
-  ],
-  [
-   "vi",
-   "br_home"
   ],
   [
    "vi",
@@ -30116,10 +28428,6 @@
   ],
   [
    "xh",
-   "br_back"
-  ],
-  [
-   "xh",
    "br_bm_off"
   ],
   [
@@ -30140,15 +28448,7 @@
   ],
   [
    "xh",
-   "br_close"
-  ],
-  [
-   "xh",
    "br_close_tab"
-  ],
-  [
-   "xh",
-   "br_delete"
   ],
   [
    "xh",
@@ -30165,10 +28465,6 @@
   [
    "xh",
    "br_dl_page"
-  ],
-  [
-   "xh",
-   "br_downloads"
   ],
   [
    "xh",
@@ -30189,10 +28485,6 @@
   [
    "xh",
    "br_history"
-  ],
-  [
-   "xh",
-   "br_home"
   ],
   [
    "xh",
@@ -30464,10 +28756,6 @@
   ],
   [
    "yi",
-   "br_back"
-  ],
-  [
-   "yi",
    "br_bm_off"
   ],
   [
@@ -30488,15 +28776,7 @@
   ],
   [
    "yi",
-   "br_close"
-  ],
-  [
-   "yi",
    "br_close_tab"
-  ],
-  [
-   "yi",
-   "br_delete"
   ],
   [
    "yi",
@@ -30513,10 +28793,6 @@
   [
    "yi",
    "br_dl_page"
-  ],
-  [
-   "yi",
-   "br_downloads"
   ],
   [
    "yi",
@@ -30537,10 +28813,6 @@
   [
    "yi",
    "br_history"
-  ],
-  [
-   "yi",
-   "br_home"
   ],
   [
    "yi",
@@ -30812,10 +29084,6 @@
   ],
   [
    "yo",
-   "br_back"
-  ],
-  [
-   "yo",
    "br_bm_off"
   ],
   [
@@ -30836,15 +29104,7 @@
   ],
   [
    "yo",
-   "br_close"
-  ],
-  [
-   "yo",
    "br_close_tab"
-  ],
-  [
-   "yo",
-   "br_delete"
   ],
   [
    "yo",
@@ -30861,10 +29121,6 @@
   [
    "yo",
    "br_dl_page"
-  ],
-  [
-   "yo",
-   "br_downloads"
   ],
   [
    "yo",
@@ -30885,10 +29141,6 @@
   [
    "yo",
    "br_history"
-  ],
-  [
-   "yo",
-   "br_home"
   ],
   [
    "yo",
@@ -31104,10 +29356,6 @@
   ],
   [
    "zh-CN",
-   "br_back"
-  ],
-  [
-   "zh-CN",
    "br_bm_off"
   ],
   [
@@ -31128,15 +29376,7 @@
   ],
   [
    "zh-CN",
-   "br_close"
-  ],
-  [
-   "zh-CN",
    "br_close_tab"
-  ],
-  [
-   "zh-CN",
-   "br_delete"
   ],
   [
    "zh-CN",
@@ -31153,10 +29393,6 @@
   [
    "zh-CN",
    "br_dl_page"
-  ],
-  [
-   "zh-CN",
-   "br_downloads"
   ],
   [
    "zh-CN",
@@ -31177,10 +29413,6 @@
   [
    "zh-CN",
    "br_history"
-  ],
-  [
-   "zh-CN",
-   "br_home"
   ],
   [
    "zh-CN",
@@ -31396,10 +29628,6 @@
   ],
   [
    "zh-TW",
-   "br_back"
-  ],
-  [
-   "zh-TW",
    "br_bm_off"
   ],
   [
@@ -31420,15 +29648,7 @@
   ],
   [
    "zh-TW",
-   "br_close"
-  ],
-  [
-   "zh-TW",
    "br_close_tab"
-  ],
-  [
-   "zh-TW",
-   "br_delete"
   ],
   [
    "zh-TW",
@@ -31445,10 +29665,6 @@
   [
    "zh-TW",
    "br_dl_page"
-  ],
-  [
-   "zh-TW",
-   "br_downloads"
   ],
   [
    "zh-TW",
@@ -31469,10 +29685,6 @@
   [
    "zh-TW",
    "br_history"
-  ],
-  [
-   "zh-TW",
-   "br_home"
   ],
   [
    "zh-TW",
@@ -31688,10 +29900,6 @@
   ],
   [
    "zu",
-   "br_back"
-  ],
-  [
-   "zu",
    "br_bm_off"
   ],
   [
@@ -31712,15 +29920,7 @@
   ],
   [
    "zu",
-   "br_close"
-  ],
-  [
-   "zu",
    "br_close_tab"
-  ],
-  [
-   "zu",
-   "br_delete"
   ],
   [
    "zu",
@@ -31737,10 +29937,6 @@
   [
    "zu",
    "br_dl_page"
-  ],
-  [
-   "zu",
-   "br_downloads"
   ],
   [
    "zu",
@@ -31761,10 +29957,6 @@
   [
    "zu",
    "br_history"
-  ],
-  [
-   "zu",
-   "br_home"
   ],
   [
    "zu",
