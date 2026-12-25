@@ -1,4 +1,4 @@
-# base-shell: orion-web-v849
+# base-shell: orion-web-v851
 # base-sha256: d203ec79377fd7408e1c8c482bf26bdeb98206b43dfb44326b6b8a0e550a6e58
 # why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared
 #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002
@@ -9,20 +9,6 @@
 #
 # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 strings
 #       are governed by build/lang-59-glossary.md, whose notes travel in build/lang-59-queue.json.
-
-diff --git a/lang/da.json b/lang/da.json
-# re-measured 2026-12-25 against what the site serves NOW, and regenerated: the upstream packs moved under the
-# old hunk (da 1,108 keys, de 1,108, fr 1,108, cy 1,112 at the time of writing), so the patch no longer applied
-# and the re-vendor refused it rather than guessing. The base and the result are both re-read from the tree as it
-# is: base = the pack the site serves, result = the pack this repository carries. Measured deltas, per pack:
-#   da  +82 keys, 2 values corrected (br_close, br_downloads)  -> 1,190 keys
-#   de  -5 keys (the English copies that stay gaps)            -> 1,103 keys
-#   fr  -5 keys                                               -> 1,103 keys
-#   cy  -5 keys                                               -> 1,107 keys
-# Nothing else moves: the applied result is byte-for-byte the pack in build/live/.../shell/lang.
-diff --git a/lang/da.json b/lang/da.json
-diff --git a/lang/da.json b/lang/da.json
-diff --git a/lang/da.json b/lang/da.json
 diff --git a/lang/da.json b/lang/da.json
 --- a/lang/da.json
 +++ b/lang/da.json

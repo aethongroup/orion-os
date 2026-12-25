@@ -1,4 +1,4 @@
-# base-shell: orion-web-v849
+# base-shell: orion-web-v851
 # base-sha256: 7d982e4425b283025ff0f247c9fb2952c3a7d7449954f9874ae087cc4ed7e7ec
 # why: the de, fr and cy fills were carried in the vendored packs and a re-vendor (f190683, stamp orion-web-v845)
 #      took them out: de 1,189 -> 1,102 keys, fr 1,146 -> 1,102, cy 1,192 -> 1,106, and the picker went backwards
@@ -14,21 +14,6 @@
 # rule: a fill of the vendored tree is a declared patch or it is temporary. The packs carrying it is the state the
 #       patch produces, never a reason to retire the patch.
 #
-diff --git a/lang/cy.json b/lang/cy.json
-index 928127b..9009509 100644
-diff --git a/lang/de.json b/lang/de.json
-# re-measured 2026-12-25 against what the site serves NOW, and regenerated: the upstream packs moved under the
-# old hunk (da 1,108 keys, de 1,108, fr 1,108, cy 1,112 at the time of writing), so the patch no longer applied
-# and the re-vendor refused it rather than guessing. The base and the result are both re-read from the tree as it
-# is: base = the pack the site serves, result = the pack this repository carries. Measured deltas, per pack:
-#   da  +82 keys, 2 values corrected (br_close, br_downloads)  -> 1,190 keys
-#   de  -5 keys (the English copies that stay gaps)            -> 1,103 keys
-#   fr  -5 keys                                               -> 1,103 keys
-#   cy  -5 keys                                               -> 1,107 keys
-# Nothing else moves: the applied result is byte-for-byte the pack in build/live/.../shell/lang.
-diff --git a/lang/cy.json b/lang/cy.json
-diff --git a/lang/cy.json b/lang/cy.json
-diff --git a/lang/cy.json b/lang/cy.json
 diff --git a/lang/cy.json b/lang/cy.json
 --- a/lang/cy.json
 +++ b/lang/cy.json

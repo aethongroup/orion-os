@@ -1,4 +1,4 @@
-# base-shell: orion-web-v849
+# base-shell: orion-web-v851
 # base-sha256: 7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64
 # why: 0002 carried these fills and stopped applying forward: the re-vendor fetches the packs the site serves,
 #      and those bytes moved under it. Retiring it left the cells it used to fill missing again, so this patch
@@ -14,10 +14,6 @@
 # re-measured 2026-12-25: the upstream packs moved under this hunk as well (the same fetch that broke 0003),
 # so it was regenerated from the tree as it is - base = the pack the site serves now, result = the pack this
 # repository carries. Applied result is byte-for-byte the pack in build/live/.../shell/lang.
-diff --git a/lang/be.json b/lang/be.json
-diff --git a/lang/be.json b/lang/be.json
-diff --git a/lang/be.json b/lang/be.json
-diff --git a/lang/be.json b/lang/be.json
 diff --git a/lang/be.json b/lang/be.json
 --- a/lang/be.json
 +++ b/lang/be.json
