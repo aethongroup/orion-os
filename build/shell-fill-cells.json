@@ -463,6 +463,298 @@
   "nl m_ms": {
    "kind": "same-word",
    "why": "the millisecond symbol is 'ms' in Dutch too"
+  },
+  "da a_browse": {
+   "kind": "same-word",
+   "why": "'browser' is the Danish word for it"
+  },
+  "da br_title": {
+   "kind": "same-word",
+   "why": "'browser' is the Danish word for it"
+  },
+  "da browser": {
+   "kind": "same-word",
+   "why": "'browser' is the Danish word for it"
+  },
+  "da a_term": {
+   "kind": "same-word",
+   "why": "'terminal' is the Danish word for it"
+  },
+  "da terminal": {
+   "kind": "same-word",
+   "why": "'terminal' is the Danish word for it"
+  },
+  "da ab_build": {
+   "kind": "same-word",
+   "why": "'build' is the Danish word for a software build"
+  },
+  "da ab_ver": {
+   "kind": "same-word",
+   "why": "'version' is the Danish word for it"
+  },
+  "da m_ver": {
+   "kind": "same-word",
+   "why": "'version' is the Danish word for it"
+  },
+  "da app": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da app_2": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da sp_apps": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da launcher": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da prog_kind_app": {
+   "kind": "same-word",
+   "why": "'app' and 'apps' are the Danish words for them"
+  },
+  "da arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "da bios_1": {
+   "kind": "same-word",
+   "why": "a product name and a version number, kept as they are"
+  },
+  "da c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "da cat_sys": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da grp_system": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da m_sys": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da n_sys": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da sc_cat_sys": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da st_sys": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da system": {
+   "kind": "same-word",
+   "why": "'system' is the Danish word for it"
+  },
+  "da d_data": {
+   "kind": "same-word",
+   "why": "'data' is the Danish word for it"
+  },
+  "da d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "da ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "da ins_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Danish word for it"
+  },
+  "da m_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Danish word for it"
+  },
+  "da r_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Danish word for it"
+  },
+  "da ins_preflight": {
+   "kind": "same-word",
+   "why": "Danish print shops use preflight as their own term"
+  },
+  "da m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Danish too"
+  },
+  "da m_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Danish word for it"
+  },
+  "da qs_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Danish word for it"
+  },
+  "da m_online": {
+   "kind": "same-word",
+   "why": "'online' is the Danish word for it"
+  },
+  "da qs_online": {
+   "kind": "same-word",
+   "why": "'online' is the Danish word for it"
+  },
+  "da pf_net_on": {
+   "kind": "same-word",
+   "why": "'online' is the Danish word for it"
+  },
+  "da m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "da note": {
+   "kind": "same-word",
+   "why": "'note' is the Danish word for it"
+  },
+  "da ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Danish word for it"
+  },
+  "da prog_kind_other": {
+   "kind": "same-word",
+   "why": "'program' is the Danish word for it"
+  },
+  "da r_host": {
+   "kind": "same-word",
+   "why": "'computer' is the Danish word for it"
+  },
+  "da s3_cpu": {
+   "kind": "same-word",
+   "why": "'processor' is the Danish word for it"
+  },
+  "da s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Danish keeps"
+  },
+  "da sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "da sess": {
+   "kind": "same-word",
+   "why": "'session' is the Danish word for it"
+  },
+  "da sn_title": {
+   "kind": "same-word",
+   "why": "'snapshots' is the Danish word for them"
+  },
+  "da w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "da wx_place": {
+   "kind": "same-word",
+   "why": "a place name, kept as it is"
+  },
+  "sk arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "sk c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "sk d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "sk ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "sk ins_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Slovak word for it"
+  },
+  "sk m_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Slovak word for it"
+  },
+  "sk r_disk": {
+   "kind": "same-word",
+   "why": "'disk' is the Slovak word for it"
+  },
+  "sk m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Slovak too"
+  },
+  "sk m_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Slovak word for it"
+  },
+  "sk qs_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Slovak word for it"
+  },
+  "sk m_online": {
+   "kind": "same-word",
+   "why": "'online' is the Slovak word for it"
+  },
+  "sk qs_online": {
+   "kind": "same-word",
+   "why": "'online' is the Slovak word for it"
+  },
+  "sk pf_net_on": {
+   "kind": "same-word",
+   "why": "'online' is the Slovak word for it"
+  },
+  "sk s3_p_online": {
+   "kind": "same-word",
+   "why": "'online' is the Slovak word for it"
+  },
+  "sk m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "sk ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Slovak word for it"
+  },
+  "sk prog_kind_other": {
+   "kind": "same-word",
+   "why": "'program' is the Slovak word for it"
+  },
+  "sk s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Slovak keeps"
+  },
+  "sk s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Slovak keeps"
+  },
+  "sk s3_p_turbline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Slovak keeps"
+  },
+  "sk sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "sk w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "sk w_ember": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "sk w_void": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
   }
  },
  "cells": {
@@ -978,7 +1270,21 @@
    "s3_p_state": "Tilstand på denne enhed",
    "s3_p_unavail": "utilgængelig",
    "s3_p_unread": "kan ikke læses fra denne browserfane",
-   "s3_runstyle": "Markør for kørende app"
+   "s3_runstyle": "Markør for kørende app",
+   "prog_no_registry": "Listen over installerede programmer kunne ikke læses, så denne build viser kun sine egne apps.",
+   "r_mode": "Tilstand",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (hvad hardwaren tillader) mod scaling_max_freq (hvad der er sat nu)",
+   "s3_p_cores_d": "denne browsers tal for enheden, ikke en måling af maskinen",
+   "s3_p_cpuline_d": "læst fra /sys/devices/system/cpu/online på enheden",
+   "s3_p_govaline": "Governors der tilbydes",
+   "s3_p_govaline_d": "læst fra scaling_available_governors",
+   "s3_p_govline_d": "læst fra scaling_governor for hver processorpolicy",
+   "s3_p_mem_d": "denne browsers tal for enheden, ikke en måling af maskinen",
+   "s3_p_nohost": "denne app-build rapporterer ikke processoren",
+   "s3_p_note": "På computeren kører ORBIT som standard med maksimal ydeevne: hver kerne i processoren er online, klokken bliver på det højeste CPU'en tillader, turbo er slået til, og ingen strømsparepolitik bremser den. ORBIT anvender den profil ved opstart. Inde i appen læser den disse tal fra den enhed, den kører på: processorerne der er online, den governor der er sat, de governors kernen tilbyder, klokloftet mod hardwaremaksimum, og turbo. En browserfane kan ikke læse den CPU, den kører på, og siger det her i stedet for at vise et tal.",
+   "s3_p_prof_d": "standard på hver ORBIT-installation; anvendt af ORBIT ved opstart på denne enhed",
+   "s3_p_state_d": "læst fra ORBIT selv, ikke en gemt kontakt",
+   "s3_p_turbline_d": "læst fra kernens boost-kontakt; ikke hver kerne har en"
   },
   "de": {
    "a_sec": "Sicherheit",
@@ -1993,6 +2299,57 @@
    "s3_p_unavail": "i padisponueshëm",
    "s3_p_unread": "nuk lexohet nga kjo skedë",
    "s3_runstyle": "Shenja e aplikacionit që po ekzekutohet"
+  },
+  "sk": {
+   "fs_missing": "Systém súborov chýba, takže tu nie je čo zobraziť.",
+   "fs_missing_how": "Oprava v Nastaveniach ho znova vytvorí.",
+   "m_up": "Doba behu",
+   "prog_no_registry": "Zoznam nainštalovaných programov sa nepodarilo prečítať, takže toto zostavenie zobrazuje len vlastné aplikácie.",
+   "qs_air_on": "Sieť vypnutá",
+   "qs_airplane": "Režim v lietadle",
+   "qs_saver": "Šetrenie energie",
+   "r_pass_y": "Nastaviť",
+   "s3_accent_d": "Odtiaľto sa berú farby tlačidiel, obrúčok a stavov zamerania.",
+   "s3_dockstyle": "Štýl doku",
+   "s3_p_ask": "Opýtať sa prehliadača",
+   "s3_p_ask_d": "Každé tlačidlo otvorí výzvu prehliadača pre to jedno povolenie a stav vedľa neho je to, čo prehliadač hlási.",
+   "s3_p_badhost": "aplikácia odpovedala niečím, čo nie je údaj",
+   "s3_p_below": "pod maximom hardvéru:",
+   "s3_p_busy": "Tomuto zariadeniu bráni iná aplikácia, takže ho prehliadač nemohol otvoriť.",
+   "s3_p_cam": "Kamera",
+   "s3_p_ceilline": "Strop taktu",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (čo hardvér dovoľuje) oproti scaling_max_freq (čo je nastavené teraz)",
+   "s3_p_checking": "Kontrola počítača",
+   "s3_p_clip": "Čítanie schránky",
+   "s3_p_cores_d": "číslo tohto prehliadača pre zariadenie, nie meranie stroja",
+   "s3_p_cpuline": "Procesory online",
+   "s3_p_cpuline_d": "čítané z /sys/devices/system/cpu/online v zariadení",
+   "s3_p_denied": "Zablokované",
+   "s3_p_govaline": "Ponúkané governors",
+   "s3_p_govaline_d": "čítané zo scaling_available_governors",
+   "s3_p_govline_d": "čítané zo scaling_governor pre každú procesorovú politiku",
+   "s3_p_granted": "Povolené",
+   "s3_p_hw": "maximum hardvéru",
+   "s3_p_mem_d": "číslo tohto prehliadača pre zariadenie, nie meranie stroja",
+   "s3_p_na": "Tento prehliadač to nehlási",
+   "s3_p_nodev": "Prehliadač nenašiel žiadne zariadenie na otvorenie.",
+   "s3_p_nofile": "žiadny údaj sa neponúka",
+   "s3_p_nohost": "toto zostavenie aplikácie nehlási procesor",
+   "s3_p_note": "Na počítači beží ORBIT štandardne na maximálny výkon: každé jadro procesora je online, takt zostáva na najvyššej hodnote, ktorú CPU dovoľuje, turbo je zapnuté a žiadna politika šetrenia energie ho nespomaľuje. ORBIT tento profil uplatní pri štarte. Vnútri aplikácie číta tieto údaje zo zariadenia, na ktorom beží: procesory, ktoré sú online, nastavený governor, governors, ktoré jadro ponúka, strop taktu oproti maximu hardvéru, a turbo. Karta prehliadača nedokáže prečítať CPU, na ktorom beží, a namiesto čísla to napíše sem.",
+   "s3_p_off": "vypnuté",
+   "s3_p_on": "zapnuté",
+   "s3_p_parked": "niektoré jadrá sú odstavené",
+   "s3_p_prof_d": "štandard na každej inštalácii ORBIT; ORBIT ho uplatní pri štarte na tomto zariadení",
+   "s3_p_prompt": "Opýtať sa",
+   "s3_p_scr": "Snímanie obrazovky",
+   "s3_p_set": "nastavené",
+   "s3_p_state": "Stav v tomto zariadení",
+   "s3_p_state_d": "čítané priamo z ORBIT, nie uložený prepínač",
+   "s3_p_turbline_d": "čítané z boost prepínača jadra; nie každé jadro nejaký má",
+   "s3_p_unavail": "nedostupné",
+   "s3_p_unread": "nedá sa prečítať z tejto karty prehliadača",
+   "s3_runstyle": "Značka spustenej aplikácie",
+   "s3_sbnav": "Farby bočného panela"
   }
  }
 }
