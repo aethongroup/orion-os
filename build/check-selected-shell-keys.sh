@@ -51,6 +51,42 @@ check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --wa
 
 measured_tree(){ git -C "$HERE/.." rev-parse --short=9 HEAD 2>/dev/null || echo 'no git in this tree'; }
 
+english_copy_self_test(){
+  # A PACK THAT ANSWERS A KEY IN ENGLISH IS NOT DONE. The charge this gate was built on counts keys a pack does not
+  # carry, so a pack carrying every key and answering one in English passed - 6,775 cells across 97 packs on the
+  # deployed shell, measured 2026-12-25. The rule has to tell an English copy from a word the language really uses,
+  # or it refuses the right answer: "ORBIT Browser" and the minute symbol are correct in eight languages.
+  local D status
+  D=$(mktemp -d)
+  mkdir -p "$D/shell/lang"
+  printf '%s\n' '{"en":{},"fr":{}}' > "$D/shell/lang/index.json"
+  printf '%s\n' "<script>t('k_one') t('k_two') t('k_word')</script>" > "$D/shell/index.html"
+  printf '%s\n' '{"k_one":"One","k_two":"Two","k_word":"ORBIT Browser"}' > "$D/shell/lang/en.json"
+  printf '%s\n' '{"k_one":"Un","k_two":"Two","k_word":"ORBIT Browser"}' > "$D/shell/lang/fr.json"
+  bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  printf '%s\n' '{"cells": {"fr": {"k_one": "Un"}}, "identical": {}}' > "$D/fill-bare.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-bare.json" > "$D/en.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'English copies: 2 cell(s)' "$D/en.log" || ! grep -qF 'k_two' "$D/en.log"; then
+    echo "FAIL: an English copy did not fail the gate naming its key (status $status)" >&2; cat "$D/en.log" >&2; return 1
+  fi
+  printf '%s\n' '{"cells": {"fr": {"k_one": "Un"}}, "identical": {"fr k_word": {"kind": "same-word", "why": "a product name"}}}' > "$D/fill-word.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-word.json" > "$D/word.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'English copies: 1 cell(s)' "$D/word.log" || grep -qF 'fr k_word' "$D/word.log"; then
+    echo "FAIL: a same-word cell was not excused by name (status $status)" >&2; cat "$D/word.log" >&2; return 1
+  fi
+  printf '%s\n' '{"k_one":"Un","k_two":"Deux","k_word":"ORBIT Browser"}' > "$D/shell/lang/fr.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-word.json" > "$D/clean.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -qF 'English copies: 0 cell(s)' "$D/clean.log"; then
+    echo "FAIL: a pack that translates its own cells did not pass with only the same-word cell excused (status $status)" >&2
+    cat "$D/clean.log" >&2; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: an English copy fails the gate by name, a same-word cell is excused by name, and a translated pack passes'
+}
+
 waiver_self_test(){
   local D status
   D=$(mktemp -d)
@@ -176,6 +212,7 @@ case "${1:-}" in
     fi
     echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected'
     waiver_self_test
+    english_copy_self_test
     plural_category_self_test ;;
   *) echo 'Use --prepare LOCK, --verify LOCK or --self-test' >&2; exit 2 ;;
 esac

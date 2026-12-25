@@ -72,6 +72,23 @@ def packs(shell):
 
 
 
+def pack_values(shell):
+    """The packs with their values, for the one rule that has to read a value rather than a key."""
+    out = {}
+    for path in sorted(glob.glob(os.path.join(shell, "lang", "*.json"))):
+        name = os.path.basename(path)
+        if name == "index.json":
+            continue
+        try:
+            with open(path, encoding="utf-8") as handle:
+                pack = json.load(handle)
+            if isinstance(pack, dict):
+                out[name[:-5]] = pack
+        except (OSError, ValueError):
+            continue
+    return out
+
+
 def with_shell_patches(shell_dir):
     """Return a directory holding the shell as the image will build it: the tree with every declared patch applied.
 
@@ -148,6 +165,8 @@ def main(argv):
     ap.add_argument("--write-baseline", action="store_true")
     ap.add_argument("--write-new-drawn", action="store_true",
                     help="write the keys the shell asks for that the frozen list and the waiver do not cover, as a dated record")
+    ap.add_argument("--fill-cells", default=os.path.join(HERE, "shell-fill-cells.json"),
+                    help="the fill file whose same-word declarations excuse an English copy; the fixture passes its own")
     ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
     ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
@@ -233,6 +252,46 @@ def main(argv):
              len(missing)))
 
     rows = [{"locale": code, "key": key} for code, gap in missing.items() for key in gap]
+
+    # A PACK THAT ANSWERS A KEY IN ENGLISH IS NOT DONE, AND UNTIL 2026-12-25 THIS GATE COULD NOT SEE ONE. The charge
+    # above is built from keys a pack does not carry, so a pack that carries every key and answers 29 of them in
+    # English was called complete: measured on the deployed shell that day, 7,071 cells across 97 packs were the
+    # English standing in a cell the pack "had". An English copy is a gap, not a translation - unless the language
+    # genuinely uses that word, which the fill file already has to say, cell by cell, to be allowed to write it
+    # (build/shell-fill-cells.json, "identical": kind "same-word"). Those are excused by name here, and only those:
+    # a rule that charged "ORBIT Browser" or the minute symbol would be a rule that refuses the right answer.
+    english_copies, same_word = {}, set()
+    try:
+        fill = json.load(open(args.fill_cells, encoding="utf-8"))
+        for name, entry in (fill.get("identical") or {}).items():
+            if isinstance(entry, dict) and entry.get("kind") == "same-word":
+                loc, _, key = str(name).partition(" ")
+                if loc and key:
+                    same_word.add((loc, key))
+    except (OSError, ValueError) as exc:  # noqa: BLE001
+        print("UNMEASURED: cannot read the fill file at build/shell-fill-cells.json (%s), so no English copy can be"
+              " excused as a same-word cell and every one of them is charged" % exc, file=sys.stderr)
+    vals = pack_values(args.dir)
+    en_vals = vals.get(REFERENCE) or {}
+    for code, have in table.items():
+        if code == REFERENCE:
+            continue
+        got = vals.get(code) or {}
+        for key in sorted(have):
+            value, source = got.get(key), en_vals.get(key)
+            if not (isinstance(value, str) and value.strip() and isinstance(source, str)):
+                continue
+            if value != source or (code, key) in same_word or not_owed(code, key):
+                continue
+            english_copies.setdefault(code, []).append(key)
+    english_total = sum(len(v) for v in english_copies.values())
+    print("English copies: %d cell(s) across %d pack(s) answer a key in English, which is a gap and not a"
+          " translation; %d cell(s) are excused by name as same-word" % (english_total, len(english_copies),
+                                                                        len(same_word)))
+    if english_copies:
+        worst = sorted(english_copies.items(), key=lambda kv: -len(kv[1]))[:6]
+        print("  worst: %s" % ", ".join("%s %d" % (c, len(k)) for c, k in worst))
+    rows += [{"locale": code, "key": key} for code, keys in english_copies.items() for key in keys]
 
     if args.write_baseline:
         with open(BASELINE, "w", encoding="utf-8") as fh:
