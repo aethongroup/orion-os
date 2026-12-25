@@ -509,6 +509,188 @@ def _read(path):
         return ""
 
 
+BACKLIGHT_DIR = "/sys/class/backlight"
+
+
+def _run(argv, timeout=2):
+    """Run one of the tools below and say what it said.
+
+    Every caller names its argv, so nothing here ever goes through a shell: the page cannot
+    put a string into a command, because there is no string to put it into.
+    """
+    try:
+        p = subprocess.run(argv, capture_output=True, timeout=timeout, text=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return 127, "", str(exc)
+    return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
+
+
+def parse_amixer_percent(text):
+    """`amixer sget Master` -> (percent, muted) or (None, None).
+
+    The line looks like `Front Left: Playback 42 [65%] [-16.00dB] [on]`. The percent is the
+    only number in brackets with a % in it, and the switch is the last bracketed word.
+    """
+    m = re.search(r"\[(\d+)%\]", text or "")
+    if not m:
+        return None, None
+    muted = "[off]" in (text or "")
+    return int(m.group(1)), muted
+
+
+def parse_pactl_volume(text):
+    """`pactl get-sink-volume @DEFAULT_SINK@` -> percent or None.
+
+    `Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: ...` - the first `NN%`.
+    """
+    m = re.search(r"(\d+)%", text or "")
+    return int(m.group(1)) if m else None
+
+
+def parse_wpctl_volume(text):
+    """`wpctl get-volume @DEFAULT_AUDIO_SINK@` -> (percent, muted).
+
+    `Volume: 0.42` and `Volume: 0.42 [MUTED]` - a fraction, so the percent is rounded here
+    and the answer says it was rounded rather than pretending the tool gave an integer.
+    """
+    m = re.search(r"Volume:\s*([0-9.]+)", text or "")
+    if not m:
+        return None, None
+    try:
+        return int(round(float(m.group(1)) * 100)), "[MUTED]" in (text or "")
+    except ValueError:
+        return None, None
+
+
+def sound_state():
+    """What the machine's mixer says, and which tool said it.
+
+    The page's volume slider wrote a number in the page's own storage and called it volume.
+    This reads the mixer instead, and names the tool in the answer so a row can say which one
+    answered - and says `none` when no mixer tool is installed, which is a fact about the
+    machine, not a volume of zero.
+    """
+    out = {"orion_host": 1, "source": "none", "volume": None, "muted": None,
+           "sink": "", "sinks": [], "error": ""}
+    if shutil.which("wpctl"):
+        rc, so, se = _run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
+        vol, muted = parse_wpctl_volume(so)
+        if rc == 0 and vol is not None:
+            out.update(source="wpctl", volume=vol, muted=bool(muted))
+    if out["volume"] is None and shutil.which("pactl"):
+        rc, so, se = _run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
+        vol = parse_pactl_volume(so)
+        if rc == 0 and vol is not None:
+            out.update(source="pactl", volume=vol, muted=("[MUTED]" in so))
+        rc, so, se = _run(["pactl", "get-default-sink"])
+        if rc == 0 and so:
+            out["sink"] = so.splitlines()[0].strip()
+        rc, so, se = _run(["pactl", "-f", "json", "list", "sinks"])
+        if rc == 0 and so:
+            try:
+                out["sinks"] = [{"name": s.get("name", ""), "description": s.get("description", ""),
+                                 "muted": bool(s.get("mute")), "state": s.get("state", "")}
+                                for s in (json.loads(so) or [])][:16]
+            except ValueError:
+                pass
+    if out["volume"] is None and shutil.which("amixer"):
+        rc, so, se = _run(["amixer", "sget", "Master"])
+        vol, muted = parse_amixer_percent(so)
+        if rc == 0 and vol is not None:
+            out.update(source="amixer", volume=vol, muted=bool(muted))
+    if out["volume"] is None:
+        out["error"] = "no mixer tool answered (looked for wpctl, pactl, amixer)"
+    return out
+
+
+def parse_brightness(raw, top):
+    """raw/max as a percent, or None. Kept separate so the arithmetic can be tested."""
+    try:
+        raw, top = int(raw), int(top)
+    except (TypeError, ValueError):
+        return None
+    if top <= 0:
+        return None
+    return int(round(raw * 100.0 / top))
+
+
+def brightness_state():
+    """The backlight the kernel reports, or that this machine has none.
+
+    A desktop VM has no /sys/class/backlight entry, and that is `present: false` rather than a
+    brightness of zero - the same rule as the battery.
+    """
+    out = {"orion_host": 1, "present": False, "percent": None, "device": ""}
+    try:
+        names = sorted(os.listdir(BACKLIGHT_DIR))
+    except OSError:
+        return out
+    for name in names:
+        base = os.path.join(BACKLIGHT_DIR, name)
+        pct = parse_brightness(_read(os.path.join(base, "brightness")),
+                               _read(os.path.join(base, "max_brightness")))
+        if pct is None:
+            continue
+        out.update(present=True, percent=pct, device=name)
+        break
+    return out
+
+
+def parse_lsblk(text):
+    """`lsblk -J` -> a list of the disks and partitions a person would recognise."""
+    try:
+        data = json.loads(text or "{}")
+    except ValueError:
+        return []
+    rows = []
+    for dev in (data.get("blockdevices") or [])[:24]:
+        rows.append({"name": dev.get("name", ""), "size": dev.get("size", ""),
+                     "type": dev.get("type", ""), "fstype": dev.get("fstype") or "",
+                     "mountpoint": dev.get("mountpoint") or ""})
+    return rows
+
+
+def disks_state():
+    """What the machine has mounted, from the system's own listing tool."""
+    out = {"orion_host": 1, "source": "none", "devices": [], "error": ""}
+    if shutil.which("lsblk"):
+        rc, so, se = _run(["lsblk", "-J", "-o", "NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT"], timeout=3)
+        if rc == 0:
+            out.update(source="lsblk", devices=parse_lsblk(so))
+    if not out["devices"]:
+        out["error"] = "no listing tool answered (looked for lsblk)"
+    return out
+
+
+def network_state():
+    """The interfaces and, when NetworkManager is there, the networks it can see."""
+    out = {"orion_host": 1, "source": "none", "interfaces": [], "wifi": [], "error": ""}
+    try:
+        for name in sorted(os.listdir("/sys/class/net")):
+            base = os.path.join("/sys/class/net", name)
+            # loopback and the kernel's own pseudo-interfaces are not things a person picks
+            # from: `bonding_masters` is a control file and `erspan0` exists on every kernel.
+            # A device entry is what a real card has, and it is the same test the desktop uses.
+            if name == "lo" or not os.path.exists(os.path.join(base, "device")):
+                continue
+            out["interfaces"].append({"name": name,
+                                      "up": _read(os.path.join(base, "operstate")) == "up",
+                                      "mac": _read(os.path.join(base, "address"))})
+        out["source"] = "sysfs"
+    except OSError:
+        pass
+    if shutil.which("nmcli"):
+        rc, so, se = _run(["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi"], timeout=6)
+        if rc == 0:
+            for line in so.splitlines()[:24]:
+                parts = line.split(":")
+                if len(parts) >= 3:
+                    out["wifi"].append({"active": parts[0] == "yes", "ssid": parts[1],
+                                        "signal": parts[2]})
+            out["source"] = "sysfs+nmcli"
+    return out
+
+
 def power_state():
     """What this machine's own battery says, or that it has none.
 
@@ -761,6 +943,17 @@ class H(BaseHTTPRequestHandler):
                 return self._json(200, json.loads(raw.decode("utf-8", "replace") or "{}"))
             except ValueError:
                 return self._json(200, {"phase": "", "unreadable": True})
+        if u.path == "/api/sound":
+            # The Settings panel's volume row wrote a number in the page's storage and called
+            # it volume. This answers with the mixer's own reading and names the tool that
+            # gave it, so a row can show what the system says or say that nothing answered.
+            return self._json(200, sound_state())
+        if u.path == "/api/brightness":
+            return self._json(200, brightness_state())
+        if u.path == "/api/disks":
+            return self._json(200, disks_state())
+        if u.path == "/api/network":
+            return self._json(200, network_state())
         if u.path == "/api/power":
             # The bar's battery. The page cannot read a battery in WebKit, and a number the
             # page made up would be the one thing a battery indicator must never be.

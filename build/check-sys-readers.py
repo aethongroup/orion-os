@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""The system readers behind the Settings panel, checked without a boot.
+
+The panel's volume row wrote a number in the page's storage and called it volume. The host now
+reads the mixer, the backlight, the disks and the interfaces, and each reader names the tool that
+answered. None of that can be checked by looking at a screenshot, so this checks the parsers
+against the exact text the tools print, and checks that a machine with none of the tools says so
+instead of inventing a value.
+"""
+import importlib.util
+import os
+import sys
+
+HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                    "live/includes.chroot/usr/lib/orion/orion_host.py")
+
+FAILED = []
+
+
+def check(name, got, want):
+    ok = got == want
+    print(("ok   " if ok else "FAIL ") + name + ": " + repr(got) + ("" if ok else " != " + repr(want)))
+    if not ok:
+        FAILED.append(name)
+
+
+def main():
+    spec = importlib.util.spec_from_file_location("orion_host_under_test", HOST)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    # amixer: the line a real card prints
+    check("amixer 65 unmuted",
+          mod.parse_amixer_percent("Front Left: Playback 42 [65%] [-16.00dB] [on]"), (65, False))
+    check("amixer 0 muted",
+          mod.parse_amixer_percent("Mono: Playback 0 [0%] [-65.25dB] [off]"), (0, True))
+    check("amixer with no percent says None",
+          mod.parse_amixer_percent("amixer: Unable to find simple control 'Master',0"), (None, None))
+
+    # pactl: the first NN% in the volume line
+    check("pactl 50",
+          mod.parse_pactl_volume("Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: 32768 /  50% / -18.06 dB"), 50)
+    check("pactl with no volume says None", mod.parse_pactl_volume("Failure: No such entity"), None)
+
+    # wpctl: a fraction, rounded, and the mute marker
+    check("wpctl 0.42", mod.parse_wpctl_volume("Volume: 0.42"), (42, False))
+    check("wpctl 0.42 muted", mod.parse_wpctl_volume("Volume: 0.42 [MUTED]"), (42, True))
+    check("wpctl with no volume says None", mod.parse_wpctl_volume(""), (None, None))
+
+    # brightness: the arithmetic, and the two ways it must refuse
+    check("brightness 512/1024", mod.parse_brightness("512", "1024"), 50)
+    check("brightness 0/0 refuses", mod.parse_brightness("0", "0"), None)
+    check("brightness with no value refuses", mod.parse_brightness("", "1024"), None)
+
+    # lsblk: the shape a person recognises
+    rows = mod.parse_lsblk('{"blockdevices":[{"name":"sda","size":"20G","type":"disk",'
+                           '"fstype":null,"mountpoint":null}]}')
+    check("lsblk one disk", rows, [{"name": "sda", "size": "20G", "type": "disk",
+                                    "fstype": "", "mountpoint": ""}])
+    check("lsblk garbage is empty", mod.parse_lsblk("not json"), [])
+
+    # the readers themselves, on a machine that has none of the tools: they must say so
+    snd = mod.sound_state()
+    check("sound names its source", isinstance(snd.get("source"), str), True)
+    if snd.get("volume") is None:
+        check("sound with no mixer says why", bool(snd.get("error")), True)
+    br = mod.brightness_state()
+    check("brightness present is a boolean", isinstance(br.get("present"), bool), True)
+    dk = mod.disks_state()
+    check("disks names its source", isinstance(dk.get("source"), str), True)
+    nw = mod.network_state()
+    check("network names its source", isinstance(nw.get("source"), str), True)
+    check("network lists interfaces as a list", isinstance(nw.get("interfaces"), list), True)
+
+    if FAILED:
+        print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
+        return 1
+    print("\nevery reader answers with the tool's own text, and says so when nothing answered")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

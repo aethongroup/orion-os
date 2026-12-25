@@ -533,6 +533,15 @@ jobs:
         timeout-minutes: 15
         run: python3 build/check-boot-instruments.py
 
+      # The Settings panel's system rows read the mixer, the backlight, the disks and the
+      # interfaces through the host. Those readers are parsers of other tools' text, and a parser
+      # that silently returns None turns "no sound card" into "volume 0" on the screen. This
+      # checks each one against the text the tool really prints, and against the text of a machine
+      # where the tool is missing.
+      - name: The system readers answer with the tool's own text, or say nothing answered
+        timeout-minutes: 5
+        run: python3 build/check-sys-readers.py
+
       # The claim that failed on 2026-12-24 needs no boot to be shown failing: the reading is a fixture.
       # A boot claim whose rule is only exercised by a two-hour boot is a rule nobody has seen work.
       - name: The typing claim fails when the page does not hold focus
