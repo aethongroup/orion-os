@@ -377,22 +377,86 @@ def revert(tree, cells, verbose=True, record_path=None):
 
 
 def check(tree, cells):
+    """Are the cells there - and when they are not, which way are they not?
+
+    THREE ANSWERS, NAMED APART. Measured 2026-12-25 on this tree: this function printed "42 missing" while
+    apply printed "applied 0" on the same packs. Both were reading the same fact - plan() puts a cell the pack
+    answers with the ENGLISH into the add list, which is right, because an English copy is the gap standing in
+    the cell rather than a wording - but only one of them was naming it correctly. "Missing" says the pack does
+    not carry the key; the pack carried it, with the word the English uses, which no write can change. A check
+    that disagrees with the tool it checks is worse than no check: the next reader either believes the red or
+    learns to skip it, and both are wrong.
+
+    So an add is split by what it is:
+      missing      the pack does not carry the key at all - the site dropped a cell the file still names
+      over-english the pack answers with the English copy and the fill carries another word - apply lands these
+      same-word    the fill's word is the English word too (Czech "Menu", French "1 min", the product name
+                   "ORBIT Browser") - no write can change it, the gate counts it as a gap and never as done, and
+                   it is in the clear only when the record carries it, because the record is what revert reads
+    Exit 0 only when nothing is missing, nothing would be landed, and every same-word cell is on the record.
+    """
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
     if packs_read == 0:
         print("UNMEASURED: read 0 of %d pack(s) under %s" % (packs_named, tree), file=sys.stderr)
         return 3
-    missing = sum(len(p) for p in adds.values())
     if problems:
         for p in problems:
             print("REFUSED: %s" % p, file=sys.stderr)
         return 1
-    print("fills: read %d pack(s) of %d the cells name, %d cell(s) present, %d missing"
-          % (packs_read, packs_named, carried, missing))
-    if missing:
-        for code in sorted(adds):
-            print("  missing in %s: %s" % (code, ", ".join(sorted(adds[code])[:8])))
+
+    absent, over = {}, {}
+    for code in sorted(adds):
+        try:
+            with open(_pack_path(tree, code), encoding="utf-8") as fh:
+                pack = json.load(fh)
+        except (OSError, ValueError) as exc:
+            print("UNMEASURED: cannot read %s: %s" % (_pack_path(tree, code), exc), file=sys.stderr)
+            return 3
+        for key, value in sorted(adds[code].items()):
+            bucket = over if key in pack else absent
+            bucket.setdefault(code, {})[key] = value
+
+    same, landed = {}, {}
+    for code in sorted(over):
+        for key, value in sorted(over[code].items()):
+            source = english.get(key)
+            if isinstance(source, str) and source.strip() == value.strip():
+                same.setdefault(code, {})[key] = value
+            else:
+                landed.setdefault(code, {})[key] = value
+    record = load_over_english()
+    unrecorded = {c: {k: v for k, v in p.items() if k not in (record.get(c) or {})} for c, p in same.items()}
+    unrecorded = {c: p for c, p in unrecorded.items() if p}
+
+    n_absent = sum(len(p) for p in absent.values())
+    n_landed = sum(len(p) for p in landed.values())
+    n_same = sum(len(p) for p in same.values())
+    n_unrec = sum(len(p) for p in unrecorded.values())
+
+    print("fills: read %d pack(s) of %d the cells name, %d cell(s) present" % (packs_read, packs_named, carried))
+    if n_same:
+        print("  same-word: %d cell(s) answer with the word the English uses too, so no write can change them - "
+              "a gap the gate counts, never a done cell" % n_same)
+        for code in sorted(same):
+            print("    %s: %s" % (code, ", ".join(sorted(same[code])[:8])))
+    if n_unrec:
+        print("  not on the record: %d of those cell(s) are not in %s, so apply would write them and revert would "
+              "have nothing to read (%s)"
+              % (n_unrec, os.path.basename(OVER_ENGLISH),
+                 ", ".join("%s %d" % (c, len(unrecorded[c])) for c in sorted(unrecorded))))
+    if n_landed:
+        print("  over-english: %d cell(s) answer with the English copy and the fill carries another word - "
+              "apply would land these" % n_landed)
+        for code in sorted(landed):
+            print("    %s: %s" % (code, ", ".join(sorted(landed[code])[:8])))
+    if n_absent:
+        print("  missing: %d cell(s) the pack does not carry at all" % n_absent)
+        for code in sorted(absent):
+            print("    %s: %s" % (code, ", ".join(sorted(absent[code])[:8])))
+    if n_absent or n_landed or n_unrec:
         return 1
+    print("PASS: every cell the file names is in its pack, or is the same word the English uses and on the record")
     return 0
 
 
@@ -499,6 +563,43 @@ def self_test():
         got = json.load(open(os.path.join(mix, "lang", "de.json"), encoding="utf-8"))
         ok(rc == 0 and got.get("a_sec") == "Sicherheit", "a cell the pack carries as English is replaced")
         ok(got.get("b_new") == "Neu von der Seite", "a cell the pack translates its own way is left alone")
+
+        # 9. THE CASE THAT WAS INVISIBLE: the pack answers with the word the English uses, and the fill's word is
+        #    that same word. Nothing can be written, so it is not missing and it is not work - but the record has
+        #    to carry it, because the record is what revert reads. check and apply must say the same thing here:
+        #    this is the pair that disagreed on the real tree on 2026-12-25 ("42 missing" against "applied 0").
+        same = os.path.join(td, "same")
+        tree(same, {"de": {"_meta": {}, "br_menu": "Menu"}, "en": {"br_menu": "Menu"}})
+        same_cells = {"cells": {"de": {"br_menu": "Menu"}},
+                      "identical": {"de br_menu": {"kind": "same-word",
+                                                   "why": "Danish, German and Czech all call it Menu"}}}
+        p = os.path.join(td, "same.json")
+        json.dump(same_cells, open(p, "w", encoding="utf-8"))
+        same_loaded = load_cells(p)
+        same_identical = load_identical(p)
+        first = check(same, same_loaded)
+        ok(first == 1, "check refuses a same-word cell the record does not carry")
+        ok(apply(same, same_loaded, identical=same_identical, verbose=False) == 0,
+           "apply lands nothing for it, and does not call it work")
+        got = json.load(open(os.path.join(same, "lang", "de.json"), encoding="utf-8"))
+        ok(got.get("br_menu") == "Menu", "the pack keeps the word it already carried, byte for byte")
+        ok("br_menu" in (load_over_english().get("de") or {}), "the same-word cell is on the record after apply")
+        ok(check(same, same_loaded) == 0, "check and apply agree on the same tree once the record carries it")
+
+        # 10. the other side of the same split: the pack answers with the English and the fill carries another
+        #     word. check must name it as work apply would do, not as a missing cell, and the two must agree
+        #     before and after it lands.
+        side = os.path.join(td, "side")
+        tree(side, {"de": {"_meta": {}, "a_sec": "Security"}, "en": {"a_sec": "Security"}})
+        side_cells = {"cells": {"de": {"a_sec": "Sicherheit"}}}
+        p = os.path.join(td, "side.json")
+        json.dump(side_cells, open(p, "w", encoding="utf-8"))
+        side_loaded = load_cells(p)
+        ok(check(side, side_loaded) == 1, "check refuses a cell still answered by the English copy")
+        ok(apply(side, side_loaded, verbose=False) == 0, "apply lands it")
+        got = json.load(open(os.path.join(side, "lang", "de.json"), encoding="utf-8"))
+        ok(got.get("a_sec") == "Sicherheit", "the pack now carries the fill's word")
+        ok(check(side, side_loaded) == 0, "check is green on the tree apply just finished")
     print("%s: %d failure(s)" % ("FAIL" if fails else "PASS", fails))
     return 1 if fails else 0
 
