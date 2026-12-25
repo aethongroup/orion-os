@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "b51b3d20b5bc"
+   "value": "37fa5399b741"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "4c628c9be2c79ff98965c2ec60ae6eff792ffdd4ac1268da6602f60986ebbe84",
-  "pinned_at": "2026-12-25 09:15 UTC",
+  "payload_sha256": "727c4673bbdd275b0c80cd61aea489acc2df393e6668e27faff4e030d488ffcc",
+  "pinned_at": "2026-12-25 11:10 UTC",
   "source": {
    "head": null,
    "path": "",
@@ -71,29 +71,29 @@
  "ident": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "ident-console/23ce5199aec8"
+   "value": "ident-console/bbcb825ce432"
   },
-  "bytes": 447049,
+  "bytes": 447180,
   "deploy": {
    "compared_against": "declared_sha256",
-   "declared_sha256": "42297f1777b1b5e47a726bc6b9ca5297a7a727a8fd2a65312911103844264faf",
+   "declared_sha256": "0d5b07a05d439e91039b8b9c347e94300b488fb3c51da78b8f3e5c11c5619c43",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-25T08:56:20Z",
-   "matches_fetched_index": true,
-   "page_build": "ident-console/23ce5199aec8",
+   "last_at": "2026-12-25T09:27:55Z",
+   "matches_fetched_index": false,
+   "page_build": "ident-console/191efe0d6029",
    "page_sha256": null,
    "read": "recorded by the product itself",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
-   "runs_latest": "51758674049",
-   "runs_recorded": 62
+   "runs_latest": "51762737179",
+   "runs_recorded": 64
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
-  "payload_sha256": "f3039c692c1e20d9d94f1f737269e61a8b302f6cab1d02f667855746e157fa6f",
-  "pinned_at": "2026-12-25 09:15 UTC",
+  "payload_sha256": "8c3765d24df0d94af92b2e24097674e434ddfaa1df7e659b043f3b98cc3aa75a",
+  "pinned_at": "2026-12-25 11:10 UTC",
   "source": {
-   "head": "188284fd3cc4e21360622c2b83c4474ea96e032d",
-   "head_at": "2026-12-25T09:11:00Z",
+   "head": "52a0c47e259820af47ecb8141a93da78d03e6d4e",
+   "head_at": "2026-12-25T09:49:07Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
@@ -136,13 +136,13 @@
  "redline": {
   "build_identity": {
    "kind": "index-sha256",
-   "value": "05192feb3d9e33e6ab4a4e775a0f3ce6fea783a7911fb2e17bb2091454277673"
+   "value": "8b7539f745568f5c63825ab50420def70fb3647818497a4093e23bcc5c7ea2d5"
   },
-  "bytes": 215060,
+  "bytes": 215808,
   "files": 15,
   "live": "https://redline-monitor.pages.dev",
-  "payload_sha256": "0109feeecf5e5984ca438adc1074eb72870848e8f6a208a210e7805fec385e83",
-  "pinned_at": "2026-12-23 16:48 UTC",
+  "payload_sha256": "cd26ede6af870ccfe632c51674c5fdb2d4b4d900ae8c50def0495091099b62f7",
+  "pinned_at": "2026-12-25 11:10 UTC",
   "source": {
    "head": null,
    "read": "no source repository in the organisation: this product publishes only its downloads",
