@@ -551,15 +551,15 @@
     var tool = document.createElement('div'); tool.className = 'mf-tool';
     tool.innerHTML =
       '<div class="mf-nav">' +
-      '<button class="mf-tb" data-nav="up" aria-label="Back">' + svgI('<path d="M14.5 5.5 8 12l6.5 6.5"/>', 17) + '</button>' +
-      '<button class="mf-tb" aria-label="Forward" disabled>' + svgI('<path d="M9.5 5.5 16 12l-6.5 6.5"/>', 17) + '</button>' +
+      '<button class="mf-tb" data-nav="up" aria-label="'+T('br_back', "Back")+'">' + svgI('<path d="M14.5 5.5 8 12l6.5 6.5"/>', 17) + '</button>' +
+      '<button class="mf-tb" aria-label="'+T('br_fwd', "Forward")+'" disabled>' + svgI('<path d="M9.5 5.5 16 12l-6.5 6.5"/>', 17) + '</button>' +
       '</div>' +
       '<div class="mf-title"></div>' +
       '<div class="mf-actions">' +
-      '<button class="mf-tb" data-view="icons" aria-label="Icons">' + svgI('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-view="icons" aria-label="'+T('icons', "Icons")+'">' + svgI('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', 15) + '</button>' +
       '<button class="mf-tb on" data-view="list" aria-label="List">' + svgI('<path d="M4 7h16M4 12h16M4 17h16"/>', 15) + '</button>' +
-      '<button class="mf-tb" data-act="newfolder" aria-label="New Folder">' + svgI('<path d="M12 6v12M6 12h12"/>', 15) + '</button>' +
-      '<button class="mf-tb" data-act="search" aria-label="Search">' + svgI('<circle cx="11" cy="11" r="6.2"/><path d="M16 16l4.2 4.2"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-act="newfolder" aria-label="'+T('f_newf', "New Folder")+'">' + svgI('<path d="M12 6v12M6 12h12"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-act="search" aria-label="'+T('search', "Search")+'">' + svgI('<circle cx="11" cy="11" r="6.2"/><path d="M16 16l4.2 4.2"/>', 15) + '</button>' +
       '</div>';
     tool.querySelector('.mf-title').textContent = title;
 
