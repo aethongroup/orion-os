@@ -248,9 +248,37 @@ def images_present():
 
 
 def initialized():
-    """Waydroid's own definition of initialized: a config file and a rootfs directory."""
-    return (os.path.isfile(os.path.join(DATA, "waydroid.cfg"))
-            and os.path.isdir(os.path.join(DATA, "rootfs")))
+    """Where the images are that this machine is initialized against, or "" if it is not.
+
+    It used to be a config file and a rootfs directory, and run 51782983402 is what that costs. The
+    disc carried both - `waydroid init -f` ran inside the build chroot and wrote
+    /var/lib/waydroid/waydroid.cfg and its rootfs - while the 1.3 GB of images it points at were
+    moved out to waydroid's preinstalled path to keep the base image small. So this said
+    "initialized", the init below was skipped, and `waydroid container start` had nothing to run:
+    the run's own row read "no system.img and vendor.img under /var/lib/waydroid/images" and the
+    console said the container was STOPPED. A config that names images which are not there is not
+    an initialized machine; it is a config. So the question asked here is the one the container
+    will ask: both images, in the directory the config names (or waydroid's own default when it
+    names none). The answer is that directory, so the row can say where they were found.
+    """
+    cfg = os.path.join(DATA, "waydroid.cfg")
+    if not (os.path.isfile(cfg) and os.path.isdir(os.path.join(DATA, "rootfs"))):
+        return ""
+    paths = []
+    try:
+        with open(cfg) as fh:
+            for line in fh:
+                if line.strip().startswith("system_images_path"):
+                    named = line.split("=", 1)[-1].strip()
+                    if named:
+                        paths.append(named)
+    except OSError:
+        pass
+    paths.append(os.path.join(DATA, "images"))
+    for path in paths:
+        if all(os.path.isfile(os.path.join(path, n)) for n in ("system.img", "vendor.img")):
+            return path
+    return ""
 
 
 SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
@@ -1358,7 +1386,12 @@ def main(argv):
         except Exception as exc:
             say("homedata", "fail", "could not hand %s to the session user: %s" % (homedata, exc))
 
-        if not initialized():
+        _init_at = initialized()
+        if _init_at:
+            # Said out loud, with the directory: "initialized" that cannot name where the images are
+            # is the word that let this run skip its init and start a container with nothing to run.
+            say("init", "skipped", "already initialized against the images at %s" % _init_at)
+        else:
             # `waydroid init` refused inside the build chroot: the binder driver it checks for
             # belongs to the image's kernel and cannot load on the build host. So the two images
             # arrive on the disc, in waydroid's own preinstalled path, and init runs here instead,
