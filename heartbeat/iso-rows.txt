@@ -10,3 +10,7 @@ split-layout|the installer laid this disk out by the sizing rule and every path 
 split-base-version|the installed system records which base it is and the boot check agrees with the record (ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from 9a0af5d1 to 368c232b, whhich is part two being installed, not a different base)|)|install-logs/serial-boot2.log|proven
 state|the installed system reports its own kernel, holds and menu|install-logs/serial-boot2.log|proven
 performance|cores/cmdline/daemons/perf.js read back; governor, turbo, EPP unverifiable in a VM|install-logs/serial-boot2.log|limit
+android-binder|the installed kernel loads the Android binder driver and exposes /dev/binder|install-logs/serial-boot2.log|proven
+android-binder-nodes|binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (not measured: the probe could not reload the module to apply the device names - unload rc 1, reload rc loaded (the module was still loaded, so the devvice names we), 3 of 3 present before it)|install-logs/serial-boot2.log|unproven
+android-binderfs|binderfs mounts, so Waydroid can make its own binder nodes (mount rc 32)|install-logs/serial-boot2.log|limit
+shell|the installed system carries the deployed ORION shell (b1ba7795c161), index.html matches the recorded hash|install-logs/serial-boot2.log|proven
