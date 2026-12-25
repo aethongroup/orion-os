@@ -1,12 +1,32 @@
 {
-  "run_id": "51609689317",
-  "head_sha": "959917192667d1ddb85a6fdce4041f345236cad2",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51609689317",
+  "run_id": "51750631266",
+  "head_sha": "c1310bac2f9281e41fe71fef573296701106ffee",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51750631266",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
   "gate_exit": "3",
+  "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
+  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
   "gate_last_line": "UNMEASURED: the declared patch 0001-drop-the-builtin-files-app.patch does not apply (1 out of 1 hunk FAILED -- saving rejects to file index.html.rej rejects: index.html.rej), so this run did not measure the tree the image builds",
-  "last_completed_step": "133 Complete job (success)",
+  "failed_steps": [
+    {
+      "job": "build",
+      "step": "Every key the selected shell can show exists in its language packs"
+    },
+    {
+      "job": "build",
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
+    },
+    {
+      "job": "build",
+      "step": "Split the disc into parts a release asset can hold"
+    },
+    {
+      "job": "build",
+      "step": "Keep the parts, their manifest and the disc's own digest"
+    }
+  ],
+  "last_completed_step": "137 Complete job (success)",
   "build_job_status": "completed"
 }
