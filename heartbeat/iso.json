@@ -1,1 +1,1 @@
-{"at":"2026-12-25T16:18:06Z","run":"51809162894","job":"build","phase":"ORION_BOOT_DRIVER result=unmeasured guest=unmeasured exit=0 failed=none unproven=1 unproven_names=shell-pin","stage":"ORION_BOOT_DRIVER result=unmeasured guest=unmeasured exit=0 failed=none unproven=1 unproven_names=shell-pin","elapsed":153}
+{"at":"2026-12-25T16:18:50Z","run":"51813375594","job":"note","phase":"cancelled (in run 51809850487 on main (head db0d9666292784658b92080bf87f8479e8f0a6be))","stage":"cancelled","elapsed":0}
