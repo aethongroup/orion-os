@@ -33,6 +33,7 @@ USAGE
 import argparse
 import json
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -146,7 +147,59 @@ def check_against_english(adds, english, identical):
     return bad, gaps
 
 
-def apply(tree, cells, identical=None, verbose=True):
+def index_tool_path():
+    """The generator that owns the picker's counting rule, wherever this tree keeps it.
+
+    The rule lives in tools/lang_index.py in orion-web and is fetched by the re-vendor; it is deliberately NOT
+    copied into this file. A second copy of a counting rule is a second answer to the same question, and the
+    picker's numbers are what a person reads.
+    """
+    env = os.environ.get("ORION_LANG_INDEX")
+    if env and os.path.isfile(env):
+        return env
+    for cand in (os.path.join(HERE, "lang_index.py"),
+                 os.path.join(os.path.dirname(HERE), "tools", "lang_index.py"),
+                 # where the re-vendor workflow puts the generator it fetched: -pre before the fetch,
+                 # and the same file again after it, so a fill at fetch time and a gate run both find it
+                 "/tmp/lang_index-pre.py", "/tmp/lang_index.py"):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def maintain_index(tree, wrote, tool, verbose=True):
+    """Recompute lang/index.json after cells land, because a picker that describes the old packs is a lie.
+
+    Measured 2026-12-25: 224 cells landed in 47 packs and the index was carried forward, so 47 picker rows named
+    numbers no pack in that image held, and the disc run died at build/check-lang-index.py. A fill that writes the
+    packs and not the index is half a fill. This recomputes with the generator that owns the rule rather than
+    bumping the row's fields, because a fill cell does not move absent / value_not_translated / pending the way a
+    count bump assumes - that was tried on the Android lane and reverted.
+    """
+    if not wrote:
+        return 0
+    index = os.path.join(tree, "lang", "index.json")
+    if not os.path.isfile(index):
+        return 0  # no picker in this tree, so nothing to drift
+    if not tool or not os.path.isfile(tool):
+        print("REFUSED: %d cell(s) were written into the packs and %s would then describe numbers the packs no "
+              "longer hold. Pass --index-tool <the generator that owns the counting rule> or set "
+              "ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill." % (wrote, index),
+              file=sys.stderr)
+        return 1
+    r = subprocess.run([sys.executable, tool, "--lang", os.path.join(tree, "lang")],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print("REFUSED: the index generator %s exited %d after %d cell(s) landed, so the picker was not "
+              "recomputed: %s" % (tool, r.returncode, wrote, (r.stdout + r.stderr).strip()[:400]),
+              file=sys.stderr)
+        return 1
+    if verbose:
+        print("index: recomputed by %s after %d cell(s) landed" % (os.path.basename(tool), wrote))
+    return 0
+
+
+def apply(tree, cells, identical=None, index_tool=None, verbose=True):
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named = plan(tree, cells)
     english_bad, gaps = check_against_english(adds, english, identical)
@@ -159,6 +212,15 @@ def apply(tree, cells, identical=None, verbose=True):
               % (packs_named, tree), file=sys.stderr)
         return 3
     if problems:
+        return 1
+    # BEFORE ANYTHING IS WRITTEN: a fill that would leave the picker stale is refused with the tree untouched.
+    # A refusal after the packs are already rewritten leaves a half-filled tree that no gate can describe.
+    total = sum(len(p) for p in adds.values())
+    if total and os.path.isfile(os.path.join(tree, "lang", "index.json")) and not (index_tool and os.path.isfile(index_tool)):
+        print("REFUSED: %d cell(s) would be written into the packs and lang/index.json would then describe numbers "
+              "the packs no longer hold. Pass --index-tool <the generator that owns the counting rule> or set "
+              "ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill. Nothing was written."
+              % total, file=sys.stderr)
         return 1
     written = 0
     for code, pack in sorted(adds.items()):
@@ -175,7 +237,7 @@ def apply(tree, cells, identical=None, verbose=True):
         if gaps:
             print("fills: %d cell(s) in this file are the English source and are counted as gaps, not as done: %s"
                   % (len(gaps), ", ".join(gaps)))
-    return 0
+    return maintain_index(tree, written, index_tool, verbose=verbose)
 
 
 def revert(tree, cells, verbose=True):
@@ -319,6 +381,26 @@ def self_test():
         bare = os.path.join(td, "bare")
         os.makedirs(bare, exist_ok=True)
         ok(apply(bare, loaded, verbose=False) == 3, "a tree with no packs exits 3, never 0")
+
+        # 7. cells landing in a tree that has a picker: the index is recomputed by the generator that owns the
+        #    rule, and a fill that would leave the picker stale is refused by name.
+        pick = os.path.join(td, "pick")
+        tree(pick, {"de": {"_meta": {}}, "en": {"a_sec": "Security", "b_new": "New"}})
+        with open(os.path.join(pick, "lang", "index.json"), "w", encoding="utf-8") as fh:
+            json.dump({"de": {"pack_keys": 0}}, fh)
+        ok(apply(pick, loaded, verbose=False) == 1,
+           "cells landing in a tree with an index and no generator are refused, not written quietly")
+        stub = os.path.join(td, "stub_index.py")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write("import json,os,sys\n"
+                     "lang=sys.argv[sys.argv.index('--lang')+1]\n"
+                     "d=json.load(open(os.path.join(lang,'de.json'),encoding='utf-8'))\n"
+                     "json.dump({'de':{'pack_keys':len([k for k in d if not k.startswith('_')])}},\n"
+                     "          open(os.path.join(lang,'index.json'),'w',encoding='utf-8'))\n")
+        ok(apply(pick, loaded, index_tool=stub, verbose=False) == 0,
+           "cells landing with a generator recompute the index")
+        got = json.load(open(os.path.join(pick, "lang", "index.json"), encoding="utf-8"))
+        ok(got["de"]["pack_keys"] == 2, "the index was recomputed from the packs, not carried")
     print("%s: %d failure(s)" % ("FAIL" if fails else "PASS", fails))
     return 1 if fails else 0
 
@@ -328,6 +410,8 @@ def main(argv):
     ap.add_argument("--tree", default=DEFAULT_TREE)
     ap.add_argument("--cells", default=CELLS)
     ap.add_argument("--revert", action="store_true")
+    ap.add_argument("--index-tool", default=None,
+                    help="the generator that owns the picker counting rule (tools/lang_index.py); required when cells land in a tree that has a lang/index.json")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--self-test", action="store_true")
@@ -340,7 +424,8 @@ def main(argv):
         return revert(args.tree, cells, verbose=not args.quiet)
     if args.check:
         return check(args.tree, cells)
-    return apply(args.tree, cells, identical=identical, verbose=not args.quiet)
+    return apply(args.tree, cells, identical=identical,
+                 index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet)
 
 
 if __name__ == "__main__":

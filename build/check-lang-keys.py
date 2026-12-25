@@ -123,8 +123,11 @@ def with_shell_patches(shell_dir):
     # THE FILLS ARE CELLS APPLIED BY KEY, not a diff against a shell generation, so the gate applies them
     # the same way the re-vendor does. A gate that measured the patches and not the fills would measure a
     # tree nobody builds - which is the defect this whole function exists to prevent.
-    fills = subprocess.run([sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", dest],
-                           capture_output=True, text=True)
+    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", dest]
+    _tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
+    if os.path.isfile(_tool):
+        fills_cmd += ["--index-tool", _tool]
+    fills = subprocess.run(fills_cmd, capture_output=True, text=True)
     if fills.returncode != 0:
         print("UNMEASURED: the pack fills did not apply (exit %d): %s, so this run did not measure the tree "
               "the image builds" % (fills.returncode, (fills.stdout + fills.stderr).strip()[:300]),

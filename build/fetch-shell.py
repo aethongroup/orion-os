@@ -854,8 +854,19 @@ def apply_fill_cells(shell, files):
             if name.endswith(".json"):
                 with open(os.path.join(lang, name), "rb") as fh:
                     before["lang/" + name] = hashlib.sha256(fh.read()).hexdigest()
-    r = subprocess.run([sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell],
-                       capture_output=True, text=True)
+    # THE PICKER'S NUMBERS COME FROM THE SAME PLACE THE FILLS DO. A fill that writes the packs and carries the
+    # index forward leaves rows describing numbers no pack holds - measured 2026-12-25, 47 rows, and the disc run
+    # died at build/check-lang-index.py. The rule lives in orion-web's tools/lang_index.py; this passes whichever
+    # copy the run has (the re-vendor workflow fetches it and exports ORION_LANG_INDEX) and says which one it used.
+    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell]
+    index_tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
+    if os.path.isfile(index_tool):
+        fills_cmd += ["--index-tool", index_tool]
+        print("fills: the picker index will be recomputed by %s" % index_tool)
+    else:
+        print("fills: no index generator on this run (ORION_LANG_INDEX unset and build/lang_index.py absent), so "
+              "cells landing in a tree with a lang/index.json will be refused rather than leave the picker stale")
+    r = subprocess.run(fills_cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("the pack fills did not apply (exit %d): %s\nNothing was recorded."
                  % (r.returncode, (r.stdout + r.stderr).strip()[:800]))
