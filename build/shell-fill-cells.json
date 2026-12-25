@@ -903,6 +903,134 @@
   "it wx_place": {
    "kind": "same-word",
    "why": "a place name, kept as it is"
+  },
+  "af arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "af c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "af cp_area": {
+   "kind": "same-word",
+   "why": "'area' is the Afrikaans word for it"
+  },
+  "af sh_area": {
+   "kind": "same-word",
+   "why": "'area' is the Afrikaans word for it"
+  },
+  "af d_data": {
+   "kind": "same-word",
+   "why": "'data' is the Afrikaans word for it"
+  },
+  "af d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "af f_items": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Afrikaans words for them"
+  },
+  "af grp_media": {
+   "kind": "same-word",
+   "why": "'media' is the Afrikaans word for it"
+  },
+  "af ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "af m_batt": {
+   "kind": "same-word",
+   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+  },
+  "af qs_batt": {
+   "kind": "same-word",
+   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+  },
+  "af battery_is": {
+   "kind": "same-word",
+   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+  },
+  "af m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Afrikaans too"
+  },
+  "af m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "af ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Afrikaans word for it"
+  },
+  "af open_menu": {
+   "kind": "same-word",
+   "why": "'open' is the Afrikaans imperative too"
+  },
+  "af st_open": {
+   "kind": "same-word",
+   "why": "'open' is the Afrikaans imperative too"
+  },
+  "af pl_f_items_one": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Afrikaans words for them"
+  },
+  "af pl_f_items_other": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Afrikaans words for them"
+  },
+  "af pl_f_items_zero": {
+   "kind": "same-word",
+   "why": "'item' and 'items' are the Afrikaans words for them"
+  },
+  "af prog_kind_other": {
+   "kind": "same-word",
+   "why": "'program' is the Afrikaans word for it"
+  },
+  "af qs_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Afrikaans word for it"
+  },
+  "af s3_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Afrikaans word for it"
+  },
+  "af s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Afrikaans keeps"
+  },
+  "af s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Afrikaans keeps"
+  },
+  "af s3_p_turbline": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Afrikaans keeps"
+  },
+  "af sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "af seed_week_name": {
+   "kind": "same-word",
+   "why": "'week' is the Afrikaans word for it"
+  },
+  "af upd_later": {
+   "kind": "same-word",
+   "why": "'later' is the Afrikaans word for it"
+  },
+  "af w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "af w_nebula": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "af wx_wind": {
+   "kind": "same-word",
+   "why": "'wind' is the Afrikaans word for it"
   }
  },
  "cells": {
@@ -2523,6 +2651,52 @@
    "s3_p_unread": "nedá sa prečítať z tejto karty prehliadača",
    "s3_runstyle": "Značka spustenej aplikácie",
    "s3_sbnav": "Farby bočného panela"
+  },
+  "af": {
+   "prog_no_registry": "Die lys van geïnstalleerde programme kon nie gelees word nie, dus wys hierdie bou net sy eie programme.",
+   "qs_air_on": "Netwerk af",
+   "qs_airplane": "Vliegtuigmodus",
+   "qs_saver": "Kragbespaarder",
+   "s3_dockstyle": "Dokstyl",
+   "s3_p_ask": "Vra die blaaier",
+   "s3_p_badhost": "die app het met iets geantwoord wat nie 'n lesing is nie",
+   "s3_p_below": "onder die hardeware-maksimum:",
+   "s3_p_ceilline": "Klokplafon",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (wat die hardeware toelaat) teenoor scaling_max_freq (wat nou gestel is)",
+   "s3_p_checking": "Kontroleer die rekenaar",
+   "s3_p_clip": "Knipbordlees",
+   "s3_p_cores_d": "hierdie blaaier se getal vir die toestel, nie 'n lesing van die masjien nie",
+   "s3_p_cpuline": "Verwerkers aanlyn",
+   "s3_p_cpuline_d": "gelees uit /sys/devices/system/cpu/online op die toestel",
+   "s3_p_denied": "Geblokkeer",
+   "s3_p_geo": "Ligging",
+   "s3_p_govaline": "Governors aangebied",
+   "s3_p_govaline_d": "gelees uit scaling_available_governors",
+   "s3_p_govline_d": "gelees uit scaling_governor vir elke verwerkerbeleid",
+   "s3_p_granted": "Toegelaat",
+   "s3_p_hw": "hardeware-maksimum",
+   "s3_p_mem_d": "hierdie blaaier se getal vir die toestel, nie 'n lesing van die masjien nie",
+   "s3_p_na": "Nie deur hierdie blaaier gerapporteer nie",
+   "s3_p_nodev": "Die blaaier het geen toestel gevind om oop te maak nie.",
+   "s3_p_nofile": "geen lesing aangebied nie",
+   "s3_p_nohost": "hierdie app-bou rapporteer nie die verwerker nie",
+   "s3_p_note": "Op die rekenaar loop ORBIT by verstek op maksimum werkverrigting: elke kern van die verwerker is aanlyn, die klok bly op die hoogste wat die CPU toelaat, turbo is aan, en geen kragbesparingsbeleid maak dit stadiger nie. ORBIT pas daardie profiel by die selflaai toe. Binne die app lees dit hierdie getalle van die toestel waarop dit loop: die verwerkers wat aanlyn is, die governor wat gestel is, die governors wat die kernel bied, die klokplafon teenoor die hardeware-maksimum, en turbo. 'n Blaaier-oortjie kan nie die CPU lees waarop dit loop nie, en sê dit hier in plaas daarvan om 'n getal te druk.",
+   "s3_p_notif": "Kennisgewings",
+   "s3_p_off": "af",
+   "s3_p_on": "aan",
+   "s3_p_online": "aanlyn",
+   "s3_p_parked": "sommige kerne is geparkeer",
+   "s3_p_prof_d": "verstek op elke ORBIT-installasie; deur ORBIT by die selflaai op hierdie toestel toegepas",
+   "s3_p_prompt": "Vra",
+   "s3_p_scr": "Skermopname",
+   "s3_p_set": "gestel",
+   "s3_p_state": "Toestand op hierdie toestel",
+   "s3_p_state_d": "gelees uit ORBIT self, nie 'n gestoorde skakelaar nie",
+   "s3_p_turbline_d": "gelees uit die kernel se boost-skakelaar; nie elke kernel het een nie",
+   "s3_p_unavail": "onbeskikbaar",
+   "s3_p_unread": "nie leesbaar uit hierdie blaaier-oortjie nie",
+   "s3_runstyle": "Merk vir lopende app",
+   "s3_sbnav": "Sykolomkleure"
   }
  }
 }
