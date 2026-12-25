@@ -236,13 +236,34 @@ case "${1:-}" in
     printf '%s\n' '{"spare_key":"Une autre valeur"}' > "$DIR/lang/fr.json"
     status=0
     check_keys "$DIR" none > "$DIR/gate.log" 2>&1 || status=$?
-    test "$status" = 1
-    grep -F 'fr' "$DIR/gate.log" | grep -F 'fixture_rendered_key'
-    if verify_inputs "$DIR/inputs.sha256" "$DIR"; then
+    # THE FIXTURE'S OWN EXPECTED REFUSAL MUST NOT READ LIKE THE GATE'S. This line used to be printed to stdout
+    # by a bare grep, in the gate's exact wording ("fr 1 new missing key(s): fixture_rendered_key"), and a build
+    # log scanner cannot tell a refusal the fixture asked for from a refusal the tree earned - on 2026-12-25 it
+    # was read as a real red standing between the disc and a boot. The assertion is now explicit and its evidence
+    # is a labelled line: the phrase is looked for inside the log, and what reaches stdout says it was expected.
+    if [ "$status" != 1 ]; then
+      echo "FAIL: a pack missing a drawn key was not refused (status $status)" >&2
+      cat "$DIR/gate.log" >&2
+      exit 1
+    fi
+    if ! grep -F 'fr' "$DIR/gate.log" | grep -qF 'new missing key(s): fixture_rendered_key'; then
+      echo 'FAIL: the refusal did not name fr and the drawn key that pack is missing' >&2
+      cat "$DIR/gate.log" >&2
+      exit 1
+    fi
+    # Same defect one line down: verify_inputs prints "FAIL: ... changed after the gate" to stderr, which is the
+    # answer this fixture wants and not a red. Its words are kept in the log, and the pass is said in the fixture's
+    # own voice.
+    if verify_inputs "$DIR/inputs.sha256" "$DIR" > "$DIR/verify.log" 2>&1; then
       echo 'FAIL: changed pack accepted after gate' >&2
       exit 1
     fi
-    echo 'PASS: a missing drawn key and a changed post-gate pack were both rejected'
+    if ! grep -qF 'changed after the gate' "$DIR/verify.log"; then
+      echo 'FAIL: the post-gate change was rejected for some other reason' >&2
+      cat "$DIR/verify.log" >&2
+      exit 1
+    fi
+    echo 'PASS: a missing drawn key was refused by name (fr, fixture_rendered_key) and a changed post-gate pack was rejected'
     waiver_self_test
     english_copy_self_test
     frozen_list_self_test
