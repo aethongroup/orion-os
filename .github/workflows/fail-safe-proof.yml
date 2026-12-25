@@ -89,6 +89,12 @@ jobs:
           # today; it must be red here too, or the run says the entry announced itself when it did not.
           echo "fallback announce exit: $RC"
           exit "$RC"
+      - name: The pixel verdict's own cases, before the boot it grades
+        # THE ROW BELOW IS JUDGED BY build/entry-desktop-verdict.py, and a verdict that only ever
+        # passes is a verdict nobody has seen work. Its cases run here, first, in under a second: if
+        # the script cannot tell a console from a desktop, that is a finding about the instrument and
+        # there is no reason to spend thirty minutes booting to discover it.
+        run: sh build/tests/entry-desktop-verdict.sh
       - name: What the fallback session draws
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/fail-safe-stage.txt
