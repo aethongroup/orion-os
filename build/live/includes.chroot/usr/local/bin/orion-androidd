@@ -48,6 +48,12 @@ IMAGES = os.environ.get("ORION_ANDROID_IMAGES", "/usr/share/orion/android/images
 SESSION_WAIT = int(os.environ.get("ORION_ANDROID_SESSION_WAIT", "120"))
 # How long the install verb waits for the package manager to list a package it just took.
 INSTALL_LIST_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_LIST_WAIT", "60"))
+# The installer's own bound. It was a literal 120 in the call below, which is the one number in this
+# file a caller could not set - and the Android gate paid for it: a stand-in runtime that never boots
+# made `waydroid app install` sit the whole 120s, twice, in a case whose own bound was 12s. Every
+# other wait here is a variable; a bound a fixture cannot reach is a bound that hides the cases
+# behind it.
+INSTALL_WAIT = int(os.environ.get("ORION_ANDROID_INSTALL_WAIT", "120"))
 # How long the attach waits for Android's own boot_completed=1 before it calls the container
 # unreachable. A ceiling, not an estimate of the machine: the wait ends when the event happens,
 # so a slower runner costs time rather than a wrong verdict.
@@ -1605,14 +1611,14 @@ def main(argv):
         # 120s, not 300: run 51261841425 ran the installer as orion(1000), which got past the
         # session check root failed, and then sat inside it until the run's wall-clock bound killed
         # the proof. A hang with three logs is a diagnosis; a hang with none is a mystery.
-        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=120)
+        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=INSTALL_WAIT)
         say("install", "context", "the installer ran as %s" % ctx)
         say("install", "said", "waydroid app install exited %s: %s"
             % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
         if rc is None and "timeout:" in (out or ""):
             say("install", "hang",
-                "waydroid app install did not answer within 120s, so nothing was installed and "
-                "nothing was refused: this is the absence of an answer")
+                "waydroid app install did not answer within %ds, so nothing was installed and "
+                "nothing was refused: this is the absence of an answer" % INSTALL_WAIT)
             _hrc, _hsaid = container_cmd(["/system/bin/logcat", "-d", "-t", "60"], timeout=60)
             say("install", "hanglogcat", clip((_hsaid or "").strip().replace("\n", " | "), 600)
                 or "logcat said nothing (exit %s)" % _hrc)

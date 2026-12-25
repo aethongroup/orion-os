@@ -179,6 +179,7 @@ def env_for(tmp, **extra):
     e.setdefault("ORION_ANDROID_COMPOSITOR_WAIT", "5")
     e.setdefault("ORION_ANDROID_BOOT_WAIT", "12")
     e.setdefault("ORION_ANDROID_INSTALL_LIST_WAIT", "10")
+    e.setdefault("ORION_ANDROID_INSTALL_WAIT", "5")
     e["PYTHONDONTWRITEBYTECODE"] = "1"
     e["ORION_ANDROID_CLI"] = str(CLI)
     e["ORION_ANDROID_LOG"] = str(tmp / "cli.log")
