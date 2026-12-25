@@ -29,6 +29,9 @@
      keyboard rather than as a normal viewport change. 0.92 leaves room for a URL bar or a rotated
      phone and is nowhere near a keyboard, which is at least a quarter of the window. */
   var SHRINK_RATIO = 0.92;
+  /* The most of the layout box a keyboard may take from the composer. Beyond this the lift is a number from
+     the wrong place rather than a keyboard. */
+  var MAX_LIFT_RATIO = 0.72;
 
   function num(v) {
     v = typeof v === 'number' ? v : parseFloat(v);
@@ -61,6 +64,11 @@
 
     if (lift < floor) return 0;
     if (lift > ceil) lift = ceil;
+    /* NEVER ABOVE THE POINT WHERE THE CHAT HAS NO ROOM. Two sources that disagree by a lot must not push the
+       composer into the middle of the screen: the lift is capped at MAX_LIFT_RATIO of the box the page lays
+       out against, which leaves the conversation the majority of it. A named case, not a magic number. */
+    var maxLift = Math.round(layout * MAX_LIFT_RATIO);
+    if (lift > maxLift) lift = maxLift;
     return Math.round(lift);
   }
 
@@ -71,9 +79,18 @@
     var timer = null;
     var focused = false;
 
+    /* A REMEMBERED NUMBER IS NOT A MEASUREMENT. The shell's --ime is only used while the shell has spoken
+       recently: measured 2026-12-25 on two builds (gate runs 51677766260 and 51684031193), at 411 CSS px the
+       shell's inset listener never fired, the page kept the 299 it had from the previous width, and the
+       composer floated 63 dp above a keyboard nothing had measured. STALE_MS is generous next to the shell's
+       own poll (250 ms) and short next to a person opening a keyboard. */
+    var STALE_MS = 1500;
     function shellIme() {
-      try { return parseFloat(win.getComputedStyle(root).getPropertyValue('--ime')) || 0; }
-      catch (e) { return 0; }
+      try {
+        var at = win.__lucidInsetsAt;
+        if (typeof at !== 'number' || !isFinite(at) || (Date.now() - at) > STALE_MS) return 0;
+        return parseFloat(win.getComputedStyle(root).getPropertyValue('--ime')) || 0;
+      } catch (e) { return 0; }
     }
 
     function apply() {
@@ -105,6 +122,7 @@
         try {
           var probe = 'probe=kb inner=' + win.innerHeight + ' client=' + root.clientHeight
             + ' vv=' + Math.round(vv ? vv.height : -1) + ' lift=' + lift
+            + ' source=' + (lift > 0 ? 'measured' : 'none-reported')
             + ' composer=' + (function () {
               try {
                 var el = doc.querySelector('#composer') || doc.querySelector('.composer');
