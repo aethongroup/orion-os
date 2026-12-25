@@ -250,3 +250,8 @@
 - cortex: 074dc734848d -> caf040f81e3c (34 files, 2489852 bytes)
 - redline: cd26ede6af87 -> 843274bc23d0 (15 files, 215389 bytes)
 - aethon: f59a328667c8 -> 3b4ffbceb081 (72 files, 2033214 bytes)
+
+## Bump 2026-12-25 18:01 UTC
+- lucid: a92cf384fbf2 -> 17e43145256f (43 files, 1725730 bytes)
+- prism: 38b963800f40 -> a60ac86ff5bf (75 files, 2774433 bytes)
+- aethon: 3b4ffbceb081 -> 0b75a6e31886 (72 files, 2033214 bytes)

@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="v1a3b2d5">
+<meta name="build" content="vff03255">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -95,8 +95,9 @@ html{background:var(--bg,#07040a)}
 <script>/* Language and direction before the first paint. The app picks the language later, in setLang,
    and doing it only there means an Arabic page paints left-to-right and then jumps: the Arabic text is
    already in the body from the first byte. This applies what is already known - ?lang=, then the stored
-   choice, then the device - using the same matching rules the app uses, so the first frame is the right
-   direction and nothing moves when the app loads. It decides nothing else and stores nothing. */
+   choice, then the app's fixed default - using the same matching rules the app uses, so the first frame
+   is the right direction and nothing moves when the app loads. The device is never read: no app picks
+   its language from the device (his rule, 2026-12-25). It decides nothing else and stores nothing. */
 (function(){try{
  var WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk ru be lt lv et tr az ka hy he fa ur ps ku hi bn pa gu mr ta te kn ml si ne zh-CN zh-TW ja ko th vi id ms tl my km lo mn kk uz ky tg sw am ha yo ig zu xh af so sn mg ny rw ht ceb haw sm la eo is ga cy mt sq mk bs ca eu gl lb fy yi sd".split(" ");
  var RTL=["ar","he","fa","ur","ps","sd","yi"];
@@ -105,9 +106,6 @@ html{background:var(--bg,#07040a)}
  var s=raw?String(raw).trim().toLowerCase():"";
  if(s){pick=WL.find(function(c){return c.toLowerCase()===s;})||WL.find(function(c){return c.toLowerCase()===s.split("-")[0];})||null;}
  if(!pick){try{pick=localStorage.getItem("prism-lang");}catch(e){}}
- if(!pick){var tags=[];try{tags=(navigator.languages&&navigator.languages.length)?navigator.languages.slice():[navigator.language||""];}catch(e){}
-  for(var i=0;i<tags.length&&!pick;i++){var t=String(tags[i]||"").toLowerCase().trim();if(!t)continue;
-   pick=WL.filter(function(c){return c.toLowerCase()===t;})[0]||WL.filter(function(c){return c.toLowerCase()===t.split("-")[0];})[0]||null;}}
  if(!pick)pick="en";
  var r=document.documentElement;r.lang=pick;r.dir=RTL.indexOf(pick)>=0?"rtl":"ltr";
 }catch(e){}})()</script>
@@ -2146,19 +2144,10 @@ projects:"المشاريع",projectsHint:"محفوظة على جهازك. اضغ
    in /i18n/<code>.json (English source text as key), loaded only when a language is chosen. */
 const WL="en ar es fr de pt it nl sv da no fi pl cs sk hu ro bg el hr sr sl uk ru be lt lv et tr az ka hy he fa ur ps ku hi bn pa gu mr ta te ml si ne zh-CN zh-TW ja ko th vi id ms tl my km lo mn kk uz ky tg sw am yo ig zu xh af so sn mg ny rw ht ceb haw sm la eo is ga cy mt sq mk bs ca eu gl lb fy yi sd ha kn".split(" ");
 const RTLS=["ar","he","fa","ur","ps","sd","yi"];
-/* Device language, used only when the person has not chosen one. A saved choice always wins: that is
-   the user overriding the device. Match by base tag, so ar-EG finds ar and fr-CA finds fr. */
-function deviceLang(){
-  let tags=[];
-  try{tags=(navigator.languages&&navigator.languages.length)?[...navigator.languages]:[navigator.language||""];}catch(e){}
-  for(const t of tags){
-    const s=String(t||"").toLowerCase().trim();if(!s)continue;
-    const base=s.split("-")[0];
-    const hit=WL.find(c=>c.toLowerCase()===s)||WL.find(c=>c.toLowerCase()===base);
-    if(hit)return hit;
-  }
-  return "en";
-}
+/* The opening language is PRISM's fixed default, not the device's (his rule, 2026-12-25: no app picks
+   its language from the device). A saved choice always wins over it, and a ?lang= link wins for the
+   load that carries it. */
+const DEFAULT_LANG="en";
 /* A link can name the language: ?lang=zh-CN. The region matters (zh-CN and zh-TW are different packs),
    so the exact tag is matched first and the base tag only as a fallback. A link's language applies to that
    load and is not stored: following a link must not rewrite the choice the person made themselves. */
@@ -2173,7 +2162,7 @@ function urlLang(){
   return WL.find(c=>c.toLowerCase()===base)||null;
 }
 const URL_LANG=urlLang();
-let LANG=URL_LANG||localStorage.getItem("prism-lang")||deviceLang();
+let LANG=URL_LANG||localStorage.getItem("prism-lang")||DEFAULT_LANG;
 let XT=null;
 /* Every string T() hands to the UI is isolated here, at the one choke point, so a translated
    pack, an inline dictionary entry and an English fallback all get the same treatment. An
@@ -2305,10 +2294,6 @@ function loadHave(){
   },()=>{WL_HAVE=null;return WL});
 }
 function haveLangs(){return (WL_HAVE&&WL_HAVE.length)?WL_HAVE:WL}
-/* The first row follows the phone. A stored choice is the person overriding the device and it wins
-   until they say otherwise; this row is how they say otherwise, and it clears the stored key instead
-   of storing another one, so the setting is reversible without clearing app data. */
-function followsPhone(){return !localStorage.getItem("prism-lang")&&!URL_LANG}
 function buildLsel(){
   const sel=$("lsel");if(!sel)return;
   const have=haveLangs();
@@ -2318,13 +2303,13 @@ function buildLsel(){
      below skipped the rebuild for the life of the page. Hausa and Kannada have packs and were unpickable
      on every load where the index had not landed first. The fallback stays for a build whose index fetch
      fails, and a successful fetch now always wins it. */
-  const want='auto|en|ar|'+have.filter(c=>c!=="en"&&c!=="ar").join(',');
+  const want='en|ar|'+have.filter(c=>c!=="en"&&c!=="ar").join(',');
   if(sel.dataset.built!==want){
     const rest=have.filter(c=>c!=="en"&&c!=="ar").map(c=>[c,lname(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
-    sel.innerHTML='<option value="auto" data-i="t_followPhone">'+T("t_followPhone")+'</option><option value="en">English</option><option value="ar">العربية</option>'+rest.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
+    sel.innerHTML='<option value="en">English</option><option value="ar">العربية</option>'+rest.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join("");
     sel.dataset.built=want;
   }
-  sel.value=followsPhone()?"auto":(have.includes(LANG)?LANG:"en");
+  sel.value=have.includes(LANG)?LANG:"en";
 }
 window.addEventListener("load",()=>{loadHave().then(()=>{try{buildLsel()}catch(e){}})});
 /* ---------- Permissions (camera, mic, screen) ---------- */
@@ -5754,9 +5739,9 @@ $("btnPmClose").onclick=()=>$("pmod").classList.remove("open");
    construction and there is no list of surfaces to keep in step. */
 $("lsel").onchange=e=>{
   const c=e.target.value;
-  /* Follow the phone stores nothing: the absence of the key is the setting, so the next launch follows
-     the phone again if the phone's language changed. */
-  try{ if(c==="auto")localStorage.removeItem("prism-lang"); else localStorage.setItem("prism-lang",c); }catch(err){}
+  /* A pick is stored as the choice it is. There is no "follow the phone" value: the opening language is
+     the app's default, never the device's. */
+  try{ if(c&&c!=="auto")localStorage.setItem("prism-lang",c); }catch(err){}
   location.reload();
 };
 $("btnUndo").onclick=undo;

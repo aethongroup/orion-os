@@ -41,25 +41,15 @@ const LS = 'lucid.v1';
 const DB_NAME = 'lucid-db';
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
-/* With nothing stored, the device's language decides - exact tag first (ar-EG finds ar-EG), then the
-   base tag (ar-EG finds ar), then English. A stored choice still wins, because DEFAULT is only used
-   when there is no stored settings object. A dictionary of 98 languages is worth nothing if the app
-   opens in English on a phone set to Arabic. */
-function deviceLang() {
-  const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']).map(x => String(x).toLowerCase());
-  const list = window.LUCID_LANGS || [];
-  /* Every code the picker offers must come back as itself. 'ar-EG' was normalised to 'ar', which is
-     not a code in LUCID_LANGS and has no pack, so an Arabic phone fell through to English. */
-  const norm = (code) => (code === 'en-US' ? 'en' : code);
-  for (const tag of langs) { const hit = list.find(l => String(l[0]).toLowerCase() === tag); if (hit) return norm(hit[0]); }
-  for (const tag of langs) { const base = tag.split('-')[0]; const hit = list.find(l => String(l[0]).toLowerCase().split('-')[0] === base); if (hit) return norm(hit[0]); }
-  return 'en';
-}
+/* The opening language is a fixed default, not the device's. He set the rule on 2026-12-25: no app may
+   pick its language from the device; every app opens in one chosen default and the person changes it in
+   Settings. LUCID's default is English. A stored choice always wins over it, and ?lang= still wins for
+   the visit that carries it. */
+const DEFAULT_LANG = 'en';
 /* ?lang= is an explicit instruction from the link, so it beats the stored choice for this visit and
    then becomes the stored choice. Without it there was no way to open LUCID in Arabic by URL - the
    document stayed lang="en" and the button stayed "Sign in" - which is also what made the Arabic
-   state untestable from outside. Plain "ar" resolves to the Egyptian pack the picker offers, the same
-   way an Arabic phone resolves it in deviceLang(). */
+   state untestable from outside. Plain "ar" resolves to the Egyptian pack the picker offers. */
 function urlLang() {
   let v = null;
   try { v = new URLSearchParams(location.search).get('lang'); } catch (e) { return null; }
@@ -78,7 +68,7 @@ function urlLang() {
 
 const DEFAULT = () => ({
   v: 1,
-  lang: deviceLang(), langAuto: true, reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
+  lang: DEFAULT_LANG, langAuto: false, reply: 'auto', theme: 'dark', accent: '#7C5CFF', font: 100, anim: 'ball', ballAnim: 1,
   name: '', plan: 'lite',
   chats: [], folders: [{ id: 'f1', seed: 'Work' }, { id: 'f2', seed: 'Study' }],
   activeChat: null,
@@ -168,6 +158,10 @@ function loadSettings() {
      first run or a pick, and the old record cannot tell the two apart, so it is read as a choice: quietly
      moving someone's interface back to the device language is worse than leaving it where they left it. */
   if (s.lang && !('langAuto' in s)) s.langAuto = false;
+  /* "Follow the phone" is gone, so a record that stored it (or stored no language at all) has no
+     language of its own to open in: it opens in the default, as a first install does. A record with a
+     stored code keeps it - that code was a choice, and a choice is what Settings carries now. */
+  if (s.langAuto || !s.lang) { s.lang = DEFAULT_LANG; s.langAuto = false; }
   if (!s.design2) { s.accent = '#7C5CFF'; s.design2 = 1; }
   if (!s.ballAnim) { if (!s.anim || s.anim === 'bounce') s.anim = 'ball'; s.ballAnim = 1; }
   /* A folder chip used to be born with its name already translated, so the two seed chips kept the
@@ -272,11 +266,8 @@ function langChangedElsewhere() {
 function settingsOnly() {
   const o = Object.assign({}, S); delete o.chats;
   const other = langChangedElsewhere();
-  if (other && other.lang !== S.lang) {
-    if (other.auto) o.langAuto = true;
-    else { o.langAuto = false; if (other.lang) o.lang = other.lang; }
-  }
-  if (o.langAuto) delete o.lang;
+  if (other && other.lang && other.lang !== S.lang) { o.langAuto = false; o.lang = other.lang; }
+  o.langAuto = false;
   return o;
 }
 function chatForStore(c) {
@@ -2208,33 +2199,21 @@ function fillLangSelect() {
       const o = entry(S.lang);
       html = `<option value="${o.v}">${o.name}</option>` + html;
     }
-    /* The first row follows the phone, and it is inside the same build so a rebuild cannot lose it.
-       A stored choice is the person overriding the device and it wins until they say otherwise; this
-       row is how they say otherwise. */
-    /* Through the packs, not through a language test in the build. The inline branch here was the only
-       place this string existed in English and Arabic and nowhere else, so a kn-IN or ha-NG reader got
-       English and the record did not know the key existed - a build carrying strings the record cannot
-       see is a build that cannot be checked. The Arabic that branch produced is in the ar packs now,
-       so nothing an Arabic reader sees changes. */
-    const autoOpt = '<option value="auto">' + t('Follow the phone') + '</option>';
-  sl.innerHTML = autoOpt + html;
+  /* No "Follow the phone" row: the opening language is a fixed default and nothing here reads the
+     device (his rule, 2026-12-25). The list is the way to change it. */
+  sl.innerHTML = html;
   /* The same list, in the sidebar footer. Built here so the two controls cannot drift: one list, one
      set of packs, one promise. */
   const q = $('#langQuick');
-  if (q) { q.innerHTML = autoOpt + html; q.value = S.langAuto ? 'auto' : S.lang; }
+  if (q) { q.innerHTML = html; q.value = S.lang; }
   }
-  sl.value = S.langAuto ? 'auto' : S.lang;
+  sl.value = S.lang;
 }
 
 function applyLang(code, done) {
-  /* 'auto' is not a language: it means follow the phone, so the language is whatever the device says
-     right now and the mode is what gets stored. Storing the resolved code instead would freeze the app
-     in today's phone language and leave no way back without erasing everything. This function also runs
-     on boot, to paint a language whose pack is not in the page yet, so it must not decide the mode in
-     the other direction either: the boot call would write "the person chose this" over a
-     phone-following install and the picker would stop offering the way back. Only 'auto' sets it. */
-  if (code === 'auto') { S.langAuto = true; S.lang = deviceLang(); }
-  else { S.lang = code || 'en'; }
+  /* One path: the code is the language. The app no longer has a mode that follows the device, so
+     'auto' is not a value this function can be given, and a caller that passes one gets the default. */
+  S.lang = code && code !== 'auto' ? code : DEFAULT_LANG;
   /* A pick in this page is the newest word on the language, so this page's write must not be turned
      back into whatever the store held a moment ago (langChangedElsewhere would do exactly that). */
   langSeen = { lang: S.langAuto ? null : S.lang, auto: !!S.langAuto };
@@ -3117,18 +3096,7 @@ function wire() {
   };
   $('#setLang').onchange = (e) => {
     const code = e.target.value;
-    if (code === 'auto') {
-      /* Follow the phone: store the mode, resolve the language now, and repaint in place. This is the
-         only way back to the phone's language that does not clear the app's data. */
-      S.langAuto = true;
-      S.lang = deviceLang();
-      try { saveNow(); } catch (err) {}
-      try { sessionStorage.removeItem('lucidMachineNotice'); } catch (err) {}
-      repaintForLang(S.lang);
-      try { paintLangMark(); } catch (err) {}
-      return;
-    }
-    if (code === S.lang && !S.langAuto) return;
+    if (code === S.lang) return;
     S.langAuto = false;
     /* One path for every pick, and it includes the way back to English. Measured on the live v833
        page: picking Hausa and then English left the static markup in Hausa ("Daga DATUM", "Sabuwar
@@ -3542,10 +3510,9 @@ async function init() {
      it can take a second on a phone and none of it is in the first frame. The overlay hides on
      data-lucid-ready, which is set here, not after the chats load: a mark held for two seconds over a
      page that was ready in six hundred milliseconds is the same fault pointing the other way. */
-  /* A first visit has no stored language, so deviceLang() picks one - but the inline loader in
-     index.html writes a pack tag only for a STORED choice, and there is none yet. The result was an
-     Arabic phone opening in English until the second load. If the pack for the resolved language is
-     not in memory, load it now, before the first render. */
+  /* A first visit has no stored language and opens in DEFAULT_LANG; the inline loader in index.html
+     writes a pack tag only for a STORED choice, so a default that is not English has to be loaded
+     here, before the first render. */
   const UL = urlLang();
   if (UL && UL !== S.lang) { S.lang = UL; try { saveNow(); } catch (e) {} }
   if (S.lang && S.lang !== 'en' && !(window.LUCIDTR && window.LUCIDTR[S.lang])) applyLang(S.lang);
