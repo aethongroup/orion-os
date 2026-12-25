@@ -928,10 +928,35 @@ for (const id of identicalSeen) {
   const e = identical.get(id);
   console.log(`same word in ${e.locale}: "${e.text}" - ${e.reason} (reviewed ${e.reviewed})`);
 }
+/* A record can only be called stale by a run that looked, and there are two ways this run may not
+   have looked: it never scanned the entry's locale, or it scanned it and did not read the body of a
+   surface. The default invocation scans ar alone, so every fr record was noted as "may be stale" on
+   every run - eight notes that read as eight problems and were none, while a record that really had
+   gone would have been hidden among them. So the note says which of the three it is: not scanned,
+   scanned with a gap (left in the list, and the gap is named), or read in full and gone. */
+const byLocale = new Map(coverageByLocale.map((c) => [c.locale, c]));
 for (const [id, e] of identical) {
-  if (!identicalSeen.has(id)) {
-    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" and this run never saw it - the record may be stale`);
+  if (identicalSeen.has(id)) continue;
+  const c = byLocale.get(e.locale);
+  if (!c) {
+    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" - this run scanned ${langs.join(", ")}, not ${e.locale},`
+      + ` so it neither confirms nor contradicts the record. Left in the list.`);
+    continue;
   }
+  const gaps = [...(c.unreadBodies || []).map((s) => s + " body unread"), ...(c.noWindow || []).map((s) => s + " has no window to read")];
+  if (gaps.length) {
+    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" - not seen, but this run did not read all of ${e.locale}:`
+      + ` ${gaps.join(", ")}, so the string may still be printed and unseen. Left in the list.`);
+    continue;
+  }
+  /* Judged on the gaps, not on how many surfaces answered "opened": the desktop renders always and
+     never reports as opened, so a test for "all four opened" can never pass and would be a branch
+     that cannot fire - the same shape as the stale-waiver check that sat behind a return. What this
+     line claims is what the run measured: every surface the harness opens was read in full for this
+     locale, and the string was not on any of them. */
+  console.log(`STALE: latin-identical.json names ${e.locale} "${e.text}" - ${e.locale} was read in full on every surface this`
+    + ` harness opens (${c.surfaces}: every window body read) and this string was not printed on any of them.`
+    + ` Delete the entry from build/latin-identical.json.`);
 }
 
 /* WHAT THE GREEN COVERS, IN THE LINE THAT SAYS GREEN. Measured 2026-12-24: the Settings window body
