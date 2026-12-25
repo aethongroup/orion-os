@@ -801,15 +801,36 @@ def guard_tree_matches_record(shell, old_prov):
     recorded = ((old_prov or {}).get("files") or {})
     if not recorded:
         return
+    # A DERIVED FILE IS A CACHE, NOT CONTENT, AND A CACHE THAT NAMES ITS WRITER IS NOT A HAND-EDIT.
+    # lang/index.json is written from the packs by tools/lang_index.py, and the re-vendor regenerates it
+    # before this guard looks so the tree it compares is current. Comparing its bytes to the last
+    # re-vendor's instead made every pack change a refusal: measured 2026-12-25, the language lane filled
+    # 74 packs and the regenerated index no longer matched the recorded sha, so the re-vendor stopped with
+    # "the vendored tree carries 1 file(s) no re-vendor wrote" over a file a declared generator had just
+    # written. A hand-edited PACK is still refused, because a pack is not in this record.
+    # The skip is earned by the declaration: the derived entry has to name the generator that writes the
+    # file. An entry with no generator gets no skip, so an undeclared cache is still a refusal rather than
+    # a silence, and the file is named in the log whether it is skipped or refused.
+    derived = {r.get("file"): r for r in ((old_prov or {}).get("derived") or [])
+               if isinstance(r, dict) and r.get("file")}
     moved = []
+    skipped = []
     for rel, rec in recorded.items():
         want = (rec or {}).get("sha256")
         path = os.path.join(shell, rel)
         if not want or not os.path.isfile(path):
             continue
         got = hashlib.sha256(open(path, "rb").read()).hexdigest()
-        if got != want:
-            moved.append(rel)
+        if got == want:
+            continue
+        if rel in derived and derived[rel].get("generator"):
+            skipped.append(rel)
+            continue
+        moved.append(rel)
+    for rel in sorted(skipped):
+        d = derived[rel]
+        sys.stderr.write("  %s is derived, not hand-edited: %s wrote these bytes (%s), so a moved cache is "
+                         "not a moved pack\n" % (rel, d.get("generator"), d.get("why") or "no reason recorded"))
     if moved:
         sys.stderr.write("the vendored tree carries %d file(s) no re-vendor wrote:\n" % len(moved))
         for rel in sorted(moved)[:40]:

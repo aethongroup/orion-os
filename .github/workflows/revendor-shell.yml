@@ -113,6 +113,10 @@ jobs:
           fi
           python3 /tmp/lang_index-pre.py --lang "$LANG_DIR"
           echo "derived index refreshed before the guard: $(sha256sum "$LANG_DIR/index.json" | cut -d' ' -f1)"
+          # And the guard itself, in all three directions, so "a derived cache may move" cannot be read as
+          # "any file may move": a moved pack still refuses, a moved cache whose record names its writer
+          # does not, and a cache whose record names nobody still refuses.
+          python3 build/tests/fetch-guard-derived.py
 
       # A PATCH THAT CANNOT APPLY IS A NAMED GAP IN BUILDS, NOT A FAILED HUNK.
       #
