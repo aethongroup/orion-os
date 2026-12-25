@@ -261,12 +261,20 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
               % total, file=sys.stderr)
         return 1
     written = 0
+    unchanged = 0
     replaced = load_over_english(record_path)
     for code, pack in sorted(adds.items()):
         path = _pack_path(tree, code)
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         for key, value in pack.items():
+            if key in data and data[key] == value:
+                # A CELL THE PACK ALREADY SAYS EXACTLY. It is written again because the pack's value is the English
+                # and the cell is a same-word cell, so the fill cannot tell "the site already says this" from "the
+                # site says it in English" - and it must write, because a pack that carries an English copy has a
+                # gap the fill is there to close. But it changes no byte, so it is counted here and NOT as applied:
+                # 42 of them were reported as applied on every run, a number that never moved and looked like work.
+                unchanged += 1
             if key in data and isinstance(data[key], str) and data[key].strip():
                 # The only way a cell is written over an existing value is that the value IS the English:
                 # an English copy is the gap standing in the cell, not the site's wording. The position is
@@ -280,7 +288,11 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
         save_over_english(replaced, record_path)
     if verbose:
         print("fills: read %d pack(s) of %d the cells name, applied %d cell(s), %d already carried by the pack"
-              % (packs_read, packs_named, written, carried))
+              % (packs_read, packs_named, written - unchanged, carried))
+        if unchanged:
+            print("fills: %d of the %d written cell(s) re-wrote a value the pack already held, byte for byte - a"
+                  " same-word cell over an English copy. Counted apart from applied, because a write that changes"
+                  " nothing is not work and must not read as if it were" % (unchanged, written))
         if gaps:
             print("fills: %d cell(s) in this file are the English source and are counted as gaps, not as done: %s"
                   % (len(gaps), ", ".join(gaps)))
