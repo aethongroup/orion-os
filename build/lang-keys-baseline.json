@@ -1,6 +1,6 @@
 {
  "_note": "This list only shrinks: green means no new defect, never that the work is finished. Keys the English pack (lang/en.json) carries that a language pack does not, measured by build/check-lang-keys.py. When a pack is regenerated, delete the rows it covered.",
- "issued_rows": 9272,
+ "issued_rows": 9195,
  "rows": [
   {
    "locale": "af",
@@ -18240,18 +18240,6 @@
   },
   {
    "locale": "hr",
-   "key": "qs_air_on"
-  },
-  {
-   "locale": "hr",
-   "key": "qs_airplane"
-  },
-  {
-   "locale": "hr",
-   "key": "qs_saver"
-  },
-  {
-   "locale": "hr",
    "key": "r_disk"
   },
   {
@@ -18284,23 +18272,7 @@
   },
   {
    "locale": "hr",
-   "key": "s3_dockstyle"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_ask"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_ask_d"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_badhost"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_below"
   },
   {
    "locale": "hr",
@@ -18312,19 +18284,7 @@
   },
   {
    "locale": "hr",
-   "key": "s3_p_ceilline"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_ceilline_d"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_checking"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_clip"
   },
   {
    "locale": "hr",
@@ -18332,15 +18292,7 @@
   },
   {
    "locale": "hr",
-   "key": "s3_p_cpuline"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_cpuline_d"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_denied"
   },
   {
    "locale": "hr",
@@ -18360,27 +18312,11 @@
   },
   {
    "locale": "hr",
-   "key": "s3_p_granted"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_hw"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_mem_d"
   },
   {
    "locale": "hr",
-   "key": "s3_p_na"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_nodev"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_nofile"
   },
   {
    "locale": "hr",
@@ -18392,39 +18328,11 @@
   },
   {
    "locale": "hr",
-   "key": "s3_p_off"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_on"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_online"
   },
   {
    "locale": "hr",
-   "key": "s3_p_parked"
-  },
-  {
-   "locale": "hr",
    "key": "s3_p_prof_d"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_prompt"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_scr"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_set"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_state"
   },
   {
    "locale": "hr",
@@ -18441,18 +18349,6 @@
   {
    "locale": "hr",
    "key": "s3_p_turbo"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_unavail"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_p_unread"
-  },
-  {
-   "locale": "hr",
-   "key": "s3_runstyle"
   },
   {
    "locale": "hr",
@@ -28420,14 +28316,6 @@
   },
   {
    "locale": "ro",
-   "key": "qs_air_on"
-  },
-  {
-   "locale": "ro",
-   "key": "qs_airplane"
-  },
-  {
-   "locale": "ro",
    "key": "qs_clip"
   },
   {
@@ -28440,10 +28328,6 @@
   },
   {
    "locale": "ro",
-   "key": "qs_saver"
-  },
-  {
-   "locale": "ro",
    "key": "r_pass_y"
   },
   {
@@ -28452,23 +28336,7 @@
   },
   {
    "locale": "ro",
-   "key": "s3_dockstyle"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_ask"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_ask_d"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_badhost"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_below"
   },
   {
    "locale": "ro",
@@ -28480,19 +28348,7 @@
   },
   {
    "locale": "ro",
-   "key": "s3_p_ceilline"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_ceilline_d"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_checking"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_clip"
   },
   {
    "locale": "ro",
@@ -28500,15 +28356,7 @@
   },
   {
    "locale": "ro",
-   "key": "s3_p_cpuline"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_cpuline_d"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_denied"
   },
   {
    "locale": "ro",
@@ -28528,27 +28376,11 @@
   },
   {
    "locale": "ro",
-   "key": "s3_p_granted"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_hw"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_mem_d"
   },
   {
    "locale": "ro",
-   "key": "s3_p_na"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_nodev"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_nofile"
   },
   {
    "locale": "ro",
@@ -28560,39 +28392,11 @@
   },
   {
    "locale": "ro",
-   "key": "s3_p_off"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_on"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_online"
   },
   {
    "locale": "ro",
-   "key": "s3_p_parked"
-  },
-  {
-   "locale": "ro",
    "key": "s3_p_prof_d"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_prompt"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_scr"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_set"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_state"
   },
   {
    "locale": "ro",
@@ -28609,18 +28413,6 @@
   {
    "locale": "ro",
    "key": "s3_p_turbo"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_unavail"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_p_unread"
-  },
-  {
-   "locale": "ro",
-   "key": "s3_runstyle"
   },
   {
    "locale": "ro",
@@ -31932,23 +31724,11 @@
   },
   {
    "locale": "sq",
-   "key": "qs_air_on"
-  },
-  {
-   "locale": "sq",
-   "key": "qs_airplane"
-  },
-  {
-   "locale": "sq",
    "key": "qs_clip"
   },
   {
    "locale": "sq",
    "key": "qs_online"
-  },
-  {
-   "locale": "sq",
-   "key": "qs_saver"
   },
   {
    "locale": "sq",
@@ -31964,23 +31744,7 @@
   },
   {
    "locale": "sq",
-   "key": "s3_dockstyle"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_ask"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_ask_d"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_badhost"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_below"
   },
   {
    "locale": "sq",
@@ -31996,27 +31760,11 @@
   },
   {
    "locale": "sq",
-   "key": "s3_p_checking"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_clip"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_cores_d"
   },
   {
    "locale": "sq",
-   "key": "s3_p_cpuline"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_cpuline_d"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_denied"
   },
   {
    "locale": "sq",
@@ -32036,27 +31784,11 @@
   },
   {
    "locale": "sq",
-   "key": "s3_p_granted"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_hw"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_mem_d"
   },
   {
    "locale": "sq",
-   "key": "s3_p_na"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_nodev"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_nofile"
   },
   {
    "locale": "sq",
@@ -32068,19 +31800,7 @@
   },
   {
    "locale": "sq",
-   "key": "s3_p_off"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_on"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_online"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_parked"
   },
   {
    "locale": "sq",
@@ -32088,23 +31808,7 @@
   },
   {
    "locale": "sq",
-   "key": "s3_p_prompt"
-  },
-  {
-   "locale": "sq",
    "key": "s3_p_reading"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_scr"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_set"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_state"
   },
   {
    "locale": "sq",
@@ -32124,23 +31828,11 @@
   },
   {
    "locale": "sq",
-   "key": "s3_p_unavail"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_p_unread"
-  },
-  {
-   "locale": "sq",
    "key": "s3_repair"
   },
   {
    "locale": "sq",
    "key": "s3_reset"
-  },
-  {
-   "locale": "sq",
-   "key": "s3_runstyle"
   },
   {
    "locale": "sq",
