@@ -34,6 +34,7 @@ exit: 0 every pin matches its live payload; 1 a pin is behind; 3 a site could no
 """
 import importlib.util
 import json
+import re
 import os
 import sys
 import time
@@ -185,6 +186,66 @@ def check(pins, apps, crawl, content_hash, max_age=None, vendor=False, refused=N
     return 0
 
 
+SHELL_PROVENANCE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "live", "includes.chroot", "usr", "share", "orion", "shell",
+                                "SHELL-PROVENANCE.json")
+SHELL_HOST = "https://orion-2t5.pages.dev/build.json"
+
+
+def stamp_number(stamp):
+    """orion-web-v865 -> 865. None when the stamp is not that shape, so a rename reads as unmeasurable."""
+    m = re.search(r"-v(\d+)$", str(stamp or ""))
+    return int(m.group(1)) if m else None
+
+
+def shell_pin_line(provenance=SHELL_PROVENANCE, fetch=None):
+    """THE PIN PAIR, PRINTED AND NEVER FAILED.
+
+    The shell is re-vendored by .github/workflows/revendor-shell.yml on a twenty-minute cron, and GitHub starts a
+    scheduled run 65 to 90 minutes after its slot, so the tree is normally a stamp or two behind a site that deploys
+    every half hour. A red here would fire on a normal Tuesday and train the next reader to ignore this check; the
+    thing that actually refuses a stale pin is the ISO build. So this prints the pair and the gap, and nothing else.
+    """
+    try:
+        prov = json.load(open(provenance, encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"shell pin: COULD-NOT-RUN, {provenance} unreadable ({exc})")
+        return None
+    vendored = prov.get("page_stamp") or prov.get("stamp")
+    fetched = prov.get("fetched_at")
+    try:
+        body = (fetch or _fetch_json)(SHELL_HOST)
+        host = body.get("stamp") if isinstance(body, dict) else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"shell pin: vendored {vendored} (fetched {fetched}); the host could not be read ({exc}) -"
+              " so how far behind it is was not measured")
+        return None
+    a, b = stamp_number(vendored), stamp_number(host)
+    if a is None or b is None:
+        print(f"shell pin: vendored {vendored}, host {host} - the stamps are not v<number>, so the gap was not"
+              " measured")
+        return None
+    gap = b - a
+    if gap > 0:
+        print(f"shell pin: vendored {vendored} (fetched {fetched}), host {host} - {gap} stamp(s) behind."
+              " The re-vendor follows on its schedule; the ISO build is what refuses a stale pin.")
+    elif gap == 0:
+        print(f"shell pin: vendored {vendored}, host {host} - in step")
+    else:
+        print(f"shell pin: vendored {vendored} is {abs(gap)} stamp(s) AHEAD of the host {host} - the host rolled"
+              " back, or the pin names a build that is not being served")
+    return gap
+
+
+def _fetch_json(url):
+    # A User-Agent is not decoration: the site's edge answers urllib's default with 403, which would make this line
+    # print COULD-NOT-RUN on every run and teach everyone to skip it.
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "orion-pin-freshness/1 (+build/check-pin-freshness.py)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
 def self_test():
     import contextlib
     import io
@@ -230,6 +291,14 @@ def self_test():
     if bad:
         print(f"SELF-TEST FAILED: {bad} of {n} cases did not behave")
         return 1
+    cases = [("orion-web-v862", "orion-web-v865", 3), ("orion-web-v865", "orion-web-v865", 0),
+             ("orion-web-v865", "orion-web-v862", -3), ("build-7", "orion-web-v9", None)]
+    for a, b, want in cases:
+        got = (stamp_number(b) - stamp_number(a)) if stamp_number(a) is not None and stamp_number(b) is not None else None
+        if got != want:
+            print(f"SELF-TEST FAIL stamp gap {a} -> {b}: {got}, wanted {want}")
+            return 1
+    n += len(cases)
     print(f"SELF-TEST PASS: {n} cases - a matching pin passes, a pin behind its live site is red naming "
           f"the product and how long the snapshot has been frozen, a product with no pin is COULD-NOT-RUN, "
           f"and a site that cannot be read is COULD-NOT-RUN rather than a pass")
@@ -243,6 +312,7 @@ def main(argv):
     max_age = None
     if "--max-age-days" in argv:
         max_age = float(argv[argv.index("--max-age-days") + 1])
+    shell_pin_line()
     if not os.path.exists(PIN):
         print(f"COULD-NOT-RUN: {PIN} does not exist, so nothing is pinned and nothing was measured")
         return 3
