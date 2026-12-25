@@ -7,7 +7,7 @@
  "build": "14c409b88725",
  "version": "0.6.28",
  "page_stamp": "orion-web-v851",
- "fetched_at": "2026-12-25T05:30:00+02:00",
+ "fetched_at": "2026-12-25T05:45:32+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -32,7 +32,7 @@
    "file": "lang/da.json",
    "why": "# why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002 #      proved that the declared form survives one (re-vendor 6a9f6a9 kept ga, mt, be and cs filled). # # what: da (Danish) - 30 plural cells (two categories: one, other) and all 59 non-plural strings. The waiver #       shrinks in the same commit: 8,306 -> 8,219 cells, 94 -> 93 packs owing. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 strings #       are governed by build/lang-59-glossary.md, whose notes travel in build/lang-59-queue.json.",
    "upstream_sha256": "d203ec79377fd7408e1c8c482bf26bdeb98206b43dfb44326b6b8a0e550a6e58",
-   "sha256": "8a92a9a09d3c873912a5191cda5b8bb77da9c9e651979bd7e42332c09f75e151"
+   "sha256": "470af4787387a3022a7c8d2786f4108fedd0e97d25cc6949cbe34147f3c645e0"
   },
   {
    "path": "build/shell-patches/0009-fill-ga-mt-be-cs-against-v845.patch",
@@ -45,7 +45,7 @@
    "file": "lang/be.json",
    "why": "# why: 0002 carried these fills and stopped applying forward: the re-vendor fetches the packs the site serves, #      and those bytes moved under it. Retiring it left the cells it used to fill missing again, so this patch #      carries the same values against the bytes the site serves today (orion-web-v845, build 9739c91ca344). #      It is the same fill, re-cut - not a new claim about the language. # # what: ga 72 cells, mt 59, be 115, cs 115, taken cell for cell from 0002's own added lines and re-applied where #       the fetched pack is still missing them. Every one of the 361 was absent from the fetched pack. # # rule: a fill lands as a patch against the bytes that ship, because the re-vendor rewrites the tree. A patch #       cut against a tree that no longer exists is the defect this replaces.",
    "upstream_sha256": "7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64",
-   "sha256": "0f25f3c2ae5499bcd549fe12683f190b6ec6b3a3facb474fd3d8ee3ed6c6f676"
+   "sha256": "2dddd34a1dce98c19378e2dd7a3c03f3063ce6713de8dfaa25d23f7fc5c6cef5"
   },
   {
    "path": "build/shell-patches/0010-fill-de-fr-cy-against-v845.patch",
@@ -57,7 +57,7 @@
    "file": "lang/cy.json",
    "why": "# why: the de, fr and cy fills were carried in the vendored packs and a re-vendor (f190683, stamp orion-web-v845) #      took them out: de 1,189 -> 1,102 keys, fr 1,146 -> 1,102, cy 1,192 -> 1,106, and the picker went backwards #      with them. A fill that lives only in the vendored tree is a fill the next re-vendor removes, which is what #      this form exists to prevent. The cells are restored from the fill patches that produced them (0004-0007 at #      8eda96d), and the dated new-drawn record shrinks by every cell this fills, in the same commit. # # what: de (30 plural cells + 52 strings), fr (44 cells), cy (86 cells) - 212 cells across three packs, taking them #       to de 1,185, fr 1,146, cy 1,192 keys. Five de cells are NOT restored: sec_fw, sec_boot, br_downloads, #       br_filter and br_start_title were filled with the English source, and an English copy in a pack is a gap, #       not a translation - they stay on the dated new-drawn record and are counted there. The waiver does not move: it was already shrunk for these cells. # # rule: a fill of the vendored tree is a declared patch or it is temporary. The packs carrying it is the state the #       patch produces, never a reason to retire the patch. # diff --git a/lang/cy.json b/lang/cy.json index 928127b..9009509 100644 diff --git a/lang/de.json b/lang/de.json # re-measured 2026-12-25 against what the site serves NOW, and regenerated: the upstream packs moved under the # old hunk (da 1,108 keys, de 1,108, fr 1,108, cy 1,112 at the time of writing), so the patch no longer applied # and the re-vendor refused it rather than guessing. The base and the result are both re-read from the tree as it # is: base = the pack the site serves, result = the pack this repository carries. Measured deltas, per pack: #   da  +82 keys, 2 values corrected (br_close, br_downloads)  -> 1,190 keys #   de  -5 keys (the English copies that stay gaps)            -> 1,103 keys #   fr  -5 keys                                               -> 1,103 keys #   cy  -5 keys                                               -> 1,107 keys # Nothing else moves: the applied result is byte-for-byte the pack in build/live/.../shell/lang.",
    "upstream_sha256": "7d982e4425b283025ff0f247c9fb2952c3a7d7449954f9874ae087cc4ed7e7ec",
-   "sha256": "56345b903a9aeb390f66b21e1d39766f84d663864bf3f10988ca4934391cfa1d"
+   "sha256": "ca6200bf56806139e1cc5c6ab1d03f7b9c8d91d7dc728e99e599fc80a7c32531"
   },
   {
    "path": "build/shell-patches/0002-fill-ga-mt-be-cs-packs.patch",
@@ -7042,7 +7042,7 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T03:30:07+00:00",
+   "rebaselined_at": "2026-12-25T03:45:40+00:00",
    "previous_sha256": "c6c2290b2036a585ca8cbc82226a01e1a02639285916c43eee3436d3e0e12a49",
    "sha256": "f43f8709a2fb5cf5b3c78acc4b36668174fdf75481e0952bd692e60ea8b68921",
    "generator": "orion-web tools/lang_index.py at commit 14c409b88725",
