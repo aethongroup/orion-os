@@ -98,7 +98,16 @@ jobs:
           PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
           REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
           URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
-          if ! curl -fsS "$URL" -o /tmp/lang_index-pre.py; then
+          # THREE ATTEMPTS, AND THE ATTEMPT IS NAMED. One 503 from raw.githubusercontent on 2026-12-25
+          # failed this run; a single failure is weather and three in a row is a fact, so only the third
+          # stops it, and it still stops with exit 3 and the URL named rather than skipping.
+          ok=0
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 60 "$URL" -o "/tmp/lang_index-pre.py"; then ok=$attempt; break; fi
+            if [ "$attempt" -lt 3 ]; then echo "fetch attempt $attempt failed; retrying in $((attempt * 5))s"; sleep $((attempt * 5)); fi
+          done
+          if [ "$ok" = 0 ]; then
+
             echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so the derived index was not refreshed and the re-vendor's guard was not given a current tree. Nothing was fetched or committed."
             exit 3
           fi
@@ -189,7 +198,16 @@ jobs:
           REF=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('commit') or 'main')")
           URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
           echo "index generator: $URL (shell build $BUILD, orion-web commit $REF)"
-          if ! curl -fsS "$URL" -o /tmp/lang_index.py; then
+          # THREE ATTEMPTS, AND THE ATTEMPT IS NAMED. One 503 from raw.githubusercontent on 2026-12-25
+          # failed this run; a single failure is weather and three in a row is a fact, so only the third
+          # stops it, and it still stops with exit 3 and the URL named rather than skipping.
+          ok=0
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 60 "$URL" -o "/tmp/lang_index.py"; then ok=$attempt; break; fi
+            if [ "$attempt" -lt 3 ]; then echo "fetch attempt $attempt failed; retrying in $((attempt * 5))s"; sleep $((attempt * 5)); fi
+          done
+          if [ "$ok" = 0 ]; then
+
             echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
             exit 3
           fi
