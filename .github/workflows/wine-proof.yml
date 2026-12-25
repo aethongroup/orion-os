@@ -116,7 +116,7 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/wine-proof.sh
+        run: bash tools/ci/long-step.sh --minutes 20 -- bash build/wine-proof.sh
 
       - name: Keep the frames where anyone can open them
         if: always()

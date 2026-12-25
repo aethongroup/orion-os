@@ -316,7 +316,7 @@ jobs:
           # Its bound has to fire before the step's own timeout-minutes so timeout(1) reports rather
           # than the runner, or the run ends in the one verdict that says nothing about anything.
           timeout --signal=TERM --kill-after=60 2700 \
-            bash tools/ci/no-silence.sh --minutes 90 -- \
+            bash tools/ci/long-step.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then
@@ -592,7 +592,7 @@ jobs:
           RC=0
           echo "stage: $ORION_PROOF_STAGE"
           timeout --signal=TERM --kill-after=60 3300 \
-            bash tools/ci/no-silence.sh --minutes 90 -- \
+            bash tools/ci/long-step.sh --minutes 90 -- \
               bash build/android-proof.sh output/$ISO_NAME screenshots-android 2>&1 | tee /tmp/android-proof-run.log
           RC=${PIPESTATUS[0]}
           if [ "$RC" = "124" ] || [ "$RC" = "137" ]; then

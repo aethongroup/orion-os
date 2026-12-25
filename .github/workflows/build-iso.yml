@@ -305,7 +305,7 @@ jobs:
           qemu-system-x86_64 --version | head -1
           # Report the actual KVM API capability, not the device node's permissions:
           # a node can be openable and still refuse a vCPU.
-          python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
+          bash tools/ci/long-step.sh --minutes 5 -- python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
 
       - name: Guard (rename safety)
         timeout-minutes: 15
@@ -544,7 +544,7 @@ jobs:
         timeout-minutes: 10
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/typing-selftest-stage.txt
-        run: bash tools/ci/no-silence.sh --minutes 10 -- bash build/boot-test.sh --self-test
+        run: bash tools/ci/long-step.sh --minutes 10 -- bash build/boot-test.sh --self-test
 
       # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
       # that switch a dispatch-time choice with a stated default in every workflow that sets it,
@@ -593,9 +593,9 @@ jobs:
           ORION_MENU_LANGS: ${{ inputs.menu_langs == false && '0' || '1' }}
         run: |
           if [ -n "${{ inputs.iso_run }}" ]; then
-            python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
+            bash tools/ci/long-step.sh --minutes 30 -- python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
           else
-            python3 build/make-menu-font.py --width 16 --height 32 \
+            bash tools/ci/long-step.sh --minutes 10 -- python3 build/make-menu-font.py --width 16 --height 32 \
               --out build/live/includes.binary/isolinux/orion-menu.psf
             ls -l build/live/includes.binary/isolinux/orion-menu.psf
             if [ "${ORION_ALLOW_STALE_SHELL:-0}" = "1" ] && [ "${{ inputs.publish }}" = "true" ]; then
@@ -659,7 +659,7 @@ jobs:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
-        run: bash tools/ci/no-silence.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
+        run: bash tools/ci/long-step.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
 
       - name: Keep the desktop proof, pass or fail
         if: always()
@@ -895,7 +895,7 @@ jobs:
           # 50933423318 recorded "this harness boots it with no network card, so the feed was never
           # asked". Everything else this step proves is unaffected by a card being present.
           ORION_NIC: '1'
-        run: bash tools/ci/no-silence.sh --minutes 20 -- bash build/boot-test.sh
+        run: bash tools/ci/long-step.sh --minutes 20 -- bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
       # which reads as three product failures when nothing was ever built (run
@@ -1073,7 +1073,7 @@ jobs:
         # 2026-12-24 it sat 143 minutes while heartbeat/iso stopped at 19:54:32Z and nobody was watching the
         # branch. Twenty minutes is four times the healthy cadence (a heartbeat every five) and a third of
         # the 45-minute silence bound, so it fires while the step still looks busy rather than after it.
-        run: bash tools/ci/no-silence.sh --minutes 45 --heartbeat-minutes 20 -- timeout --signal=TERM --kill-after=120 13800 bash build/install-test.sh
+        run: bash tools/ci/long-step.sh --minutes 45 --heartbeat-minutes 20 -- timeout --signal=TERM --kill-after=120 13800 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse
@@ -1092,7 +1092,7 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/ci/no-silence.sh --minutes 15 -- bash build/update-test.sh
+        run: bash tools/ci/long-step.sh --minutes 15 -- bash build/update-test.sh
 
       - name: Install and update test logs
         timeout-minutes: 10
@@ -1142,7 +1142,7 @@ jobs:
           node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
           rc=$?
           [ $rule_rc -ne 0 ] && rc=$rule_rc
-          python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
+          bash tools/ci/long-step.sh --minutes 10 -- python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 
   # Publishing is its own job, and it needs the split job as well as the build.
@@ -1264,7 +1264,7 @@ jobs:
       - name: Verify source provenance of the sealed ISO before release
         timeout-minutes: 30
         run: |
-          python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
+          bash tools/ci/long-step.sh --minutes 10 -- python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
 
       - name: Publish release
         timeout-minutes: 30
@@ -1341,7 +1341,7 @@ jobs:
           # Three states, not two. A 403 from the API reads exactly like "no such draft" to a two-state
           # guard, and the stale draft then stays where it is while this run publishes - which is how a
           # second release carrying one tag appeared in another product tonight.
-          bash tools/release/release-exists.sh "$DRAFT" "$GITHUB_REPOSITORY" && rel=0 || rel=$?
+          bash tools/ci/long-step.sh --minutes 5 -- bash tools/release/release-exists.sh "$DRAFT" "$GITHUB_REPOSITORY" && rel=0 || rel=$?
           if [ "$rel" = 0 ]; then
             # Existence is not the same as "an unpublished draft": a person can publish a draft, and a release
             # that was published is never deleted to retry. Two more reads, and both must hold.
@@ -1377,9 +1377,9 @@ jobs:
             N=$(ls output/parts/$ISO_NAME.7z.0* | wc -l)
             # One sums file for everything the release carries, from the same script the publish
             # workflow calls: the volumes and the image they join into, one rendering, one name.
-            sh build/release-sums.sh "output/$ISO_NAME" output/parts > output/SHA256SUMS.txt
+            bash tools/ci/long-step.sh --minutes 10 -- sh build/release-sums.sh "output/$ISO_NAME" output/parts > output/SHA256SUMS.txt
             # One rendering of the how-to, from the release's own name and volume count.
-            sh build/release-howto.sh "$ISO_NAME" "$N" > output/parts/HOW-TO-JOIN.txt
+            bash tools/ci/long-step.sh --minutes 5 -- sh build/release-howto.sh "$ISO_NAME" "$N" > output/parts/HOW-TO-JOIN.txt
             ASSETS=(output/parts/$ISO_NAME.7z.0* output/parts/HOW-TO-JOIN.txt output/SHA256SUMS.txt)
             echo "the image is ${ISO_BYTES} bytes, so it ships as ${N} volumes of a 7z archive"
             ls -l output/parts
@@ -1393,7 +1393,7 @@ jobs:
           # this row makes that the order, and it lives here where the release happens rather
           # than in a tool somebody has to remember to call.
           echo "== the channel offers the build this image carries =="
-          python3 build/check-channel-current.py
+          bash tools/ci/long-step.sh --minutes 5 -- python3 build/check-channel-current.py
           gh release create "$TAG" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ORION OS Preview, build ${GITHUB_RUN_NUMBER}" \
@@ -1447,7 +1447,7 @@ jobs:
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
-          bash build/smoke-boot.sh "$ISO" /tmp/smoke
+          bash tools/ci/long-step.sh --minutes 20 -- bash build/smoke-boot.sh "$ISO" /tmp/smoke
 
   # The second disk size. The gate's install test runs on a 24 GB disk, and by the sizing
   # rule a disk that small gets one partition - a real machine shape, and the row proves it
@@ -1493,7 +1493,7 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
           # Report the actual KVM API capability, not the device node's permissions.
           # install-test.sh repeats the same probe when it chooses the accelerator.
-          python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
+          bash tools/ci/long-step.sh --minutes 5 -- python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
 
       - name: Install onto a 64 GB disk, and prove the marker survives a reboot
         timeout-minutes: 120
@@ -1525,7 +1525,7 @@ jobs:
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
-          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM --kill-after=120 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
+          bash tools/ci/long-step.sh --minutes 45 -- timeout --signal=TERM --kill-after=120 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
 
       - name: Keep the frames and the serial logs, pass or fail
         if: always()

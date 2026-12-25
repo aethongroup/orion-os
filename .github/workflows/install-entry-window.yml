@@ -87,7 +87,7 @@ jobs:
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
           RC=0
-          bash tools/ci/no-silence.sh --minutes 45 -- \
+          bash tools/ci/long-step.sh --minutes 45 -- \
             bash build/boot-entry-frame.sh "${{ inputs.name }}" "${{ inputs.match }}" \
               "${{ inputs.seconds }}" "${{ inputs.downs }}" || RC=$?
           # The frames are uploaded below either way. The exit code is the frame verdict: 0 the

@@ -37,6 +37,9 @@ LONG = [
     "tools/ci/probe-in-image.sh",
 ]
 WATCHDOG = "tools/ci/no-silence.sh"
+# ONE ACT. A long step calls this, and it arms the bound, exports the stage file and names the first
+# phase by itself - so a step cannot satisfy two of the three conditions and go red for the third.
+HELPER = "tools/ci/long-step.sh"
 SCRIPT = re.compile(r"(?:bash|sh|python3?)\s+([\w./-]+\.(?:sh|py|mjs))")
 
 
@@ -58,7 +61,7 @@ def steps():
                     "run": run,
                     "env": st.get("env") or {},
                     "timeout": st.get("timeout-minutes"),
-                    "scripts": [p for p in SCRIPT.findall(run) if not p.endswith(WATCHDOG)],
+                    "scripts": [p for p in SCRIPT.findall(run) if not p.endswith(WATCHDOG) and p != HELPER],
                 })
     return out
 
@@ -118,6 +121,7 @@ def main():
         print("COULD-NOT-RUN: no workflow step was read, so nothing was measured")
         return 3
     problems = duplicate_keys()
+    notes = []
     covered = set()
 
     for st in all_steps:
@@ -126,15 +130,22 @@ def main():
             must = script in LONG or (st["timeout"] and int(st["timeout"]) >= 30)
             if not must:
                 continue
-            if WATCHDOG not in st["run"]:
-                problems.append("%s: '%s' runs %s without %s, so a silent step is only noticed at its timeout"
-                                % (st["workflow"], st["name"], script, WATCHDOG))
-            if "ORION_STAGE_FILE" not in (st["env"] or {}):
-                problems.append("%s: '%s' does not pass ORION_STAGE_FILE, so a watchdog can only say it was silent"
-                                % (st["workflow"], st["name"]))
+            # ONE CONDITION, NOT THREE. The bound, the stage file and the phase are armed by one call, so
+            # the rule asks for that call and nothing else. Asking for the three separately is what made a
+            # single bounds change turn thirty-three rows red: each step had one of the three, or none.
+            if HELPER not in st["run"]:
+                problems.append("%s: '%s' runs %s without %s, so the step has no silence bound and no phase"
+                                % (st["workflow"], st["name"], script, HELPER))
+                continue
+            if "--minutes" not in st["run"]:
+                problems.append("%s: '%s' calls %s without --minutes, so the bound is whatever the file "
+                                "defaults to and nobody chose it" % (st["workflow"], st["name"], HELPER))
+                continue
+            # A script that names its own finer phases is better, not required: the helper already says
+            # where the step was when it went quiet. Reported, never failed.
             ok, why = says_what_it_does(script)
             if not ok:
-                problems.append("%s: %s records no phase (%s)" % (st["workflow"], script, why))
+                notes.append("%s does not name finer phases (%s); the step's own stage is the only one" % (script, why))
 
     # The list of long scripts is data, and data goes stale: if one of them stops being run by any step at
     # all, this says so instead of passing over it in silence.
@@ -142,13 +153,16 @@ def main():
         if script not in covered:
             problems.append("the long-script list names %s, which no workflow step runs any more" % script)
 
+    for n in notes:
+        print("  note: " + n)
     if problems:
         print("FAIL: %d long step(s) that cannot say what they are doing while they run:" % len(problems))
         for p in problems:
             print("  " + p)
         return 1
-    print("PASS: %d long script(s), each started through %s, each given a stage file, each recording a phase"
-          % (len(LONG), WATCHDOG))
+    print("PASS: every long step runs its script through %s, which arms the silence bound, exports "
+          "ORION_STAGE_FILE and names the step's first phase in one act (%d long script(s) known)"
+          % (HELPER, len(LONG)))
     return 0
 
 

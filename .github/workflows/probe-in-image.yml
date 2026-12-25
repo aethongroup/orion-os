@@ -157,7 +157,7 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/ci/no-silence.sh --minutes 25 -- bash tools/ci/probe-in-image.sh
+        run: bash tools/ci/long-step.sh --minutes 25 -- bash tools/ci/probe-in-image.sh
 
       - name: Keep the probe's output and frames where anyone can open them
         if: always()

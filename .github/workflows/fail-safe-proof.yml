@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir -p screenshots
           RC=0
-          bash tools/ci/no-silence.sh --minutes 20 -- \
+          bash tools/ci/long-step.sh --minutes 20 -- \
             bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics" || RC=$?
           # The serial and the verdict are uploaded below either way. This row is red in the run
           # today; it must be red here too, or the run says the entry announced itself when it did not.
@@ -101,7 +101,7 @@ jobs:
         run: |
           mkdir -p screenshots
           RC=0
-          bash tools/ci/no-silence.sh --minutes 30 -- \
+          bash tools/ci/long-step.sh --minutes 30 -- \
             bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 240 || RC=$?
           # Frames are kept either way; the code is the frame verdict (3 = nothing drawn).
           echo "fail-safe frame exit: $RC"

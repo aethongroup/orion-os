@@ -63,7 +63,7 @@ jobs:
           ls -l /tmp/iso
           echo "window: ${{ inputs.seconds }}s on KVM, tripled under TCG"
           RC=0
-          bash tools/ci/no-silence.sh --minutes 45 -- \
+          bash tools/ci/long-step.sh --minutes 45 -- \
             bash build/desktop-install-frame.sh "${{ inputs.seconds }}" || RC=$?
           # The frames are uploaded by the step below whether this fails or not, so a red here
           # keeps the evidence and still says out loud that the press did not do what it claims.
