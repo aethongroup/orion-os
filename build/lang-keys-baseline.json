@@ -7,10 +7,6 @@
   },
   {
    "locale": "af",
-   "key": "br_back"
-  },
-  {
-   "locale": "af",
    "key": "br_bm_off"
   },
   {
@@ -31,15 +27,7 @@
   },
   {
    "locale": "af",
-   "key": "br_close"
-  },
-  {
-   "locale": "af",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "af",
-   "key": "br_delete"
   },
   {
    "locale": "af",
@@ -56,10 +44,6 @@
   {
    "locale": "af",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "af",
-   "key": "br_downloads"
   },
   {
    "locale": "af",
@@ -80,10 +64,6 @@
   {
    "locale": "af",
    "key": "br_history"
-  },
-  {
-   "locale": "af",
-   "key": "br_home"
   },
   {
    "locale": "af",
@@ -147,10 +127,6 @@
   },
   {
    "locale": "am",
-   "key": "br_back"
-  },
-  {
-   "locale": "am",
    "key": "br_bm_off"
   },
   {
@@ -171,15 +147,7 @@
   },
   {
    "locale": "am",
-   "key": "br_close"
-  },
-  {
-   "locale": "am",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "am",
-   "key": "br_delete"
   },
   {
    "locale": "am",
@@ -196,10 +164,6 @@
   {
    "locale": "am",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "am",
-   "key": "br_downloads"
   },
   {
    "locale": "am",
@@ -220,10 +184,6 @@
   {
    "locale": "am",
    "key": "br_history"
-  },
-  {
-   "locale": "am",
-   "key": "br_home"
   },
   {
    "locale": "am",
@@ -287,10 +247,6 @@
   },
   {
    "locale": "az",
-   "key": "br_back"
-  },
-  {
-   "locale": "az",
    "key": "br_bm_off"
   },
   {
@@ -311,15 +267,7 @@
   },
   {
    "locale": "az",
-   "key": "br_close"
-  },
-  {
-   "locale": "az",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "az",
-   "key": "br_delete"
   },
   {
    "locale": "az",
@@ -336,10 +284,6 @@
   {
    "locale": "az",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "az",
-   "key": "br_downloads"
   },
   {
    "locale": "az",
@@ -360,10 +304,6 @@
   {
    "locale": "az",
    "key": "br_history"
-  },
-  {
-   "locale": "az",
-   "key": "br_home"
   },
   {
    "locale": "az",
@@ -427,10 +367,6 @@
   },
   {
    "locale": "bg",
-   "key": "br_back"
-  },
-  {
-   "locale": "bg",
    "key": "br_bm_off"
   },
   {
@@ -451,15 +387,7 @@
   },
   {
    "locale": "bg",
-   "key": "br_close"
-  },
-  {
-   "locale": "bg",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "bg",
-   "key": "br_delete"
   },
   {
    "locale": "bg",
@@ -476,10 +404,6 @@
   {
    "locale": "bg",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "bg",
-   "key": "br_downloads"
   },
   {
    "locale": "bg",
@@ -500,10 +424,6 @@
   {
    "locale": "bg",
    "key": "br_history"
-  },
-  {
-   "locale": "bg",
-   "key": "br_home"
   },
   {
    "locale": "bg",
@@ -567,10 +487,6 @@
   },
   {
    "locale": "bn",
-   "key": "br_back"
-  },
-  {
-   "locale": "bn",
    "key": "br_bm_off"
   },
   {
@@ -591,15 +507,7 @@
   },
   {
    "locale": "bn",
-   "key": "br_close"
-  },
-  {
-   "locale": "bn",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "bn",
-   "key": "br_delete"
   },
   {
    "locale": "bn",
@@ -616,10 +524,6 @@
   {
    "locale": "bn",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "bn",
-   "key": "br_downloads"
   },
   {
    "locale": "bn",
@@ -640,10 +544,6 @@
   {
    "locale": "bn",
    "key": "br_history"
-  },
-  {
-   "locale": "bn",
-   "key": "br_home"
   },
   {
    "locale": "bn",
@@ -707,10 +607,6 @@
   },
   {
    "locale": "bs",
-   "key": "br_back"
-  },
-  {
-   "locale": "bs",
    "key": "br_bm_off"
   },
   {
@@ -731,15 +627,7 @@
   },
   {
    "locale": "bs",
-   "key": "br_close"
-  },
-  {
-   "locale": "bs",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "bs",
-   "key": "br_delete"
   },
   {
    "locale": "bs",
@@ -756,10 +644,6 @@
   {
    "locale": "bs",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "bs",
-   "key": "br_downloads"
   },
   {
    "locale": "bs",
@@ -780,10 +664,6 @@
   {
    "locale": "bs",
    "key": "br_history"
-  },
-  {
-   "locale": "bs",
-   "key": "br_home"
   },
   {
    "locale": "bs",
@@ -847,10 +727,6 @@
   },
   {
    "locale": "ca",
-   "key": "br_back"
-  },
-  {
-   "locale": "ca",
    "key": "br_bm_off"
   },
   {
@@ -871,15 +747,7 @@
   },
   {
    "locale": "ca",
-   "key": "br_close"
-  },
-  {
-   "locale": "ca",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ca",
-   "key": "br_delete"
   },
   {
    "locale": "ca",
@@ -896,10 +764,6 @@
   {
    "locale": "ca",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ca",
-   "key": "br_downloads"
   },
   {
    "locale": "ca",
@@ -920,10 +784,6 @@
   {
    "locale": "ca",
    "key": "br_history"
-  },
-  {
-   "locale": "ca",
-   "key": "br_home"
   },
   {
    "locale": "ca",
@@ -987,10 +847,6 @@
   },
   {
    "locale": "ceb",
-   "key": "br_back"
-  },
-  {
-   "locale": "ceb",
    "key": "br_bm_off"
   },
   {
@@ -1011,15 +867,7 @@
   },
   {
    "locale": "ceb",
-   "key": "br_close"
-  },
-  {
-   "locale": "ceb",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ceb",
-   "key": "br_delete"
   },
   {
    "locale": "ceb",
@@ -1036,10 +884,6 @@
   {
    "locale": "ceb",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ceb",
-   "key": "br_downloads"
   },
   {
    "locale": "ceb",
@@ -1060,10 +904,6 @@
   {
    "locale": "ceb",
    "key": "br_history"
-  },
-  {
-   "locale": "ceb",
-   "key": "br_home"
   },
   {
    "locale": "ceb",
@@ -1127,10 +967,6 @@
   },
   {
    "locale": "cy",
-   "key": "br_back"
-  },
-  {
-   "locale": "cy",
    "key": "br_bm_off"
   },
   {
@@ -1151,15 +987,7 @@
   },
   {
    "locale": "cy",
-   "key": "br_close"
-  },
-  {
-   "locale": "cy",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "cy",
-   "key": "br_delete"
   },
   {
    "locale": "cy",
@@ -1176,10 +1004,6 @@
   {
    "locale": "cy",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "cy",
-   "key": "br_downloads"
   },
   {
    "locale": "cy",
@@ -1200,10 +1024,6 @@
   {
    "locale": "cy",
    "key": "br_history"
-  },
-  {
-   "locale": "cy",
-   "key": "br_home"
   },
   {
    "locale": "cy",
@@ -1267,10 +1087,6 @@
   },
   {
    "locale": "de",
-   "key": "br_back"
-  },
-  {
-   "locale": "de",
    "key": "br_bm_off"
   },
   {
@@ -1291,15 +1107,7 @@
   },
   {
    "locale": "de",
-   "key": "br_close"
-  },
-  {
-   "locale": "de",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "de",
-   "key": "br_delete"
   },
   {
    "locale": "de",
@@ -1316,10 +1124,6 @@
   {
    "locale": "de",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "de",
-   "key": "br_downloads"
   },
   {
    "locale": "de",
@@ -1340,10 +1144,6 @@
   {
    "locale": "de",
    "key": "br_history"
-  },
-  {
-   "locale": "de",
-   "key": "br_home"
   },
   {
    "locale": "de",
@@ -1407,10 +1207,6 @@
   },
   {
    "locale": "el",
-   "key": "br_back"
-  },
-  {
-   "locale": "el",
    "key": "br_bm_off"
   },
   {
@@ -1431,15 +1227,7 @@
   },
   {
    "locale": "el",
-   "key": "br_close"
-  },
-  {
-   "locale": "el",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "el",
-   "key": "br_delete"
   },
   {
    "locale": "el",
@@ -1456,10 +1244,6 @@
   {
    "locale": "el",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "el",
-   "key": "br_downloads"
   },
   {
    "locale": "el",
@@ -1480,10 +1264,6 @@
   {
    "locale": "el",
    "key": "br_history"
-  },
-  {
-   "locale": "el",
-   "key": "br_home"
   },
   {
    "locale": "el",
@@ -1547,10 +1327,6 @@
   },
   {
    "locale": "eo",
-   "key": "br_back"
-  },
-  {
-   "locale": "eo",
    "key": "br_bm_off"
   },
   {
@@ -1571,15 +1347,7 @@
   },
   {
    "locale": "eo",
-   "key": "br_close"
-  },
-  {
-   "locale": "eo",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "eo",
-   "key": "br_delete"
   },
   {
    "locale": "eo",
@@ -1596,10 +1364,6 @@
   {
    "locale": "eo",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "eo",
-   "key": "br_downloads"
   },
   {
    "locale": "eo",
@@ -1620,10 +1384,6 @@
   {
    "locale": "eo",
    "key": "br_history"
-  },
-  {
-   "locale": "eo",
-   "key": "br_home"
   },
   {
    "locale": "eo",
@@ -1687,10 +1447,6 @@
   },
   {
    "locale": "es",
-   "key": "br_back"
-  },
-  {
-   "locale": "es",
    "key": "br_bm_off"
   },
   {
@@ -1711,15 +1467,7 @@
   },
   {
    "locale": "es",
-   "key": "br_close"
-  },
-  {
-   "locale": "es",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "es",
-   "key": "br_delete"
   },
   {
    "locale": "es",
@@ -1736,10 +1484,6 @@
   {
    "locale": "es",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "es",
-   "key": "br_downloads"
   },
   {
    "locale": "es",
@@ -1760,10 +1504,6 @@
   {
    "locale": "es",
    "key": "br_history"
-  },
-  {
-   "locale": "es",
-   "key": "br_home"
   },
   {
    "locale": "es",
@@ -1827,10 +1567,6 @@
   },
   {
    "locale": "et",
-   "key": "br_back"
-  },
-  {
-   "locale": "et",
    "key": "br_bm_off"
   },
   {
@@ -1851,15 +1587,7 @@
   },
   {
    "locale": "et",
-   "key": "br_close"
-  },
-  {
-   "locale": "et",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "et",
-   "key": "br_delete"
   },
   {
    "locale": "et",
@@ -1876,10 +1604,6 @@
   {
    "locale": "et",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "et",
-   "key": "br_downloads"
   },
   {
    "locale": "et",
@@ -1900,10 +1624,6 @@
   {
    "locale": "et",
    "key": "br_history"
-  },
-  {
-   "locale": "et",
-   "key": "br_home"
   },
   {
    "locale": "et",
@@ -1967,10 +1687,6 @@
   },
   {
    "locale": "eu",
-   "key": "br_back"
-  },
-  {
-   "locale": "eu",
    "key": "br_bm_off"
   },
   {
@@ -1991,15 +1707,7 @@
   },
   {
    "locale": "eu",
-   "key": "br_close"
-  },
-  {
-   "locale": "eu",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "eu",
-   "key": "br_delete"
   },
   {
    "locale": "eu",
@@ -2016,10 +1724,6 @@
   {
    "locale": "eu",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "eu",
-   "key": "br_downloads"
   },
   {
    "locale": "eu",
@@ -2040,10 +1744,6 @@
   {
    "locale": "eu",
    "key": "br_history"
-  },
-  {
-   "locale": "eu",
-   "key": "br_home"
   },
   {
    "locale": "eu",
@@ -2107,10 +1807,6 @@
   },
   {
    "locale": "fa",
-   "key": "br_back"
-  },
-  {
-   "locale": "fa",
    "key": "br_bm_off"
   },
   {
@@ -2131,15 +1827,7 @@
   },
   {
    "locale": "fa",
-   "key": "br_close"
-  },
-  {
-   "locale": "fa",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "fa",
-   "key": "br_delete"
   },
   {
    "locale": "fa",
@@ -2156,10 +1844,6 @@
   {
    "locale": "fa",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "fa",
-   "key": "br_downloads"
   },
   {
    "locale": "fa",
@@ -2180,10 +1864,6 @@
   {
    "locale": "fa",
    "key": "br_history"
-  },
-  {
-   "locale": "fa",
-   "key": "br_home"
   },
   {
    "locale": "fa",
@@ -2247,10 +1927,6 @@
   },
   {
    "locale": "fi",
-   "key": "br_back"
-  },
-  {
-   "locale": "fi",
    "key": "br_bm_off"
   },
   {
@@ -2271,15 +1947,7 @@
   },
   {
    "locale": "fi",
-   "key": "br_close"
-  },
-  {
-   "locale": "fi",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "fi",
-   "key": "br_delete"
   },
   {
    "locale": "fi",
@@ -2296,10 +1964,6 @@
   {
    "locale": "fi",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "fi",
-   "key": "br_downloads"
   },
   {
    "locale": "fi",
@@ -2320,10 +1984,6 @@
   {
    "locale": "fi",
    "key": "br_history"
-  },
-  {
-   "locale": "fi",
-   "key": "br_home"
   },
   {
    "locale": "fi",
@@ -2387,10 +2047,6 @@
   },
   {
    "locale": "fr",
-   "key": "br_back"
-  },
-  {
-   "locale": "fr",
    "key": "br_bm_off"
   },
   {
@@ -2411,15 +2067,7 @@
   },
   {
    "locale": "fr",
-   "key": "br_close"
-  },
-  {
-   "locale": "fr",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "fr",
-   "key": "br_delete"
   },
   {
    "locale": "fr",
@@ -2436,10 +2084,6 @@
   {
    "locale": "fr",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "fr",
-   "key": "br_downloads"
   },
   {
    "locale": "fr",
@@ -2460,10 +2104,6 @@
   {
    "locale": "fr",
    "key": "br_history"
-  },
-  {
-   "locale": "fr",
-   "key": "br_home"
   },
   {
    "locale": "fr",
@@ -2527,10 +2167,6 @@
   },
   {
    "locale": "fy",
-   "key": "br_back"
-  },
-  {
-   "locale": "fy",
    "key": "br_bm_off"
   },
   {
@@ -2551,15 +2187,7 @@
   },
   {
    "locale": "fy",
-   "key": "br_close"
-  },
-  {
-   "locale": "fy",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "fy",
-   "key": "br_delete"
   },
   {
    "locale": "fy",
@@ -2576,10 +2204,6 @@
   {
    "locale": "fy",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "fy",
-   "key": "br_downloads"
   },
   {
    "locale": "fy",
@@ -2600,10 +2224,6 @@
   {
    "locale": "fy",
    "key": "br_history"
-  },
-  {
-   "locale": "fy",
-   "key": "br_home"
   },
   {
    "locale": "fy",
@@ -2667,10 +2287,6 @@
   },
   {
    "locale": "ga",
-   "key": "br_back"
-  },
-  {
-   "locale": "ga",
    "key": "br_bm_off"
   },
   {
@@ -2691,15 +2307,7 @@
   },
   {
    "locale": "ga",
-   "key": "br_close"
-  },
-  {
-   "locale": "ga",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ga",
-   "key": "br_delete"
   },
   {
    "locale": "ga",
@@ -2716,10 +2324,6 @@
   {
    "locale": "ga",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ga",
-   "key": "br_downloads"
   },
   {
    "locale": "ga",
@@ -2740,10 +2344,6 @@
   {
    "locale": "ga",
    "key": "br_history"
-  },
-  {
-   "locale": "ga",
-   "key": "br_home"
   },
   {
    "locale": "ga",
@@ -2807,10 +2407,6 @@
   },
   {
    "locale": "gl",
-   "key": "br_back"
-  },
-  {
-   "locale": "gl",
    "key": "br_bm_off"
   },
   {
@@ -2831,15 +2427,7 @@
   },
   {
    "locale": "gl",
-   "key": "br_close"
-  },
-  {
-   "locale": "gl",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "gl",
-   "key": "br_delete"
   },
   {
    "locale": "gl",
@@ -2856,10 +2444,6 @@
   {
    "locale": "gl",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "gl",
-   "key": "br_downloads"
   },
   {
    "locale": "gl",
@@ -2880,10 +2464,6 @@
   {
    "locale": "gl",
    "key": "br_history"
-  },
-  {
-   "locale": "gl",
-   "key": "br_home"
   },
   {
    "locale": "gl",
@@ -2947,10 +2527,6 @@
   },
   {
    "locale": "gu",
-   "key": "br_back"
-  },
-  {
-   "locale": "gu",
    "key": "br_bm_off"
   },
   {
@@ -2971,15 +2547,7 @@
   },
   {
    "locale": "gu",
-   "key": "br_close"
-  },
-  {
-   "locale": "gu",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "gu",
-   "key": "br_delete"
   },
   {
    "locale": "gu",
@@ -2996,10 +2564,6 @@
   {
    "locale": "gu",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "gu",
-   "key": "br_downloads"
   },
   {
    "locale": "gu",
@@ -3020,10 +2584,6 @@
   {
    "locale": "gu",
    "key": "br_history"
-  },
-  {
-   "locale": "gu",
-   "key": "br_home"
   },
   {
    "locale": "gu",
@@ -3087,10 +2647,6 @@
   },
   {
    "locale": "ha",
-   "key": "br_back"
-  },
-  {
-   "locale": "ha",
    "key": "br_bm_off"
   },
   {
@@ -3111,15 +2667,7 @@
   },
   {
    "locale": "ha",
-   "key": "br_close"
-  },
-  {
-   "locale": "ha",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ha",
-   "key": "br_delete"
   },
   {
    "locale": "ha",
@@ -3136,10 +2684,6 @@
   {
    "locale": "ha",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ha",
-   "key": "br_downloads"
   },
   {
    "locale": "ha",
@@ -3160,10 +2704,6 @@
   {
    "locale": "ha",
    "key": "br_history"
-  },
-  {
-   "locale": "ha",
-   "key": "br_home"
   },
   {
    "locale": "ha",
@@ -3227,10 +2767,6 @@
   },
   {
    "locale": "haw",
-   "key": "br_back"
-  },
-  {
-   "locale": "haw",
    "key": "br_bm_off"
   },
   {
@@ -3251,15 +2787,7 @@
   },
   {
    "locale": "haw",
-   "key": "br_close"
-  },
-  {
-   "locale": "haw",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "haw",
-   "key": "br_delete"
   },
   {
    "locale": "haw",
@@ -3276,10 +2804,6 @@
   {
    "locale": "haw",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "haw",
-   "key": "br_downloads"
   },
   {
    "locale": "haw",
@@ -3300,10 +2824,6 @@
   {
    "locale": "haw",
    "key": "br_history"
-  },
-  {
-   "locale": "haw",
-   "key": "br_home"
   },
   {
    "locale": "haw",
@@ -3367,10 +2887,6 @@
   },
   {
    "locale": "he",
-   "key": "br_back"
-  },
-  {
-   "locale": "he",
    "key": "br_bm_off"
   },
   {
@@ -3391,15 +2907,7 @@
   },
   {
    "locale": "he",
-   "key": "br_close"
-  },
-  {
-   "locale": "he",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "he",
-   "key": "br_delete"
   },
   {
    "locale": "he",
@@ -3416,10 +2924,6 @@
   {
    "locale": "he",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "he",
-   "key": "br_downloads"
   },
   {
    "locale": "he",
@@ -3440,10 +2944,6 @@
   {
    "locale": "he",
    "key": "br_history"
-  },
-  {
-   "locale": "he",
-   "key": "br_home"
   },
   {
    "locale": "he",
@@ -3507,10 +3007,6 @@
   },
   {
    "locale": "hi",
-   "key": "br_back"
-  },
-  {
-   "locale": "hi",
    "key": "br_bm_off"
   },
   {
@@ -3531,15 +3027,7 @@
   },
   {
    "locale": "hi",
-   "key": "br_close"
-  },
-  {
-   "locale": "hi",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "hi",
-   "key": "br_delete"
   },
   {
    "locale": "hi",
@@ -3556,10 +3044,6 @@
   {
    "locale": "hi",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "hi",
-   "key": "br_downloads"
   },
   {
    "locale": "hi",
@@ -3580,10 +3064,6 @@
   {
    "locale": "hi",
    "key": "br_history"
-  },
-  {
-   "locale": "hi",
-   "key": "br_home"
   },
   {
    "locale": "hi",
@@ -3647,10 +3127,6 @@
   },
   {
    "locale": "hr",
-   "key": "br_back"
-  },
-  {
-   "locale": "hr",
    "key": "br_bm_off"
   },
   {
@@ -3671,15 +3147,7 @@
   },
   {
    "locale": "hr",
-   "key": "br_close"
-  },
-  {
-   "locale": "hr",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "hr",
-   "key": "br_delete"
   },
   {
    "locale": "hr",
@@ -3696,10 +3164,6 @@
   {
    "locale": "hr",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "hr",
-   "key": "br_downloads"
   },
   {
    "locale": "hr",
@@ -3720,10 +3184,6 @@
   {
    "locale": "hr",
    "key": "br_history"
-  },
-  {
-   "locale": "hr",
-   "key": "br_home"
   },
   {
    "locale": "hr",
@@ -3787,10 +3247,6 @@
   },
   {
    "locale": "ht",
-   "key": "br_back"
-  },
-  {
-   "locale": "ht",
    "key": "br_bm_off"
   },
   {
@@ -3811,15 +3267,7 @@
   },
   {
    "locale": "ht",
-   "key": "br_close"
-  },
-  {
-   "locale": "ht",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ht",
-   "key": "br_delete"
   },
   {
    "locale": "ht",
@@ -3836,10 +3284,6 @@
   {
    "locale": "ht",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ht",
-   "key": "br_downloads"
   },
   {
    "locale": "ht",
@@ -3860,10 +3304,6 @@
   {
    "locale": "ht",
    "key": "br_history"
-  },
-  {
-   "locale": "ht",
-   "key": "br_home"
   },
   {
    "locale": "ht",
@@ -3927,10 +3367,6 @@
   },
   {
    "locale": "hu",
-   "key": "br_back"
-  },
-  {
-   "locale": "hu",
    "key": "br_bm_off"
   },
   {
@@ -3951,15 +3387,7 @@
   },
   {
    "locale": "hu",
-   "key": "br_close"
-  },
-  {
-   "locale": "hu",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "hu",
-   "key": "br_delete"
   },
   {
    "locale": "hu",
@@ -3976,10 +3404,6 @@
   {
    "locale": "hu",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "hu",
-   "key": "br_downloads"
   },
   {
    "locale": "hu",
@@ -4000,10 +3424,6 @@
   {
    "locale": "hu",
    "key": "br_history"
-  },
-  {
-   "locale": "hu",
-   "key": "br_home"
   },
   {
    "locale": "hu",
@@ -4067,10 +3487,6 @@
   },
   {
    "locale": "hy",
-   "key": "br_back"
-  },
-  {
-   "locale": "hy",
    "key": "br_bm_off"
   },
   {
@@ -4091,15 +3507,7 @@
   },
   {
    "locale": "hy",
-   "key": "br_close"
-  },
-  {
-   "locale": "hy",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "hy",
-   "key": "br_delete"
   },
   {
    "locale": "hy",
@@ -4116,10 +3524,6 @@
   {
    "locale": "hy",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "hy",
-   "key": "br_downloads"
   },
   {
    "locale": "hy",
@@ -4140,10 +3544,6 @@
   {
    "locale": "hy",
    "key": "br_history"
-  },
-  {
-   "locale": "hy",
-   "key": "br_home"
   },
   {
    "locale": "hy",
@@ -4227,23 +3627,11 @@
   },
   {
    "locale": "id",
-   "key": "br_close"
-  },
-  {
-   "locale": "id",
-   "key": "br_delete"
-  },
-  {
-   "locale": "id",
    "key": "br_dl_done"
   },
   {
    "locale": "id",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "id",
-   "key": "br_downloads"
   },
   {
    "locale": "id",
@@ -4256,10 +3644,6 @@
   {
    "locale": "id",
    "key": "br_history"
-  },
-  {
-   "locale": "id",
-   "key": "br_home"
   },
   {
    "locale": "id",
@@ -4299,10 +3683,6 @@
   },
   {
    "locale": "ig",
-   "key": "br_back"
-  },
-  {
-   "locale": "ig",
    "key": "br_bm_off"
   },
   {
@@ -4323,15 +3703,7 @@
   },
   {
    "locale": "ig",
-   "key": "br_close"
-  },
-  {
-   "locale": "ig",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ig",
-   "key": "br_delete"
   },
   {
    "locale": "ig",
@@ -4348,10 +3720,6 @@
   {
    "locale": "ig",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ig",
-   "key": "br_downloads"
   },
   {
    "locale": "ig",
@@ -4372,10 +3740,6 @@
   {
    "locale": "ig",
    "key": "br_history"
-  },
-  {
-   "locale": "ig",
-   "key": "br_home"
   },
   {
    "locale": "ig",
@@ -4439,10 +3803,6 @@
   },
   {
    "locale": "is",
-   "key": "br_back"
-  },
-  {
-   "locale": "is",
    "key": "br_bm_off"
   },
   {
@@ -4463,15 +3823,7 @@
   },
   {
    "locale": "is",
-   "key": "br_close"
-  },
-  {
-   "locale": "is",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "is",
-   "key": "br_delete"
   },
   {
    "locale": "is",
@@ -4488,10 +3840,6 @@
   {
    "locale": "is",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "is",
-   "key": "br_downloads"
   },
   {
    "locale": "is",
@@ -4512,10 +3860,6 @@
   {
    "locale": "is",
    "key": "br_history"
-  },
-  {
-   "locale": "is",
-   "key": "br_home"
   },
   {
    "locale": "is",
@@ -4579,10 +3923,6 @@
   },
   {
    "locale": "it",
-   "key": "br_back"
-  },
-  {
-   "locale": "it",
    "key": "br_bm_off"
   },
   {
@@ -4603,15 +3943,7 @@
   },
   {
    "locale": "it",
-   "key": "br_close"
-  },
-  {
-   "locale": "it",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "it",
-   "key": "br_delete"
   },
   {
    "locale": "it",
@@ -4628,10 +3960,6 @@
   {
    "locale": "it",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "it",
-   "key": "br_downloads"
   },
   {
    "locale": "it",
@@ -4652,10 +3980,6 @@
   {
    "locale": "it",
    "key": "br_history"
-  },
-  {
-   "locale": "it",
-   "key": "br_home"
   },
   {
    "locale": "it",
@@ -4719,10 +4043,6 @@
   },
   {
    "locale": "ja",
-   "key": "br_back"
-  },
-  {
-   "locale": "ja",
    "key": "br_bm_off"
   },
   {
@@ -4743,15 +4063,7 @@
   },
   {
    "locale": "ja",
-   "key": "br_close"
-  },
-  {
-   "locale": "ja",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ja",
-   "key": "br_delete"
   },
   {
    "locale": "ja",
@@ -4768,10 +4080,6 @@
   {
    "locale": "ja",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ja",
-   "key": "br_downloads"
   },
   {
    "locale": "ja",
@@ -4792,10 +4100,6 @@
   {
    "locale": "ja",
    "key": "br_history"
-  },
-  {
-   "locale": "ja",
-   "key": "br_home"
   },
   {
    "locale": "ja",
@@ -4859,10 +4163,6 @@
   },
   {
    "locale": "ka",
-   "key": "br_back"
-  },
-  {
-   "locale": "ka",
    "key": "br_bm_off"
   },
   {
@@ -4883,15 +4183,7 @@
   },
   {
    "locale": "ka",
-   "key": "br_close"
-  },
-  {
-   "locale": "ka",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ka",
-   "key": "br_delete"
   },
   {
    "locale": "ka",
@@ -4908,10 +4200,6 @@
   {
    "locale": "ka",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ka",
-   "key": "br_downloads"
   },
   {
    "locale": "ka",
@@ -4932,10 +4220,6 @@
   {
    "locale": "ka",
    "key": "br_history"
-  },
-  {
-   "locale": "ka",
-   "key": "br_home"
   },
   {
    "locale": "ka",
@@ -4999,10 +4283,6 @@
   },
   {
    "locale": "kk",
-   "key": "br_back"
-  },
-  {
-   "locale": "kk",
    "key": "br_bm_off"
   },
   {
@@ -5023,15 +4303,7 @@
   },
   {
    "locale": "kk",
-   "key": "br_close"
-  },
-  {
-   "locale": "kk",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "kk",
-   "key": "br_delete"
   },
   {
    "locale": "kk",
@@ -5048,10 +4320,6 @@
   {
    "locale": "kk",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "kk",
-   "key": "br_downloads"
   },
   {
    "locale": "kk",
@@ -5072,10 +4340,6 @@
   {
    "locale": "kk",
    "key": "br_history"
-  },
-  {
-   "locale": "kk",
-   "key": "br_home"
   },
   {
    "locale": "kk",
@@ -5139,10 +4403,6 @@
   },
   {
    "locale": "km",
-   "key": "br_back"
-  },
-  {
-   "locale": "km",
    "key": "br_bm_off"
   },
   {
@@ -5163,15 +4423,7 @@
   },
   {
    "locale": "km",
-   "key": "br_close"
-  },
-  {
-   "locale": "km",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "km",
-   "key": "br_delete"
   },
   {
    "locale": "km",
@@ -5188,10 +4440,6 @@
   {
    "locale": "km",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "km",
-   "key": "br_downloads"
   },
   {
    "locale": "km",
@@ -5212,10 +4460,6 @@
   {
    "locale": "km",
    "key": "br_history"
-  },
-  {
-   "locale": "km",
-   "key": "br_home"
   },
   {
    "locale": "km",
@@ -5279,10 +4523,6 @@
   },
   {
    "locale": "kn",
-   "key": "br_back"
-  },
-  {
-   "locale": "kn",
    "key": "br_bm_off"
   },
   {
@@ -5303,15 +4543,7 @@
   },
   {
    "locale": "kn",
-   "key": "br_close"
-  },
-  {
-   "locale": "kn",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "kn",
-   "key": "br_delete"
   },
   {
    "locale": "kn",
@@ -5328,10 +4560,6 @@
   {
    "locale": "kn",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "kn",
-   "key": "br_downloads"
   },
   {
    "locale": "kn",
@@ -5352,10 +4580,6 @@
   {
    "locale": "kn",
    "key": "br_history"
-  },
-  {
-   "locale": "kn",
-   "key": "br_home"
   },
   {
    "locale": "kn",
@@ -5419,10 +4643,6 @@
   },
   {
    "locale": "ko",
-   "key": "br_back"
-  },
-  {
-   "locale": "ko",
    "key": "br_bm_off"
   },
   {
@@ -5443,15 +4663,7 @@
   },
   {
    "locale": "ko",
-   "key": "br_close"
-  },
-  {
-   "locale": "ko",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ko",
-   "key": "br_delete"
   },
   {
    "locale": "ko",
@@ -5468,10 +4680,6 @@
   {
    "locale": "ko",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ko",
-   "key": "br_downloads"
   },
   {
    "locale": "ko",
@@ -5492,10 +4700,6 @@
   {
    "locale": "ko",
    "key": "br_history"
-  },
-  {
-   "locale": "ko",
-   "key": "br_home"
   },
   {
    "locale": "ko",
@@ -5559,10 +4763,6 @@
   },
   {
    "locale": "ku",
-   "key": "br_back"
-  },
-  {
-   "locale": "ku",
    "key": "br_bm_off"
   },
   {
@@ -5583,15 +4783,7 @@
   },
   {
    "locale": "ku",
-   "key": "br_close"
-  },
-  {
-   "locale": "ku",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ku",
-   "key": "br_delete"
   },
   {
    "locale": "ku",
@@ -5608,10 +4800,6 @@
   {
    "locale": "ku",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ku",
-   "key": "br_downloads"
   },
   {
    "locale": "ku",
@@ -5632,10 +4820,6 @@
   {
    "locale": "ku",
    "key": "br_history"
-  },
-  {
-   "locale": "ku",
-   "key": "br_home"
   },
   {
    "locale": "ku",
@@ -5699,10 +4883,6 @@
   },
   {
    "locale": "ky",
-   "key": "br_back"
-  },
-  {
-   "locale": "ky",
    "key": "br_bm_off"
   },
   {
@@ -5723,15 +4903,7 @@
   },
   {
    "locale": "ky",
-   "key": "br_close"
-  },
-  {
-   "locale": "ky",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ky",
-   "key": "br_delete"
   },
   {
    "locale": "ky",
@@ -5748,10 +4920,6 @@
   {
    "locale": "ky",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ky",
-   "key": "br_downloads"
   },
   {
    "locale": "ky",
@@ -5772,10 +4940,6 @@
   {
    "locale": "ky",
    "key": "br_history"
-  },
-  {
-   "locale": "ky",
-   "key": "br_home"
   },
   {
    "locale": "ky",
@@ -5839,10 +5003,6 @@
   },
   {
    "locale": "la",
-   "key": "br_back"
-  },
-  {
-   "locale": "la",
    "key": "br_bm_off"
   },
   {
@@ -5863,15 +5023,7 @@
   },
   {
    "locale": "la",
-   "key": "br_close"
-  },
-  {
-   "locale": "la",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "la",
-   "key": "br_delete"
   },
   {
    "locale": "la",
@@ -5888,10 +5040,6 @@
   {
    "locale": "la",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "la",
-   "key": "br_downloads"
   },
   {
    "locale": "la",
@@ -5912,10 +5060,6 @@
   {
    "locale": "la",
    "key": "br_history"
-  },
-  {
-   "locale": "la",
-   "key": "br_home"
   },
   {
    "locale": "la",
@@ -5979,10 +5123,6 @@
   },
   {
    "locale": "lb",
-   "key": "br_back"
-  },
-  {
-   "locale": "lb",
    "key": "br_bm_off"
   },
   {
@@ -6003,15 +5143,7 @@
   },
   {
    "locale": "lb",
-   "key": "br_close"
-  },
-  {
-   "locale": "lb",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "lb",
-   "key": "br_delete"
   },
   {
    "locale": "lb",
@@ -6028,10 +5160,6 @@
   {
    "locale": "lb",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "lb",
-   "key": "br_downloads"
   },
   {
    "locale": "lb",
@@ -6052,10 +5180,6 @@
   {
    "locale": "lb",
    "key": "br_history"
-  },
-  {
-   "locale": "lb",
-   "key": "br_home"
   },
   {
    "locale": "lb",
@@ -6119,10 +5243,6 @@
   },
   {
    "locale": "lo",
-   "key": "br_back"
-  },
-  {
-   "locale": "lo",
    "key": "br_bm_off"
   },
   {
@@ -6143,15 +5263,7 @@
   },
   {
    "locale": "lo",
-   "key": "br_close"
-  },
-  {
-   "locale": "lo",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "lo",
-   "key": "br_delete"
   },
   {
    "locale": "lo",
@@ -6168,10 +5280,6 @@
   {
    "locale": "lo",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "lo",
-   "key": "br_downloads"
   },
   {
    "locale": "lo",
@@ -6192,10 +5300,6 @@
   {
    "locale": "lo",
    "key": "br_history"
-  },
-  {
-   "locale": "lo",
-   "key": "br_home"
   },
   {
    "locale": "lo",
@@ -6259,10 +5363,6 @@
   },
   {
    "locale": "lt",
-   "key": "br_back"
-  },
-  {
-   "locale": "lt",
    "key": "br_bm_off"
   },
   {
@@ -6283,15 +5383,7 @@
   },
   {
    "locale": "lt",
-   "key": "br_close"
-  },
-  {
-   "locale": "lt",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "lt",
-   "key": "br_delete"
   },
   {
    "locale": "lt",
@@ -6308,10 +5400,6 @@
   {
    "locale": "lt",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "lt",
-   "key": "br_downloads"
   },
   {
    "locale": "lt",
@@ -6332,10 +5420,6 @@
   {
    "locale": "lt",
    "key": "br_history"
-  },
-  {
-   "locale": "lt",
-   "key": "br_home"
   },
   {
    "locale": "lt",
@@ -6399,10 +5483,6 @@
   },
   {
    "locale": "lv",
-   "key": "br_back"
-  },
-  {
-   "locale": "lv",
    "key": "br_bm_off"
   },
   {
@@ -6423,15 +5503,7 @@
   },
   {
    "locale": "lv",
-   "key": "br_close"
-  },
-  {
-   "locale": "lv",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "lv",
-   "key": "br_delete"
   },
   {
    "locale": "lv",
@@ -6448,10 +5520,6 @@
   {
    "locale": "lv",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "lv",
-   "key": "br_downloads"
   },
   {
    "locale": "lv",
@@ -6472,10 +5540,6 @@
   {
    "locale": "lv",
    "key": "br_history"
-  },
-  {
-   "locale": "lv",
-   "key": "br_home"
   },
   {
    "locale": "lv",
@@ -6539,10 +5603,6 @@
   },
   {
    "locale": "mg",
-   "key": "br_back"
-  },
-  {
-   "locale": "mg",
    "key": "br_bm_off"
   },
   {
@@ -6563,15 +5623,7 @@
   },
   {
    "locale": "mg",
-   "key": "br_close"
-  },
-  {
-   "locale": "mg",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "mg",
-   "key": "br_delete"
   },
   {
    "locale": "mg",
@@ -6588,10 +5640,6 @@
   {
    "locale": "mg",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "mg",
-   "key": "br_downloads"
   },
   {
    "locale": "mg",
@@ -6612,10 +5660,6 @@
   {
    "locale": "mg",
    "key": "br_history"
-  },
-  {
-   "locale": "mg",
-   "key": "br_home"
   },
   {
    "locale": "mg",
@@ -6679,10 +5723,6 @@
   },
   {
    "locale": "mk",
-   "key": "br_back"
-  },
-  {
-   "locale": "mk",
    "key": "br_bm_off"
   },
   {
@@ -6703,15 +5743,7 @@
   },
   {
    "locale": "mk",
-   "key": "br_close"
-  },
-  {
-   "locale": "mk",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "mk",
-   "key": "br_delete"
   },
   {
    "locale": "mk",
@@ -6728,10 +5760,6 @@
   {
    "locale": "mk",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "mk",
-   "key": "br_downloads"
   },
   {
    "locale": "mk",
@@ -6752,10 +5780,6 @@
   {
    "locale": "mk",
    "key": "br_history"
-  },
-  {
-   "locale": "mk",
-   "key": "br_home"
   },
   {
    "locale": "mk",
@@ -6819,10 +5843,6 @@
   },
   {
    "locale": "ml",
-   "key": "br_back"
-  },
-  {
-   "locale": "ml",
    "key": "br_bm_off"
   },
   {
@@ -6843,15 +5863,7 @@
   },
   {
    "locale": "ml",
-   "key": "br_close"
-  },
-  {
-   "locale": "ml",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ml",
-   "key": "br_delete"
   },
   {
    "locale": "ml",
@@ -6868,10 +5880,6 @@
   {
    "locale": "ml",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ml",
-   "key": "br_downloads"
   },
   {
    "locale": "ml",
@@ -6892,10 +5900,6 @@
   {
    "locale": "ml",
    "key": "br_history"
-  },
-  {
-   "locale": "ml",
-   "key": "br_home"
   },
   {
    "locale": "ml",
@@ -6959,10 +5963,6 @@
   },
   {
    "locale": "mn",
-   "key": "br_back"
-  },
-  {
-   "locale": "mn",
    "key": "br_bm_off"
   },
   {
@@ -6983,15 +5983,7 @@
   },
   {
    "locale": "mn",
-   "key": "br_close"
-  },
-  {
-   "locale": "mn",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "mn",
-   "key": "br_delete"
   },
   {
    "locale": "mn",
@@ -7008,10 +6000,6 @@
   {
    "locale": "mn",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "mn",
-   "key": "br_downloads"
   },
   {
    "locale": "mn",
@@ -7032,10 +6020,6 @@
   {
    "locale": "mn",
    "key": "br_history"
-  },
-  {
-   "locale": "mn",
-   "key": "br_home"
   },
   {
    "locale": "mn",
@@ -7099,10 +6083,6 @@
   },
   {
    "locale": "mr",
-   "key": "br_back"
-  },
-  {
-   "locale": "mr",
    "key": "br_bm_off"
   },
   {
@@ -7123,15 +6103,7 @@
   },
   {
    "locale": "mr",
-   "key": "br_close"
-  },
-  {
-   "locale": "mr",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "mr",
-   "key": "br_delete"
   },
   {
    "locale": "mr",
@@ -7148,10 +6120,6 @@
   {
    "locale": "mr",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "mr",
-   "key": "br_downloads"
   },
   {
    "locale": "mr",
@@ -7172,10 +6140,6 @@
   {
    "locale": "mr",
    "key": "br_history"
-  },
-  {
-   "locale": "mr",
-   "key": "br_home"
   },
   {
    "locale": "mr",
@@ -7239,10 +6203,6 @@
   },
   {
    "locale": "ms",
-   "key": "br_back"
-  },
-  {
-   "locale": "ms",
    "key": "br_bm_off"
   },
   {
@@ -7263,15 +6223,7 @@
   },
   {
    "locale": "ms",
-   "key": "br_close"
-  },
-  {
-   "locale": "ms",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ms",
-   "key": "br_delete"
   },
   {
    "locale": "ms",
@@ -7288,10 +6240,6 @@
   {
    "locale": "ms",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ms",
-   "key": "br_downloads"
   },
   {
    "locale": "ms",
@@ -7312,10 +6260,6 @@
   {
    "locale": "ms",
    "key": "br_history"
-  },
-  {
-   "locale": "ms",
-   "key": "br_home"
   },
   {
    "locale": "ms",
@@ -7379,10 +6323,6 @@
   },
   {
    "locale": "my",
-   "key": "br_back"
-  },
-  {
-   "locale": "my",
    "key": "br_bm_off"
   },
   {
@@ -7403,15 +6343,7 @@
   },
   {
    "locale": "my",
-   "key": "br_close"
-  },
-  {
-   "locale": "my",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "my",
-   "key": "br_delete"
   },
   {
    "locale": "my",
@@ -7428,10 +6360,6 @@
   {
    "locale": "my",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "my",
-   "key": "br_downloads"
   },
   {
    "locale": "my",
@@ -7452,10 +6380,6 @@
   {
    "locale": "my",
    "key": "br_history"
-  },
-  {
-   "locale": "my",
-   "key": "br_home"
   },
   {
    "locale": "my",
@@ -7519,10 +6443,6 @@
   },
   {
    "locale": "ne",
-   "key": "br_back"
-  },
-  {
-   "locale": "ne",
    "key": "br_bm_off"
   },
   {
@@ -7543,15 +6463,7 @@
   },
   {
    "locale": "ne",
-   "key": "br_close"
-  },
-  {
-   "locale": "ne",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ne",
-   "key": "br_delete"
   },
   {
    "locale": "ne",
@@ -7568,10 +6480,6 @@
   {
    "locale": "ne",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ne",
-   "key": "br_downloads"
   },
   {
    "locale": "ne",
@@ -7592,10 +6500,6 @@
   {
    "locale": "ne",
    "key": "br_history"
-  },
-  {
-   "locale": "ne",
-   "key": "br_home"
   },
   {
    "locale": "ne",
@@ -7659,10 +6563,6 @@
   },
   {
    "locale": "nl",
-   "key": "br_back"
-  },
-  {
-   "locale": "nl",
    "key": "br_bm_off"
   },
   {
@@ -7683,15 +6583,7 @@
   },
   {
    "locale": "nl",
-   "key": "br_close"
-  },
-  {
-   "locale": "nl",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "nl",
-   "key": "br_delete"
   },
   {
    "locale": "nl",
@@ -7708,10 +6600,6 @@
   {
    "locale": "nl",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "nl",
-   "key": "br_downloads"
   },
   {
    "locale": "nl",
@@ -7732,10 +6620,6 @@
   {
    "locale": "nl",
    "key": "br_history"
-  },
-  {
-   "locale": "nl",
-   "key": "br_home"
   },
   {
    "locale": "nl",
@@ -7799,10 +6683,6 @@
   },
   {
    "locale": "no",
-   "key": "br_back"
-  },
-  {
-   "locale": "no",
    "key": "br_bm_off"
   },
   {
@@ -7823,15 +6703,7 @@
   },
   {
    "locale": "no",
-   "key": "br_close"
-  },
-  {
-   "locale": "no",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "no",
-   "key": "br_delete"
   },
   {
    "locale": "no",
@@ -7848,10 +6720,6 @@
   {
    "locale": "no",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "no",
-   "key": "br_downloads"
   },
   {
    "locale": "no",
@@ -7872,10 +6740,6 @@
   {
    "locale": "no",
    "key": "br_history"
-  },
-  {
-   "locale": "no",
-   "key": "br_home"
   },
   {
    "locale": "no",
@@ -7939,10 +6803,6 @@
   },
   {
    "locale": "ny",
-   "key": "br_back"
-  },
-  {
-   "locale": "ny",
    "key": "br_bm_off"
   },
   {
@@ -7963,15 +6823,7 @@
   },
   {
    "locale": "ny",
-   "key": "br_close"
-  },
-  {
-   "locale": "ny",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ny",
-   "key": "br_delete"
   },
   {
    "locale": "ny",
@@ -7988,10 +6840,6 @@
   {
    "locale": "ny",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ny",
-   "key": "br_downloads"
   },
   {
    "locale": "ny",
@@ -8012,10 +6860,6 @@
   {
    "locale": "ny",
    "key": "br_history"
-  },
-  {
-   "locale": "ny",
-   "key": "br_home"
   },
   {
    "locale": "ny",
@@ -8079,10 +6923,6 @@
   },
   {
    "locale": "pa",
-   "key": "br_back"
-  },
-  {
-   "locale": "pa",
    "key": "br_bm_off"
   },
   {
@@ -8103,15 +6943,7 @@
   },
   {
    "locale": "pa",
-   "key": "br_close"
-  },
-  {
-   "locale": "pa",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "pa",
-   "key": "br_delete"
   },
   {
    "locale": "pa",
@@ -8128,10 +6960,6 @@
   {
    "locale": "pa",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "pa",
-   "key": "br_downloads"
   },
   {
    "locale": "pa",
@@ -8152,10 +6980,6 @@
   {
    "locale": "pa",
    "key": "br_history"
-  },
-  {
-   "locale": "pa",
-   "key": "br_home"
   },
   {
    "locale": "pa",
@@ -8219,10 +7043,6 @@
   },
   {
    "locale": "pl",
-   "key": "br_back"
-  },
-  {
-   "locale": "pl",
    "key": "br_bm_off"
   },
   {
@@ -8243,15 +7063,7 @@
   },
   {
    "locale": "pl",
-   "key": "br_close"
-  },
-  {
-   "locale": "pl",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "pl",
-   "key": "br_delete"
   },
   {
    "locale": "pl",
@@ -8268,10 +7080,6 @@
   {
    "locale": "pl",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "pl",
-   "key": "br_downloads"
   },
   {
    "locale": "pl",
@@ -8292,10 +7100,6 @@
   {
    "locale": "pl",
    "key": "br_history"
-  },
-  {
-   "locale": "pl",
-   "key": "br_home"
   },
   {
    "locale": "pl",
@@ -8359,10 +7163,6 @@
   },
   {
    "locale": "ps",
-   "key": "br_back"
-  },
-  {
-   "locale": "ps",
    "key": "br_bm_off"
   },
   {
@@ -8383,15 +7183,7 @@
   },
   {
    "locale": "ps",
-   "key": "br_close"
-  },
-  {
-   "locale": "ps",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ps",
-   "key": "br_delete"
   },
   {
    "locale": "ps",
@@ -8408,10 +7200,6 @@
   {
    "locale": "ps",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ps",
-   "key": "br_downloads"
   },
   {
    "locale": "ps",
@@ -8432,10 +7220,6 @@
   {
    "locale": "ps",
    "key": "br_history"
-  },
-  {
-   "locale": "ps",
-   "key": "br_home"
   },
   {
    "locale": "ps",
@@ -8499,10 +7283,6 @@
   },
   {
    "locale": "pt",
-   "key": "br_back"
-  },
-  {
-   "locale": "pt",
    "key": "br_bm_off"
   },
   {
@@ -8523,15 +7303,7 @@
   },
   {
    "locale": "pt",
-   "key": "br_close"
-  },
-  {
-   "locale": "pt",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "pt",
-   "key": "br_delete"
   },
   {
    "locale": "pt",
@@ -8548,10 +7320,6 @@
   {
    "locale": "pt",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "pt",
-   "key": "br_downloads"
   },
   {
    "locale": "pt",
@@ -8572,10 +7340,6 @@
   {
    "locale": "pt",
    "key": "br_history"
-  },
-  {
-   "locale": "pt",
-   "key": "br_home"
   },
   {
    "locale": "pt",
@@ -8639,10 +7403,6 @@
   },
   {
    "locale": "ro",
-   "key": "br_back"
-  },
-  {
-   "locale": "ro",
    "key": "br_bm_off"
   },
   {
@@ -8663,15 +7423,7 @@
   },
   {
    "locale": "ro",
-   "key": "br_close"
-  },
-  {
-   "locale": "ro",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ro",
-   "key": "br_delete"
   },
   {
    "locale": "ro",
@@ -8688,10 +7440,6 @@
   {
    "locale": "ro",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ro",
-   "key": "br_downloads"
   },
   {
    "locale": "ro",
@@ -8712,10 +7460,6 @@
   {
    "locale": "ro",
    "key": "br_history"
-  },
-  {
-   "locale": "ro",
-   "key": "br_home"
   },
   {
    "locale": "ro",
@@ -8779,10 +7523,6 @@
   },
   {
    "locale": "ru",
-   "key": "br_back"
-  },
-  {
-   "locale": "ru",
    "key": "br_bm_off"
   },
   {
@@ -8803,15 +7543,7 @@
   },
   {
    "locale": "ru",
-   "key": "br_close"
-  },
-  {
-   "locale": "ru",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ru",
-   "key": "br_delete"
   },
   {
    "locale": "ru",
@@ -8828,10 +7560,6 @@
   {
    "locale": "ru",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ru",
-   "key": "br_downloads"
   },
   {
    "locale": "ru",
@@ -8852,10 +7580,6 @@
   {
    "locale": "ru",
    "key": "br_history"
-  },
-  {
-   "locale": "ru",
-   "key": "br_home"
   },
   {
    "locale": "ru",
@@ -8919,10 +7643,6 @@
   },
   {
    "locale": "rw",
-   "key": "br_back"
-  },
-  {
-   "locale": "rw",
    "key": "br_bm_off"
   },
   {
@@ -8943,15 +7663,7 @@
   },
   {
    "locale": "rw",
-   "key": "br_close"
-  },
-  {
-   "locale": "rw",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "rw",
-   "key": "br_delete"
   },
   {
    "locale": "rw",
@@ -8968,10 +7680,6 @@
   {
    "locale": "rw",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "rw",
-   "key": "br_downloads"
   },
   {
    "locale": "rw",
@@ -8992,10 +7700,6 @@
   {
    "locale": "rw",
    "key": "br_history"
-  },
-  {
-   "locale": "rw",
-   "key": "br_home"
   },
   {
    "locale": "rw",
@@ -9059,10 +7763,6 @@
   },
   {
    "locale": "sd",
-   "key": "br_back"
-  },
-  {
-   "locale": "sd",
    "key": "br_bm_off"
   },
   {
@@ -9083,15 +7783,7 @@
   },
   {
    "locale": "sd",
-   "key": "br_close"
-  },
-  {
-   "locale": "sd",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sd",
-   "key": "br_delete"
   },
   {
    "locale": "sd",
@@ -9108,10 +7800,6 @@
   {
    "locale": "sd",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sd",
-   "key": "br_downloads"
   },
   {
    "locale": "sd",
@@ -9132,10 +7820,6 @@
   {
    "locale": "sd",
    "key": "br_history"
-  },
-  {
-   "locale": "sd",
-   "key": "br_home"
   },
   {
    "locale": "sd",
@@ -9199,10 +7883,6 @@
   },
   {
    "locale": "si",
-   "key": "br_back"
-  },
-  {
-   "locale": "si",
    "key": "br_bm_off"
   },
   {
@@ -9223,15 +7903,7 @@
   },
   {
    "locale": "si",
-   "key": "br_close"
-  },
-  {
-   "locale": "si",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "si",
-   "key": "br_delete"
   },
   {
    "locale": "si",
@@ -9248,10 +7920,6 @@
   {
    "locale": "si",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "si",
-   "key": "br_downloads"
   },
   {
    "locale": "si",
@@ -9272,10 +7940,6 @@
   {
    "locale": "si",
    "key": "br_history"
-  },
-  {
-   "locale": "si",
-   "key": "br_home"
   },
   {
    "locale": "si",
@@ -9339,10 +8003,6 @@
   },
   {
    "locale": "sk",
-   "key": "br_back"
-  },
-  {
-   "locale": "sk",
    "key": "br_bm_off"
   },
   {
@@ -9363,15 +8023,7 @@
   },
   {
    "locale": "sk",
-   "key": "br_close"
-  },
-  {
-   "locale": "sk",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sk",
-   "key": "br_delete"
   },
   {
    "locale": "sk",
@@ -9388,10 +8040,6 @@
   {
    "locale": "sk",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sk",
-   "key": "br_downloads"
   },
   {
    "locale": "sk",
@@ -9412,10 +8060,6 @@
   {
    "locale": "sk",
    "key": "br_history"
-  },
-  {
-   "locale": "sk",
-   "key": "br_home"
   },
   {
    "locale": "sk",
@@ -9479,10 +8123,6 @@
   },
   {
    "locale": "sl",
-   "key": "br_back"
-  },
-  {
-   "locale": "sl",
    "key": "br_bm_off"
   },
   {
@@ -9503,15 +8143,7 @@
   },
   {
    "locale": "sl",
-   "key": "br_close"
-  },
-  {
-   "locale": "sl",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sl",
-   "key": "br_delete"
   },
   {
    "locale": "sl",
@@ -9528,10 +8160,6 @@
   {
    "locale": "sl",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sl",
-   "key": "br_downloads"
   },
   {
    "locale": "sl",
@@ -9552,10 +8180,6 @@
   {
    "locale": "sl",
    "key": "br_history"
-  },
-  {
-   "locale": "sl",
-   "key": "br_home"
   },
   {
    "locale": "sl",
@@ -9619,10 +8243,6 @@
   },
   {
    "locale": "sm",
-   "key": "br_back"
-  },
-  {
-   "locale": "sm",
    "key": "br_bm_off"
   },
   {
@@ -9643,15 +8263,7 @@
   },
   {
    "locale": "sm",
-   "key": "br_close"
-  },
-  {
-   "locale": "sm",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sm",
-   "key": "br_delete"
   },
   {
    "locale": "sm",
@@ -9668,10 +8280,6 @@
   {
    "locale": "sm",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sm",
-   "key": "br_downloads"
   },
   {
    "locale": "sm",
@@ -9692,10 +8300,6 @@
   {
    "locale": "sm",
    "key": "br_history"
-  },
-  {
-   "locale": "sm",
-   "key": "br_home"
   },
   {
    "locale": "sm",
@@ -9811,10 +8415,6 @@
   },
   {
    "locale": "sn",
-   "key": "br_downloads"
-  },
-  {
-   "locale": "sn",
    "key": "br_engine_silent"
   },
   {
@@ -9832,10 +8432,6 @@
   {
    "locale": "sn",
    "key": "br_history"
-  },
-  {
-   "locale": "sn",
-   "key": "br_home"
   },
   {
    "locale": "sn",
@@ -9899,10 +8495,6 @@
   },
   {
    "locale": "so",
-   "key": "br_back"
-  },
-  {
-   "locale": "so",
    "key": "br_bm_off"
   },
   {
@@ -9923,15 +8515,7 @@
   },
   {
    "locale": "so",
-   "key": "br_close"
-  },
-  {
-   "locale": "so",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "so",
-   "key": "br_delete"
   },
   {
    "locale": "so",
@@ -9948,10 +8532,6 @@
   {
    "locale": "so",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "so",
-   "key": "br_downloads"
   },
   {
    "locale": "so",
@@ -9972,10 +8552,6 @@
   {
    "locale": "so",
    "key": "br_history"
-  },
-  {
-   "locale": "so",
-   "key": "br_home"
   },
   {
    "locale": "so",
@@ -10039,10 +8615,6 @@
   },
   {
    "locale": "sq",
-   "key": "br_back"
-  },
-  {
-   "locale": "sq",
    "key": "br_bm_off"
   },
   {
@@ -10063,15 +8635,7 @@
   },
   {
    "locale": "sq",
-   "key": "br_close"
-  },
-  {
-   "locale": "sq",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sq",
-   "key": "br_delete"
   },
   {
    "locale": "sq",
@@ -10088,10 +8652,6 @@
   {
    "locale": "sq",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sq",
-   "key": "br_downloads"
   },
   {
    "locale": "sq",
@@ -10112,10 +8672,6 @@
   {
    "locale": "sq",
    "key": "br_history"
-  },
-  {
-   "locale": "sq",
-   "key": "br_home"
   },
   {
    "locale": "sq",
@@ -10179,10 +8735,6 @@
   },
   {
    "locale": "sr",
-   "key": "br_back"
-  },
-  {
-   "locale": "sr",
    "key": "br_bm_off"
   },
   {
@@ -10203,15 +8755,7 @@
   },
   {
    "locale": "sr",
-   "key": "br_close"
-  },
-  {
-   "locale": "sr",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sr",
-   "key": "br_delete"
   },
   {
    "locale": "sr",
@@ -10228,10 +8772,6 @@
   {
    "locale": "sr",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sr",
-   "key": "br_downloads"
   },
   {
    "locale": "sr",
@@ -10252,10 +8792,6 @@
   {
    "locale": "sr",
    "key": "br_history"
-  },
-  {
-   "locale": "sr",
-   "key": "br_home"
   },
   {
    "locale": "sr",
@@ -10319,10 +8855,6 @@
   },
   {
    "locale": "sv",
-   "key": "br_back"
-  },
-  {
-   "locale": "sv",
    "key": "br_bm_off"
   },
   {
@@ -10343,15 +8875,7 @@
   },
   {
    "locale": "sv",
-   "key": "br_close"
-  },
-  {
-   "locale": "sv",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sv",
-   "key": "br_delete"
   },
   {
    "locale": "sv",
@@ -10368,10 +8892,6 @@
   {
    "locale": "sv",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sv",
-   "key": "br_downloads"
   },
   {
    "locale": "sv",
@@ -10392,10 +8912,6 @@
   {
    "locale": "sv",
    "key": "br_history"
-  },
-  {
-   "locale": "sv",
-   "key": "br_home"
   },
   {
    "locale": "sv",
@@ -10459,10 +8975,6 @@
   },
   {
    "locale": "sw",
-   "key": "br_back"
-  },
-  {
-   "locale": "sw",
    "key": "br_bm_off"
   },
   {
@@ -10483,15 +8995,7 @@
   },
   {
    "locale": "sw",
-   "key": "br_close"
-  },
-  {
-   "locale": "sw",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "sw",
-   "key": "br_delete"
   },
   {
    "locale": "sw",
@@ -10508,10 +9012,6 @@
   {
    "locale": "sw",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "sw",
-   "key": "br_downloads"
   },
   {
    "locale": "sw",
@@ -10532,10 +9032,6 @@
   {
    "locale": "sw",
    "key": "br_history"
-  },
-  {
-   "locale": "sw",
-   "key": "br_home"
   },
   {
    "locale": "sw",
@@ -10599,10 +9095,6 @@
   },
   {
    "locale": "ta",
-   "key": "br_back"
-  },
-  {
-   "locale": "ta",
    "key": "br_bm_off"
   },
   {
@@ -10623,15 +9115,7 @@
   },
   {
    "locale": "ta",
-   "key": "br_close"
-  },
-  {
-   "locale": "ta",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ta",
-   "key": "br_delete"
   },
   {
    "locale": "ta",
@@ -10648,10 +9132,6 @@
   {
    "locale": "ta",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ta",
-   "key": "br_downloads"
   },
   {
    "locale": "ta",
@@ -10672,10 +9152,6 @@
   {
    "locale": "ta",
    "key": "br_history"
-  },
-  {
-   "locale": "ta",
-   "key": "br_home"
   },
   {
    "locale": "ta",
@@ -10739,10 +9215,6 @@
   },
   {
    "locale": "te",
-   "key": "br_back"
-  },
-  {
-   "locale": "te",
    "key": "br_bm_off"
   },
   {
@@ -10763,15 +9235,7 @@
   },
   {
    "locale": "te",
-   "key": "br_close"
-  },
-  {
-   "locale": "te",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "te",
-   "key": "br_delete"
   },
   {
    "locale": "te",
@@ -10788,10 +9252,6 @@
   {
    "locale": "te",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "te",
-   "key": "br_downloads"
   },
   {
    "locale": "te",
@@ -10812,10 +9272,6 @@
   {
    "locale": "te",
    "key": "br_history"
-  },
-  {
-   "locale": "te",
-   "key": "br_home"
   },
   {
    "locale": "te",
@@ -10879,10 +9335,6 @@
   },
   {
    "locale": "tg",
-   "key": "br_back"
-  },
-  {
-   "locale": "tg",
    "key": "br_bm_off"
   },
   {
@@ -10903,15 +9355,7 @@
   },
   {
    "locale": "tg",
-   "key": "br_close"
-  },
-  {
-   "locale": "tg",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "tg",
-   "key": "br_delete"
   },
   {
    "locale": "tg",
@@ -10928,10 +9372,6 @@
   {
    "locale": "tg",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "tg",
-   "key": "br_downloads"
   },
   {
    "locale": "tg",
@@ -10952,10 +9392,6 @@
   {
    "locale": "tg",
    "key": "br_history"
-  },
-  {
-   "locale": "tg",
-   "key": "br_home"
   },
   {
    "locale": "tg",
@@ -11019,10 +9455,6 @@
   },
   {
    "locale": "th",
-   "key": "br_back"
-  },
-  {
-   "locale": "th",
    "key": "br_bm_off"
   },
   {
@@ -11043,15 +9475,7 @@
   },
   {
    "locale": "th",
-   "key": "br_close"
-  },
-  {
-   "locale": "th",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "th",
-   "key": "br_delete"
   },
   {
    "locale": "th",
@@ -11068,10 +9492,6 @@
   {
    "locale": "th",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "th",
-   "key": "br_downloads"
   },
   {
    "locale": "th",
@@ -11092,10 +9512,6 @@
   {
    "locale": "th",
    "key": "br_history"
-  },
-  {
-   "locale": "th",
-   "key": "br_home"
   },
   {
    "locale": "th",
@@ -11159,10 +9575,6 @@
   },
   {
    "locale": "tl",
-   "key": "br_back"
-  },
-  {
-   "locale": "tl",
    "key": "br_bm_off"
   },
   {
@@ -11183,15 +9595,7 @@
   },
   {
    "locale": "tl",
-   "key": "br_close"
-  },
-  {
-   "locale": "tl",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "tl",
-   "key": "br_delete"
   },
   {
    "locale": "tl",
@@ -11208,10 +9612,6 @@
   {
    "locale": "tl",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "tl",
-   "key": "br_downloads"
   },
   {
    "locale": "tl",
@@ -11232,10 +9632,6 @@
   {
    "locale": "tl",
    "key": "br_history"
-  },
-  {
-   "locale": "tl",
-   "key": "br_home"
   },
   {
    "locale": "tl",
@@ -11299,10 +9695,6 @@
   },
   {
    "locale": "tr",
-   "key": "br_back"
-  },
-  {
-   "locale": "tr",
    "key": "br_bm_off"
   },
   {
@@ -11323,15 +9715,7 @@
   },
   {
    "locale": "tr",
-   "key": "br_close"
-  },
-  {
-   "locale": "tr",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "tr",
-   "key": "br_delete"
   },
   {
    "locale": "tr",
@@ -11348,10 +9732,6 @@
   {
    "locale": "tr",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "tr",
-   "key": "br_downloads"
   },
   {
    "locale": "tr",
@@ -11372,10 +9752,6 @@
   {
    "locale": "tr",
    "key": "br_history"
-  },
-  {
-   "locale": "tr",
-   "key": "br_home"
   },
   {
    "locale": "tr",
@@ -11439,10 +9815,6 @@
   },
   {
    "locale": "uk",
-   "key": "br_back"
-  },
-  {
-   "locale": "uk",
    "key": "br_bm_off"
   },
   {
@@ -11463,15 +9835,7 @@
   },
   {
    "locale": "uk",
-   "key": "br_close"
-  },
-  {
-   "locale": "uk",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "uk",
-   "key": "br_delete"
   },
   {
    "locale": "uk",
@@ -11488,10 +9852,6 @@
   {
    "locale": "uk",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "uk",
-   "key": "br_downloads"
   },
   {
    "locale": "uk",
@@ -11512,10 +9872,6 @@
   {
    "locale": "uk",
    "key": "br_history"
-  },
-  {
-   "locale": "uk",
-   "key": "br_home"
   },
   {
    "locale": "uk",
@@ -11579,10 +9935,6 @@
   },
   {
    "locale": "ur",
-   "key": "br_back"
-  },
-  {
-   "locale": "ur",
    "key": "br_bm_off"
   },
   {
@@ -11603,15 +9955,7 @@
   },
   {
    "locale": "ur",
-   "key": "br_close"
-  },
-  {
-   "locale": "ur",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "ur",
-   "key": "br_delete"
   },
   {
    "locale": "ur",
@@ -11628,10 +9972,6 @@
   {
    "locale": "ur",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "ur",
-   "key": "br_downloads"
   },
   {
    "locale": "ur",
@@ -11652,10 +9992,6 @@
   {
    "locale": "ur",
    "key": "br_history"
-  },
-  {
-   "locale": "ur",
-   "key": "br_home"
   },
   {
    "locale": "ur",
@@ -11719,10 +10055,6 @@
   },
   {
    "locale": "uz",
-   "key": "br_back"
-  },
-  {
-   "locale": "uz",
    "key": "br_bm_off"
   },
   {
@@ -11743,15 +10075,7 @@
   },
   {
    "locale": "uz",
-   "key": "br_close"
-  },
-  {
-   "locale": "uz",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "uz",
-   "key": "br_delete"
   },
   {
    "locale": "uz",
@@ -11768,10 +10092,6 @@
   {
    "locale": "uz",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "uz",
-   "key": "br_downloads"
   },
   {
    "locale": "uz",
@@ -11792,10 +10112,6 @@
   {
    "locale": "uz",
    "key": "br_history"
-  },
-  {
-   "locale": "uz",
-   "key": "br_home"
   },
   {
    "locale": "uz",
@@ -11859,10 +10175,6 @@
   },
   {
    "locale": "vi",
-   "key": "br_back"
-  },
-  {
-   "locale": "vi",
    "key": "br_bm_off"
   },
   {
@@ -11883,15 +10195,7 @@
   },
   {
    "locale": "vi",
-   "key": "br_close"
-  },
-  {
-   "locale": "vi",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "vi",
-   "key": "br_delete"
   },
   {
    "locale": "vi",
@@ -11908,10 +10212,6 @@
   {
    "locale": "vi",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "vi",
-   "key": "br_downloads"
   },
   {
    "locale": "vi",
@@ -11932,10 +10232,6 @@
   {
    "locale": "vi",
    "key": "br_history"
-  },
-  {
-   "locale": "vi",
-   "key": "br_home"
   },
   {
    "locale": "vi",
@@ -11999,10 +10295,6 @@
   },
   {
    "locale": "xh",
-   "key": "br_back"
-  },
-  {
-   "locale": "xh",
    "key": "br_bm_off"
   },
   {
@@ -12023,15 +10315,7 @@
   },
   {
    "locale": "xh",
-   "key": "br_close"
-  },
-  {
-   "locale": "xh",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "xh",
-   "key": "br_delete"
   },
   {
    "locale": "xh",
@@ -12048,10 +10332,6 @@
   {
    "locale": "xh",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "xh",
-   "key": "br_downloads"
   },
   {
    "locale": "xh",
@@ -12072,10 +10352,6 @@
   {
    "locale": "xh",
    "key": "br_history"
-  },
-  {
-   "locale": "xh",
-   "key": "br_home"
   },
   {
    "locale": "xh",
@@ -12139,10 +10415,6 @@
   },
   {
    "locale": "yi",
-   "key": "br_back"
-  },
-  {
-   "locale": "yi",
    "key": "br_bm_off"
   },
   {
@@ -12163,15 +10435,7 @@
   },
   {
    "locale": "yi",
-   "key": "br_close"
-  },
-  {
-   "locale": "yi",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "yi",
-   "key": "br_delete"
   },
   {
    "locale": "yi",
@@ -12188,10 +10452,6 @@
   {
    "locale": "yi",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "yi",
-   "key": "br_downloads"
   },
   {
    "locale": "yi",
@@ -12212,10 +10472,6 @@
   {
    "locale": "yi",
    "key": "br_history"
-  },
-  {
-   "locale": "yi",
-   "key": "br_home"
   },
   {
    "locale": "yi",
@@ -12279,10 +10535,6 @@
   },
   {
    "locale": "yo",
-   "key": "br_back"
-  },
-  {
-   "locale": "yo",
    "key": "br_bm_off"
   },
   {
@@ -12303,15 +10555,7 @@
   },
   {
    "locale": "yo",
-   "key": "br_close"
-  },
-  {
-   "locale": "yo",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "yo",
-   "key": "br_delete"
   },
   {
    "locale": "yo",
@@ -12328,10 +10572,6 @@
   {
    "locale": "yo",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "yo",
-   "key": "br_downloads"
   },
   {
    "locale": "yo",
@@ -12352,10 +10592,6 @@
   {
    "locale": "yo",
    "key": "br_history"
-  },
-  {
-   "locale": "yo",
-   "key": "br_home"
   },
   {
    "locale": "yo",
@@ -12419,10 +10655,6 @@
   },
   {
    "locale": "zh-CN",
-   "key": "br_back"
-  },
-  {
-   "locale": "zh-CN",
    "key": "br_bm_off"
   },
   {
@@ -12443,15 +10675,7 @@
   },
   {
    "locale": "zh-CN",
-   "key": "br_close"
-  },
-  {
-   "locale": "zh-CN",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "zh-CN",
-   "key": "br_delete"
   },
   {
    "locale": "zh-CN",
@@ -12468,10 +10692,6 @@
   {
    "locale": "zh-CN",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "zh-CN",
-   "key": "br_downloads"
   },
   {
    "locale": "zh-CN",
@@ -12492,10 +10712,6 @@
   {
    "locale": "zh-CN",
    "key": "br_history"
-  },
-  {
-   "locale": "zh-CN",
-   "key": "br_home"
   },
   {
    "locale": "zh-CN",
@@ -12559,10 +10775,6 @@
   },
   {
    "locale": "zh-TW",
-   "key": "br_back"
-  },
-  {
-   "locale": "zh-TW",
    "key": "br_bm_off"
   },
   {
@@ -12583,15 +10795,7 @@
   },
   {
    "locale": "zh-TW",
-   "key": "br_close"
-  },
-  {
-   "locale": "zh-TW",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "zh-TW",
-   "key": "br_delete"
   },
   {
    "locale": "zh-TW",
@@ -12608,10 +10812,6 @@
   {
    "locale": "zh-TW",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "zh-TW",
-   "key": "br_downloads"
   },
   {
    "locale": "zh-TW",
@@ -12632,10 +10832,6 @@
   {
    "locale": "zh-TW",
    "key": "br_history"
-  },
-  {
-   "locale": "zh-TW",
-   "key": "br_home"
   },
   {
    "locale": "zh-TW",
@@ -12699,10 +10895,6 @@
   },
   {
    "locale": "zu",
-   "key": "br_back"
-  },
-  {
-   "locale": "zu",
    "key": "br_bm_off"
   },
   {
@@ -12723,15 +10915,7 @@
   },
   {
    "locale": "zu",
-   "key": "br_close"
-  },
-  {
-   "locale": "zu",
    "key": "br_close_tab"
-  },
-  {
-   "locale": "zu",
-   "key": "br_delete"
   },
   {
    "locale": "zu",
@@ -12748,10 +10932,6 @@
   {
    "locale": "zu",
    "key": "br_dl_page"
-  },
-  {
-   "locale": "zu",
-   "key": "br_downloads"
   },
   {
    "locale": "zu",
@@ -12772,10 +10952,6 @@
   {
    "locale": "zu",
    "key": "br_history"
-  },
-  {
-   "locale": "zu",
-   "key": "br_home"
   },
   {
    "locale": "zu",
