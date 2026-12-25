@@ -7,7 +7,7 @@
  "build": "0c0b1557bb7b",
  "version": "0.6.29",
  "page_stamp": "orion-web-v852",
- "fetched_at": "2026-12-25T06:46:39+02:00",
+ "fetched_at": "2026-12-25T06:49:28+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -5272,6 +5272,14 @@
    "sha256": "57419a070b56818f4aa2222126013e4a1e69936de0594c2a53aa9cc3b093b36e",
    "bytes": 221
   },
+  "assets/orion/sec-d.svg": {
+   "sha256": "448beadcc032082a75c93c9a5eea93e13c52483feae84f78fe388b75bc7dcc9e",
+   "bytes": 520
+  },
+  "assets/orion/sec-l.svg": {
+   "sha256": "448beadcc032082a75c93c9a5eea93e13c52483feae84f78fe388b75bc7dcc9e",
+   "bytes": 520
+  },
   "assets/orion/sentrix-d.svg": {
    "sha256": "b14bae45be598857adb48cd718df3da6deb145b36b005b3c1ed49050e853d7a1",
    "bytes": 220
@@ -7042,7 +7050,7 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T04:46:46+00:00",
+   "rebaselined_at": "2026-12-25T04:49:36+00:00",
    "previous_sha256": "c6c2290b2036a585ca8cbc82226a01e1a02639285916c43eee3436d3e0e12a49",
    "sha256": "f43f8709a2fb5cf5b3c78acc4b36668174fdf75481e0952bd692e60ea8b68921",
    "generator": "orion-web tools/lang_index.py at commit 0c0b1557bb7b",
