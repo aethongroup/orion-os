@@ -181,8 +181,8 @@ FAILED=()
 PLAN=( shell-pin live-console live-no-disk live-overlay live-writable live-installer live-shutdown-schedule
        menu-photographed harness-switch perf-js languages window-floor menu-first menu-second
        focus-at-boot palette-at-boot typing-at-boot
-       dock-1440x900 dock-inside-big launcher-big launcher-btn-big shell-command shell-command-refused
-       dock-1440x640 dock-inside-small launcher-small launcher-btn-small
+       dock-1440x900 dock-inside-big palette-big launcher-btn-big shell-command shell-command-refused
+       dock-1440x640 dock-inside-small palette-small launcher-btn-small
        light-desktop desktop-clock updates-fire upd-feed programs-wine programs-deb-open programs-deb-install
        stages-summary )
 PLANNED=${#PLAN[@]}
@@ -1093,7 +1093,7 @@ noisefloor(){ # name -> prints the fraction, or "UNCOMPARABLE <why>"
   echo "$n"
 }
 lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction>" or "nothing opened"
-  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-$1.ppm" r=""
+  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-palette-$1.ppm" r=""
   ser --send "DISPLAY=:0 xdotool search --class orion-shell windowactivate --sync" --timeout 20 >/dev/null 2>&1
   # ctrl+k, not ctrl+space. The deployed page binds ctrl+k to openCmd('') and ctrl+l to openLucid
   # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
@@ -1102,7 +1102,7 @@ lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
-    different*) echo "opened by super+space (${r#different })"; return 0;;
+    different*) echo "opened by ctrl+k (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE ctrl+space (${r#uncomparable })"; return 2;;
   esac
   ser --send "DISPLAY=:0 xdotool keydown Super_L" --timeout 10 >/dev/null 2>&1
@@ -1113,24 +1113,17 @@ lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction
     different*) echo "opened by Super (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE Super (${r#uncomparable })"; return 2;;
   esac
-  echo "nothing opened (super+space and ctrl+k both left the desktop unchanged)"
+  echo "nothing opened (ctrl+k left the desktop unchanged)"
   return 1
 }
-# The launcher's own route is the openbox binding: W-space and W-d run `echo launcher >
-# /tmp/orion-shell.fifo`, and the shell presses the top bar's button by id. The page itself binds
-# ctrl+k (its command palette) and ctrl+l (Lucid), and ctrl+space to nothing at all - so the
-# presses below are super+space, which is a binding that exists, with ctrl+k tried after it as the
-# page's own surface. Pressing a key nothing binds measured the harness, not the shell.
-# (index.html registers 'search' on Super+Space and Ctrl+Space, and openSearch closes the launcher
-# before it draws), and #launcher is opened by the bar's launcher button.
+# Two surfaces, two routes, and this block names each by what it presses. ctrl+k is the page's
+# own binding and opens its command palette; the row that measures it is `palette-<size>`.
+# The launcher's keyboard route is not a page key at all: openbox binds W-d and W-space to
+# `echo launcher > /tmp/orion-shell.fifo`, the shell presses the top bar's button by id, and the
+# row that measures that is `shell-command`, in the fifo block further down. Super+Space is bound
+# in the page to openSearch, which closes the launcher before it draws - so a row that pressed it
+# and expected a launcher could only ever be red, and one did, for three runs.
 #
-# Where that button is depends on the session's direction, and the bar mirrors. Measured in the same
-# page at 1440x900: English (ltr) puts #tl at 50,34; Arabic (rtl) puts it at 1390,34, and clicking
-# there opens #launcher. The image boots into an Arabic session, so 1390,34 is the button there - and
-# 50,34 in that session is the POWER ORB. Run 207 clicked 50,34 and opened the power menu, which is
-# how this was found: a fixed coordinate borrowed from an English harness was measuring the wrong
-# control. If the session language ever changes, this number has to be re-measured, and the frame
-# will show a power menu instead of a launcher if it is wrong.
 LB_X_RTL=1390
 LB_X_LTR=50
 LB_Y=34
@@ -1149,7 +1142,7 @@ lbtnprobe(){ # name, the dock shot, the noise floor -> "opened by the launcher b
   echo "nothing opened (the launcher button at $LB_X_RTL,$LB_Y left the desktop unchanged - if the session is English the bar mirrors and the button is at $LB_X_LTR,$LB_Y)"
   return 1
 }
-dockshot(){ # name, WxH -> "mode|geometry|launcher-probe"
+dockshot(){ # name, WxH -> "mode|geometry|palette-probe|button-probe"
   # Set the mode with no wait (it is fire-and-forget), then ask for the size that was
   # actually reached: two short lines instead of one long one that also waited for a
   # marker it contained.
@@ -1212,10 +1205,10 @@ dockclaim(){ # name, asked, "mode|geometry|probe"
   # Two rows, because these are two routes and two claims. The pixel measure says a surface
   # appeared; which surface it was is in the frame, not in the fraction.
   case "$probe" in
-    UNCOMPARABLE*) claim "launcher-$name" "pressing super+space at $asked changes the screen (not measured: ${probe#UNCOMPARABLE })" "p5-launcher-$name.png" "unproven" ;;
-    opened*) claim "launcher-$name" "the launcher opens from the keyboard at $asked (super+space, the openbox binding; the screen changed by ${probe#opened by super+space (})" "p5-launcher-$name.png" "proven" ;;
-    "")      claim "launcher-$name" "pressing super+space at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-launcher-$name.png" "unproven" ;;
-    *)       claim "launcher-$name" "pressing super+space at $asked changes the screen (${probe})" "p5-launcher-$name.png" "failed" ;;
+    UNCOMPARABLE*) claim "palette-$name" "pressing ctrl+k at $asked changes the screen (not measured: ${probe#UNCOMPARABLE })" "p5-palette-$name.png" "unproven" ;;
+    opened*) claim "palette-$name" "ctrl+k opens the command palette at $asked (the page binds it to openCmd; the screen changed by ${probe#opened by super+space (})" "p5-palette-$name.png" "proven" ;;
+    "")      claim "palette-$name" "pressing ctrl+k at $asked changes the screen (the probe never ran, so nothing is known about it)" "p5-palette-$name.png" "unproven" ;;
+    *)       claim "palette-$name" "pressing ctrl+k at $asked changes the screen (${probe})" "p5-palette-$name.png" "failed" ;;
   esac
   case "$bprobe" in
     UNCOMPARABLE*) claim "launcher-btn-$name" "pressing the bar's launcher button at $asked changes the screen (not measured: ${bprobe#UNCOMPARABLE })" "p5-launcher-btn-$name.png" "unproven" ;;

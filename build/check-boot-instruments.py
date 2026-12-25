@@ -84,11 +84,11 @@ def check_frame_focus(tree, fails):
                 # the frame probe only asks once the desktop has announced itself
                 fh.write('ORION_DESKTOP_READY\n' + said + '\n')
             body = fn.replace('/tmp/serial.log', serial).replace('sleep 0.6', 'true')
-            frame = os.path.join(tmp, 'p5-launcher-big.ppm')
+            frame = os.path.join(tmp, 'p5-palette-big.ppm')
             open(frame, 'w').close()
             script = 'set -e\n%s\nframefocus %s\n' % (body, frame)
             r = run(script, tmp)
-            side = os.path.join(tmp, 'p5-launcher-big.focus')
+            side = os.path.join(tmp, 'p5-palette-big.focus')
             got = open(side).read() if os.path.exists(side) else ''
             if expect not in got:
                 fails.append('framefocus: %s (sidecar said %r, wanted %r)'
