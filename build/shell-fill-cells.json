@@ -1025,7 +1025,33 @@
    "seed_ideas_name": "Idées"
   },
   "fy": {
-   "cat_sty": "Systeemstyl"
+   "cat_sty": "Systeemstyl",
+   "qs_air_on": "Netwurk út",
+   "qs_airplane": "Fleanmodus",
+   "qs_saver": "Enerzjysparmodus",
+   "s3_dockstyle": "Dockstyl",
+   "s3_p_ask": "Freegje de browser",
+   "s3_p_badhost": "de app antwurde mei eat dat gjin mitting is",
+   "s3_p_below": "ûnder it hardwaremaksimum:",
+   "s3_p_ceilline": "Klokplafond",
+   "s3_p_checking": "De komputer wurdt kontrolearre",
+   "s3_p_clip": "Klamboerd lêze",
+   "s3_p_cpuline": "Prosessors online",
+   "s3_p_denied": "Blokkearre",
+   "s3_p_granted": "Tastien",
+   "s3_p_hw": "hardwaremaksimum",
+   "s3_p_na": "Net rapportearre troch dizze browser",
+   "s3_p_nofile": "gjin mitting oanbean",
+   "s3_p_off": "út",
+   "s3_p_on": "oan",
+   "s3_p_parked": "guon kearnen parkearre",
+   "s3_p_prompt": "Freegje",
+   "s3_p_scr": "Skermopname",
+   "s3_p_set": "ynsteld",
+   "s3_p_state": "Steat op dit apparaat",
+   "s3_p_unavail": "net beskikber",
+   "s3_p_unread": "net lêsber út dit tabblêd",
+   "s3_runstyle": "Markearring foar in draaiende app"
   },
   "ga": {
    "plf_apps_few": "3 fheidhmchlár",
@@ -1351,7 +1377,31 @@
    "s3_p_unavail": "Hazviwanikwe"
   },
   "so": {
-   "cat_sty": "Qaabka nidaamka"
+   "cat_sty": "Qaabka nidaamka",
+   "qs_air_on": "Shabakadda damisan",
+   "qs_airplane": "Habka diyaaradda",
+   "qs_saver": "Kaydinta tamarta",
+   "s3_dockstyle": "Qaabka dokka",
+   "s3_p_ask": "Weydii biraawsarka",
+   "s3_p_badhost": "abku wuxuu ku jawaabay wax aan akhris ahayn",
+   "s3_p_below": "ka hooseeya ugu badnaanta qalabka:",
+   "s3_p_ceilline": "Xadka saacadda",
+   "s3_p_checking": "Kumbuyuutarka waa la hubinayaa",
+   "s3_p_denied": "La xannibay",
+   "s3_p_granted": "La oggolaaday",
+   "s3_p_hw": "ugu badnaanta qalabka",
+   "s3_p_na": "Biraawsarkan ma soo sheegto",
+   "s3_p_nofile": "ma jiro akhris la bixiyay",
+   "s3_p_off": "damisan",
+   "s3_p_on": "shidan",
+   "s3_p_parked": "qaar ka mid ah xudunta waa la joojiyay",
+   "s3_p_prompt": "Weydii",
+   "s3_p_scr": "Qabashada shaashadda",
+   "s3_p_set": "la dhigay",
+   "s3_p_state": "Xaaladda qalabkan",
+   "s3_p_unavail": "lama heli karo",
+   "s3_p_unread": "lama akhriyi karo tabkan",
+   "s3_runstyle": "Calaamadda abka socda"
   },
   "te": {
    "cat_sty": "సిస్టమ్ శైలి"

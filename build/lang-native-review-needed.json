@@ -14,6 +14,20 @@
    "reason": "the everyday verbs are written; the technical compounds (clock ceiling, governor, clipboard, dock) have no Shona word I can ground",
    "since": "2026-12-25",
    "blocked_on": "a native Shona reader"
+  },
+  "sm": {
+   "cells_left_english": 29,
+   "of_keys": 29,
+   "reason": "Samoan: I have no grounded word for the sensor-page vocabulary (clock ceiling, governor, clipboard, dock), and the everyday words alone would leave the page half English in a way that reads worse than English",
+   "since": "2026-12-25",
+   "blocked_on": "a native Samoan reader"
+  },
+  "ny": {
+   "cells_left_english": 29,
+   "of_keys": 29,
+   "reason": "Chichewa: same - the everyday verbs are not the problem, the technical nouns are, and a page half in Chichewa half in English is not a translation",
+   "since": "2026-12-25",
+   "blocked_on": "a native Chichewa reader"
   }
  }
 }
