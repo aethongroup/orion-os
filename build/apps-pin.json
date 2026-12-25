@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "fcad3d8991a5"
+   "value": "1f32d782991a"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "cc8f11bc60bd0b36e27b04cb21061fb26ec55e6eef13fb8fc02a315a76ee6af5",
-  "pinned_at": "2026-12-25 15:11 UTC",
+  "payload_sha256": "f59a328667c8dc99e269651eb6a36d79c21631a6ae84fb9e0d1bb094fc3f8334",
+  "pinned_at": "2026-12-25 16:09 UTC",
   "source": {
    "head": null,
    "path": "",
@@ -78,7 +78,7 @@
    "compared_against": "declared_sha256",
    "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-25T15:08:31Z",
+   "last_at": "2026-12-25T15:22:38Z",
    "matches_fetched_index": true,
    "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
@@ -92,8 +92,8 @@
   "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
   "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
-   "head": "4e9ba6fec2ca339334b9aee65935bbffa8a92698",
-   "head_at": "2026-12-25T15:08:31Z",
+   "head": "0bf048bb11c5a1c0b6de68841c07f9b26fbdf9c0",
+   "head_at": "2026-12-25T15:22:38Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
@@ -102,13 +102,13 @@
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v75cf76e"
+   "value": "v3a9358d"
   },
   "bytes": 1728175,
   "files": 43,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "a230d5d62fd83aae05ef559937102aac69d16260ac666b402ad499f3377abbc2",
-  "pinned_at": "2026-12-25 14:17 UTC",
+  "payload_sha256": "c97ce243362a4f97cbbf71d4a511f2cad345babb432c5eb6c14da3db379f71c0",
+  "pinned_at": "2026-12-25 16:09 UTC",
   "source": {
    "head": null,
    "path": "lucid-web",
