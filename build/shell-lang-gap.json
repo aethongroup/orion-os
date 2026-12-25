@@ -1,7 +1,7 @@
 {
  "dir": "/home/runner/work/orion-os/orion-os/build/live/includes.chroot/usr/share/orion/shell",
- "gap_keys": 138,
- "gap_cells": 10479,
+ "gap_keys": 139,
+ "gap_cells": 10522,
  "frozen_cells": 2752,
  "families": {
   "plf": {
@@ -30,7 +30,11 @@
   },
   "a": {
    "keys": 1,
-   "cells": 95
+   "cells": 94
+  },
+  "cat": {
+   "keys": 1,
+   "cells": 44
   }
  },
  "keys": [
@@ -58,7 +62,6 @@
     "eu",
     "fa",
     "fi",
-    "fr",
     "fy",
     "ga",
     "gl",
@@ -738,6 +741,56 @@
     "cs",
     "da",
     "mt"
+   ]
+  },
+  {
+   "key": "cat_sty",
+   "english": "System style",
+   "packs": [
+    "am",
+    "az",
+    "be",
+    "ceb",
+    "eo",
+    "fy",
+    "gu",
+    "ha",
+    "haw",
+    "ht",
+    "hy",
+    "ig",
+    "ka",
+    "kk",
+    "km",
+    "kn",
+    "ku",
+    "ky",
+    "la",
+    "lb",
+    "lo",
+    "mg",
+    "ml",
+    "mn",
+    "mr",
+    "my",
+    "ne",
+    "ny",
+    "pa",
+    "ps",
+    "rw",
+    "sd",
+    "si",
+    "sm",
+    "sn",
+    "so",
+    "te",
+    "tg",
+    "tl",
+    "uz",
+    "xh",
+    "yi",
+    "yo",
+    "zu"
    ]
   },
   {
