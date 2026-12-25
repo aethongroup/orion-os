@@ -17,7 +17,7 @@
   function mac() { return ui() === 'macos'; }
   function el(sel, root) { return (root || document).querySelector(sel); }
   function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function T(k, fb) { try { if (typeof W.t === 'function') { var v = W.t(k); if (v && v !== k) return v; } } catch (e) { } return fb; }
+  function T(k, fb) { try { if (typeof W.t === 'function') { var v = W.t(k); if (v && v !== k && String(v).indexOf('[[') !== 0) return v; } } catch (e) { } return fb; }
   function focusedWin() { try { return W.focused || null; } catch (e) { return null; } }
   function winBtn(sel) { var w = focusedWin(); if (!w || !w.el) return null; return el(sel, w.el); }
   function click(sel) { var b = winBtn(sel); if (b) { b.click(); return true; } return false; }
@@ -181,12 +181,12 @@
         ]
       },
       {
-        k: 'File', items: [{ l: T('mac_newwin', 'New Window'), sc: '⌘N', run: function () { try { W.openApp && W.openApp(f && f.app); } catch (e) { } } }]
+        k: T('mac_m_file', 'File'), items: [{ l: T('mac_newwin', 'New Window'), sc: '⌘N', run: function () { try { W.openApp && W.openApp(f && f.app); } catch (e) { } } }]
           .concat(appItems.length ? [{ sep: 1 }].concat(appItems) : [])
           .concat([{ sep: 1 }, { l: T('mac_close', 'Close Window'), sc: '⌘W', run: function () { click('.dot.c'); } }])
       },
       {
-        k: 'Edit', items: [
+        k: T('mac_m_edit', 'Edit'), items: [
           { l: T('mac_undo', 'Undo'), sc: '⌘Z', run: function () { try { document.execCommand('undo'); } catch (e) { } } },
           { l: T('mac_redo', 'Redo'), sc: '⇧⌘Z', run: function () { try { document.execCommand('redo'); } catch (e) { } } },
           { sep: 1 },
@@ -198,13 +198,13 @@
         ]
       },
       {
-        k: 'View', items: [
+        k: T('mac_m_view', 'View'), items: [
           { l: T('mac_full', 'Enter Full Screen'), sc: '⌃⌘F', run: function () { click('.dot.x'); } },
           { l: T('mac_toolbar', 'Show Toolbar'), dis: 1 }
         ]
       },
       {
-        k: 'Go', items: [
+        k: T('mac_m_go', 'Go'), items: [
           { l: T('mac_back', 'Back'), sc: '⌘[', run: function () { var b = el('#wins .win.focus .mf-tb[data-nav=up]'); if (b) b.click(); } },
           { l: T('mac_fwd', 'Forward'), sc: '⌘]', dis: 1 },
           { l: T('mac_encl', 'Enclosing Folder'), sc: '⌘↑', run: function () { var b = el('#wins .win.focus .mf-tb[data-nav=up]'); if (b) b.click(); } },
@@ -220,7 +220,7 @@
         ]
       },
       {
-        k: 'Window', items: [
+        k: T('mac_m_window', 'Window'), items: [
           { l: T('mac_min', 'Minimise'), sc: '⌘M', run: function () { click('.dot.m'); } },
           { l: T('mac_zoom', 'Zoom'), run: function () { click('.dot.x'); } },
           { sep: 1 },
@@ -228,7 +228,7 @@
         ]
       },
       {
-        k: 'Help', items: [
+        k: T('mac_m_help', 'Help'), items: [
           { l: T('mac_help', name + ' Help'), run: function () { try { W.openApp && W.openApp('set'); } catch (e) { } } }
         ]
       }
@@ -551,15 +551,15 @@
     var tool = document.createElement('div'); tool.className = 'mf-tool';
     tool.innerHTML =
       '<div class="mf-nav">' +
-      '<button class="mf-tb" data-nav="up" aria-label="Back">' + svgI('<path d="M14.5 5.5 8 12l6.5 6.5"/>', 17) + '</button>' +
-      '<button class="mf-tb" aria-label="Forward" disabled>' + svgI('<path d="M9.5 5.5 16 12l-6.5 6.5"/>', 17) + '</button>' +
+      '<button class="mf-tb" data-nav="up" aria-label="'+T('br_back', "Back")+'">' + svgI('<path d="M14.5 5.5 8 12l6.5 6.5"/>', 17) + '</button>' +
+      '<button class="mf-tb" aria-label="'+T('br_fwd', "Forward")+'" disabled>' + svgI('<path d="M9.5 5.5 16 12l-6.5 6.5"/>', 17) + '</button>' +
       '</div>' +
       '<div class="mf-title"></div>' +
       '<div class="mf-actions">' +
-      '<button class="mf-tb" data-view="icons" aria-label="Icons">' + svgI('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-view="icons" aria-label="'+T('icons', "Icons")+'">' + svgI('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>', 15) + '</button>' +
       '<button class="mf-tb on" data-view="list" aria-label="List">' + svgI('<path d="M4 7h16M4 12h16M4 17h16"/>', 15) + '</button>' +
-      '<button class="mf-tb" data-act="newfolder" aria-label="New Folder">' + svgI('<path d="M12 6v12M6 12h12"/>', 15) + '</button>' +
-      '<button class="mf-tb" data-act="search" aria-label="Search">' + svgI('<circle cx="11" cy="11" r="6.2"/><path d="M16 16l4.2 4.2"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-act="newfolder" aria-label="'+T('f_newf', "New Folder")+'">' + svgI('<path d="M12 6v12M6 12h12"/>', 15) + '</button>' +
+      '<button class="mf-tb" data-act="search" aria-label="'+T('search', "Search")+'">' + svgI('<circle cx="11" cy="11" r="6.2"/><path d="M16 16l4.2 4.2"/>', 15) + '</button>' +
       '</div>';
     tool.querySelector('.mf-title').textContent = title;
 
@@ -602,6 +602,21 @@
       for (var i = 0; i < wins.length; i++) {
         var fm = wins[i].querySelector('.fm');
         if (fm && !fm.classList.contains('mf-on')) buildFinderDom(wins[i], fm);
+        /* THE APP'S TOOLBAR BELONGS TO THE APP'S ROWS, NOT TO THE CAPTION. Finder builds its navigation into
+           the caption strip after the window exists, so the shell's pass at creation never saw it: measured
+           2026-12-21 the strip held the lights, the navigation and the title together and the folder was
+           named twice. Moved under the menu row, where the order is caption, menu row, toolbar, content, and
+           the shell is asked to re-place the row so the two never fight. Guarded, so it happens once. */
+        try {
+          var tb_ = wins[i].querySelector('.tb');
+          var mt_ = tb_ ? tb_.querySelector('.mf-tool') : null;
+          var wb_ = wins[i].querySelector('.wb');
+          var row_ = wb_ ? wb_.querySelector('.wmrow') : null;
+          if (mt_ && wb_ && row_ && row_.parentNode === wb_ && row_.nextSibling !== mt_) {
+            wb_.insertBefore(mt_, row_.nextSibling);
+          }
+          if (mt_) for (var k = 0; k < WINS.length; k++) if (WINS[k].el === wins[i]) { winShdrEnsure(WINS[k]); break; }
+        } catch (e) { }
       }
     } catch (e) { }
   }

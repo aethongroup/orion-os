@@ -142,6 +142,66 @@ def helper(verb, *extra, timeout=300):
     return run(SUDO + [HELPER, "run", verb] + [a for a in extra if a], timeout=timeout)
 
 
+SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
+# How long the root half may go without moving before it is called stuck, and the point past which
+# a root half that IS still moving is called slow rather than stopped. Neither is a deadline for the
+# work: the work's own allowances (600s for waydroid init, 180s for the container) are inside.
+SESSION_STALL = int(os.environ.get("ORION_ANDROID_SESSION_STALL", "180"))
+SESSION_CEILING = int(os.environ.get("ORION_ANDROID_SESSION_CEILING", "1500"))
+
+
+def session_stage():
+    """(phase, age_seconds) from the root half's stage file, or (None, None) when there is none."""
+    try:
+        with open(SESSION_STAGE) as fh:
+            lines = [l for l in fh.read().splitlines() if l.strip()]
+        if not lines:
+            return None, None
+        phase, _, ts = lines[-1].rpartition(" at ")
+        return (phase.strip() or "unknown"), max(0.0, time.time() - float(ts))
+    except Exception:
+        return None, None
+
+
+def helper_watched(verb):
+    """Ask the root half to bring the session up, and judge it by whether it is still moving.
+
+    SESSION_WAIT was 120s here on a verb that allows 600s for `waydroid init -f` and 180s for
+    `waydroid container start` (run 51782983402), so the client stopped waiting while the machine
+    was still working and every row below measured a container that was still coming up. A larger
+    number would be the same defect with a longer fuse: a fixed bound cannot tell a slow machine
+    from a wedged one. The root half writes the phase it is in and moves it while it works, and this
+    reads that file: no movement for SESSION_STALL seconds is stuck and says where, and a root half
+    that is still moving at SESSION_CEILING is slow and says so, without being called dead.
+    """
+    try:
+        proc = subprocess.Popen(SUDO + [HELPER, "run", verb], stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+    except Exception as exc:
+        return None, "could not start the root half: %s: %s" % (type(exc).__name__, exc), None
+    t0 = time.time()
+    phase, age = session_stage()
+    last = phase
+    while proc.poll() is None:
+        phase, age = session_stage()
+        if phase:
+            last = phase
+        if phase is not None and age is not None and age > SESSION_STALL:
+            proc.kill()
+            proc.wait()
+            return None, ("the root half has not moved for %ds at phase '%s': it is stuck, not slow"
+                          % (int(age), phase)), phase
+        if time.time() - t0 > SESSION_CEILING:
+            proc.kill()
+            proc.wait()
+            return None, ("the root half is still moving at phase '%s' after %ds: slow, not stuck, "
+                          "and it was stopped at the ceiling rather than called dead"
+                          % (last or "unknown", int(time.time() - t0))), last
+        time.sleep(2)
+    out = proc.stdout.read().decode("utf-8", "replace") if proc.stdout else ""
+    return proc.returncode, out, last
+
+
 def images_present():
     return all(os.path.exists(os.path.join(IMAGES, n)) for n in ("system.img", "vendor.img"))
 
@@ -421,7 +481,17 @@ def start_compositor():
         reason = "%s did not answer on %s within 30s with %s%s (see %s): %s" % (
             COMPOSITOR, sock, name, exited, LOG, log_tail(LOG))
         if n < len(attempts):
-            say("compositor", "retry", reason)
+            # Its own verb, for the reason the screen's retry has its own: say() gives each name one
+            # row per run, so a retry written under "compositor" claims the name and the attempt that
+            # works is then refused as a duplicate. Run 51782983402 is exactly that: gl exited -6 on
+            # "LLVM ERROR: 64-bit code requested on a subtarget that doesn't support it!", pixman came
+            # up thirty seconds later, and the record kept the dead attempt -
+            #   "state duplicate compositor already recorded as: compositor=retry weston did not
+            #    answer ... with gl, it exited -6 ... LLVM ERROR ..."
+            # - so the compositor read as failed in a machine where it was running, and the start
+            # returned 3 on a state conflict its own retry had created. The fallback was never the
+            # missing piece; the row that says which backend drew was.
+            say("compositorretry", "retry", reason)
     rc, ver = run([COMPOSITOR, "--version"], timeout=20)
     say("compositor", "fail", "%s (compositor: %s)" % (reason, (ver or "").strip().splitlines()[0]
                                                        if ver else "version unreadable"))
@@ -501,13 +571,21 @@ def ensure_session():
     bus = session_bus()
     if bus:
         env["DBUS_SESSION_BUS_ADDRESS"] = bus
-    # root does the three things only root can do: the driver, the image, the container
-    rc, out = helper("session-ready", timeout=900)
+    # root does the three things only root can do: the driver, the image, the container.
+    # THE WAIT IS THE SESSION'S OWN, NOT A QUARTER OF AN HOUR. This asked the root half for 900s while
+    # SESSION_WAIT is 120s, so a launch against a machine where the container never comes up sat silent for
+    # fifteen minutes and then reported a timeout - measured 2026-12-23 under faulthandler: the stack was
+    # cmd_launch -> ensure_session (line 505) -> helper -> run -> subprocess.run, still waiting after 75s.
+    # A person reads fifteen minutes of nothing as a crash, so the bound is the session's, and the sentence
+    # says what was being waited for.
+    rc, out, _phase = helper_watched("session-ready")
     for line in out.splitlines():
         if line.startswith("ORIONANDROID"):
             print(line)
     if rc is None:
-        say("session", "unknown", "cannot ask the root half: %s" % out)
+        # out is the watching loop's own sentence: either the phase it stopped moving at, or the
+        # phase it was still working in at the ceiling. Both are measurements; neither is a timeout.
+        say("session", "unknown", "the session was not measured: %s" % out)
         return 3
     if rc != 0:
         print(plain(out))
@@ -706,12 +784,23 @@ def ensure_screen():
     # proof: two readers of one fact, disagreeing, and neither saying which reader it was. The
     # probe's boot row is the single source, and this row says only what it measured itself - the
     # window, the deadline, and the client's own relaunches.
-    say("screen", "fail", "not yet at the deadline: no window within %ds (this row does not judge "
+    # main's sentence, kept on the failure path rather than beside it: when the screen does not
+    # appear, what the person reads first is why the client stopped, and how many times it was
+    # started again. The client exiting is still not the screen's verdict (run 50832174073), so
+    # this is the sentence at the deadline, not a failure of its own.
+    if last_exit is not None:
+        closed = "the Android screen closed before it drew (exit %s)" % last_exit
+    else:
+        closed = "the Android screen never opened and the client did not exit"
+    say("screen", "fail", "%s; no window within %ds (this row does not judge "
         "the boot state; the probe's boot row is the source for it; client relaunches: "
         "%d, last exit %s; %s; the container probe follows in this run's evidence)"
-        % (BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
-    print("Not yet at the deadline: no Android window within %d seconds. The probe's boot row "
-          "says whether Android booted. Its log is %s." % (BOOT_WAIT, LOG))
+        % (closed, BOOT_WAIT, relaunches, last_exit, waydroid_bus_names()))
+    if last_exit is not None:
+        print("Android's screen closed before it appeared. Its log is %s." % LOG)
+    else:
+        print("Not yet at the deadline: no Android window within %d seconds. The probe's boot row "
+              "says whether Android booted. Its log is %s." % (BOOT_WAIT, LOG))
     return 1
 
 
@@ -783,6 +872,18 @@ def cmd_install(path, name=None):
         say("install", "unknown", "cannot ask the root half: %s" % out)
         return 3
     if rc != 0 or not pkg:
+        # AN INSTALL THAT FAILS SILENTLY IS A BLIND SPOT, NOT A VERDICT. Measured 2026-12-23 on proof run
+        # 51261841425: the row carried "copy ... | namespace ..." and then stopped, because this branch
+        # returned the helper's exit code without printing anything. The reason was in the helper's own
+        # output the whole time and nobody could read it. It is printed here, with the exit code and the
+        # tail of what the installer said, so the row that quotes this command carries its reason.
+        why = []
+        if rc not in (0, None):
+            why.append("exit %s" % rc)
+        if not pkg:
+            why.append("no package= line in the answer")
+        say("install", "fail", "the installer ran on %s and did not install it (%s): %s"
+            % (visible, ", ".join(why), (out or "").strip()[-600:] or "no output from the root half"))
         return rc or 1
     # The app's own name and icon, read out of the APK: a tile that says "ORION Sample" with the
     # developer's icon belongs on a desktop; a tile that says "com.example.myapp" with a generic

@@ -1,0 +1,28 @@
+#!/bin/sh
+# A push that carries a vendored file the record does not describe is refused here, at commit
+# time, rather than at build time.
+#
+# On 2026-12-24 this class landed three times in one evening: build/live/.../shell/lang/index.json
+# and build/live/.../shell/index.html were both edited in place, SHELL-PROVENANCE.json still
+# described the 18:26 re-vendor, and the next ISO died at build.sh's provenance step - before the
+# QEMU boot, before the install step, before the language gate. verify-shell.py already caught it;
+# it just ran too late to keep it off main. This runs the same check before the push leaves.
+#
+# Install once per clone:  git config core.hooksPath build/hooks
+#
+# It is the tree's own check, not a copy: a second implementation of "does the record match the
+# bytes" would be the defect it is meant to prevent.
+root=$(git rev-parse --show-toplevel) || exit 0
+out=$(python3 "$root/build/verify-shell.py" 2>&1)
+rc=$?
+if [ $rc -ne 0 ]; then
+  echo "" >&2
+  echo "PUSH REFUSED: the vendored shell and its record disagree." >&2
+  echo "$out" >&2
+  echo "" >&2
+  echo "Either restore the recorded bytes, or re-vendor (build/fetch-shell.py) so the pin, the" >&2
+  echo "patch chain and build.json are re-derived from one fetch. Do not edit a file the record" >&2
+  echo "describes and leave the record behind: build.sh runs this same check and the ISO stops." >&2
+  exit 1
+fi
+exit 0

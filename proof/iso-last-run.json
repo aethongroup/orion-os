@@ -1,8 +1,23 @@
 {
-  "run_id": "51702169927",
-  "head_sha": "e05b3aa14a06eddb50d5fcbef147a80e5d7708f0",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51702169927",
+  "run_id": "51758972651",
+  "head_sha": "1977c81361ba85389756a6bf8b4c5e7b28cfb9bd",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51758972651",
   "workflow": "build-iso.yml",
-  "verdict": "cancelled",
-  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"
+  "verdict": "failure",
+  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
+  "gate_exit": "0",
+  "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
+  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
+  "failed_steps": [
+    {
+      "job": "build",
+      "step": "Boot the ISO in QEMU and capture screenshots"
+    },
+    {
+      "job": "build",
+      "step": "Install to a disk, boot the installed system, prove the kernel rules"
+    }
+  ],
+  "last_completed_step": "137 Complete job (success)",
+  "build_job_status": "completed"
 }

@@ -207,3 +207,31 @@ test('a bare word allowlist is refused rather than honoured', async () => {
   assert.equal(r.code, 2);
   assert.match(r.stderr, /An allowance is a cell, not a word/);
 });
+
+/* A key the pack does not carry is the debt a new string arrives with: the interface draws the English
+   sentence, which is the same thing a reader sees for an echoed cell. Until 2026-12-24 the driver skipped it
+   without a count, so a run asked for the three surf_ keys answered "no wholly-English cell matches" in all
+   96 packs that lacked them - the one run that had to see them could not. */
+test('a key the pack does not carry is a cell, and the run counts it apart from an echoed one', async () => {
+  const stub = await stubWorker({ usage: { ok: true, remaining: 100, used: 0, cap: 300, day: 'd' }, post: { answer: 'x' } });
+  const dir = repo();
+  // ar echoes cat_ok; fr does not carry it at all and translates the other key.
+  fs.writeFileSync(path.join(dir, 'lang', f('fr')), JSON.stringify({ prog_no_registry: 'Le programme' }));
+  fs.writeFileSync(path.join(dir, 'workers', 'lang-fill', f('deploy')), JSON.stringify({ url: stub.url }));
+  const r = await run(dir, ['--route', 'worker', '--url', stub.url, '--path', FILL, '--keys', 'cat_ok', '--plan']);
+  stub.server.close();
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /2 wholly-English cell\(s\) for cat_ok \(1 of them a key the pack does not carry, 1 an echoed value\)/);
+});
+
+test('a key every pack already translates is nothing to fill, and the refusal names why', async () => {
+  const stub = await stubWorker({ usage: { ok: true, remaining: 100, used: 0, cap: 300, day: 'd' }, post: { answer: 'x' } });
+  const dir = repo();
+  fs.writeFileSync(path.join(dir, 'lang', f('ar')), JSON.stringify({ prog_no_registry: 'قائمة البرامج', cat_ok: 'برنامج' }));
+  fs.writeFileSync(path.join(dir, 'lang', f('fr')), JSON.stringify({ prog_no_registry: 'Le programme', cat_ok: 'Programme' }));
+  fs.writeFileSync(path.join(dir, 'workers', 'lang-fill', f('deploy')), JSON.stringify({ url: stub.url }));
+  const r = await run(dir, ['--route', 'worker', '--url', stub.url, '--path', FILL, '--keys', 'cat_ok', '--plan']);
+  stub.server.close();
+  assert.equal(r.code, 2, r.stdout);
+  assert.match(r.stderr, /2 pack\(s\) already carry a translation, 0 are absent/);
+});

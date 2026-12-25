@@ -122,6 +122,7 @@ def main():
     # exactly how run 50345145159 asked for assets/ink/<id>-<theme>.svg - 56 files nothing
     # writes - while that row's own src pointed at assets/orion.
     fam_total, fam_missing, fam_list, fam_rows = 0, [], [], []
+    fam_gaps = {}
     icons = os.path.join(root, "orion-icons.js")
     if os.path.isfile(icons):
         src = open(icons, encoding="utf-8", errors="replace").read()
@@ -142,6 +143,7 @@ def main():
                     rel = shell_fams._family_rel(row["parts"], row["key"], app, var)
                     if not os.path.isfile(os.path.join(root, rel)):
                         fam_missing.append(rel)
+                        fam_gaps.setdefault(row["key"], []).append((app, rel))
 
     # Every pack lang/index.json offers. The picker lists them, so a code without a file
     # is a language a person can choose and then cannot read.
@@ -289,19 +291,28 @@ def main():
     if prog_total:
         print("progs: %d program mark(s) for %d program id(s), all in the tree"
               % (prog_total, len(recorded)))
+    # A FAMILY THAT LACKS A MARK FOR AN APP ID IS NOT A BLANK TILE. When a family has no mark for an id
+    # it can be asked for, the shell falls back to the default pack and draws that pack's mark - a defined
+    # behaviour, established against the fetch on 2026-12-22, which used to refuse a build over these same
+    # files with the same invented cause ("a person who picks one sees blank tiles"). What is missing is
+    # the icon-set work: the mark that would let this family draw its own. So it is recorded here, one line
+    # per family with the count and the ids, dated, and it does not stop the build. If it should ever stop
+    # a build, the fallback has to go first - and that is a design decision, not a check.
     if fam_total and fam_missing:
-        print("FAIL: the icon picker offers %d famil%s and %d of the %d icon files their "
-              "rows resolve to are not in the tree; a person who picks one sees blank tiles"
-              % (len(fam_list), "y" if len(fam_list) == 1 else "ies", len(fam_missing), fam_total))
-        for rel in fam_missing[:40]:
-            print("  family icon -> %s  (missing; not excusable by the register)" % rel)
-        if len(fam_missing) > 40:
-            print("  ... and %d more" % (len(fam_missing) - 40))
-        return 1
+        print("FINDING: the icon picker offers %d famil%s and %d of the %d icon files their rows resolve "
+              "to are not in the tree (measured %s). Each draws the default pack's mark instead of its "
+              "own; the marks themselves are the icon-set work."
+              % (len(fam_list), "y" if len(fam_list) == 1 else "ies", len(fam_missing), fam_total,
+                 datetime.date.today().isoformat()))
+        for key in sorted(fam_gaps):
+            ids = sorted({app for app, _rel in fam_gaps[key]})
+            print("  family %-8s %2d file(s) for %d app id(s): %s"
+                  % (key, len(fam_gaps[key]), len(ids),
+                     ", ".join(ids[:12]) + (" ..." if len(ids) > 12 else "")))
     if fam_total:
         print("families: %d row(s) of the picker resolve %d icon file(s) (%d app id(s) x the "
-              "variants each row draws), all in the tree"
-              % (len(fam_list), fam_total, sum(len(r["ids"]) for r in fam_rows)))
+              "variants each row draws); %d not in the tree, recorded above"
+              % (len(fam_list), fam_total, sum(len(r["ids"]) for r in fam_rows), len(fam_missing)))
     if pack_missing:
         print("FAIL: lang/index.json offers %d pack(s) and %d are not in the tree (%s)"
               % (pack_total, len(pack_missing), ", ".join(pack_missing[:12])))

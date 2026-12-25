@@ -1,0 +1,8 @@
+{
+ "a_set": "Settings",
+ "a_mon": "System Monitor",
+ "s3_lim_body": "ORBIT runs in a browser, so a few things belong to the browser and not to it. It cannot change the screen resolution or refresh rate, format a disk, install a driver, or keep running after the tab closes. It cannot record a window outside the page, and it cannot read the clipboard without your click. What it does instead: it remembers your settings and restores them before the first frame, it keeps every file and note in its own storage with export, it shows the real permission state instead of pretending, and it saves work as you type so a closed tab loses nothing.",
+ "t_welcome": "ORBIT terminal. Type help to see commands.",
+ "upd_manual": "Update available. ORBIT will not restart on its own; apply it when you are ready.",
+ "lim_r6d": "Paste is a permission the browser asks for, and ORBIT shows that prompt instead of hiding it."
+}

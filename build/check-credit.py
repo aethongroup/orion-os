@@ -36,7 +36,7 @@ APPS = [
     ("CORTEX", "cortex"),
     ("PRISM", "prism"),
     ("REDLINE", "redline"),
-    ("SENTRIX", "sentrix"),
+    ("IDENT", "ident"),
 ]
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 

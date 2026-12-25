@@ -64,6 +64,92 @@ jobs:
             exit 3
           }
 
+      # A DERIVED FILE IS A CACHE, NOT CONTENT. fetch-shell.py stops when a recorded file's bytes moved without a
+      # re-vendor writing them, and lang/index.json is written by the generator from the packs - so a tree whose
+      # index was refreshed by a declared patch (or left stale by anything) reads to that guard as a hand-edit of
+      # the tree. Measured 2026-12-25: the language lane's patch 0010 carried a regenerated index, the guard
+      # refused the re-vendor over it, and orion-os could not re-vendor at all. The rule the guard enforces is
+      # right (a hand-edited PACK is still refused); what it was missing is that this one file is derived. So the
+      # generator runs BEFORE the guard looks: the index in the tree is then whatever the generator says for those
+      # packs, the guard compares a current tree, and a pack someone edited by hand still differs and is still
+      # named. The same step runs again after the fetch, on the packs the fetch brought.
+      - name: The pack fills are cells, and they apply to any shell generation
+        # The fills used to be declared patches - diffs whose base is one shell generation - and every deploy
+        # of the site moved that base: 0003 failed at 02:24 and 0010 failed twice on 2026-12-25 (declared base
+        # orion-web-v855, site on v857). build/shell-fill-cells.json names a pack and a key and nothing else,
+        # so it has no base to move. The fixture proves the directions: the same cells land on two different
+        # pack sets, revert is byte-exact, an English copy and a missing pack are refused by name, and a tree
+        # with no packs is not a pass.
+        run: |
+          python3 build/shell-fills.py --self-test
+          sh build/tests/shell-fill-cells.sh
+      - name: A declared patch may add cells; it may not delete a key
+        # A pack is one line of JSON, so a patch that replaces it is a whole-file snapshot. Cut by hand it
+        # can carry a pack from before later keys landed and delete them on the way in - measured 2026-12-25:
+        # 0009 and 0010 dropped the five browser labels from cy, de, fr and ga. The rule is checked before
+        # anything is applied, and the fixture proves both directions.
+        run: |
+          python3 build/check-shell-patches-keep-keys.py
+          sh build/tests/shell-patch-keys.sh
+      - name: Refresh the derived language index before the guard compares the tree
+        run: |
+          set -euo pipefail
+          LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          if ! curl -fsS "$URL" -o /tmp/lang_index-pre.py; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so the derived index was not refreshed and the re-vendor's guard was not given a current tree. Nothing was fetched or committed."
+            exit 3
+          fi
+          python3 /tmp/lang_index-pre.py --lang "$LANG_DIR"
+          echo "derived index refreshed before the guard: $(sha256sum "$LANG_DIR/index.json" | cut -d' ' -f1)"
+
+      # A PATCH THAT CANNOT APPLY IS A NAMED GAP IN BUILDS, NOT A FAILED HUNK.
+      #
+      # Measured 2026-12-25: this workflow failed at 02:24 with "declared patch
+      # build/shell-patches/0003-fill-da-pack.patch no longer applies to the fetched lang/da.json: Hunk #1
+      # FAILED at 1", having alternated all night (failure 01:34, success 01:38, success 01:55, failure 02:24).
+      # The cause is structural - the fetch brings whatever the site serves today and the patches were cut
+      # against an earlier shell - and a failed hunk says nothing about which shell a patch was cut against or
+      # how far the tree has fallen behind.
+      #
+      # So every patch declares its base in its own header (# base-shell: and # base-sha256:), and this step
+      # reads the shell the site is serving right now and says the distance before the fetch runs. A gap is a
+      # warning with the build count in it, because blocking the re-vendor on every shell deploy would freeze
+      # the ISO; a patch with NO declared base is COULD-NOT-RUN (exit 3), because a patch nobody can date is a
+      # patch that will fail as a hunk the next time the shell moves.
+      - name: The shell about to be fetched, against the base each declared patch was cut from
+        run: |
+          set -euo pipefail
+          STAMP=$(curl -fsS --max-time 20 "https://orion-2t5.pages.dev/build.json?v=$(date +%s)" \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['stamp'])")
+          echo "the site serves $STAMP"
+          echo "declared bases: $(grep -h '^# base-shell:' build/shell-patches/*.patch | sed 's/^# base-shell: //' | sort -u | tr '\n' ' ')"
+          # NO DECLARED PATCH IS NOT A COULD-NOT-RUN ANY MORE. The fills stopped being diffs against a shell
+          # version on 2026-12-25 (build/shell-fill-cells.json, applied by build/shell-fills.py) and the last
+          # declared patch was retired with them, so this step found nothing to date and exited 3 - which turned
+          # a tree that is correct by design into a red on every re-vendor. A directory with no patches and a
+          # cells file beside it has nothing here to judge, and says so as a fact rather than as a failure.
+          if ! ls build/shell-patches/*.patch >/dev/null 2>&1; then
+            if [ -f build/shell-fill-cells.json ]; then
+              echo "no declared patches: the pack fills are cells in build/shell-fill-cells.json, applied by build/shell-fills.py, so there is no patch base to date here"
+              exit 0
+            fi
+          fi
+          set +e
+          python3 build/patch-base.py --fetched-stamp "$STAMP" > /tmp/patch-base.txt 2>&1
+          rc=$?
+          set -e
+          cat /tmp/patch-base.txt
+          if [ "$rc" -eq 3 ]; then
+            echo "::error title=patch base unknown::COULD-NOT-RUN: a declared patch carries no base, so whether it applies to $STAMP cannot be judged"
+            exit 3
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning title=tree behind the shell::the declared patches are not cut against $STAMP - the fetch below will apply them to bytes they were not cut from. Re-cut the patches against $STAMP, or fetch the shell they declare."
+          fi
+
       - name: Re-fetch the deployed shell
         env:
           # The fetch diffs the tree against the deployment's own file list, which lives in
@@ -71,9 +157,78 @@ jobs:
           # the gap falls back to a count, and a count is what let 94 missing files survive a
           # night: the line said 1019 against 925 and named nothing.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The fill step recomputes the picker index with the generator this run already fetched, so a pack
+          # that gains cells does not leave lang/index.json describing the packs before them. Without it the
+          # fill refuses rather than write a stale index, which is the defect the disc run died on.
+          ORION_LANG_INDEX: /tmp/lang_index-pre.py
         run: |
           set -euo pipefail
           python3 build/fetch-shell.py
+
+      # THE INDEX IS A DESCRIPTION OF THE PACKS, SO IT MOVES WITH THEM.
+      #
+      # Measured 2026-12-25: the re-vendor at 3a4b9eac replaced the packs and left lang/index.json
+      # describing the ones that were there before it, so five picker rows (be, cs, da, ga, mt) claimed a
+      # key count their own pack had outgrown and the language gate was the thing that found it. A gate
+      # should confirm a tree, not discover that the record of it is stale.
+      #
+      # The generator is orion-web's own, fetched at the same build the shell was fetched at, so the tool
+      # and the packs come from one commit and cannot drift apart here. If it cannot be fetched, this run
+      # refuses to commit: a re-vendor that writes packs without their index is the defect this step
+      # exists to remove, and handing the step to the language lane is better than landing it stale.
+      - name: Regenerate the language index from the packs this fetch brought
+        run: |
+          set -euo pipefail
+          LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          # THE COMMIT, NOT THE BUILD ID. Measured 2026-12-25 on run 51681645894: this step asked
+          # raw.githubusercontent for the file at the provenance's `build` (9739c91ca344) and got a 404,
+          # because that value is the page's build id / tag (v9739c91ca344), not a commit. The step refused
+          # to commit, which is what it is for, but the re-vendor was then blocked by its own helper. The
+          # provenance carries `commit` beside it and that is the ref a raw URL resolves.
+          BUILD=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'))['build'])")
+          REF=$(python3 -c "import json;print(json.load(open('build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          echo "index generator: $URL (shell build $BUILD, orion-web commit $REF)"
+          if ! curl -fsS "$URL" -o /tmp/lang_index.py; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so lang/index.json was not regenerated. This run will not commit packs without their index - hand this re-vendor to the language lane."
+            exit 3
+          fi
+          GEN_SHA=$(sha256sum /tmp/lang_index.py | cut -d' ' -f1)
+          echo "index generator sha256: $GEN_SHA"
+          python3 /tmp/lang_index.py --lang "$LANG_DIR"
+          # The gate that would have caught it, run here so the commit carries a verdict rather than a hope.
+          python3 build/check-lang-index.py
+          # AND THE PROVENANCE HAS TO AGREE, OR THE NEXT RE-VENDOR REFUSES THIS ONE'S TREE.
+          # fetch-shell.py stops on any recorded file whose bytes moved without a re-vendor writing them -
+          # measured 2026-12-25 on run 51681107549, "the vendored tree carries 1 file(s) no re-vendor wrote:
+          # lang/index.json ... refusing to re-vendor over a hand-edited tree". The index is not hand-edited:
+          # it is derived from the packs this run just fetched. So the record is re-baselined here, with both
+          # hashes and the reason, which is the one deliberate exception to not touching this file by hand.
+          python3 - "$BUILD" "$GEN_SHA" <<'PY'
+          import json, hashlib, sys, datetime
+          build, gen = sys.argv[1], sys.argv[2]
+          prov_path = 'build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json'
+          idx_path = 'build/live/includes.chroot/usr/share/orion/shell/lang/index.json'
+          p = json.load(open(prov_path))
+          body = open(idx_path, 'rb').read()
+          new = hashlib.sha256(body).hexdigest()
+          old = (p['files'].get('lang/index.json') or {}).get('sha256')
+          p['files']['lang/index.json'] = {'sha256': new, 'bytes': len(body)}
+          recs = [r for r in (p.get('derived') or []) if r.get('file') != 'lang/index.json']
+          recs.append({
+              'file': 'lang/index.json',
+              'why': 'the language index describes the packs, so the re-vendor that writes the packs regenerates it',
+              'rebaselined_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+              'previous_sha256': old,
+              'sha256': new,
+              'generator': 'orion-web tools/lang_index.py at commit ' + build,
+              'generator_sha256': gen,
+          })
+          p['derived'] = recs
+          json.dump(p, open(prov_path, 'w'), ensure_ascii=False, indent=1)
+          open(prov_path, 'a').write('\n')
+          print('provenance re-baselined for lang/index.json: %s -> %s' % (old, new))
+          PY
 
       - name: Commit it, if the shell moved
         run: |
@@ -90,7 +245,14 @@ jobs:
           PY
           git config user.name "ORION CI"
           git config user.email "ci@aethongroup.example"
-          git add build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json
+          # WHAT THE FETCH WROTE, NOT A HAND LIST OF IT. The add named the shell directory and
+          # guard-baseline.json, and fetch-shell.py also writes build/shell-manifest.json and the tree's own
+          # index - so after the commit there were unstaged changes, and the push retry below could not
+          # rebase: measured 2026-12-23 on run 51247378221, "error: cannot rebase: You have unstaged changes.
+          # Please commit or stash them", which reads as a git complaint rather than as a check that broke,
+          # and left the pin behind while every later build refused it. A runner checkout is clean, so
+          # everything dirty here is the fetch's own output.
+          git add -A
           git commit -m "shell: re-vendor the deployed shell ($(cat /tmp/revendor.txt)) [skip ci]"
           # This run fetched the tree a minute ago, and anything pushed to main since then makes the
           # push a non-fast-forward. Run 50485281919 failed exactly that way at 12:08:08, eight
@@ -99,7 +261,22 @@ jobs:
           # and try once more; a second rejection is a real conflict and is left to fail loudly.
           if ! git push origin HEAD:main; then
             echo "push rejected; rebasing onto main and trying once more"
-            git fetch --depth=1 origin main
+            # DEEPEN, NOT --depth=1. The checkout is one commit deep, so a depth-1 fetch of the new main
+            # leaves the clone with no merge base: every file both sides touched then reads as an add/add
+            # conflict, and the retry dies on a conflict that does not exist in the history. Measured
+            # 2026-12-23 on run 51258104648, where the proof lane pushed proof/last-run.json while this run
+            # was fetching: "Auto-merging proof/last-run.json / CONFLICT (add/add): Merge conflict in
+            # proof/last-run.json" - and main was linear the whole time.
+            git fetch --deepen=50 origin main
+            # A REBASE THAT CANNOT RUN MUST SAY SO IN ITS OWN WORDS. If anything is still unstaged here, the
+            # add above missed a file and the rebase dies with git's own complaint; say which file instead, so
+            # the next reader is not left reading "cannot rebase" as a verdict about the tree.
+            if [ -n "$(git status --porcelain)" ]; then
+              echo "FAIL: the retry cannot rebase because the fetch left files uncommitted:"
+              git status --porcelain | head -10
+              echo "      that is a gap in this workflow's add, not a conflict on main"
+              exit 1
+            fi
             git rebase origin/main
             git push origin HEAD:main
           fi

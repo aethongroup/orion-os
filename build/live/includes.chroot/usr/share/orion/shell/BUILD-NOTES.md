@@ -543,3 +543,20 @@ Measurement trap, because it produced a false failure here twice: sampling a rin
 up the neighbouring chips and returned 3.68 for violet where the true figure is 6.39. Hide the text
 (`-webkit-text-fill-color: transparent` on the element), sample the most common colour inside the element's
 own box, take the ink from computed style, and never read ink out of a pixel.
+
+## A sandbox rebuild takes the local vault with it, and the deploy then has no credential
+
+Measured 2026-12-22 at 00:15. The workspace sandbox was rebuilt between runs, the tree at /downloads/work/qs
+survived with every commit intact, and /home/sandbox/.vault did not come back. tools/ship.sh reads the Pages
+deploy token from /home/sandbox/.vault/cloudflare-pages-token-aethon-pages-deploy-b80b35/password (line 604),
+so a ship started after a rebuild fails at the token step with no other symptom. The second route - push to
+main, which runs .github/workflows/orion-web-deploy.yml with the repository's own CF_API_TOKEN - is not
+available either: gh is not logged in on a fresh sandbox, there is no credential helper, no ~/.git-credentials
+and no token in the environment. Read access to the repository works throughout, which makes the failure look
+like a permissions problem on the host rather than a missing secret on the machine.
+
+What to do instead: produce `git format-patch <base> --stdout -N` from the branch and hand it to a lane that
+holds the repository credential. That path applies the series, merges to main, and the workflow deploys with
+the repo's own token.
+
+Do not read a failed ship as "the host refused it". Check for the vault directory first.

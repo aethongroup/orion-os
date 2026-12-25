@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+"""THE PACK FILLS ARE CELLS APPLIED BY KEY, NOT A DIFF AGAINST A VERSION.
+
+Measured 2026-12-25. Every fill of the vendored shell's language packs was a declared patch: a diff whose
+"-" side is the bytes of one shell generation. When the site deployed, the base moved under the patch and
+the re-vendor refused - 0003 failed at 02:24 with a hunk that no longer applied, and 0010 failed twice in
+one day (declared base orion-web-v855, site on v857). Regenerating the patch answers the failure and keeps
+the cause: the next deploy costs another regeneration, and the site deployed three times in an hour.
+
+So the fills live here as cells, and a cell names a pack and a key and nothing else:
+
+    {"cells": {"de": {"a_sec": "Sicherheit", ...}, ...}}
+
+A cell has no base, no line number and no context, so a deploy cannot make it fail. `apply` writes the cells
+the fetched pack does not already carry - the site's own wording always wins - and `revert` takes exactly
+those cells back out, so the upstream bytes can still be proved (verify-shell.py reverses the fills before it
+hashes, and the reversed file is byte-identical to what the site served).
+
+WHAT THIS REFUSES, and why each refusal is here:
+  * a cell whose value is empty: an empty string is a missing translation wearing a value's clothes.
+  * a cell whose value equals the English source: that is English with a different label, which is a gap,
+    never a done cell.
+  * a cell for a pack that is not in the tree: the cell would land nowhere and be counted as applied.
+  * a tree with no packs at all: exit 3, because a run that read nothing is not a pass. It prints how many
+    packs it read beside how many the cells name, every time, so a silent zero cannot look like success.
+
+USAGE
+  python3 build/shell-fills.py --tree build/live/includes.chroot/usr/share/orion/shell   # apply
+  python3 build/shell-fills.py --tree DIR --revert                                        # take them back out
+  python3 build/shell-fills.py --tree DIR --check                                         # are they all there?
+  python3 build/shell-fills.py --self-test                                                # the fixture, no tree
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CELLS = os.path.join(HERE, "shell-fill-cells.json")
+# What a cell replaced, where the pack already answered the key with the ENGLISH. A cell that lands on an
+# English copy cannot be reversed by deleting it: upstream carried the key, so deleting leaves a pack that
+# no longer matches the bytes the site served. This record is written by apply and consumed by revert, and
+# a cell that replaced an English copy and has no entry here is REFUSED rather than deleted.
+OVER_ENGLISH = os.path.join(HERE, "shell-fill-over-english.json")
+DEFAULT_TREE = os.path.join(HERE, "live", "includes.chroot", "usr", "share", "orion", "shell")
+
+
+def load_cells(path):
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    cells = doc.get("cells")
+    if not isinstance(cells, dict) or not cells:
+        raise SystemExit("%s names no cells; a fill file that fills nothing is a file that hides a gap" % path)
+    for code, pack in cells.items():
+        if not isinstance(pack, dict) or not pack:
+            raise SystemExit("%s: pack %r carries no cells" % (path, code))
+        for key, value in pack.items():
+            if not isinstance(value, str) or not value.strip():
+                raise SystemExit("%s: %s %s carries an empty value - an empty cell is a missing translation "
+                                 "wearing a value's clothes" % (path, code, key))
+    return cells
+
+
+def load_over_english(path=None):
+    """What the fills replaced, pack by pack: only cells that landed on an English copy are in here."""
+    path = path or OVER_ENGLISH
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    got = doc.get("cells")
+    return got if isinstance(got, dict) else {}
+
+
+def save_over_english(cells, path=None):
+    path = path or OVER_ENGLISH
+    doc = {"_note": "what a fill replaced, where the pack already answered the key with the ENGLISH. Written by "
+                    "build/shell-fills.py apply, consumed by its revert, so a cell that landed on an English copy "
+                    "reverses to that English copy instead of deleting a key the site served. A cell that replaced "
+                    "an English copy and is missing here is refused on revert, never deleted.",
+           "cells": cells}
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1, sort_keys=True)
+        fh.write("\n")
+
+
+def load_identical(path):
+    with open(path, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    got = doc.get("identical")
+    return got if isinstance(got, dict) else {}
+
+
+def _pack_path(tree, code):
+    return os.path.join(tree, "lang", code + ".json")
+
+
+def _write(path, data):
+    # The packs the site serves are one compact line with no trailing newline; re-serialising any other
+    # way would move bytes that no fill touched, and then a reverted file could not be proved against
+    # upstream. Checked on every fetched pack, 2026-12-25: round-trip is byte-identical.
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+
+
+def plan(tree, cells, english=None):
+    """What would change, without changing it.
+
+    Returns (adds, carried, problems, packs_read, packs_named). `carried` counts cells the fetched pack
+    already carries a value for: those are left alone, because the site's own wording is the source of
+    truth and a fill that overwrites it is a fill that argues with the product.
+    """
+    adds, carried, problems = {}, 0, []
+    packs_read = 0
+    for code in sorted(cells):
+        path = _pack_path(tree, code)
+        if not os.path.isfile(path):
+            problems.append("no pack for %s at %s - the cells it names would land nowhere" % (code, path))
+            continue
+        try:
+            with open(path, encoding="utf-8") as fh:
+                pack = json.load(fh)
+        except (OSError, ValueError) as exc:
+            problems.append("cannot read %s: %s" % (path, exc))
+            continue
+        packs_read += 1
+        for key in sorted(cells[code]):
+            value = cells[code][key]
+            if key in pack:
+                if isinstance(pack[key], str) and pack[key].strip():
+                    # THE SITE'S WORDING WINS - unless what the pack carries IS the English. An English copy is not
+                    # a wording, it is the gap standing in the cell, and a fill that leaves it there leaves the gap.
+                    # Measured 2026-12-25: 3,952 of the 7,107 English copies are 42 keys, and a fill that only
+                    # added absent keys could never touch one of them.
+                    if pack[key].strip() != (english.get(key) or "").strip():
+                        carried += 1
+                        continue
+                    adds.setdefault(code, {})[key] = value
+                    continue
+                # A key the pack carries with an empty string is a gap, and filling it here would not be
+                # reversible byte-for-byte: revert removes the key, and the upstream file had it present.
+                # Named, so the gap is visible, and left for a form that can restore it.
+                problems.append("%s %s is in the pack with an empty value - filling it here would not "
+                                "reverse cleanly; fix it upstream or as a patch" % (code, key))
+                continue
+            adds.setdefault(code, {})[key] = value
+    return adds, carried, problems, packs_read, len(cells)
+
+
+def english_source(tree):
+    path = os.path.join(tree, "lang", "en.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def check_against_english(adds, english, identical):
+    """A cell identical to the English source is refused unless the fill file names it and says why.
+
+    Measured before this rule was narrowed: 36 of the 608 cells are identical to the English, and most are
+    correct - the minute and second symbols are "min" and "s" in Czech, Danish, German and French too, and
+    "ORBIT Browser" is a product name. A rule that refused them would have refused the right answer. So the
+    fill file carries an entry per cell: "same-word" (the language really uses that word or symbol) or
+    "english-gap" (an English copy kept because nothing verified is better). The second kind is not a pass:
+    it is printed as a gap on every run, so it cannot go quiet.
+    """
+    bad, gaps = [], []
+    for code, pack in sorted(adds.items()):
+        for key, value in sorted(pack.items()):
+            source = english.get(key)
+            if not (isinstance(source, str) and source == value):
+                continue
+            entry = (identical or {}).get("%s %s" % (code, key))
+            if not isinstance(entry, dict) or not entry.get("why") or entry.get("kind") not in ("same-word", "english-gap"):
+                bad.append("%s %s is the English source (%r) and the fill file does not say why that is right - "
+                           "an English copy in a pack is a gap, not a translation" % (code, key, value))
+            elif entry["kind"] == "english-gap":
+                gaps.append("%s %s" % (code, key))
+    return bad, gaps
+
+
+def index_tool_path():
+    """The generator that owns the picker's counting rule, wherever this tree keeps it.
+
+    The rule lives in tools/lang_index.py in orion-web and is fetched by the re-vendor; it is deliberately NOT
+    copied into this file. A second copy of a counting rule is a second answer to the same question, and the
+    picker's numbers are what a person reads.
+    """
+    env = os.environ.get("ORION_LANG_INDEX")
+    if env and os.path.isfile(env):
+        return env
+    for cand in (os.path.join(HERE, "lang_index.py"),
+                 os.path.join(os.path.dirname(HERE), "tools", "lang_index.py"),
+                 # where the re-vendor workflow puts the generator it fetched: -pre before the fetch,
+                 # and the same file again after it, so a fill at fetch time and a gate run both find it
+                 "/tmp/lang_index-pre.py", "/tmp/lang_index.py"):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def maintain_index(tree, wrote, tool, verbose=True):
+    """Recompute lang/index.json after cells land, because a picker that describes the old packs is a lie.
+
+    Measured 2026-12-25: 224 cells landed in 47 packs and the index was carried forward, so 47 picker rows named
+    numbers no pack in that image held, and the disc run died at build/check-lang-index.py. A fill that writes the
+    packs and not the index is half a fill. This recomputes with the generator that owns the rule rather than
+    bumping the row's fields, because a fill cell does not move absent / value_not_translated / pending the way a
+    count bump assumes - that was tried on the Android lane and reverted.
+    """
+    if not wrote:
+        return 0
+    index = os.path.join(tree, "lang", "index.json")
+    if not os.path.isfile(index):
+        return 0  # no picker in this tree, so nothing to drift
+    if not tool or not os.path.isfile(tool):
+        print("REFUSED: %d cell(s) were written into the packs and %s would then describe numbers the packs no "
+              "longer hold. Pass --index-tool <the generator that owns the counting rule> or set "
+              "ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill." % (wrote, index),
+              file=sys.stderr)
+        return 1
+    r = subprocess.run([sys.executable, tool, "--lang", os.path.join(tree, "lang")],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print("REFUSED: the index generator %s exited %d after %d cell(s) landed, so the picker was not "
+              "recomputed: %s" % (tool, r.returncode, wrote, (r.stdout + r.stderr).strip()[:400]),
+              file=sys.stderr)
+        return 1
+    if verbose:
+        print("index: recomputed by %s after %d cell(s) landed" % (os.path.basename(tool), wrote))
+    return 0
+
+
+def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None):
+    english = english_source(tree)
+    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
+    english_bad, gaps = check_against_english(adds, english, identical)
+    problems += english_bad
+    if problems:
+        for p in problems:
+            print("REFUSED: %s" % p, file=sys.stderr)
+    if packs_read == 0:
+        print("UNMEASURED: read 0 of %d pack(s) under %s - nothing to fill and nothing to say"
+              % (packs_named, tree), file=sys.stderr)
+        return 3
+    if problems:
+        return 1
+    # BEFORE ANYTHING IS WRITTEN: a fill that would leave the picker stale is refused with the tree untouched.
+    # A refusal after the packs are already rewritten leaves a half-filled tree that no gate can describe.
+    total = sum(len(p) for p in adds.values())
+    if total and os.path.isfile(os.path.join(tree, "lang", "index.json")) and not (index_tool and os.path.isfile(index_tool)):
+        print("REFUSED: %d cell(s) would be written into the packs and lang/index.json would then describe numbers "
+              "the packs no longer hold. Pass --index-tool <the generator that owns the counting rule> or set "
+              "ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill. Nothing was written."
+              % total, file=sys.stderr)
+        return 1
+    written = 0
+    replaced = load_over_english(record_path)
+    for code, pack in sorted(adds.items()):
+        path = _pack_path(tree, code)
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        for key, value in pack.items():
+            if key in data and isinstance(data[key], str) and data[key].strip():
+                # The only way a cell is written over an existing value is that the value IS the English:
+                # an English copy is the gap standing in the cell, not the site's wording. The position is
+                # recorded too, because a key put back at the end of the pack moves bytes no fill touched
+                # and the reverted file would no longer be the file the site served.
+                replaced.setdefault(code, {})[key] = {"english": data[key], "at": list(data).index(key)}
+            data[key] = value
+        _write(path, data)
+        written += len(pack)
+    if written:
+        save_over_english(replaced, record_path)
+    if verbose:
+        print("fills: read %d pack(s) of %d the cells name, applied %d cell(s), %d already carried by the pack"
+              % (packs_read, packs_named, written, carried))
+        if gaps:
+            print("fills: %d cell(s) in this file are the English source and are counted as gaps, not as done: %s"
+                  % (len(gaps), ", ".join(gaps)))
+    return maintain_index(tree, written, index_tool, verbose=verbose)
+
+
+def revert(tree, cells, verbose=True, record_path=None):
+    """Take the fills back out, so the upstream bytes can be proved.
+
+    A cell is removed when its pack carries exactly the value this file names - that is the cell this file
+    wrote. A cell whose key is in the pack with a different value is a translation nobody here wrote (the
+    site's own, or a later fix), and it is left alone and named: removing it would delete work to make a
+    hash come out right.
+    """
+    problems = []
+    packs_read = 0
+    removed = 0
+    restored = 0
+    record = load_over_english(record_path)
+    english = english_source(tree)
+    for code in sorted(cells):
+        path = _pack_path(tree, code)
+        if not os.path.isfile(path):
+            problems.append("no pack for %s at %s" % (code, path))
+            continue
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError) as exc:
+            problems.append("cannot read %s: %s" % (path, exc))
+            continue
+        packs_read += 1
+        drop = []
+        for key in sorted(cells[code]):
+            value = cells[code][key]
+            if key not in data:
+                continue
+            if data[key] == value:
+                drop.append(key)
+            elif isinstance(data[key], str) and data[key].strip():
+                if data[key].strip() == (english.get(key) or "").strip():
+                    # The English copy this cell would replace, on a tree the fill has not been applied to:
+                    # nothing this file wrote, and not a translation anyone would lose. Left alone, unnamed -
+                    # refusing here would make every unfilled tree look like a provenance failure.
+                    continue
+                problems.append("%s %s carries %r, not the %r this file wrote - leaving it alone"
+                                % (code, key, data[key], value))
+        if not drop:
+            continue
+        # ONE PASS, IN THE PACK'S OWN ORDER. Deleting first and re-inserting afterwards moves keys the fill
+        # never touched, and then the reverted file is not the file the site served even though every value
+        # in it is right. A restored key goes back where it stood; a cell over a missing key is simply gone.
+        restore = {}
+        for key in drop:
+            entry = record.get(code, {}).get(key)
+            if entry is not None:
+                restore[key] = entry if isinstance(entry, str) else entry.get("english", "")
+        rebuilt = {}
+        for key, value in data.items():
+            if key in drop:
+                if key in restore:
+                    rebuilt[key] = restore[key]
+                    restored += 1
+                record.get(code, {}).pop(key, None)
+            else:
+                rebuilt[key] = value
+        _write(path, rebuilt)
+        removed += len(drop)
+    if packs_read == 0:
+        print("UNMEASURED: read 0 of %d pack(s) under %s" % (len(cells), tree), file=sys.stderr)
+        return 3
+    if problems:
+        for p in problems:
+            print("REFUSED: %s" % p, file=sys.stderr)
+        return 1
+    if restored or os.path.isfile(OVER_ENGLISH):
+        save_over_english({c: v for c, v in record.items() if v}, record_path)
+    if verbose:
+        print("fills reverted: read %d pack(s) of %d the cells name, removed %d cell(s), %d of them put the "
+              "English copy back that the fill had replaced" % (packs_read, len(cells), removed, restored))
+    return 0
+
+
+def check(tree, cells):
+    english = english_source(tree)
+    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
+    if packs_read == 0:
+        print("UNMEASURED: read 0 of %d pack(s) under %s" % (packs_named, tree), file=sys.stderr)
+        return 3
+    missing = sum(len(p) for p in adds.values())
+    if problems:
+        for p in problems:
+            print("REFUSED: %s" % p, file=sys.stderr)
+        return 1
+    print("fills: read %d pack(s) of %d the cells name, %d cell(s) present, %d missing"
+          % (packs_read, packs_named, carried, missing))
+    if missing:
+        for code in sorted(adds):
+            print("  missing in %s: %s" % (code, ", ".join(sorted(adds[code])[:8])))
+        return 1
+    return 0
+
+
+def self_test():
+    import shutil
+    import tempfile
+    fails = 0
+
+    def ok(cond, what):
+        nonlocal fails
+        if cond:
+            print("PASS: " + what)
+        else:
+            fails += 1
+            print("FAIL: " + what)
+
+    def tree(root, packs):
+        os.makedirs(os.path.join(root, "lang"), exist_ok=True)
+        for code, body in packs.items():
+            with open(os.path.join(root, "lang", code + ".json"), "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(body, ensure_ascii=False, separators=(",", ":")))
+
+    cells = {"cells": {"de": {"a_sec": "Sicherheit", "b_new": "Neu"}}}
+    with tempfile.TemporaryDirectory() as td:
+        # The self-test writes its own record: a test that writes into the tree it is testing leaves a file
+        # behind that the next run reads, and then a passing case depends on what an earlier case did.
+        global OVER_ENGLISH
+        OVER_ENGLISH = os.path.join(td, "over-english.json")
+        cells_path = os.path.join(td, "cells.json")
+        with open(cells_path, "w", encoding="utf-8") as fh:
+            json.dump(cells, fh)
+        loaded = load_cells(cells_path)
+
+        # 1. the same cells land on two different pack sets: no base, no version, nothing to go stale
+        for stamp, body in (("v855", {"_meta": {"agent": 1}, "a_sec": "Sicherheit alt"}),
+                            ("v857", {"_meta": {"agent": 2}, "z": "Z"})):
+            root = os.path.join(td, stamp)
+            tree(root, {"de": body, "en": {"a_sec": "Security", "b_new": "New"}})
+            rc = apply(root, loaded, verbose=False)
+            got = json.load(open(os.path.join(root, "lang", "de.json"), encoding="utf-8"))
+            ok(rc == 0 and got.get("b_new") == "Neu", "the cells land on the %s pack set" % stamp)
+            if stamp == "v855":
+                ok(got.get("a_sec") == "Sicherheit alt",
+                   "a cell the pack already carries is left alone - the site's wording wins")
+        # 2. revert puts the exact upstream bytes back
+        root = os.path.join(td, "v857")
+        rc = revert(root, loaded, verbose=False)
+        got = json.load(open(os.path.join(root, "lang", "de.json"), encoding="utf-8"))
+        ok(rc == 0 and "b_new" not in got and "a_sec" not in got, "revert removes exactly what it wrote")
+        ok(sorted(got) == ["_meta", "z"], "revert leaves the upstream keys and their order alone")
+        # 3. an English copy is refused, by name
+        bad = {"cells": {"de": {"b_new": "New"}}}
+        p = os.path.join(td, "bad.json")
+        json.dump(bad, open(p, "w", encoding="utf-8"))
+        root = os.path.join(td, "fresh")
+        tree(root, {"de": {"_meta": {}}, "en": {"b_new": "New"}})
+        ok(apply(root, load_cells(p), verbose=False) == 1, "a cell equal to the English source is refused")
+        # 4. an empty value is refused at load
+        empty = {"cells": {"de": {"b_new": "  "}}}
+        p = os.path.join(td, "empty.json")
+        json.dump(empty, open(p, "w", encoding="utf-8"))
+        try:
+            load_cells(p)
+            ok(False, "an empty cell value is refused")
+        except SystemExit:
+            ok(True, "an empty cell value is refused")
+        # 5. a pack the tree does not have is named
+        gone = {"cells": {"xx": {"b_new": "Neu"}, "de": {"c_ok": "Gut"}}}
+        p = os.path.join(td, "gone.json")
+        json.dump(gone, open(p, "w", encoding="utf-8"))
+        ok(apply(os.path.join(td, "v855"), load_cells(p), verbose=False) == 1,
+           "a cell for a pack the tree does not carry is refused, not counted as applied")
+        # 6. a tree with no packs is not a pass
+        bare = os.path.join(td, "bare")
+        os.makedirs(bare, exist_ok=True)
+        ok(apply(bare, loaded, verbose=False) == 3, "a tree with no packs exits 3, never 0")
+
+        # 7. cells landing in a tree that has a picker: the index is recomputed by the generator that owns the
+        #    rule, and a fill that would leave the picker stale is refused by name.
+        pick = os.path.join(td, "pick")
+        tree(pick, {"de": {"_meta": {}}, "en": {"a_sec": "Security", "b_new": "New"}})
+        with open(os.path.join(pick, "lang", "index.json"), "w", encoding="utf-8") as fh:
+            json.dump({"de": {"pack_keys": 0}}, fh)
+        ok(apply(pick, loaded, verbose=False) == 1,
+           "cells landing in a tree with an index and no generator are refused, not written quietly")
+        stub = os.path.join(td, "stub_index.py")
+        with open(stub, "w", encoding="utf-8") as fh:
+            fh.write("import json,os,sys\n"
+                     "lang=sys.argv[sys.argv.index('--lang')+1]\n"
+                     "d=json.load(open(os.path.join(lang,'de.json'),encoding='utf-8'))\n"
+                     "json.dump({'de':{'pack_keys':len([k for k in d if not k.startswith('_')])}},\n"
+                     "          open(os.path.join(lang,'index.json'),'w',encoding='utf-8'))\n")
+        ok(apply(pick, loaded, index_tool=stub, verbose=False) == 0,
+           "cells landing with a generator recompute the index")
+        got = json.load(open(os.path.join(pick, "lang", "index.json"), encoding="utf-8"))
+        ok(got["de"]["pack_keys"] == 2, "the index was recomputed from the packs, not carried")
+
+        # 8. an English copy is the gap standing in the cell, so a fill replaces it; a pack's own wording is not
+        #    touched. Both directions, because the difference decides whether 3,952 cells can ever be cleared.
+        mix = os.path.join(td, "mix")
+        tree(mix, {"de": {"_meta": {}, "a_sec": "Security", "b_new": "Neu von der Seite"},
+                   "en": {"a_sec": "Security", "b_new": "New"}})
+        rc = apply(mix, loaded, verbose=False)
+        got = json.load(open(os.path.join(mix, "lang", "de.json"), encoding="utf-8"))
+        ok(rc == 0 and got.get("a_sec") == "Sicherheit", "a cell the pack carries as English is replaced")
+        ok(got.get("b_new") == "Neu von der Seite", "a cell the pack translates its own way is left alone")
+    print("%s: %d failure(s)" % ("FAIL" if fails else "PASS", fails))
+    return 1 if fails else 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tree", default=DEFAULT_TREE)
+    ap.add_argument("--cells", default=CELLS)
+    ap.add_argument("--revert", action="store_true")
+    ap.add_argument("--index-tool", default=None,
+                    help="the generator that owns the picker counting rule (tools/lang_index.py); required when cells land in a tree that has a lang/index.json")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--record", default=None,
+                    help="where the record of what a fill replaced lives (default: build/shell-fill-over-english.json). "
+                         "The fixture passes its own, so a test run cannot write into the tree it is testing.")
+    args = ap.parse_args(argv[1:])
+    if args.self_test:
+        return self_test()
+    cells = load_cells(args.cells)
+    identical = load_identical(args.cells)
+    if args.revert:
+        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record)
+    if args.check:
+        return check(args.tree, cells)
+    return apply(args.tree, cells, identical=identical,
+                 index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet,
+                 record_path=args.record)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

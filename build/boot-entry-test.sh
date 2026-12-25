@@ -118,6 +118,20 @@ if [ "$MARK" = "boot-mode=fallback" ]; then
     echo "(the report is ${BLOCK_N} lines; the whole block is in the serial log this step keeps)"
   fi
   grep -Fqa -- "ORION_FALLBACK_REPORT end" /tmp/serial-$NAME.log || echo "(no report block after ${w2}s)"
+  # The gate that decides the console-startx route says what it decided on the serial console, and
+  # nothing read that line. Run 51702169927's fail-safe boot printed "console-startx: yes" with no
+  # Xorg, no socket and no session process, and from that record nobody could tell whether startx
+  # ran and said nothing or was never invoked. So the entry test prints the line, and refuses to
+  # pass a boot that carries the switch without it: an absent line is a gap in the evidence, not a
+  # pass, and it is the whole reason the instrument was built.
+  gate_lines="$(grep -a -o 'ORION_CONSOLE_STARTX[^|]*' /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -5)"
+  if [ -n "$gate_lines" ]; then
+    echo "--- the console-startx gate, from this entry's serial log ---"
+    printf '%s\n' "$gate_lines"
+  elif grep -qa 'console-startx: yes' /tmp/serial-$NAME.log 2>/dev/null; then
+    echo "NOT MEASURED: this entry carries orion.console-startx=1 and its serial log has no ORION_CONSOLE_STARTX line, so nothing in this run records whether startx ran" >&2
+    exit 4
+  fi
 fi
 sleep 6; shot $D/3-running.ppm
 rm -f $D/probe.ppm

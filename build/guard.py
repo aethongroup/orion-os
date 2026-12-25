@@ -66,10 +66,47 @@ def facts(text):
     }
 
 
+def datum_tokens(text):
+    """Every DATUM-looking token, lowercased, in the order it appears."""
+    return [m.group(0).lower() for m in re.finditer(r"datum[-_][A-Za-z0-9_.\-]*", text, re.I)]
+
+
+def patch_rename(path):
+    """A PATCH IS A QUOTATION, SO THE QUESTION IS WHAT IT CHANGES, NOT WHAT IT CONTAINS.
+
+    Measured 2026-12-25: build/shell-patches/0010-fill-de-fr-cy-against-v845.patch was refused with
+    "plumbing renamed" because the German value "DATUM-Firmware 1.0" sits in the pack, and the packs are
+    single-line JSON - so every patch to one rewrites the whole line and quotes that value on both sides.
+    The guard's subject is a rename: a token that leaves on a '-' line and does not come back on a '+'.
+    A token quoted on both sides is preserved content, and the shell's own tree is explicitly other
+    people's - OTHER_PEOPLES already excludes it from this scan for the same reason.
+    """
+    removed, added = [], []
+    for line in open(path, encoding="utf-8", errors="replace").read().splitlines():
+        if line.startswith("--- ") or line.startswith("+++ "):
+            continue
+        if line.startswith("-"):
+            removed += datum_tokens(line[1:])
+        elif line.startswith("+"):
+            added += datum_tokens(line[1:])
+    gone = sorted(set(removed) - set(added))
+    came = sorted(set(added) - set(removed))
+    return gone, came
+
+
 def gate():
     fail = 0
     for path, text in text_files():
         rel = os.path.relpath(path, ROOT)
+        if path.endswith(".patch"):
+            gone, came = patch_rename(path)
+            for tok in gone:
+                print("GUARD FAIL %s plumbing renamed away: %s" % (rel, tok))
+                fail = 1
+            for tok in came:
+                print("GUARD FAIL %s plumbing renamed to: %s" % (rel, tok))
+                fail = 1
+            continue
         for i, line in enumerate(text.splitlines(), 1):
             if re.search(r"datum[-_]", line, re.I):
                 print("GUARD FAIL %s:%d plumbing renamed: %s" % (rel, i, line.strip()[:110]))

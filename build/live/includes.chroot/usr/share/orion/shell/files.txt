@@ -7,6 +7,7 @@
 /_redirects
 /accent.js
 /after-430.png
+/android-build.json
 /app-error/index.html
 /apple-touch-icon.png
 /apps.d/registry.json
@@ -52,6 +53,8 @@
 /assets/1/prod-l.svg
 /assets/1/redline-d.svg
 /assets/1/redline-l.svg
+/assets/1/sec-d.svg
+/assets/1/sec-l.svg
 /assets/1/sentrix-d.svg
 /assets/1/sentrix-l.svg
 /assets/1/set-d.svg
@@ -108,6 +111,8 @@
 /assets/10/prod-l.svg
 /assets/10/redline-d.svg
 /assets/10/redline-l.svg
+/assets/10/sec-d.svg
+/assets/10/sec-l.svg
 /assets/10/sentrix-d.svg
 /assets/10/sentrix-l.svg
 /assets/10/set-d.svg
@@ -164,6 +169,8 @@
 /assets/2/prod-l.svg
 /assets/2/redline-d.svg
 /assets/2/redline-l.svg
+/assets/2/sec-d.svg
+/assets/2/sec-l.svg
 /assets/2/sentrix-d.svg
 /assets/2/sentrix-l.svg
 /assets/2/set-d.svg
@@ -220,6 +227,8 @@
 /assets/3/prod-l.svg
 /assets/3/redline-d.svg
 /assets/3/redline-l.svg
+/assets/3/sec-d.svg
+/assets/3/sec-l.svg
 /assets/3/sentrix-d.svg
 /assets/3/sentrix-l.svg
 /assets/3/set-d.svg
@@ -276,6 +285,8 @@
 /assets/4/prod-l.svg
 /assets/4/redline-d.svg
 /assets/4/redline-l.svg
+/assets/4/sec-d.svg
+/assets/4/sec-l.svg
 /assets/4/sentrix-d.svg
 /assets/4/sentrix-l.svg
 /assets/4/set-d.svg
@@ -332,6 +343,8 @@
 /assets/4b/prod-l.svg
 /assets/4b/redline-d.svg
 /assets/4b/redline-l.svg
+/assets/4b/sec-d.svg
+/assets/4b/sec-l.svg
 /assets/4b/sentrix-d.svg
 /assets/4b/sentrix-l.svg
 /assets/4b/set-d.svg
@@ -388,6 +401,8 @@
 /assets/5/prod-l.svg
 /assets/5/redline-d.svg
 /assets/5/redline-l.svg
+/assets/5/sec-d.svg
+/assets/5/sec-l.svg
 /assets/5/sentrix-d.svg
 /assets/5/sentrix-l.svg
 /assets/5/set-d.svg
@@ -444,6 +459,8 @@
 /assets/6/prod-l.svg
 /assets/6/redline-d.svg
 /assets/6/redline-l.svg
+/assets/6/sec-d.svg
+/assets/6/sec-l.svg
 /assets/6/sentrix-d.svg
 /assets/6/sentrix-l.svg
 /assets/6/set-d.svg
@@ -500,6 +517,8 @@
 /assets/7/prod-l.svg
 /assets/7/redline-d.svg
 /assets/7/redline-l.svg
+/assets/7/sec-d.svg
+/assets/7/sec-l.svg
 /assets/7/sentrix-d.svg
 /assets/7/sentrix-l.svg
 /assets/7/set-d.svg
@@ -556,6 +575,8 @@
 /assets/8/prod-l.svg
 /assets/8/redline-d.svg
 /assets/8/redline-l.svg
+/assets/8/sec-d.svg
+/assets/8/sec-l.svg
 /assets/8/sentrix-d.svg
 /assets/8/sentrix-l.svg
 /assets/8/set-d.svg
@@ -612,6 +633,8 @@
 /assets/9/prod-l.svg
 /assets/9/redline-d.svg
 /assets/9/redline-l.svg
+/assets/9/sec-d.svg
+/assets/9/sec-l.svg
 /assets/9/sentrix-d.svg
 /assets/9/sentrix-l.svg
 /assets/9/set-d.svg
@@ -654,6 +677,8 @@
 /assets/face-android/pdf-l.svg
 /assets/face-android/prod-d.svg
 /assets/face-android/prod-l.svg
+/assets/face-android/sec-d.svg
+/assets/face-android/sec-l.svg
 /assets/face-android/set-d.svg
 /assets/face-android/set-l.svg
 /assets/face-android/shot-d.svg
@@ -694,6 +719,8 @@
 /assets/face-linux/pdf-l.svg
 /assets/face-linux/prod-d.svg
 /assets/face-linux/prod-l.svg
+/assets/face-linux/sec-d.svg
+/assets/face-linux/sec-l.svg
 /assets/face-linux/set-d.svg
 /assets/face-linux/set-l.svg
 /assets/face-linux/shot-d.svg
@@ -734,6 +761,8 @@
 /assets/face-mac/pdf-l.svg
 /assets/face-mac/prod-d.svg
 /assets/face-mac/prod-l.svg
+/assets/face-mac/sec-d.svg
+/assets/face-mac/sec-l.svg
 /assets/face-mac/set-d.svg
 /assets/face-mac/set-l.svg
 /assets/face-mac/shot-d.svg
@@ -746,7 +775,6 @@
 /assets/face-mac/view-l.svg
 /assets/face-mac/weather-d.svg
 /assets/face-mac/weather-l.svg
-/assets/face-sources/android.json
 /assets/face-sources/linux.json
 /assets/face-sources/mac.json
 /assets/face-sources/windows.json
@@ -778,6 +806,8 @@
 /assets/face-win/pdf-l.svg
 /assets/face-win/prod-d.svg
 /assets/face-win/prod-l.svg
+/assets/face-win/sec-d.svg
+/assets/face-win/sec-l.svg
 /assets/face-win/set-d.svg
 /assets/face-win/set-l.svg
 /assets/face-win/shot-d.svg
@@ -1251,6 +1281,8 @@
 /assets/orion/prod-l.svg
 /assets/orion/redline-d.svg
 /assets/orion/redline-l.svg
+/assets/orion/sec-d.svg
+/assets/orion/sec-l.svg
 /assets/orion/sentrix-d.svg
 /assets/orion/sentrix-l.svg
 /assets/orion/set-d.svg
@@ -1332,6 +1364,8 @@
 /assets/w18/prod-l.svg
 /assets/w18/redline-d.svg
 /assets/w18/redline-l.svg
+/assets/w18/sec-d.svg
+/assets/w18/sec-l.svg
 /assets/w18/sentrix-d.svg
 /assets/w18/sentrix-l.svg
 /assets/w18/set-d.svg
@@ -1388,6 +1422,8 @@
 /assets/w6/prod-l.svg
 /assets/w6/redline-d.svg
 /assets/w6/redline-l.svg
+/assets/w6/sec-d.svg
+/assets/w6/sec-l.svg
 /assets/w6/sentrix-d.svg
 /assets/w6/sentrix-l.svg
 /assets/w6/set-d.svg
@@ -1405,9 +1441,11 @@
 /auth/index.html
 /boot.html
 /build.json
+/docs/framing-and-captures.md
 /docs/known-problems.md
 /favicon-16.png
 /favicon-32.png
+/i18n-fill-record.json
 /icon-1024.png
 /icon-128.png
 /icon-16.png
@@ -1697,9 +1735,20 @@
 /workers/lang-fill/README.md
 /workers/lang-fill/src/guard.js
 /workers/lang-fill/src/index.js
+/workers/lang-fill/src/oidc.js
 /workers/lang-fill/test/README.md
 /workers/lang-fill/test/fill.test.mjs
+/workers/lang-fill/test/fixtures/refuse/af/bad.cells.json
+/workers/lang-fill/test/fixtures/refuse/af/en.json
+/workers/lang-fill/test/fixtures/refuse/af/good.cells.json
+/workers/lang-fill/test/fixtures/refuse/af/pack.json
+/workers/lang-fill/test/fixtures/refuse/am/bad.cells.json
+/workers/lang-fill/test/fixtures/refuse/am/en.json
+/workers/lang-fill/test/fixtures/refuse/am/good.cells.json
+/workers/lang-fill/test/fixtures/refuse/am/pack.json
 /workers/lang-fill/test/guard.test.mjs
+/workers/lang-fill/test/kv-id.test.mjs
 /workers/lang-fill/test/prover.test.mjs
+/workers/lang-fill/test/refuse.test.mjs
 /workers/lang-fill/test/stale.test.mjs
 /workers/lang-fill/wrangler.toml

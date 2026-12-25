@@ -63,7 +63,7 @@ html[data-ui="linux"] .topbar{
   display:flex!important;align-items:center!important;
   background:var(--gn-bar)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  border:0!important;border-radius:0!important;box-shadow:none!important;
+  border:0!important;border-radius:0;box-shadow:none!important;
   color:#fff!important;
   font:400 13px/32px var(--gn-font)!important;
   letter-spacing:0!important;text-shadow:none!important;
@@ -74,7 +74,7 @@ html[data-ui="linux"] .topbar{
 /* GNOME 46+ puts a workspace pill at the leading edge, not the word Activities */
 html[data-ui="linux"] .topbar #tl{
   width:34px!important;min-width:34px!important;height:24px!important;padding:0!important;margin:0 6px 0 4px!important;
-  border-radius:12px!important;background:rgba(255,255,255,.16)!important;box-shadow:none!important;border:0!important;
+  border-radius:12px;background:rgba(255,255,255,.16)!important;box-shadow:none!important;border:0!important;
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
 }
 html[data-ui="linux"] .topbar #tl>span{display:none!important}
@@ -96,7 +96,7 @@ html[data-ui="linux"] .topbar .c{
 html[data-ui="linux"] .topbar .r{gap:2px!important}
 html[data-ui="linux"] .topbar .tbtn{
   width:26px!important;min-width:26px!important;height:26px!important;padding:0!important;margin:0 1px!important;
-  border-radius:6px!important;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;
+  border-radius:6px;background:none!important;box-shadow:none!important;border:0!important;color:inherit!important;
 }
 html[data-ui="linux"] .topbar .tbtn:hover{background:rgba(255,255,255,.12)!important}
 
@@ -126,11 +126,11 @@ html[data-ui="linux"] body.smopen #mdock{
   padding:6px 10px!important;margin:0!important;
   background:rgba(0,0,0,.62)!important;
   -webkit-backdrop-filter:blur(18px) saturate(150%)!important;backdrop-filter:blur(18px) saturate(150%)!important;
-  border-radius:18px!important;box-shadow:0 6px 22px rgba(0,0,0,.36)!important;border:0!important;
+  border-radius:18px;box-shadow:0 6px 22px rgba(0,0,0,.36)!important;border:0!important;
   gap:4px!important;align-items:center!important;z-index:9990!important;
 }
 html[data-ui="linux"] body.smopen #mdock .mdk{
-  width:48px!important;height:48px!important;min-width:48px!important;border-radius:10px!important;
+  width:48px!important;height:48px!important;min-width:48px!important;border-radius:10px;
   background:none!important;box-shadow:none!important;
 }
 html[data-ui="linux"] body.smopen #mdock .mdk img,
@@ -141,7 +141,7 @@ html[data-ui="linux"] body.smopen #mdock .mactrash{display:none!important}
 
 /* ------------------------------------------------------------------ windows */
 html[data-ui="linux"] .win{
-  border-radius:var(--gn-radius)!important;
+  border-radius:var(--gn-radius);
   box-shadow:0 14px 34px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.20),0 0 0 1px rgba(0,0,0,.10)!important;
   overflow:hidden!important;
   background:#fafafa!important;
@@ -152,7 +152,7 @@ html[data-ui="linux"] .win .tb{
   height:46px!important;min-height:46px!important;
   padding:0 6px!important;
   background:#ebebeb!important;background-image:none!important;
-  border:0!important;border-bottom:1px solid rgba(0,0,0,.12)!important;border-radius:0!important;
+  border:0!important;border-bottom:1px solid rgba(0,0,0,.12)!important;border-radius:0;
   position:relative!important;justify-content:center!important;
 }
 html:not(.light)[data-ui="linux"] .win .tb{background:#303030!important;border-bottom-color:rgba(0,0,0,.45)!important}
@@ -164,7 +164,42 @@ html[data-ui="linux"] .win .tb .tt{
 html:not(.light)[data-ui="linux"] .win .tb .tt{color:#fff!important}
 html[data-ui="linux"] .win:not(.focus) .tb .tt{color:#8e8e8e!important}
 /* Adwaita headerbars carry the title and one close button, nothing beside them */
-html[data-ui="linux"] .win .tb>*:not(.tt):not(.dots){display:none!important}
+/* Adwaita headerbars carry the title, the window menu and one close button, nothing beside them.
+   .menubar is the shell's own window menu (it holds Files' New folder / New document / Import), so it
+   stays: hiding it with the rest stranded those three actions with no route at all. */
+html[data-ui="linux"] .win .tb>*:not(.tt):not(.dots):not(.menubar){display:none!important}
+/* The menu sits beside the close button as Adwaita's own hamburger: one round control, a glyph, no label. */
+/* THE CLOSE SITS AT THE CAPTION'S END, WHERE THE MENU ALREADY EXPECTED IT. The menu button is placed at
+   inset-inline-end 46px, which reserves the last 46px of the headerbar for the close - and the close was not
+   there: .wctl was laid out at the caption's left, measured 2026-12-22 on the served build at [1,1,50,14] with
+   its one visible dot at [10,8,32,32], while the hamburger sat at [621,8] in a 698-wide caption. Adwaita puts
+   the close at the end. The windows face already had this rule; the linux face was the other half of the same
+   loss. */
+html[data-ui="linux"] .win .wctl{position:absolute!important;left:auto!important;right:8px!important;
+ top:7px!important;height:32px!important;display:flex!important;align-items:center!important;z-index:7!important}
+html[data-ui="linux"] .win .wctl .dot.c{width:32px!important;height:32px!important}
+html[data-ui="linux"] .win .tb>.menubar{
+  position:absolute!important;inset-inline-end:46px!important;top:7px!important;
+  display:flex!important;align-items:center!important;height:32px!important;margin:0!important;
+}
+html[data-ui="linux"] .win .tb>.menubar .mbm{
+  width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:rgba(0,0,0,.07)!important;box-shadow:none!important;
+  color:transparent!important;font-size:0!important;position:relative!important;
+}
+html:not(.light)[data-ui="linux"] .win .tb>.menubar .mbm{background:rgba(255,255,255,.12)!important}
+html[data-ui="linux"] .win .tb>.menubar .mbm:hover{background:rgba(0,0,0,.13)!important}
+html[data-ui="linux"] .win .tb>.menubar .mbm::after{
+  content:'\2630'!important;display:grid!important;place-items:center!important;
+  position:absolute!important;inset:0!important;
+  font:400 15px/1 var(--gn-font)!important;color:#1d1d1d!important;
+}
+html:not(.light)[data-ui="linux"] .win .tb>.menubar .mbm::after{color:#fff!important}
+/* Adwaita's Files keeps New Folder, New Document and Open in that menu, not as a second row of buttons
+   under the headerbar. Their actions are all in the menu above, so nothing is lost by removing them here. */
+html[data-ui="linux"] .win .apphdr #fnf,
+html[data-ui="linux"] .win .apphdr #fnt,
+html[data-ui="linux"] .win .apphdr #fim{display:none!important}
 /* GNOME keeps a single round close button, at the trailing edge */
 html[data-ui="linux"] .win .dots{
   position:absolute!important;inset-inline-end:6px!important;top:7px!important;
@@ -173,7 +208,7 @@ html[data-ui="linux"] .win .dots{
 html[data-ui="linux"] .win .dot.m,
 html[data-ui="linux"] .win .dot.x{display:none!important}
 html[data-ui="linux"] .win .dot.c{
-  width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%!important;
+  width:32px!important;height:32px!important;min-width:32px!important;border-radius:50%;
   background:rgba(0,0,0,.07)!important;box-shadow:none!important;border:0!important;
   display:grid!important;place-items:center!important;color:#1d1d1d!important;position:relative!important;
 }
@@ -194,7 +229,7 @@ html[data-ui="linux"] .win .wtools{
 html:not(.light)[data-ui="linux"] .win .apphdr,
 html:not(.light)[data-ui="linux"] .win .wtools{background:#2d2d2d!important;border-bottom-color:rgba(0,0,0,.4)!important}
 html[data-ui="linux"] .win .btn{
-  background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:6px!important;
+  background:#fff!important;border:1px solid rgba(0,0,0,.12)!important;border-radius:6px;
   box-shadow:0 1px 2px rgba(0,0,0,.06)!important;color:#1d1d1d!important;font:400 13px/1 var(--gn-font)!important;
 }
 html[data-ui="linux"] .win .btn:hover{background:#f2f2f2!important}
@@ -203,10 +238,10 @@ html[data-ui="linux"] .win .btn.primary{background:var(--gn-accent)!important;bo
 html[data-ui="linux"] .win input,
 html[data-ui="linux"] .win select,
 html[data-ui="linux"] .win textarea{
-  background:#fff!important;border:1px solid rgba(0,0,0,.16)!important;border-radius:6px!important;
+  background:#fff!important;border:1px solid rgba(0,0,0,.16)!important;border-radius:6px;
   color:#1d1d1d!important;font:400 13px/1.3 var(--gn-font)!important;
 }
-html[data-ui="linux"] .win .frow{border-radius:6px!important}
+html[data-ui="linux"] .win .frow{border-radius:6px}
 html[data-ui="linux"] .win .frow:hover{background:rgba(0,0,0,.05)!important}
 html[data-ui="linux"] .win .frow.sel,
 html[data-ui="linux"] .win .frow.on{background:var(--gn-accent)!important;color:#fff!important}
@@ -230,13 +265,13 @@ html[data-ui="linux"] #launcher{
 html[data-ui="linux"] #launcher .sm{width:100%!important;max-width:none!important;padding:0!important;background:none!important;display:flex!important}
 html[data-ui="linux"] #launcher .smcard{
   width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
-  background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;border:0!important;border-radius:0;
   display:flex!important;flex-direction:column!important;padding:0!important;overflow:hidden!important;
 }
 html[data-ui="linux"] #launcher .smhead{
   margin:52px auto 0!important;width:min(430px,60vw)!important;height:42px!important;
   display:flex!important;align-items:center!important;gap:8px!important;padding:0 14px!important;
-  background:rgba(255,255,255,.14)!important;border-radius:21px!important;box-shadow:none!important;border:0!important;
+  background:rgba(255,255,255,.14)!important;border-radius:21px;box-shadow:none!important;border:0!important;
 }
 html[data-ui="linux"] #launcher .smhead .mag{color:#fff!important;opacity:.85!important;display:flex!important}
 html[data-ui="linux"] #launcher .smhead input{
@@ -261,7 +296,7 @@ html[data-ui="linux"] #launcher .gnws{
 }
 html[data-ui="linux"] #launcher .gnwst{
   position:relative!important;width:190px!important;height:107px!important;padding:0!important;
-  border-radius:10px!important;overflow:hidden!important;border:2px solid transparent!important;
+  border-radius:10px;overflow:hidden!important;border:2px solid transparent!important;
   background:rgba(255,255,255,.10)!important;box-shadow:0 4px 14px rgba(0,0,0,.35)!important;cursor:pointer!important;
 }
 html[data-ui="linux"] #launcher .gnwst.on{border-color:#fff!important}
@@ -271,7 +306,7 @@ html[data-ui="linux"] #launcher .gnwst .gnwsbg{
 }
 html[data-ui="linux"] #launcher .gnwst .gnwsw{position:absolute!important;inset:0!important;display:block!important}
 html[data-ui="linux"] #launcher .gnwst .gnwsw b{
-  position:absolute!important;display:block!important;border-radius:3px!important;
+  position:absolute!important;display:block!important;border-radius:3px;
   background:rgba(246,246,246,.94)!important;box-shadow:0 1px 3px rgba(0,0,0,.35)!important;
   border:1px solid rgba(0,0,0,.18)!important;
 }
@@ -282,7 +317,7 @@ html[data-ui="linux"] #launcher .smlist2{
 }
 html[data-ui="linux"] #launcher .smlist2>*{
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
-  gap:7px!important;padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;
+  gap:7px!important;padding:10px 4px!important;border-radius:14px;background:none!important;border:0!important;
   box-shadow:none!important;color:#fff!important;text-align:center!important;font:400 12px/1.25 var(--gn-font)!important;
   overflow:hidden!important;
 }
@@ -292,7 +327,7 @@ html[data-ui="linux"] #launcher .smlist2>*:hover{background:rgba(255,255,255,.14
 html[data-ui="linux"] #launcher *{color:#fff!important}
 html[data-ui="linux"] #launcher .lapp{
   display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;
-  padding:10px 4px!important;border-radius:14px!important;background:none!important;border:0!important;box-shadow:none!important;
+  padding:10px 4px!important;border-radius:14px;background:none!important;border:0!important;box-shadow:none!important;
   color:#fff!important;cursor:pointer!important;
 }
 html[data-ui="linux"] #launcher .lapp:hover,
@@ -320,8 +355,47 @@ html[data-ui="linux"] .win ::-webkit-scrollbar-track{background:transparent}
 html[data-ui="linux"] #tbar #tl{display:none!important}
 html[data-ui="linux"] #tbar .gnacts{
   flex:0 0 auto!important;width:auto!important;min-width:auto!important;white-space:nowrap!important;
-  padding:0 10px!important;height:26px!important;border:0!important;border-radius:6px!important;
+  padding:0 10px!important;height:26px!important;border:0!important;border-radius:6px;
   background:none!important;box-shadow:none!important;color:var(--tx)!important;
   font:600 13px/1 var(--gn-font)!important;cursor:pointer!important;
 }
 html[data-ui="linux"] #tbar .gnacts:hover{background:rgba(255,255,255,.10)!important}
+
+/* THE SHELL'S HEADER ROW IS GNOME'S HEADERBAR. Adwaita's is 46px, the title centred in it and the close
+   button at the trailing edge, so the shell row takes that height on this face and keeps its labels clear
+   of the close button. Without this the row was 24px, the window had no name anywhere (the wx11 look hides
+   .tb, which is where the title lived), and the labels ran under the controls. */
+html[data-ui="linux"] .win .shdr{
+  height:46px!important;min-height:46px!important;max-height:46px!important;
+  padding:0 48px!important;position:relative!important;justify-content:flex-start!important;
+  background:#ebebeb!important;border-bottom:1px solid rgba(0,0,0,.12)!important;
+}
+html:not(.light)[data-ui="linux"] .win .shdr{background:#303030!important;border-bottom-color:rgba(0,0,0,.45)!important}
+html[data-ui="linux"] .win .shdr .sht{
+  position:absolute!important;left:0!important;right:0!important;margin:0!important;
+  text-align:center!important;pointer-events:none!important;
+  font:700 15px/46px var(--gn-font)!important;color:#1d1d1d!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+html:not(.light)[data-ui="linux"] .win .shdr .sht{color:#fff!important}
+html[data-ui="linux"] .win .shdr .wmb{height:46px!important;display:flex!important;align-items:center!important}
+html[data-ui="linux"] .win .shdr .wmbtn{font:400 13px/1 var(--gn-font)!important;padding:6px 9px!important;border-radius:6px!important;color:#1d1d1d!important}
+html:not(.light)[data-ui="linux"] .win .shdr .wmbtn{color:#fff!important}
+
+/* THE LINUX CAPTION WAS HIDDEN BY THE LOOK, NOT BY THE FACE. body.wx11 hides every .tb (index.html:1878), and
+   the mac face overrides that for itself; linux had no override, so measured 2026-12-21 the window had no
+   caption at all - .tb display:none, .tt "Files" in a 0x0 box - and the menu row at [1,1] was doing the
+   caption's job while the app's frame ran 21px past the window's bottom. Adwaita's headerbar is the caption
+   on this face: it shows again, the row moves onto its own line under it, and the frame ends at the window's
+   inner bottom because the caption's height is now reserved. */
+/* the caption pushes the body down by its own height on this face, so the body reserves nothing itself:
+   measured 2026-12-21 with a padding the same size there was a 46px empty band between the two. */
+html[data-ui="linux"] .win .wb{display:flex!important;flex-direction:column!important;box-sizing:border-box!important}
+html[data-ui="linux"] .win .wb>.fm{flex:1 1 auto!important;min-height:0!important}
+html[data-ui="linux"] .win .wb>.wmrow{margin-inline-start:0!important;margin-inline-end:0!important}
+
+/* ONE CLOSE BUTTON. The headerbar draws its own .dots cluster at [661,-8,32,32] and the shell's cluster draws
+   .dot.c at [658,8] with the same x glyph - measured 2026-12-21, so the caption wore two identical closes.
+   The shell's is the wired one (.dot.m and .dot.x are already hidden on this face and .dot.c carries the
+   handler), so the strip's decorative cluster goes, the way the mac face's did. */
+html[data-ui="linux"] .win .tb .dots{display:none!important}

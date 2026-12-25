@@ -132,6 +132,25 @@ def render():
 EXT = (".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".json",
        ".js", ".css", ".html", ".webmanifest", ".woff2", ".txt")
 
+# Paths the deployment lists that are not payload, with the reason. One place, because the same rule
+# is already written on the desktop side (aethon-desktop tools/release/fetch_rules.py) and a rule kept
+# in two fetchers is a rule that will be true in one of them.
+#
+# probe.html: the site's clean URLs map /probe.html to /probe, which is a Pages Function route
+# answering 14 bytes of its own, so this path can never be fetched or compared as the file the
+# deployment names. Measured 2026-12-19 on the desktop side, where it stopped ORION 0.6.2 on both
+# legs with "probe.html (served df6948704f8b, the manifest says 79eb05a34620)". Here it was a
+# 1,754,228-byte copy of an older generation of the page sitting in the served tree, reported as a
+# placeholder FINDING on every run - a finding nobody reads, on 1.75 MB that every image carried.
+# Nothing in the image loads it: the permission probe passes this path to load_html as a base URI,
+# never as a file to read.
+NOT_PAYLOAD = {
+    "probe.html": ("the site's clean URLs map /probe.html to /probe, a Pages Function route "
+                   "answering 14 bytes of its own, so this path cannot be fetched or compared as "
+                   "the file the deployment names (measured 2026-12-19; the same rule is in "
+                   "aethon-desktop tools/release/fetch_rules.py)"),
+}
+
 
 def tree_files():
     """Every file this script manages, as a path relative to SHELL."""
@@ -142,9 +161,33 @@ def tree_files():
                 continue
             full = os.path.join(root, name)
             rel = os.path.relpath(full, SHELL)
+            if rel in NOT_PAYLOAD:
+                continue
             if rel.split(os.sep)[0] in ("assets", "lang", "wall") or name.endswith(EXT):
                 out.append(rel)
     return sorted(out)
+
+
+def drop_not_payload():
+    """Take the not-payload files out of the tree, and say where they went.
+
+    Removing bytes a build used to carry has to be a line in the log, not a diff nobody opens: the
+    reason, the size, the digest, and the fact that the bytes are still in this repository's history.
+    Leaving the file here is what made every run print a FINDING about it, and a permanent finding is
+    a finding nobody reads.
+    """
+    for rel, reason in sorted(NOT_PAYLOAD.items()):
+        dest = os.path.join(SHELL, rel)
+        if not os.path.isfile(dest):
+            continue
+        size = os.path.getsize(dest)
+        digest = hashlib.sha256(open(dest, "rb").read()).hexdigest()
+        os.remove(dest)
+        print("left out: %-40s not payload - removed %d bytes (sha256 %s) from the tree"
+              % (rel, size, digest[:16]))
+        print("          %s" % reason)
+        print("          the bytes are still in this repository's history, and nothing in the image "
+              "loads this path")
 
 
 def refresh(args, page):
@@ -153,7 +196,9 @@ def refresh(args, page):
     A sibling that was redeployed looks exactly like one that was not: the crawl
     only ever hears about 404s. Comparing bodies is the only way to know.
     """
-    changed, kept, gone = [], [], []
+    drop_not_payload()
+    changed, kept, gone, placeholders = [], [], [], []
+    gained = lost = kept_bytes = 0
     total = tree_files()
     for rel in total:
         body = site_get("%s%s?v=%d" % (args.source, rel, int(time.time())))
@@ -167,13 +212,40 @@ def refresh(args, page):
             continue
         dest = os.path.join(SHELL, rel)
         old = open(dest, "rb").read()
+        # A served body is not automatically this file. Measured 2026-12-22: the site answered 200 with a
+        # 338-byte generic icon at 196 asset paths where the tree holds the real artwork - arc-l.svg went
+        # from 826,625 bytes to 338 - and one sha256 (d5b95be6869fa63d) came back for dozens of unrelated
+        # names. A 404 is not the shape here; the site really serves that placeholder, so "is it the
+        # fallback page" cannot catch it. A shrink of this size is a placeholder, and writing it would ship
+        # one grey glyph for every app in the image while the count still balanced. The tree's copy is kept
+        # and the file is named, so the change is visible rather than merged.
+        if len(body) < 2048 and len(old) > 20480:
+            placeholders.append(rel)
+            kept_bytes += len(old)
+            print("refresh: %-40s the site serves %d bytes where the tree holds %d - a placeholder, kept "
+                  "the copy in the tree" % (rel, len(body), len(old)))
+            continue
         if old != body:
             open(dest, "wb").write(body)
             changed.append(rel)
+            if len(body) > len(old):
+                gained += len(body) - len(old)
+            else:
+                lost += len(old) - len(body)
             print("refresh: %-40s %s %d bytes (was %d)"
                   % (rel, hashlib.sha256(body).hexdigest()[:16], len(body), len(old)))
-    print("refresh: %d of %d file(s) changed, %d not served"
-          % (len(changed), len(total), len(gone)))
+    # The count alone reads like work done. Measured 2026-12-22: a run printed "196 refreshed" while losing
+    # about a megabyte of artwork to the site's placeholders, and the number looked like progress. Bytes are
+    # printed beside the count, in both directions, so a shrink is a loss a reader can see.
+    print("refresh: %d of %d file(s) changed (+%d bytes, -%d bytes), %d not served, %d placeholder(s) kept"
+          % (len(changed), len(total), gained, lost, len(gone), len(placeholders)))
+    if placeholders:
+        print("FINDING: %d file(s) the site serves as a placeholder - %d bytes of artwork this tree keeps "
+              "because the site no longer serves it" % (len(placeholders), kept_bytes))
+        for rel in placeholders[:12]:
+            print("  %s" % rel)
+        if len(placeholders) > 12:
+            print("  ... and %d more" % (len(placeholders) - 12))
     return changed
 
 
@@ -262,23 +334,24 @@ def site_file(path):
 # What the site served for each pack, so the fill below can be measured rather than assumed.
 SERVED_PACK_KEYS = {}
 
-# How many keys the fill may write before this stops the build.
-# The fill exists so a re-fetch does not regress the language gate, and it was doing that by
-# writing the English string into 2,612 keys across 96 packs in a single fetch - the About panel
-# family (ab_build, ab_cores, ab_engine, ab_host, ab_mem, ab_req...) that the site's packs do not
-# carry. That is a build repairing a gap at build time so nobody sees it, and the person who sees
-# the English is the user in Burmese. A new string landing in the shell a day before the packs
-# carry it is a handful; twenty is generous for that and a hundred and thirty times below what
-# this was doing, so a real gap stops the build and a normal new key does not.
-FILL_LIMIT = 20
+# The key gap is named here, never repaired here. This build used to write the English string into
+# every pack the site served short, with a count (twenty keys) as the only thing standing between a
+# handful and 2,612 cells of English in 96 packs - and on 2026-12-22 it was 2,112 cells of a_sec,
+# sec_*, ab_* and qs_* keys, which the count caught only because it happened to be large. A count is
+# not a judgement: twenty-two keys would have gone in without a word. fill-lang-keys.py now writes
+# nothing unless a person asks for it with --write-english, and the gap it names goes to
+# build/shell-lang-gap.json for whoever fixes the packs. What stops this build is a gap that cannot
+# be accounted for - a pack that will not parse, a locale the picker offers with no file, a key with
+# no English to name - and that is the only thing exit 4 means here.
 FILL_REFUSED = 4
 
 
 def report_pack_vintages():
     """What each pack carries here, against what the site served.
 
-    The fill writes the English string into a pack the site serves short, so after a re-fetch the
-    vendored file is a merge of the served pack and the fill - and "the tree's French" then means
+    Nothing in this build writes into a pack any more, so a vendored file that carries keys the site
+    does not serve was written by something else - a hand run of --write-english, or a tree carried
+    from a build that did - and "the tree's French" then means
     something nobody can name. It showed up as a count that did not add up: the vendored fr.json
     carried 962 keys, the site served 939, English carries 1090. This prints the merge instead of
     leaving it to be discovered: every pack whose vendored file holds keys the served one does not
@@ -298,7 +371,7 @@ def report_pack_vintages():
     if not merged:
         print("pack vintage: every pack carries exactly the keys the site served")
         return
-    print("pack vintage: %d pack(s) carry keys the site does not serve - the fill wrote them"
+    print("pack vintage: %d pack(s) carry keys the site does not serve - something wrote them"
           % len(merged))
     for code, served_n, here_n, extra in merged[:12]:
         print("  %-6s served %4d, here %4d, +%d not served: %s"
@@ -445,6 +518,12 @@ def _family_rows(mod_src):
             return None, None, "a FAMILIES row carries no key this script can read"
         key = key_m.group(1)
         ids_m = re.search(r"\bids:\s*\[(.*?)\]", chunk, re.S)
+        # A row that declares no ids carries the global list - that is how the picker reads it, and a pack
+        # measured against its own directory can never be repaired, because what it lacks is exactly what the
+        # measurement refuses to ask for. Measured 2026-12-22: thirteen numbered packs carry no mark for
+        # 'sec', the site 404s assets/1/sec-l.svg, and the tree never held it, while the four face packs DO
+        # have it and the site serves it (face-mac/sec-l.svg, 343 bytes). So the fetch still asks for every
+        # id in every pack; a file the site does not serve is named as a FINDING and the build continues.
         ids = re.findall(r"'([^']+)'", ids_m.group(1)) if ids_m else global_ids
         src_m = re.search(r"\bsrc:\s*function\s*\(([^)]*)\)\s*\{\s*return\s+([^;]+);",
                           chunk, re.S)
@@ -509,6 +588,11 @@ def fetch_families(args, page):
     if rows is None:
         print("families: %s" % why)
         return 0, 0, []
+    global_ids = []
+    mi = re.search(r"IDS\s*=\s*\[(.*?)\];", open(mod, encoding="utf-8").read(), re.S)
+    if mi:
+        global_ids = re.findall(r"'([^']+)'", mi.group(1))
+    gaps = []
     want, seen = [], set()
     for row in rows:
         themes = ("l", "d") if row["themed"] else (None,)
@@ -547,6 +631,16 @@ def fetch_families(args, page):
                                             pat, " x2" if themed else "", how)
                        for (pat, themed), keys in sorted(pats.items())
                        for how in [next(r["how"] for r in rows if r["key"] == keys[0])])))
+    if gaps:
+        # Not a refusal: the module says a family with no mark for an app falls back to the default pack, so
+        # the image draws the default's mark rather than a blank tile. It is still a pack that is short, and a
+        # short pack nobody is told about is how it stays short.
+        print("FINDING: %d pack(s) carry no mark for %d app id(s) the face packs carry - a person who picks "
+              "one of them sees the default pack's mark for those apps" % (len(gaps), len(gaps[0][1])))
+        for key, lacking in gaps[:6]:
+            print("  %-6s no mark for: %s" % (key, ", ".join(lacking[:8]) + ("" if len(lacking) <= 8 else ", ...")))
+        if len(gaps) > 6:
+            print("  ... and %d more pack(s)" % (len(gaps) - 6))
     print("families: %d of %d in the tree, %d added%s"
           % (have, len(want), added,
              "" if not missing else "; not served: " + ", ".join(missing[:12]) +
@@ -638,6 +732,160 @@ def source_index_matches(repo, commit, index_sha, token):
         return False
 
 
+PATCH_DIR = os.path.join(os.path.dirname(HERE), "build/shell-patches")
+
+
+def declared_patches(old_prov):
+    """Every patch this tree declares, in order, from the directory that holds them.
+
+    This used to read the list back out of SHELL-PROVENANCE.json, which meant a new patch could
+    not be added by anyone following the rules: the record it had to be added to is the record
+    the re-vendor writes, and hand-editing it is forbidden for the same reason a hand-written
+    provenance is. A patch mechanism nobody can add a patch to is a hand-edit with extra steps -
+    and that is why a language fill landed on 2026-12-24 lasted twenty-four minutes, until the
+    scheduled re-vendor reverted it.
+
+    The directory is the declaration. Numbered files apply in order; the "why" is the comment
+    block at the top of the patch itself, so the reason travels with the change.
+    """
+    old = {r.get("path"): r for r in ((old_prov or {}).get("patches") or [])}
+    out = []
+    for name in sorted(os.listdir(PATCH_DIR)) if os.path.isdir(PATCH_DIR) else []:
+        if not name.endswith(".patch"):
+            continue
+        path = os.path.join(PATCH_DIR, name)
+        rel = os.path.relpath(path, os.path.dirname(HERE))
+        rec = dict(old.get(rel) or {})
+        rec["path"] = rel
+        # Which files the patch changes, read from the patch itself rather than assumed. A patch
+        # may change more than one file - 0002 fills four packs - and a record that named only the
+        # first would have the re-vendor read the wrong path. Measured 2026-12-24: run 51586817583
+        # crashed with FileNotFoundError on "ga.json" because the record kept the basename of the
+        # first +++ line instead of the path inside the tree.
+        targets = []
+        for line in open(path, encoding="utf-8", errors="replace"):
+            if line.startswith("+++ "):
+                t = line[4:].strip().split("\t")[0]
+                if t.startswith("b/"):
+                    t = t[2:]
+                targets.append(t)
+        if targets:
+            rec["files"] = targets
+            # "file" stays a real path for the readers that expect one (verify-shell.py reverses
+            # the patch on a copy of it); "files" is the full list a multi-file patch needs.
+            rec["file"] = targets[0]
+        if not rec.get("why"):
+            why = []
+            for line in open(path, encoding="utf-8", errors="replace"):
+                if line.startswith("--- "):
+                    break
+                why.append(line.rstrip())
+            rec["why"] = " ".join(w for w in why if w).strip() or "no reason written in the patch header"
+        out.append(rec)
+    return out
+
+
+def guard_tree_matches_record(shell, old_prov):
+    """Stop before overwriting a tree that carries a change no re-vendor made.
+
+    The packs live INSIDE the vendored tree and the waiver lives OUTSIDE it, so anything landed
+    into the tree without being a declared patch is erased by the next re-vendor while its waiver
+    entry stays deleted - measured on 2026-12-24, when a fill landed at 12:16 and was gone at
+    12:24 with the waiver still pruned. Every change to the vendored tree is a patch, or it is
+    temporary.
+
+    So: every file the last re-vendor recorded must still be the bytes it recorded. A file that
+    differs was changed by something other than a re-vendor, and this stops and names it instead
+    of quietly writing over it.
+    """
+    recorded = ((old_prov or {}).get("files") or {})
+    if not recorded:
+        return
+    moved = []
+    for rel, rec in recorded.items():
+        want = (rec or {}).get("sha256")
+        path = os.path.join(shell, rel)
+        if not want or not os.path.isfile(path):
+            continue
+        got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+        if got != want:
+            moved.append(rel)
+    if moved:
+        sys.stderr.write("the vendored tree carries %d file(s) no re-vendor wrote:\n" % len(moved))
+        for rel in sorted(moved)[:40]:
+            sys.stderr.write("  %s\n" % rel)
+        if len(moved) > 40:
+            sys.stderr.write("  ... and %d more\n" % (len(moved) - 40))
+        sys.exit("refusing to re-vendor over a hand-edited tree. The packs live inside the vendored "
+                 "tree and the waiver lives outside it, so anything landed into the tree without "
+                 "being a declared patch is erased here while its waiver entry stays deleted. Land "
+                 "the change as build/shell-patches/NNNN-*.patch and run this again, or restore the "
+                 "recorded bytes.")
+
+
+def carried_retired(live, old_prov):
+    """The retired rows this pass must keep. A retirement is a statement about the tree, not a deletion."""
+    live_paths = {r.get("path") for r in live}
+    out = []
+    for rel, rec in sorted(({r.get("path"): r for r in ((old_prov or {}).get("patches") or [])}).items()):
+        if not rec or not rec.get("retired") or rel in live_paths:
+            continue
+        if os.path.isfile(os.path.join(os.path.dirname(HERE), rel)):
+            raise SystemExit("fetch: %s is recorded as retired but the file is back in the tree. Remove it, "
+                             "or drop the retired row deliberately - this will not guess which you meant." % rel)
+        out.append(rec)
+    return out
+
+
+def apply_fill_cells(shell, files):
+    """Write the pack fills, which are cells and not a diff, and record the digests they moved.
+
+    A fill used to be a declared patch: a diff whose "-" side is the bytes of one shell generation. Every
+    deploy of the site moved that base and the re-vendor refused - 0003 at 02:24, 0010 twice in one day
+    (declared base orion-web-v855, site on v857). Regenerating answers the failure and keeps the cause.
+    build/shell-fill-cells.json names a pack and a key and nothing else, so it has no base to move: the
+    cells go in by key, whatever the site served, and build/shell-fills.py refuses an empty value, an
+    English copy, and a cell whose pack is not in the tree.
+    """
+    lang = os.path.join(shell, "lang")
+    before = {}
+    if os.path.isdir(lang):
+        for name in sorted(os.listdir(lang)):
+            if name.endswith(".json"):
+                with open(os.path.join(lang, name), "rb") as fh:
+                    before["lang/" + name] = hashlib.sha256(fh.read()).hexdigest()
+    # THE PICKER'S NUMBERS COME FROM THE SAME PLACE THE FILLS DO. A fill that writes the packs and carries the
+    # index forward leaves rows describing numbers no pack holds - measured 2026-12-25, 47 rows, and the disc run
+    # died at build/check-lang-index.py. The rule lives in orion-web's tools/lang_index.py; this passes whichever
+    # copy the run has (the re-vendor workflow fetches it and exports ORION_LANG_INDEX) and says which one it used.
+    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell]
+    index_tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
+    if os.path.isfile(index_tool):
+        fills_cmd += ["--index-tool", index_tool]
+        print("fills: the picker index will be recomputed by %s" % index_tool)
+    else:
+        print("fills: no index generator on this run (ORION_LANG_INDEX unset and build/lang_index.py absent), so "
+              "cells landing in a tree with a lang/index.json will be refused rather than leave the picker stale")
+    r = subprocess.run(fills_cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("the pack fills did not apply (exit %d): %s\nNothing was recorded."
+                 % (r.returncode, (r.stdout + r.stderr).strip()[:800]))
+    print(r.stdout.strip())
+    moved = 0
+    for rel, was in sorted(before.items()):
+        path = os.path.join(shell, rel)
+        with open(path, "rb") as fh:
+            now = hashlib.sha256(fh.read()).hexdigest()
+        if now == was:
+            continue
+        rec = files.get(rel) or {}
+        files[rel] = {"sha256": now, "bytes": os.path.getsize(path),
+                      "upstream_sha256": rec.get("upstream_sha256") or was}
+        moved += 1
+    print("fills: %d pack file(s) carry cells the site did not" % moved)
+    return moved
+
+
 def apply_declared_patches(shell, files, old_prov):
     """Apply the patches this tree declares, and hand back the record of them.
 
@@ -646,39 +894,64 @@ def apply_declared_patches(shell, files, old_prov):
     merge by hand, so this stops the re-vendor and says which patch and where.
     """
     out = []
-    for rec in (old_prov or {}).get("patches") or []:
+    for rec in declared_patches(old_prov):
         rel = rec.get("path") or ""
-        name = rec.get("file") or ""
+        names = rec.get("files") or ([rec["file"]] if rec.get("file") else [])
+        if not names:
+            sys.exit("declared patch %s names no file to patch; the shell cannot be re-vendored "
+                     "without knowing what it changes" % rel)
+        name = names[0]
         path = os.path.join(os.path.dirname(HERE), rel)
         if not os.path.isfile(path):
             sys.exit("declared patch %s is missing from the tree; the shell cannot be re-vendored "
                      "without it" % rel)
         upstream = (files.get(name) or {}).get("sha256", "")
+        # THE BYTES THIS PATCH IS CUT AGAINST, hashed before it runs. Two patches that touch the same
+        # file are ordinary here - 0004 fills German plurals, 0005 fills German strings, both in
+        # lang/de.json - and this used to carry the FIRST patch's upstream forward to the second, so
+        # 0005 was recorded as being cut against the site's file when it was cut against 0004's output.
+        # Measured 2026-12-24: reversing the chain gave f5a4e7c736d2db19 for de.json where the record
+        # claimed 399b46ce30587643, and verify-shell reported a patch that is perfectly good as broken.
+        before = {}
+        for target in names:
+            target_path = os.path.join(shell, target)
+            if os.path.isfile(target_path):
+                with open(target_path, "rb") as fh:
+                    before[target] = hashlib.sha256(fh.read()).hexdigest()
         r = subprocess.run(["patch", "-p1", "-i", os.path.abspath(path)], cwd=shell,
                            capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit("declared patch %s no longer applies to the fetched %s:\n%s\n"
                      "The upstream page changed under it. Nothing was recorded."
                      % (rel, name, (r.stdout + r.stderr).strip()[:800]))
+        shipped = {}
+        for target in names:
+            # What the fetch wrote for this file IS the upstream bytes, so its digest is the
+            # upstream digest until the patch replaces it. Record it per file: a multi-file patch
+            # needs one upstream per file, and verify-shell.py proves each one separately.
+            prev = files.get(target) or {}
+            upstream_of = before.get(target) or prev.get("upstream_sha256") or prev.get("sha256") or ""
+            body = open(os.path.join(shell, target), "rb").read()
+            shipped[target] = hashlib.sha256(body).hexdigest()
+            files[target] = {"sha256": shipped[target], "bytes": len(body),
+                             "upstream_sha256": upstream_of}
         body = open(os.path.join(shell, name), "rb").read()
-        files[name] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
-                       "upstream_sha256": upstream}
         # build.json carries the page's digest, and the ISO check compares the packed page against
         # both. A patch that changes the page has to move this with it, or the image ships a page
         # and a record that disagree.
         bj_path = os.path.join(shell, "build.json")
-        if name == "index.html" and os.path.isfile(bj_path):
+        if "index.html" in names and os.path.isfile(bj_path):
             try:
                 with open(bj_path, encoding="utf-8") as fh:
                     bj = json.load(fh)
-                bj["digest"] = files[name]["sha256"]
+                bj["digest"] = shipped["index.html"]
                 bj["bytes"] = len(body)
                 with open(bj_path, "w", encoding="utf-8") as fh:
                     json.dump(bj, fh, indent=1)
                     fh.write("\n")
                 files["build.json"] = {"sha256": hashlib.sha256(open(bj_path, "rb").read()).hexdigest(),
                                        "bytes": os.path.getsize(bj_path)}
-                print("patched: build.json digest follows the page (%s)" % files[name]["sha256"][:16])
+                print("patched: build.json digest follows the page (%s)" % shipped["index.html"][:16])
             except (OSError, ValueError) as exc:
                 sys.exit("cannot update build.json after patching %s: %s" % (name, exc))
         rec = dict(rec)
@@ -686,11 +959,20 @@ def apply_declared_patches(shell, files, old_prov):
         rec["sha256"] = hashlib.sha256(open(path, "rb").read()).hexdigest()
         out.append(rec)
         print("patched: %s applied to %s (upstream %s -> shipped %s)"
-              % (rel, name, (upstream or "")[:16], files[name]["sha256"][:16]))
+              % (rel, ", ".join(names), (upstream or "")[:16], shipped[name][:16]))
     return out
 
 
 def main():
+    # Before anything is fetched or written: the tree on disk must still be the tree the last
+    # re-vendor recorded. This has to run FIRST - the fetch writes files as it walks, so a guard
+    # that ran after it would compare the fresh deployment against the old record and refuse every
+    # run. Measured 2026-12-24 on run 51586345217: placed after the fetch, it named build.json and
+    # index.html as hand-edited when they were simply the new deployment's own bytes.
+    try:
+        guard_tree_matches_record(SHELL, json.load(open(PROV)))
+    except (OSError, ValueError):
+        pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--expect-index", help="expected sha256 of index.html")
     ap.add_argument("--source", default=SOURCE)
@@ -803,43 +1085,21 @@ def main():
     scan = subprocess.run(["bash", os.path.join(HERE, "generate-shell-keys.sh"), SHELL])
     if scan.returncode:
         sys.exit(4)
-    # A re-fetch puts the site's packs back, and the site is short of keys English carries.
-    # Filling the ones that are not already frozen keeps a re-fetch from silently
-    # regressing the language gate; it fills only keys the frozen list does not cover.
-    r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py")],
+    # A re-fetch puts the site's packs back, and the site is short of keys English carries. This
+    # names that gap - the keys, the packs, the English each pack is missing - and writes nothing
+    # into a pack. Exit 4 only for a gap it cannot account for: a pack that will not parse, a locale
+    # the picker offers with no file, a key with no English to name. build.sh treats 4 as a verdict
+    # on the packs and does not fall back to the pinned tree, which is the point: the tree is fine.
+    gap_out = os.path.join(HERE, "shell-lang-gap.json")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "fill-lang-keys.py"),
+                        "--gate", "--gap-out", gap_out],
                        capture_output=True, text=True)
     print((r.stdout or r.stderr).strip())
     report_pack_vintages()
-
-    # The fill is a repair. A repair nobody is told about becomes the way the product ships, so
-    # the number is stated as a finding, and past FILL_LIMIT it stops the build instead of being
-    # written into the image. Exit 4 and not a plain failure: build.sh falls back to the pinned
-    # tree when the site cannot be reached, and this is not that - this is a verdict on the packs.
-    filled_n = 0
-    m = re.search(r"filled (\d+) key\(s\) in (\d+) pack", r.stdout or "")
-    if m:
-        filled_n, filled_packs = int(m.group(1)), int(m.group(2))
-        families = {}
-        for code, served_keys in SERVED_PACK_KEYS.items():
-            path = os.path.join(SHELL, "lang", "%s.json" % code)
-            try:
-                have = set(json.load(open(path, encoding="utf-8")))
-            except Exception:  # noqa: BLE001
-                continue
-            for key in have - served_keys:
-                fam = key.split("_")[0]
-                families[fam] = families.get(fam, 0) + 1
-        top = sorted(families.items(), key=lambda kv: -kv[1])[:6]
-        print("FINDING: the fill wrote %d key(s) into %d pack(s) - %s"
-              % (filled_n, filled_packs,
-                 ", ".join("%s (%d)" % (f, n) for f, n in top) or "no family names"))
-        if filled_n > FILL_LIMIT:
-            print("REFUSED: %d keys is more than the %d a build may repair." % (filled_n, FILL_LIMIT))
-            print("  A pack that needs English written into it at fetch time is a pack missing those keys")
-            print("  on the site. The fix belongs in the packs, not in the build: shipping this would put")
-            print("  English on the screen of whoever picked that language, and nobody here would see it.")
-            print("  Nothing was written to the image by this refusal; the tree is the fetched one.")
-            sys.exit(FILL_REFUSED)
+    if r.returncode == FILL_REFUSED:
+        sys.exit(FILL_REFUSED)
+    if r.returncode:
+        sys.exit(r.returncode)
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
     shell_manifest = {"source": args.source}
@@ -939,8 +1199,11 @@ def main():
         # Cloudflare Pages configuration, consumed by the host at deploy time and answered
         # 404 by the site itself (measured: both return 404 from orion-2t5.pages.dev). A file
         # in this list is one the tree is not supposed to hold, so its absence is not a gap.
+        # A path in NOT_PAYLOAD belongs here too: the deployment lists probe.html, and the site
+        # answers that path with a 14-byte Pages Function of its own, so without this the gap pass
+        # would "close" the file we just took out by writing those 14 bytes in as the page.
         skip = {"tools", "tests", ".github", "functions", "preview"}
-        skip_files = {"_headers", "_redirects"}
+        skip_files = {"_headers", "_redirects"} | set(NOT_PAYLOAD)
         served = set()
         for row in data["tree"]:
             if row.get("type") != "blob":
@@ -1048,6 +1311,24 @@ def main():
     except Exception:
         old_prov = {}
     patches = apply_declared_patches(SHELL, files, old_prov)
+    apply_fill_cells(SHELL, files)
+    # A patch that applies cleanly is not a patch that produces a working page. `patch`
+    # asks whether the context lines match - a question about text; the browser asks
+    # whether the result parses - a question about the page. On 2026-12-22 the patch below
+    # applied cleanly and left one brace too many in the shell's app table, the whole
+    # inline script died at parse time, and the first thing that noticed was a palette
+    # check inside a 96-minute ISO build. Ask the second question here, where the page is
+    # written, and record nothing if the answer is no.
+    if patches:
+        parsed = subprocess.run([sys.executable, os.path.join(HERE, "check-shell-parses.py"),
+                                 "--file", os.path.join(SHELL, "index.html")],
+                                capture_output=True, text=True)
+        sys.stdout.write(parsed.stdout)
+        if parsed.returncode != 0:
+            sys.stderr.write(parsed.stderr)
+            sys.exit("the patched shell page does not parse; nothing was recorded. A patch "
+                     "that applies cleanly is not a patch that produces a working page.")
+        print("verified: the patched page parses")
     with open(PROV, "w") as fh:
         json.dump({
             "source": args.source,
@@ -1066,7 +1347,12 @@ def main():
             "page_stamp": stamp,
             "fetched_at": now.isoformat(timespec="seconds"),
             "note": NOTE,
-            "patches": patches,
+            # A RETIRED PATCH IS STILL PART OF THE RECORD, AND THIS PASS MUST NOT ERASE IT. Measured
+            # 2026-12-24: a re-vendor ran after six patches had been retired and the provenance came back
+            # carrying only the live ones. The directory declares what is APPLIED; the record also holds what
+            # WAS, so retired rows are carried forward verbatim, after the live ones. A row whose file is back
+            # in the tree is a contradiction that stops the run rather than being silently resolved.
+            "patches": patches + carried_retired(patches, old_prov),
             "files": dict(sorted(files.items())),
         }, fh, indent=2)
         fh.write("\n")
@@ -1082,10 +1368,28 @@ def main():
           % (index_sha, len(files), len(added), len(changed)))
     if args.expect_build and build != args.expect_build:
         sys.exit("the tree carries build %r, expected %r" % (build, args.expect_build))
-    if fam_missing and not args.allow_missing_core:
-        sys.exit("families: %d of %d icon files the picker can ask for are not in the image "
-                 "(%s); a user who picks that family sees blank tiles"
-                 % (len(fam_missing), fam_total, ", ".join(fam_missing[:12])))
+    if fam_missing:
+        # Named, not fatal, and grouped rather than listed. The module's rule is that a family with no mark for
+        # an app falls back to the default pack, so the tile is drawn - and this message used to say "a user who
+        # picks that family sees blank tiles", a cause nobody measured attached to a real count. What is
+        # measured here is that these files are absent and the site serves none of them.
+        #
+        # One line per pack, with the ids it lacks, because 26 file paths printed on every run is a wall
+        # nobody reads and a fact nobody can watch change. This is a declared, dated gap that belongs to the
+        # icon-set work: when the marks are drawn the line disappears on its own.
+        by_pack = {}
+        for rel in fam_missing:
+            parts = rel.split("/")
+            pack = parts[1] if len(parts) > 2 and parts[0] == "assets" else rel
+            m2 = re.match(r"(.+?)-(l|d)\.svg$", parts[-1])
+            by_pack.setdefault(pack, set()).add(m2.group(1) if m2 else parts[-1])
+        print("FINDING: %d icon file(s) absent from %d pack(s), and the site serves none of them. Declared "
+              "2026-12-22 against the icon-set work: those packs carry their own set and have no mark for every "
+              "app id the shell carries. A pack without a mark falls back to the default pack's mark."
+              % (len(fam_missing), len(by_pack)))
+        for pack, ids in sorted(by_pack.items()):
+            print("  pack %-8s no mark for %d id(s): %s"
+                  % (pack, len(ids), ", ".join(sorted(ids))))
     if core_missing and not args.allow_missing_core:
         sys.exit("core: %d of %d precache entries named by sw.js are not in the image (%s); "
                  "the service worker install 404s and the cache stays empty. Rerun with "
@@ -1098,4 +1402,16 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Run 51046156736 exited 1 with nothing printed after its last line: the step's output stopped at the
+    # index.html summary and the runner reported "Process completed with exit code 1" eleven milliseconds
+    # later, with no message and no traceback anywhere in the log. A message on stderr can land above the
+    # buffered stdout lines that explain it, and a bare code lands nowhere at all. So the code is printed,
+    # on stdout, flushed, before anything else happens - the next run says which exit it was instead of
+    # leaving a reader to infer it from silence.
+    try:
+        main()
+    except SystemExit as e:
+        print("fetch: exiting with %r%s" % (e.code, (": " + str(e.code)) if isinstance(e.code, str) else ""),
+              flush=True)
+        raise
+    print("fetch: done", flush=True)

@@ -241,6 +241,21 @@ echo "entry $NAME: ${VERDICT:-no verdict}"
 # made by the harness. So the split is drawn against not-drawn, and the frames stay as the record
 # a person reads. Before this, the script exited 3 whatever the frames showed, which made three
 # steps permanently red on every run and taught everyone to skip them.
+# A MARKER IS NOT A DESKTOP. On run 51758972651 the fail-safe entry passed its row while the screen showed
+# 720x400 text at 11% lit for all 540 seconds: the announce the gate prints on the serial console had
+# arrived and nothing had drawn. The row was measuring the instrument, so the entry that promises graphics
+# is judged on its pixels as well, and this verdict cannot pass on a marker.
+if [ "$NAME" = "fail-safe-graphics" ]; then
+  DESKTOP_RC=0
+  python3 "$HERE/entry-desktop-verdict.py" "$VERDICT" || DESKTOP_RC=$?
+  if [ "$DESKTOP_RC" -eq 1 ]; then
+    echo "FAIL: the fail-safe entry promised graphics and drew a console ($VERDICT)" >&2
+    exit 1
+  elif [ "$DESKTOP_RC" -eq 3 ]; then
+    echo "NOT MEASURED: the fail-safe entry's frames carry no pixel verdict ($VERDICT)" >&2
+    exit 3
+  fi
+fi
 # The entry that promises a desktop is judged by its own report first, and by pixels second.
 # The decision lives in report-session.py so it can be exercised without booting anything: on run
 # 51423168975 this entry read result=pass on 12,665 lit pixels - one per cent of a 1280x800 screen,

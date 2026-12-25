@@ -3,12 +3,22 @@
 <head>
 <meta charset="utf-8">
 <!-- the app translates itself, so the browser must not offer to translate it -->
-<meta name="build" content="vc331498">
+<meta name="build" content="v5f7fd95">
 <link rel="canonical" href="https://aethonforge.pages.dev/"><meta name="google" content="notranslate">
 <!-- the first bytes carry the opening screen's own colour, so the very first paint is the splash
      background rather than the browser's white default. Nothing can be painted before this. -->
 <style id="bootbg">html,body{background:#121413;margin:0}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>/* The shell measures the system bars and writes them here as --native-*; in a browser this never
+   fires and the CSS falls back to env(safe-area-inset-*). The page takes the larger of the two (see the
+   safe-area block below), so a push that is dropped - or one that arrives before this document exists -
+   leaves the env() value in place instead of zero. Same hook and same shape as LUCID's. */
+window.__aethonInsets=function(i){try{if(!i)return;var r=document.documentElement.style;
+if(i.top!=null)r.setProperty('--native-sat',i.top+'px');
+if(i.bottom!=null)r.setProperty('--native-sab',i.bottom+'px');
+if(i.left!=null)r.setProperty('--native-sal',i.left+'px');
+if(i.right!=null)r.setProperty('--native-sar',i.right+'px')}catch(e){}};
+</script>
 <script id="preboot">(function(){var d=document.documentElement;try{
 var u=JSON.parse(localStorage.getItem('forge-ui')||'{}')||{};
 var th=(u.th==='light')?'light':'dark';
@@ -237,8 +247,15 @@ h1::before,h2::before{content:"## ";color:var(--acc)}
    clipped by the navigation or gesture bar at the bottom. Insets come from the device; the vars give
    one place to override them, which is also how the test simulates a notched phone. Selectors are
    doubled so this block wins over later rules that set the same padding with one id or class. */
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
-      --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+/* THE PAGE TAKES THE LARGER OF THE TWO MEASUREMENTS, the way LUCID and PRISM do. A WebView can answer 0
+   for env(safe-area-inset-*), and then the top row sits under the status bar. The shell measures the real
+   bars and writes them as --native-sat/--native-sab/--native-sal/--native-sar (see the __aethonInsets hook
+   in the head); this takes max(env(), that), so a dropped push, or one that arrives before this document
+   exists, leaves env() in place instead of zero. One pattern across the fleet, not a third one. */
+:root{--sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
+      --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
+      --sal:max(env(safe-area-inset-left,0px),var(--native-sal,0px));
+      --sar:max(env(safe-area-inset-right,0px),var(--native-sar,0px))}
 body>div.w{padding-top:var(--sat);padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar)}
 #cx#cx{padding-top:var(--sat);padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar);box-sizing:border-box}
 /* the app is the whole screen at every stage: pinned to the viewport so its height is the viewport,
@@ -279,7 +296,7 @@ publish:"<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'><path d='M12 16.
 .ov .sub.can-scroll.at-end,#cxtools.can-scroll.at-end{-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0),#000 34px);mask-image:linear-gradient(to right,rgba(0,0,0,0),#000 34px)}
 [dir=rtl] .ov .sub.can-scroll:not(.at-end):not(.scrolled),[dir=rtl] #cxtools.can-scroll:not(.at-end):not(.scrolled){-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 34px),rgba(0,0,0,0));mask-image:linear-gradient(to left,#000 calc(100% - 34px),rgba(0,0,0,0))}
 [dir=rtl] .ov .sub.can-scroll.scrolled:not(.at-end),[dir=rtl] #cxtools.can-scroll.scrolled:not(.at-end){-webkit-mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px,#000 calc(100% - 34px),rgba(0,0,0,0));mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px,#000 calc(100% - 34px),rgba(0,0,0,0))}
-[dir=rtl] .ov .sub.can-scroll.at-end,[dir=rtl] #cxtools.can-scroll.at-end{-webkit-mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px);mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px)}</style><script src="forge-open.js"></script><script id="swboot">/* The service worker is what makes the app work offline, so its registration must not sit at the end of
+[dir=rtl] .ov .sub.can-scroll.at-end,[dir=rtl] #cxtools.can-scroll.at-end{-webkit-mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px);mask-image:linear-gradient(to left,rgba(0,0,0,0),#000 34px)}</style><script src="forge-open.js"></script><script src="look-picker.js"></script><script id="swboot">/* The service worker is what makes the app work offline, so its registration must not sit at the end of
    a promise chain where a rejection skips it. It is idempotent, so an early unconditional call is safe. */
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").then(function(r){window.__swReg=(r&&r.scope)||"pending"}).catch(function(e){window.__swErr=String(e&&e.message||e)});</script>
 <style id="fitrow">
@@ -307,12 +324,26 @@ html[lang="ar"] .lonly-en,html:not([lang="ar"]) .lonly-ar{display:none}
    reachable link anywhere in the running app. They now sit at the bottom of the settings sheet, in the
    reader's own language, and are re-added whenever the sheet redraws. */
 (function(){
+  var PRIV='<a href="https://datum-legal.pages.dev/forge/privacy" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</span><span class="lonly-en">Privacy</span></a>';
+  var TERMS='<a href="https://datum-legal.pages.dev/forge/terms" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u0634\u0631\u0648\u0637</span><span class="lonly-en">Terms</span></a>';
   function add(){
+    /* One tap from the toolbar. The sheet's row below is three taps deep - the overflow menu, then Store,
+       then the sheet - and "reachable" and "findable" are different tests: a store reviewer clicking around
+       will not open a sheet called Store to look for a policy. These two sit in the overflow popover itself,
+       in the chip language already there, so nothing about the page's look changes and the footer stays
+       hidden as designed. */
+    var pop=document.getElementById('tbpop');
+    if(pop&&!pop.querySelector('.legalpop')){
+      var r=document.createElement('div');r.className='legalpop';
+      r.style.cssText='display:flex;gap:6px;padding:2px';
+      r.innerHTML='<span class="chip sm" style="cursor:default">'+PRIV+'</span><span class="chip sm" style="cursor:default">'+TERMS+'</span>';
+      pop.appendChild(r);
+    }
     var body=document.getElementById('fvstb');
     if(!body||body.querySelector('.legalrow'))return;
     var d=document.createElement('div');d.className='legalrow';
     d.style.cssText='padding:18px 16px 12px;font-size:12px;opacity:.8;text-align:center;line-height:1.7';
-    d.innerHTML='<a href="https://datum-legal.pages.dev/forge/privacy" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</span><span class="lonly-en">Privacy</span></a> \u00b7 <a href="https://datum-legal.pages.dev/forge/terms" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u0634\u0631\u0648\u0637</span><span class="lonly-en">Terms</span></a>';
+    d.innerHTML=PRIV+' \u00b7 '+TERMS;
     body.appendChild(d);
   }
   function boot(){ add(); try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){} }
@@ -430,7 +461,44 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #cxat.chip {
   min-height: 46px !important;
   box-sizing: border-box !important;
-}</style></head>
+}</style><style id="forge-lift">
+/* Al-Hayat treatment 5, in FORGE's own lime. Only the generator and send actions lift.
+   Keep the editor chips, GitHub controls and the colours of generated sites as they were. */
+:root{--forge-lift-ink:#10140a}
+:root[data-th=light]{--forge-lift-ink:#fff}
+html :is(#gen,#chatsend,#cxbar #cxsend):not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(135deg,var(--acc),var(--acc2))!important;
+  color:var(--forge-lift-ink)!important;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 45%,transparent)!important;
+  transform:translateY(0)!important;
+  transition:transform .09s ease,box-shadow .09s ease,filter .09s ease!important;
+}
+html :is(#gen,#chatsend,#cxbar #cxsend):active:not(:disabled):not([aria-disabled="true"]){
+  transform:translateY(3px)!important;
+  box-shadow:0 2px 6px color-mix(in srgb,var(--acc) 38%,transparent)!important;
+  filter:brightness(.96);
+}
+html :is(#gen,#chatsend,#cxbar #cxsend):is(:disabled,[aria-disabled="true"]){
+  background:var(--card)!important;color:var(--mut)!important;
+  box-shadow:none!important;transform:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html :is(#gen,#chatsend,#cxbar #cxsend){transition:none!important;}
+  html :is(#gen,#chatsend,#cxbar #cxsend):active:not(:disabled):not([aria-disabled="true"]){transform:none!important;}
+}
+</style><script id="forge-lift-js">
+/* The phone's send key carries its own inline background with !important (the glass pass sets it),
+   and an inline !important declaration beats any stylesheet, so the Lift fill for that one control
+   has to be written the same way the page writes its own. The gradient keeps var(--acc)/var(--acc2),
+   so it follows the theme without being rewritten; this only re-applies it when the theme flips. */
+(function(){
+  function paint(){var e=document.getElementById('cxsend');if(e)e.style.setProperty('background','linear-gradient(135deg,var(--acc),var(--acc2))','important');}
+  function go(){paint();setTimeout(paint,400);setTimeout(paint,1500);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+  try{new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-th']});}catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="looks.css"></head>
 <body>
 <div class="w">
 <header>
@@ -513,6 +581,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  <p class="note" style="font-size:14px" data-i="ai"></p>
 </section>
 </div>
+<section id="getforge" aria-labelledby="getforge-h" style="max-width:1000px;margin:40px auto 8px;padding:0 16px">
+<h2 id="getforge-h" style="font-size:20px;margin:0 0 6px"><span class="lonly-en">Get FORGE on your device</span><span class="lonly-ar">نزّل FORGE على جهازك</span></h2>
+<p style="opacity:.75;font-size:13px;margin:0 0 14px"><span class="lonly-en">Each button is the published file for that platform, and the version beside it is the version of that file.</span><span class="lonly-ar">كل زر هو الملف المنشور للنظام ده، والنسخة اللي جنبه هي نسخة الملف نفسه.</span></p>
+<div id="getforge-row" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<p id="getforge-note" style="opacity:.6;font-size:12px;margin:10px 0 0"></p>
+</section>
+<script>
+/* THE DOWNLOAD ROW IS BUILT FROM THE FEED, NOT TYPED.
+   2026-12-21: FORGE's own site offered no way to install FORGE - no link to any file, no reference to the
+   download route, and no install prompt either. A person on the product's own page had nowhere to go, which is
+   the Al-Mahdi defect one step further: not a substitute offered, but nothing at all.
+   The row reads the same feed the hub reads, so each platform prints the version of the file its own link hands
+   over. That matters here: the feed carries 1.0.53 for windows, linux, linux-deb and android and 1.0.47 for mac
+   and mac-intel, and one number printed over all six would be a lie about four of them. A platform the feed does
+   not carry is not drawn, so the row cannot link to a file that does not exist. */
+(function(){
+  var PL=[['windows','Windows'],['mac','macOS (Apple silicon)'],['mac-intel','macOS (Intel)'],['linux','Linux (AppImage)'],['linux-deb','Linux (.deb)'],['android','Android']];
+  var row=document.getElementById('getforge-row'), note=document.getElementById('getforge-note');
+  if(!row)return;
+  function say(en,ar){if(note)note.innerHTML='<span class="lonly-en">'+en+'</span><span class="lonly-ar">'+ar+'</span>';}
+  fetch('https://datum-dl.pages.dev/versions.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    var p=((j.products||{}).forge)||{}, plats=p.platforms||{}, drew=0;
+    PL.forEach(function(x){
+      var b=plats[x[0]];
+      if(!b||b.state!=='build'||!b.version)return;
+      var a=document.createElement('a');
+      a.href='https://datum-dl.pages.dev/dl/forge/'+x[0];
+      a.rel='noopener';
+      a.style.cssText='display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid currentColor;border-radius:10px;text-decoration:none;color:inherit;font-size:13px';
+      var nm=document.createElement('b');nm.textContent=x[1];
+      var vr=document.createElement('span');vr.style.opacity='.7';vr.setAttribute('translate','no');vr.textContent=b.version;
+      a.appendChild(nm);a.appendChild(vr);row.appendChild(a);drew++;
+    });
+    if(!drew)say('No build is published on the download route right now.','مفيش نسخة منشورة على مسار التحميل دلوقتي.');
+  }).catch(function(){say('The download list could not be read just now. The route itself is datum-dl.pages.dev.','مش قادرين نقرا قائمة التحميل دلوقتي. المسار نفسه على datum-dl.pages.dev.');});
+})();
+</script>
 <footer><img class='dmk dmk-m' src='datum-mark-mono-light.svg' alt=''><img class='dmk dmk-l' src='datum-mark-mono-dark.svg' alt=''>© DATUM Technology Group · <a href="https://datumhq.pages.dev" data-i="home">Back to DATUM</a> · <a href="https://datum-legal.pages.dev/forge/privacy" rel="noopener"><span class="lonly-ar">الخصوصية</span><span class="lonly-en">Privacy</span></a> · <a href="https://datum-legal.pages.dev/forge/terms" rel="noopener"><span class="lonly-ar">الشروط</span><span class="lonly-en">Terms</span></a> · <span id="ftver" translate="no"></span></footer>
 <script id="firstpaint">/* The Arabic the first frame shows, and the direction that belongs to it, written in one step as the
    last thing parsed before the app's own scripts. Without this the first frame was English text in an rtl
@@ -1082,6 +1187,12 @@ function css2(s){
  ".xo{background:"+t.card+";border:"+bd+";border-radius:"+R+";padding:26px;max-width:620px}.xf{display:grid;gap:10px;margin:16px 0}.xf input,.xf textarea{font:inherit;color:"+t.fg+";background:transparent;border:1px solid "+t.line+";border-radius:12px;padding:12px;width:100%}.xe{display:none;color:"+(t.dark?"#ff9b9b":"#b42318")+";font-size:14px;margin-top:10px}"+
  ".xvd{position:relative;padding-top:56.25%;border-radius:"+R+";overflow:hidden;background:"+t.card+"}.xvd iframe,.xvd video{position:absolute;inset:0;width:100%;height:100%;border:0}.xph{border:1px dashed "+t.line+";border-radius:"+R+";padding:26px;color:"+t.mut+"}"+
  "@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.blob,.artwrap{animation:none}html{scroll-behavior:auto}}";
+ /* forge-button-07: the button he picked, as the site's own material */
+ o+=".btn{background:radial-gradient(120% 100% at 50% 0%,"+A+" 0%,"+B+" 100%);color:"+onA+";border:0;border-radius:14px;box-shadow:0 2px 0 "+B+",0 10px 20px -8px "+A+"88,inset 0 -3px 6px rgba(0,0,0,.35),inset 0 2px 3px rgba(255,255,255,.28);transition:transform .12s ease,box-shadow .12s ease}"+
+   ".btn:hover{transform:translateY(-1px)}"+
+   ".btn:active{transform:translateY(1px);box-shadow:inset 0 4px 8px rgba(0,0,0,.55)}"+
+   ".btn.gh{background:radial-gradient(120% 100% at 50% 0%,rgba(255,255,255,.12),rgba(255,255,255,.02));color:"+t.fg+";border:1px solid "+(t.dark?"rgba(255,255,255,.35)":t.line)+";box-shadow:0 2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}";
+
  return o}
 var ARTRACK=(function(){var e=document.getElementById("artrack");return e?"<script>"+e.textContent+"<\/script>":""})();
 /* One handler for every order form on the page: it reads the three fields and opens WhatsApp (or mail)
@@ -1724,8 +1835,13 @@ function appFiles(s){
  var html="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+esc(title)+"</title><link rel=\"manifest\" href=\"manifest.webmanifest\"><link rel=\"icon\" href=\"icon.svg\"><meta name=\"theme-color\" content=\""+a.col+"\"><link rel=\"stylesheet\" href=\"style.css\"></head><body>\n<main><h1>"+esc(title)+"</h1><p class=\"s\">"+esc(a.sub||T.d)+"</p>\n"+T.body+"\n</main>\n<script src=\"app.js\" defer><\/script>\n"+ARTRACK+"</body></html>\n";
  var man=JSON.stringify({name:title,short_name:title.slice(0,12),start_url:"./",display:"standalone",background_color:a.dark!==false?"#0b0d12":"#f6f7fb",theme_color:a.col,icons:[{src:"icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]},null,2)+"\n";
  var icon="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"28\" fill=\""+a.col+"\"/><text x=\"32\" y=\"43\" font-size=\"32\" font-weight=\"800\" text-anchor=\"middle\" fill=\"#fff\" font-family=\"system-ui\">"+esc(title.charAt(0).toUpperCase())+"</text></svg>\n";
- var sw="var C='app-v1',A=['./','index.html','style.css','app.js','icon.svg'];self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(A)}))});self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request)}))});\n";
- var f=[{path:"index.html",content:html},{path:"style.css",content:appCss(a)},{path:"app.js",content:T.js+"\nif('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');\n"},{path:"manifest.webmanifest",content:man},{path:"sw.js",content:sw},{path:"icon.svg",content:icon},{path:"README.txt",content:title+"\nMade with Forge by DATUM.\nOpen index.html, or upload this folder to any static host. On a phone, open the link in Chrome and choose Add to Home screen to install it as an app.\n"}];
+ var cssApp=appCss(a),jsApp=T.js+"\nif('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');\n";
+ /* The cache name is derived from the files this app ships, so a published update invalidates the old
+    cache and reaches the people who installed it. A literal name here was the defect: every exported
+    app cached under one fixed name, so an update never replaced what was already on the device. */
+ var swVer=hash(html+cssApp+jsApp+man+icon).toString(36);
+ var sw="/* Forge service worker. The cache name changes with every version of the app, so updates reach people who installed it. */\nvar C='app-"+swVer+"',A=['./','index.html','style.css','app.js','icon.svg','manifest.webmanifest'];\nself.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(A)}))});\nself.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});\nself.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(function(r){if(r&&r.ok){var cp=r.clone();caches.open(C).then(function(c){c.put(e.request,cp)})}return r}).catch(function(){return caches.match(e.request)}))});\n";
+ var f=[{path:"index.html",content:html},{path:"style.css",content:cssApp},{path:"app.js",content:jsApp},{path:"manifest.webmanifest",content:man},{path:"sw.js",content:sw},{path:"icon.svg",content:icon},{path:"README.txt",content:title+"\nMade with Forge by DATUM.\nOpen index.html, or upload this folder to any static host. On a phone, open the link in Chrome and choose Add to Home screen to install it as an app.\n"}];
  if(s.over)f.forEach(function(x){if(s.over[x.path]!=null)x.content=s.over[x.path]});
  return f}
 function siteFiles(s){
@@ -2206,7 +2322,7 @@ window.forgeStyle=function(v){try{v?localStorage.setItem("forge-style",v):localS
    The page at /auth is the registered redirect URI for this origin and it owns the code exchange;
    the token lands in localStorage["aethon_token"], which is the key this app already reads. Nothing
    is written twice: https://datumhq.pages.dev/datum-oauth.v1.js holds the one copy of the exchange. */
-(function(){var SRC="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044",top=document.querySelector("#cxtop > span"),b=document.createElement("button");b.className="chip";b.id="cxacct";b.style.cssText="max-width:120px;overflow:hidden;text-overflow:ellipsis";top.insertBefore(b,top.firstChild);
+(function(){var SRC="https://datumhq.pages.dev/datum-oauth.v1.js?v=72ad38ca",top=document.querySelector("#cxtop > span"),b=document.createElement("button");b.className="chip";b.id="cxacct";b.style.cssText="max-width:120px;overflow:hidden;text-overflow:ellipsis";top.insertBefore(b,top.firstChild);
 var em=null,ready=null;
 function tok(){try{return localStorage.getItem("aethon_token")}catch(e){return null}}
 function draw(){b.innerHTML=ICON.person+"<span id='cxacctl'></span>";document.getElementById('cxacctl').textContent=em?em.split("@")[0]:T2("Sign in","دخول");b.title=em?em+" ("+T2("tap to sign out","دوس للخروج")+")":T2("Optional DATUM account","حساب DATUM (اختياري)")}
@@ -4715,8 +4831,16 @@ try{pbHook()}catch(e){}
  var pop=document.createElement('div');pop.id='tbpop';
  moved.forEach(function(el){pop.appendChild(el)});
  tools.appendChild(b);document.body.appendChild(pop);
+ /* THE PANEL STAYS INSIDE THE VIEWPORT. It used to be placed by its right edge alone: right = innerWidth - the
+    button's right, floored at 8. That is correct at desktop widths and it leaves the phone, because the toolbar
+    scrolls horizontally and at 390 the ⋯ button can sit near its left end - a 181-wide panel anchored to that
+    button's right edge opened at x=-97, so its second column was off the left of the screen and could not be
+    tapped while the DOM said the link was there. The position below is the same right-aligned one, clamped to
+    [8, innerWidth - 8]; wherever the old position already fit, the two produce the same left. */
  function place(){var r=b.getBoundingClientRect();pop.style.top=Math.round(r.bottom+6)+'px';
-  var right=Math.round(window.innerWidth-r.right);pop.style.right=(right<8?8:right)+'px';pop.style.left='auto'}
+  var w=pop.offsetWidth||0;var left=Math.round(r.right)-w;var maxLeft=window.innerWidth-w-8;
+  if(left>maxLeft)left=maxLeft;if(left<8)left=8;
+  pop.style.right='auto';pop.style.left=left+'px'}
  function close(){pop.classList.remove('on');b.setAttribute('aria-expanded','false')}
  /* "new" sits one button from undo and used to reload straight away. Measured before deciding what to say:
     the open project is already in forge-projects (My projects) before the press and still there after it,
@@ -4743,7 +4867,7 @@ var nb=document.getElementById('tbnw');
    askBox(msg,function(){nb0.call(nb,ev)});
   };
  }
- b.onclick=function(e){e.stopPropagation();if(pop.classList.contains('on'))return close();place();pop.classList.add('on');b.setAttribute('aria-expanded','true')};
+ b.onclick=function(e){e.stopPropagation();if(pop.classList.contains('on'))return close();pop.classList.add('on');place();b.setAttribute('aria-expanded','true')};
  document.addEventListener('click',function(e){if(!pop.classList.contains('on'))return;if(pop.contains(e.target)||e.target===b)return;close()},true);
  window.addEventListener('resize',function(){if(pop.classList.contains('on'))place()});
  }

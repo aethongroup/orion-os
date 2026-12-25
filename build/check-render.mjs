@@ -24,6 +24,13 @@ import { dirname, extname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const here = dirname(new URL(import.meta.url).pathname);
+function git(...args) {
+  try {
+    return spawnSync("git", args, { cwd: here, encoding: "utf8" }).stdout.trim() || "unknown";
+  } catch {
+    return "unknown";
+  }
+}
 const chroot = join(here, "live/includes.chroot");
 const palettes = JSON.parse(
   readFileSync(join(chroot, "usr/share/orion/palette/palettes.json"), "utf8")).palettes;
@@ -170,6 +177,15 @@ async function readPage(url) {
   }
 }
 
+// A green that does not say which tree it measured is not a green for main. On 2026-12-24 the
+// only greens this check produced in two days were on branch android-shell-and-link, carrying a
+// shell page from 2026-12-20, while every run on main failed it - and the result line said the
+// same words either way. The branch, the commit and the page's digest go in the output, so a
+// reader can tell what a green was green about without opening the run.
+const treeBranch = process.env.GITHUB_REF_NAME || process.env.GITHUB_HEAD_REF || git("rev-parse", "--abbrev-ref", "HEAD");
+const treeCommit = process.env.GITHUB_SHA || git("rev-parse", "HEAD");
+const pageDigest = createHash("sha256").update(readFileSync(join(shell, "index.html"))).digest("hex");
+console.log(`palette tree: branch ${treeBranch} commit ${treeCommit} page sha256 ${pageDigest}`);
 console.log(`palette command: ${JSON.stringify([process.execPath, ...process.argv.slice(1)])}`);
 console.log(`palette browser: ${chromeBin} (${browserVersion(chromeBin)}); Node ${process.version}`);
 for (const path of [engine, join(palDir, "palettes.json"), join(shell, "index.html")]) {
@@ -227,12 +243,19 @@ for (let i = 0; i < palettes.length; i++) {
     problems.push(`wallpaper rotation ${got.hueShift} deg (want ${wantShift.toFixed(0)})`);
   }
   if (problems.length) bad++;
+  /* WHICH PAGE IT READ, NOT ONLY HOW MANY ICONS IT FOUND. On 2026-12-22 every palette failed with
+     "icons 0/0, no wallpaper canvas" and the sentence said nothing about what had been loaded: the same
+     shell renders 28 images and 2 canvases in a plain browser, over file:// and over http, with and
+     without the palette seed. So the count alone cannot tell a broken shell from a check that read a page
+     that never painted. This prints the whole reading - the url, whether the desktop and the opening were
+     there, the accent and the image count - so the next run names its own evidence. */
   console.log(`${palettes[i].name.padEnd(8)} ${problems.length ? "FAIL " + problems.join(", ") + ` (the seed it was served said ${seedAccent})`
     : `ok  icons ${got.loaded}/${got.images}  accent ${got.accent}  wallpaper +${got.hueShift.toFixed(0)} deg`}`);
+  if (problems.length) console.log(`         read: ${JSON.stringify(got)}`);
 }
 if (process.exitCode === 3) process.exit(3);
 if (bad) {
-  console.log(`\n${bad} palette(s) did not render the desktop the palette asks for.`);
+  console.log(`\n${bad} palette(s) did not render the desktop the palette asks for - on branch ${treeBranch} commit ${treeCommit} page sha256 ${pageDigest}.`);
   process.exit(1);
 }
 console.log(`\nall ${palettes.length} palettes render their icons, their accent and a wallpaper that follows it`);

@@ -1,0 +1,12 @@
+{
+  "_comment": "Gaps already known in ORBIT's Android runtime. A proof run names the ones it hits in proof/last-run.json under known_gaps, with the line itself under known_gap_lines, so a failure is read against the gap instead of being rediscovered as news. A known gap is not an excuse: it never turns a failed claim green, and it is never a reason a proof stopped.",
+  "gaps": [
+    {
+      "id": "android-audio-hal-restart",
+      "signature": "Could not restart 'vendor.audio-hal-2-0'",
+      "where": "init's own log, inside the APK install row's tail",
+      "means": "ORBIT's Android vendor layer ships the AIDL audio HAL (android.hardware.audio.service) and proves it present, but init still carries a service entry for the 2.0 HIDL service whose binary /vendor/bin/hw/android.hardware.audio@2.0-service is not in the image. init retries the service and logs the restart failure.",
+      "not_an_excuse_for": "a proof that stops at its own bound, or an install that exits non-zero: those are reported on their own and this gap neither explains nor softens them."
+    }
+  ]
+}

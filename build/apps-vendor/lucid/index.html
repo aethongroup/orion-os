@@ -1,20 +1,52 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-theme="dark">
 <head>
-<meta name="lucid-build" content="vc5c7895">
-<meta name="build" content="vc5c7895">
+<meta name="lucid-build" content="v68ad74d">
+<meta name="build" content="v68ad74d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>/* The shell measures the system bars and the keyboard and writes the real insets here; in a
-   browser this never fires and the CSS falls back to env(safe-area-inset-*). */
+<script>/* The shell measures the system bars and the keyboard and writes them here as --native-*; in a
+   browser this never fires and the CSS falls back to env(safe-area-inset-*). The page takes the larger
+   of the two (see the safe-area block in styles.css), so a push that is dropped - or one that arrives
+   before this document exists - leaves the env() value in place instead of zero. */
 window.__lucidPackaged=(function(){try{return location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||!!window.Capacitor}catch(e){return false}})();
 window.__aethonInsets=function(i){try{if(!i)return;var r=document.documentElement.style;
-if(i.top!=null)r.setProperty('--sat',i.top+'px');
-if(i.bottom!=null)r.setProperty('--sab',i.bottom+'px');
-if(i.left!=null)r.setProperty('--sal',i.left+'px');
-if(i.right!=null)r.setProperty('--sar',i.right+'px');
-if(i.ime!=null)r.setProperty('--ime',i.ime+'px')}catch(e){}};
+/* WHEN THE SHELL LAST SPOKE. The inset listener does not fire for every keyboard - measured 2026-12-25 on two
+   builds, no insets line at all during the 411 CSS px phase - and a page that keeps using the last number it
+   was told lifts the composer by a keyboard that is no longer there. The timestamp is what lets the page tell
+   a fresh claim from a remembered one. */
+window.__lucidInsetsAt=Date.now();
+if(i.top!=null)r.setProperty('--native-sat',i.top+'px');
+if(i.bottom!=null)r.setProperty('--native-sab',i.bottom+'px');
+if(i.left!=null)r.setProperty('--native-sal',i.left+'px');
+if(i.right!=null)r.setProperty('--native-sar',i.right+'px');
+/* THE SHELL'S IME IS DEVICE PIXELS; EVERY NUMBER THE PAGE COMPARES IT WITH IS CSS PIXELS. This setter
+   wrote i.ime straight into --ime, so at 411 CSS px (dpr 2.625) the shell's 872 device pixels became
+   "872px" against a 731px layout: keyboard-inset.js discards a shell value above 85% of the layout as "a
+   number that arrived from the wrong place", so lift stayed 0, the composer stayed at the bottom of a
+   full-height box, and the device gate measured it 165px (63dp) under the keyboard's top edge. At 360 CSS
+   px dpr is 1, which is why that width never showed the defect. Divided here, once, like the other
+   products' setter already does. */
+var _d=window.devicePixelRatio||1;
+if(i.ime!=null)r.setProperty('--ime',Math.round(i.ime/_d)+'px')}catch(e){}};
 </script>
+<!-- The keyboard is its own measurement, and it is not the shell's --ime: measured on the phone,
+     --ime read 299px with an 860px keyboard on screen and 0 with the keyboard still up (run
+     51042568196), because a window inset is measured against a window that is being resized too.
+     This reads the visual viewport, writes --kb, and the CSS takes the largest of the sources.
+     It binds before app.js so the first focus already has a listener. -->
+<script src="keyboard-inset.js?v=68ad74d"></script>
+<!-- WHICH CONTROL A TAP REACHED, IN THE ONLY CHANNEL THAT REACHES LOGCAT. The shipped app has no
+     WebChromeClient, so console.log never arrives; the shell's probe bridge does, and it is where the
+     keyboard and direction lines come from. The device gate greps "probe=click tag=<tag> id=<id>", which
+     is how a tap on the send control stops being a guess between two equally lit circles. -->
+<script src="click-probe.js?v=68ad74d"></script>
+<script>(function(){try{if(window.__lucidClickProbe){window.__lucidClickProbe.bind(window,document)}else{/* A SILENT IF IS HOW A PROBE GOES MISSING WITHOUT ANYONE KNOWING. If the module did not load, this says so in the one channel that reaches logcat, instead of leaving "no click line" to mean two different things. */if(window.console&&window.console.log)window.console.log('probe=clickprobe missing')}}catch(e){}})();</script>
+<script src="version-check.js?v=68ad74d"></script>
+<script>/* The keyboard only lifts the composer when something is actually focused, and a lift that never
+   comes back down is how the composer ends up in the middle of the screen. Both edges are handled by
+   the module; this only starts it once the document element exists. */
+(function(){try{if(window.__lucidKeyboardInset)window.__lucidKeyboardInset.bind(window,document)}catch(e){}})();</script>
 
 <meta name="theme-color" content="#07070c">
 <style>/* LUCID paints its own dark from the first frame: no white flash between the Android launch
@@ -60,6 +92,12 @@ if(d)d.setAttribute('content','LUCID — مساعد ذكاء اصطناعي من
 <link rel="icon" href="icon-32.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
+/* ---------- the machine-translation marker under the language picker ---------- */
+/* One line, below the select, for the language that is selected and only while its pack is a machine one.
+   It is hidden rather than blank for a language that clears, so the panel keeps its height. */
+.lang-mark{margin:2px 0 6px;padding:0 2px;font-size:12.5px;line-height:1.45;color:var(--muted,#9A9AA8)}
+.lang-mark[hidden]{display:none}
+html[dir="rtl"] .lang-mark{text-align:right}
 /* ---------- in-app update card ---------- */
 #otacard{position:fixed;left:50%;z-index:100001;width:420px;width:min(calc(100vw - 28px),420px);margin-left:-210px;margin-left:calc(min(calc(100vw - 28px),420px) / -2);bottom:118px;bottom:calc(118px + env(safe-area-inset-bottom,0px));display:none;-webkit-box-align:center;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;border:1px solid rgba(124,92,255,.30);background:rgba(16,14,26,.90);color:var(--txt,#ECECF1);box-shadow:0 18px 46px rgba(0,0,0,.42),0 0 0 1px rgba(124,92,255,.08) inset;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-family:'Tajawal','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent}
 html[data-theme="light"] #otacard{background:rgba(252,251,255,.94);border-color:rgba(124,92,255,.28);box-shadow:0 16px 40px rgba(30,26,60,.16)}
@@ -91,8 +129,8 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
      stylesheet preloaded instead of blocking, the shell's styles could land after app.js had already
      finished - so "the chrome is styled" became the last thing to arrive. A change that costs the
      thing it was meant to help is not a change. -->
-<link rel="stylesheet" href="looks.css?v=c5c7895">
-<link rel="stylesheet" href="styles.css?v=c5c7895">
+<link rel="stylesheet" href="looks.css?v=68ad74d">
+<link rel="stylesheet" href="styles.css?v=68ad74d">
 <link rel="stylesheet" href="theme/palettes.css">
 <link rel="stylesheet" href="theme/accent-row.css">
 <script>/* The three questions the stylesheets used to ask with :has(), answered here and written as attributes.
@@ -114,7 +152,7 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
       var b=document.body; if(!b) return;
       if(document.querySelector('.sheet:not([hidden]),.modal:not([hidden]),.voice:not([hidden])')) b.setAttribute('data-overlay','open');
       else b.removeAttribute('data-overlay');
-      if(document.querySelector('.composer .call-btn.live')) b.setAttribute('data-call-live','1');
+      if(document.querySelector('.call-btn.live')) b.setAttribute('data-call-live','1');
       else b.removeAttribute('data-call-live');
       if(document.querySelector('#otacard.up')) b.setAttribute('data-otacard-up','1');
       else b.removeAttribute('data-otacard-up');
@@ -136,10 +174,11 @@ html[data-theme="light"] #otacard .ota-why{color:#B4232A}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
   return sync;
 })();</script>
-<link rel="stylesheet" href="redesign.css?v=c5c7895">
+<link rel="stylesheet" href="redesign.css?v=68ad74d">
 <link rel="stylesheet" href="looks-bento.css">
 <link rel="stylesheet" href="palette-glass.css">
-<script src="arabic-tracking.js?v=c5c7895"></script>
+<script src="lucid-desk-agent.js?v=68ad74d"></script>
+<script src="arabic-tracking.js?v=68ad74d"></script>
 </head>
 <body>
 <!-- The first paint must be the opening screen's colour, not the app's. The cover itself is built by
@@ -179,19 +218,19 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      interface stayed English while the pack loaded cleanly. */
   if(l!=='en')document.write('<script src="i18n/'+l+'.js?v='+v+'"><\/script>');
 }catch(e){}})();</script>
-<script src="lucid-open.js?v=c5c7895"></script>
+<script src="lucid-open.js?v=68ad74d"></script>
 <script>/* One screen, then the app. The opening screen is always LUCID's dark, whatever theme is
    saved, because the Android launch drawable is that same dark frame - a light opening screen
    after a dark native splash would read as two screens. */</script>
 <script>(function(){try{LUCIDOpen.play()}catch(e){}})()</script>
-<script src="native.js?v=c5c7895"></script>
+<script src="native.js?v=68ad74d"></script>
 <script>window.__datumOAuthAuto = true;</script>
-<script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=b627e044" defer></script>
+<script src="https://datumhq.pages.dev/datum-oauth.v1.js?v=72ad38ca" defer></script>
 
-<script src="lucid-device.js?v=c5c7895"></script>
-<script src="lucid-control.js?v=c5c7895"></script>
-<script src="lucid-extras.js?v=c5c7895"></script>
-<script src="lucid-union.js?v=c5c7895" defer></script>
+<script src="lucid-device.js?v=68ad74d"></script>
+<script src="lucid-control.js?v=68ad74d"></script>
+<script src="lucid-extras.js?v=68ad74d"></script>
+<script src="lucid-union.js?v=68ad74d" defer></script>
 <div class="app" id="app">
 
   <!-- ============ SIDEBAR ============ -->
@@ -201,7 +240,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
         <span class="orb orb-sm" aria-hidden="true"></span>
         <span class="brand-txt"><b class="brand-mark">LUCID</b><small class="credit-mark brand-mark" data-i18n="by DATUM">by DATUM</small></span>
       </a>
-      <button class="icon-btn" id="sideClose" title="Close" data-i18n-title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="icon-btn" id="sideClose" title="Close" data-i18n-title="Close" aria-label="Close" data-i18n-aria="Close"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
 
     <button class="new-chat" id="newChat">
@@ -218,6 +257,11 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 
     <a class="dl-btn" data-dl href="https://datum-dl.pages.dev/dl/lucid/android" hidden><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="dl-t" data-i18n="Download app">Download app</span><small class="dl-os"></small></a>
       <div class="dl-arch" data-dl-arch hidden><a href="https://datum-dl.pages.dev/dl/lucid/mac" data-arch="arm64">Apple silicon</a><a href="https://datum-dl.pages.dev/dl/lucid/mac-intel" data-arch="x86">Intel</a></div>
+    <!-- Export at phone width. The header's export control is hidden below 720px, because that row
+         already carries the account, the theme and the menu; a phone therefore had no route to
+         export a chat at all. This row uses the same handler as #exportBtn, and the label is the
+         string the language packs already carry, so it is translated like everything else. -->
+    <button class="export-row" id="exportChat" data-i18n="Export chat">Export chat</button>
     <div class="side-foot">
       <!-- The interface language, on the screen the app opens on. It lived only inside Settings, so a
            person looking at an Arabic page in a language they could not read had to find a word they
@@ -271,8 +315,18 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     <div class="composer-wrap">
       <div class="daily-line" id="dailyLine" hidden></div>
       <div class="attachments" id="attachments" hidden></div>
+      <div class="composer-row">
       <form class="composer" id="composer">
         <input type="file" id="fileInput" multiple hidden accept="image/*,.txt,.md,.json,.csv,.js,.ts,.html,.css,.py,.pdf,.docx,.xlsx">
+        <div class="composer-tools">
+          <button type="button" class="icon-btn" id="toolsBtn" aria-label="+" title="+" aria-haspopup="true" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <div class="tools-menu" id="toolsMenu" hidden>
+          <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
+          <button type="button" class="icon-btn web-chip" id="webChip" title="Search the web" data-i18n-title="Search the web" aria-label="Search the web" data-i18n-aria="Search the web"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="vh" data-i18n="Web">Web</span></button>
+          </div>
+          </div><!-- .composer-tools: the tool row closes here, before the field. It was left open, so the
+          field, the send button and everything added after the form were parsed into it - which is how a
+          control placed outside the composer still ended up painted inside it. -->
         <textarea id="input" rows="1" placeholder="Message Lucid…" data-i18n-ph="typeMsg" autocomplete="off"></textarea>
         <!-- One container for the two controls, not two circles with a gap between them: he asked for «الاتنين
              في مكان واحد». Inside, send comes first in the DOM so that in Arabic - the row is RTL - the call
@@ -282,17 +336,35 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
         <button type="submit" class="send-btn" id="sendBtn" title="Send" data-i18n-title="Send">
           <span id="sendIco"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6m0 0l-6 6m6-6l6 6"/></svg></span>
         </button>
-        <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
         </div>
       </form>
-      <!-- The glyph buttons live on their own row under the input, not inside it. Inside the pill they sat
-           6px from the text and from each other with nothing between them, so a thumb reached for Send and
-           got Attach. Each one now has its own surface and 10px of air, and the input row holds only what a
-           person types and what sends it. -->
-      <div class="composer-tools">
-        <button type="button" class="icon-btn" id="attachBtn" title="Attach" data-i18n-title="Attach" aria-label="Attach" data-i18n-aria="Attach"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7.5"/></svg></button>
-        <button type="button" class="icon-btn web-chip" id="webChip" title="Search the web" data-i18n-title="Search the web" aria-label="Search the web" data-i18n-aria="Search the web"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="vh">Web</span></button>
+      <!-- The call control is its own button beside the field, not a second circle inside the send slot.
+           He looked at a filled orb sitting where send sits and read it as send; a control that is the call
+           has to look like the call and stand where the call stands. It rides the input's line the way the
+           + does on the other side, and in Arabic the row is RTL, so it takes the end of the row and the
+           + takes the start without either being pinned. A handset, never a waveform: a waveform in a
+           circle is the microphone, and the three controls - attach, send, call - must be tellable apart
+           without reading anything. -->
+      <button type="button" class="call-btn" id="micBtn" title="Voice call" data-i18n-title="Voice call" aria-label="Voice call" data-i18n-aria="Voice call"><svg class="ic hs" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 16.9v2.6a2 2 0 0 1-2.2 2 19.4 19.4 0 0 1-8.5-3 19.1 19.1 0 0 1-5.9-5.9 19.4 19.4 0 0 1-3-8.6A2 2 0 0 1 3.9 2h2.6a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L7.6 9.5a15.6 15.6 0 0 0 5.9 5.9l1.1-1.1a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2z"/></svg></button>
       </div>
+      <!-- The + rides the input's line, not a row under it. He set that as the rule on 2026-12-17: a
+           secondary control that attaches to an input sits beside it, on the same line. So the tool
+           container is a child of the form and comes first in it, which in Arabic - the form is RTL -
+           puts it at the right edge, the side the text starts from, with the send/call capsule at the
+           other end. The three tools keep their own ids and the notes button notebook.js inserts after
+           attach keeps working unchanged. -->
+      <!-- One + holding the three tools. He asked for this on 2026-12-13: «خليهم كلهم في مكان
+           واحد زي كدا +» - one control with same-style icons inside it, not three surfaces in a row.
+           The three keep their own ids, so their handlers and the notes button that notebook.js
+           inserts after attach all keep working unchanged. -->
+      </div>
+      <script>/* The + opens the three tools; a second tap, a choice, an outside tap or Escape closes it. */
+      (function(){var b=document.getElementById('toolsBtn'),m=document.getElementById('toolsMenu');if(!b||!m)return;
+      function set(o){if(o){m.removeAttribute('hidden');}else{m.setAttribute('hidden','');}b.setAttribute('aria-expanded',o?'true':'false');}
+      b.addEventListener('click',function(e){e.stopPropagation();set(m.hasAttribute('hidden'));});
+      m.addEventListener('click',function(e){if(e.target.closest('button'))set(false);});
+      document.addEventListener('click',function(e){if(!m.hasAttribute('hidden')&&!m.contains(e.target)&&e.target!==b)set(false);});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hasAttribute('hidden')){set(false);b.focus();}});})();</script>
       <!-- The privacy and terms row under the composer. The welcome screen is hidden for a returning
            user and the Settings row is inside a modal, so neither is on the surface for everyone. This
            line is under the box a person types in, on the welcome screen and on every chat. The words
@@ -304,7 +376,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 <!-- ============ SETTINGS ============ -->
 <div class="modal" id="settings" hidden>
   <div class="modal-card">
-    <div class="sheet-head"><h2 data-i18n="Settings">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-head"><h2 data-i18n="Settings">Settings</h2><button class="icon-btn" id="closeSettings" aria-label="Close" data-i18n-aria="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tabs" id="settingsTabs">
       <button class="tab active" data-tab="general" data-i18n="General">General</button>
       <button class="tab" data-tab="appearance" data-i18n="Appearance">Appearance</button>
@@ -323,6 +395,11 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
       <label class="row"><span data-i18n="Interface language">Interface language</span>
         <select id="setLang" data-notr><option value="en">English</option><option value="ar">العربية</option></select>
       </label>
+      <!-- One line under the picker, for the language that is selected and only while it is a machine pack.
+           Absent rather than empty for a language that clears, so English and Arabic hold the panel's height
+           as they always have. data-notr: it is a sentence about the language, and mirroring it inside an RTL
+           row would put the sentence and the language name in the wrong order. -->
+      <p id="langMark" class="lang-mark" data-notr hidden></p>
       <label class="row"><span data-i18n="Lucid reply language (98 languages)">Lucid reply language (98 languages)</span>
         <select id="setReply" data-notr></select>
       </label>
@@ -400,7 +477,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 <!-- ============ VOICE ============ -->
 <div class="voice" id="voice" hidden>
   <div class="voice-card">
-    <div class="vc-top"><i></i><span>LUCID</span><b id="vcTimer">00:00</b><button type="button" id="vcLang" class="vc-lang" aria-label="Language">AR</button></div>
+    <div class="vc-top"><i></i><span>LUCID</span><b id="vcTimer">00:00</b><button type="button" id="vcLang" class="vc-lang" aria-label="Language" data-i18n-aria="Language">AR</button></div>
     <div class="voice-stage"><div class="orb orb-hero talking" id="voiceOrb"><span class="vwave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div>
     <div class="voice-state" id="voiceState" data-i18n="Listening…">Listening…</div>
     <div class="voice-transcript" id="voiceTranscript"></div>
@@ -412,9 +489,10 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
 </div>
 
 <div class="toasts" id="toasts"></div>
-<script src="i18n/folder-seeds.js?v=c5c7895"></script>
-<script src="i18n.js?v=c5c7895"></script>
-<script src="app.js?v=c5c7895"></script>
+<script src="seeds/folder-seeds.js?v=68ad74d"></script>
+<script src="seeds/chat-title-seeds.js?v=68ad74d"></script>
+<script src="i18n.js?v=68ad74d"></script>
+<script src="app.js?v=68ad74d"></script>
 <script>/* In-app update card. Driven by a window hook so it can be tested without hand-clicking. */
 (function(){
   /* The build the app reports to its own updater is the build it actually is. This was a literal
@@ -432,6 +510,13 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      packs that ship were downloaded, served and never read, and any Arabic sentence written here would
      have been invisible to the pack gate as well. */
   function tr(en){
+    /* The page's own translator first. This block resolved the language by reading a stored "lang" and
+       nothing else, so on a phone set to Arabic - where the language comes from the device, or from
+       ?lang=ar, and "langAuto" stays true with no "lang" written - it read "en" and painted the card's
+       words in English over an Arabic interface. Measured on the live site in Arabic: the card said
+       "Refresh" while the pack carried a translation for that exact key. LUCID_T knows the language the
+       app actually resolved; the chains below stay as the fallback for a page where it is not up yet. */
+    try { if (window.LUCID_T) { var v0 = window.LUCID_T(en); if (v0) return v0; } } catch (e) {}
     /* The keyed pack first - the store every other string on the page comes from - then the older
        positional pack, then the English key. No second Arabic argument anywhere. */
     var m=window.LUCIDTR&&window.LUCIDTR[lang()];
@@ -520,6 +605,9 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
        so its button says what it actually does - gets the new package - and opens the download. */
     var deb=(state.pkg==='deb');
     go.textContent=perm?tr('Open settings'):(deb?w.get:(retry?w.again:w.go));
+    /* The card stamps the key it painted, so the next [data-i18n] pass keeps the button in the language the
+       card is in. Removed when there is no key, because an empty data-i18n would paint an empty button. */
+    try{var gk=perm?'Open settings':(deb?'Download':''); if(gk) go.dataset.i18n=gk; else go.removeAttribute('data-i18n');}catch(e){}
     go.setAttribute('aria-label',perm?tr('Open settings'):(deb?w.get:(retry?w.again:w.go)));
     /* nothing to press while the download is running or the installer is starting: a second press
        would download and launch the same artifact again */
@@ -677,15 +765,25 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
          prompt, and an update that asks for a password is not the update he asked for. */
       if(state.pkg==='deb'&&D&&D.open){return D.open().then(function(s){return s?adopt(s):snap()}).catch(function(){return snap()})}
       wasApplying=true;
+      /* A PRESS THAT LEAVES NO TRACE IS INDISTINGUISHABLE FROM A PRESS THAT NEVER ARRIVED. On run
+         51310666549 the proof clicked this control, the page's own state log gained nothing, and the
+         card kept saying Update: whether the handler ran, whether the bridge rejected, or whether the
+         download hung could not be told from outside. So the press says which branch it took, and every
+         ending repaints the card so a failure is something the person can see. */
+      otaNote('apply',{status:state.status,pkg:state.pkg||null,hasDownload:!!(D&&typeof D.download==='function')});
       /* On "could not check" the button says Try again, so it asks the route again rather than
          asking for a download that was never offered. */
       if(state.status==='unknown'){manual=true;return D.check().then(function(s){var r=adopt(s);manual=false;return r}).catch(function(){manual=false;return snap()})}
-      if(state.status==='error'){state.status='applying';return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(){state.status='error';return snap()})}
+      if(state.status==='error'){state.status='applying';paint();return D.check().then(function(s){return (s&&s.status==='available')?D.download():s}).then(adopt).catch(function(e){otaNote('apply-failed',String((e&&e.message)||e));state.status='error';paint();return snap()})}
       /* Ask for notifications here, where there is a reason to: the notice this update will post is
          exactly what the grant is for. Fire-and-forget - the download must not wait on a sheet, and a
          refusal must not stop the install. */
       try{ if(D&&D.askNotifications) D.askNotifications().catch(function(){}) }catch(e){}
-      state.status='applying';return D.download().then(adopt).catch(function(){state.status='error';return snap()})};
+      state.status='applying';paint();
+      /* THE CATCH THAT SWALLOWED IT. It set the state to error and returned a snapshot without repainting
+         and without a note, so a rejected download left the card reading exactly what it read before the
+         press. The next press then looked like the first, and nothing anywhere said otherwise. */
+      return D.download().then(function(s){otaNote('apply-answered',s?{status:s.status,version:s.version,errorKind:s.errorKind||null}:null);return adopt(s)}).catch(function(e){otaNote('apply-failed',String((e&&e.message)||e));state.status='error';state.errorKind=state.errorKind||'other';state.error=String((e&&e.message)||e);paint();return snap()})};
     D.onState(function(s){otaNote('pushed');adopt(s)});
     otaNote('listening',{state:typeof D.state,check:typeof D.check});
     D.state().then(adopt).catch(function(e){otaNote('state-rejected',String((e&&e.message)||e))});
@@ -693,7 +791,10 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
     return;
   }
   try{
-    if('serviceWorker' in navigator){
+    /* file:// is the desktop shell's own page and gets no worker - see the same guard in app.js: on the
+       second launch a file:// worker controlled the navigation with an empty cache and the window came up
+       blank. */
+    if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
       state.supported=true;
       navigator.serviceWorker.register('sw.js').then(function(r){
         reg=r;
@@ -722,7 +823,7 @@ setTimeout(function(){var p=document.getElementById('lucidopen-pre');if(p&&p.par
      first time it opens on a version it has not run before, it says so once, in a line that fades. Nothing is
      blocked, nothing is asked, and a declined permission costs the person nothing. */
   try{
-    fetch('version.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
+    AethonVersionCheck.fetchDoc('version.json').then(function(x){return x&&x.doc}).then(function(v){
       var now=v&&v.version; if(!now) return;
       var seen=null;
       try{ seen=localStorage.getItem('lucid.seenVersion'); }catch(e){}
@@ -770,5 +871,6 @@ underneath. */
 })();</script>
 <script type="module" src="notebook.js"></script>
 <script src="theme/accent-row.js" data-key="lucid.pal" data-default="#7C5CFF" data-default-on="#5B3CE0" data-row="[data-accent-row]" data-palettes="violet,silver,emerald,amber,rose,ocean,glass" data-labels='{"en":{"current":"Lucid\u2019s own violet","violet":"Violet","silver":"Silver","emerald":"Green","amber":"Amber","rose":"Rose","ocean":"Ocean","glass":"Glass"},"ar":{"current":"لون لوسيد الأساسي","violet":"بنفسجي","silver":"فضي","emerald":"أخضر","amber":"كهرماني","rose":"وردي","ocean":"أزرق","glass":"زجاجي"}}'></script>
+<div id="legal-foot" style="text-align:center;padding:18px 12px 22px;font-size:12.5px;line-height:1.8;color:#8b93a7"><span data-datum-legal="lucid"></span></div>
 </body>
 </html>

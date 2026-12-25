@@ -4,23 +4,14 @@ name: Build ORION OS ISO
 run-name: ORION ISO ${{ inputs.stages || 'all' }}${{ inputs.iso_run && format(' (ISO from run {0})', inputs.iso_run) || '' }}
 
 on:
-  push:
-    branches: [main]
-    # An image build costs 19 minutes of build and two and a half hours of harness, and on
-    # 2026-12-12 a pin bump queued one behind another while the run carrying the fix waited.
-    # So a push only builds when it touched something the image is made of: the build tree
-    # (scripts, the live tree, the hooks, the vendored apps and their pins), the vendored shell
-    # the image ships byte for byte, or the build's own definition. A README, a note, a doc or a
-    # change to another workflow starts no image build.
-    #
-    # A pin bump inside build/ still builds, because it changes what lands on the image; if that
-    # turns out to be churn too, the lever is a "would this image be identical" check, not a
-    # narrower filter that would silently skip a real change.
-    paths:
-      - 'build/**'
-      - 'shell/**'
-      - '.github/workflows/build-iso.yml'
-      - '.github/workflows/publish-from-run.yml'
+  # A disc is a deliberate act: a workflow_dispatch naming the commit it builds, never a push.
+  # Until 2026-12-24 this workflow also ran on a push to main when the push touched the image's
+  # inputs, and the concurrency group meant every push-triggered run queued behind the last and
+  # was then cancelled by the next push. In one hour that produced four runs reading "cancelled"
+  # with zero jobs each, which is indistinguishable from a broken workflow to anyone reading the
+  # run list - and it made "the disc of record" whichever push happened to survive rather than a
+  # choice somebody made. A disc costs 19 minutes of build and two and a half hours of harness;
+  # that is worth a dispatch, and a dispatch names the tree it builds.
   workflow_dispatch:
     inputs:
       publish:
@@ -90,14 +81,24 @@ concurrency:
   # zero jobs, so none of them had started building. The run that was actually building
   # (49777825423) kept the group for 53 minutes while all four came and went.
   #
+  # Two things must both hold, and each was learned the hard way:
+  #
   # A proof gets its own queue. Every lane pushes to this branch, and every push queues a full
   # "ORION ISO all" run; with one queue, a push arriving while a dispatch was four hours into its
   # install replaced it - run 51181853565 was cancelled inside the install stage at 02:10 UTC, and
   # four more ISO runs behind it were cancelled the same way. A proof that cannot finish is
-  # reported as a failure of the thing it was testing, so a deliberate dispatch now has a group of
-  # its own and a push cannot take it. The cost is that a push build and a proof can run side by
-  # side; that is a runner, not a verdict.
-  group: iso-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'proof' || 'push' }}
+  # reported as a failure of the thing it was testing, so a deliberate dispatch has a group of its
+  # own and a push cannot take it.
+  #
+  # And a disc is not the same job as another disc. An android disc stages a 1.3 GB system image
+  # and produces about 4.42 GB in three parts; a plain disc produces 2.59 GB in two. They measure
+  # different things and must not share one slot: on 2026-12-24 dispatching the plain disc
+  # cancelled a queued android disc that had not started a job, so the two could never be in
+  # flight together even though nothing about them competes.
+  #
+  # The cost of both is that a push build and a proof can run side by side, and so can two shapes
+  # of disc; that is a runner, not a verdict.
+  group: iso-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'proof' || 'push' }}-${{ inputs.android_image && 'android' || 'plain' }}
   cancel-in-progress: false
 
 jobs:
@@ -114,6 +115,12 @@ jobs:
     # 350, not 300: the install stage is now allowed 240 minutes of its own so that one
     # run can finish it instead of being cut off mid-install, and the update test still
     # needs its 40 after that. GitHub's own ceiling for a job is 360.
+    # No disc has ever been published from this workflow. Every release that would carry one is
+    # a draft, and the publish step ("Upload the ISO when this run publishes a release") has
+    # never been reached. The artefacts that leave a run are the ISO and the split parts with
+    # their manifest. That is a fact to check rather than trust: gh release list -R
+    # aethongroup/orion-os shows the drafts, and the step list of any run shows the publish step
+    # pending. The ISO stays unpublished until the user says otherwise.
     timeout-minutes: 350
     steps:
       # The commit this run was created for, not the branch head at the moment the job
@@ -125,7 +132,32 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      # A committed file must never carry a conflict marker. On 2026-12-23 main was pushed from a
+      # merge whose conflicts were still in the files - nine blocks in four, one of them a Python
+      # program that ships on the disc - and the proof then spent forty minutes failing eight rows
+      # with one SyntaxError that was a statement about a file, not about Android. This reads the
+      # whole tree, names every file and line, and its self-test plants a block and a Markdown
+      # heading underline so it cannot pass by finding nothing.
+      - name: No file carries a conflict marker
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          python3 build/check-conflict-markers.py --self-test
+          python3 build/check-conflict-markers.py
+
+      # The shell page ships on the disc and its inline scripts have to parse. On 2026-12-22
+      # the re-vendor's own patch left one brace too many in the page's app table; the script
+      # died at parse time, the shell never built a desktop, and the first check to notice was
+      # the palette render an hour into the build. This asks the browser's question at minute
+      # one instead: a patch that applies cleanly is not a patch that produces a working page.
+      - name: The shell page's inline scripts parse
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          python3 build/check-shell-parses.py
+
       - name: No signing keys in the tree
+        timeout-minutes: 15
         shell: bash
         run: bash tools/ci/no-keystores.sh
 
@@ -135,6 +167,7 @@ jobs:
       # file a person reads - the stick, autorun.inf, the desktop README, the installer's slide, the
       # ISO name - and of that stick list, in seconds instead of forty minutes.
       - name: Every file a person reads carries the product name
+        timeout-minutes: 15
         shell: bash
         run: python3 build/check-brand.py
 
@@ -142,6 +175,7 @@ jobs:
       # names. A mismatch fails the run here, where it is cheap, instead of shipping
       # quietly under the wrong sha.
       - name: the tree is the commit this run was created for
+        timeout-minutes: 15
         run: |
           head=$(git rev-parse HEAD)
           want="${{ github.sha }}"
@@ -161,6 +195,7 @@ jobs:
       # works. So a run checks instead whether it is still wanted, and if main has moved past
       # its commit it stops before the expensive steps and gives the slot back in minutes.
       - name: this run is still main, or it steps aside
+        timeout-minutes: 15
         id: freshness
         run: |
           tip=$(git ls-remote origin refs/heads/main | cut -f1)
@@ -171,10 +206,36 @@ jobs:
             echo "UNMEASURED: could not read main's tip from origin, so this run proceeds as if it were current"
             echo "stale=false" >> "$GITHUB_OUTPUT"
           elif [ "$tip" != "$head" ]; then
-            echo "STALE: main has moved past this run's commit, so this run stands aside."
-            echo "STALE: it builds nothing and gives the concurrency slot back to the newer run."
-            echo "STALE: nothing failed here - the tree it would have built is no longer the tree."
-            echo "stale=true" >> "$GITHUB_OUTPUT"
+            # Main moved. The question is not whether the tree moved but whether the IMAGE moved.
+            # Every run's verdict job commits proof/iso-last-run.json to main, so with two discs in
+            # flight each one's verdict makes the other look stale - measured on 2026-12-24, when
+            # 7b09c102 ("verdict: build-iso run 51582653823 (failure)") stood down a disc that had
+            # been dispatched one minute earlier. A commit that touches only proof/, docs/ or a
+            # Markdown file changes nothing the image is made of, and standing a run down for it
+            # spends a runner to learn nothing.
+            if git fetch --depth=1 origin "$tip" >/dev/null 2>&1; then
+              all_moved=$(git diff --name-only "$head" "$tip")
+              moved=$(printf '%s\n' "$all_moved" | grep -Ev '^(proof/|docs/)|[.]md$' || true)
+            else
+              moved="UNMEASURED"
+            fi
+            if [ "$moved" = "UNMEASURED" ]; then
+              echo "UNMEASURED: main moved, but the newer commit could not be fetched, so which paths"
+              echo "UNMEASURED: moved is unknown. This run proceeds and says so, the same way an"
+              echo "UNMEASURED: unreadable tip does - cannot tell is not stale."
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+            elif [ -z "$moved" ]; then
+              echo "main moved past this commit, but only in paths the image is not made of:"
+              printf '%s\n' "$all_moved" | sed 's/^/  /'
+              echo "this run builds the same image inputs, so it proceeds"
+              echo "stale=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "STALE: main has moved past this run's commit in paths the image is built from:"
+              printf '%s\n' "$moved" | sed 's/^/  /'
+              echo "STALE: this run builds nothing and gives the concurrency slot back to the newer run."
+              echo "STALE: nothing failed here - the image inputs it would have built are no longer main's."
+              echo "stale=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "this run is for the tip of main"
             echo "stale=false" >> "$GITHUB_OUTPUT"
@@ -190,6 +251,7 @@ jobs:
       # nothing about why. This is the one line that does, and it runs only when the run
       # was cancelled.
       - name: Say that this run was cancelled
+        timeout-minutes: 15
         if: cancelled()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -205,6 +267,7 @@ jobs:
       # every step: the version lives in one place, and a step that spelled the name itself is
       # how the disc came to be 0.9 on the file and 1.0 on the install screen.
       - name: The image's name comes from brand.env
+        timeout-minutes: 15
         run: |
           echo "ISO_NAME=$(sh build/iso-name.sh)" >> "$GITHUB_ENV"
           # The artifact name carries the product too. It was spelled "orion-iso-<run>-<sha>"
@@ -214,12 +277,14 @@ jobs:
           echo "ISO_STEM=$(sh build/iso-name.sh | sed 's/-amd64\.iso$//')" >> "$GITHUB_ENV"
 
       - name: Free disk space
+        timeout-minutes: 15
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
             /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true   # cleanup: these paths may not exist on every runner
           df -h /
 
       - name: Install build tools
+        timeout-minutes: 15
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -243,8 +308,10 @@ jobs:
           python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
 
       - name: Guard (rename safety)
+        timeout-minutes: 15
         run: python3 build/guard.py
       - name: the stick page offers only the languages it speaks
+        timeout-minutes: 15
         run: python3 build/stick-lang.py --check
 
       # The programs he asked to have in the system, checked as a catalogue before
@@ -252,11 +319,13 @@ jobs:
       # row that says "install" with no route behind it, is a first boot that either
       # breaks the law or tells the person a program installed when nothing did.
       - name: the toolkit catalogue obeys its own rules
+        timeout-minutes: 15
         run: python3 build/check-toolkit.py
       # The one step that unpacks a vendor archive as root, checked against archives
       # built in the test: a wrong pin, an archive that climbs out of its directory, a
       # program that is not inside the archive it claims to be in.
       - name: the tar installer refuses what it should
+        timeout-minutes: 15
         run: python3 build/check-install-tar.py
 
       # One credit line for every product, checked against the sites the build
@@ -264,6 +333,7 @@ jobs:
       # product's own deployment, so a red build here would block the work that
       # does belong to this repo. Pass --strict once every site serves the form.
       - name: the credit line, one form in every product
+        timeout-minutes: 15
         run: python3 build/check-credit.py
 
       # The shell offers 98 languages in Settings and fetches each one's words at runtime.
@@ -280,10 +350,58 @@ jobs:
       # refresh a pack, delete the rows it covered. The count it holds is the gate's own
       # output: run the gate for it, do not read a number out of this comment.
       - name: Every key the selected shell can show exists in its language packs
+        timeout-minutes: 15
+        id: lang_gate
         if: ${{ inputs.iso_run == '' }}
         run: |
-          bash build/check-selected-shell-keys.sh --self-test
-          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+          # This job's steps are invisible to the verdict job, so the gate leaves its own
+          # answer behind: its exit code, and the last line it printed. On 24 Dec run
+          # 51563023619 was recorded as "failure" when its runner died in "Free disk space"
+          # and the gate had never run - a verdict that cannot tell a gate's refusal from a
+          # dead runner names the code for a fault of the machine. The two facts are written
+          # here, where they exist, and folded into the verdict below.
+          # The gate's failure must survive long enough to be read. This step runs under
+          # `bash -e`, and `cmd; rc=$?` does NOT shield a failing command from -e: it aborts the
+          # step at that line. On 2026-12-24 that is exactly what happened - runs 51579770245 and
+          # 51579788185 died here with no gate output at all, no gate-exit.txt and no
+          # gate-last-line.txt, so the verdict job reported "failure" and could say nothing about
+          # why, and the artifact step above found "No files were found". Every command below is
+          # written so a non-zero exit becomes a value instead of ending the step.
+          set -uo pipefail
+          rc=0
+          bash build/check-selected-shell-keys.sh --self-test > "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
+          fi
+          cat "$RUNNER_TEMP/lang-gate.log" || true
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true
+          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true
+          # WHICH STEP'S EXIT THIS IS, WRITTEN BY THE STEP ITSELF. The verdict file used to record a bare
+          # "gate_exit": "0" and a reader took it as the language verdict for the whole build, while a
+          # different language step failed in the same run (51588320779, 2026-12-24). A number without its
+          # owner is a number that gets read as the answer to whatever question the reader had.
+          printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true
+          exit "$rc"
+
+      - name: Every number the language picker shows describes the pack it names
+        timeout-minutes: 15
+        # The shipped ORION-Android-0.6.9 APK carried an index generated against an older tree - it said de held
+        # 1097 keys of a 1171-key set while the de pack in that same package held 1102 of a 1257-key set - and a
+        # person read that number in the picker. Nothing compared the index with the packs it travelled with, so
+        # it is compared here, before the ISO is built, on the same tree the ISO carries.
+        run: python3 build/check-lang-index.py
+
+      - name: Keep the gate's exit code and last line, so the verdict can say which happened
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lang-gate-verdict
+          path: |
+            ${{ runner.temp }}/gate-exit.txt
+            ${{ runner.temp }}/gate-last-line.txt
+            ${{ runner.temp }}/gate-step.txt
+          retention-days: 7
+          if-no-files-found: ignore
 
       # A path in a stylesheet or an <img> is a promise to the person looking at the screen: if
       # the file behind it is not in the tree, the tile is blank and every other gate stays
@@ -300,6 +418,7 @@ jobs:
       # the icon families, the program marks, the install icons and the language packs are
       # not registrable at all.
       - name: Every asset the shell references is in the tree
+        timeout-minutes: 15
         run: python3 build/check-shell-assets.py
 
       # This can fail a build, and it did on its first real run: it demanded a
@@ -307,6 +426,7 @@ jobs:
       # does not always carry one - live-build downloads the index's generation while the
       # initrd comes from the live kernel. Fixtures prove the four cases in a second.
       - name: The udeb prune keeps the disc consistent
+        timeout-minutes: 15
         run: python3 build/check-prune-udebs.py
 
       # The recovery screen is the one screen a person sees when everything else is broken,
@@ -315,6 +435,7 @@ jobs:
       # refused, a repair that touches only ORION's own directory, and no line that prints a
       # command at a person.
       - name: The recovery screen offers every repair behind a confirmation
+        timeout-minutes: 15
         run: python3 build/check-recovery-menu.py
 
       # The installed system's own host. orion_host.py serves the shell from disk and the routes
@@ -328,28 +449,50 @@ jobs:
       # not in the image. A red selftest fails this step and the ISO is not built - a check that
       # warns is decoration.
       - name: The installed host answers its own routes
+        timeout-minutes: 15
         run: python3 build/live/includes.chroot/usr/lib/orion/orion_host.py --selftest
 
       # A proof whose reader nobody exercised is a claim about code nobody ran. This is
       # the fixture the desktop proof's reader was built against: a duplicated serial
       # byte may cost a false negative, never a false pass.
       - name: The desktop proof's reader cannot be fooled into a pass
+        timeout-minutes: 15
         run: python3 build/check-lightdm-tally.py
       # The KVM probe is what decides whether a test runs at native speed or under
       # emulation, so it gets the same treatment: a writable node that cannot create a
       # vCPU must be rejected, and that path is exercised on runners that have no KVM.
       - name: The KVM probe refuses a node it cannot create a vCPU on
+        timeout-minutes: 15
         run: python3 build/check-kvm-ready.py
       # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
       # nobody read them. Their verdict is a real one now, and this is what keeps it
       # honest: black frames are unmeasured, one lit frame is found and named.
       - name: The boot-entry frame verdict cannot pass on a black screen
+        timeout-minutes: 15
         run: python3 build/check-entry-frame-verdict.py
+
+      # A STEP THAT CANNOT END IS WORSE THAN A RED ONE: it cannot be retried, it cannot be read, and it holds the
+      # runner while the queue waits. Run 51702169927 sat in the install test for four hours and twelve minutes
+      # with no timeout-minutes on the step and a `timeout --signal=TERM` that could not escalate. This refuses a
+      # workflow where a step that runs a command has no bound, and it is exercised both ways on fixtures.
+      - name: Every step that runs a command has a bound, and every bound escalates
+        timeout-minutes: 10
+        run: python3 build/check-step-bounds.py --selftest && python3 build/check-step-bounds.py
+
+      # The step timeout above bounds the runner; this bounds the script. install-test.sh's own total cap was checked
+      # only at phase boundaries, so a phase that hung never reached it - run 51702169927 ran 31 minutes past a
+      # 13200s cap. The script now re-executes itself under `timeout`, and this proves the wrapper fires and that the
+      # same stub without it runs to the end.
+      - name: The install test's total cap fires from wall clock, not from a phase boundary
+        timeout-minutes: 10
+        run: bash build/check-total-watchdog.sh
+
       # A lit console read as a pass for the fail-safe entry once (run 51423168975: 12,665 lit
       # pixels and "lightdm.service active: failed" in the same boot's report). The decision that
       # reads the report is exercised both ways here - red when the display manager failed, green
       # when it is active - because a row that can only go green has not been fixed.
       - name: A lit console is not a session, and the report decides
+        timeout-minutes: 10
         run: python3 build/check-report-session.py
 
       # A boot-only run fetches an ISO and never runs the build hook, so the menu index the six
@@ -357,6 +500,7 @@ jobs:
       # disc that boots perfectly well (run 51675402619). The fix reads the menu out of the ISO;
       # this proves the parser and the match rule agree, without an ISO and without a boot.
       - name: The boot entries can find their menu on a run that built nothing
+        timeout-minutes: 10
         run: bash build/check-menu-fallback.sh
       # The translated menu is generated from Debian's labels and ours, and the first time it was
       # photographed with a full installer group (run 50953350886) one row was still English:
@@ -366,22 +510,70 @@ jobs:
       # translated. Both bugs are exercised here against a fixture built from Debian's own
       # labels, and the fixture's caret-free rows are what prove the check can still speak.
       - name: The menu's translations reach every label, carets included
+        timeout-minutes: 15
         run: python3 build/check-menu-langs.py
       # The version lived in two places that disagreed, and a person who downloaded 0.9 was told
       # they had 1.0. It lives in brand.env now; this refuses a build that writes it down again.
       - name: One product, one version
+        timeout-minutes: 15
         run: python3 build/check-one-version.py
       # The update test's guest answered all eight of its steps with =ok in its own transcript
       # (run 50946863610) while the harness called all eight failed: step() echoed its notes to
       # stdout, and the caller compares the capture with "ok". The exercise runs the function as
       # written against a stub console and refuses a capture that carries anything but the marker.
       - name: The update test hears the machine and says only what it heard
+        timeout-minutes: 15
         run: python3 build/check-harness-capture.py
+
+      # The frame record, the could-not-measure state, the mode hygiene and the shell host's two
+      # fixes are instruments, and an instrument that cannot report a bad reading is worse than
+      # no instrument. This drives each of them with a stub and fails if one of them can only
+      # answer "fine". Run against the pre-change tree it names six of them.
+      - name: The boot test's new instruments can report a bad frame, not only a good one
+        timeout-minutes: 15
+        run: python3 build/check-boot-instruments.py
+
+      # The claim that failed on 2026-12-24 needs no boot to be shown failing: the reading is a fixture.
+      # A boot claim whose rule is only exercised by a two-hour boot is a rule nobody has seen work.
+      - name: The typing claim fails when the page does not hold focus
+        # The self-test runs the claim's rule against three readings and needs no boot, but it
+        # starts the same script a boot does, and this workflow's own rule is that a long step
+        # says what it is doing: without the wrapper a step that went quiet would only be noticed
+        # at its timeout, and without the stage file the watchdog could only say it was silent.
+        # Caught by check-long-steps.py, which named this step the day it landed.
+        timeout-minutes: 10
+        env:
+          ORION_STAGE_FILE: ${{ runner.temp }}/typing-selftest-stage.txt
+        run: bash tools/ci/no-silence.sh --minutes 10 -- bash build/boot-test.sh --self-test
+
+      # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
+      # that switch a dispatch-time choice with a stated default in every workflow that sets it,
+      # and keeps a push resolving to a current shell and a stale one unpublishable.
+      - name: Every stale-shell build is a choice somebody can turn off
+        timeout-minutes: 15
+        run: python3 build/check-stale-shell-input.py
+
+      # The performance panel's join is one of these instruments: the host answers /api/perf,
+      # the page asks it, and both boot-test verdicts are driven here with a match, a mismatch
+      # and nothing at all. Run against the pre-change tree it names fifteen pieces that are
+      # missing, including the sentence that overstated what the row had proved.
+      - name: The performance panel's read-back can report a wrong reading, not only a right one
+        timeout-minutes: 15
+        run: python3 build/check-perf-panel.py
+
+      # check-pin-freshness.py tells its reader that a red means the scheduled re-vendor stopped. On
+      # 2026-12-24 there was no scheduled re-vendor: no workflow in this repository had ever run
+      # bundle-apps.py, and the record was eight days old with all eight products moved. This keeps the
+      # sentence and the workflow from drifting apart in either direction.
+      - name: The scheduled re-vendor the freshness check names exists, and is the one it describes
+        timeout-minutes: 15
+        run: python3 build/check-revendor-schedule.py
 
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
       - name: Build ISO
+        timeout-minutes: 120
         id: iso
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -418,6 +610,7 @@ jobs:
           fi
 
       - name: Inspect ISO
+        timeout-minutes: 60
         run: |
           # build.sh runs as root, so hand the output back to the runner user
           sudo chown -R "$(id -u):$(id -g)" output
@@ -450,6 +643,16 @@ jobs:
       # really use, sizes its wait for it (900 s KVM, 2700 s TCG), and writes
       # verdict.txt, timings.txt, accel.txt and the frames. A guest reply is used only
       # when three printed copies agree, because this transport duplicates characters.
+      # What this step proves, said plainly, because a proof that overstates itself is how a
+      # broken disc gets called good. It proves the disc boots to a graphical session and draws
+      # something the proof accepted - a frame, a session, a lightdm. It does NOT prove the
+      # shell's desktop rendered: on 2026-12-24 the page's own script threw at parse time (one
+      # brace in the app table, see build/check-shell-parses.py) and this step was green anyway,
+      # because a graphical session is not a desktop built by the page. The proof that closes
+      # that gap reads the desktop from inside the guest - #desktop laid out, the opening screen
+      # gone, the icons loaded - fails when the page's script throws, carries a fixture that
+      # proves the failure path, and prints the same tree line the palette check prints
+      # (branch, commit, page digest) so the two cannot be green about different trees.
       - name: Boot the ISO and prove the desktop from the guest and its pixels
         timeout-minutes: 60
         env:
@@ -492,6 +695,7 @@ jobs:
       # nobody read it: it had been red since the morning of 17 December. A gate that fails behind another
       # failure is a gate nobody reads, so it runs here instead, as soon as the tree is final.
       - name: Every palette renders its icons, its accent and its wallpaper
+        timeout-minutes: 15
         id: palettes
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/palette-stage.txt
@@ -510,6 +714,7 @@ jobs:
       # can be measured without a VM, in a browser, in five seconds - so it is, before a boot test
       # spends half an hour on a machine-side fault that looks like a page-side one.
       - name: The launcher command opens the launcher in a browser
+        timeout-minutes: 15
         id: launchercmd
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/launcher-stage.txt
@@ -541,6 +746,36 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      # THE DISC HAS NEVER HAD A PUBLISHING PATH, because GitHub refuses a release asset over 2 GiB and this
+      # disc is 4.42 GB - build-iso.yml's own size record says 2,592,849,920 bytes for the older build. Every
+      # "the ISO is built" was true and nobody could download it. The splitter writes parts small enough to
+      # publish and proves the split by rejoining them and comparing the hash to the file it started with, so
+      # a part set that cannot be reassembled is refused here rather than published.
+      - name: Split the disc into parts a release asset can hold
+        timeout-minutes: 15
+        if: always()
+        run: |
+          set -euo pipefail
+          # A run that built no disc fails here with the reason, not with the splitter's "input is not a file":
+          # the ISO's own step has already said why it failed, and this line makes the second red read as the
+          # same fact rather than as a second defect.
+          if [ ! -f "output/$ISO_NAME" ]; then
+            echo "COULD-NOT-RUN: this run produced no disc at output/$ISO_NAME, so there was nothing to split"
+            exit 1
+          fi
+          python3 build/split-iso.py --iso "output/$ISO_NAME" --out output/parts
+
+      - name: Keep the parts, their manifest and the disc's own digest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}-parts
+          path: |
+            output/parts/*
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
       # A stylesheet is not a picture. Adwaita paints a button face with a background
       # image, which covers a background-color, so the first-boot card's buttons came
       # out near-white on near-white on the installed system (run 48028503317). This
@@ -557,6 +792,7 @@ jobs:
       # the install test could only report as "the first boot had not written its
       # state yet". This costs a second and needs nothing installed.
       - name: No file defines the same name twice
+        timeout-minutes: 15
         if: always()
         run: python3 build/check-duplicate-defs.py
 
@@ -567,6 +803,7 @@ jobs:
       # runs it against planted state, with a frozen machine planted on purpose, so a
       # rule that stopped failing on a wedged machine fails this step.
       - name: The first-boot stall rule still fails on a frozen machine
+        timeout-minutes: 15
         if: always()
         run: bash build/check-firstboot-stall.sh
 
@@ -575,6 +812,7 @@ jobs:
       # refuse mounted filesystems, name the device the session booted from, ask when there
       # is more than one candidate, and run e2fsck only on a typed yes.
       - name: The disk check refuses before it runs
+        timeout-minutes: 15
         if: always()
         run: python3 build/check-diskcheck.py
 
@@ -582,6 +820,7 @@ jobs:
       # argument list. On 17 December that killed a build four minutes in with "line 132: --memtest: command
       # not found", which names an argument rather than the paragraph that broke it. bash -n cannot see it.
       - name: No comment sits inside a continued command
+        timeout-minutes: 15
         if: always()
         run: python3 build/check-continuations.py
 
@@ -589,10 +828,12 @@ jobs:
       # says what it is doing while it runs. Fails when a long script is started without the silence
       # watchdog, without a stage file, or without recording a phase.
       - name: Every long step says what it is doing while it runs
+        timeout-minutes: 15
         if: always()
         run: python3 build/check-long-steps.py
 
       - name: An incomplete boot self-test is unmeasured, not a product verdict
+        timeout-minutes: 15
         if: always()
         run: bash build/check-boot-verdict.sh
 
@@ -603,6 +844,7 @@ jobs:
       # the key in this tree, and checks that every component the signed manifest names
       # is actually served at the size it states.
       - name: The update channel this image ships with verifies against its own key
+        timeout-minutes: 15
         if: always()
         run: |
           python3 build/check-update-channel.py; rc=$?
@@ -612,6 +854,7 @@ jobs:
           exit $rc
 
       - name: The first-boot buttons can be read in every state
+        timeout-minutes: 15
         if: always()
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -627,6 +870,7 @@ jobs:
       # recovery announce, in a run whose purpose was the kernel rows. A red nobody
       # expects is a red nobody reads, so these three say they were not run and why.
       - name: The boot tests belong to the run that built the ISO
+        timeout-minutes: 15
         if: ${{ inputs.iso_run != '' }}
         run: |
           echo "NOT RUN: this run borrowed its ISO from run ${{ inputs.iso_run }}."
@@ -636,6 +880,7 @@ jobs:
           echo "stages, and its table below says which stages it did not run."
 
       - name: Boot the ISO in QEMU and capture screenshots
+        timeout-minutes: 75
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         # A hard stop outside the script: a wedged probe ends here, with its PROBE lines
         # in the log, instead of holding the run for hours. The last good run took 35 min.
@@ -657,10 +902,12 @@ jobs:
       # 48121590470 was cancelled during "Install build tools" and still printed
       # failures for safe mode, recovery and the install test). They need an ISO.
       - name: Boot menu entry - safe mode
+        timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
+        timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
@@ -670,10 +917,12 @@ jobs:
       # draw and one is a menu of tools; a marker invented for them would be a claim about the image
       # made by the harness. Each keeps its frames and its serial log for a person to read.
       - name: Boot menu entry - install, the one that asks
+        timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh install-asks "asks the questions" 120
 
       - name: Boot menu entry - fail-safe graphics
+        timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 180
 
@@ -683,10 +932,12 @@ jobs:
       # as "this boot did not need one". The line names the marker it found and what it did
       # with it, so the log distinguishes shown, skipped-untranslated and not-needed.
       - name: Boot menu entry - fail-safe graphics announces itself
+        timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics"
 
       - name: Boot menu entry - utilities
+        timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
 
@@ -694,6 +945,7 @@ jobs:
       # run's green is easy to misread as covering the product when it only booted one disc, and
       # a full run's summary is the place a reader looks first for what it set out to prove.
       - name: What this run asked, and what it measured
+        timeout-minutes: 5
         if: always()
         run: bash tools/ci/run-summary.sh "${{ inputs.stages || 'all' }}" "${{ inputs.iso_run }}"
 
@@ -731,6 +983,19 @@ jobs:
             build.log
           retention-days: 14
 
+      # A step that ran for twenty-five minutes renders about fifty lines on the run page, and the
+      # rest is not there to read. On 2026-12-24 a lane read a healthy 25-minute "Build ISO" as a
+      # build that went silent after the app bundling, because that is exactly what the page showed.
+      # Say where the whole log is, in the log, so the next reader does not have to discover it.
+      - name: Say where this run's full log is, since the page shows only the start of a long step
+        timeout-minutes: 15
+        if: always()
+        run: |
+          echo "The run page renders only the first lines of a long step. The whole build log is in the"
+          echo "artifact named orion-os-evidence, under this run's Artifacts section:"
+          echo "  $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "A step's last rendered line is not evidence that the step stopped there."
+
       # Install to a disk, boot the installed system, then prove the kernel rules on
       # it: the kernel is held, the updater is gone, and a kernel installed by hand
       # leaves the previous one in the menu and bootable. Slow under emulation, so
@@ -754,6 +1019,7 @@ jobs:
       # names the run whose measurements are being relied on, so the evidence has an owner
       # a reader can open.
       - name: Install to a disk, boot the installed system, prove the kernel rules
+        timeout-minutes: 240
         id: installtest
         # A boot-only run measures the menu and the desktop; the install is the next stage, not
         # this one. Without this the boot run would spend three hours it was dispatched to save.
@@ -803,13 +1069,18 @@ jobs:
         # was killing a working kernel update: run 49215813291 printed nothing for 15
         # minutes while apt was installing a kernel and the whole step was torn down, so
         # the kernel rows came out unmeasured rather than measured.
-        run: bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 13800 bash build/install-test.sh
+        # The heartbeat is the second clock. This step prints while it loops, so silence never fires; on
+        # 2026-12-24 it sat 143 minutes while heartbeat/iso stopped at 19:54:32Z and nobody was watching the
+        # branch. Twenty minutes is four times the healthy cadence (a heartbeat every five) and a third of
+        # the 45-minute silence bound, so it fires while the step still looks busy rather than after it.
+        run: bash tools/ci/no-silence.sh --minutes 45 --heartbeat-minutes 20 -- timeout --signal=TERM --kill-after=120 13800 bash build/install-test.sh
 
       # Prove the update path on a real booted system against a channel that only
       # exists inside this run: apply a good build, refuse a corrupted one, refuse
       # an unsigned one, put the previous build back. Nothing is published, so the
       # shipped channel stays empty and inert.
       - name: Prove the update path against a local channel
+        timeout-minutes: 40
         # Same rule as the install test above: the ISO measured by the run it came from, and not
         # part of a boot-only run.
         if: always() && steps.iso.outcome == 'success' && inputs.stages != 'boot'
@@ -824,6 +1095,7 @@ jobs:
         run: bash tools/ci/no-silence.sh --minutes 15 -- bash build/update-test.sh
 
       - name: Install and update test logs
+        timeout-minutes: 10
         if: always() && inputs.iso_run == ''
         run: |
           mkdir -p install-logs
@@ -858,12 +1130,18 @@ jobs:
       # fails should fail the run with an ISO already built, booted and installed - not stop
       # the product from existing. It still fails the run.
       - name: Every language the picker offers renders, not just English
+        timeout-minutes: 60
         # It reads the built image's shell, so it follows the same rule as the tests.
         if: always() && inputs.iso_run == ''
         run: |
           set +e
+          # The digits rule's own fixture first: a version stamp is exempt and a readout is still judged.
+          # A rule that clears a red without this file passing has not been shown to still bite.
+          node build/tests/digits-rule.test.mjs
+          rule_rc=$?
           node build/check-latin-chrome.mjs ar fr --json=/tmp/latin.json
           rc=$?
+          [ $rule_rc -ne 0 ] && rc=$rule_rc
           python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 
@@ -901,6 +1179,7 @@ jobs:
       # able to answer this question too - and an empty token must fail by name here rather than
       # turn into a permissions error inside gh three steps later.
       - name: the release identity is there
+        timeout-minutes: 30
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
@@ -937,6 +1216,7 @@ jobs:
       # to come from - a missing file costs one line and one build cycle saved, instead of
       # a whole cycle spent reading "cannot find the image" out of a publish step.
       - name: Every file the publish step will read is here
+        timeout-minutes: 30
         run: |
           set -u
           missing=0
@@ -973,6 +1253,7 @@ jobs:
           echo "all of the publish step's inputs are present"
 
       - name: What the publish step needs on the runner
+        timeout-minutes: 30
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq 7zip jq
@@ -981,10 +1262,12 @@ jobs:
           echo "the frame:"; ls -l screenshots/install-30-installed-desktop.png
 
       - name: Verify source provenance of the sealed ISO before release
+        timeout-minutes: 30
         run: |
           python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
 
       - name: Publish release
+        timeout-minutes: 30
         # A checkbox is not a proof. On 2026-12-11 two dispatches set publish and this step
         # was one command away from publishing an ISO nobody had booted; the only thing that
         # stopped it was a person reading the run. The flag is still the request, but the
@@ -1139,18 +1422,30 @@ jobs:
           path: /tmp/iso
 
       - name: QEMU
+        timeout-minutes: 90
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
 
       - name: Boot it and photograph the desktop
+        timeout-minutes: 90
         env:
           # 600 s is a KVM boot with room to spare. Under TCG the same boot takes 10 to 30 times as
           # long, and a wall clock that cuts it says nothing about whether the image boots.
           SMOKE_WALL: "2400"
         run: |
           set -euo pipefail
-          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          # THE GUARD BELOW CANNOT FIRE IF THE LINE ABOVE KILLS THE STEP FIRST. Under `set -euo pipefail` a
+          # `find` on a directory that does not exist exits 1, the assignment takes that status, and the shell
+          # aborts before the test runs - so a run whose artifact never arrived died with "find: '/tmp/iso': No
+          # such file or directory" and exit 1, which reads as a broken test rather than as a missing input.
+          # Measured 2026-12-24, run 51588320779, split job. The directory is asked for by name now, and the
+          # find can no longer end the step.
+          if [ ! -d /tmp/iso ]; then
+            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to boot - the build job produced no artifact, or it was not downloaded here"
+            exit 3
+          fi
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
           bash build/smoke-boot.sh "$ISO" /tmp/smoke
 
@@ -1192,6 +1487,7 @@ jobs:
           path: /tmp/iso
 
       - name: QEMU
+        timeout-minutes: 90
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
@@ -1200,6 +1496,7 @@ jobs:
           python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
 
       - name: Install onto a 64 GB disk, and prove the marker survives a reboot
+        timeout-minutes: 120
         env:
           ORION_STAGES: split
           ORION_DISK: 64G
@@ -1218,9 +1515,17 @@ jobs:
             echo "NOTE: the build job finished '$BUILD_RESULT', so this run installs THAT run's image."
             echo "NOTE: a green row below is a statement about the layout of that image, not a statement that the build passed."
           fi
-          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1)
+          # Same defect as the smoke job's guard, and the same fix: with `set -euo pipefail` a find on an absent
+          # directory ends the step at exit 1 before the test below can say what is missing. Run 51588320779's
+          # split job died exactly there at 16:45:20Z, with "find: '/tmp/iso': No such file or directory" as its
+          # last line - a missing artifact reported as a broken test.
+          if [ ! -d /tmp/iso ]; then
+            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to install - the build job produced no artifact, or it was not downloaded here"
+            exit 3
+          fi
+          ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
           test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
-          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
+          bash tools/ci/no-silence.sh --minutes 45 -- timeout --signal=TERM --kill-after=120 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
 
       - name: Keep the frames and the serial logs, pass or fail
         if: always()
@@ -1260,16 +1565,108 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      - name: Take the gate's own answer from the build job, if it left one
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: lang-gate-verdict
+          path: /tmp/lang-gate-verdict
+
       - name: Write proof/iso-last-run.json and push it
+        timeout-minutes: 15
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RESULT: ${{ needs.build.result }}
         run: |
           set -uo pipefail
           mkdir -p proof
-          printf '{\n  "run_id": "%s",\n  "head_sha": "%s",\n  "run_url": "%s/%s/actions/runs/%s",\n  "workflow": "build-iso.yml",\n  "verdict": "%s",\n  "note": "this file is the verdict of this run; the stage rows and frames are in the run artifacts"\n}\n' \
-            "$GITHUB_RUN_ID" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
-            "$BUILD_RESULT" > proof/iso-last-run.json
+          # Two facts, so a reader can tell which kind of failure this was: the language
+          # gate's own exit code and last line when it refused (a fact about the code), and
+          # the build job's last completed step and the step it was inside when it stopped
+          # (a fact about the machine). "failure" alone named neither.
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          def read(path):
+              try:
+                  with open(path, encoding='utf-8') as f:
+                      return f.read().strip()
+              except OSError:
+                  return None
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          run_id = os.environ['GITHUB_RUN_ID']
+          out = {
+              'run_id': run_id,
+              'head_sha': os.environ['GITHUB_SHA'],
+              'run_url': '%s/%s/actions/runs/%s' % (os.environ['GITHUB_SERVER_URL'], repo, run_id),
+              'workflow': 'build-iso.yml',
+              'verdict': os.environ['BUILD_RESULT'],
+              'note': ('verdict is the build job\'s result. gate_exit and gate_last_line are the language '
+                       'gate\'s own refusal when it made one; last_completed_step and step_in_progress are '
+                       'where the build job stopped, which is how a runner that died reads differently from '
+                       'a gate that refused. The stage rows and frames are in the run artifacts.'),
+          }
+
+          # GATE_EXIT IS ONE STEP'S EXIT, NOT THE RUN'S LANGUAGE VERDICT, AND THE FILE HAS TO SAY SO.
+          # Measured 2026-12-24 on run 51588320779: the file recorded gate_exit "0" while step 65, "Every
+          # language the picker offers renders, not just English", failed with "FAIL: 2 check(s) are red".
+          # Both were true - the gate step passed and a different language step did not - and a reader took
+          # the 0 as "the languages are green". A field that answers a question nobody asked is worse than a
+          # missing field, so the value is written with the name of the step it came from, and every failed
+          # step in the build job is named beside it whether or not a gate file exists.
+          gate_exit = read('/tmp/lang-gate-verdict/gate-exit.txt')
+          gate_step = read('/tmp/lang-gate-verdict/gate-step.txt')
+          if gate_exit is not None:
+              out['gate_exit'] = gate_exit
+              out['gate_exit_is'] = ('the exit of the step named in gate_exit_step, and of no other step; '
+                                     'it is not the verdict of every language check in this build')
+              out['gate_exit_step'] = gate_step or 'not recorded by the gate (the artifact carries no gate-step.txt)'
+              if gate_exit not in ('', '0'):
+                  out['gate_last_line'] = (read('/tmp/lang-gate-verdict/gate-last-line.txt') or '')[:500]
+          else:
+              out['gate_exit'] = None
+              out['gate_exit_is'] = ('not written: no gate verdict artifact reached this job, so no gate ran '
+                                     'or none reported - a missing value, not a passing one')
+
+          try:
+              req = urllib.request.Request(
+                  'https://api.github.com/repos/%s/actions/runs/%s/jobs?per_page=20' % (repo, run_id),
+                  headers={'Authorization': 'Bearer ' + os.environ.get('GH_TOKEN', ''),
+                           'Accept': 'application/vnd.github+json',
+                           'User-Agent': 'orion-ci'})
+              jobs = json.load(urllib.request.urlopen(req, timeout=20)).get('jobs') or []
+              # EVERY JOB, NOT JUST THE BUILD JOB. On 2026-12-24 the file named the build job's failures and
+              # said nothing about the split job's, so a reader who wanted "what failed in this run" had to
+              # open four jobs to find out. The file answers that question itself now: one entry per failed
+              # step, carrying the job it was in, because a step name alone does not say where to look.
+              every_failed = []
+              for job in jobs:
+                  for st in (job.get('steps') or []):
+                      if st.get('conclusion') == 'failure':
+                          every_failed.append({'job': job.get('name'), 'step': st.get('name')})
+              if every_failed:
+                  out['failed_steps'] = every_failed
+              for job in jobs:
+                  if job.get('name') != 'build':
+                      continue
+                  steps = job.get('steps') or []
+                  done = [s for s in steps if s.get('status') == 'completed']
+                  if done:
+                      last = max(done, key=lambda s: s['number'])
+                      out['last_completed_step'] = '%d %s (%s)' % (last['number'], last['name'], last.get('conclusion'))
+                  running = [s for s in steps if s.get('status') == 'in_progress']
+                  if running:
+                      out['step_in_progress'] = '%d %s' % (running[0]['number'], running[0]['name'])
+                  out['build_job_status'] = job.get('status')
+                  break
+          except Exception as e:
+              out['build_job_facts_error'] = str(e)[:200]
+
+          with open('proof/iso-last-run.json', 'w', encoding='utf-8') as f:
+              json.dump(out, f, indent=2)
+              f.write('\n')
+          PY
           cat proof/iso-last-run.json
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"

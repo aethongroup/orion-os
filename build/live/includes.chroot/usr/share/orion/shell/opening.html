@@ -66,9 +66,9 @@ html,body{margin:0;height:100%;background:#000;font-family:ui-sans-serif,system-
 
 /* 5 type */
 @keyframes v5clip{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@keyframes v5caret{0%,100%{opacity:0}50%{opacity:1}}
+
 .v5 .word{animation:v5clip .95s .15s steps(24,end) both}
-.v5 .caret{display:inline-block;width:2px;height:22px;background:rgba(var(--acRGB),.95);margin-inline-start:6px;vertical-align:-3px;animation:v5caret .9s steps(1) infinite}
+
 .v5 .mark{animation:v4mark .7s both}
 .v5 .sub{animation:v1mark .7s .9s both}
 
@@ -134,7 +134,7 @@ function accentRgb(theme){
 }
 var T=Q.get('t'), PAUSE=Q.get('pause')==='1';
 var SUBS={en:'operating system',ar:'نظام التشغيل'};
-var MARK='orion-bar-glyph-96.png?v=767';
+var MARK='orion-bar-glyph-96.png?v=862';
 function stage(n,theme,lang,label){
   var s=document.createElement('div');
   s.className='stage v'+n+(theme==='light'?' light':'');

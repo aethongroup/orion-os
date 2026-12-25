@@ -1,0 +1,15 @@
+[Unit]
+Description=ORION: write the vesa config the fail-safe entry promises
+# Only the entry that carries the word. Every other entry keeps the driver it autodetects.
+ConditionKernelCommandLine=xforcevesa
+DefaultDependencies=no
+Before=getty@tty1.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/orion-vesa-conf
+
+[Install]
+WantedBy=multi-user.target

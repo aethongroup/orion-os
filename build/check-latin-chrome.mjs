@@ -12,7 +12,10 @@
 //   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
 import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
+import { digitDeviants } from "./lib/digits-rule.mjs";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
@@ -39,11 +42,65 @@ const chromeBin = process.env.ORION_CHROME || "google-chrome";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const langs = args.length ? args : ["ar"];
 
+/* WHICH TREE THIS MEASURED. On 2026-12-24 this gate read a shell that was not on main - a stray
+   worktree carried an unparseable page - and reported "html lang=en, dock=false, 0 strings, PASS"
+   about it. Nothing in the output said which tree it had looked at, so the only thing that caught
+   it was somebody doubting the result. So the identity is printed before any measurement and the
+   run refuses rather than measure a tree it cannot name. ORION_SHELL_DIR is the documented way to
+   point it at a planted copy (that is how the gate is proved to fail), and a planted copy is
+   labelled as one: the refusal is about the repository's own tree. */
+function git(dir, argv) {
+  try { return execFileSync("git", ["-C", dir, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
+  catch { return ""; }
+}
+function treeIdentity(shellDir) {
+  const page = join(shellDir, "index.html");
+  let bytes;
+  try { bytes = readFileSync(page); } catch (exc) {
+    console.log(`tree: CANNOT READ ${page} - ${exc.message}`);
+    console.log("REFUSING: there is no page to measure.");
+    process.exit(2);
+  }
+  const blob = createHash("sha256").update(bytes).digest("hex");
+  const root = git(shellDir, ["rev-parse", "--show-toplevel"]) || "(not a git worktree)";
+  const head = git(shellDir, ["rev-parse", "HEAD"]) || "(no HEAD)";
+  const subject = git(shellDir, ["log", "-1", "--format=%s"]);
+  const dirty = git(shellDir, ["status", "--porcelain", "--", "."]);
+  const planted = !!process.env.ORION_SHELL_DIR;
+  const hasOriginMain = !!git(shellDir, ["rev-parse", "--verify", "--quiet", "origin/main"]);
+  let ancestor = null;
+  if (hasOriginMain) {
+    try { execFileSync("git", ["-C", shellDir, "merge-base", "--is-ancestor", "HEAD", "origin/main"], { stdio: "ignore" }); ancestor = true; }
+    catch { ancestor = false; }
+  }
+  console.log(`tree: ${root}`);
+  console.log(`      HEAD ${head}${subject ? "  (" + subject.slice(0, 70) + ")" : ""}`);
+  console.log(`      index.html sha256 ${blob} (${bytes.length} bytes)`);
+  console.log(ancestor === null
+    ? "      origin/main is not in this checkout, so whether HEAD is on main is unverified here"
+    : `      HEAD is ${ancestor ? "" : "NOT "}an ancestor of origin/main`);
+  if (planted) {
+    console.log("      ORION_SHELL_DIR is set: this is a planted copy, not the repository's tree");
+    return { blob, head, planted };
+  }
+  if (dirty) {
+    console.log("REFUSING: the shell tree is dirty, so this would measure bytes that are not a commit:");
+    for (const line of dirty.split("\n").slice(0, 8)) console.log("      " + line);
+    process.exit(2);
+  }
+  if (ancestor === false) {
+    console.log("REFUSING: HEAD is not an ancestor of origin/main - this checkout is not main, and a report about it is not a report about main.");
+    process.exit(2);
+  }
+  return { blob, head, planted };
+}
+const TREE = treeIdentity(shell);
+
 // Names that are allowed to stay Latin: they are the products, and renaming them would be
 // a different kind of wrong. Everything else on this list is not a word but a unit or a
 // key cap - MB, GB, Ctrl, Super - which no language translates.
 const ALLOW = [
-  "ORION", "DATUM", "EON", "FORGE", "PRISM", "REDLINE", "CORTEX", "LUCID", "SENTRIX",
+  "ORION", "DATUM", "EON", "FORGE", "PRISM", "REDLINE", "CORTEX", "LUCID", "IDENT",
   "VSCodium", "Chromium", "Chrome", "Firefox", "GIMP", "Inkscape", "Krita", "Blender",
   "LibreOffice", "Node.js", "Node", "Java", "OpenJDK", "NetBeans", "Android Studio",
   "Claude", "Copilot", "Kiro", "Parsec", "Figma", "Notion", "CapCut", "Lovable",
@@ -125,7 +182,7 @@ function seedFor(lang) {
 // clean session, so it gets its own error and its own exit code, and the message carries
 // what the browser itself said on its way out.
 class Unmeasured extends Error {}
-async function readShell(url, lang) {
+async function readShell(url, lang, switchTo) {
   const { target, stop } = await launchChrome(chromeBin, [
     `--lang=${lang}`, `--accept-lang=${lang}`, "--window-size=1440,900",
   ]);
@@ -209,6 +266,37 @@ async function readShell(url, lang) {
       // monitor gave no numbers. Counting the body apart from the titlebar is what makes a
       // green legible as "five surfaces read, three of their bodies empty" instead of a bare
       // pass. The walker is the same one above, so the count and the strings agree.
+      /* THE WINDOW BODIES ARE INSIDE #desktop, AND THE WALK ABOVE SKIPS #desktop ON PURPOSE,
+         because everything drawn on the desktop is the person's own files. A window's body is not
+         one of those: it is the app the shell opened, and the words in it are the shell's words.
+         Reading the skip as "not chrome" made every app invisible - settings and the monitor
+         handed over a titlebar and nothing else, and this gate then called the strings inside them
+         absent and proposed deleting their rows. The launcher is not a window at all, so no
+         window-body count ever reached it. Read both by name here, and count what is read. */
+      const bodyRoots = [];
+      for (const w of [...document.querySelectorAll('.win')].filter(vis)) {
+        const b = w.querySelector('.wb');
+        if (b && vis(b)) bodyRoots.push(b);
+      }
+      const launcherPanel = document.querySelector('#launcher');
+      if (launcherPanel && vis(launcherPanel)) bodyRoots.push(launcherPanel);
+      const already = new Set(texts);
+      const addBodyText = (t) => {
+        const n = String(t == null ? '' : t).replace(/\\s+/g, ' ').trim();
+        if (n && !already.has(n)) { already.add(n); texts.push(n); }
+      };
+      for (const r of bodyRoots) {
+        const bw = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+        while (bw.nextNode()) {
+          const el = bw.currentNode.parentElement;
+          if (!el || !vis(el)) continue;
+          addBodyText(bw.currentNode.nodeValue || '');
+        }
+        for (const el of r.querySelectorAll('[placeholder],[title],[aria-label]')) {
+          if (!vis(el)) continue;
+          for (const a of ['placeholder', 'title', 'aria-label']) { const v = el.getAttribute(a); if (v) addBodyText(v); }
+        }
+      }
       const winList = [...document.querySelectorAll('.win')].filter(vis);
       const topWin = winList.length ? winList[winList.length - 1] : null;
       // Two counts, because the gap between them is the finding: how many visible text nodes
@@ -225,8 +313,8 @@ async function readShell(url, lang) {
           n++;
         }
         return n; };
-      const bodyNodeCount = countText(topWin && topWin.querySelector('.wb'), false);
-      const bodyCount = countText(topWin && topWin.querySelector('.wb'), true);
+      const bodyNodeCount = bodyRoots.reduce((n, r) => n + countText(r, false), 0);
+      const bodyCount = bodyNodeCount;
       const titleCount = countText(topWin && topWin.querySelector('.tb'), true);
       // The dictionary is a top-level const L, so it lives in the global lexical scope and is
       // reachable by name but NOT as window.L. Reading window.L here returned undefined and the
@@ -245,6 +333,7 @@ async function readShell(url, lang) {
         windowTitle: titleCount,
         enKeys: en,
         packKeys: Object.keys(pack).length,
+        dictKeys: Object.keys(pack),
         missing: en.filter((k) => !(k in pack)).map((k) => ({ key: k, en: String((DICT.en || {})[k] || "") }))
           .filter((r) => !packValues.has(r.en)),
         dock: !!document.querySelector('#mdock'),
@@ -302,6 +391,90 @@ async function readShell(url, lang) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return 1; })()`); } catch {}
       await sleep(600);
     }
+    // A SWITCH WITH NO RELOAD. Every label the chrome carries was written once, when its control was
+    // built, and a control built before the language changed keeps the language it was built in. That is
+    // how the notification bell and the capture button stayed English after a switch nobody re-read. So
+    // this loads in English, switches the page to the locale under test without a reload, and asks every
+    // element that draws a word through an attribute whether its value is still an English one. It names
+    // the element and the key, because a failure has to be a fix and not a hunt. A value more than one key
+    // carries is skipped, the same rule the shell's own sweep uses: key order is not meaning.
+    if (switchTo) {
+      try {
+        got.switched = await evaluate(`(async () => {
+          /* THE SWITCH THE PRODUCT HAS, NOT A SIMULATION OF IT. The check used to set S.lang itself and
+             repaint, which is a path no person takes: the picker calls langSet2, which now loads the pack
+             before repainting. Setting the language by hand skipped that load, so the repaint ran against
+             a partial dictionary and the check called the result a stale label. A gate that drives its own
+             copy of the mechanism measures the copy. So this calls langSet2 when it exists, and waits for
+             the pack the way a person waits for the screen: until the language reports itself loaded. */
+          const nap=(ms)=>new Promise(function(r){setTimeout(r,ms)});
+          const set=async function(l){
+            if(typeof langSet2==='function'){
+              try{ langSet2(l) }catch(e){ S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
+            } else { S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
+            for(let i=0;i<60;i++){
+              if(l==='en')break;
+              if(typeof LANGLOADED!=='undefined'&&LANGLOADED[l])break;
+              await nap(50);
+            }
+            await nap(80);
+          };
+          const was='en (boot)'; await set('en'); await set(${JSON.stringify(switchTo)});
+          const en=(typeof L!=='undefined'&&L.en)||{}; const rev=Object.create(null);
+          for(const k in en){const v=en[k];if(typeof v!=='string'||!v)continue;(rev[v]||(rev[v]=[])).push(k)}
+          const out=[];
+          document.querySelectorAll('[aria-label],[title]').forEach(el=>{
+            ['aria-label','title'].forEach(attr=>{
+              const cur=el.getAttribute(attr); if(!cur) return;
+              const keys=rev[cur]; if(!keys) return;
+              /* THE PROBE. A label that stayed English is either in a window the switch never walks or a
+                 word whose key the sweep refused; the two need different fixes, and the message could not
+                 tell them apart. So the offender carries the window it lives in, whether that window is a
+                 registered one the relabel visits, the key the element declares for itself (if any), the
+                 value every candidate key has in the pack right now, and the path the sweep would take. */
+              const winOf=function(el){
+                const w=el.closest&&el.closest('.win');
+                if(!w)return {win:null,where:(el.closest&&el.closest('#tbar'))?'top bar':(el.closest&&el.closest('#mdock'))?'dock':(el.closest&&el.closest('#launcher'))?'launcher panel':'desktop'};
+                let reg=false; try{reg=(typeof WINS!=='undefined')&&WINS.some(function(x){return x.el===w})}catch(e){}
+                const tt=w.querySelector('.tt');
+                return {win:{app:(w.dataset&&w.dataset.app)||'',title:tt?String(tt.textContent||'').trim():'',
+                             registered:reg,connected:!!w.isConnected,
+                             visible:!!(w.offsetWidth||w.offsetHeight)},where:'window'};
+              };
+              const packOf=function(keys){
+                const cur=(typeof L!=='undefined'&&L[S.lang])||{}; const enD=(typeof L!=='undefined'&&L.en)||{};
+                const o={}; keys.forEach(function(k){o[k]={pack:(cur[k]===undefined?'(absent)':String(cur[k])),en:String(enD[k]===undefined?'':enD[k])}}); return o;
+              };
+              const el0=Object.assign({attr:attr,value:cur,tag:el.tagName.toLowerCase(),id:el.id||'',
+                         cls:String(el.className||'').split(' ')[0],
+                         dataKey:el.getAttribute('data-i18n-aria')||el.getAttribute('data-i18n')||''},
+                         winOf(el),{pack:packOf(keys)});
+              if(keys.length===1){
+                const want=t(keys[0]);
+                if(want&&want!==cur) out.push(Object.assign({key:keys[0],want:want,ambiguous:false},el0));
+              } else {
+                /* MORE THAN ONE KEY CARRIES THIS WORD. The shell's sweep declines these on purpose unless the
+                   element says which key it was labelled from, so an English value here is either a call site
+                   that has not named its key yet or a control that carries data-i18n and did not get swept.
+                   Reporting them is the point: silence here is how the dock's Home, Apps, Language, Power and
+                   Volume stayed English while this check said nothing, and how two instruments disagreed. */
+                const differs=keys.filter(k=>{const v=t(k);return v&&v!==cur});
+                if(differs.length) out.push(Object.assign({key:keys[0],want:t(keys[0]),ambiguous:true,
+                  keys:keys.join('/')},el0));
+              }
+            });
+          });
+          const D=(typeof L!=='undefined'&&L[S.lang])||{};
+          const EN=(typeof L!=='undefined'&&L.en)||{};
+          return {was:was, now:S.lang, offenders:out, how:(typeof langSet2==='function'?'langSet2':'raw'),
+                  dictSize:Object.keys(D).length, enSize:Object.keys(EN).length,
+                  langLoaded:(typeof LANGLOADED!=='undefined'&&LANGLOADED[S.lang])?1:0,
+                  hasSc:(Object.prototype.hasOwnProperty.call(D,'sc_close')?1:0),
+                  hasS3:(Object.prototype.hasOwnProperty.call(D,'s3_dnd')?1:0),
+                  how:(typeof langSet2==='function'?"langSet2 (the picker path)":"raw set - langSet2 is not in this build")};
+        })()`);
+      } catch (exc) { got.switched = { error: String((exc && exc.message) || exc) }; }
+    }
     ws.close();
     return { ...got, panels };
   } finally {
@@ -313,12 +486,12 @@ async function readShell(url, lang) {
 // test. A string that comes back byte-identical in both has not been translated, whatever
 // the reason - a missing entry or a literal in the markup. Product names are excluded, so
 // what is left is copy that reaches an Arabic screen in English.
-async function surfacesIn(lang) {
+async function surfacesIn(lang, switchTo) {
   const dir = page();
   const srv = await serve(dir);
   const url = `http://127.0.0.1:${srv.address().port}/index.html`;
   try {
-    return await readShell(url, lang);
+    return await readShell(url, lang, switchTo);
   } finally {
     srv.close();
   }
@@ -365,6 +538,10 @@ const everyText = [];
 // That is not a hypothetical - eight rows were deleted on exactly that mistake, and the only
 // thing that would have stopped it is the gate saying it had not looked.
 const surfaceBody = new Map();
+// What each locale's run actually covered, kept for the closing line. A green that does not say
+// how much of the product it read is read as "every language renders" when it means "the desktop,
+// the launcher and the window chrome render".
+const coverageByLocale = [];
 
 let digitRows = [];
 try {
@@ -375,6 +552,8 @@ try {
 const digitFrozen = new Set(digitRows.map((r) => r.locale + "\u0000" + r.text));
 const digitSeen = new Set();
 const digitFindings = [];
+/* Strings exempted as version or build identifiers, collected across surfaces so the run can print them. */
+const digitExempt = new Set();
 
 // --- the digits rule, per leaf text node -------------------------------------
 const AR_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/;
@@ -460,6 +639,72 @@ for (const lang of langs) {
     console.log(`   ${p.name}: read, and its status was ${JSON.stringify(p.how)} - counted, and said out loud`);
   }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
+  // The switch assertion. A label that stayed English across a language change with no reload is the defect
+  // this exists for: it is invisible in a fresh load, so a check that only loads each locale cannot see it.
+  if (got.switched && got.switched.offenders) {
+    if (got.switched.offenders.length) {
+      console.log(`   ${got.switched.offenders.length} label(s) stayed English across a switch with no reload`
+        + ` (${got.switched.was} -> ${got.switched.now}):`);
+      for (const o of got.switched.offenders.slice(0, 20)) {
+        console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
+          + ` should be t('${o.key}') = "${o.want}"`
+          + (o.ambiguous ? ` (ambiguous: ${o.keys} all carry it - the sweep will not choose, so the element`
+            + ` must carry data-i18n or its call site must name one key)` : ""));
+        console.log(`       where: ${o.where}`
+          + (o.win ? ` - app "${o.win.app}" title "${o.win.title}", registered in WINS: ${o.win.registered},`
+            + ` connected: ${o.win.connected}, visible: ${o.win.visible}` : "")
+          + (o.win && !o.win.registered ? `  <-- THE SWITCH NEVER WALKS THIS WINDOW, so no relabel reaches it` : ""));
+        console.log(`       declared key: ${o.dataKey || "(none - the element names no key, so only a lookup by text can find one)"}`);
+        console.log(`       pack values: ` + Object.entries(o.pack || {}).map(([k, v]) => k + '="' + v.pack + '" (en "' + v.en + '")').join(', '));
+      }
+      bad++;
+    } else {
+      console.log(`   switch with no reload (${got.switched.was} -> ${got.switched.now}): no label stayed English`);
+    }
+  } else if (got.switched && got.switched.error) {
+    console.log(`   switch with no reload: UNMEASURED (${got.switched.error}) - not a pass`);
+    bad++;
+  }
+  // THE CASE A PERSON ACTUALLY HITS: the machine boots in one language and they switch later, so every
+  // control built at boot was built in the language it booted in. Reading each locale from a fresh load
+  // cannot see that, and neither can a switch that starts from the locale under test - which is what the
+  // block above did before this existed, and why it named the window dots and never the notification bell.
+  // So this run boots in English and switches to the locale, and asks the same question of every label.
+  if (lang !== "en") {
+    try {
+      const boot = await surfacesIn("en", lang);
+      const s2 = boot.switched;
+      if (s2 && s2.offenders) {
+        if (s2.offenders.length) {
+          console.log(`   ${s2.offenders.length} label(s) stayed English when the machine booted in English and`
+            + ` switched to ${lang}:`);
+          for (const o of s2.offenders.slice(0, 20)) {
+            console.log(`     ${o.tag}${o.id ? "#" + o.id : ""}${o.cls ? "." + o.cls : ""} ${o.attr}="${o.value}"`
+              + ` should be t('${o.key}') = "${o.want}"`
+              + (o.ambiguous ? ` (ambiguous: ${o.keys} all carry it)` : ""));
+            console.log(`       where: ${o.where}`
+              + (o.win ? ` - app "${o.win.app}" title "${o.win.title}", registered in WINS: ${o.win.registered},`
+                + ` connected: ${o.win.connected}, visible: ${o.win.visible}` : "")
+              + (o.win && !o.win.registered ? `  <-- THE SWITCH NEVER WALKS THIS WINDOW, so no relabel reaches it` : ""));
+            console.log(`       declared key: ${o.dataKey || "(none - the element names no key, so only a lookup by text can find one)"}`);
+            console.log(`       pack values: ` + Object.entries(o.pack || {}).map(([k, v]) => k + '="' + v.pack + '" (en "' + v.en + '")').join(', '));
+            console.log(`       dictionary at that moment: ${s2.dictSize} key(s), English table ${s2.enSize},`
+              + ` the language's pack loaded: ${s2.langLoaded ? 'yes' : 'NO'}, has sc_close: ${s2.hasSc ? 'yes' : 'no'}, has s3_dnd: ${s2.hasS3 ? 'yes' : 'no'}`);
+          }
+          bad++;
+        } else {
+          console.log(`   booted in English, switched to ${lang}: no label stayed English`);
+        }
+      } else {
+        console.log(`   booted in English, switched to ${lang}: UNMEASURED`
+          + ` (${(s2 && s2.error) || "the switch did not report"}) - not a pass`);
+        bad++;
+      }
+    } catch (exc) {
+      console.log(`   booted in English, switched to ${lang}: UNMEASURED (${exc.message}) - not a pass`);
+      bad++;
+    }
+  }
   if (got.enKeys && got.enKeys.length) {
     // Two different questions, kept apart. The runtime dictionary is the authority on what a
     // session can render; lang/en.json is the file the shell ships. A key the runtime declares
@@ -467,8 +712,14 @@ for (const lang of langs) {
     const published = new Set(Object.keys(JSON.parse(readFileSync(join(shell, "lang/en.json"), "utf8"))));
     const runtimeOnly = got.enKeys.filter((k) => !published.has(k));
     const fileOnly = [...published].filter((k) => !got.enKeys.includes(k));
-    console.log(`   runtime dictionary: ${got.enKeys.length} keys; ${lang} pack carries ${got.packKeys};`
-      + ` ${got.missing.length} English key(s) absent from it (count only: check-lang-keys.py owns that gate)`);
+    // A NOTE, NOT A FINDING, AND IT HAS TO LOOK LIKE ONE. This line counts keys the runtime can render and
+    // the pack does not carry; it never adds to `bad`, because check-lang-keys.py is the gate for that and
+    // this is a count. It used to sit in the same shape as the findings above it, so a run that was red for
+    // a real reason and a run that merely had four runtime-only keys read the same way at a glance. It is
+    // marked now, and it says what it is not.
+    console.log(`   NOTE (not a finding, does not affect the verdict): ${got.missing.length} English key(s)`
+      + ` absent from the ${lang} pack - the runtime can render ${got.enKeys.length} keys and the pack carries`
+      + ` ${got.packKeys}; check-lang-keys.py owns whether that is red`);
     console.log(`   runtime vs lang/en.json (${published.size} keys): ${runtimeOnly.length} only at runtime`
       + `${runtimeOnly.length ? " (" + runtimeOnly.slice(0, 6).join(", ") + ")" : ""},`
       + ` ${fileOnly.length} only in the file${fileOnly.length ? " (" + fileOnly.slice(0, 6).join(", ") + ")" : ""}`);
@@ -496,8 +747,9 @@ for (const lang of langs) {
     let reach = "";
     if (wasRead(surface.how)) {
       const nodes = surface.windowBodyNodes || 0;
-      if (!surface.windows) reach = "; no window found, nothing inside an app was read";
+      if (!nodes && !surface.windows) reach = "; no window found, nothing inside an app was read";
       else if (!nodes) reach = "; window opened with an empty body";
+      else if (!surface.windows) reach = `; panel body ${nodes} text node(s), all read (a panel is not a window)`;
       else if (nodes > surface.windowBody) reach = `; window body holds ${nodes} text node(s) and the scan read ${surface.windowBody} of them - the app's own text was not reached`;
       else reach = `; window body ${nodes} text node(s), all read; titlebar ${surface.windowTitle}`;
     }
@@ -520,13 +772,29 @@ for (const lang of langs) {
   const opened = all.filter((x) => wasRead(x.how));
   const bodiesEmpty = opened.filter((x) => x.windows && (x.windowBodyNodes || 0) > (x.windowBody || 0))
     .map((x) => `${x.name} (${x.windowBodyNodes} node(s), 0 read)`);
-  const noWindow = opened.filter((x) => !x.windows).map((x) => x.name);
+  const noWindow = opened.filter((x) => !x.windows && !x.windowBody).map((x) => x.name);
   const totalStrings = all.reduce((n, x) => n + x.texts.length, 0);
   const bodyStrings = opened.reduce((n, x) => n + (x.windowBody || 0), 0);
   console.log(`   coverage: ${all.length} surface(s), ${totalStrings} string(s) read, ${bodyStrings} of them`
     + ` inside a window body` + (bodiesEmpty.length ? `; bodies that gave nothing: ${bodiesEmpty.join(", ")}` : "")
     + (noWindow.length ? `; no window to read: ${noWindow.join(", ")}` : "")
     + ". A green here covers what this line says it read, and nothing else.");
+  /* THE CLASS BEHIND THE THREE LABELS. A cell the pack carries and the page's dictionary does not is a
+     cell no screen can ever draw: it is not a missing translation and no other counter sees it. Two of
+     them showed themselves only because an English label made them visible, so this measures the whole
+     class per locale instead of waiting for the next one to announce itself. */
+  try {
+    const packFile = JSON.parse(readFileSync(join(shell, 'lang', lang + '.json'), 'utf8'));
+    const dict = new Set((got && got.dictKeys) || []);
+    const dropped = Object.keys(packFile).filter((k) => !k.startsWith('_') && !dict.has(k));
+    console.log(`   dictionary: the pack carries ${Object.keys(packFile).filter((k) => !k.startsWith('_')).length} key(s),`
+      + ` the page's dictionary holds ${[...dict].filter((k) => !k.startsWith('_')).length}, and ${dropped.length} carried by the pack never reach the page`
+      + (dropped.length ? ': ' + dropped.slice(0, 8).join(', ') + (dropped.length > 8 ? ' (+' + (dropped.length - 8) + ' more)' : '') : ''));
+  } catch (e) {
+    console.log('   dictionary: UNMEASURED (' + e.message + ') - the pack could not be read, so the class size is unknown from this run');
+  }
+  coverageByLocale.push({ locale: lang, surfaces: all.length, read: opened.length, bodyStrings,
+    unreadBodies: bodiesEmpty.map((x) => x.split(" (")[0]), noWindow });
 
   // ORION_DUMP_TEXTS names a file to write every string this surface actually showed.
   // A gate that cannot show what it looked at is a gate that can be green about nothing.
@@ -559,15 +827,11 @@ for (const lang of langs) {
     // string has no majority to disagree with and reports nothing, which is honest: one
     // number is not a pattern.
     if (lang === "ar" || lang.startsWith("ar-")) {
-      const withAr = [];
-      const withLatin = [];
-      for (const t of surface.texts) {
-        if (AR_DIGITS.test(t)) withAr.push(t);
-        else if (LATIN_DIGIT.test(t)) withLatin.push(t);
-      }
-      const majority = withAr.length === withLatin.length ? ""
-        : (withAr.length > withLatin.length ? "Arabic-Indic" : "Latin");
-      const deviants = majority === "Latin" ? withAr : majority === "Arabic-Indic" ? withLatin : [];
+      /* The rule and its one exemption live in build/lib/digits-rule.mjs, with the reason written there
+         and a fixture that proves both directions. A version or build stamp is an identifier, not a
+         readout, so it is exempt - and counted out loud below, never silently skipped. */
+      const { majority, deviants, exempt } = digitDeviants(surface.texts);
+      for (const t of exempt) digitExempt.add(t);
       for (const t of deviants) {
         const key = normalizeDigits(t);
         const did = lang + "\u0000" + key;
@@ -596,7 +860,8 @@ console.log(cardSeen
   : "NOT MEASURED workspace card: its figures need the shell's host to answer and do not render in the harness, so their digits are unknown from this run");
 
 const digitFresh = digitFindings.filter((f) => f.isNew);
-console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`);
+console.log(`\ndigits: ${digitFindings.length} string(s) break the rule, ${digitFresh.length} of them new`
+  + (digitExempt.size ? `; ${digitExempt.size} exempt as a version or build identifier: ` + [...digitExempt].slice(0, 4).map((t) => JSON.stringify(t.slice(0, 40))).join(", ") : ""));
 for (const f of digitFresh.slice(0, 25)) {
   console.log(`   NEW ${f.locale} ${f.surface}: ${JSON.stringify(f.text.slice(0, 70))} - ${f.how}`);
 }
@@ -663,12 +928,56 @@ for (const id of identicalSeen) {
   const e = identical.get(id);
   console.log(`same word in ${e.locale}: "${e.text}" - ${e.reason} (reviewed ${e.reviewed})`);
 }
+/* A record can only be called stale by a run that looked, and there are two ways this run may not
+   have looked: it never scanned the entry's locale, or it scanned it and did not read the body of a
+   surface. The default invocation scans ar alone, so every fr record was noted as "may be stale" on
+   every run - eight notes that read as eight problems and were none, while a record that really had
+   gone would have been hidden among them. So the note says which of the three it is: not scanned,
+   scanned with a gap (left in the list, and the gap is named), or read in full and gone. */
+const byLocale = new Map(coverageByLocale.map((c) => [c.locale, c]));
 for (const [id, e] of identical) {
-  if (!identicalSeen.has(id)) {
-    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" and this run never saw it - the record may be stale`);
+  if (identicalSeen.has(id)) continue;
+  const c = byLocale.get(e.locale);
+  if (!c) {
+    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" - this run scanned ${langs.join(", ")}, not ${e.locale},`
+      + ` so it neither confirms nor contradicts the record. Left in the list.`);
+    continue;
   }
+  const gaps = [...(c.unreadBodies || []).map((s) => s + " body unread"), ...(c.noWindow || []).map((s) => s + " has no window to read")];
+  if (gaps.length) {
+    console.log(`NOTE: latin-identical.json names ${e.locale} "${e.text}" - not seen, but this run did not read all of ${e.locale}:`
+      + ` ${gaps.join(", ")}, so the string may still be printed and unseen. Left in the list.`);
+    continue;
+  }
+  /* Judged on the gaps, not on how many surfaces answered "opened": the desktop renders always and
+     never reports as opened, so a test for "all four opened" can never pass and would be a branch
+     that cannot fire - the same shape as the stale-waiver check that sat behind a return. What this
+     line claims is what the run measured: every surface the harness opens was read in full for this
+     locale, and the string was not on any of them. */
+  console.log(`STALE: latin-identical.json names ${e.locale} "${e.text}" - ${e.locale} was read in full on every surface this`
+    + ` harness opens (${c.surfaces}: every window body read) and this string was not printed on any of them.`
+    + ` Delete the entry from build/latin-identical.json.`);
 }
 
-console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule`
-                : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule");
+/* WHAT THE GREEN COVERS, IN THE LINE THAT SAYS GREEN. Measured 2026-12-24: the Settings window body
+   held 91 text nodes and this read 0 of them, Monitor 41 and 0, and the launcher had no window at
+   all - so a pass covered the desktop, the launcher chrome and the window chrome, and nothing inside
+   any app. A system whose apps are entirely untranslated passes that. The reach is a separate piece
+   of work (each app draws its own body through its own renderer, so reaching in is an entry point
+   per app, not a wider selector); until it lands, the pass says what it did not read, so nobody can
+   read it as a statement about the apps. */
+const cov = coverageByLocale.length
+  ? (() => {
+      const unread = [...new Set(coverageByLocale.flatMap((c) => c.unreadBodies))];
+      const noWin = [...new Set(coverageByLocale.flatMap((c) => c.noWindow))];
+      const surfaces = Math.max(...coverageByLocale.map((c) => c.surfaces));
+      const read = Math.min(...coverageByLocale.map((c) => c.read));
+      return `\n      measured ${read} of ${surfaces} surface(s) per locale`
+        + (unread.length ? `; no window body was read for ${unread.join(", ")}` : "")
+        + (noWin.length ? `; no window exists to read for ${noWin.join(", ")}` : "")
+        + "; the inside of an application is NOT covered by this line";
+    })()
+  : "";
+console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule` + cov
+                : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule" + cov);
 process.exit(bad ? 1 : 0);

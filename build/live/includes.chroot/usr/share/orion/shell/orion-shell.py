@@ -405,8 +405,41 @@ def app_argv(app):
     return registry_argv(app)
 
 
+# A launch that fails has to say so. Six product rows pointed at a name PATH could not
+# resolve, Popen raised, the bare except below swallowed it, and the only symptom was a
+# program that was not there - which reads as "the program is broken" and names nothing
+# anyone can fix. The sentence names what was tried and why it did not start.
+LAUNCH_LOG = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
+                          "orion", "launch.log")
+LAUNCH_NOTICE = None   # the Shell sets this once it exists, so the person hears it too
+
+
+def launch_failed(message):
+    """Say a program did not start: in the shell if there is one, and always in a log."""
+    try:
+        os.makedirs(os.path.dirname(LAUNCH_LOG), exist_ok=True)
+        with open(LAUNCH_LOG, "a", encoding="utf-8") as fh:
+            fh.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), message))
+    except OSError:
+        pass
+    say = globals().get("LAUNCH_NOTICE")
+    if callable(say):
+        try:
+            say(message)
+            return
+        except Exception:
+            pass
+    print(message, file=sys.stderr)
+
+
 def run(argv):
     if not argv:
+        return
+    exe = argv[0]
+    # A row whose path is not on disk is skipped before it reaches here, so an absolute
+    # path that does not exist means the row was built from a name rather than a path.
+    if exe.startswith("/") and not os.path.exists(exe):
+        launch_failed("could not start %s: nothing is installed at that path" % exe)
         return
     try:
         subprocess.Popen(
@@ -415,8 +448,8 @@ def run(argv):
             stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        launch_failed("could not start %s: %s" % (" ".join(argv), exc))
 
 
 def sysinfo():
@@ -496,6 +529,9 @@ class Shell:
         self.win.set_accept_focus(True)
         self.win.stick()
         Gdk.set_program_class("orion-shell")
+
+        # A failed launch has to reach the person, and the shell is where the person is.
+        globals()["LAUNCH_NOTICE"] = self.show_notice
 
         self.lang = LANG_DEFAULT
         self.ucm = WebKit2.UserContentManager()
@@ -719,6 +755,34 @@ class Shell:
     # page line - which left "the script never ran" and "the channel is dead" looking
     # identical. A probe that can only report through a channel that might be broken
     # measures the channel, not the keyboard.
+    # The page asks its host for the machine's performance profile by name - hostCall('perfJson')
+    # in the shell's own source, answered by window.ORBIT_HOST on the desktop and by the Android
+    # wrapper's ORION_HOST there. This host defined neither, so on the image the panel could only
+    # say it had no reading, while orion-performance.service had already written the numbers at
+    # boot. This is the missing half: perfJson reads the host's own loopback route (/api/perf),
+    # which reads the file on every call, so a service that did not run reads as no data with the
+    # reason instead of a number from the last time it did.
+    HOST_PERF_JS = """(function(){
+      var H=window.ORBIT_HOST||{};
+      if(typeof H.perfJson!=='function'){
+        H.perfJson=function(){
+          var why='';
+          try{
+            var x=new XMLHttpRequest();
+            x.open('GET','/api/perf',false);   /* loopback, same origin, one small file */
+            x.send(null);
+            var j=JSON.parse(x.responseText||'{}');
+            if(j&&j.present&&j.data)return JSON.stringify(j.data);
+            why=(j&&j.why)||'the host could not read the performance profile';
+          }catch(e){why='perfJson: '+((e&&e.message)||e)}
+          /* The reason goes where the panel already looks for one, and no number goes with it. */
+          return JSON.stringify({cpu:{online_count:null,why:why},
+                                 cpufreq:{policies:[],turbo:null,why:why,turbo_why:why}});
+        };
+      }
+      window.ORBIT_HOST=H;
+    })();"""
+
     KEYPROBE_JS = """(function(){
       /* No time window. The first version stopped recording ninety seconds after load, and the boot
          test types well after that on a slow boot - so "probe unread" and "no key ever arrived" printed
@@ -920,7 +984,7 @@ class Shell:
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
         return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS
+                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS + self.HOST_PERF_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -1328,6 +1392,23 @@ class Shell:
         this window the focus - and each repeat prints the same ORION_FOCUS line, so a boot log shows
         whether the caret was in the page at the moment a key was typed rather than only at startup.
         """
+        # A view that holds focus inside a toplevel that is not active receives nothing: the
+        # keyboard belongs to the window, and the window does not have it. Run 51121525607 read
+        # "active=False toplevel=False win_focus=WebKitWebView view_is_focus=True
+        # view_has_focus=False" at the moment a key was typed, and the grab below could not fix it
+        # by construction - the view was already focused, so the condition was false and nothing
+        # was done. Two different fixes, and only one of them was here. Ask the window for the
+        # keyboard first, then the view, then say what both of them answered.
+        try:
+            if not self.win.is_active():
+                self.win.present()
+                gdkwin = self.win.get_window()
+                if gdkwin is not None:
+                    gdkwin.focus(Gdk.CURRENT_TIME)
+                self.emit("ORION_SHELL window-reactivated where=%s active=%s"
+                          % (where, self.win.is_active()))
+        except Exception as exc:
+            self.emit("ORION_SHELL window-activate-error=%s where=%s" % (exc, where))
         try:
             if not self.view.is_focus():
                 self.view.grab_focus()
@@ -1364,7 +1445,18 @@ class Shell:
             Gtk.main_quit()
 
     def send(self, script):
-        self.view.run_javascript(script, None, None, None)
+        """Run a script in the page and say whether it ran.
+
+        This used to be run_javascript(script, None, None, None) - a call with no completion
+        callback, which is a call that cannot report anything back. The two things it drives are
+        the sysinfo answer and the ten-second heartbeat, and run 51121525607 had neither: not one
+        kp=hb line in twenty-seven minutes while the page was demonstrably alive and answering
+        keydowns. The probes that are known to answer in these logs all travel the callback road,
+        so this one does too, and the log now shows the page's own answer instead of a silence
+        that could equally be a script that failed and a script that never ran.
+        """
+        self.js(script, lambda out: self.emit("ORION_SHELL sent result=%s script=%s"
+                                              % (out or "empty", script[:40].replace("\n", " "))))
 
     # The fallback-graphics notice. A person who picked that entry because the normal one
     # failed has no way to know it worked as intended: the screen looks like a normal boot
@@ -1484,12 +1576,32 @@ class Shell:
         """Ask the page to say it is alive every ten seconds, through the channel it has.
 
         A page with nothing to do and a page that is dead look the same from outside. This is
-        one fetch on a timer, so a boot log shows the second the page stopped - and the command
-        path below refuses to dispatch into a page that has already stopped.
+        one fetch on a timer, so a boot log shows the second the page stopped.
+
+        Run 51758972651 shows one `kp=hb` line in the whole run, so the timer died and the page
+        looked dead from then on. The heartbeat now re-arms itself from inside the page with a
+        timer that sets its own stamp, and a watcher here re-injects it when the page has been
+        quiet for 45s, so a heartbeat that stops is restarted instead of being waited on.
         """
-        self.send("(function(){try{if(window.__orionHb)return;window.__orionHb=1;"
-                  "setInterval(function(){try{fetch('/api/health?kp=hb',{cache:'no-store'})}"
-                  "catch(e){}},10000)}catch(e){}})()")
+        self._inject_heartbeat()
+        GLib.timeout_add_seconds(60, self._heartbeat_watch)
+
+    def _inject_heartbeat(self):
+        self.send("(function(){try{"
+                  "if(window.__orionHb&&Date.now()-window.__orionHb<30000)return;"
+                  "var beat=function(){try{fetch('/api/health?kp=hb',{cache:'no-store'})"
+                  ".catch(function(){})}catch(e){}"
+                  "window.__orionHb=Date.now();setTimeout(beat,10000)};"
+                  "window.__orionHb=Date.now();setTimeout(beat,10000)}catch(e){}})()")
+
+    def _heartbeat_watch(self):
+        """Re-inject the heartbeat when the page has gone quiet, and say that it did."""
+        age = page_age()
+        if age is None or age > 45:
+            self.emit("ORION_SHELL heartbeat=rearm page-alive=%s"
+                      % ("never" if age is None else "%ds" % age))
+            self._inject_heartbeat()
+        return True
 
     def _poll_selftest(self):
         if selftest_wanted():
@@ -1988,6 +2100,33 @@ class Shell:
             "return document.getElementById('launcher')?'opened':'no:#launcher';"
             "})()"
         ),
+        # The Settings > Performance panel, opened and then read. Two commands on purpose: the
+        # panel renders on its own schedule (openSettings scrolls to the row it was given and the
+        # panel's read is asynchronous), so one command that opened and read in the same breath
+        # would read a panel that was not there yet and call that an empty panel. The boot test
+        # sends 'perfpanel', waits, then 'perfread'.
+        "perfpanel": (
+            "(function(){"
+            "try{"
+            "if(typeof openSettings!=='function'){return 'no:openSettings';}"
+            "openSettings('pcpu');"
+            "setTimeout(function(){try{perfLoad()}catch(e){}},80);"
+            "return 'opened';"
+            "}catch(e){return 'err:'+((e&&e.message)||e)}"
+            "})()"
+        ),
+        "perfread": (
+            "(function(){"
+            "try{"
+            "var rows=document.querySelectorAll('#st3rows .st3row[data-row^=\"p\"]');"
+            "if(!rows.length){return 'no:rows';}"
+            "var out={};"
+            "for(var i=0;i<rows.length;i++){var k=rows[i].getAttribute('data-row');"
+            "var v=rows[i].querySelector('.st3v');out[k]=v?v.textContent.trim():'';}"
+            "return JSON.stringify(out);"
+            "}catch(e){return 'err:'+((e&&e.message)||e)}"
+            "})()"
+        ),
     }
 
     def fifo_command(self, name):
@@ -2002,6 +2141,8 @@ class Shell:
 
             def done(out, name=name, box=box):
                 box["done"] = True
+                # The page answered, so it is alive: the same proof the kp= fetches give.
+                LAST_PAGE_CONTACT[0] = time.time()
                 self.emit("ORION_SHELL command=%s result=%s" % (name, out or "empty"))
 
             def watch(box=box, name=name):
@@ -2029,12 +2170,17 @@ class Shell:
             age = page_age()
             self.emit("ORION_SHELL command=%s page-alive=%s"
                       % (name, "never" if age is None else "%ds" % age))
-            if age is None or age > 30:
-                # Sending an evaluation to a page that has stopped only produces a three-second
-                # silence that reads like a broken command. Say what it is.
-                self.emit("ORION_SHELL command=%s page-dead last-contact=%s refused=yes"
-                          % (name, "never" if age is None else "%ds" % age))
+            if age is None:
+                # A page that has never spoken cannot be reached, so this one is refused. A page
+                # that spoke a while ago is NOT refused: run 51758972651 refused the launcher
+                # 342s after the last contact while the desktop was on screen, because the only
+                # contact after the first minute was a probe five minutes apart. Dispatch it and
+                # let the watchdog below report what happened, which it can do either way.
+                self.emit("ORION_SHELL command=%s page-dead last-contact=never refused=yes" % name)
                 continue
+            if age > 30:
+                self.emit("ORION_SHELL command=%s page-quiet last-contact=%ds dispatch-anyway=yes"
+                          % (name, age))
             self.emit("ORION_SHELL command=%s dispatched=yes" % name)
             GLib.timeout_add(3000, watch)
             try:
@@ -2052,6 +2198,13 @@ class Shell:
                     for line in fh:
                         line = line.strip()
                         if not line:
+                            continue
+                        # The keyboard state on demand, answered by this process and not by
+                        # the page: a reading that still arrives when the page is exactly what
+                        # is in doubt. The boot test writes "focus" before every frame, so a
+                        # black frame carries the window's own word about the keyboard with it.
+                        if line == "focus":
+                            self.emit(self.focus_state("fifo:focus"))
                             continue
                         script = self.fifo_command(line)
                         if script is None:

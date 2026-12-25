@@ -1,0 +1,126 @@
+name: Re-vendor the pinned web apps
+
+# The image bakes each product's web app from a copy committed in build/apps-vendor and pinned in
+# build/apps-pin.json. build/build.sh re-vendors from the live sites before it bakes, so an image is
+# never stale - what goes stale is the RECORD: the pin file and the vendored tree that a release note,
+# a reader and check-pin-freshness.py all quote.
+#
+# On 2026-12-24 that record was eight days old and all eight products had moved. The daily check went
+# red and its own text told the reader to look for a broken tick - "with the scheduled re-vendor
+# running, this is not 'an app shipped'; it is the tick being broken". There was no tick. The shell has
+# had one since 2026-12-13 (revendor-shell.yml); the apps never did, and no workflow in this
+# repository's history ever ran bundle-apps.py. So the check described a mechanism that did not exist,
+# which is worse than no check: the one time it mattered, it pointed at the wrong thing.
+#
+# This is that mechanism. It fetches each app from its live site on a schedule, and commits the
+# vendored copy, the pin and the vendor log only when something moved. It commits with [skip ci]: a
+# re-vendor is not a product change, and a two-hour ISO build for it would spend the queue on images
+# nobody asked for. The next build a person or an agent dispatches carries the fresh pin.
+#
+# Cheap when nothing moved: bundle-apps.py asks each app one question first (its build identity) and
+# only crawls the ones that changed, so a quiet run is eight requests and about a minute.
+
+on:
+  schedule:
+    # Every thirty minutes. The check this serves runs once a day and asks one question - is the
+    # committed record older than the site - so the interval only has to be short enough that a red
+    # means "the tick is broken" rather than "a product shipped since midnight". GitHub starts a
+    # scheduled run 65 to 90 minutes after its slot, which is why the interval is short: the delay,
+    # not the cron, is what sets the lag. A deploy that lands in the minutes between the last tick and
+    # the daily check can still be caught by it, and that is not a broken tick - it is a deploy.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  # It commits the vendored tree and the pin. Nothing else.
+  contents: write
+
+concurrency:
+  group: revendor-apps
+  cancel-in-progress: true
+
+jobs:
+  revendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Fetch every app from its live site and pin what came back
+        env:
+          # bundle-apps.py records the source commit of each payload through the GitHub API, and an
+          # unauthenticated address on a hosted runner has usually spent its 60 requests an hour.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UPDATE_PIN=1 python3 build/bundle-apps.py
+
+      - name: Prove the new record before committing it
+        run: |
+          set -euo pipefail
+          # Both directions, because either one alone can be satisfied by a broken record: the vendored
+          # tree against the pin (check-vendor-drift), and the pin against the live sites (freshness).
+          # A site that moved between the crawl and this read makes the run red and commits nothing -
+          # the record stays as it was, which is the honest state, and the next tick picks it up.
+          python3 build/check-pin-freshness.py
+          # The drift check has three answers, and only one of them is about the tree. Exit 1 is a real
+          # drift and stops the commit. Exit 3 is the source-commit annotation not being readable - the
+          # GitHub API refused or the token was absent - and it is recorded in the commit message rather
+          # than blocking a bump whose payloads and dates were measured. Measured on 2026-12-24: with no
+          # token, seven apps came back with no source commit, the drift check answered 3, and a tick
+          # that stopped for that would leave the record stale for a reason that is not about the apps.
+          # What is NOT skipped: bundle-apps.py itself read-back-hashes every bundle it wrote and exits
+          # non-zero if the vendored copy disagrees with its pin, so tree-against-pin is already proved
+          # before this step runs.
+          rc=0
+          python3 build/check-vendor-drift.py || rc=$?
+          if [ "$rc" = 1 ]; then
+            echo "the vendored tree and its pin disagree - not committing" >&2
+            exit 1
+          fi
+          if [ "$rc" = 3 ]; then
+            echo "could-not-measure: the source commit of one or more pins could not be read, so drift " \
+                 "was not measured for them (the payloads and dates above were). Recording it in the commit."
+            echo "source-commit annotation unread for one or more apps" > /tmp/drift-unmeasured.txt
+          fi
+          if [ "$rc" != 0 ] && [ "$rc" != 3 ]; then exit "$rc"; fi
+
+      - name: Commit it, if a product moved
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- build/apps-vendor build/apps-pin.json build/apps-vendor-log.md; then
+            echo "every pin already matches its live payload; nothing to commit"
+            exit 0
+          fi
+          # What moved, in the commit message, so the record of the pin carries its own reason.
+          python3 - <<'PY' > /tmp/revendor.txt
+          import re
+          text = open("build/apps-vendor-log.md").read().strip().splitlines()
+          bump = [l for l in text if l.startswith("## Bump")][-1:]
+          moved = [l for l in text[text.index(bump[0]) + 1:] if l.startswith("- ") and "unchanged" not in l] if bump else []
+          print("%s; %d app(s) moved" % (bump[0].replace("## Bump ", "") if bump else "no bump line", len(moved)))
+          for l in moved[:8]:
+              print(l.lstrip("- "))
+          try:
+              note = open("/tmp/drift-unmeasured.txt").read().strip()
+          except OSError:
+              note = ""
+          if note:
+              print("NOTE: " + note)
+          PY
+          git config user.name "ORION CI"
+          git config user.email "ci@aethongroup.example"
+          git add build/apps-vendor build/apps-pin.json build/apps-vendor-log.md
+          git commit -m "apps: re-vendor the pinned web apps ($(head -1 /tmp/revendor.txt)) [skip ci]"
+          # The same race the shell's re-vendor documents: this run crawled for a minute, and a push
+          # that lands in between makes ours a non-fast-forward. Rebase onto what is there now and try
+          # once more; a second rejection is a real conflict and is left to fail loudly.
+          if ! git push origin HEAD:main; then
+            echo "push rejected; rebasing onto main and trying once more"
+            git fetch --depth=1 origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi

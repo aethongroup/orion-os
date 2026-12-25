@@ -408,3 +408,32 @@ back to the default mark with a sentence, which is the agreed behaviour rather t
   it worked. Without it, audioserver's TimeCheck fires on a timeout that is the machine's speed and
   tears the container down (36 services where an accelerated run had 118), and the verdict reads as
   Android failing. The verdict's `host` block and the `host-speed` claim carry the answer.
+
+## What this runner can and cannot prove (measured 2026-12-23, run 51247736168)
+
+**The runner can prove Android. The image cannot boot it.** Both halves are measured, and they
+are different files:
+
+- KVM is usable on GitHub's Linux x64 runner for this job. The "KVM for this job" step wrote the
+  udev rule and its probe answered: `KVM created a test VM and vCPU`, then `KVM: usable, the proof
+  will run accelerated`. So the note in the section above - that the node exists and the open
+  fails - no longer holds for this runner as of 2026-12-23.
+- Waydroid's session starts and Android never finishes booting. The proof's own claims from that
+  run: `android-waydroid-session: proven (session=ok Session: RUNNING)`,
+  `android-compositor-window: proven (window=Weston Compositor - screen0)`, then
+  `android-boot: unmeasured (no boot row: the probe did not get that far)` and
+  `android-screen: failed (screen=fail the Android screen closed before it drew)`.
+- The reason is in the console, once a second for forty-five minutes, in `serial-android.log`
+  (348,329 bytes): `init: Control message: Could not ctl.interface_start for
+  'android.hardware.audio@4.0::IDevicesFactory/default' ... Cannot find
+  '/vendor/bin/hw/android.hardware.audio@2.0-service': No such file or directory`. That is an
+  incomplete vendor image - a missing file - not a missing capability.
+
+So, written down so nobody re-derives it: **this runner can prove Android; waydroid's image lacks
+`/vendor/bin/hw/android.hardware.audio@2.0-service`.** The next step on this route is a complete
+vendor image, not another run of the same one.
+
+**A stock-Android emulator is a different sentence.** An AVD under KVM proves "an APK installs,
+opens and draws on Android". It does not prove "ORION runs Android APK apps", which means inside
+ORBIT's own desktop, and this file's requirement is the second one. If an AVD row is added it is
+its own row with its own claim; it does not close this one.

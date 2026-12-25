@@ -138,7 +138,7 @@ html[data-look="bento"] .welcome .hero-state{grid-area:chips; justify-content:fl
 html[data-look="bento"] .welcome .hero-state .pill{font-size:11px;padding:4px 11px}
 
 /* ---------------- the composer, as one pill ---------------- */
-html[data-look="bento"] .composer-wrap{padding:8px clamp(16px,3.2vw,36px) calc(14px + var(--sab))}
+html[data-look="bento"] .composer-wrap{padding:8px clamp(16px,3.2vw,36px) calc(14px + var(--kbl))}
 html[data-look="bento"] .composer{
   max-width:1120px; width:100%; margin-inline:auto;
   border-radius:22px !important; padding:7px 9px; gap:6px;

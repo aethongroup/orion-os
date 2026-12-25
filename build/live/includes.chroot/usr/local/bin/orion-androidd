@@ -129,6 +129,54 @@ def run(args, timeout=120, env=None):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
+def session_user():
+    """The person's own account, and the runtime directory their session listens in."""
+    try:
+        pw = pwd.getpwnam(SESSION_USER)
+    except KeyError:
+        return None, None, "no %s account on this machine" % SESSION_USER
+    runtime = "/run/user/%d" % pw.pw_uid
+    if not os.path.isdir(runtime):
+        return None, None, "%s is not there, so the session's own environment cannot be used" % runtime
+    return pw, runtime, None
+
+
+def run_session(args, timeout=120):
+    """Run waydroid as the session's own user, and say which context was used.
+
+    THREE VALUES, and every caller unpacks three. The third one was added when this learned to say
+    which context it ran in (run 51209383317: an install that read "WayDroid session is stopped" from
+    root's environment while the same moment's status said RUNNING), and four callers kept unpacking
+    two. Run 51782983402 is what that costs: `orion-androidd run status` and `run launch` died on
+    "ValueError: too many values to unpack (expected 2)" - a traceback where the proof needed an
+    answer about Android, on the two verbs the Android proof is built out of.
+
+    The daemon is started with sudo and runs as root; waydroid's CLI talks to a socket owned by the
+    person's session under /run/user/<uid>. Run 51209383317's install exited 0 saying "WayDroid
+    session is stopped" while the same run's status row said Session RUNNING - root's environment is
+    the difference, and a row that does not say which context it used cannot show it.
+    """
+    pw, runtime, why = session_user()
+    if pw is None:
+        rc, out = run(args, timeout=timeout)
+        return rc, out, "root (uid %d; %s)" % (os.geteuid(), why)
+    env = dict(os.environ)
+    env["XDG_RUNTIME_DIR"] = runtime
+    env["HOME"] = pw.pw_dir
+    env["USER"] = pw.pw_name
+    env["LOGNAME"] = pw.pw_name
+    env.setdefault("WAYLAND_DISPLAY", "wayland-orion-android")
+    ctx = "%s(%d) with XDG_RUNTIME_DIR=%s" % (pw.pw_name, pw.pw_uid, runtime)
+    if os.geteuid() == 0:
+        rc, out = run(["sudo", "-n", "-u", pw.pw_name, "--"] + args, timeout=timeout, env=env)
+        if rc is None and "not-found:sudo" in (out or ""):
+            rc, out = run(args, timeout=timeout, env=env)
+            ctx += "; sudo absent, ran with the session env only"
+        return rc, out, ctx
+    rc, out = run(args, timeout=timeout, env=env)
+    return rc, out, "uid %d with XDG_RUNTIME_DIR=%s" % (os.geteuid(), runtime)
+
+
 def module_loaded(name):
     try:
         with open(MODULES) as fh:
@@ -200,9 +248,80 @@ def images_present():
 
 
 def initialized():
-    """Waydroid's own definition of initialized: a config file and a rootfs directory."""
-    return (os.path.isfile(os.path.join(DATA, "waydroid.cfg"))
-            and os.path.isdir(os.path.join(DATA, "rootfs")))
+    """Where the images are that this machine is initialized against, or "" if it is not.
+
+    It used to be a config file and a rootfs directory, and run 51782983402 is what that costs. The
+    disc carried both - `waydroid init -f` ran inside the build chroot and wrote
+    /var/lib/waydroid/waydroid.cfg and its rootfs - while the 1.3 GB of images it points at were
+    moved out to waydroid's preinstalled path to keep the base image small. So this said
+    "initialized", the init below was skipped, and `waydroid container start` had nothing to run:
+    the run's own row read "no system.img and vendor.img under /var/lib/waydroid/images" and the
+    console said the container was STOPPED. A config that names images which are not there is not
+    an initialized machine; it is a config. So the question asked here is the one the container
+    will ask: both images, in the directory the config names (or waydroid's own default when it
+    names none). The answer is that directory, so the row can say where they were found.
+    """
+    cfg = os.path.join(DATA, "waydroid.cfg")
+    if not (os.path.isfile(cfg) and os.path.isdir(os.path.join(DATA, "rootfs"))):
+        return ""
+    paths = []
+    try:
+        with open(cfg) as fh:
+            for line in fh:
+                if line.strip().startswith("system_images_path"):
+                    named = line.split("=", 1)[-1].strip()
+                    if named:
+                        paths.append(named)
+    except OSError:
+        pass
+    paths.append(os.path.join(DATA, "images"))
+    for path in paths:
+        if all(os.path.isfile(os.path.join(path, n)) for n in ("system.img", "vendor.img")):
+            return path
+    return ""
+
+
+SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
+
+
+def stage(phase, note=""):
+    """Say what the root half is doing, and when it last moved.
+
+    Run 51782983402: the client waited 120s on this verb while the verb allows `waydroid init -f`
+    600s and `waydroid container start` 180s, so it gave up while the machine was still laying the
+    image down, and every row after it measured a half-built container. A larger number is the same
+    defect with a longer fuse, because one blocking call cannot say whether it is working. So the
+    phase goes in a file before each step and is rewritten while a step runs: the file's age is the
+    answer to "is this still moving", and the client can read it from outside the sudo.
+    """
+    try:
+        d = os.path.dirname(SESSION_STAGE)
+        if d and not os.path.isdir(d):
+            os.makedirs(d, exist_ok=True)
+        with open(SESSION_STAGE, "w") as fh:
+            fh.write("%s%s at %.0f\n" % (phase, (" " + note) if note else "", time.time()))
+    except Exception:
+        pass  # a stage file that cannot be written must not stop the work it describes
+
+
+def run_staged(args, phase, timeout, env=None):
+    """Run a long command, moving the stage file while it runs. (rc|None, output)."""
+    stage(phase, "started")
+    t0 = time.time()
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    except Exception as exc:
+        return None, "%s: %s" % (type(exc).__name__, exc)
+    while proc.poll() is None:
+        elapsed = time.time() - t0
+        stage(phase, "elapsed=%ds" % int(elapsed))
+        if elapsed > timeout:
+            proc.kill()
+            proc.wait()
+            return None, "stopped after %ds, its own allowance, so it is not reported as a failure" % int(elapsed)
+        time.sleep(5)
+    out = proc.stdout.read().decode("utf-8", "replace") if proc.stdout else ""
+    return proc.returncode, out
 
 
 def _append(path, text):
@@ -228,7 +347,7 @@ def log_tail(path, n=3):
 
 def session_state(env=None):
     """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
-    rc, out = run([WAYDROID, "status"], timeout=60, env=env)
+    rc, out, _ctx = run_session([WAYDROID, "status"], timeout=60)
     if rc is None:
         return "unknown", out
     # waydroid separates the two words with a tab ("Session:\tRUNNING"), and run 50651127090 had a
@@ -277,7 +396,7 @@ def focused_window(pkg, env=None):
 
 
 def app_list():
-    rc, out = run([WAYDROID, "app", "list"], timeout=120)
+    rc, out, _ctx = run_session([WAYDROID, "app", "list"], timeout=120)
     if rc != 0:
         return None, out
     pkgs = []
@@ -1096,11 +1215,24 @@ def main(argv):
         # a library or a getprop line could satisfy it - a pass condition chosen after the result
         # is not a claim. Config files, libraries and properties are named in the row and never
         # count as the HAL.
-        bins = [l for l in said
-                if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        # Any audio HAL naming counts as a HAL: Android 13+ ships AIDL HALs named
+        # android.hardware.audio.service, older images ship HIDL ones named
+        # android.hardware.audio@2.0-service. Run 51209383317's listing held the AIDL binary and this
+        # probe called it absent because it only knew the HIDL name - a pass condition that encodes
+        # one convention calls every other convention missing. What init asks for is a separate fact
+        # and gets its own row.
+        aidl = [l for l in said if re.search(r"android\.hardware\.audio\.service", l)]
+        hidl = [l for l in said if re.search(r"android\.hardware\.audio@\d+(\.\d+)?-service", l)]
+        bins = aidl + hidl
         listing = [l for l in said if l.startswith("-") or "/vendor/bin/hw" in l]
+        wanted = "/vendor/bin/hw/android.hardware.audio@2.0-service"
+        say("container", "vendorhalwanted",
+            "init asks for %s: %s" % (wanted, "present" if any(wanted in l for l in said)
+                                      else "not in the listing"))
         if bins:
-            say("container", "vendorhal", "hal=present %s" % clip("; ".join(bins), 500))
+            naming = "+".join([n for n, got in (("AIDL", aidl), ("HIDL", hidl)) if got])
+            say("container", "vendorhal", "hal=present naming=%s %s"
+                % (naming, clip("; ".join(bins), 400)))
         elif listing:
             say("container", "vendorhal",
                 "hal=absent looked for /vendor/bin/hw/android.hardware.audio@*-service; the listing "
@@ -1123,14 +1255,89 @@ def main(argv):
             pass
         with open(path, "wb") as sink:
             try:
-                proc = subprocess.Popen(["/usr/bin/waydroid", "shell", "logcat", "-b", "all",
-                                         "-v", "threadtime"], stdout=sink,
+                # The guest command is ONE argument, and that is not a style choice. waydroid
+                # parses its own options before `shell` passes anything on, so a list whose tail is
+                # "-b", "all", "-v", "threadtime" is refused by waydroid itself - run 51782983402's
+                # capture file holds its words, "waydroid: error: unrecognized arguments: -b all
+                # -v threadtime", and the proof's row then said the capture held text that is not
+                # logcat. It did: the tool was talking. Joined, the flags are inside the command
+                # waydroid hands to the container's shell, which is where logcat can read them.
+                proc = subprocess.Popen(["/usr/bin/waydroid", "shell",
+                                         "logcat -b all -v threadtime"], stdout=sink,
                                         stderr=subprocess.STDOUT, start_new_session=True)
                 say("container", "logcatboot", "capturing Android's log from boot to %s (pid %d)"
                     % (path, proc.pid))
             except Exception as exc:
                 say("container", "logcatboot", "could not start the log capture: %s: %s"
                     % (type(exc).__name__, exc))
+        return 0
+
+    if verb == "containerfacts":
+        # THE CONTAINER'S OWN ACCOUNT, asked of the machine rather than of the client that failed.
+        # Run 51416207086's boot leg reported "lxc-attach: waydroid: ... 406 Connection refused -
+        # Failed to get init pid" and nothing else, so the question - a missing service, a missing kernel
+        # module, or a container that started and died - could not be answered from the evidence that run
+        # kept. Each answer is its own row, so one unreadable source cannot hide behind another.
+        seen = {}
+        for label, cmd in (
+            ("unit", "systemctl is-active waydroid-container 2>&1; systemctl is-enabled waydroid-container 2>&1"),
+            ("lxc", "lxc-info -n waydroid 2>&1 | head -20"),
+            ("journal", "journalctl -u waydroid-container -n 40 --no-pager -o cat 2>&1 | tail -40"),
+            ("paths", "ls -l /run/waydroid* /dev/binder* /dev/binderfs 2>&1 | head -20"),
+            ("dmesg", "dmesg 2>/dev/null | grep -i -e binder -e lxc -e waydroid | tail -20"),
+            # Run 51424217786 answered "the unit is active, the service started, and there is no
+            # container" and stopped there. These two ask the question underneath it: are the images
+            # the container is made of on the machine at all, and is binderfs a mount or only a
+            # kernel feature.
+            ("images", "ls -ld /var/lib/waydroid /var/lib/waydroid/images 2>&1; stat -c '%n %s' /var/lib/waydroid/images/system.img /var/lib/waydroid/images/vendor.img 2>&1"),
+            ("binderfs", "grep -c binderfs /proc/filesystems 2>&1; mount 2>/dev/null | grep -e binder -e waydroid || echo 'binder not mounted'"),
+        ):
+            try:
+                proc = subprocess.run(["/bin/sh", "-c", cmd], stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, timeout=60)
+                out = proc.stdout.decode("utf-8", "replace")
+                seen[label] = out
+                say("container", "facts", "%s rc=%d %s"
+                    % (label, proc.returncode, clip(" | ".join(out.splitlines()), 400) or "no output"))
+            except Exception as exc:
+                seen[label] = ""
+                say("container", "facts", "%s could not run: %s: %s"
+                    % (label, type(exc).__name__, exc))
+
+        # THE EXPERIMENT IS GATED. Mounting binderfs and restarting the unit changes the machine, so it
+        # runs only when the machine is already wrong in the way the experiment can explain: no
+        # container, and images for one to be made of. If the container is there, or the images are
+        # not, the row says which of those it is instead of changing anything.
+        _lxc = seen.get("lxc", "")
+        _images = seen.get("images", "")
+        _no_container = ("doesn't exist" in _lxc) or ("does not exist" in _lxc) or ("not running" in _lxc)
+        def _img_ok(name, text):
+            # A name in a "No such file" line is not an image. A name beside a size is.
+            for line in (text or "").splitlines():
+                if name in line and "No such file" not in line and any(c.isdigit() for c in line):
+                    return True
+            return False
+        _has_images = _img_ok("system.img", _images) and _img_ok("vendor.img", _images)
+        if not _no_container:
+            say("container", "facts", "remount skipped: a waydroid container is already there (%s)"
+                % (clip(" ".join(_lxc.splitlines()), 120) or "lxc-info said nothing"))
+        elif not _has_images:
+            say("container", "facts", "remount skipped: no system.img and vendor.img under "
+                "/var/lib/waydroid/images, and mounting binderfs cannot create a container with nothing "
+                "to run (%s)" % (clip(" ".join(_images.splitlines()), 160) or "images said nothing"))
+        else:
+            try:
+                proc = subprocess.run(["/bin/sh", "-c",
+                    "mkdir -p /dev/binderfs; mountpoint -q /dev/binderfs || mount -t binder binder /dev/binderfs 2>&1; "
+                    "systemctl restart waydroid-container 2>&1; sleep 6; lxc-ls -f 2>&1 | head -10; "
+                    "lxc-info -n waydroid 2>&1 | head -10"],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                out = proc.stdout.decode("utf-8", "replace")
+                say("container", "facts", "remount rc=%d CHANGED THE MACHINE (mounted binderfs on "
+                    "/dev/binderfs and restarted waydroid-container) %s"
+                    % (proc.returncode, clip(" | ".join(out.splitlines()), 400) or "no output"))
+            except Exception as exc:
+                say("container", "facts", "remount could not run: %s: %s" % (type(exc).__name__, exc))
         return 0
 
     if verb == "ready":
@@ -1148,6 +1355,7 @@ def main(argv):
         # 50646661644 measured what that costs: started as root, the session manager has neither a
         # display nor a session bus ("Autolaunch error: X11 initialization failed.") and the session
         # stays STOPPED while everything under it is correct.
+        stage("binder")
         rc = load_binder()
         if rc != 0:
             return rc
@@ -1178,13 +1386,18 @@ def main(argv):
         except Exception as exc:
             say("homedata", "fail", "could not hand %s to the session user: %s" % (homedata, exc))
 
-        if not initialized():
+        _init_at = initialized()
+        if _init_at:
+            # Said out loud, with the directory: "initialized" that cannot name where the images are
+            # is the word that let this run skip its init and start a container with nothing to run.
+            say("init", "skipped", "already initialized against the images at %s" % _init_at)
+        else:
             # `waydroid init` refused inside the build chroot: the binder driver it checks for
             # belongs to the image's kernel and cannot load on the build host. So the two images
             # arrive on the disc, in waydroid's own preinstalled path, and init runs here instead,
             # where the driver does load. With preinstalled images present, waydroid 1.6.3 writes
             # its config, points at those images and returns without touching the network.
-            rc, out = run([WAYDROID, "init", "-f"], timeout=600)
+            rc, out = run_staged([WAYDROID, "init", "-f"], "waydroid-init", 600)
             _append(SESSION_LOG, out)
             if rc != 0:
                 say("init", "fail", "waydroid init exit %s: %s"
@@ -1193,7 +1406,7 @@ def main(argv):
             say("init", "ok", "waydroid is initialized from the images on the disc")
         # The container first: a session with no container is a socket with nothing behind it, and
         # waydroid starts them as two services for that reason.
-        rc, out = run([WAYDROID, "container", "start"], timeout=180)
+        rc, out = run_staged([WAYDROID, "container", "start"], "container-start", 180)
         if rc is None or rc != 0:
             say("session-ready", "fail", "waydroid container start exited %s: %s"
                 % (rc, clip((out or "").strip().replace("\n", " | "), 300)))
@@ -1389,9 +1602,29 @@ def main(argv):
             "the installer was given %s (%s bytes); inside the container that path is %s"
             % (apkpath, os.path.getsize(apkpath) if os.path.exists(apkpath) else "unreadable",
                (seen[0] if seen else "unread (exit %s)" % trc)))
-        rc, out = run([WAYDROID, "app", "install", apkpath], timeout=300)
+        # 120s, not 300: run 51261841425 ran the installer as orion(1000), which got past the
+        # session check root failed, and then sat inside it until the run's wall-clock bound killed
+        # the proof. A hang with three logs is a diagnosis; a hang with none is a mystery.
+        rc, out, ctx = run_session([WAYDROID, "app", "install", apkpath], timeout=120)
+        say("install", "context", "the installer ran as %s" % ctx)
         say("install", "said", "waydroid app install exited %s: %s"
             % (rc, clip((out or "").strip().replace("\n", " | "), 400) or "no output"))
+        if rc is None and "timeout:" in (out or ""):
+            say("install", "hang",
+                "waydroid app install did not answer within 120s, so nothing was installed and "
+                "nothing was refused: this is the absence of an answer")
+            _hrc, _hsaid = container_cmd(["/system/bin/logcat", "-d", "-t", "60"], timeout=60)
+            say("install", "hanglogcat", clip((_hsaid or "").strip().replace("\n", " | "), 600)
+                or "logcat said nothing (exit %s)" % _hrc)
+            _hrc, _hsaid = container_cmd(["/system/bin/dmesg"], timeout=60)
+            _hlines = [l for l in (_hsaid or "").splitlines() if l.strip()]
+            say("install", "hangdmesg", clip(" | ".join(_hlines[-12:]), 600)
+                or "the container's dmesg said nothing (exit %s)" % _hrc)
+            _hrc, _hsaid = run(["dmesg"], timeout=30)
+            _hlines = [l for l in (_hsaid or "").splitlines() if l.strip()]
+            say("install", "hanghost", clip(" | ".join(_hlines[-12:]), 600)
+                or "the host's dmesg said nothing (exit %s)" % _hrc)
+            return 3
         if rc != 0:
             say("install", "fail", "waydroid app install exited %s: %s" % (rc, clip(out, 200)))
             return 1
@@ -1441,7 +1674,7 @@ def main(argv):
         # `pm list packages` through lxc-attach is the package manager's. Zero packages in total
         # from the first and a package from the second is the client being wrong, and the install
         # row above would have called the package absent on the wrong one.
-        rawc, rawout = run([WAYDROID, "app", "list"], timeout=120)
+        rawc, rawout, _ctx = run_session([WAYDROID, "app", "list"], timeout=120)
         pmc, pmout = container_cmd(["/system/bin/pm", "list", "packages"], timeout=60)
         say("install", "listraw",
             "waydroid app list exit %s: %s; pm list packages inside exit %s: %s"
@@ -1479,7 +1712,7 @@ def main(argv):
         if arg not in pkgs:
             say("launch", "fail", "package %s is not installed in the runtime" % arg)
             return 1
-        rc, out = run([WAYDROID, "app", "launch", arg], timeout=120)
+        rc, out, _ctx = run_session([WAYDROID, "app", "launch", arg], timeout=120)
         if rc != 0:
             say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, clip(out.strip(), 200)))
             return 1

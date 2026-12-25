@@ -18,21 +18,53 @@
 #      measured, and the step must not read as a finding about the product
 #
 # Usage:
+# A SECOND CLOCK: THE HEARTBEAT. On 24 December a disk-install step sat for 143 minutes while its log kept
+# printing and the one instrument that proved it was alive - the heartbeat branch - stopped moving at
+# 19:54:32Z and was never heard from again. Silence is not the only way a step dies: a step that loops and
+# prints can be just as dead, and the only thing that knew was the branch nobody was watching. So when
+# --heartbeat-minutes is given, this also asks whether the heartbeat branch has moved in that long, and
+# stops the step with its own sentence when it has not. A heartbeat that stops is not a hope, it is a fault.
+#
 #   bash tools/ci/no-silence.sh --minutes 15 -- ./run-the-thing.sh
+#   bash tools/ci/no-silence.sh --minutes 15 --heartbeat-minutes 20 -- ./run-the-thing.sh
 #   bash tools/ci/no-silence.sh --self-test
 set -uo pipefail
 
 SELF=0
 MINUTES=""
+HB_MINUTES=""
 CMD=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --self-test) SELF=1; shift ;;
     --minutes) MINUTES="${2:-}"; shift 2 ;;
+    --heartbeat-minutes) HB_MINUTES="${2:-}"; shift 2 ;;
     --) shift; CMD=("$@"); break ;;
     *) echo "no-silence: unknown argument $1" >&2; exit 2 ;;
   esac
 done
+
+# How old the heartbeat is, in seconds, and whether that is too old. Kept as two functions so the rule can be
+# tested without a network: a watchdog whose decision is only exercised by a real outage is a watchdog nobody
+# has seen work.
+hb_age_seconds(){
+  local repo="${GITHUB_REPOSITORY:-}" branch="${ORION_HEARTBEAT_BRANCH:-heartbeat/iso}" when
+  [ -n "$repo" ] || { echo ""; return 0; }
+  when=$(curl -sS --max-time 20 -H "Authorization: Bearer ${GH_TOKEN:-}" \
+           "https://api.github.com/repos/${repo}/commits?sha=${branch}&per_page=1" 2>/dev/null \
+         | python3 -c 'import json,sys,datetime
+try:
+    c=json.load(sys.stdin)[0]["commit"]["author"]["date"]
+    t=datetime.datetime.strptime(c,"%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    print(int((datetime.datetime.now(datetime.timezone.utc)-t).total_seconds()))
+except Exception:
+    print("")' 2>/dev/null)
+  printf '%s' "$when"
+}
+hb_stale(){ # hb_stale <age-seconds-or-empty> <bound-seconds>
+  case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$1" -ge "$2" ]
+}
 
 if [ "$SELF" = 1 ]; then
   tmp="$(mktemp -d)"; rc=0
@@ -62,6 +94,10 @@ if [ "$SELF" = 1 ]; then
   else
     echo "SELF-TEST FAIL: failing child gave exit $got"; rc=1
   fi
+  # The heartbeat rule: stale means stale, fresh means fresh, and an unreadable age is not a fault to invent.
+  if hb_stale 1800 1200; then echo "PASS self-test: a heartbeat 1800s old is stale against a 1200s bound"; else echo "SELF-TEST FAIL: a stale heartbeat was not called stale"; rc=1; fi
+  if hb_stale 600 1200; then echo "SELF-TEST FAIL: a fresh heartbeat was called stale"; rc=1; else echo "PASS self-test: a heartbeat 600s old is not stale against a 1200s bound"; fi
+  if hb_stale "" 1200; then echo "SELF-TEST FAIL: an unreadable heartbeat age was treated as stale"; rc=1; else echo "PASS self-test: an unreadable age is not turned into a fault"; fi
   rm -rf "$tmp"
   exit $rc
 fi
@@ -73,6 +109,16 @@ fi
 case "$MINUTES" in ''|*[!0-9.]*) echo "no-silence: --minutes must be a number of minutes" >&2; exit 2 ;; esac
 bound=$(awk -v m="$MINUTES" 'BEGIN { printf "%d", m * 60 }')
 if [ "$bound" -lt 5 ]; then echo "no-silence: --minutes $MINUTES is under five seconds, which measures nothing" >&2; exit 2; fi
+hb_bound=""
+if [ -n "$HB_MINUTES" ]; then
+  case "$HB_MINUTES" in ''|*[!0-9]*) echo "no-silence: --heartbeat-minutes must be a whole number of minutes" >&2; exit 2 ;; esac
+  hb_bound=$((HB_MINUTES * 60))
+  if [ "$hb_bound" -lt 60 ]; then echo "no-silence: --heartbeat-minutes $HB_MINUTES is under a minute, which measures nothing" >&2; exit 2; fi
+  if [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
+    echo "no-silence: --heartbeat-minutes was asked for but there is no GH_TOKEN or GITHUB_REPOSITORY, so the heartbeat cannot be read - refusing rather than watching nothing" >&2
+    exit 2
+  fi
+fi
 log="$(mktemp)"
 last=0; quiet=0
 
@@ -82,6 +128,21 @@ while kill -0 "$pid" 2>/dev/null; do
   sleep 5
   size=$(stat -c%s "$log" 2>/dev/null || echo 0)
   if [ "$size" -gt "$last" ]; then last="$size"; quiet=0; else quiet=$((quiet + 5)); fi
+  if [ -n "$hb_bound" ] && [ $(( $(date +%s) % 60 )) -lt 5 ]; then
+    hb_age="$(hb_age_seconds)"
+    if hb_stale "$hb_age" "$hb_bound"; then
+      stage_note=""
+      if [ -n "${ORION_STAGE_FILE:-}" ] && [ -s "${ORION_STAGE_FILE}" ]; then
+        stage_note=" - last stage it named: $(tail -n 1 "$ORION_STAGE_FILE")"
+      fi
+      echo "COULD-NOT-RUN: the heartbeat stopped ${hb_age}s ago and has not moved for the ${HB_MINUTES} minute(s) this step allows, so the step was stopped - the step may still be printing, but nothing is proving it is alive${stage_note}" >&2
+      pkill -TERM -P "$pid" 2>/dev/null || true
+      kill -TERM "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null
+      rm -f "$log"
+      exit 3
+    fi
+  fi
   if [ "$quiet" -ge "$bound" ]; then
     # WHICH STAGE WAS SILENT, when the command says. A watchdog that reports only "the step was silent" leaves
     # the next person to guess which of a dozen phases it was in; the child writes its current phase to
