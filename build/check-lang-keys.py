@@ -123,7 +123,11 @@ def with_shell_patches(shell_dir):
     # THE FILLS ARE CELLS APPLIED BY KEY, not a diff against a shell generation, so the gate applies them
     # the same way the re-vendor does. A gate that measured the patches and not the fills would measure a
     # tree nobody builds - which is the defect this whole function exists to prevent.
-    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", dest]
+    # The fills are applied to a COPY of the tree, so the record of what they replaced belongs beside that
+    # copy: writing the tree's record from a measurement leaves entries naming a tree that no longer exists,
+    # and the next revert restores an English copy that the real pack never carried.
+    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", dest,
+                 "--record", os.path.join(os.path.dirname(dest) or ".", "shell-fill-over-english.measure.json")]
     _tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
     if os.path.isfile(_tool):
         fills_cmd += ["--index-tool", _tool]

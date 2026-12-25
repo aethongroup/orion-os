@@ -38,6 +38,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELLS = os.path.join(HERE, "shell-fill-cells.json")
+# What a cell replaced, where the pack already answered the key with the ENGLISH. A cell that lands on an
+# English copy cannot be reversed by deleting it: upstream carried the key, so deleting leaves a pack that
+# no longer matches the bytes the site served. This record is written by apply and consumed by revert, and
+# a cell that replaced an English copy and has no entry here is REFUSED rather than deleted.
+OVER_ENGLISH = os.path.join(HERE, "shell-fill-over-english.json")
 DEFAULT_TREE = os.path.join(HERE, "live", "includes.chroot", "usr", "share", "orion", "shell")
 
 
@@ -55,6 +60,32 @@ def load_cells(path):
                 raise SystemExit("%s: %s %s carries an empty value - an empty cell is a missing translation "
                                  "wearing a value's clothes" % (path, code, key))
     return cells
+
+
+def load_over_english(path=None):
+    """What the fills replaced, pack by pack: only cells that landed on an English copy are in here."""
+    path = path or OVER_ENGLISH
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    got = doc.get("cells")
+    return got if isinstance(got, dict) else {}
+
+
+def save_over_english(cells, path=None):
+    path = path or OVER_ENGLISH
+    doc = {"_note": "what a fill replaced, where the pack already answered the key with the ENGLISH. Written by "
+                    "build/shell-fills.py apply, consumed by its revert, so a cell that landed on an English copy "
+                    "reverses to that English copy instead of deleting a key the site served. A cell that replaced "
+                    "an English copy and is missing here is refused on revert, never deleted.",
+           "cells": cells}
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1, sort_keys=True)
+        fh.write("\n")
 
 
 def load_identical(path):
@@ -206,7 +237,7 @@ def maintain_index(tree, wrote, tool, verbose=True):
     return 0
 
 
-def apply(tree, cells, identical=None, index_tool=None, verbose=True):
+def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None):
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
     english_bad, gaps = check_against_english(adds, english, identical)
@@ -230,14 +261,23 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True):
               % total, file=sys.stderr)
         return 1
     written = 0
+    replaced = load_over_english(record_path)
     for code, pack in sorted(adds.items()):
         path = _pack_path(tree, code)
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         for key, value in pack.items():
+            if key in data and isinstance(data[key], str) and data[key].strip():
+                # The only way a cell is written over an existing value is that the value IS the English:
+                # an English copy is the gap standing in the cell, not the site's wording. The position is
+                # recorded too, because a key put back at the end of the pack moves bytes no fill touched
+                # and the reverted file would no longer be the file the site served.
+                replaced.setdefault(code, {})[key] = {"english": data[key], "at": list(data).index(key)}
             data[key] = value
         _write(path, data)
         written += len(pack)
+    if written:
+        save_over_english(replaced, record_path)
     if verbose:
         print("fills: read %d pack(s) of %d the cells name, applied %d cell(s), %d already carried by the pack"
               % (packs_read, packs_named, written, carried))
@@ -247,7 +287,7 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True):
     return maintain_index(tree, written, index_tool, verbose=verbose)
 
 
-def revert(tree, cells, verbose=True):
+def revert(tree, cells, verbose=True, record_path=None):
     """Take the fills back out, so the upstream bytes can be proved.
 
     A cell is removed when its pack carries exactly the value this file names - that is the cell this file
@@ -258,6 +298,8 @@ def revert(tree, cells, verbose=True):
     problems = []
     packs_read = 0
     removed = 0
+    restored = 0
+    record = load_over_english(record_path)
     for code in sorted(cells):
         path = _pack_path(tree, code)
         if not os.path.isfile(path):
@@ -282,9 +324,24 @@ def revert(tree, cells, verbose=True):
                                 % (code, key, data[key], value))
         if not drop:
             continue
+        # ONE PASS, IN THE PACK'S OWN ORDER. Deleting first and re-inserting afterwards moves keys the fill
+        # never touched, and then the reverted file is not the file the site served even though every value
+        # in it is right. A restored key goes back where it stood; a cell over a missing key is simply gone.
+        restore = {}
         for key in drop:
-            del data[key]
-        _write(path, data)
+            entry = record.get(code, {}).get(key)
+            if entry is not None:
+                restore[key] = entry if isinstance(entry, str) else entry.get("english", "")
+        rebuilt = {}
+        for key, value in data.items():
+            if key in drop:
+                if key in restore:
+                    rebuilt[key] = restore[key]
+                    restored += 1
+                record.get(code, {}).pop(key, None)
+            else:
+                rebuilt[key] = value
+        _write(path, rebuilt)
         removed += len(drop)
     if packs_read == 0:
         print("UNMEASURED: read 0 of %d pack(s) under %s" % (len(cells), tree), file=sys.stderr)
@@ -293,9 +350,11 @@ def revert(tree, cells, verbose=True):
         for p in problems:
             print("REFUSED: %s" % p, file=sys.stderr)
         return 1
+    if restored or os.path.isfile(OVER_ENGLISH):
+        save_over_english({c: v for c, v in record.items() if v}, record_path)
     if verbose:
-        print("fills reverted: read %d pack(s) of %d the cells name, removed %d cell(s)"
-              % (packs_read, len(cells), removed))
+        print("fills reverted: read %d pack(s) of %d the cells name, removed %d cell(s), %d of them put the "
+              "English copy back that the fill had replaced" % (packs_read, len(cells), removed, restored))
     return 0
 
 
@@ -340,6 +399,10 @@ def self_test():
 
     cells = {"cells": {"de": {"a_sec": "Sicherheit", "b_new": "Neu"}}}
     with tempfile.TemporaryDirectory() as td:
+        # The self-test writes its own record: a test that writes into the tree it is testing leaves a file
+        # behind that the next run reads, and then a passing case depends on what an earlier case did.
+        global OVER_ENGLISH
+        OVER_ENGLISH = os.path.join(td, "over-english.json")
         cells_path = os.path.join(td, "cells.json")
         with open(cells_path, "w", encoding="utf-8") as fh:
             json.dump(cells, fh)
@@ -432,17 +495,21 @@ def main(argv):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--record", default=None,
+                    help="where the record of what a fill replaced lives (default: build/shell-fill-over-english.json). "
+                         "The fixture passes its own, so a test run cannot write into the tree it is testing.")
     args = ap.parse_args(argv[1:])
     if args.self_test:
         return self_test()
     cells = load_cells(args.cells)
     identical = load_identical(args.cells)
     if args.revert:
-        return revert(args.tree, cells, verbose=not args.quiet)
+        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record)
     if args.check:
         return check(args.tree, cells)
     return apply(args.tree, cells, identical=identical,
-                 index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet)
+                 index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet,
+                 record_path=args.record)
 
 
 if __name__ == "__main__":

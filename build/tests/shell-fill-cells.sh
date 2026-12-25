@@ -17,6 +17,8 @@ trap 'rm -rf "$tmp"' EXIT
 fail=0
 
 # The module's own fixture: the rules above, each asserted inside it, on packs it builds itself.
+# Every apply here passes its own --record: a fixture that writes the tree's record file leaves state behind
+# that the next run reads, and then a passing case depends on what an earlier case did.
 out=$(python3 "$tool" --self-test 2>&1); rc=$?
 echo "  self-test: exit $rc"
 echo "$out" | sed 's/^/    /'
@@ -38,7 +40,7 @@ for stamp in vA vB; do
 done
 
 for stamp in vA vB; do
-  out=$(python3 "$tool" --tree "$tmp/$stamp" --cells "$cells" 2>&1); rc=$?
+  out=$(python3 "$tool" --tree "$tmp/$stamp" --cells "$cells" --record "$tmp/rec-$stamp.json" 2>&1); rc=$?
   echo "  apply on $stamp: exit $rc"
   echo "$out" | sed 's/^/    /'
   [ "$rc" -eq 0 ] || { echo "  FAIL the cells did not apply to the $stamp pack set"; fail=1; }
@@ -63,8 +65,8 @@ mkdir -p "$tmp/vC/lang"
 printf '%s' '{"_meta":{"agent":0},"unrelated":"x"}' > "$tmp/vC/lang/xx.json"
 printf '%s' '{"c_one":"One","c_two":"Two","c_three":"Three"}' > "$tmp/vC/lang/en.json"
 cp "$tmp/vC/lang/xx.json" "$tmp/vC.orig.json"
-python3 "$tool" --tree "$tmp/vC" --cells "$cells" >/dev/null 2>&1
-python3 "$tool" --tree "$tmp/vC" --cells "$cells" --revert >/dev/null 2>&1 || { echo "  FAIL revert refused"; fail=1; }
+python3 "$tool" --tree "$tmp/vC" --cells "$cells" --record "$tmp/rec-vC.json" >/dev/null 2>&1
+python3 "$tool" --tree "$tmp/vC" --cells "$cells" --record "$tmp/rec-vC.json" --revert >/dev/null 2>&1 || { echo "  FAIL revert refused"; fail=1; }
 if cmp -s "$tmp/vC.orig.json" "$tmp/vC/lang/xx.json"; then
   echo "  revert: byte-identical to the pack before the fill"
 else
@@ -75,14 +77,14 @@ fi
 printf '%s' '{"cells": {"xx": {"c_four": "Four"}}}' > "$tmp/english.json"
 printf '%s' '{"_meta":{"agent":0},"unrelated":"x"}' > "$tmp/vB/lang/xx.json"
 printf '%s' '{"c_one":"One","c_two":"Two","c_three":"Three","c_four":"Four"}' > "$tmp/vB/lang/en.json"
-out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/english.json" 2>&1); rc=$?
+out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/english.json" --record "$tmp/rec-english.json" 2>&1); rc=$?
 echo "  an English copy: exit $rc"
 [ "$rc" -eq 1 ] || { echo "  FAIL an English copy was not refused"; fail=1; }
 echo "$out" | grep -q "c_four" || { echo "  FAIL the refusal did not name the cell"; fail=1; }
 
 # An empty value is refused at load.
 printf '%s' '{"cells": {"xx": {"c_one": "  "}}}' > "$tmp/empty.json"
-out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/empty.json" 2>&1); rc=$?
+out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/empty.json" --record "$tmp/rec-empty.json" 2>&1); rc=$?
 echo "  an empty cell: exit $rc"
 [ "$rc" -ne 0 ] || { echo "  FAIL an empty cell value was accepted"; fail=1; }
 
@@ -90,14 +92,14 @@ echo "  an empty cell: exit $rc"
 # A cells file that names only packs the tree does not carry read nothing at all, which is exit 3 -
 # the same rule as an empty tree: a run that read no pack is not a pass, whatever it was asked to do.
 printf '%s' '{"cells": {"zz": {"c_one": "Eins"}}}' > "$tmp/gone.json"
-out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/gone.json" 2>&1); rc=$?
+out=$(python3 "$tool" --tree "$tmp/vB" --cells "$tmp/gone.json" --record "$tmp/rec-gone.json" 2>&1); rc=$?
 echo "  a cells file naming only missing packs: exit $rc"
 [ "$rc" -eq 3 ] || { echo "  FAIL it did not exit 3"; fail=1; }
 echo "$out" | grep -q "zz" || { echo "  FAIL the refusal did not name the pack"; fail=1; }
 
 # A tree with no packs is not a pass.
 mkdir -p "$tmp/bare"
-out=$(python3 "$tool" --tree "$tmp/bare" --cells "$cells" 2>&1); rc=$?
+out=$(python3 "$tool" --tree "$tmp/bare" --cells "$cells" --record "$tmp/rec-bare.json" 2>&1); rc=$?
 echo "  no packs at all: exit $rc"
 [ "$rc" -eq 3 ] || { echo "  FAIL a tree with no packs did not exit 3"; fail=1; }
 
