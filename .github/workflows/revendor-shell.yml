@@ -285,6 +285,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 build/verify-shell.py
+          # The verifier reads the fills record and the fills revert consumes what it reads, so the second
+          # run in one tree used to report be and ceb as broken provenance. The fixture is that sequence.
+          sh build/tests/shell-provenance-repeat.sh
           python3 build/check-shell-tip.py || {
             rc=$?
             if [ "$rc" -eq 3 ]; then

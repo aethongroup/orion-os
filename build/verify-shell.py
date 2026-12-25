@@ -139,7 +139,21 @@ if os.path.isfile(FILLS):
             else:
                 with open(src_en, "rb") as fh, open(os.path.join(td, "lang", "en.json"), "wb") as out:
                     out.write(fh.read())
-            rev = subprocess.run([sys.executable, FILL_TOOL, "--tree", td, "--revert", "--quiet"],
+            # THE GATE MAY NOT EAT ITS OWN EVIDENCE. revert() consumes the record it reads - every entry
+            # it uses is popped and the file written back - so running this verifier wrote into the repo's
+            # copy, and the SECOND run in the same tree then reported be and ceb as a provenance break that
+            # never happened (measured 2026-12-25: run 1 "shell provenance ok", run 2 "lang/be.json with the
+            # fills reverted is f1d205b7..., not the upstream f23fc711... the record names"). CI clones fresh
+            # on every run and never saw it; anyone measuring twice in one tree did, and "restore the file
+            # first" is a habit, not a mechanism. So the record is READ from the tree and written only into
+            # the temp tree: the repo's copy is never opened for writing.
+            rec_src = os.path.join(HERE, "shell-fill-over-english.json")
+            rec_copy = os.path.join(td, "shell-fill-over-english.json")
+            if os.path.isfile(rec_src):
+                with open(rec_src, "rb") as fh, open(rec_copy, "wb") as out:
+                    out.write(fh.read())
+            rev = subprocess.run([sys.executable, FILL_TOOL, "--tree", td, "--revert", "--quiet",
+                                  "--record", rec_copy],
                                  capture_output=True, text=True)
             if rev.returncode != 0:
                 bad.append("the pack fills do not revert to the upstream bytes: %s"
