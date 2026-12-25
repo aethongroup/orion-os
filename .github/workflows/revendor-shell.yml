@@ -64,6 +64,29 @@ jobs:
             exit 3
           }
 
+      # A DERIVED FILE IS A CACHE, NOT CONTENT. fetch-shell.py stops when a recorded file's bytes moved without a
+      # re-vendor writing them, and lang/index.json is written by the generator from the packs - so a tree whose
+      # index was refreshed by a declared patch (or left stale by anything) reads to that guard as a hand-edit of
+      # the tree. Measured 2026-12-25: the language lane's patch 0010 carried a regenerated index, the guard
+      # refused the re-vendor over it, and orion-os could not re-vendor at all. The rule the guard enforces is
+      # right (a hand-edited PACK is still refused); what it was missing is that this one file is derived. So the
+      # generator runs BEFORE the guard looks: the index in the tree is then whatever the generator says for those
+      # packs, the guard compares a current tree, and a pack someone edited by hand still differs and is still
+      # named. The same step runs again after the fetch, on the packs the fetch brought.
+      - name: Refresh the derived language index before the guard compares the tree
+        run: |
+          set -euo pipefail
+          LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
+          URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+          if ! curl -fsS "$URL" -o /tmp/lang_index-pre.py; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: the generator could not be fetched from orion-web at $REF, so the derived index was not refreshed and the re-vendor's guard was not given a current tree. Nothing was fetched or committed."
+            exit 3
+          fi
+          python3 /tmp/lang_index-pre.py --lang "$LANG_DIR"
+          echo "derived index refreshed before the guard: $(sha256sum "$LANG_DIR/index.json" | cut -d' ' -f1)"
+
       - name: Re-fetch the deployed shell
         env:
           # The fetch diffs the tree against the deployment's own file list, which lives in
