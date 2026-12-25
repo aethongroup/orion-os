@@ -7,7 +7,7 @@
  "build": "aff874ada306",
  "version": "0.6.26",
  "page_stamp": "orion-web-v849",
- "fetched_at": "2026-12-25T04:45:04+02:00",
+ "fetched_at": "2026-12-25T05:07:50+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -32,7 +32,7 @@
    "file": "lang/da.json",
    "why": "# why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002 #      proved that the declared form survives one (re-vendor 6a9f6a9 kept ga, mt, be and cs filled). # # what: da (Danish) - 30 plural cells (two categories: one, other) and all 59 non-plural strings. The waiver #       shrinks in the same commit: 8,306 -> 8,219 cells, 94 -> 93 packs owing. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 strings #       are governed by build/lang-59-glossary.md, whose notes travel in build/lang-59-queue.json.",
    "upstream_sha256": "d203ec79377fd7408e1c8c482bf26bdeb98206b43dfb44326b6b8a0e550a6e58",
-   "sha256": "a9dc840bf677d13a3bf310014ba442fe752043ef92695dfceb9db2630d567bc2"
+   "sha256": "8a92a9a09d3c873912a5191cda5b8bb77da9c9e651979bd7e42332c09f75e151"
   },
   {
    "path": "build/shell-patches/0009-fill-ga-mt-be-cs-against-v845.patch",
@@ -45,7 +45,7 @@
    "file": "lang/be.json",
    "why": "# why: 0002 carried these fills and stopped applying forward: the re-vendor fetches the packs the site serves, #      and those bytes moved under it. Retiring it left the cells it used to fill missing again, so this patch #      carries the same values against the bytes the site serves today (orion-web-v845, build 9739c91ca344). #      It is the same fill, re-cut - not a new claim about the language. # # what: ga 72 cells, mt 59, be 115, cs 115, taken cell for cell from 0002's own added lines and re-applied where #       the fetched pack is still missing them. Every one of the 361 was absent from the fetched pack. # # rule: a fill lands as a patch against the bytes that ship, because the re-vendor rewrites the tree. A patch #       cut against a tree that no longer exists is the defect this replaces.",
    "upstream_sha256": "7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64",
-   "sha256": "48869f5bcb8e23c2c95fe986a890d17f896061be226874cf4ae8d11ac522768d"
+   "sha256": "0f25f3c2ae5499bcd549fe12683f190b6ec6b3a3facb474fd3d8ee3ed6c6f676"
   },
   {
    "path": "build/shell-patches/0010-fill-de-fr-cy-against-v845.patch",
@@ -57,7 +57,7 @@
    "file": "lang/cy.json",
    "why": "# why: the de, fr and cy fills were carried in the vendored packs and a re-vendor (f190683, stamp orion-web-v845) #      took them out: de 1,189 -> 1,102 keys, fr 1,146 -> 1,102, cy 1,192 -> 1,106, and the picker went backwards #      with them. A fill that lives only in the vendored tree is a fill the next re-vendor removes, which is what #      this form exists to prevent. The cells are restored from the fill patches that produced them (0004-0007 at #      8eda96d), and the dated new-drawn record shrinks by every cell this fills, in the same commit. # # what: de (30 plural cells + 52 strings), fr (44 cells), cy (86 cells) - 212 cells across three packs, taking them #       to de 1,185, fr 1,146, cy 1,192 keys. Five de cells are NOT restored: sec_fw, sec_boot, br_downloads, #       br_filter and br_start_title were filled with the English source, and an English copy in a pack is a gap, #       not a translation - they stay on the dated new-drawn record and are counted there. The waiver does not move: it was already shrunk for these cells. # # rule: a fill of the vendored tree is a declared patch or it is temporary. The packs carrying it is the state the #       patch produces, never a reason to retire the patch. # diff --git a/lang/cy.json b/lang/cy.json index 928127b..9009509 100644 diff --git a/lang/de.json b/lang/de.json # re-measured 2026-12-25 against what the site serves NOW, and regenerated: the upstream packs moved under the # old hunk (da 1,108 keys, de 1,108, fr 1,108, cy 1,112 at the time of writing), so the patch no longer applied # and the re-vendor refused it rather than guessing. The base and the result are both re-read from the tree as it # is: base = the pack the site serves, result = the pack this repository carries. Measured deltas, per pack: #   da  +82 keys, 2 values corrected (br_close, br_downloads)  -> 1,190 keys #   de  -5 keys (the English copies that stay gaps)            -> 1,103 keys #   fr  -5 keys                                               -> 1,103 keys #   cy  -5 keys                                               -> 1,107 keys # Nothing else moves: the applied result is byte-for-byte the pack in build/live/.../shell/lang.",
    "upstream_sha256": "7d982e4425b283025ff0f247c9fb2952c3a7d7449954f9874ae087cc4ed7e7ec",
-   "sha256": "0be3b0534787172db24cc633ce7f7866295ac61ff1cd482387a642be6833c18f"
+   "sha256": "56345b903a9aeb390f66b21e1d39766f84d663864bf3f10988ca4934391cfa1d"
   },
   {
    "path": "build/shell-patches/0002-fill-ga-mt-be-cs-packs.patch",
@@ -5998,8 +5998,8 @@
    "bytes": 51492
   },
   "lang/be.json": {
-   "sha256": "a134af9b8b5bac1552316d25afe47754f97ce1f28aa768b29abb025fb8c97abd",
-   "bytes": 78770,
+   "sha256": "4004c23341f1b25b54f913d16358f2d3b9a443aec94d61248aa81d2a5763113e",
+   "bytes": 80043,
    "upstream_sha256": "7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64"
   },
   "lang/bg.json": {
@@ -6023,23 +6023,23 @@
    "bytes": 50079
   },
   "lang/cs.json": {
-   "sha256": "f581ab82a5c0c8c88c682eda0bb98ac4df2096dc68127d25656231a7d8dbfee3",
-   "bytes": 56139,
+   "sha256": "2c833a4c798bdc12294d059e7d48d0a4cf20e979f9d1df476a6c96c468a9235a",
+   "bytes": 57602,
    "upstream_sha256": "56e2b2eb339caafcfc3e11d47b7d96508f9ebfce526f0a028068b84ab79d3184"
   },
   "lang/cy.json": {
-   "sha256": "9ec8185fb106d9dcdd3bd8a19018e6902c344fd89cb63337a651648cc2988475",
-   "bytes": 48418,
+   "sha256": "b3022b1de2b672959732b7fad1798cc5e10417ac4edfbb3336e725d01cd9196f",
+   "bytes": 51999,
    "upstream_sha256": "7d982e4425b283025ff0f247c9fb2952c3a7d7449954f9874ae087cc4ed7e7ec"
   },
   "lang/da.json": {
-   "sha256": "6609ee1bc5fb8278a86e80dcd2596c684aed4464a353df910bbf8393d6b71f77",
-   "bytes": 53693,
+   "sha256": "e649f2a165883504ae4ee895bed127e1054d8ffa9f5c74b4e805a98d1f88ffcb",
+   "bytes": 53864,
    "upstream_sha256": "d203ec79377fd7408e1c8c482bf26bdeb98206b43dfb44326b6b8a0e550a6e58"
   },
   "lang/de.json": {
-   "sha256": "399b46ce30587643bcb999ff44d13a78201bfbfe80715d3739223ebefbc354ef",
-   "bytes": 50943,
+   "sha256": "a834be1f5200fd659a895ddbbf7ad966516397ad077132d610cdb1336c7c402f",
+   "bytes": 54504,
    "upstream_sha256": "dd7e2258345a1cdee724111588b8577a9c2439bf0dfe345e010e14544ff7b9f5"
   },
   "lang/el.json": {
@@ -6075,8 +6075,8 @@
    "bytes": 49256
   },
   "lang/fr.json": {
-   "sha256": "b5ee714144b49e3f374066690c33faca1c5edd6213110a856a72eb75373872e6",
-   "bytes": 52846,
+   "sha256": "488f1dd4a5de34d61cbf9b1c6fd2526504791a8e75afc7347463bb53a6ca4e6a",
+   "bytes": 56446,
    "upstream_sha256": "4735bd44da7819eb59a703287f2e9fc5abc3df7c78dc13ee6e4b64946c5becdc"
   },
   "lang/fy.json": {
@@ -6084,8 +6084,8 @@
    "bytes": 47375
   },
   "lang/ga.json": {
-   "sha256": "c8fc9d9a5634d63f6f66563dcda3b54718b33c6dd7ba71c41b00f2af20c2ae2c",
-   "bytes": 56764,
+   "sha256": "35e80235d49ca8c045f0d09dd44c1a9439e631caad5579122441b4ba3a026ddc",
+   "bytes": 58187,
    "upstream_sha256": "f623d188b53512fcfde7c302cc99c254cbfd5b9156ff3a39920b4e480f703e2b"
   },
   "lang/gl.json": {
@@ -6137,8 +6137,8 @@
    "bytes": 50985
   },
   "lang/index.json": {
-   "sha256": "60d964f78683dd12e756961d703ca54de713897bc001daef049cdf37e98df943",
-   "bytes": 46011
+   "sha256": "f43f8709a2fb5cf5b3c78acc4b36668174fdf75481e0952bd692e60ea8b68921",
+   "bytes": 46012
   },
   "lang/is.json": {
    "sha256": "653d2d0f408322cc2f7659373210afceaa15ceb0fd8020612a038c141aa85748",
@@ -6225,8 +6225,8 @@
    "bytes": 48472
   },
   "lang/mt.json": {
-   "sha256": "ceb260d60250f0c5d59e581ae9cf23987b7fb3811a31c3392f933d43c2dff7df",
-   "bytes": 53449,
+   "sha256": "003f5cd667fb701cb7e490cfb566da7299f6d130f78ac747fac33f79d9723da0",
+   "bytes": 54695,
    "upstream_sha256": "2045bf0dbc347bf6a8a9fc3a1ec8ec045e6e3c21ce96af424ec4f8f7a66a297d"
   },
   "lang/my.json": {
@@ -7042,9 +7042,9 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T02:45:11+00:00",
+   "rebaselined_at": "2026-12-25T03:07:57+00:00",
    "previous_sha256": "c6c2290b2036a585ca8cbc82226a01e1a02639285916c43eee3436d3e0e12a49",
-   "sha256": "60d964f78683dd12e756961d703ca54de713897bc001daef049cdf37e98df943",
+   "sha256": "f43f8709a2fb5cf5b3c78acc4b36668174fdf75481e0952bd692e60ea8b68921",
    "generator": "orion-web tools/lang_index.py at commit aff874ada306",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
