@@ -1,32 +1,14 @@
 {
-  "run_id": "51806350474",
-  "head_sha": "e14447d39e07bc2ed92f078781de1048aed3260f",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51806350474",
+  "run_id": "51809850487",
+  "head_sha": "db0d9666292784658b92080bf87f8479e8f0a6be",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51809850487",
   "workflow": "build-iso.yml",
-  "verdict": "failure",
+  "verdict": "cancelled",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_exit": "3",
+  "gate_exit": "0",
   "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
-  "gate_last_line": "UNMEASURED: the pack fills did not apply (exit 1): REFUSED: 158 cell(s) would be written into the packs and lang/index.json would then describe numbers the packs no longer hold. Pass --index-tool <the generator that owns the counting rule> or set ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill. Nothing was written., so this run did not measure the tree the image builds",
-  "failed_steps": [
-    {
-      "job": "build",
-      "step": "Every key the selected shell can show exists in its language packs"
-    },
-    {
-      "job": "build",
-      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
-    },
-    {
-      "job": "build",
-      "step": "Split the disc into parts a release asset can hold"
-    },
-    {
-      "job": "build",
-      "step": "Keep the parts, their manifest and the disc's own digest"
-    }
-  ],
-  "last_completed_step": "149 Complete job (success)",
+  "last_completed_step": "59 The boot tests belong to the run that built the ISO (skipped)",
+  "step_in_progress": "60 Boot the ISO in QEMU and capture screenshots",
   "build_job_status": "completed"
 }
