@@ -26,6 +26,11 @@ run-name: Android proof - an APK installed and open, on screen inside ORBIT
 on:
   workflow_dispatch:
     inputs:
+      # WHAT THIS PROOF IS ABOUT, SAID WHERE THE INPUT IS SET: the workflow always checks out the branch head, so
+      # the proof's own scripts are today's while the ISO is the one iso_run names. A verdict from this run is a
+      # statement about that combination - today's instrument against that disc - and not about the disc's own
+      # commit. Dispatched on 2026-12-25 with iso_run naming a disc built from an older commit, which is how this
+      # note came to be written.
       iso_run:
         description: "Run id whose orion-iso- artifact to use. Empty builds the image here with the Android staging on."
         type: string
@@ -669,10 +674,10 @@ jobs:
           STOP_STATE="$(grep -o 'state=[a-z-]*' /tmp/android-proof-status.txt 2>/dev/null | tail -1 || true)"
           if [ "$STOP_STATE" = "state=stopped-at-bound" ]; then
             WHY="not run"
-            NOTE="the proof was stopped at its wall-clock bound, so nothing about the app, the instrument or the tree was measured: the status file's last line says so and this is not a finding about the product"
+            NOTE="the proof was stopped at its wall-clock bound, so nothing about the app, the instrument or the tree was measured: the status file's last line says so and this is not a finding about the product. The proof's scripts are the branch head at dispatch; only the ISO came from iso_run"
           elif [ -n "${PROOF_STOPPED:-}" ]; then
             WHY="not run"
-            NOTE="the proof was stopped at ${PROOF_STOPPED}, so nothing about the app, the instrument or the tree was measured: this is not a finding about the product"
+            NOTE="the proof was stopped at ${PROOF_STOPPED}, so nothing about the app, the instrument or the tree was measured: this is not a finding about the product. The proof's scripts are the branch head at dispatch; only the ISO came from iso_run"
           else
           case "${PROOF_OUTCOME:-}" in
             cancelled)

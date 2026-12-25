@@ -1940,6 +1940,15 @@ EOS
     FB_APP_LINE="$(grep -o 'FBAPP=[^ ]*' "$CURLOG" | tail -1)"
     fb_wait=$(( $(date +%s) - FB_T0 ))
     echo "  [${fb_wait}s] ${FB_LINE:-no state yet} ${FB_APP_LINE:-FBAPP=-}${QUESTION_AGE:+ question on screen ${QUESTION_AGE}s}"
+    # A FIRST-BOOT INSTALL IS NOT SILENCE. The watchdog reads the last line of the stage file, and this loop wrote
+    # one only when the phase changed - so a machine installing programs for twenty minutes looked dead to it, and
+    # run 51758972651's install step was stopped at "the heartbeat stopped 1205s ago" while done=7 of the first-boot
+    # apps were installed and one was in flight. Every poll now writes the stage with what the machine says, so the
+    # watchdog can tell a quiet install from a dead one. The stall rule above still owns "is it stuck"; this only
+    # says "it is still here".
+    LAST_PHASE="firstboot"
+    LAST_STAGE="installing at ${fb_wait}s: ${FB_LINE:-no state yet} ${FB_APP_LINE:-FBAPP=-}"
+    stage_write
     # The cap and the stall are read here, before the case below can break on a state:
     # both are about how long this has cost, not about what the machine said.
     if [ "$fb_wait" -ge "$FB_CEIL" ]; then FB_TIMEOUT=1; break; fi

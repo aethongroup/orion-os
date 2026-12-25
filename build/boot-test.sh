@@ -92,7 +92,10 @@ cleanup(){
   verdict="$(orion_boot_driver_verdict "$status" "$guest")"
   # One line that answers "what failed" without opening four artifact files. The claim names
   # are already collected in FAILED; the aggregate result alone left a reader to guess.
-  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status failed=${FAILED[*]:-none} unproven=$UNMEASURED"
+  # THE COUNT IS NOT THE LIST. A count of nine unproven rows with seven of them unnamed is the same as no count:
+  # the reader knows something is unproved and cannot go and look. The names go on the same line as the failures,
+  # so one line answers "what failed" and "what was never proved" without opening an artifact.
+  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status failed=${FAILED[*]:-none} unproven=$UNMEASURED unproven_names=${UNPROVEN[*]:-none}"
   printf '%s\n' "$summary" | tee "$OUT/boot-verdict.log"
   orion_phase "$summary"
   stages_summary
@@ -182,7 +185,7 @@ PLAN=( shell-pin live-console live-no-disk live-overlay live-writable live-insta
        light-desktop desktop-clock updates-fire upd-feed programs-wine programs-deb-open programs-deb-install
        stages-summary )
 PLANNED=${#PLAN[@]}
-EMITTED=(); MEASURED=0; UNMEASURED=0; LAST_ROW="none"; MACHINE_LOST_AFTER=""
+EMITTED=(); MEASURED=0; UNMEASURED=0; UNPROVEN=(); LAST_ROW="none"; MACHINE_LOST_AFTER=""
 claim(){
   local stage="$1" what="$2" artifact="$3" state="$4" in_plan=0 p
   for p in "${PLAN[@]}"; do [ "$p" = "$stage" ] && in_plan=1; done
@@ -194,10 +197,10 @@ claim(){
     # own state, it counts as unmeasured, and it names what stopped it: run 51121525607 had the
     # update host answer HTTP 429 and the row could only have been written as a red that blamed
     # the image for the runner's egress.
-    could-not-measure) echo "CLAIM could-not-measure $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)) ;;
+    could-not-measure) echo "CLAIM could-not-measure $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); MEASURED=$((MEASURED + 1)) ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
-    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)) ;;
+    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
   esac
 }
 # One line, printed to the log and to the run's step summary, which is the part of a run page a
