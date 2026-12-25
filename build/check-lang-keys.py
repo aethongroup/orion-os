@@ -544,9 +544,13 @@ def main(argv):
     #   * rows whose cell is filled are printed every run, so pruning is the gate's job and not a reader's memory.
     frozen = set()
     frozen_meta = {}
+    frozen_due = {}
+    frozen_recorded = {}
     try:
         doc = json.load(open(args.baseline, encoding="utf-8"))
         frozen = {(r["locale"], r["key"]) for r in doc["rows"]}
+        frozen_due = {(r["locale"], r["key"]): str(r.get("due") or "") for r in doc["rows"]}
+        frozen_recorded = {(r["locale"], r["key"]): str(r.get("recorded") or "") for r in doc["rows"]}
         frozen_meta = doc
     except Exception:  # noqa: BLE001
         print("no frozen list at %s: every gap counts as new" % args.baseline)
@@ -653,6 +657,28 @@ def main(argv):
         keys_here = [r["key"] for r in new if r["locale"] == code]
         print("  %-8s %3d new missing key(s): %s" % (code, len(keys_here), ", ".join(keys_here[:12])
                                                      + ("" if len(keys_here) <= 12 else " ...")))
+    # A RECORDED GAP THAT NOBODY COUNTS IS HOW A GAP BECOMES PERMANENT. Every row in the frozen list carries the
+    # date it was recorded and the date it is due. The count and the soonest due are printed every run, so the
+    # number of cells a language still owes is a figure on the screen rather than a line in a JSON file, and a
+    # row whose date has passed fails: fill the cell, or re-date the row in a commit that says why the date
+    # moved. Measured 2026-12-25: two strings the shell had started drawing sat in 25 packs with nothing that
+    # would ever bring them down, because a row without a date is a row that will still be there in a year.
+    today = datetime.date.today().isoformat()
+    undated = sorted(cell for cell in frozen if not frozen_due.get(cell))
+    overdue = sorted(cell for cell in frozen if frozen_due.get(cell) and frozen_due[cell] < today)
+    due_dates = sorted({d for d in frozen_due.values() if d})
+    owed = sorted(cell for cell in frozen if cell[0] in packs_read)
+    if owed:
+        print("recorded but owed: %d cell(s) across %d pack(s)%s"
+              % (len(owed), len({c[0] for c in owed}), (", soonest due " + due_dates[0]) if due_dates else ""))
+    for cell in undated:
+        print("FAIL: the frozen row %s %s carries no due date - a row with no date is a row that will still be"
+              " there in a year, so give it one" % cell)
+    for cell in overdue[:10]:
+        print("FAIL: the frozen row %s %s was due %s and the cell is still short - fill it, or re-date the row"
+              " in a commit that says why the date moved" % (cell[0], cell[1], frozen_due[cell]))
+    if undated or overdue:
+        return 1
     if stale:
         print("%d row(s) in the frozen list are covered now; delete them:" % len(stale))
         for locale, key in stale[:15]:

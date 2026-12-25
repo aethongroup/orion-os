@@ -99,7 +99,7 @@ frozen_list_self_test(){
   printf '%s\n' '{"k_one":"One","k_two":"Two"}' > "$D/shell/lang/en.json"
   printf '%s\n' '{"k_one":"Un"}' > "$D/shell/lang/fr.json"
   bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
-  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two"}]}' > "$D/base-ok.json"
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two","recorded":"2026-12-25","due":"2099-01-01"}]}' > "$D/base-ok.json"
   status=0
   python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-ok.json" \
       --fill-cells "$D/none.json" > "$D/ok.log" 2>&1 || status=$?
@@ -107,7 +107,7 @@ frozen_list_self_test(){
     echo "FAIL: a frozen list at its issued number did not pass and print the count (status $status)" >&2
     cat "$D/ok.log" >&2; return 1
   fi
-  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two"},{"locale":"fr","key":"k_one"}]}' > "$D/base-grew.json"
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two","recorded":"2026-12-25","due":"2099-01-01"},{"locale":"fr","key":"k_one","recorded":"2026-12-25","due":"2099-01-01"}]}' > "$D/base-grew.json"
   status=0
   python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-grew.json" \
       --fill-cells "$D/none.json" > "$D/grew.log" 2>&1 || status=$?
@@ -115,8 +115,32 @@ frozen_list_self_test(){
     echo "FAIL: a frozen list past its issued number did not fail by name (status $status)" >&2
     cat "$D/grew.log" >&2; return 1
   fi
+  # A ROW WITH NO DATE IS A ROW THAT WILL STILL BE THERE IN A YEAR. The list may absorb a gap when the commit
+  # says so; what it may not do is hold one that nobody has to answer for. Three baselines over the same tree:
+  # a row with no due date, a row whose date has passed, and the live one above, so the rule is a date and not
+  # a permanent red.
+  if ! grep -qF 'recorded but owed: 1 cell(s)' "$D/ok.log"; then
+    echo "FAIL: the run did not print how many recorded cells are still owed" >&2
+    cat "$D/ok.log" >&2; return 1
+  fi
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two","recorded":"2026-12-25"}]}' > "$D/base-undated.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-undated.json" \
+      --fill-cells "$D/none.json" > "$D/undated.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'carries no due date' "$D/undated.log"; then
+    echo "FAIL: a frozen row with no due date did not fail by name (status $status)" >&2
+    cat "$D/undated.log" >&2; return 1
+  fi
+  printf '%s\n' '{"_note":"fixture","issued_rows":1,"rows":[{"locale":"fr","key":"k_two","recorded":"2025-01-01","due":"2025-02-01"}]}' > "$D/base-overdue.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --baseline "$D/base-overdue.json" \
+      --fill-cells "$D/none.json" > "$D/overdue.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'was due 2025-02-01' "$D/overdue.log"; then
+    echo "FAIL: a frozen row past its due date did not fail and name the date (status $status)" >&2
+    cat "$D/overdue.log" >&2; return 1
+  fi
   rm -rf "$D"
-  echo 'PASS: the frozen list passes at its issued number, prints the count, and a commit that raises it fails by name'
+  echo 'PASS: the frozen list passes at its issued number, prints the count and the cells still owed, refuses a row with no due date and a row past it, and a commit that raises the number fails by name'
 }
 
 waiver_self_test(){
