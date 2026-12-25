@@ -405,11 +405,19 @@ jobs:
           PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
           REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
           URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
-          if ! curl -fsS "$URL" -o "$ORION_LANG_INDEX"; then
-            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the picker index was not recomputed over the filled tree and no picker number was compared. The disc was not built."
+          # THREE ATTEMPTS, AND THE ATTEMPT IS NAMED. One 503 from raw.githubusercontent on 2026-12-25
+          # failed the revendor run and would have spent a three-hour disc build for the same reason. A
+          # retry is not a skip: after the third failure this still exits 3 with the URL named.
+          ok=0
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 60 "$URL" -o "$ORION_LANG_INDEX"; then ok=$attempt; break; fi
+            if [ "$attempt" -lt 3 ]; then echo "fetch attempt $attempt failed; retrying in $((attempt * 5))s"; sleep $((attempt * 5)); fi
+          done
+          if [ "$ok" = 0 ]; then
+            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched in three attempts, so the picker index was not recomputed over the filled tree and no picker number was compared. The disc was not built. URL: $URL"
             exit 3
           fi
-          echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$ORION_LANG_INDEX" | cut -d' ' -f1)"
+          echo "index generator: orion-web $REF tools/lang_index.py, fetched on attempt $ok, $(sha256sum "$ORION_LANG_INDEX" | cut -d' ' -f1)"
           python3 build/check-lang-index.py
 
       - name: Keep the gate's exit code and last line, so the verdict can say which happened
