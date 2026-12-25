@@ -71,7 +71,7 @@ jobs:
           fi
           code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
           echo "door GET http $code"
-          cat /tmp/door.json || true
+          cat /tmp/door.json || true  # the door's body is printed for the reader; the http code below decides
           echo
           if [ "$code" != "200" ]; then
             echo "::error::the door did not answer a GET with 200 (http $code) - nothing was spent, nothing was sent"
@@ -123,8 +123,8 @@ jobs:
           if [ -f build/check-lang-keys.py ]; then
             python3 build/check-lang-keys.py \
               --waiver build/lang-keys-waiver.json,build/lang-keys-waiver-plurals.json \
-              > /tmp/gate.txt 2>&1 || true
-            grep -E 'drawn key|waiver|PASS|FAIL' /tmp/gate.txt | tail -6 | tee -a "$GITHUB_STEP_SUMMARY" || true
+              > /tmp/gate.txt 2>&1 || true  # a partial fill is expected to leave this gate red; the count in the summary is what this step reports, and the fill's own exit above is the verdict
+            grep -E 'drawn key|waiver|PASS|FAIL' /tmp/gate.txt | tail -6 | tee -a "$GITHUB_STEP_SUMMARY" || true  # the summary is written for a person; the exit above is the verdict
             echo "a partial fill is expected to leave the gate red until every cell in the queue has landed" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "no build/check-lang-keys.py in this tree - the gate was not run" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -179,7 +179,7 @@ jobs:
           fi
           code=$(curl -s -o /tmp/door.json -w '%{http_code}' "$DOOR") || code=000
           echo "door GET http $code"
-          cat /tmp/door.json || true
+          cat /tmp/door.json || true  # the door's body is printed for the reader; the http code below decides
           echo
           if [ "$code" != "200" ]; then
             echo "::error::the door did not answer a GET with 200 (http $code) - nothing was spent, nothing was sent"
@@ -211,9 +211,11 @@ jobs:
       - name: Turn the fill into a patch against aethon-desktop
         if: always()
         run: |
-          git -C aethon diff --stat || true
-          git -C aethon diff > /tmp/forge-privacy.patch || true
-          wc -l /tmp/forge-privacy.patch || true
+          git -C aethon diff --stat || true  # a stat printed for the reader; the patch written below is what is handed back
+          # THE HAND-BACK IS NOT THROWN AWAY. If the patch cannot be written the artifact below carries
+          # nothing, and a run that hands back nothing has to say so here rather than upload an empty file.
+          git -C aethon diff > /tmp/forge-privacy.patch || { echo "::error::the patch could not be written, so the artifact below would carry nothing"; exit 1; }
+          wc -l /tmp/forge-privacy.patch || true  # a count printed for the reader; the patch above is what is handed back
 
       - name: Hand back the patch
         if: always()

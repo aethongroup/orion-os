@@ -373,14 +373,14 @@ jobs:
           if [ "$rc" -eq 0 ]; then
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
           fi
-          cat "$RUNNER_TEMP/lang-gate.log" || true
-          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true
-          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true
+          cat "$RUNNER_TEMP/lang-gate.log" || true  # the log is printed for whoever reads the run; $rc below is the gate's verdict
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true  # a temp write that cannot happen is a broken runner; exit "$rc" below still carries the verdict
+          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true  # evidence for the reader; the verdict file written above is what decides
           # WHICH STEP'S EXIT THIS IS, WRITTEN BY THE STEP ITSELF. The verdict file used to record a bare
           # "gate_exit": "0" and a reader took it as the language verdict for the whole build, while a
           # different language step failed in the same run (51588320779, 2026-12-24). A number without its
           # owner is a number that gets read as the answer to whatever question the reader had.
-          printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true
+          printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true  # evidence for the reader; the step's own exit below is the verdict
           exit "$rc"
 
       - name: Every number the language picker shows describes the pack it names

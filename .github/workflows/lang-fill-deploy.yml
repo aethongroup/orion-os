@@ -93,7 +93,8 @@ jobs:
           set -euo pipefail
           code=$(curl -s -o /tmp/none.json -w '%{http_code}' "$DOOR_URL" || echo 000)
           echo "GET with no Authorization header answered $code"
-          cat /tmp/none.json || true; echo
+          cat /tmp/none.json || true  # the door's body is printed for the reader; the http code and the checks below decide
+          echo
           if grep -q 'error code: 1042\|error code: 1016' /tmp/none.json 2>/dev/null; then
             echo "::error::the door still answers with a Cloudflare error page, so the Worker is not serving this route"
             exit 1
@@ -107,7 +108,8 @@ jobs:
           set -euo pipefail
           code=$(curl -s -o /tmp/junk.json -w '%{http_code}' -H 'Authorization: Bearer not.a.jwt' "$DOOR_URL" || echo 000)
           echo "GET with a bearer that is not a JWT answered $code"
-          cat /tmp/junk.json || true; echo
+          cat /tmp/junk.json || true  # the door's body is printed for the reader; the http code and the checks below decide
+          echo
           [ "$code" = "401" ] || { echo "::error::a forged token answered $code"; exit 1; }
           echo "a token GitHub did not sign is refused with 401"
 

@@ -33,6 +33,10 @@ CHECKS = [
     ("the Android runtime's tree half", ["python3", "build/check-android-runtime.py"]),
     # A step that runs a proof may not throw its exit code away without saying why.
     ("a workflow does not discard a step's verdict", ["python3", "build/check-workflow-hygiene.py"]),
+    # And the reason has to say what decides, not merely be a comment: the rule's own cases, so a
+    # relaxation of it is caught here rather than by the next person reading the file.
+    ("the || true rule refuses a reason that says nothing",
+     ["python3", "build/check-workflow-hygiene.py", "--self-test"]),
     # The menu's label and the installer's answers are two statements of intent.
     ("every boot entry names its own preseed", ["python3", "build/check-boot-entries.py"]),
 ]

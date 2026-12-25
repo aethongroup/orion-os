@@ -16,10 +16,23 @@ A "|| true" inside $( ) is a different shape (it usually means "this command may
 find nothing"), and it cannot carry a comment on the same line, so it is exempted by name here
 with its reason. There are none today; the one that existed was rewritten to "|| echo 0".
 
-Exit 0 every "|| true" carries its reason, 1 one does not and is named.
+A REASON HAS TO NAME THE COST, and a comment is not a reason because it is a comment. Measured
+2026-12-25: the rule accepted any comment longer than twelve characters, so "|| true  #             "
+and "|| true  # not important" both passed, and forty-two of the sixty-seven lines carried a comment
+whose worth was never read. A reason now says what decides instead, or why there is nothing to lose,
+in at least four words and with one of the words a person uses for that: a verdict, a gate, a check,
+a proof, a log, a listing, cleanup, an absent file, a summary, the exit code, what decides, what
+matters, the fallback. The list is a floor, not a vocabulary test - a reason that says none of those
+has not said what the failure would otherwise be taken for, which is the only thing this rule is for.
+
+Exit 0 every "|| true" carries a reason that names the cost, 1 one does not and is named, and
+--self-test proves both directions on a tree built for the purpose (a present but empty reason, a
+whitespace reason, "ok", a bare "|| true", a comment that only mentions the pattern, an exempted
+command substitution, and a substitution that is not exempted).
 """
 import glob
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,14 +68,47 @@ EXEMPT_INSIDE_SUBSTITUTION = [
     (".github/workflows/install-entry-window.yml", "ISO_NAME=$(ls -1 /tmp/iso/*.iso",
      "the fetched ISO may not be on disk yet; the next line falls back to build/iso-name.sh and the "
      "step after it decides"),
+    # Added 2026-12-25 with the reasons the code already carried, read off the branches that decide.
+    (".github/workflows/build-iso.yml", "moved=$(printf",
+     "a commit set with no path but proof/, docs/ or Markdown is the case this test looks for; grep "
+     "exits 1 when nothing matches, and the empty answer is handled by the branch below, which stands "
+     "the run down as not stale"),
+    (".github/workflows/build-iso.yml", "ISO=$(find /tmp/iso",
+     "the artifact may carry no ISO; the test on the next line is what decides, and it says "
+     "COULD-NOT-MEASURE rather than passing an empty name on"),
+    (".github/workflows/lang-fill-deploy.yml", "out=$(grep -rn 'REPLACE_WITH' .",
+     "grep exits 1 when the worker directory holds no placeholder, which is the pass; the test on the "
+     "next line is what decides"),
 ]
 
 
-def main():
+# What a reason says when it names the cost: what decides, or why nothing is lost. A reason that
+# carries none of these words has not said what the failure would otherwise be taken for. Widened on
+# 2026-12-25 against the tree's own forty-two reasons so that not one of them went red for its
+# wording - "kvm-ready.py still has the last word", "the arrival marker is what matters here" and
+# "the release is the fallback" are all reasons, and the first version of this list refused them.
+COST_WORDS = re.compile(
+    r"\b(verdict|decides|decided|decision|proof|gate|checks?|tests?|below|above|exit|rc|cleanup|"
+    r"absent|none|empty|printed|print|log|logs|display|convenience|optional|summary|evidence|"
+    r"artifact|diagnostic|informational|failure|cosmetic|skipped|harmless|matters|fallback|"
+    r"last word)\b", re.I)
+MIN_WORDS = 4
+
+
+def reason_ok(reason):
+    """A reason names the cost, in words. Empty, whitespace and a single word are not reasons."""
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z'\-]+", reason) if len(w) >= 3]
+    return len(words) >= MIN_WORDS and bool(COST_WORDS.search(reason))
+
+
+def scan(root=None):
+    """(total, bad) over the workflows under root. A separate function so --self-test measures the
+    same code the gate runs, on a tree it builds itself."""
+    root = root or ROOT
     bad = []
     total = 0
-    for path in sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml"))):
-        rel = os.path.relpath(path, ROOT)
+    for path in sorted(glob.glob(os.path.join(root, ".github", "workflows", "*.yml"))):
+        rel = os.path.relpath(path, root)
         with open(path, encoding="utf-8") as fh:
             for number, line in enumerate(fh.read().splitlines(), 1):
                 if "|| true" not in line:
@@ -78,20 +124,101 @@ def main():
                 # A reason is a comment after the "|| true". YAML block scalars are shell, so a
                 # trailing "# ..." is a shell comment and the line still runs.
                 after = stripped.split("|| true", 1)[1].strip()
-                if after.startswith("#") and len(after) > 12:
+                if after.startswith("#") and reason_ok(after.lstrip("#").strip()):
                     continue
                 if any(rel == f and line.strip().startswith(s) for f, s, _why in EXEMPT_INSIDE_SUBSTITUTION):
                     continue
                 bad.append("%s:%d: %s" % (rel, number, stripped[:120]))
+    return total, bad
+
+
+def report(total, bad):
     if bad:
-        print("FAIL: %d of %d \"|| true\" line(s) say nothing about why:" % (len(bad), total))
+        print("FAIL: %d of %d \"|| true\" line(s) do not say what the failure would otherwise be taken for:" % (len(bad), total))
         for b in bad:
             print("       %s" % b)
-        print("       Either drop it and let the step fail, or write the reason after it.")
+        print("       Either drop it and let the step fail, or write the reason after it: what decides instead.")
         return 1
-    print("all %d \"|| true\" line(s) carry their reason" % total)
+    print("all %d \"|| true\" line(s) carry a reason that names the cost" % total)
     return 0
 
 
+def self_test():
+    """Both directions, on a tree built here. A rule whose only evidence is the clean tree it passes
+    is a rule nobody has watched refuse."""
+    import tempfile
+    cases = []
+    with tempfile.TemporaryDirectory() as tmp:
+        wf = os.path.join(tmp, ".github", "workflows")
+        os.makedirs(wf)
+
+        def write(name, body):
+            with open(os.path.join(wf, name), "w", encoding="utf-8") as fh:
+                fh.write(body)
+
+        def case(name, body, want_red, needle=""):
+            case_in(name, "t.yml", body, want_red, needle)
+
+        def case_in(name, fname, body, want_red, needle=""):
+            for stale in glob.glob(os.path.join(wf, "*.yml")):
+                os.unlink(stale)
+            write(fname, body)
+            total, bad = scan(tmp)
+            got_red = bool(bad)
+            if got_red != want_red:
+                cases.append((False, "%s -> %s, wanted %s" % (name, "red" if got_red else "green",
+                                                              "red" if want_red else "green")))
+            elif needle and not any(needle in b for b in bad):
+                cases.append((False, "%s -> refused, but not naming %r: %s" % (name, needle, bad)))
+            else:
+                cases.append((True, "%s -> %s" % (name, "red" if got_red else "green")))
+
+        run = '      - run: |\n'
+        case("a reason that names the cost passes",
+             run + '          ls -l "$D" || true  # a listing for a human; the checks below decide\n', False)
+        case("a reason present but empty is refused",
+             run + '          ls -l "$D" || true  #\n', True, "t.yml:2")
+        case("a reason that is only whitespace is refused",
+             run + '          ls -l "$D" || true  #            \n', True, "t.yml:2")
+        case("a reason of one word is refused",
+             run + '          ls -l "$D" || true  # ok\n', True, "t.yml:2")
+        case("a comment that says nothing about the cost is refused",
+             run + '          ls -l "$D" || true  # this is fine, do not worry\n', True, "t.yml:2")
+        case("a bare || true is refused",
+             run + '          ls -l "$D" || true\n', True, "t.yml:2")
+        case("a comment line that mentions the pattern is not the pattern",
+             run + '          # the || true here was removed because it hid a verdict\n'
+                   '          echo hi\n', False)
+        # The exemption is per file and per line, so this case writes the file the list names.
+        case_in("an exempted command substitution passes", "android-proof.yml",
+                run + '          NESTED="$(find /tmp -name x || true)"\n', False)
+        case("a command substitution that is not exempted is refused",
+             run + '          OTHER="$(ls /tmp/x || true)"\n', True, "t.yml:2")
+        case("one bad line among good ones is still refused",
+             run + '          ls -l "$D" || true  # the log only; the exit below is the verdict\n'
+                   '          cat /tmp/x || true\n', True, "t.yml:3")
+
+    bad_cases = [c for c in cases if not c[0]]
+    for ok_case, line in cases:
+        print(("PASS self-test: " if ok_case else "FAIL self-test: ") + line)
+    if bad_cases:
+        print("SELF-TEST FAILED: %d of %d cases did not behave" % (len(bad_cases), len(cases)))
+        return 1
+    print("SELF-TEST PASS: %d cases - a reason that names the cost passes, and an empty, whitespace, "
+          "one-word or costless reason, a bare || true, and an unexempted substitution are each "
+          "refused by name" % len(cases))
+    return 0
+
+
+def main(argv):
+    if "--self-test" in argv:
+        return self_test()
+    root = ROOT
+    if "--root" in argv:
+        root = argv[argv.index("--root") + 1]
+    total, bad = scan(root)
+    return report(total, bad)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
