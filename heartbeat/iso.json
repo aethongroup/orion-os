@@ -1,1 +1,1 @@
-{"at":"2026-12-24T23:34:47Z","run":"51681168343","job":"build","phase":"ORION_BOOT_DRIVER result=fail guest=ok exit=1 failed=palette-at-boot typing-at-boot shell-command launcher-big launcher-btn-big launcher-small launcher-btn-small unproven=7","stage":"ORION_BOOT_DRIVER result=fail guest=ok exit=1 failed=palette-at-boot typing-at-boot shell-command launcher-big launcher-btn-big launcher-small launcher-btn-small unproven=7","elapsed":1802}
+{"at":"2026-12-25T02:05:11Z","run":"51702169927","job":"build","phase":"none","stage":"none","elapsed":442}
