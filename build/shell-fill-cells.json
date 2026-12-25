@@ -755,6 +755,154 @@
   "sk w_void": {
    "kind": "same-word",
    "why": "a theme's name, not a translatable string"
+  },
+  "it a_browse": {
+   "kind": "same-word",
+   "why": "'browser' is the Italian word for it"
+  },
+  "it br_title": {
+   "kind": "same-word",
+   "why": "'browser' is the Italian word for it"
+  },
+  "it browser": {
+   "kind": "same-word",
+   "why": "'browser' is the Italian word for it"
+  },
+  "it ab_build": {
+   "kind": "same-word",
+   "why": "'build' is the Italian word for a software build"
+  },
+  "it app": {
+   "kind": "same-word",
+   "why": "'app' is the Italian word for it"
+  },
+  "it app_2": {
+   "kind": "same-word",
+   "why": "'app' is the Italian word for it"
+  },
+  "it arc_defl": {
+   "kind": "same-word",
+   "why": "Deflate is the name of the method, not a word to translate"
+  },
+  "it c_clear": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as C"
+  },
+  "it cp_area": {
+   "kind": "same-word",
+   "why": "'area' is the Italian word for it"
+  },
+  "it sh_area": {
+   "kind": "same-word",
+   "why": "'area' is the Italian word for it"
+  },
+  "it d_sys": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "it desktop": {
+   "kind": "same-word",
+   "why": "'desktop' is the Italian word for it"
+  },
+  "it desktop_2": {
+   "kind": "same-word",
+   "why": "'desktop' is the Italian word for it"
+  },
+  "it file": {
+   "kind": "same-word",
+   "why": "'file' is the Italian word for it"
+  },
+  "it mac_m_file": {
+   "kind": "same-word",
+   "why": "'file' is the Italian word for it"
+  },
+  "it grp_media": {
+   "kind": "same-word",
+   "why": "'media' is the Italian word for it"
+  },
+  "it ins_lucid": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "it ins_preflight": {
+   "kind": "same-word",
+   "why": "Italian print shops use preflight as their own term"
+  },
+  "it lg_pass": {
+   "kind": "same-word",
+   "why": "'password' is the Italian word for it"
+  },
+  "it r_pass": {
+   "kind": "same-word",
+   "why": "'password' is the Italian word for it"
+  },
+  "it m_ms": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Italian too"
+  },
+  "it m_ms_max": {
+   "kind": "same-word",
+   "why": "the millisecond symbol is 'ms' in Italian too"
+  },
+  "it m_pid": {
+   "kind": "same-word",
+   "why": "an abbreviation the shell keeps as it is"
+  },
+  "it n_focus": {
+   "kind": "same-word",
+   "why": "'focus' is the Italian word for it"
+  },
+  "it ok": {
+   "kind": "same-word",
+   "why": "'OK' is the Italian word for it"
+  },
+  "it pf_net_on": {
+   "kind": "same-word",
+   "why": "'online' is the Italian word for it"
+  },
+  "it qs_online": {
+   "kind": "same-word",
+   "why": "'online' is the Italian word for it"
+  },
+  "it qs_offline": {
+   "kind": "same-word",
+   "why": "'offline' is the Italian word for it"
+  },
+  "it privacy": {
+   "kind": "same-word",
+   "why": "'privacy' is the Italian word for it"
+  },
+  "it qs_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Italian word for it"
+  },
+  "it s3_vol": {
+   "kind": "same-word",
+   "why": "'volume' is the Italian word for it"
+  },
+  "it r_host": {
+   "kind": "same-word",
+   "why": "'computer' is the Italian word for it"
+  },
+  "it s3_p_turbo": {
+   "kind": "same-word",
+   "why": "the kernel's own word for this, which Italian keeps"
+  },
+  "it sc_super": {
+   "kind": "same-word",
+   "why": "the key is printed on the keyboard as Super"
+  },
+  "it st_acct": {
+   "kind": "same-word",
+   "why": "'account' is the Italian word for it"
+  },
+  "it w_aurora": {
+   "kind": "same-word",
+   "why": "a theme's name, not a translatable string"
+  },
+  "it wx_place": {
+   "kind": "same-word",
+   "why": "a place name, kept as it is"
   }
  },
  "cells": {
@@ -1986,7 +2134,32 @@
    "s3_p_state": "Stato su questo dispositivo",
    "s3_p_unavail": "non disponibile",
    "s3_p_unread": "non leggibile da questa scheda",
-   "s3_runstyle": "Indicatore dell'app in esecuzione"
+   "s3_runstyle": "Indicatore dell'app in esecuzione",
+   "a_shot": "Schermata",
+   "qs_shot": "Schermata",
+   "sc_shot": "Schermata",
+   "a_store": "Negozio",
+   "fs_missing": "Il file system manca, quindi non c'è nulla da mostrare qui.",
+   "fs_missing_how": "Ripara in Impostazioni lo ricostruisce.",
+   "pl_cores_one": "nucleo",
+   "prog_no_registry": "Non è stato possibile leggere l'elenco dei programmi installati, quindi questa build mostra solo le sue app.",
+   "s3_accent_d": "Da qui vengono i colori dei pulsanti, degli anelli e degli stati di focus.",
+   "s3_assist": "Assistenza snap",
+   "s3_p_ask_d": "Ogni pulsante apre la richiesta del browser per quella singola autorizzazione, e lo stato accanto è ciò che il browser riporta.",
+   "s3_p_busy": "Un'altra app sta usando quel dispositivo, quindi il browser non è riuscito ad aprirlo.",
+   "s3_p_ceilline_d": "cpuinfo_max_freq (quello che l'hardware consente) rispetto a scaling_max_freq (quello impostato ora)",
+   "s3_p_cores_d": "il numero di questo browser per il dispositivo, non una lettura della macchina",
+   "s3_p_cpuline_d": "letto da /sys/devices/system/cpu/online sul dispositivo",
+   "s3_p_govaline": "Governor disponibili",
+   "s3_p_govaline_d": "letto da scaling_available_governors",
+   "s3_p_govline_d": "letto da scaling_governor per ogni politica del processore",
+   "s3_p_mem_d": "il numero di questo browser per il dispositivo, non una lettura della macchina",
+   "s3_p_nodev": "Il browser non ha trovato alcun dispositivo da aprire.",
+   "s3_p_nohost": "questa build dell'app non riporta il processore",
+   "s3_p_note": "Sul computer ORBIT gira per impostazione predefinita al massimo delle prestazioni: ogni nucleo del processore è online, la frequenza resta al massimo che la CPU consente, il turbo è attivo e nessuna politica di risparmio energetico lo rallenta. ORBIT applica quel profilo all'avvio. Dentro l'app legge questi numeri dal dispositivo su cui gira: i processori online, il governor impostato, i governor che il kernel offre, il tetto di frequenza rispetto al massimo dell'hardware, e il turbo. Una scheda del browser non può leggere la CPU su cui gira, e lo dice qui invece di stampare un numero.",
+   "s3_p_prof_d": "predefinito su ogni installazione di ORBIT; applicato da ORBIT all'avvio su questo dispositivo",
+   "s3_p_state_d": "letto da ORBIT stesso, non un interruttore salvato",
+   "s3_p_turbline_d": "letto dall'interruttore boost del kernel; non ogni kernel ne ha uno"
   },
   "nl": {
    "qs_air_on": "Netwerk uit",
