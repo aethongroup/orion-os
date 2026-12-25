@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "vecd4a1a54ba5",
- "commit": "58c5db6794d251e36dd7bc34b77ff0d153c46fed",
+ "tag": "v5ff188b375e1",
+ "commit": "9ba1822b2f683623683fa5ac76340fb2797beb59",
  "deployment": null,
- "build": "ecd4a1a54ba5",
- "version": "0.6.36",
- "page_stamp": "orion-web-v859",
- "fetched_at": "2026-12-25T11:41:51+02:00",
+ "build": "5ff188b375e1",
+ "version": "0.6.37",
+ "page_stamp": "orion-web-v860",
+ "fetched_at": "2026-12-25T12:40:21+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -159,7 +159,7 @@
    "bytes": 408060
   },
   "android-build.json": {
-   "sha256": "61fddf39413566598a601b116e5a0661ee1add05a7628e56e08145b6dbc7249e",
+   "sha256": "ba90b9441a81a676c331ea74619446a6c7a198deca6adc9e35fe6da9f4f449eb",
    "bytes": 208
   },
   "apple-touch-icon.png": {
@@ -5907,11 +5907,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "089a80480472c633a726db97d76904de6c9d43dc16439342b8118c6720de5c01",
+   "sha256": "13a9677a5514fac4144737315d5bc2d7ccf3edd6c72d7003161eb9818a549466",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "e30629101a3ca3768340b7ea09ea79ce21167ec2e7c8c77a8683af591d9ca654",
+   "sha256": "a856f541317a0df8da085f7027f87fbee355347980e7489565afba8d57831c42",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5983,7 +5983,7 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "306d96b7d094fd92a99419426a12d8e85d29d957d5b1878e8113eea2b36f1d9a",
+   "sha256": "e89d87f9424bc5ed7332976a75e27262d6ad6958a743b2821496dd4dcb0a474c",
    "bytes": 1895206
   },
   "lang/af.json": {
@@ -6434,7 +6434,7 @@
    "upstream_sha256": "00ecb74e0837968b5892954d919386fab703a936a64a6a4e25798a60011174f4"
   },
   "manifest-files.json": {
-   "sha256": "0bf730096d922331c3a595f0effbb7af46710b0143bd43a9745dce94f36d3c8c",
+   "sha256": "4a1827fb39dcdd95c0137aacb4b611cde79318f544aec8b86d35c5f6b25027b2",
    "bytes": 165199
   },
   "manifest.webmanifest": {
@@ -6442,7 +6442,7 @@
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "97a7cdd7a002002e9d36735a2e5bbef2a5ecba4cc631876a571eb328fea2bfec",
+   "sha256": "0002b4c38b414953ee183b756ab04608045f0baa6ee336755b12126a1901d7b8",
    "bytes": 5480
   },
   "og.png": {
@@ -6450,7 +6450,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "1a10a92f0598e78547682e3de2abd71817f83077a5d79001db820ba0cb45735e",
+   "sha256": "3a0ef2a33b773c1acd8617be459d5e6a800505a577daa256df291f7bdce7c365",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6630,12 +6630,12 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "c71fcf73741b30a2aca5973dc385f3246013b1fa49c838565bbd53ca90c3abc7",
+   "sha256": "9aab316c1e9635e20461be9c613ddbf6a773edb786876fd3a43bd8c1ec3b3ddf",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "8c22bd1e27443e0fab49687d72bcf80c9378f910b54eb7229b81ae20fcc7828d",
-   "bytes": 1796
+   "sha256": "311c008df0a6bb5c4e8c15a7514117d87678df669735770b0cf7cd36e0f22fa0",
+   "bytes": 1859
   },
   "wall/201-fold-sweep-dark.jpg": {
    "sha256": "e30d3e52029cfe7c07d15cc42ba18fb850895d90dda69f18e66db2a19e1dbb6f",
@@ -7090,10 +7090,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T09:42:03+00:00",
+   "rebaselined_at": "2026-12-25T10:40:31+00:00",
    "previous_sha256": "0ad41e414666644f5ce0a5ef1aae21dac6e70e7d56d80fdea44c63fbcf951d15",
    "sha256": "0ad41e414666644f5ce0a5ef1aae21dac6e70e7d56d80fdea44c63fbcf951d15",
-   "generator": "orion-web tools/lang_index.py at commit ecd4a1a54ba5",
+   "generator": "orion-web tools/lang_index.py at commit 5ff188b375e1",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
