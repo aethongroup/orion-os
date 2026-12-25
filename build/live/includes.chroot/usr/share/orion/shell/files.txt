@@ -1281,6 +1281,8 @@
 /assets/orion/prod-l.svg
 /assets/orion/redline-d.svg
 /assets/orion/redline-l.svg
+/assets/orion/sec-d.svg
+/assets/orion/sec-l.svg
 /assets/orion/sentrix-d.svg
 /assets/orion/sentrix-l.svg
 /assets/orion/set-d.svg

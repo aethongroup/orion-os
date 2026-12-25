@@ -1,20 +1,20 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v14c409b88725",
- "commit": "597ee511a6585ff755ef73a836b25d3b86defa8a",
+ "tag": "v0c0b1557bb7b",
+ "commit": "da9bfad974ae9818a683638f7c07f1baec06541f",
  "deployment": null,
- "build": "14c409b88725",
- "version": "0.6.28",
- "page_stamp": "orion-web-v851",
- "fetched_at": "2026-12-25T05:45:32+02:00",
+ "build": "0c0b1557bb7b",
+ "version": "0.6.29",
+ "page_stamp": "orion-web-v852",
+ "fetched_at": "2026-12-25T06:46:39+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
    "file": "index.html",
    "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
    "sha256": "f384d490ac25fdccb3f510536588be10f2e05d18ede173385edd8fe65ea83e1f",
-   "upstream_sha256": "71709f512a3d499afa58d1d0c59f689ae7c05d4642031e7997784db8fdb6d62d",
+   "upstream_sha256": "adac183f750039e68ed5d5aaefa01ee410ac03fe78f7182c3304a3f16b0a86af",
    "why": "the deployed shell's built-in Files app drew a tree out of the page's own storage and never asked the machine; the image ships a real file manager under the same id, and the registry fills it once the built-in entry is gone",
    "derived": [
     "build.json"
@@ -337,12 +337,12 @@
    "bytes": 865
   },
   "assets/1/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "4a1c25789c69abbe004803075b77123d91ffa863d82ad3fc1b2fd29fa8f6215a",
+   "bytes": 484
   },
   "assets/1/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "4a1c25789c69abbe004803075b77123d91ffa863d82ad3fc1b2fd29fa8f6215a",
+   "bytes": 484
   },
   "assets/1/sentrix-d.svg": {
    "sha256": "5a6c1f74e2a630ef142e170d7af170e5769611522451b57de1e6699326458bd5",
@@ -569,12 +569,12 @@
    "bytes": 1058
   },
   "assets/10/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/10/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/10/sentrix-d.svg": {
    "sha256": "828feec9f12d5bc8ef83cf15a68479c80f19ee257afc098b8a7b91a547182a57",
@@ -801,12 +801,12 @@
    "bytes": 975
   },
   "assets/2/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/2/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/2/sentrix-d.svg": {
    "sha256": "a97a3d96fe91ef60b1b34e48c28a59f859b0513c01b45fbf9217742f6bdcf13a",
@@ -1033,12 +1033,12 @@
    "bytes": 570
   },
   "assets/3/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "2ee79e192d702a041be5bd4ebb30eac4afdbdaf02090801c7aebaff4b23180d9",
+   "bytes": 484
   },
   "assets/3/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "2ee79e192d702a041be5bd4ebb30eac4afdbdaf02090801c7aebaff4b23180d9",
+   "bytes": 484
   },
   "assets/3/sentrix-d.svg": {
    "sha256": "a347bb980752b1f8c673b0838799081f8e6bdf48cfcec35a8f2b5e131e583a73",
@@ -1265,12 +1265,12 @@
    "bytes": 1569
   },
   "assets/4/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "f1855601a1139ff1d50de8bb1d8b389385722174e44df187c717685cb9ae650f",
+   "bytes": 484
   },
   "assets/4/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "f1855601a1139ff1d50de8bb1d8b389385722174e44df187c717685cb9ae650f",
+   "bytes": 484
   },
   "assets/4/sentrix-d.svg": {
    "sha256": "a17270bded65e26e8f91c82785ab47554670934fdf67721eccc7501d47c5ed24",
@@ -1497,12 +1497,12 @@
    "bytes": 1693
   },
   "assets/4b/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "f1855601a1139ff1d50de8bb1d8b389385722174e44df187c717685cb9ae650f",
+   "bytes": 484
   },
   "assets/4b/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "f1855601a1139ff1d50de8bb1d8b389385722174e44df187c717685cb9ae650f",
+   "bytes": 484
   },
   "assets/4b/sentrix-d.svg": {
    "sha256": "df0d996c3a06c2336004517c0275a79b6b2c75f0002dfc6168229f9a1ca7abe1",
@@ -1729,12 +1729,12 @@
    "bytes": 849
   },
   "assets/5/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/5/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "bdf812a2f4f593982b790b63a5be4548449d8dbd3b99558e2afcfe382b5b2418",
+   "bytes": 484
   },
   "assets/5/sentrix-d.svg": {
    "sha256": "019995ab877641b00eca52cb91b93a0252fd97f7bb2abcd52e8d553315108398",
@@ -1961,12 +1961,12 @@
    "bytes": 974
   },
   "assets/6/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "e11fd7717878f283c138eab878aa3e891d69bb8a5c92696d2a738bff4378fa4d",
+   "bytes": 484
   },
   "assets/6/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "e11fd7717878f283c138eab878aa3e891d69bb8a5c92696d2a738bff4378fa4d",
+   "bytes": 484
   },
   "assets/6/sentrix-d.svg": {
    "sha256": "96628e50ec9f3a61d8479591941eabab4666eddebcad5da102f7ce3677d8742e",
@@ -2193,12 +2193,12 @@
    "bytes": 436
   },
   "assets/7/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "e74349248a81f0ea8dfbec9bff24442b675ebb403b660a8e5dede99caf6c88fb",
+   "bytes": 484
   },
   "assets/7/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "e74349248a81f0ea8dfbec9bff24442b675ebb403b660a8e5dede99caf6c88fb",
+   "bytes": 484
   },
   "assets/7/sentrix-d.svg": {
    "sha256": "5595dc6baac76c55ecb10a98742481762c80bd184eb7902a2564b2cda550fbe4",
@@ -2425,12 +2425,12 @@
    "bytes": 975
   },
   "assets/8/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "b6cefeea73d361828f92d315b641fc5d106888d59373405d7fc2a170b343c654",
+   "bytes": 484
   },
   "assets/8/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "b6cefeea73d361828f92d315b641fc5d106888d59373405d7fc2a170b343c654",
+   "bytes": 484
   },
   "assets/8/sentrix-d.svg": {
    "sha256": "3d300b3507f26109ed971d578d8e3646aa1522d54e82fa3d2ac65bbe1d47e37f",
@@ -2657,12 +2657,12 @@
    "bytes": 975
   },
   "assets/9/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "996bd08cf9b8fb012d18ac8c1bb3eca21da8d48a18af8f59521175f6c5ba7d06",
+   "bytes": 484
   },
   "assets/9/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "996bd08cf9b8fb012d18ac8c1bb3eca21da8d48a18af8f59521175f6c5ba7d06",
+   "bytes": 484
   },
   "assets/9/sentrix-d.svg": {
    "sha256": "a06eef7927ad3d5ada3058698b2ddf21d4faa91294115433dee3e548eb5dc7fa",
@@ -5605,12 +5605,12 @@
    "bytes": 1368
   },
   "assets/w18/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "16df354a7f0d5d3f43000a39a3ad971a182f5cf88d61ba1b8acd8ad4795dbae1",
+   "bytes": 484
   },
   "assets/w18/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "16df354a7f0d5d3f43000a39a3ad971a182f5cf88d61ba1b8acd8ad4795dbae1",
+   "bytes": 484
   },
   "assets/w18/sentrix-d.svg": {
    "sha256": "dc515694ddc0482a074fad8dc2b2ebc33ca97d6a4998a32c65c732e6a4abc6f4",
@@ -5837,12 +5837,12 @@
    "bytes": 590
   },
   "assets/w6/sec-d.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "6b78be83dca55cbe23d10e77cd1f86002082647958d06f08337cdd54fa755c02",
+   "bytes": 484
   },
   "assets/w6/sec-l.svg": {
-   "sha256": "f5057497d49f97515acf4b1f69e73a3413cebb8607d1651603fa290166ccf5b2",
-   "bytes": 343
+   "sha256": "6b78be83dca55cbe23d10e77cd1f86002082647958d06f08337cdd54fa755c02",
+   "bytes": 484
   },
   "assets/w6/sentrix-d.svg": {
    "sha256": "365de5f817eb0c4c932f81665009fc4295af361ca20a532c6c2b3f10c1808b37",
@@ -5901,11 +5901,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "9afe0626346e55482fc4e9f4eaec2394013b17c55ec7df0029380e1e310c0d65",
+   "sha256": "61aa7bcacd4cf1a52b68a9c3149541ec22463560e503c325a58217cb564c95a2",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "2cd4db29ef7913a056834685ae6790be3453f1a6bcd6c5c98fdebae8356312d8",
+   "sha256": "5ba78183f5fa457094bedc8ce9ccb33fada9c92bb2282e9000cf9e8bd71b4864",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5977,9 +5977,9 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "da0c2501c42732f30f183ef859d2806ac88088f090e683d0dc41117063287be9",
+   "sha256": "b64b4fff9fe76b498c70fa7ef8cf6e0d5dbe6770c1c1c4590712f172f1b2dd47",
    "bytes": 1893099,
-   "upstream_sha256": "71709f512a3d499afa58d1d0c59f689ae7c05d4642031e7997784db8fdb6d62d"
+   "upstream_sha256": "adac183f750039e68ed5d5aaefa01ee410ac03fe78f7182c3304a3f16b0a86af"
   },
   "lang/af.json": {
    "sha256": "e458d3ec2b3d3ec54b5c58bf90290a6a3dbc50fda3aac133cae3b74b93554551",
@@ -6386,15 +6386,15 @@
    "bytes": 51045
   },
   "manifest-files.json": {
-   "sha256": "49b98e7778c6031eceb5b77be8fbc138f931de8f40f3f92dce571129ac955d58",
-   "bytes": 165015
+   "sha256": "26a47e6f88b06eaf7352902e46f9ebd12f439d99e42c81b66bcbbeea1f47a1aa",
+   "bytes": 165199
   },
   "manifest.webmanifest": {
    "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "cd0c7358ffb864e0971bcaf85dc2f8812af2b131414efd886363ac3cabea475f",
+   "sha256": "db43031afb58ecd8feb2cfe06aeb3d8c29209c286e5a0d3a2c6cbedf4ba221e8",
    "bytes": 5480
   },
   "og.png": {
@@ -6402,7 +6402,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "bffcd99511b5be7d45f6738e9b7cbdda5e33b4ae25fa70282bc31a98dcd84e1a",
+   "sha256": "ba11697262032b78776a411cda05145f98355e9e569f603da9ec99909e380273",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6582,11 +6582,11 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "b887730398b6d9cc3c1cf93428ac1c826e5e7a86e122bca53eed79fb031b8185",
+   "sha256": "8c2532eeeae309ae810564c975f3cc70b38459ee1a6e33731379a8f10efb4bf6",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "fb088d79320c6fa039c69a6ffac351dc87f18078cab1b8b4f9ef29875223f35b",
+   "sha256": "543c0e4f325b72dca047dc97f247498816854f46a37b54bcfe584ccdf7bb358e",
    "bytes": 1796
   },
   "wall/201-fold-sweep-dark.jpg": {
@@ -7042,10 +7042,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-25T03:45:40+00:00",
+   "rebaselined_at": "2026-12-25T04:46:46+00:00",
    "previous_sha256": "c6c2290b2036a585ca8cbc82226a01e1a02639285916c43eee3436d3e0e12a49",
    "sha256": "f43f8709a2fb5cf5b3c78acc4b36668174fdf75481e0952bd692e60ea8b68921",
-   "generator": "orion-web tools/lang_index.py at commit 14c409b88725",
+   "generator": "orion-web tools/lang_index.py at commit 0c0b1557bb7b",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
