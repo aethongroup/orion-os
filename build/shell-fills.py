@@ -76,7 +76,7 @@ def _write(path, data):
         fh.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
-def plan(tree, cells):
+def plan(tree, cells, english=None):
     """What would change, without changing it.
 
     Returns (adds, carried, problems, packs_read, packs_named). `carried` counts cells the fetched pack
@@ -101,7 +101,14 @@ def plan(tree, cells):
             value = cells[code][key]
             if key in pack:
                 if isinstance(pack[key], str) and pack[key].strip():
-                    carried += 1
+                    # THE SITE'S WORDING WINS - unless what the pack carries IS the English. An English copy is not
+                    # a wording, it is the gap standing in the cell, and a fill that leaves it there leaves the gap.
+                    # Measured 2026-12-25: 3,952 of the 7,107 English copies are 42 keys, and a fill that only
+                    # added absent keys could never touch one of them.
+                    if pack[key].strip() != (english.get(key) or "").strip():
+                        carried += 1
+                        continue
+                    adds.setdefault(code, {})[key] = value
                     continue
                 # A key the pack carries with an empty string is a gap, and filling it here would not be
                 # reversible byte-for-byte: revert removes the key, and the upstream file had it present.
@@ -201,7 +208,7 @@ def maintain_index(tree, wrote, tool, verbose=True):
 
 def apply(tree, cells, identical=None, index_tool=None, verbose=True):
     english = english_source(tree)
-    adds, carried, problems, packs_read, packs_named = plan(tree, cells)
+    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
     english_bad, gaps = check_against_english(adds, english, identical)
     problems += english_bad
     if problems:
@@ -294,7 +301,7 @@ def revert(tree, cells, verbose=True):
 
 def check(tree, cells):
     english = english_source(tree)
-    adds, carried, problems, packs_read, packs_named = plan(tree, cells)
+    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
     if packs_read == 0:
         print("UNMEASURED: read 0 of %d pack(s) under %s" % (packs_named, tree), file=sys.stderr)
         return 3
@@ -401,6 +408,16 @@ def self_test():
            "cells landing with a generator recompute the index")
         got = json.load(open(os.path.join(pick, "lang", "index.json"), encoding="utf-8"))
         ok(got["de"]["pack_keys"] == 2, "the index was recomputed from the packs, not carried")
+
+        # 8. an English copy is the gap standing in the cell, so a fill replaces it; a pack's own wording is not
+        #    touched. Both directions, because the difference decides whether 3,952 cells can ever be cleared.
+        mix = os.path.join(td, "mix")
+        tree(mix, {"de": {"_meta": {}, "a_sec": "Security", "b_new": "Neu von der Seite"},
+                   "en": {"a_sec": "Security", "b_new": "New"}})
+        rc = apply(mix, loaded, verbose=False)
+        got = json.load(open(os.path.join(mix, "lang", "de.json"), encoding="utf-8"))
+        ok(rc == 0 and got.get("a_sec") == "Sicherheit", "a cell the pack carries as English is replaced")
+        ok(got.get("b_new") == "Neu von der Seite", "a cell the pack translates its own way is left alone")
     print("%s: %d failure(s)" % ("FAIL" if fails else "PASS", fails))
     return 1 if fails else 0
 

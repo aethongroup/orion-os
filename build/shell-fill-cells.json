@@ -147,6 +147,122 @@
   "mt sec_fw": {
    "kind": "same-word",
    "why": "a firmware term this language uses untranslated"
+  },
+  "de s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word German Linux and desktop tools use for the boost state"
+  },
+  "fr s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word French tools use for the boost state"
+  },
+  "es s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word Spanish tools use for the boost state"
+  },
+  "it s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word Italian tools use for the boost state"
+  },
+  "pt s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word Portuguese tools use for the boost state"
+  },
+  "nl s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word Dutch tools use for the boost state"
+  },
+  "pl s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word Polish tools use for the boost state"
+  },
+  "de s3_p_govline": {
+   "kind": "same-word",
+   "why": "Governor is the kernel's own term and German tools keep it"
+  },
+  "it s3_p_govline": {
+   "kind": "same-word",
+   "why": "Governor is the kernel's own term and Italian tools keep it"
+  },
+  "nl s3_p_govline": {
+   "kind": "same-word",
+   "why": "Governor is the kernel's own term and Dutch tools keep it"
+  },
+  "pl s3_p_govline": {
+   "kind": "same-word",
+   "why": "Governor is the kernel's own term and Polish tools keep it"
+  },
+  "de s3_p_online": {
+   "kind": "same-word",
+   "why": "German tools show processors as 'online'"
+  },
+  "pt s3_p_online": {
+   "kind": "same-word",
+   "why": "Portuguese tools show processors as 'online'"
+  },
+  "nl s3_p_online": {
+   "kind": "same-word",
+   "why": "Dutch tools show processors as 'online'"
+  },
+  "pl s3_p_online": {
+   "kind": "same-word",
+   "why": "Polish tools show processors as 'online'"
+  },
+  "cs s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word this language's tools use for the boost state"
+  },
+  "da s3_p_turbline": {
+   "kind": "same-word",
+   "why": "Turbo is the word this language's tools use for the boost state"
+  },
+  "cs s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own term and this language's tools keep it"
+  },
+  "da s3_p_govline": {
+   "kind": "same-word",
+   "why": "the kernel's own term and this language's tools keep it"
+  },
+  "cs s3_p_online": {
+   "kind": "same-word",
+   "why": "this language's tools show processors as 'online'"
+  },
+  "da s3_p_online": {
+   "kind": "same-word",
+   "why": "this language's tools show processors as 'online'"
+  },
+  "es br_start_title": {
+   "kind": "same-word",
+   "why": "a product name, not a translatable string"
+  },
+  "es plf_mins_one": {
+   "kind": "same-word",
+   "why": "the minute symbol is 'min' in Spanish too"
+  },
+  "es plf_mins_many": {
+   "kind": "same-word",
+   "why": "the minute symbol is 'min' in Spanish too"
+  },
+  "es plf_mins_other": {
+   "kind": "same-word",
+   "why": "the minute symbol is 'min' in Spanish too"
+  },
+  "es plf_secs_one": {
+   "kind": "same-word",
+   "why": "the second symbol is 's' in Spanish too"
+  },
+  "es plf_secs_many": {
+   "kind": "same-word",
+   "why": "the second symbol is 's' in Spanish too"
+  },
+  "es plf_secs_other": {
+   "kind": "same-word",
+   "why": "the second symbol is 's' in Spanish too"
+  },
+  "es seed_ideas_name": {
+   "kind": "same-word",
+   "why": "'Ideas' is the Spanish word"
   }
  },
  "cells": {
@@ -610,6 +726,121 @@
   },
   "eo": {
    "cat_sty": "Sistema stilo"
+  },
+  "es": {
+   "a_sec": "Seguridad",
+   "ab_boot_none": "el modo de arranque del firmware no se puede leer desde una página",
+   "ab_disk_note": "disponible para ORBIT en este dispositivo",
+   "ab_measuring": "midiendo…",
+   "br_addr": "Dirección",
+   "br_bm_off": "Quitado de marcadores",
+   "br_bm_on": "Añadido a marcadores",
+   "br_bookmark": "Marcador",
+   "br_bookmarks": "Marcadores",
+   "br_clear_bookmarks": "Borrar marcadores",
+   "br_clear_history": "Borrar historial",
+   "br_cleared": "Borrado",
+   "br_close_tab": "Cerrar pestaña",
+   "br_day_ago": "hace {v1} d",
+   "br_dl_big": "Este archivo supera los 25 MB, así que ORBIT no lo guardó",
+   "br_dl_cors": "El sitio no permite que ORBIT lea el archivo, o la red falló. Ábrelo en una pestaña para descargarlo allí.",
+   "br_dl_done": "Descargado",
+   "br_dl_http": "El servidor respondió {v1}",
+   "br_dl_page": "Descargar esta página",
+   "br_engine_refused": "El motor de ORBIT no lo abrió: {v1}",
+   "br_engine_silent": "no dio ninguna razón",
+   "br_failed": "Falló",
+   "br_filter": "Filtrar",
+   "br_fwd": "Adelante",
+   "br_hidden_tabs": "{v1} pestañas más",
+   "br_history": "Historial",
+   "br_hr_ago": "hace {v1} h",
+   "br_menu": "Menú",
+   "br_min_ago": "hace {v1} min",
+   "br_new_tab": "Nueva pestaña",
+   "br_no_bookmarks": "Aún no hay marcadores.",
+   "br_no_downloads": "Aún no hay descargas.",
+   "br_no_history": "Todavía no has visitado nada.",
+   "br_none_closed": "No hay ninguna pestaña cerrada que reabrir",
+   "br_note_engine": "Esta máquina usa el motor propio de ORBIT: un sitio que rechaza la ventana se abre en él, y cada pestaña guarda su propio rastro.",
+   "br_note_web": "En esta compilación un sitio se muestra dentro de la ventana solo cuando el sitio lo permite. El que lo rechaza se abre en una pestaña con una pulsación, y es la misma página.",
+   "br_now": "ahora",
+   "br_open_engine": "Abrir en el motor de ORBIT",
+   "br_open_tab": "Abrir en una pestaña",
+   "br_recent": "Recientes",
+   "br_reload": "Recargar",
+   "br_reopen": "Reabrir pestaña cerrada",
+   "br_retry": "Reintentar",
+   "br_saved_to": "Guardado en",
+   "br_search_engine": "Buscador",
+   "br_search_for": "Buscar",
+   "br_search_ph": "Buscar en la web",
+   "br_start_title": "ORBIT Browser",
+   "plf_apps_many": "{n} de aplicaciones",
+   "plf_apps_one": "1 aplicación",
+   "plf_apps_other": "{n} aplicaciones",
+   "plf_boots_many": "{n} de arranques",
+   "plf_boots_one": "1 arranque",
+   "plf_boots_other": "{n} arranques",
+   "plf_chars_many": "{n} de caracteres",
+   "plf_chars_one": "1 carácter",
+   "plf_chars_other": "{n} caracteres",
+   "plf_cores_many": "{n} de núcleos",
+   "plf_cores_one": "1 núcleo",
+   "plf_cores_other": "{n} núcleos",
+   "plf_files_many": "{n} de archivos",
+   "plf_files_one": "1 archivo",
+   "plf_files_other": "{n} archivos",
+   "plf_folders_many": "{n} de carpetas",
+   "plf_folders_one": "1 carpeta",
+   "plf_folders_other": "{n} carpetas",
+   "plf_items_many": "{n} de elementos",
+   "plf_items_one": "1 elemento",
+   "plf_items_other": "{n} elementos",
+   "plf_langs_many": "{n} de idiomas",
+   "plf_langs_one": "1 idioma",
+   "plf_langs_other": "{n} idiomas",
+   "plf_lines_many": "{n} de líneas",
+   "plf_lines_one": "1 línea",
+   "plf_lines_other": "{n} líneas",
+   "plf_mins_many": "{n} de min",
+   "plf_mins_one": "1 min",
+   "plf_mins_other": "{n} min",
+   "plf_secs_many": "{n} de s",
+   "plf_secs_one": "1 s",
+   "plf_secs_other": "{n} s",
+   "plf_strings_many": "{n} de cadenas",
+   "plf_strings_one": "1 cadena",
+   "plf_strings_other": "{n} cadenas",
+   "plf_windows_many": "{n} de ventanas",
+   "plf_windows_one": "1 ventana",
+   "plf_windows_other": "{n} ventanas",
+   "plf_words_many": "{n} de palabras",
+   "plf_words_one": "1 palabra",
+   "plf_words_other": "{n} palabras",
+   "qs_batpct": "Porcentaje de batería",
+   "qs_game": "Modo juego",
+   "sec_boot": "Arranque seguro",
+   "sec_clean": "no se encontró nada",
+   "sec_found": "se encontraron {n}",
+   "sec_fw": "Cortafuegos",
+   "sec_host_none": "El host no respondió",
+   "sec_no_firmware": "No hay firmware que consultar",
+   "sec_no_host": "No hay host que consultar",
+   "sec_not_yet": "Aún no se ha ejecutado",
+   "sec_note": "El análisis lee el estado guardado de ORBIT y el almacenamiento del navegador en busca de cadenas que puedan actuar dentro de una página: URL javascript:, scripts en línea, manejadores de eventos, URL de datos HTML y URL vbscript:. No puede leer el sistema operativo, otras pestañas ni archivos del disco, y no encontrar nada aquí no promete que no haya nada.",
+   "sec_reading": "Leyendo…",
+   "sec_scan": "Análisis de la página",
+   "sec_scan_now": "Analizar ahora",
+   "sec_scanned": "Analizadas {n} cadenas",
+   "sec_scanning": "Analizando…",
+   "sec_title": "Lo que esta compilación puede comprobar",
+   "sec_transport": "transporte",
+   "seed_ideas_body": "Tres cosas que ORBIT no debería hacer nunca:\n\n1. esconder un ajuste tres menús adentro.\n2. fingir que una acción funcionó.\n3. perder trabajo porque se cerró una pestaña.\n\nTodo lo demás es detalle.\n",
+   "seed_ideas_name": "Ideas",
+   "surf_android": "Paquete de Android",
+   "surf_sim": "Simulador",
+   "surf_web": "Versión web"
   },
   "fr": {
    "plf_apps_many": "{n} d’applications",
