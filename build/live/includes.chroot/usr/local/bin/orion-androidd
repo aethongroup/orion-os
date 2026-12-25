@@ -144,6 +144,13 @@ def session_user():
 def run_session(args, timeout=120):
     """Run waydroid as the session's own user, and say which context was used.
 
+    THREE VALUES, and every caller unpacks three. The third one was added when this learned to say
+    which context it ran in (run 51209383317: an install that read "WayDroid session is stopped" from
+    root's environment while the same moment's status said RUNNING), and four callers kept unpacking
+    two. Run 51782983402 is what that costs: `orion-androidd run status` and `run launch` died on
+    "ValueError: too many values to unpack (expected 2)" - a traceback where the proof needed an
+    answer about Android, on the two verbs the Android proof is built out of.
+
     The daemon is started with sudo and runs as root; waydroid's CLI talks to a socket owned by the
     person's session under /run/user/<uid>. Run 51209383317's install exited 0 saying "WayDroid
     session is stopped" while the same run's status row said Session RUNNING - root's environment is
@@ -269,7 +276,7 @@ def log_tail(path, n=3):
 
 def session_state(env=None):
     """('running'|'stopped'|'unknown', detail) from waydroid's own answer."""
-    rc, out = run_session([WAYDROID, "status"], timeout=60)
+    rc, out, _ctx = run_session([WAYDROID, "status"], timeout=60)
     if rc is None:
         return "unknown", out
     # waydroid separates the two words with a tab ("Session:\tRUNNING"), and run 50651127090 had a
@@ -318,7 +325,7 @@ def focused_window(pkg, env=None):
 
 
 def app_list():
-    rc, out = run_session([WAYDROID, "app", "list"], timeout=120)
+    rc, out, _ctx = run_session([WAYDROID, "app", "list"], timeout=120)
     if rc != 0:
         return None, out
     pkgs = []
@@ -1590,7 +1597,7 @@ def main(argv):
         # `pm list packages` through lxc-attach is the package manager's. Zero packages in total
         # from the first and a package from the second is the client being wrong, and the install
         # row above would have called the package absent on the wrong one.
-        rawc, rawout = run_session([WAYDROID, "app", "list"], timeout=120)
+        rawc, rawout, _ctx = run_session([WAYDROID, "app", "list"], timeout=120)
         pmc, pmout = container_cmd(["/system/bin/pm", "list", "packages"], timeout=60)
         say("install", "listraw",
             "waydroid app list exit %s: %s; pm list packages inside exit %s: %s"
@@ -1628,7 +1635,7 @@ def main(argv):
         if arg not in pkgs:
             say("launch", "fail", "package %s is not installed in the runtime" % arg)
             return 1
-        rc, out = run_session([WAYDROID, "app", "launch", arg], timeout=120)
+        rc, out, _ctx = run_session([WAYDROID, "app", "launch", arg], timeout=120)
         if rc != 0:
             say("launch", "fail", "waydroid app launch exited %s: %s" % (rc, clip(out.strip(), 200)))
             return 1
