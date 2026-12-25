@@ -4,3 +4,4 @@ install-write|the installer partitions the disk and writes the system (log: part
 installed-boot|the installed disk boots to the ORION desktop on its own|install-30-installed-desktop.png|proven
 serial-gate|no serial login prompt on a normal boot|install-logs/serial-boot1.log|proven
 serial-enable|the installed boot configuration can be given the serial console|install-logs/serial-boot1b.log|proven
+serial-shell|a shell on the installed system's serial console|install-31-serial-desktop.png|proven
