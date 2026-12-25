@@ -1,1 +1,1 @@
-{"at":"2026-12-25T11:27:57Z","run":"51758972651","job":"build","phase":"stage 4e: the same disk on a normal link, to the end","stage":"firstboot-slow-network","elapsed":3724}
+{"at":"2026-12-25T11:53:08Z","run":"51758972651","job":"build","phase":"guest step setup, up to 120s","stage":"guest step setup, up to 120s","elapsed":305}
