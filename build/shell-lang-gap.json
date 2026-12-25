@@ -1,8 +1,8 @@
 {
  "dir": "/home/runner/work/orion-os/orion-os/build/live/includes.chroot/usr/share/orion/shell",
- "gap_keys": 139,
- "gap_cells": 10520,
- "frozen_cells": 2754,
+ "gap_keys": 141,
+ "gap_cells": 10742,
+ "frozen_cells": 2724,
  "families": {
   "plf": {
    "keys": 84,
@@ -16,6 +16,10 @@
    "keys": 3,
    "cells": 287
   },
+  "s3": {
+   "keys": 2,
+   "cells": 192
+  },
   "seed": {
    "keys": 2,
    "cells": 191
@@ -26,7 +30,7 @@
   },
   "br": {
    "keys": 30,
-   "cells": 118
+   "cells": 148
   },
   "a": {
    "keys": 1,
@@ -450,6 +454,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -460,6 +465,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -470,6 +476,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -479,7 +486,8 @@
    "packs": [
     "be",
     "cs",
-    "da"
+    "da",
+    "es"
    ]
   },
   {
@@ -488,7 +496,8 @@
    "packs": [
     "be",
     "cs",
-    "da"
+    "da",
+    "es"
    ]
   },
   {
@@ -498,6 +507,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -508,6 +518,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -518,6 +529,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -528,6 +540,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -538,6 +551,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -548,6 +562,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -558,6 +573,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -568,6 +584,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -578,6 +595,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -588,6 +606,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -598,6 +617,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -608,6 +628,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -618,6 +639,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -628,6 +650,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -638,6 +661,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -648,6 +672,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -658,6 +683,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -668,6 +694,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -678,6 +705,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -688,6 +716,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -698,6 +727,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -708,6 +738,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -718,6 +749,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -728,6 +760,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -738,6 +771,7 @@
     "be",
     "cs",
     "da",
+    "es",
     "mt"
    ]
   },
@@ -9497,6 +9531,210 @@
     "ht",
     "hu",
     "hy",
+    "ig",
+    "is",
+    "it",
+    "ja",
+    "ka",
+    "kk",
+    "km",
+    "kn",
+    "ko",
+    "ku",
+    "ky",
+    "la",
+    "lb",
+    "lo",
+    "lt",
+    "lv",
+    "mg",
+    "mk",
+    "ml",
+    "mn",
+    "mr",
+    "ms",
+    "mt",
+    "my",
+    "ne",
+    "nl",
+    "no",
+    "ny",
+    "pa",
+    "pl",
+    "ps",
+    "pt",
+    "ro",
+    "ru",
+    "rw",
+    "sd",
+    "si",
+    "sk",
+    "sl",
+    "sm",
+    "sn",
+    "so",
+    "sq",
+    "sr",
+    "sv",
+    "sw",
+    "ta",
+    "te",
+    "tg",
+    "th",
+    "tl",
+    "tr",
+    "uk",
+    "ur",
+    "uz",
+    "vi",
+    "xh",
+    "yi",
+    "yo",
+    "zh-CN",
+    "zh-TW",
+    "zu"
+   ]
+  },
+  {
+   "key": "s3_nobatt",
+   "english": "No battery in this machine",
+   "packs": [
+    "af",
+    "am",
+    "az",
+    "be",
+    "bg",
+    "bn",
+    "bs",
+    "ca",
+    "ceb",
+    "cs",
+    "cy",
+    "da",
+    "de",
+    "el",
+    "eo",
+    "es",
+    "et",
+    "eu",
+    "fa",
+    "fi",
+    "fr",
+    "fy",
+    "ga",
+    "gl",
+    "gu",
+    "ha",
+    "haw",
+    "he",
+    "hi",
+    "hr",
+    "ht",
+    "hu",
+    "hy",
+    "id",
+    "ig",
+    "is",
+    "it",
+    "ja",
+    "ka",
+    "kk",
+    "km",
+    "kn",
+    "ko",
+    "ku",
+    "ky",
+    "la",
+    "lb",
+    "lo",
+    "lt",
+    "lv",
+    "mg",
+    "mk",
+    "ml",
+    "mn",
+    "mr",
+    "ms",
+    "mt",
+    "my",
+    "ne",
+    "nl",
+    "no",
+    "ny",
+    "pa",
+    "pl",
+    "ps",
+    "pt",
+    "ro",
+    "ru",
+    "rw",
+    "sd",
+    "si",
+    "sk",
+    "sl",
+    "sm",
+    "sn",
+    "so",
+    "sq",
+    "sr",
+    "sv",
+    "sw",
+    "ta",
+    "te",
+    "tg",
+    "th",
+    "tl",
+    "tr",
+    "uk",
+    "ur",
+    "uz",
+    "vi",
+    "xh",
+    "yi",
+    "yo",
+    "zh-CN",
+    "zh-TW",
+    "zu"
+   ]
+  },
+  {
+   "key": "s3_nonet",
+   "english": "No network interface",
+   "packs": [
+    "af",
+    "am",
+    "az",
+    "be",
+    "bg",
+    "bn",
+    "bs",
+    "ca",
+    "ceb",
+    "cs",
+    "cy",
+    "da",
+    "de",
+    "el",
+    "eo",
+    "es",
+    "et",
+    "eu",
+    "fa",
+    "fi",
+    "fr",
+    "fy",
+    "ga",
+    "gl",
+    "gu",
+    "ha",
+    "haw",
+    "he",
+    "hi",
+    "hr",
+    "ht",
+    "hu",
+    "hy",
+    "id",
     "ig",
     "is",
     "it",

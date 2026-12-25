@@ -20,7 +20,8 @@
   }
 
   function parts(d) {
-    var loc = navigator.language || 'en-US';
+    /* The document's language, never the device's (his rule, 2026-12-25). */
+    var loc = document.documentElement.getAttribute('lang') || 'en';
     if (document.documentElement.getAttribute('dir') === 'rtl') loc = 'ar-EG';
     var time, date;
     try {

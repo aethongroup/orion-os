@@ -22,7 +22,7 @@
   /* GNOME writes "Oct 29 11:10 AM": month, day, then the time, and the time
      follows the region's clock setting. */
   function clockText(d) {
-    var loc = rtl() ? 'ar-EG' : (navigator.language || 'en-US');
+    var loc = rtl() ? 'ar-EG' : (document.documentElement.getAttribute('lang') || 'en');
     try {
       var dm = new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric' }).format(d);
       var t = new Intl.DateTimeFormat(loc, { hour: 'numeric', minute: '2-digit' }).format(d);

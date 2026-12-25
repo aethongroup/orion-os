@@ -682,6 +682,8 @@
   "s3_name",
   "s3_nclear",
   "s3_night",
+  "s3_nobatt",
+  "s3_nonet",
   "s3_off",
   "s3_open",
   "s3_p_ask",

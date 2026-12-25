@@ -30,7 +30,7 @@
      comes from the browser's locale rather than from a hard-coded one: en-US
      reads "Thu Sep 11 8:53 PM", en-GB reads "Thu 11 Sep 8:53 PM". */
   function macClock(d) {
-    var loc = navigator.language || 'en-US';
+    var loc = document.documentElement.getAttribute('lang') || 'en';
     var ar = document.documentElement.getAttribute('dir') === 'rtl';
     if (ar) loc = 'ar-EG';
     var date, time;
@@ -640,7 +640,7 @@
   function mac() { return document.documentElement.getAttribute('data-ui') === 'macos'; }
   function $(s, r) { return (r || document).querySelector(s); }
   function rtl() { return document.documentElement.getAttribute('dir') === 'rtl'; }
-  function loc() { return rtl() ? 'ar-EG' : (navigator.language || 'en-US'); }
+  function loc() { return rtl() ? 'ar-EG' : (document.documentElement.getAttribute('lang') || 'en'); }
 
   var MOON = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
     + '<path d="M20.5 15.2A8.6 8.6 0 019.6 4.3a8.9 8.9 0 1010.9 10.9z" fill="#fff"/>'
