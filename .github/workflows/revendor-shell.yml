@@ -157,6 +157,10 @@ jobs:
           # the gap falls back to a count, and a count is what let 94 missing files survive a
           # night: the line said 1019 against 925 and named nothing.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The fill step recomputes the picker index with the generator this run already fetched, so a pack
+          # that gains cells does not leave lang/index.json describing the packs before them. Without it the
+          # fill refuses rather than write a stale index, which is the defect the disc run died on.
+          ORION_LANG_INDEX: /tmp/lang_index-pre.py
         run: |
           set -euo pipefail
           python3 build/fetch-shell.py
