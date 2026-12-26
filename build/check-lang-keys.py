@@ -165,6 +165,44 @@ def with_shell_patches(shell_dir):
     return dest
 
 
+def fallback_issue(record, *, require_history=False):
+    """Validate the issuance chain; a reason travels with each increase, including after later reductions."""
+    if not isinstance(record, dict):
+        raise ValueError("record is not an object")
+    issued = record.get("issued")
+    if type(issued) is not int or issued < 0:
+        raise ValueError("issued must be a nonnegative whole number")
+    rows = record.get("cells")
+    if not isinstance(rows, list) or any(not isinstance(row, list) or len(row) != 2 or
+                                         any(not isinstance(x, str) or not x for x in row) for row in rows):
+        raise ValueError("cells must be a list of [locale, key] pairs")
+    if len(rows) != issued or len({tuple(row) for row in rows}) != issued:
+        raise ValueError("issued must match the number of distinct named fallback cells")
+    has_history = "initial_issued" in record or "issuance_history" in record
+    if require_history and not has_history:
+        raise ValueError("the canonical record must preserve its initial count and issuance history")
+    opening = record.get("initial_issued", issued)
+    history = record.get("issuance_history", [])
+    if type(opening) is not int or opening < 0 or not isinstance(history, list):
+        raise ValueError("opening count or issuance history has the wrong shape")
+    count = opening
+    last_date = ""
+    for event in history:
+        if (not isinstance(event, dict) or type(event.get("from")) is not int or event["from"] != count
+                or type(event.get("to")) is not int or event["to"] < 0 or event["to"] == count):
+            raise ValueError("issuance history must link each distinct count to the one before it")
+        date = event.get("date")
+        if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) or date < last_date:
+            raise ValueError("issuance history dates must be in chronological YYYY-MM-DD order")
+        datetime.date.fromisoformat(date)
+        if event["to"] > count and not nonempty_string(event.get("reason")):
+            raise ValueError("fallback re-issue raises %d to %d without a written reason" % (count, event["to"]))
+        last_date, count = date, event["to"]
+    if issued != count:
+        raise ValueError("fallback count changed from %d to %d without an issuance history entry" % (count, issued))
+    return opening, history, issued
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("ORION_SHELL_DIR") or DEFAULT_SHELL)
@@ -179,6 +217,8 @@ def main(argv):
                     help="the record of named fallbacks: the count it was issued at, and the date it is due to fall")
     ap.add_argument("--write-fallbacks", action="store_true",
                     help="write the fallback record at the count this run measured")
+    ap.add_argument("--fallback-reissue-reason",
+                    help="written reason required if --write-fallbacks increases the recorded count")
     ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
     ap.add_argument("--head-dir", default=None,
@@ -746,27 +786,61 @@ def main(argv):
         hollow_cells += [{"locale": c, "key": k} for c, k, _v in marked]
 
     fallback_cells.sort(key=lambda r: (r["locale"], r["key"]))
+    today = args.today or today
+    canonical_fallbacks = os.path.realpath(args.fallbacks) == os.path.realpath(FALLBACKS)
+    record = None
+    failed = False
+    try:
+        with open(args.fallbacks, encoding="utf-8") as fh:
+            record = json.load(fh)
+        opening, history, issued = fallback_issue(record, require_history=canonical_fallbacks)
+    except FileNotFoundError:
+        if fallback_cells and not args.write_fallbacks:
+            print("FAIL: no fallback record at %s - a fallback nobody counts is a fallback that stays. Write one"
+                  " with --write-fallbacks in the commit that introduces the gap." % args.fallbacks)
+            failed = True
+    except (OSError, ValueError) as exc:
+        print("FAIL: invalid fallback record at %s: %s" % (args.fallbacks, exc), file=sys.stderr)
+        return 1
+
     if args.write_fallbacks:
-        with open(args.fallbacks, "w", encoding="utf-8") as fh:
-            json.dump({
-                "_note": ("Keys the shell draws that their pack does not carry. The shell serves the English string"
-                          " for them, so they are not a defect - but a fallback that is invisible becomes permanent,"
-                          " so the count is recorded here and the gate fails if it rises or if it has not fallen by"
-                          " 'due'. Re-issue this file lower in the commit that fills cells, and never higher without"
-                          " saying why in the commit message."),
-                "date": today,
-                "issued": len(fallback_cells),
-                "due": (datetime.date.today() + datetime.timedelta(days=30)).isoformat(),
-                "cells": sorted([[r["locale"], r["key"]] for r in fallback_cells]),
-            }, fh, indent=1, ensure_ascii=False)
+        measured = len(fallback_cells)
+        if record is None:
+            opening, history, issued = measured, [], measured
+            record = {"_note": "Named English fallbacks for drawn keys. Increases must carry a reason in the issuance history."}
+        history = list(history)
+        if measured != issued:
+            reason = (args.fallback_reissue_reason or "").strip()
+            if measured > issued and not reason:
+                print("FAIL: fallback re-issue raises %d to %d without a written reason; record unchanged"
+                      % (issued, measured), file=sys.stderr)
+                return 1
+            history.append({"from": issued, "to": measured, "date": today, **({"reason": reason} if reason else {})})
+        next_record = dict(record, date=today, initial_issued=opening, issuance_history=history, issued=measured,
+                           due=record.get("due") or (datetime.date.fromisoformat(today) + datetime.timedelta(days=30)).isoformat(),
+                           cells=[[r["locale"], r["key"]] for r in fallback_cells])
+        try:
+            fallback_issue(next_record, require_history=True)
+        except ValueError as exc:
+            print("FAIL: invalid fallback re-issue: %s" % exc, file=sys.stderr)
+            return 1
+        adjacent = args.fallbacks + ".tmp"
+        with open(adjacent, "w", encoding="utf-8") as fh:
+            json.dump(next_record, fh, indent=1, ensure_ascii=False)
             fh.write("\n")
-        print("wrote %s at %d fallback cell(s)" % (args.fallbacks, len(fallback_cells)))
+        os.replace(adjacent, args.fallbacks)
+        print("wrote %s at %d fallback cell(s)" % (args.fallbacks, measured))
         return 0
+
+    if record is not None:
+        for event in history:
+            if event["to"] > event["from"]:
+                print("fallback re-issued %s: %d -> %d. Reason: %s"
+                      % (event["date"], event["from"], event["to"], event["reason"].strip()))
 
     # THE FALLBACK IS NAMED BEFORE ANY DEFECT IS NAMED, AND ON EVERY RUN. A fallback that is printed only on a
     # green run is a fallback nobody sees on the runs that matter - and the count is a ratchet, not a note: it
     # fails when it rises, and it fails when its due date passes with the count unchanged.
-    failed = False
     if fallback_cells:
         per_key = {}
         for row in fallback_cells:
@@ -776,18 +850,7 @@ def main(argv):
               " shell serves the English string instead" % (len(fallback_cells), len(packs_hit), len(per_key)))
         print("  keys: " + ", ".join("%s %d" % (k, n) for k, n in sorted(per_key.items())))
         print("  packs: " + ", ".join(packs_hit[:12]) + ("" if len(packs_hit) <= 12 else " ..."))
-        record = None
-        try:
-            record = json.load(open(args.fallbacks, encoding="utf-8"))
-        except FileNotFoundError:
-            print("FAIL: no fallback record at %s - a fallback nobody counts is a fallback that stays. Write one"
-                  " with --write-fallbacks in the commit that introduces the gap." % args.fallbacks)
-            failed = True
-        except Exception as exc:  # noqa: BLE001
-            print("FAIL: the fallback record at %s cannot be read: %s" % (args.fallbacks, exc), file=sys.stderr)
-            return 3
         if record is not None:
-            issued = int(record.get("issued") or 0)
             due = str(record.get("due") or "")
             if len(fallback_cells) > issued:
                 rising = sorted({r["key"] for r in fallback_cells})

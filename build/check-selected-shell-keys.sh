@@ -309,6 +309,52 @@ case "${1:-}" in
       echo "FAIL: a fallback count below its record did not pass and say to re-issue it (status $status)" >&2
       cat "$DIR/fb-fell.log" >&2; exit 1
     fi
+    # A RAISE IS LEGAL ONLY WHEN THE RECORD SAYS WHY, AND IT KEEPS SAYING WHY. The 59 English copies are about to
+    # become absent cells, which is an honest state and also a higher fallback count; a ratchet with no way to say
+    # that would be bypassed by editing the record, and a ratchet that accepts any raise would be a cap, not a
+    # ratchet. So the increase is written as an issuance history entry with its own date and reason, and every run
+    # afterwards prints that line. Three fixtures: a raise with a reason passes and prints, the same raise without
+    # one fails and leaves the record alone, and a record that carries an unreasoned raise in its history is
+    # refused on read, so a reason cannot be dropped from a file by hand and stay legal.
+    printf '%s\n' '{"date":"2026-12-26","issued":0,"due":"2099-01-01","initial_issued":0,"issuance_history":[],"cells":[]}' > "$DIR/fb-reasonless.json"
+    cp "$DIR/fb-reasonless.json" "$DIR/fb-reasonless.before"
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-reasonless.json" \
+        --write-fallbacks --today 2026-12-27 > "$DIR/fb-no-reason.log" 2>&1 || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'raises 0 to 1 without a written reason' "$DIR/fb-no-reason.log"; then
+      echo "FAIL: a fallback re-issue that raises the count with no reason did not fail by name (status $status)" >&2
+      cat "$DIR/fb-no-reason.log" >&2; exit 1
+    fi
+    if ! cmp -s "$DIR/fb-reasonless.json" "$DIR/fb-reasonless.before"; then
+      echo "FAIL: a refused re-issue still wrote the record" >&2; exit 1
+    fi
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-reasonless.json" \
+        --write-fallbacks --today 2026-12-27 \
+        --fallback-reissue-reason '1 English copy reclassified as absent, because a cell carrying English pretends to be translated' \
+        > "$DIR/fb-reason.log" 2>&1 || status=$?
+    if [ "$status" != 0 ] || ! grep -qF 'wrote' "$DIR/fb-reason.log"; then
+      echo "FAIL: a fallback re-issue carrying a reason did not pass (status $status)" >&2
+      cat "$DIR/fb-reason.log" >&2; exit 1
+    fi
+    if ! python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); h=r["issuance_history"]; sys.exit(0 if r["issued"]==1 and r["initial_issued"]==0 and len(h)==1 and h[0]["from"]==0 and h[0]["to"]==1 and "pretends to be translated" in h[0]["reason"] and r["due"]=="2099-01-01" else 1)' "$DIR/fb-reasonless.json"; then
+      echo "FAIL: the reasoned re-issue did not record its history, keep its opening count and keep its due date" >&2
+      cat "$DIR/fb-reasonless.json" >&2; exit 1
+    fi
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-reasonless.json" \
+        --today 2026-12-28 > "$DIR/fb-reason-print.log" 2>&1 || status=$?
+    if [ "$status" != 0 ] || ! grep -qF 'fallback re-issued 2026-12-27: 0 -> 1. Reason: 1 English copy reclassified as absent' "$DIR/fb-reason-print.log"; then
+      echo "FAIL: a reasoned re-issue was not printed on the next run (status $status)" >&2
+      cat "$DIR/fb-reason-print.log" >&2; exit 1
+    fi
+    printf '%s\n' '{"date":"2026-12-27","issued":1,"due":"2099-01-01","initial_issued":0,"issuance_history":[{"from":0,"to":1,"date":"2026-12-27"}],"cells":[["fr","fixture_rendered_key"]]}' > "$DIR/fb-unreasoned.json"
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-unreasoned.json" > "$DIR/fb-unreasoned.log" 2>&1 || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'raises 0 to 1 without a written reason' "$DIR/fb-unreasoned.log"; then
+      echo "FAIL: a record carrying an unreasoned raise in its history was not refused (status $status)" >&2
+      cat "$DIR/fb-unreasoned.log" >&2; exit 1
+    fi
     # Same defect one line down: verify_inputs prints "FAIL: ... changed after the gate" to stderr, which is the
     # answer this fixture wants and not a red. Its words are kept in the log, and the pass is said in the fixture's
     # own voice.
@@ -321,7 +367,7 @@ case "${1:-}" in
       cat "$DIR/verify.log" >&2
       exit 1
     fi
-    echo 'PASS: a missing drawn key is a named fallback, the fallback count fails when it rises and when it has not fallen by its due date and passes when it falls, and a changed post-gate pack was rejected'
+    echo 'PASS: a missing drawn key is a named fallback, the fallback count fails when it rises and when it has not fallen by its due date and passes when it falls, a raise passes only with a written reason and prints it afterwards, and a changed post-gate pack was rejected'
     waiver_self_test
     english_copy_self_test
     frozen_list_self_test

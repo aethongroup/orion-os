@@ -2,6 +2,8 @@
  "_note": "Keys the shell draws that their pack does not carry. The shell serves the English string for them, so they are not a defect - but a fallback that is invisible becomes permanent, so the count is recorded here and the gate fails if it rises or if it has not fallen by 'due'. Re-issue this file lower in the commit that fills cells, and never higher without saying why in the commit message.",
  "date": "2026-12-26",
  "issued": 1545,
+ "initial_issued": 1545,
+ "issuance_history": [],
  "due": "2027-01-25",
  "cells": [
   [
