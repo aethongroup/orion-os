@@ -959,6 +959,14 @@ def apply_fill_cells(shell, files):
     # wording for a cell this lane wrote replaces it and nothing says so - measured 2026-12-26: e49202ce (the v874
     # re-vendor) replaced eight Russian cells, and the next fill counted all eight as "carried". With the flag the
     # fill wins and the wording it beat is recorded beside the cell as a candidate for a native reader.
+    # ONE GENERATION, ONE RECORD. What the fill did is a statement about THESE bytes, so the record starts empty
+    # for every fetch; carrying it across generations is how a revert ends up restoring a value that was true two
+    # re-vendors ago - measured 2026-12-26, when 30 ru cells came back as English over a pack the site had
+    # translated and two keys vanished.
+    actions = os.path.join(HERE, "shell-fill-actions.json")
+    if os.path.isfile(actions):
+        os.remove(actions)
+        print("fills: the action record is cleared for this generation (%s)" % os.path.basename(actions))
     fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell, "--enforce-fill"]
     index_tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
     if os.path.isfile(index_tool):

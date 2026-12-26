@@ -258,7 +258,7 @@ def maintain_index(tree, wrote, tool, verbose=True):
 
 
 def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None,
-          enforce=False, upstream_commit="", cells_path=None):
+          enforce=False, upstream_commit="", cells_path=None, actions_path=None):
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named, kept = plan(tree, cells, english, enforce=enforce)
     english_bad, source_cells = check_against_english(adds, english, identical)
@@ -285,6 +285,11 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
     applied = 0
     unchanged = 0
     replaced = load_over_english(record_path)
+    # THE RECORD ACCUMULATES WITHIN A GENERATION. Starting from {} meant a second apply over a tree the fill had
+    # already touched rewrote the file with only that pass's entries, so a cell the fill wrote earlier read as
+    # "found-equal" and a revert left it behind. The fetch clears this file once per fetched generation, which is
+    # the boundary that matters: what the fill did to THESE bytes.
+    actions = load_actions(actions_path)
     for code, pack in sorted(adds.items()):
         path = _pack_path(tree, code)
         with open(path, encoding="utf-8") as fh:
@@ -298,6 +303,10 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
                 # Measured 2026-12-26: 42 cells were recorded that way by a second apply, the re-vendor's revert
                 # then put those keys back, and seven packs hashed to bytes the site never served.
                 unchanged += 1
+                # SET, NOT OVERWRITE: a cell this fill wrote on an earlier pass and still carries is still the
+                # fill's, and a revert has to be able to take it out. The record describes what the fill did to
+                # this tree, not what the last pass happened to do.
+                actions.setdefault(code, {}).setdefault(key, {"action": "found-equal"})
                 continue
             if (key in data and isinstance(data[key], str) and data[key].strip()
                     and not (code in kept and key in kept[code])):
@@ -306,6 +315,12 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
                 # recorded too, because a key put back at the end of the pack moves bytes no fill touched
                 # and the reverted file would no longer be the file the site served.
                 replaced.setdefault(code, {})[key] = {"english": data[key], "at": list(data).index(key)}
+                actions.setdefault(code, {})[key] = {"action": "replaced-english", "english": data[key],
+                                                     "at": list(data).index(key)}
+            elif code in kept and key in kept[code]:
+                actions.setdefault(code, {})[key] = {"action": "override"}
+            else:
+                actions.setdefault(code, {})[key] = {"action": "added"}
             data[key] = value
             applied += 1
         _write(path, data)
@@ -314,6 +329,26 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
     # records nothing, by design.
     if applied:
         save_over_english(replaced, record_path)
+    # EVERY CELL THE FILL NAMES GETS AN ENTRY, NOT ONLY THE ONES THIS RUN WROTE. A cell the pack already said
+    # our word for was not written by this run - it agrees - and a revert has to leave it alone rather than
+    # delete a word the site carries. A cell the pack answers in its own words is not ours at all and a revert
+    # leaves that alone too. Without this pass a revert over a clean tree refused 1,767 cells for having no
+    # record, which is the honest answer to a missing record and a useless one when the record was never needed.
+    for code in sorted(cells):
+        path = _pack_path(tree, code)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        for key, value in sorted(cells[code].items()):
+            if code in actions and key in actions[code]:
+                continue
+            if key not in data:
+                continue
+            actions.setdefault(code, {})[key] = (
+                {"action": "found-equal"} if data[key] == value else {"action": "foreign"})
+    if actions:
+        save_actions(actions, actions_path, upstream_commit)
     if kept and cells_path:
         save_kept(cells_path, kept, upstream_commit)
         print("fills: %d cell(s) the fill kept over what the tree carried - each one recorded in %s as a "
@@ -337,6 +372,42 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
                   " present and its value is the English - not counted as done and not as missing: %s"
                   % (len(source_cells), ", ".join(source_cells)))
     return maintain_index(tree, applied, index_tool, verbose=verbose)
+
+
+ACTIONS = os.path.join(HERE, "shell-fill-actions.json")
+
+
+def load_actions(path=None):
+    """What the fill did to each cell on the generation it was last applied to.
+
+    THIS IS NOT A GUESS ABOUT HISTORY, IT IS A STATEMENT ABOUT THE CURRENT BYTES. Four things can happen to a
+    cell a fill names: the pack did not carry the key (added), the pack carried the English (replaced-english),
+    the pack already said exactly what the fill says (found-equal), or the pack carried a real translation and we
+    kept ours over it (override). Without that record a revert cannot tell an addition from an agreement - both
+    look like "the pack carries the fill's word" - and it has to choose between deleting a key the site carries
+    and writing English back over a translation the site now has. Measured 2026-12-26: a revert over the ru pack
+    wrote 30 English values into a pack the site had translated and dropped two keys, so the reverted bytes were
+    ac9e2270 instead of the site's e58909b2.
+    """
+    try:
+        with open(path or ACTIONS, encoding="utf-8") as fh:
+            return (json.load(fh) or {}).get("cells") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_actions(actions, path=None, stamp=""):
+    doc = {"_note": "What the fill did to each cell on the generation it last ran against. Written by "
+                    "build/shell-fills.py on every apply; read by --revert, which needs it to tell an addition "
+                    "from an agreement. A cell with no entry here has no recorded provenance, and a revert "
+                    "refuses it rather than guessing.",
+           "generation": stamp, "cells": actions}
+    target = path or ACTIONS
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, indent=1, ensure_ascii=False, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, target)
 
 
 def load_kept(cells_path):
@@ -382,7 +453,7 @@ def save_kept(cells_path, kept, upstream_commit=""):
     os.replace(tmp, cells_path)
 
 
-def revert(tree, cells, verbose=True, record_path=None, cells_path=None):
+def revert(tree, cells, verbose=True, record_path=None, cells_path=None, actions_path=None):
     """Take the fills back out, so the upstream bytes can be proved.
 
     A cell is removed when its pack carries exactly the value this file names - that is the cell this file
@@ -396,6 +467,9 @@ def revert(tree, cells, verbose=True, record_path=None, cells_path=None):
     restored = 0
     record = load_over_english(record_path)
     kept_record = load_kept(cells_path) if cells_path else {}
+    actions = load_actions(actions_path)
+    left_equal = 0
+    left_foreign = 0
     english = english_source(tree)
     for code in sorted(cells):
         path = _pack_path(tree, code)
@@ -431,16 +505,38 @@ def revert(tree, cells, verbose=True, record_path=None, cells_path=None):
         # in it is right. A restored key goes back where it stood; a cell over a missing key is simply gone.
         restore = {}
         kept_here = kept_record.get(code, {})
-        for key in drop:
-            entry = record.get(code, {}).get(key)
-            if entry is not None:
-                restore[key] = entry if isinstance(entry, str) else entry.get("english", "")
-            elif key in kept_here:
-                # THE KEY WAS UPSTREAM'S BEFORE THE FILL TOOK IT. A cell the fill kept over a wording the fetch
-                # brought is not a key this lane invented: upstream carries it with its own value, and dropping
-                # the key would make the reverted pack differ from the bytes the site served. The value it beat
-                # is in the record, so put that back.
+        acts_here = actions.get(code, {})
+        for key in list(drop):
+            a = (acts_here.get(key) or {}).get("action")
+            if key in kept_here:
+                # AN OVERRIDE. The key was upstream's before the fill took it, so the reverted pack puts that
+                # wording back rather than dropping the key - dropping it would make the reverted bytes differ
+                # from the bytes the site served, for a reason that has nothing to do with the site.
                 restore[key] = kept_here[key].get("upstream", "")
+            elif a == "replaced-english":
+                restore[key] = (acts_here[key].get("english") or "")
+            elif a == "added":
+                pass  # the key was not there before the fill, so un-applying it removes it
+            elif a == "foreign":
+                # THE PACK ANSWERS THIS CELL IN ITS OWN WORDS. The fill names it and the pack does not say what the
+                # fill says, so this generation's fill did not write it - un-applying it would delete the site's
+                # wording to make a hash come out right, which is the mistake revert exists to avoid.
+                drop.remove(key)
+                left_foreign += 1
+            elif a == "found-equal":
+                # THE PACK ALREADY SAID WHAT THE FILL SAYS. Un-applying it must leave the cell exactly as it is:
+                # the fill did not write it, and removing it would delete a word the site carries.
+                drop.remove(key)
+                left_equal += 1
+            else:
+                entry = record.get(code, {}).get(key)
+                if entry is not None:
+                    restore[key] = entry if isinstance(entry, str) else entry.get("english", "")
+                else:
+                    problems.append("%s %s carries the fill's word and there is no record of what the fill did "
+                                    "to it on this generation - an addition, an override and an agreement cannot "
+                                    "be told apart, so un-applying it would be a guess" % (code, key))
+
         rebuilt = {}
         for key, value in data.items():
             if key in drop:
@@ -567,8 +663,11 @@ def self_test():
     with tempfile.TemporaryDirectory() as td:
         # The self-test writes its own record: a test that writes into the tree it is testing leaves a file
         # behind that the next run reads, and then a passing case depends on what an earlier case did.
-        global OVER_ENGLISH
+        global OVER_ENGLISH, ACTIONS
         OVER_ENGLISH = os.path.join(td, "over-english.json")
+        # THE ACTION RECORD IS THE SAME KIND OF FIXTURE. A self-test that wrote the repo's action file would
+        # leave entries about packs that only exist in the temp tree, and the next real revert would read them.
+        ACTIONS = os.path.join(td, "actions.json")
         cells_path = os.path.join(td, "cells.json")
         with open(cells_path, "w", encoding="utf-8") as fh:
             json.dump(cells, fh)
@@ -769,6 +868,9 @@ def main(argv):
                     help="a cell the fill file names wins over a different value the tree carries, and the value "
                          "it beat is recorded beside the cell as a candidate for a native reader. This is what a "
                          "fetch uses: a fill is an override, not a suggestion.")
+    ap.add_argument("--actions", default=None,
+                    help="where the record of what the fill did to each cell lives "
+                         "(default: build/shell-fill-actions.json)")
     ap.add_argument("--upstream-commit", default="",
                     help="with --enforce-fill: the commit that brought the other wording, recorded with it")
     ap.add_argument("--record", default=None,
@@ -780,13 +882,14 @@ def main(argv):
     cells = load_cells(args.cells)
     identical = load_identical(args.cells)
     if args.revert:
-        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record, cells_path=args.cells)
+        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record, cells_path=args.cells,
+                      actions_path=args.actions)
     if args.check:
         return check(args.tree, cells)
     return apply(args.tree, cells, identical=identical,
                  index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet,
                  record_path=args.record, enforce=args.enforce_fill,
-                 upstream_commit=args.upstream_commit, cells_path=args.cells)
+                 upstream_commit=args.upstream_commit, cells_path=args.cells, actions_path=args.actions)
 
 
 if __name__ == "__main__":
