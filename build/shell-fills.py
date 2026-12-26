@@ -36,6 +36,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CELLS = os.path.join(HERE, "shell-fill-cells.json")
@@ -108,7 +109,7 @@ def _write(path, data):
         fh.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
-def plan(tree, cells, english=None):
+def plan(tree, cells, english=None, enforce=False):
     """What would change, without changing it.
 
     Returns (adds, carried, problems, packs_read, packs_named). `carried` counts cells the fetched pack
@@ -116,6 +117,7 @@ def plan(tree, cells, english=None):
     truth and a fill that overwrites it is a fill that argues with the product.
     """
     adds, carried, problems = {}, 0, []
+    kept = {}
     packs_read = 0
     for code in sorted(cells):
         path = _pack_path(tree, code)
@@ -138,7 +140,24 @@ def plan(tree, cells, english=None):
                     # Measured 2026-12-25: 3,952 of the 7,107 English copies are 42 keys, and a fill that only
                     # added absent keys could never touch one of them.
                     if pack[key].strip() != (english.get(key) or "").strip():
-                        carried += 1
+                        # A FILL CELL IS AN OVERRIDE, NOT A SUGGESTION. This used to count the cell as carried
+                        # and leave the pack alone - "the site's wording wins" - which is right for a pack the
+                        # fill has never touched and wrong the moment a fetch replaces a cell we wrote on
+                        # purpose. Measured 2026-12-26: e49202ce re-vendored upstream v874 over eight Russian
+                        # cells the fill had written, and the next fill run counted all eight as carried, so the
+                        # only thing that noticed was a provenance guard, one run later.
+                        # In enforce mode the fill wins, and the value the pack carried is kept beside it as a
+                        # candidate for a native reader - recorded, never silently dropped.
+                        if pack[key] == value:
+                            # THE PACK ALREADY SAYS EXACTLY WHAT THE FILL SAYS. That is the ordinary case on a
+                            # tree the fill has landed on, and it is not a conflict - only a DIFFERENT value is.
+                            carried += 1
+                            continue
+                        if not enforce:
+                            carried += 1
+                            continue
+                        kept.setdefault(code, {})[key] = pack[key]
+                        adds.setdefault(code, {})[key] = value
                         continue
                     adds.setdefault(code, {})[key] = value
                     continue
@@ -149,7 +168,7 @@ def plan(tree, cells, english=None):
                                 "reverse cleanly; fix it upstream or as a patch" % (code, key))
                 continue
             adds.setdefault(code, {})[key] = value
-    return adds, carried, problems, packs_read, len(cells)
+    return adds, carried, problems, packs_read, len(cells), kept
 
 
 def english_source(tree):
@@ -238,9 +257,10 @@ def maintain_index(tree, wrote, tool, verbose=True):
     return 0
 
 
-def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None):
+def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None,
+          enforce=False, upstream_commit="", cells_path=None):
     english = english_source(tree)
-    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
+    adds, carried, problems, packs_read, packs_named, kept = plan(tree, cells, english, enforce=enforce)
     english_bad, source_cells = check_against_english(adds, english, identical)
     problems += english_bad
     if problems:
@@ -279,7 +299,8 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
                 # then put those keys back, and seven packs hashed to bytes the site never served.
                 unchanged += 1
                 continue
-            if key in data and isinstance(data[key], str) and data[key].strip():
+            if (key in data and isinstance(data[key], str) and data[key].strip()
+                    and not (code in kept and key in kept[code])):
                 # The only way a cell is written over an existing value is that the value IS the English:
                 # an English copy is the gap standing in the cell, not the site's wording. The position is
                 # recorded too, because a key put back at the end of the pack moves bytes no fill touched
@@ -293,6 +314,11 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
     # records nothing, by design.
     if applied:
         save_over_english(replaced, record_path)
+    if kept and cells_path:
+        save_kept(cells_path, kept, upstream_commit)
+        print("fills: %d cell(s) the fill kept over what the tree carried - each one recorded in %s as a "
+              "candidate for a native reader, with the commit that brought the other wording"
+              % (sum(len(v) for v in kept.values()), os.path.basename(cells_path)))
     if verbose:
         # A NAMED CELL IS NOT AN APPLIED CELL. This counted every cell the file names as "written" and then
         # reported "42 of the 42 written cells re-wrote a value the pack already held", which reads as 42 cells
@@ -313,7 +339,50 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
     return maintain_index(tree, applied, index_tool, verbose=verbose)
 
 
-def revert(tree, cells, verbose=True, record_path=None):
+def load_kept(cells_path):
+    """The cells this lane kept over a wording a fetch brought, with the value it beat."""
+    try:
+        with open(cells_path, encoding="utf-8") as fh:
+            return (json.load(fh) or {}).get("kept_over_upstream") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_kept(cells_path, kept, upstream_commit=""):
+    """Record, in the cells file itself, every cell the fill kept over another wording.
+
+    The fill file is the record of what this lane decided. A fetch that brings a different translation for a
+    cell we wrote does not get to replace it quietly, so the fill wins - and the wording it beat is kept here,
+    beside the cell, with the commit that brought it. That way a native reader can compare two real strings
+    instead of being told one of them was wrong, and the next person sees the history rather than a clean file.
+    """
+    try:
+        with open(cells_path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError) as exc:
+        print("COULD-NOT-RECORD: %s could not be read (%s), so the kept cells are not written down"
+              % (cells_path, exc), file=sys.stderr)
+        return
+    store = doc.setdefault("kept_over_upstream", {})
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    for code in sorted(kept):
+        for key in sorted(kept[code]):
+            entry = store.setdefault(code, {}).setdefault(key, {})
+            entry["upstream"] = kept[code][key]
+            entry["kept"] = doc.get("cells", {}).get(code, {}).get(key)
+            if upstream_commit:
+                entry["upstream_commit"] = upstream_commit
+            entry["kept_at"] = stamp
+            entry.setdefault("why", "a fill cell is an override this lane wrote on purpose; a fetch does not "
+                                    "replace it, and both strings go to a native reader")
+    tmp = cells_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, indent=2, ensure_ascii=False, sort_keys=False)
+        fh.write("\n")
+    os.replace(tmp, cells_path)
+
+
+def revert(tree, cells, verbose=True, record_path=None, cells_path=None):
     """Take the fills back out, so the upstream bytes can be proved.
 
     A cell is removed when its pack carries exactly the value this file names - that is the cell this file
@@ -326,6 +395,7 @@ def revert(tree, cells, verbose=True, record_path=None):
     removed = 0
     restored = 0
     record = load_over_english(record_path)
+    kept_record = load_kept(cells_path) if cells_path else {}
     english = english_source(tree)
     for code in sorted(cells):
         path = _pack_path(tree, code)
@@ -360,10 +430,17 @@ def revert(tree, cells, verbose=True, record_path=None):
         # never touched, and then the reverted file is not the file the site served even though every value
         # in it is right. A restored key goes back where it stood; a cell over a missing key is simply gone.
         restore = {}
+        kept_here = kept_record.get(code, {})
         for key in drop:
             entry = record.get(code, {}).get(key)
             if entry is not None:
                 restore[key] = entry if isinstance(entry, str) else entry.get("english", "")
+            elif key in kept_here:
+                # THE KEY WAS UPSTREAM'S BEFORE THE FILL TOOK IT. A cell the fill kept over a wording the fetch
+                # brought is not a key this lane invented: upstream carries it with its own value, and dropping
+                # the key would make the reverted pack differ from the bytes the site served. The value it beat
+                # is in the record, so put that back.
+                restore[key] = kept_here[key].get("upstream", "")
         rebuilt = {}
         for key, value in data.items():
             if key in drop:
@@ -412,7 +489,7 @@ def check(tree, cells):
     Exit 0 when nothing is missing and nothing would be landed.
     """
     english = english_source(tree)
-    adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
+    adds, carried, problems, packs_read, packs_named, _kept = plan(tree, cells, english)
     if packs_read == 0:
         print("UNMEASURED: read 0 of %d pack(s) under %s" % (packs_named, tree), file=sys.stderr)
         return 3
@@ -618,6 +695,36 @@ def self_test():
         #       - a second apply over its own output records nothing new, because a re-run replaces nothing;
         #       - a CHANGED fill set changes the tree's own bytes, so the provenance record's file hash has to be
         #         re-derived in the same cut as the change and never after it.
+        # 12. A FILL CELL IS AN OVERRIDE, AND A FETCH DOES NOT REPLACE IT. The pack carries a translation the
+        #     fetch brought and the fill carries ours. Without the flag the pack's word wins - the old behaviour,
+        #     and why eight Russian cells the fill had written survived a re-vendor's overwrite. With it the fill
+        #     wins, the beaten word is recorded beside the cell, and a revert puts that word back rather than
+        #     deleting the key, so the reverted pack is still the bytes the site served.
+        over = os.path.join(td, "over")
+        tree(over, {"de": {"_meta": {}, "b_new": "Neu von der Seite"}, "en": {"b_new": "New"}})
+        p = os.path.join(td, "over.json")
+        json.dump({"cells": {"de": {"b_new": "Neu von uns"}}}, open(p, "w", encoding="utf-8"))
+        over_loaded = load_cells(p)
+        rec = os.path.join(td, "over-rec.json")
+        ok(apply(over, over_loaded, verbose=False, record_path=rec) == 0,
+           "apply runs against a pack that carries its own wording")
+        got = json.load(open(os.path.join(over, "lang", "de.json"), encoding="utf-8"))
+        ok(got.get("b_new") == "Neu von der Seite", "without the flag the pack's own wording is left alone")
+        upstream_bytes = open(os.path.join(over, "lang", "de.json"), "rb").read()
+        ok(apply(over, over_loaded, verbose=False, record_path=rec, enforce=True,
+                 upstream_commit="e49202ce", cells_path=p) == 0, "with the flag the fill is enforced")
+        got = json.load(open(os.path.join(over, "lang", "de.json"), encoding="utf-8"))
+        ok(got.get("b_new") == "Neu von uns", "the fill's word wins over the one the fetch brought")
+        kept = (json.load(open(p, encoding="utf-8")).get("kept_over_upstream") or {}).get("de", {})
+        ok((kept.get("b_new") or {}).get("upstream") == "Neu von der Seite",
+           "the wording it beat is recorded beside the cell, not dropped")
+        ok((kept.get("b_new") or {}).get("upstream_commit") == "e49202ce",
+           "and the commit that brought it is recorded with it")
+        ok(revert(over, over_loaded, verbose=False, record_path=rec, cells_path=p) == 0,
+           "revert runs over an enforced fill")
+        ok(open(os.path.join(over, "lang", "de.json"), "rb").read() == upstream_bytes,
+           "revert puts the upstream wording back, so the reverted pack is still the bytes the site served")
+
         prov = os.path.join(td, "prov")
         tree(prov, {"de": {"_meta": {}, "a_sec": "Security", "b_new": "New"},
                     "en": {"a_sec": "Security", "b_new": "New"}})
@@ -658,6 +765,12 @@ def main(argv):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--enforce-fill", action="store_true",
+                    help="a cell the fill file names wins over a different value the tree carries, and the value "
+                         "it beat is recorded beside the cell as a candidate for a native reader. This is what a "
+                         "fetch uses: a fill is an override, not a suggestion.")
+    ap.add_argument("--upstream-commit", default="",
+                    help="with --enforce-fill: the commit that brought the other wording, recorded with it")
     ap.add_argument("--record", default=None,
                     help="where the record of what a fill replaced lives (default: build/shell-fill-over-english.json). "
                          "The fixture passes its own, so a test run cannot write into the tree it is testing.")
@@ -667,12 +780,13 @@ def main(argv):
     cells = load_cells(args.cells)
     identical = load_identical(args.cells)
     if args.revert:
-        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record)
+        return revert(args.tree, cells, verbose=not args.quiet, record_path=args.record, cells_path=args.cells)
     if args.check:
         return check(args.tree, cells)
     return apply(args.tree, cells, identical=identical,
                  index_tool=args.index_tool or index_tool_path(), verbose=not args.quiet,
-                 record_path=args.record)
+                 record_path=args.record, enforce=args.enforce_fill,
+                 upstream_commit=args.upstream_commit, cells_path=args.cells)
 
 
 if __name__ == "__main__":

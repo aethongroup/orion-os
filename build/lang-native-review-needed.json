@@ -1,33 +1,92 @@
 {
- "_note": "Packs where this lane has stopped and why. A pack here is not pending work: it is work that cannot be done honestly without a native reader, so its English cells stay English and the key gate keeps charging them. The gate prints this list every run, so a blocked pack is a number on screen, never a silence.",
- "packs": {
-  "la": {
-   "cells_left_english": 26,
-   "of_keys": 29,
-   "reason": "there is no grounded modern-UI Latin; the vocabulary itself has to be decided by a reader of the language before any cell is written",
-   "since": "2026-12-25",
-   "blocked_on": "a native Latin reader"
+  "_note": "Packs where this lane has stopped and why. A pack here is not pending work: it is work that cannot be done honestly without a native reader, so its English cells stay English and the key gate keeps charging them. The gate prints this list every run, so a blocked pack is a number on screen, never a silence.",
+  "packs": {
+    "la": {
+      "cells_left_english": 26,
+      "of_keys": 29,
+      "reason": "there is no grounded modern-UI Latin; the vocabulary itself has to be decided by a reader of the language before any cell is written",
+      "since": "2026-12-25",
+      "blocked_on": "a native Latin reader"
+    },
+    "sn": {
+      "cells_left_english": 19,
+      "of_keys": 29,
+      "reason": "the everyday verbs are written; the technical compounds (clock ceiling, governor, clipboard, dock) have no Shona word I can ground",
+      "since": "2026-12-25",
+      "blocked_on": "a native Shona reader"
+    },
+    "sm": {
+      "cells_left_english": 29,
+      "of_keys": 29,
+      "reason": "Samoan: I have no grounded word for the sensor-page vocabulary (clock ceiling, governor, clipboard, dock), and the everyday words alone would leave the page half English in a way that reads worse than English",
+      "since": "2026-12-25",
+      "blocked_on": "a native Samoan reader"
+    },
+    "ny": {
+      "cells_left_english": 29,
+      "of_keys": 29,
+      "reason": "Chichewa: same - the everyday verbs are not the problem, the technical nouns are, and a page half in Chichewa half in English is not a translation",
+      "since": "2026-12-25",
+      "blocked_on": "a native Chichewa reader"
+    }
   },
-  "sn": {
-   "cells_left_english": 19,
-   "of_keys": 29,
-   "reason": "the everyday verbs are written; the technical compounds (clock ceiling, governor, clipboard, dock) have no Shona word I can ground",
-   "since": "2026-12-25",
-   "blocked_on": "a native Shona reader"
+  "cells": {
+    "ru s3_p_badhost": {
+      "ours": "приложение ответило не измерением",
+      "upstream": "приложение ответило не показанием",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_cpuline": {
+      "ours": "Процессоры онлайн",
+      "upstream": "Процессоры в сети",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_na": {
+      "ours": "Этот браузер не сообщает",
+      "upstream": "Браузер не сообщает",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_nofile": {
+      "ours": "измерение не предлагается",
+      "upstream": "показаний нет",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_parked": {
+      "ours": "часть ядер припаркована",
+      "upstream": "часть ядер остановлена",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_scr": {
+      "ours": "Запись экрана",
+      "upstream": "Захват экрана",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_p_unread": {
+      "ours": "не читается из этой вкладки",
+      "upstream": "не читается из этой вкладки браузера",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    },
+    "ru s3_runstyle": {
+      "ours": "Метка запущенного приложения",
+      "upstream": "Метка работающего приложения",
+      "upstream_commit": "e49202ce",
+      "blocked_on": "a native Russian reader",
+      "since": "2026-12-26"
+    }
   },
-  "sm": {
-   "cells_left_english": 29,
-   "of_keys": 29,
-   "reason": "Samoan: I have no grounded word for the sensor-page vocabulary (clock ceiling, governor, clipboard, dock), and the everyday words alone would leave the page half English in a way that reads worse than English",
-   "since": "2026-12-25",
-   "blocked_on": "a native Samoan reader"
-  },
-  "ny": {
-   "cells_left_english": 29,
-   "of_keys": 29,
-   "reason": "Chichewa: same - the everyday verbs are not the problem, the technical nouns are, and a page half in Chichewa half in English is not a translation",
-   "since": "2026-12-25",
-   "blocked_on": "a native Chichewa reader"
-  }
- }
+  "_cells_note": "Cells where two real strings exist and a Russian speaker has to pick one. The fill file's word is what ships (a fill is an override, and a fetch does not replace it); the wording a re-vendor brought is kept beside it. Measured 2026-12-26: e49202ce, the v874 re-vendor, replaced these eight in one commit and nothing said so until a provenance guard ran."
 }

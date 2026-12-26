@@ -954,7 +954,12 @@ def apply_fill_cells(shell, files):
     # index forward leaves rows describing numbers no pack holds - measured 2026-12-25, 47 rows, and the disc run
     # died at build/check-lang-index.py. The rule lives in orion-web's tools/lang_index.py; this passes whichever
     # copy the run has (the re-vendor workflow fetches it and exports ORION_LANG_INDEX) and says which one it used.
-    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell]
+    # A FILL CELL IS AN OVERRIDE, AND THE FETCH ASKS THE FILL BEFORE IT OVERWRITES. Without this the fills are
+    # only applied where the pack carries nothing or carries the English, so a fetch that brings upstream's own
+    # wording for a cell this lane wrote replaces it and nothing says so - measured 2026-12-26: e49202ce (the v874
+    # re-vendor) replaced eight Russian cells, and the next fill counted all eight as "carried". With the flag the
+    # fill wins and the wording it beat is recorded beside the cell as a candidate for a native reader.
+    fills_cmd = [sys.executable, os.path.join(HERE, "shell-fills.py"), "--tree", shell, "--enforce-fill"]
     index_tool = os.environ.get("ORION_LANG_INDEX") or os.path.join(HERE, "lang_index.py")
     if os.path.isfile(index_tool):
         fills_cmd += ["--index-tool", index_tool]
@@ -964,8 +969,10 @@ def apply_fill_cells(shell, files):
               "cells landing in a tree with a lang/index.json will be refused rather than leave the picker stale")
     r = subprocess.run(fills_cmd, capture_output=True, text=True)
     if r.returncode != 0:
-        sys.exit("the pack fills did not apply (exit %d): %s\nNothing was recorded."
-                 % (r.returncode, (r.stdout + r.stderr).strip()[:800]))
+        # EVERY LINE, NOT THE FIRST 800 CHARACTERS. The same cut that hid five fill refusals in verify-shell.py
+        # would have hidden them here: a refusal list is the point, and a slice of it is a different claim.
+        sys.exit("the pack fills did not apply (exit %d). Nothing was recorded.\n%s"
+                 % (r.returncode, (r.stdout + r.stderr).strip()))
     print(r.stdout.strip())
     moved = 0
     for rel, was in sorted(before.items()):
