@@ -409,7 +409,18 @@ jobs:
           fi
           cat "$RUNNER_TEMP/lang-gate.log" || true  # the log is printed for whoever reads the run; $rc below is the gate's verdict
           printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true  # a temp write that cannot happen is a broken runner; exit "$rc" below still carries the verdict
-          tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true  # evidence for the reader; the verdict file written above is what decides
+          # THE LINE THE VERDICT FILE NEEDS IS THE GATE'S REFUSAL, NOT THE LAST LINE IT HAPPENED TO PRINT.
+          # Measured 2026-12-26 on run 51945502907: the gate failed with "FAIL: 223 drawn key(s) are not in
+          # their pack and not on the waiver: ab_boot_host, ab_boot_legacy, ab_boot_uefi, ab_sub" and then
+          # printed a footnote ("a different question gives a different number, and that is expected..."), so
+          # tail -1 recorded the footnote and proof/iso-last-run.json named the step and not one reason for it.
+          # A file that names the step but not the refusal sends the reader to a log they may not be able to
+          # open. The last refusal line is the answer; the tail is only the fallback for a gate that fails
+          # without one.
+          grep -E '^(FAIL|UNMEASURED|COULD-NOT-RUN)' "$RUNNER_TEMP/lang-gate.log" | tail -n 1 > "$RUNNER_TEMP/gate-last-line.txt" || true  # a gate that failed in none of those words still has to leave a line; the fallback below writes one
+          if [ ! -s "$RUNNER_TEMP/gate-last-line.txt" ]; then
+            tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true  # the fallback: whatever the gate last said, which is all that is left to quote
+          fi
           # WHICH STEP'S EXIT THIS IS, WRITTEN BY THE STEP ITSELF. The verdict file used to record a bare
           # "gate_exit": "0" and a reader took it as the language verdict for the whole build, while a
           # different language step failed in the same run (51588320779, 2026-12-24). A number without its
