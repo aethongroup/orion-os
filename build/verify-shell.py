@@ -156,8 +156,22 @@ if os.path.isfile(FILLS):
                                   "--record", rec_copy],
                                  capture_output=True, text=True)
             if rev.returncode != 0:
-                bad.append("the pack fills do not revert to the upstream bytes: %s"
-                           % (rev.stdout + rev.stderr).strip()[:300])
+                # EVERY DISAGREEMENT, NOT THE FIRST THREE HUNDRED CHARACTERS. The tool already collects all of
+                # them and prints one REFUSED line per cell - pack, key, the value the pack carries and the value
+                # this file wrote. This wrapper used to flatten that into a single string cut at 300 characters,
+                # so a run named two cells, the third was sliced mid-word, and the rest were invisible. Measured
+                # 2026-12-26: run 51987006805 printed "REFUSED: ru s3_p_na carries 'Брауз" and stopped there,
+                # and the run before it named a different cell entirely - one dispatch per cell, and the size of
+                # the set unknowable from any single run. One line per refusal now, with the count first, so a
+                # quiet run cannot be read as a clean one.
+                refusals = [ln.strip() for ln in (rev.stdout + "\n" + rev.stderr).splitlines()
+                            if ln.strip().startswith("REFUSED:")]
+                if not refusals:
+                    refusals = ["the fill tool refused without naming a cell: %s"
+                                % " ".join((rev.stdout + " " + rev.stderr).split())]
+                bad.append("the pack fills do not revert to the upstream bytes - %d cell(s) disagree:"
+                           % len(refusals))
+                bad.extend(refusals)
             else:
                 for name in names:
                     back = hashlib.sha256(open(os.path.join(td, name), "rb").read()).hexdigest()
