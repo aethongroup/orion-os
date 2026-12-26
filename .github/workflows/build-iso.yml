@@ -320,6 +320,74 @@ jobs:
           # a node can be openable and still refuse a vCPU.
           bash tools/ci/long-step.sh --minutes 5 -- python3 build/kvm-ready.py || true   # a detector: non-zero means no KVM, which the log states; not a verdict
 
+      # A file that defines a function twice has one function and two meanings, and
+      # Python says nothing: the second definition wins and every call written against
+      # the first keeps compiling. 886f7ee did exactly that to orion-firstboot's
+      # why_of, and the first boot's window then died before it wrote its state, which
+      # the install test could only report as "the first boot had not written its
+      # state yet". This costs a second and needs nothing installed.
+      - name: No file defines the same name twice
+        timeout-minutes: 15
+        if: always()
+        run: python3 build/check-duplicate-defs.py
+
+      # A self-test nobody runs is decoration, and this one guards the rule that decides
+      # whether a first boot is working. That rule has called a working machine stalled
+      # twice (runs 207 and 49967370759), and both times the cost was every claim behind
+      # it coming back unproven. It lifts the stall decision out of install-test.sh and
+      # runs it against planted state, with a frozen machine planted on purpose, so a
+      # rule that stopped failing on a wedged machine fails this step.
+      - name: The first-boot stall rule still fails on a frozen machine
+        timeout-minutes: 15
+        if: always()
+        run: bash build/check-firstboot-stall.sh
+
+      # The one screen in ORION that can damage a disk, checked without a machine: fakes
+      # for lsblk, findmnt and e2fsck, and the real screen run against them. It has to
+      # refuse mounted filesystems, name the device the session booted from, ask when there
+      # is more than one candidate, and run e2fsck only on a typed yes.
+      - name: The disk check refuses before it runs
+        timeout-minutes: 15
+        if: always()
+        run: python3 build/check-diskcheck.py
+
+      # A comment in the middle of a backslash-continued command is not a comment: bash joins it into the
+      # argument list. On 17 December that killed a build four minutes in with "line 132: --memtest: command
+      # not found", which names an argument rather than the paragraph that broke it. bash -n cannot see it.
+      - name: No comment sits inside a continued command
+        timeout-minutes: 15
+        if: always()
+        run: python3 build/check-continuations.py
+
+      # The pattern that was learned on one step, asserted for all of them: a step that can run for an hour
+      # says what it is doing while it runs. Fails when a long script is started without the silence
+      # watchdog, without a stage file, or without recording a phase.
+      - name: Every long step says what it is doing while it runs
+        timeout-minutes: 15
+        if: always()
+        run: python3 build/check-long-steps.py
+
+      - name: An incomplete boot self-test is unmeasured, not a product verdict
+        timeout-minutes: 15
+        if: always()
+        run: bash build/check-boot-verdict.sh
+
+      # An update channel nobody reads is a channel nobody notices has rotted: a key
+      # rotated without re-signing, or a manifest re-uploaded under a different key,
+      # leaves every machine silently unable to update and nothing in this build would
+      # say so. This reads the channel the image ships with, verifies its signature with
+      # the key in this tree, and checks that every component the signed manifest names
+      # is actually served at the size it states.
+      - name: The update channel this image ships with verifies against its own key
+        timeout-minutes: 15
+        if: always()
+        run: |
+          python3 build/check-update-channel.py; rc=$?
+          if [ "$rc" = 3 ]; then
+            echo "NOT MEASURED: the channel could not be reached from this runner. That is not a pass."
+          fi
+          exit $rc
+
       - name: Guard (rename safety)
         timeout-minutes: 15
         run: python3 build/guard.py
@@ -431,7 +499,30 @@ jobs:
           # different language step failed in the same run (51588320779, 2026-12-24). A number without its
           # owner is a number that gets read as the answer to whatever question the reader had.
           printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true  # evidence for the reader; the step's own exit below is the verdict
+          printf '%s\n' "ran" > "$RUNNER_TEMP/gate-state.txt" || true  # this gate ran; the borrowed-ISO step below writes the other state by name
           exit "$rc"
+
+      # A SKIPPED GATE IS A STATE WITH A NAME, NEVER AN ABSENCE. The gate above judges the packs against the
+      # shell this tree builds, and a run that borrows its ISO from another run builds nothing to judge - so
+      # not running it is legitimate and failing it would be a lie in the other direction. What was not
+      # legitimate is that the only trace of the skip was a null: proof/iso-last-run.json recorded
+      # gate_exit: null, which reads the same as a runner that died before the gate, and the same as a gate
+      # that passed. So the skip writes its own state, into the same artifact the gate's verdict travels in,
+      # and says it in the run summary. The verdict job reads it into gate_state.
+      - name: The language gate did not run on a borrowed ISO, and says so by name
+        timeout-minutes: 5
+        if: ${{ inputs.iso_run != '' }}
+        run: |
+          set -uo pipefail
+          printf '%s\n' "skipped: this run borrows its ISO from run ${{ inputs.iso_run }}, so it built no image of this tree for the gate to judge" > "$RUNNER_TEMP/gate-state.txt"
+          printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt"
+          {
+            echo "### The language gate did not run"
+            echo
+            echo "NOT RUN: the language gate did not run on a borrowed ISO (run ${{ inputs.iso_run }}). It judges the"
+            echo "packs against the shell this tree builds, and this run built none. That is a state with a name,"
+            echo "not a pass and not an empty field."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Every number the language picker shows describes the pack it names
         timeout-minutes: 15
@@ -471,6 +562,7 @@ jobs:
             ${{ runner.temp }}/gate-exit.txt
             ${{ runner.temp }}/gate-last-line.txt
             ${{ runner.temp }}/gate-step.txt
+            ${{ runner.temp }}/gate-state.txt
           retention-days: 7
           if-no-files-found: ignore
 
@@ -865,74 +957,6 @@ jobs:
       # 48130552235 lost both this and the boot screenshots because the palette step
       # above went red first, and a skipped step is worse than a red one: nobody
       # reads it. This one renders its own window and needs no ISO, so it always runs.
-      # A file that defines a function twice has one function and two meanings, and
-      # Python says nothing: the second definition wins and every call written against
-      # the first keeps compiling. 886f7ee did exactly that to orion-firstboot's
-      # why_of, and the first boot's window then died before it wrote its state, which
-      # the install test could only report as "the first boot had not written its
-      # state yet". This costs a second and needs nothing installed.
-      - name: No file defines the same name twice
-        timeout-minutes: 15
-        if: always()
-        run: python3 build/check-duplicate-defs.py
-
-      # A self-test nobody runs is decoration, and this one guards the rule that decides
-      # whether a first boot is working. That rule has called a working machine stalled
-      # twice (runs 207 and 49967370759), and both times the cost was every claim behind
-      # it coming back unproven. It lifts the stall decision out of install-test.sh and
-      # runs it against planted state, with a frozen machine planted on purpose, so a
-      # rule that stopped failing on a wedged machine fails this step.
-      - name: The first-boot stall rule still fails on a frozen machine
-        timeout-minutes: 15
-        if: always()
-        run: bash build/check-firstboot-stall.sh
-
-      # The one screen in ORION that can damage a disk, checked without a machine: fakes
-      # for lsblk, findmnt and e2fsck, and the real screen run against them. It has to
-      # refuse mounted filesystems, name the device the session booted from, ask when there
-      # is more than one candidate, and run e2fsck only on a typed yes.
-      - name: The disk check refuses before it runs
-        timeout-minutes: 15
-        if: always()
-        run: python3 build/check-diskcheck.py
-
-      # A comment in the middle of a backslash-continued command is not a comment: bash joins it into the
-      # argument list. On 17 December that killed a build four minutes in with "line 132: --memtest: command
-      # not found", which names an argument rather than the paragraph that broke it. bash -n cannot see it.
-      - name: No comment sits inside a continued command
-        timeout-minutes: 15
-        if: always()
-        run: python3 build/check-continuations.py
-
-      # The pattern that was learned on one step, asserted for all of them: a step that can run for an hour
-      # says what it is doing while it runs. Fails when a long script is started without the silence
-      # watchdog, without a stage file, or without recording a phase.
-      - name: Every long step says what it is doing while it runs
-        timeout-minutes: 15
-        if: always()
-        run: python3 build/check-long-steps.py
-
-      - name: An incomplete boot self-test is unmeasured, not a product verdict
-        timeout-minutes: 15
-        if: always()
-        run: bash build/check-boot-verdict.sh
-
-      # An update channel nobody reads is a channel nobody notices has rotted: a key
-      # rotated without re-signing, or a manifest re-uploaded under a different key,
-      # leaves every machine silently unable to update and nothing in this build would
-      # say so. This reads the channel the image ships with, verifies its signature with
-      # the key in this tree, and checks that every component the signed manifest names
-      # is actually served at the size it states.
-      - name: The update channel this image ships with verifies against its own key
-        timeout-minutes: 15
-        if: always()
-        run: |
-          python3 build/check-update-channel.py; rc=$?
-          if [ "$rc" = 3 ]; then
-            echo "NOT MEASURED: the channel could not be reached from this runner. That is not a pass."
-          fi
-          exit $rc
-
       - name: The first-boot buttons can be read in every state
         timeout-minutes: 15
         if: always()
@@ -1716,6 +1740,18 @@ jobs:
           # step in the build job is named beside it whether or not a gate file exists.
           gate_exit = read('/tmp/lang-gate-verdict/gate-exit.txt')
           gate_step = read('/tmp/lang-gate-verdict/gate-step.txt')
+          gate_state = read('/tmp/lang-gate-verdict/gate-state.txt')
+          # A SKIPPED GATE IS A STATE WITH A NAME. gate_exit: null used to be the only trace of a borrowed-ISO
+          # run, and a null reads the same as a runner that died before the gate and the same as a gate that
+          # passed. The build job writes gate-state.txt beside the gate's own verdict - "ran", or the
+          # borrowed-ISO skip with the run it borrowed from - so this file says which of the three happened
+          # instead of leaving a hole where a fact belongs.
+          if gate_state is not None:
+              out['gate_state'] = gate_state
+          elif gate_exit is None:
+              out['gate_state'] = ('not recorded: the gate verdict artifact carried no gate-state.txt, so whether '
+                                   'the gate ran, was skipped for a borrowed ISO, or never started is not known '
+                                   'from this run')
           if gate_exit is not None:
               out['gate_exit'] = gate_exit
               out['gate_exit_is'] = ('the exit of the step named in gate_exit_step, and of no other step; '
