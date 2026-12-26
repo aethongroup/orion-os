@@ -8,13 +8,16 @@
 #
 # RETIRED BY MISTAKE ON 25 DEC 2026 AND RESTORED: commit 642d920 removed this patch because the gate
 # reported it "previously applied", and fixed that same false report in the same commit. The gate was
-# right about its own bug and wrong about the patch. Re-cut against the shell the site serves now; the
-# body is byte-identical to the one retired.
-# base-shell: orion-web-v866
-# base-sha256: 3b834413dcfe7a66f4e4aa04efca009ba2ba880116153f78979d0ad22abf746a
+# right about its own bug and wrong about the patch.
+#
+# RE-CUT AGAINST orion-web-v874 ON 26 DEC 2026. The body is byte-identical to the v866 cut; what moved
+# is the line the entry sits on (4753 -> 4755) and the base it declares, because a patch that declares
+# a base the fetch has passed is reported as a GAP by build/patch-base.py even when it still applies.
+# base-shell: orion-web-v874
+# base-sha256: 6b4ff2d451c92f25647726f6be133d786c72e7283ad58cf8979c1ffc31ab0251
 --- a/index.html
 +++ b/index.html
-@@ -4753 +4753,8 @@
+@@ -4755 +4755,8 @@
 - files:{k:'a_files',w:560,h:580,r:renderFiles,notif:1},term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
 + /* The built-in Files app is removed here, and only here. It drew a tree out of the page's own
 +    storage - fsReady(), node(), readFile() - and never asked the machine, so a person who opened
