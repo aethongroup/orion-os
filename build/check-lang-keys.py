@@ -89,6 +89,10 @@ def pack_values(shell):
     return out
 
 
+def nonempty_string(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def with_shell_patches(shell_dir):
     """Return a directory holding the shell as the image will build it: the tree with every declared patch applied.
 
@@ -213,7 +217,9 @@ def main(argv):
         print("UNMEASURED: cannot read the drawn-key list at %s (%s)" % (drawn_path, exc), file=sys.stderr)
         print("not a pass: the reference would silently fall back to every key the dictionary holds", file=sys.stderr)
         return 3
-    unheld = sorted(drawn - reference)
+    vals = pack_values(args.dir)
+    en_vals = vals.get(REFERENCE) or {}
+    unheld = sorted(k for k in drawn if not nonempty_string(en_vals.get(k)))
     if unheld:
         print("FAIL: %d drawn key(s) are not in lang/%s.json: %s"
               % (len(unheld), REFERENCE, ", ".join(unheld[:12]) + ("" if len(unheld) <= 12 else " ...")))
@@ -241,10 +247,11 @@ def main(argv):
         return bool(need) and key.rsplit("_", 1)[-1] not in need
 
     missing = {}
-    for code, have in table.items():
+    for code in table:
         if code == REFERENCE:
             continue
-        gap = sorted(k for k in reference - have if not not_owed(code, k))
+        got = vals.get(code) or {}
+        gap = sorted(k for k in reference if not not_owed(code, k) and not nonempty_string(got.get(k)))
         if gap:
             missing[code] = gap
     total = sum(len(v) for v in missing.values())
@@ -285,23 +292,24 @@ def main(argv):
     except (OSError, ValueError) as exc:  # noqa: BLE001
         print("UNMEASURED: cannot read the fill file at build/shell-fill-cells.json (%s), so no English copy can be"
               " excused as a same-word cell and every one of them is charged" % exc, file=sys.stderr)
-    vals = pack_values(args.dir)
-    en_vals = vals.get(REFERENCE) or {}
+    # The English-copy check uses the same drawn population as the missing-value check.
+    excused_same_word = 0
     for code, have in table.items():
         if code == REFERENCE:
             continue
         got = vals.get(code) or {}
-        for key in sorted(have):
-            value, source = got.get(key), en_vals.get(key)
-            if not (isinstance(value, str) and value.strip() and isinstance(source, str)):
+        for key in sorted(have & reference):
+            value, source = got.get(key), en_vals[key]
+            if not nonempty_string(value) or value != source or not_owed(code, key):
                 continue
-            if value != source or (code, key) in same_word or not_owed(code, key):
+            if (code, key) in same_word:
+                excused_same_word += 1
                 continue
             english_copies.setdefault(code, []).append(key)
     english_total = sum(len(v) for v in english_copies.values())
-    print("English copies: %d cell(s) across %d pack(s) answer a key in English, which is a gap and not a"
-          " translation; %d cell(s) are excused by name as same-word" % (english_total, len(english_copies),
-                                                                        len(same_word)))
+    print("English copies: %d cell(s) across %d pack(s) match the English source of a drawn key;"
+          " %d matching drawn cell(s) are excused by name as same-word"
+          % (english_total, len(english_copies), excused_same_word))
     if english_copies:
         worst = sorted(english_copies.items(), key=lambda kv: -len(kv[1]))[:6]
         print("  worst: %s" % ", ".join("%s %d" % (c, len(k)) for c, k in worst))
@@ -663,7 +671,10 @@ def main(argv):
     # list, and the rows it cannot see are printed as unmeasured instead of passing for done.
     packs_read = set(table)
     measured = {(r["locale"], r["key"]) for r in rows}
-    stale = sorted(cell for cell in frozen if cell[0] in packs_read and cell not in measured)
+    outside_drawn = {cell for cell in frozen if cell[1] not in reference}
+    if outside_drawn:
+        print("frozen list: %d row(s) are outside this drawn reference; not tested as translations" % len(outside_drawn))
+    stale = sorted(cell for cell in frozen - outside_drawn if cell[0] in packs_read and cell not in measured)
     unmeasured = sorted(cell for cell in frozen if cell[0] not in packs_read)
     for code in sorted({r["locale"] for r in new}):
         keys_here = [r["key"] for r in new if r["locale"] == code]
@@ -679,7 +690,7 @@ def main(argv):
     undated = sorted(cell for cell in frozen if not frozen_due.get(cell))
     overdue = sorted(cell for cell in frozen if frozen_due.get(cell) and frozen_due[cell] < today)
     due_dates = sorted({d for d in frozen_due.values() if d})
-    owed = sorted(cell for cell in frozen if cell[0] in packs_read)
+    owed = sorted(cell for cell in frozen - outside_drawn if cell[0] in packs_read)
     if owed:
         print("recorded but owed: %d cell(s) across %d pack(s)%s"
               % (len(owed), len({c[0] for c in owed}), (", soonest due " + due_dates[0]) if due_dates else ""))
@@ -702,20 +713,13 @@ def main(argv):
                  "" if len({cell[0] for cell in unmeasured}) <= 12 else " ..."))
     if new:
         unwaived = sorted({r["key"] for r in new})
-        print("FAIL: %d drawn key(s) are not in their pack%s: %s"
-              % (len(new), " and not on the waiver" if waived else "",
-                 ", ".join(unwaived[:12]) + ("" if len(unwaived) <= 12 else " ...")))
-        # A COUNT WHOSE RULE IS UNSETATED CANNOT BE CHECKED BY A SECOND LANE, and on 2026-12-24 two lanes measured
-        # the same shell and published three different numbers. Each was right about a different question, and none
-        # of them said which. So the rule is printed beside the number: what is counted, against which reference,
-        # and what makes a cell "not in its pack". Two lanes that disagree can now point at the rule that differs.
-        packs_hit = sorted({r["locale"] for r in new})
-        print("  the rule this number counts: drawn keys only (the shell's own asked-for list), counted per (pack, key), "
-              "where the key is not a non-empty string in the pack and that pair is not named in the frozen list or the "
-              "dated waiver. Not the number of packs short, and not the number of cells: %d (pack, key) pair(s) across "
-              "%d pack(s), %d distinct key(s)." % (len(new), len(packs_hit), len(unwaived)))
-        print("  a different question gives a different number, and that is expected: keys absent from at least one "
-              "pack, and keys absent or still carrying the English, are two other rules with their own counts.")
+        new_absent = sum(r["key"] in missing.get(r["locale"], ()) for r in new)
+        qualifier = " and not on the waiver" if waived else ""
+        print("FAIL: %d (pack, key) gap(s) for drawn keys, outside the existing gap records%s: %s"
+              % (len(new), qualifier, ", ".join(unwaived[:12]) + (" ..." if len(unwaived) > 12 else "")))
+        print("  Drawn reference only: %d missing or not a non-empty string; %d exact English copies;"
+              " %d distinct drawn key(s) across %d pack(s). English copies recorded as same-word are not gaps."
+              % (new_absent, len(new) - new_absent, len(unwaived), len({r["locale"] for r in new})))
         return 1
     if waived:
         print("PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above")

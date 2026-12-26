@@ -61,8 +61,8 @@ english_copy_self_test(){
   mkdir -p "$D/shell/lang"
   printf '%s\n' '{"en":{},"fr":{}}' > "$D/shell/lang/index.json"
   printf '%s\n' "<script>t('k_one') t('k_two') t('k_word')</script>" > "$D/shell/index.html"
-  printf '%s\n' '{"k_one":"One","k_two":"Two","k_word":"ORBIT Browser"}' > "$D/shell/lang/en.json"
-  printf '%s\n' '{"k_one":"Un","k_two":"Two","k_word":"ORBIT Browser"}' > "$D/shell/lang/fr.json"
+  printf '%s\n' '{"k_one":"One","k_two":"Two","k_word":"ORBIT Browser","k_undrawn":"Hidden prose"}' > "$D/shell/lang/en.json"
+  printf '%s\n' '{"k_one":"Un","k_two":"Two","k_word":"ORBIT Browser","k_undrawn":"Hidden prose"}' > "$D/shell/lang/fr.json"
   bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
   printf '%s\n' '{"cells": {"fr": {"k_one": "Un"}}, "identical": {}}' > "$D/fill-bare.json"
   status=0
@@ -76,15 +76,22 @@ english_copy_self_test(){
   if [ "$status" != 1 ] || ! grep -qF 'English copies: 1 cell(s)' "$D/word.log" || grep -qF 'fr k_word' "$D/word.log"; then
     echo "FAIL: a same-word cell was not excused by name (status $status)" >&2; cat "$D/word.log" >&2; return 1
   fi
-  printf '%s\n' '{"k_one":"Un","k_two":"Deux","k_word":"ORBIT Browser"}' > "$D/shell/lang/fr.json"
+  printf '%s\n' '{"k_one":"Un","k_two":"Deux","k_word":"ORBIT Browser","k_undrawn":"Hidden prose"}' > "$D/shell/lang/fr.json"
   status=0
   python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-word.json" > "$D/clean.log" 2>&1 || status=$?
   if [ "$status" != 0 ] || ! grep -qF 'English copies: 0 cell(s)' "$D/clean.log"; then
     echo "FAIL: a pack that translates its own cells did not pass with only the same-word cell excused (status $status)" >&2
     cat "$D/clean.log" >&2; return 1
   fi
+  printf '%s\n' '{"k_one":"  ","k_two":7,"k_word":"ORBIT Browser","k_undrawn":"Hidden prose"}' > "$D/shell/lang/fr.json"
+  status=0
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-word.json" > "$D/blank.log" 2>&1 || status=$?
+  if [ "$status" != 1 ] || ! grep -qF 'Drawn reference only: 2 missing or not a non-empty string; 0 exact English copies' "$D/blank.log"; then
+    echo "FAIL: blank and non-string drawn values must count as missing, not English copies (status $status)" >&2
+    cat "$D/blank.log" >&2; return 1
+  fi
   rm -rf "$D"
-  echo 'PASS: an English copy fails the gate by name, a same-word cell is excused by name, and a translated pack passes'
+  echo 'PASS: the gate counts only drawn keys, refuses blank and non-string values, and excuses named same-word cells'
 }
 
 frozen_list_self_test(){
