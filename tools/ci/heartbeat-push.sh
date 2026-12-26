@@ -39,6 +39,14 @@ PHASE=""; STAGE=""; ELAPSED=""; DRY=0; SELF=0
 # thing a reader needs, so they travel on the same branch as the heartbeat.
 ROWS_FILE=""
 ROWS_PATH="${ORION_ROWS_PATH:-heartbeat/iso-rows.txt}"
+# The stage's own log, tail only, on the same branch. The install logs were uploaded by a workflow
+# step that runs AFTER the install step, so a run cancelled at the next step left no install log at
+# all - run 51913154277's install failure cannot be named for exactly that reason, and the same
+# blank cost a ninety-minute wait twice. The tail travels with the heartbeat, so a run that is
+# stopped keeps what its own console said up to the stop.
+LOG_FILE=""
+LOG_PATH="${ORION_LOG_PATH:-heartbeat/iso-stage.log}"
+LOG_BYTES="${ORION_LOG_BYTES:-20000}"
 ASSUME_REF=""; ASSUME_FILE=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -46,6 +54,9 @@ while [ $# -gt 0 ]; do
     --stage) STAGE="${2:-}"; shift 2 ;;
     --elapsed) ELAPSED="${2:-}"; shift 2 ;;
     --rows-file) ROWS_FILE="${2:-}"; shift 2 ;;
+    --log-file) LOG_FILE="${2:-}"; shift 2 ;;
+    --log-bytes) LOG_BYTES="${2:-}"; shift 2 ;;
+    --log-path) LOG_PATH="${2:-}"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --assume-ref) ASSUME_REF="${2:-}"; shift 2 ;;
     --assume-file) ASSUME_FILE="${2:-}"; shift 2 ;;
@@ -99,6 +110,13 @@ push_heartbeat() {
     FILE="$ROWS_PATH"
     PAYLOAD_TEXT="$(cat "$ROWS_FILE")"
     put_current
+  fi
+  # The stage's log, tail only, replaced each time for the same reason: a file that only grows
+  # would put a commit of unbounded size on a branch that is read while the run is going.
+  if [ -n "${LOG_FILE:-}" ] && [ -f "${LOG_FILE:-}" ]; then
+    FILE="$LOG_PATH"
+    PAYLOAD_TEXT="$(tail -c "${LOG_BYTES:-20000}" "$LOG_FILE" 2>/dev/null)"
+    [ -n "$PAYLOAD_TEXT" ] && put_current
   fi
   return 0
 }
