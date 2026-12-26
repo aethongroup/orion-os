@@ -2,7 +2,7 @@
   "ident": {
     "version": "ident-v2.2.97",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-26T17:21:25.037Z",
+    "reachableCheckedAt": "2026-12-26T17:42:49.474Z",
     "downloadTags": {
       "android": "ident-android-v2.2.97",
       "windows": "ident-v2.2.97",
@@ -27,7 +27,7 @@
   "prism": {
     "version": "prism-desktop-v1.0.156",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-26T17:21:25.037Z",
+    "reachableCheckedAt": "2026-12-26T17:42:49.474Z",
     "downloadTags": {
       "android": "prism-android-v1.0.156",
       "windows": "prism-desktop-v1.0.156",
@@ -52,7 +52,7 @@
   "lucid": {
     "version": "lucid-desktop-v1.10.168",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-26T17:21:25.037Z",
+    "reachableCheckedAt": "2026-12-26T17:42:49.474Z",
     "downloadTags": {
       "android": "lucid-android-v1.10.168",
       "windows": "lucid-desktop-v1.10.168",
@@ -77,9 +77,9 @@
   "eon": {
     "version": "eon-desktop-v1.12.35",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-26T17:21:25.037Z",
+    "reachableCheckedAt": "2026-12-26T17:42:49.474Z",
     "downloadTags": {
-      "android": "eon-android-v1.12.35",
+      "android": "eon-android-v1.12.36",
       "windows": "eon-desktop-v1.12.35",
       "linux": "eon-desktop-v1.12.35",
       "linux-deb": "eon-desktop-v1.12.35",
@@ -97,12 +97,12 @@
       "mac-intel"
     ],
     "reachable": true,
-    "checkedAt": "2026-12-22T05:01:23.256Z"
+    "checkedAt": "2026-12-26T17:41:12.567Z"
   },
   "redline": {
     "version": "redline-desktop-v0.8.60",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-26T17:21:25.037Z",
+    "reachableCheckedAt": "2026-12-26T17:42:49.474Z",
     "downloadTags": {
       "android": "redline-android-v0.8.58",
       "windows": "redline-desktop-v0.8.60",
