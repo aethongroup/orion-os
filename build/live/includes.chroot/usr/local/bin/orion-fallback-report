@@ -65,6 +65,23 @@ say() { printf '%s\n' "$*" > /dev/console 2>/dev/null || true; }
     else
       echo "console-startx: no"
     fi
+    # THE tty1 ROUTE ITSELF, WHICH NOTHING HAS EVER DUMPED. The entry that carries orion.console-startx=1 skips
+    # lightdm on purpose and starts X from tty1, and that rests on the getty@tty1 autologin drop-in the image hook
+    # writes at /etc/systemd/system/getty@tty1.service.d/autologin.conf. Measured 2026-12-26 on artifact
+    # 17903171101: it carried the kernel command line, "console-startx: yes" and lightdm's own config, and nothing
+    # anywhere in it showed that directory - so "the entry cannot start X" was being concluded from an absence. This
+    # prints the directory, the file and whether the unit is enabled, so the next reader judges the route from what
+    # is on the image rather than from what a report happened to mention.
+    echo "--- the tty1 autologin drop-in ---"
+    ls -l /etc/systemd/system/getty@tty1.service.d/ 2>&1 || true
+    if [ -f /etc/systemd/system/getty@tty1.service.d/autologin.conf ]; then
+      echo "file: /etc/systemd/system/getty@tty1.service.d/autologin.conf"
+      head -20 /etc/systemd/system/getty@tty1.service.d/autologin.conf 2>&1
+    else
+      echo "no /etc/systemd/system/getty@tty1.service.d/autologin.conf"
+    fi
+    echo "getty@tty1: enabled=$(systemctl is-enabled getty@tty1.service 2>&1) active=$(systemctl is-active getty@tty1.service 2>&1)"
+    echo "tty1 agetty: $(pgrep -a -f 'agetty.*tty1' 2>/dev/null | head -2 | tr '\n' '|')"
     echo "Xorg: $(pgrep -a Xorg 2>/dev/null | head -3 | tr '\n' '|')"
     echo "x11 sockets: $(ls /tmp/.X11-unix 2>/dev/null | tr '\n' ' ')"
     echo "session procs: $(pgrep -a -f 'orion-session|orion-shell|openbox|startx|xinit' 2>/dev/null | head -6 | tr '\n' '|')"

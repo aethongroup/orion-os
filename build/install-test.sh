@@ -940,11 +940,22 @@ fi
 # ------------------------------------------- installed system, first boot ----
 note "stage 2: first boot of the installed system, as a user gets it"
 CURLOG=$WORK/serial-boot1.log; : > "$CURLOG"
+# A ROW BEFORE THE WAIT, SO A KILL INSIDE IT NAMES THE STAGE INSTEAD OF LEAVING A GAP. There is no claim between
+# install-write and installed-boot, and the wait below runs for BOOT_TIMEOUT seconds (900, or 3600 when the
+# kernel-stages run sets it) with nothing on the record. Measured 2026-12-26: run 51929977085's shape was three
+# rows, 1h29m41s, failure, and no row naming what step 71 was doing when it died - the artifact carried no
+# serial-boot1.log at all, because the capture is only written to and never claimed. The verdict below re-claims
+# this stage with what it measured; what this row adds is that the stage is on the record while it runs, so the
+# 45-minute silence bound or the workflow's own timeout names it rather than erasing it.
+claim "installed-boot-wait" "the installed disk is booting and being waited on for up to ${BOOT_TIMEOUT}s for ORION_DESKTOP_READY, in $CURLOG" "install-logs/serial-boot1.log" "unproven"
 start_installed_vm
 w=0
 while [ "$w" -lt "$BOOT_TIMEOUT" ] && ! grep -q ORION_DESKTOP_READY "$CURLOG" 2>/dev/null; do
   kill -0 "$Q" 2>/dev/null || break
   sleep 10; w=$((w + 10))
+  # It prints as it waits: a wait that says nothing for fifteen minutes is indistinguishable from a hung one from
+  # outside the job, which is the lesson the behaviours drive paid for at 2h06m today.
+  [ $((w % 60)) -eq 0 ] && echo "waiting for the installed desktop: ${w}s of ${BOOT_TIMEOUT}s, last line: $(tail -c 200 "$CURLOG" 2>/dev/null | tr -d '\r' | tail -1 | cut -c1-120)"
   [ $((w % 120)) -eq 0 ] && shot2 "$SHOTS/3$((w / 120))-boot.ppm"
 done
 sleep 8
