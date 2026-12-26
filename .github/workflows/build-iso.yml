@@ -128,6 +128,11 @@ jobs:
     timeout-minutes: 350
     steps:
       - name: What this run is for, in one line
+        # A step that runs a command carries a bound, and this one arrived without it: measured 2026-12-26 on
+        # main 5fe64a88, build/check-step-bounds.py answered "FAIL: build: step with no timeout-minutes: What
+        # this run is for, in one line". The step is one echo and cannot hang for long, which is exactly the
+        # reasoning that leaves an unbounded step in a workflow until the day it does.
+        timeout-minutes: 5
         if: inputs.note != ''
         run: |
           echo "**This run:** ${{ inputs.note }}" >> "$GITHUB_STEP_SUMMARY"
