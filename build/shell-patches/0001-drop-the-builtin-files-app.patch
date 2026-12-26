@@ -13,11 +13,14 @@
 # RE-CUT AGAINST orion-web-v874 ON 26 DEC 2026. The body is byte-identical to the v866 cut; what moved
 # is the line the entry sits on (4753 -> 4755) and the base it declares, because a patch that declares
 # a base the fetch has passed is reported as a GAP by build/patch-base.py even when it still applies.
-# base-shell: orion-web-v874
-# base-sha256: 6b4ff2d451c92f25647726f6be133d786c72e7283ad58cf8979c1ffc31ab0251
+# base-shell: orion-web-v880
+# base-sha256: 7b51f2cac6fc1033b1a4e79657e85476c5793af2686922ebffc1888c70729428
+# RE-CUT AGAINST orion-web-v880 ON 26 DEC 2026: the re-vendor fetched v880 and reported this patch as a
+# GAP - it was cut against v874 and the entry had moved from line 4755 to 4774. The body is byte-identical to
+# the v874 cut, and the entry is still in v880, so the reason for the patch has not expired with its base.
 --- a/index.html
 +++ b/index.html
-@@ -4755 +4755,8 @@
+@@ -4774 +4774,8 @@
 - files:{k:'a_files',w:560,h:580,r:renderFiles,notif:1},term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
 + /* The built-in Files app is removed here, and only here. It drew a tree out of the page's own
 +    storage - fsReady(), node(), readFile() - and never asked the machine, so a person who opened
