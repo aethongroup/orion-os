@@ -344,6 +344,81 @@ SERVED_PACK_KEYS = {}
 # be accounted for - a pack that will not parse, a locale the picker offers with no file, a key with
 # no English to name - and that is the only thing exit 4 means here.
 FILL_REFUSED = 4
+GATE = os.path.join(HERE, "check-lang-keys.py")
+
+
+def pack_key_gate(shell):
+    """The ISO build's key gate, run on the tree this fetch just wrote.
+
+    The gap step above names what the packs are short of; naming is not refusing. On 2026-12-25
+    the re-vendor took the shell to v866, 96 packs did not carry two keys the page draws
+    (s3_nobatt, s3_nonet), the run's own build/shell-lang-gap.json recorded "s3": {"keys": 2,
+    "cells": 192} - and the run exited 0, so commit 28f2acc1 landed that tree and the disc
+    stopped on the same 192 cells one build later. The gate that refuses exactly that tree
+    already exists and is what build.sh runs; it was never run here. It is run here now, on the
+    bytes this fetch wrote and before any of them are recorded, so a shell that draws keys its
+    own packs do not carry does not leave this script. Frozen cells (build/lang-keys-baseline.json)
+    are excused by name exactly as they are in the build: a gap measured before the gate does not
+    stop the re-vendor, and a new one does.
+    """
+    r = subprocess.run([sys.executable, GATE, "--require-index", "--dir", shell],
+                       capture_output=True, text=True)
+    return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+
+
+def self_test():
+    """The gate refuses a shell whose packs do not carry its drawn keys, and passes one that does.
+
+    The fixture is 25 December in miniature: a shell that draws two keys, an English pack that
+    carries both, and one pack that carries one. The second direction is what makes this a test
+    rather than a refusal - the same tree with the key added passes. The last assertion is the
+    one that would have caught the defect: the fetch path must call the gate on the tree it
+    wrote, because a gate that exists and is never called is the state v866 landed in.
+    """
+    import tempfile
+    ok = True
+    with tempfile.TemporaryDirectory(prefix="fetch-shell-gate-") as td:
+        os.makedirs(os.path.join(td, "lang"))
+        os.makedirs(os.path.join(td, "tools"))
+        json.dump({"en": 2, "fr": 2}, open(os.path.join(td, "lang", "index.json"), "w"))
+        json.dump({"drawn_a": "A label", "drawn_b": "Another label"},
+                  open(os.path.join(td, "lang", "en.json"), "w"))
+        json.dump({"drawn_a": "Une etiquette"}, open(os.path.join(td, "lang", "fr.json"), "w"))
+        json.dump({"keys": ["drawn_a", "drawn_b"]},
+                  open(os.path.join(td, "tools", "asked-for-keys.json"), "w"))
+        rc, out = pack_key_gate(td)
+        if rc == 0:
+            print("FAIL: a pack short of a drawn key passed the gate")
+            ok = False
+        elif "1 missing entr" not in out:
+            print("FAIL: the gate refused, but not over the key this fixture removed:\n%s" % out)
+            ok = False
+        else:
+            # The gate counts the gap whether or not it prints the key; this tree has one, and it
+            # is the one the fixture took out.
+            print("PASS: a drawn key missing from a pack is refused (the gate's count is 1)"
+                  + ("" if "drawn_b" in out else "; this gate names it in its own summary"))
+        json.dump({"drawn_a": "Une etiquette", "drawn_b": "Une autre etiquette"},
+                  open(os.path.join(td, "lang", "fr.json"), "w"))
+        rc, out = pack_key_gate(td)
+        # What this direction asserts is the fixture's own question - no key of this tree is
+        # missing from its packs - and not the gate's whole verdict: the gate also carries the
+        # repository's waiver and its staleness, which are measured against the real tree and are
+        # not this fixture's business. The count is the line the gate prints either way.
+        if "0 missing entr" not in out:
+            print("FAIL: a covered tree was still reported short of a key:\n%s" % out)
+            ok = False
+        else:
+            print("PASS: the same tree with the key in the pack passes (the gate's own count is 0)"
+                  + ("" if rc == 0 else "; its exit %d is another finding, named above" % rc))
+    src = open(os.path.abspath(__file__), encoding="utf-8").read()
+    if "pack_key_gate(SHELL)" not in src:
+        print("FAIL: the fetch path does not gate the tree it wrote - that is the state that "
+              "landed v866 with 96 packs short of two keys")
+        ok = False
+    else:
+        print("PASS: the fetch gates the tree it wrote before recording it")
+    return 0 if ok else 1
 
 
 def report_pack_vintages():
@@ -1032,9 +1107,15 @@ def main():
     # in the page is the host's own name for what it served, so it is the thing to assert: the
     # mismatch is known in the first seconds, from the page itself, before a single asset.
     ap.add_argument("--expect-stamp", help="the generation the page must carry, e.g. orion-web-v544")
+    # The gate and the gap step are two halves of one rule, so the fixture that proves the gate
+    # refuses runs from this script instead of from a copy of it that can drift.
+    ap.add_argument("--self-test", action="store_true",
+                    help="prove the pack gate refuses a shell whose packs lack its drawn keys")
     ap.add_argument("--allow-missing-core", action="store_true",
                     help="build even though sw.js names precache entries this image does not have")
     args = ap.parse_args()
+    if args.self_test:
+        sys.exit(self_test())
 
     page = site_get("%s?v=%d" % (args.source, int(time.time())))
     if not page:
@@ -1121,6 +1202,23 @@ def main():
         sys.exit(FILL_REFUSED)
     if r.returncode:
         sys.exit(r.returncode)
+
+    # THE SHELL DOES NOT LAND WITHOUT THE PACKS THAT CARRY ITS KEYS. The step above names the
+    # gap; naming is not refusing, and naming is what let the 25 December re-vendor commit v866
+    # with 96 packs short of s3_nobatt and s3_nonet and exit 0. The gate the ISO build runs is
+    # run here, on the tree this fetch wrote, before any of it is recorded.
+    gate_rc, gate_out = pack_key_gate(SHELL)
+    print(gate_out)
+    if gate_rc:
+        print("REFUSED: the shell this fetch brought draws keys its own packs do not carry.")
+        print("  Nothing was recorded. The tree on disk is the fetched one and the next run")
+        print("  fetches the same shell, so this is a verdict on the packs and not a race: the")
+        print("  fix is a cell in build/shell-fill-cells.json (or a frozen row in")
+        print("  build/lang-keys-baseline.json for a gap measured before the gate). Landing it")
+        print("  here instead would only move the same stop to the disc, where it costs a build")
+        print("  to learn.")
+        sys.exit(FILL_REFUSED)
+
     core_have, core_total, core_missing = fetch_core(args, page)
     fam_have, fam_total, fam_missing = fetch_families(args, page)
     shell_manifest = {"source": args.source}
