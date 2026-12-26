@@ -1212,7 +1212,7 @@
  "ab_screen": "الشاشة",
  "ab_short": "لم يتم استيفاء المتطلب",
  "ab_store": "حصة تخزين المتصفح",
- "ab_sub": "استوديو الفيديو والتصميم · منتج من DATUM Technology Group",
+ "ab_sub": "سطح مكتب ORBIT · منتج من DATUM Technology Group",
  "ab_this": "هذا الجهاز",
  "ab_unreadable": "لا يمكن قراءته هنا",
  "ab_uptime": "مدة التشغيل",
@@ -2482,5 +2482,8 @@
  "s3_out": "جهاز الإخراج",
  "s3_mixer": "خادم الصوت",
  "s3_nobatt": "لا توجد بطارية في هذا الجهاز",
- "s3_nonet": "لا توجد واجهة شبكة"
+ "s3_nonet": "لا توجد واجهة شبكة",
+ "ab_boot_uefi": "UEFI",
+ "ab_boot_legacy": "BIOS تقليدي",
+ "ab_boot_host": "مقروء من البرنامج الثابت بواسطة النظام"
 }

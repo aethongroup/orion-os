@@ -38,7 +38,7 @@
  "ab_screen": "Screen",
  "ab_short": "requirement not met",
  "ab_store": "Browser storage quota",
- "ab_sub": "Video & Design Studio · A Product of DATUM Technology Group",
+ "ab_sub": "The ORBIT desktop · A Product of DATUM Technology Group",
  "ab_this": "This machine",
  "ab_unreadable": "cannot be read here",
  "ab_uptime": "Uptime",
@@ -1270,5 +1270,8 @@
  "s3_out": "Output device",
  "s3_mixer": "Sound server",
  "s3_nobatt": "No battery in this machine",
- "s3_nonet": "No network interface"
+ "s3_nonet": "No network interface",
+ "ab_boot_uefi": "UEFI",
+ "ab_boot_legacy": "Legacy BIOS",
+ "ab_boot_host": "read from the firmware by the system"
 }
