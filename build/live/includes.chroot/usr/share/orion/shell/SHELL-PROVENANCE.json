@@ -18,7 +18,7 @@
    "file": "index.html",
    "why": "# The built-in Files app is removed here, and only here. It drew a tree out of the page's own storage - # fsReady(), node(), readFile() - and never asked the machine, so a person who opened Files saw folders # that were not their disk. The image ships a real one instead (/usr/local/bin/orion-files, registry id # files), and every call site that opens 'files' - the dock pin, Settings' Open files, the launcher's # Documents/Downloads/Pictures rows - now reaches that program, because the registry fills the id the # built-in used to own. renderFiles() itself is left in place, unused, so this patch is one entry and # nothing else. # # RETIRED BY MISTAKE ON 25 DEC 2026 AND RESTORED: commit 642d920 removed this patch because the gate # reported it \"previously applied\", and fixed that same false report in the same commit. The gate was # right about its own bug and wrong about the patch. Re-cut against the shell the site serves now; the # body is byte-identical to the one retired. # base-shell: orion-web-v866 # base-sha256: 3b834413dcfe7a66f4e4aa04efca009ba2ba880116153f78979d0ad22abf746a",
    "upstream_sha256": "6b4ff2d451c92f25647726f6be133d786c72e7283ad58cf8979c1ffc31ab0251",
-   "sha256": "4073cbf7adf47b3bbce7ffce42a0ff6bc63fea15f00ed7f32850193f2be4b3fa"
+   "sha256": "f7e42840ab2c1324f805b6b06d4aa7791305230739cfceb153cef6c2a64006a9"
   },
   {
    "path": "build/shell-patches/0002-fill-ga-mt-be-cs-packs.patch",
