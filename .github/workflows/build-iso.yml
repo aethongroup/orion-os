@@ -1100,6 +1100,14 @@ jobs:
           # failed install.
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
+          # THE ROWS THIS RUN MAKES, WRITTEN WHERE THE ARTIFACT ALREADY CARRIES THEM. Until now the rows
+          # only travelled to heartbeat/iso, one small file overwritten by the next run, and the install-proof
+          # artifact carried logs and pictures but not the table - so a finished run's rows could only be read
+          # by grepping its logs for CLAIM lines, and a stopped run left nothing a person could open. Measured
+          # 2026-12-25: run 51809977668's rows had to be pulled by another lane with its own credential before
+          # they could be read at all. The verdict job copies this file to proof/rows-<run_id>.txt, where it
+          # survives the artifact's 14 days.
+          ORION_ROWS_TMP: install-logs/rows.txt
         # The outer timeout has to be longer than the script's own cap (MAX_TOTAL,
         # 13200s) or it is the outer one that decides where the run stops. Three runs in
         # a row ended at a cap in the middle of the install, and a step cut off mid-way
@@ -1182,6 +1190,7 @@ jobs:
           name: orion-os-install-proof
           path: |
             install-logs/*.log
+            install-logs/rows.txt
             screenshots/install-*.png
           retention-days: 14
 
@@ -1633,6 +1642,19 @@ jobs:
           name: lang-gate-verdict
           path: /tmp/lang-gate-verdict
 
+      # THE ROWS, OUT OF THE ARTIFACT AND INTO THE REPOSITORY. A row that only exists inside an artifact is a
+      # row that dies at the artifact's 14 days and costs a credential to read while it lives: on 2026-12-25
+      # this lane could not read run 51809977668's own rows at all - artifact download answered 401 - and had
+      # to ask another lane to pull them. The rows are the table the whole report is built from, so they get
+      # the same treatment as the verdict: written to proof/ beside it, in the same commit. A run whose
+      # artifact is missing (it never got as far as the install) writes no rows file and says so.
+      - name: The rows this run made, from the install proof
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: orion-os-install-proof
+          path: /tmp/install-proof
+
       - name: Write proof/iso-last-run.json and push it
         timeout-minutes: 15
         env:
@@ -1729,9 +1751,17 @@ jobs:
               f.write('\n')
           PY
           cat proof/iso-last-run.json
+          # One file per run, never a rolling one: proof/rows-<run_id>.txt is this run's table and no other's.
+          if [ -s /tmp/install-proof/install-logs/rows.txt ]; then
+            cp /tmp/install-proof/install-logs/rows.txt "proof/rows-$GITHUB_RUN_ID.txt"
+            echo "rows: $(wc -l < "proof/rows-$GITHUB_RUN_ID.txt") row(s) copied from the install proof to proof/rows-$GITHUB_RUN_ID.txt"
+          else
+            echo "rows: the install proof carried no install-logs/rows.txt, so this run left no table - that is a missing row, not an empty run"
+          fi
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"
           git add proof/iso-last-run.json
+          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then git add "proof/rows-$GITHUB_RUN_ID.txt"; fi
           git commit -m "verdict: build-iso run $GITHUB_RUN_ID ($BUILD_RESULT)" || { echo "nothing to commit"; exit 0; }
           for i in 1 2 3; do
             git fetch origin "$GITHUB_REF_NAME" && git rebase "origin/$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
