@@ -1,9 +1,9 @@
 {
-  "run_id": "51809977668",
-  "head_sha": "50df28428dfd06724eeb6d8c55b8a234889d8da6",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51809977668",
+  "run_id": "51913154277",
+  "head_sha": "b852b5091049d2576d3eba7ca9632730ff0560ef",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51913154277",
   "workflow": "build-iso.yml",
-  "verdict": "failure",
+  "verdict": "cancelled",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
   "gate_exit": "0",
   "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
@@ -20,12 +20,9 @@
     {
       "job": "build",
       "step": "Install to a disk, boot the installed system, prove the kernel rules"
-    },
-    {
-      "job": "build",
-      "step": "Every language the picker offers renders, not just English"
     }
   ],
-  "last_completed_step": "151 Complete job (success)",
+  "last_completed_step": "71 Install to a disk, boot the installed system, prove the kernel rules (failure)",
+  "step_in_progress": "72 Prove the update path against a local channel",
   "build_job_status": "completed"
 }
