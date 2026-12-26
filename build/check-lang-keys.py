@@ -50,6 +50,8 @@ DEFAULT_SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
 BASELINE = os.path.join(HERE, "lang-keys-baseline.json")
 WAIVER = os.path.join(HERE, "lang-keys-waiver.json")
 GROWTH = os.path.join(HERE, "lang-keys-new-drawn.json")
+# The named fallbacks, recorded so the count is a number that has to fall rather than a line in a log.
+FALLBACKS = os.path.join(HERE, "lang-fallbacks.json")
 REFERENCE = "en"
 WAIVER_FIELDS = ("date", "expires", "reason", "retires_when", "packs", "keys")
 
@@ -173,6 +175,10 @@ def main(argv):
     ap.add_argument("--fill-cells", default=os.path.join(HERE, "shell-fill-cells.json"),
                     help="the fill file whose same-word declarations excuse an English copy; the fixture passes its own")
     ap.add_argument("--waiver", default=WAIVER, help="waiver file, or 'none' to measure without one")
+    ap.add_argument("--fallbacks", default=FALLBACKS,
+                    help="the record of named fallbacks: the count it was issued at, and the date it is due to fall")
+    ap.add_argument("--write-fallbacks", action="store_true",
+                    help="write the fallback record at the count this run measured")
     ap.add_argument("--today", default=None, help="override today's date (YYYY-MM-DD) for the waiver's expiry")
     ap.add_argument("--require-index", action="store_true", help="require every offered locale to have a readable pack")
     ap.add_argument("--head-dir", default=None,
@@ -314,6 +320,7 @@ def main(argv):
         worst = sorted(english_copies.items(), key=lambda kv: -len(kv[1]))[:6]
         print("  worst: %s" % ", ".join("%s %d" % (c, len(k)) for c, k in worst))
     rows += [{"locale": code, "key": key} for code, keys in english_copies.items() for key in keys]
+    english_cell_set = {(code, key) for code, keys in english_copies.items() for key in keys}
 
     if args.write_baseline:
         with open(BASELINE, "w", encoding="utf-8") as fh:
@@ -711,15 +718,111 @@ def main(argv):
               " about them: %s%s"
               % (len(unmeasured), ", ".join(sorted({cell[0] for cell in unmeasured})[:12]),
                  "" if len({cell[0] for cell in unmeasured}) <= 12 else " ..."))
-    if new:
-        unwaived = sorted({r["key"] for r in new})
-        new_absent = sum(r["key"] in missing.get(r["locale"], ()) for r in new)
+    # THREE SHAPES, THREE VERDICTS, AND ONE NUMBER THAT HAS TO FALL. Decided 2026-12-26: a key a pack does not
+    # carry is served from the English string at runtime, so it is a named fallback and not a defect - counted,
+    # printed, and held to a ratchet. What is still a defect is a cell the pack carries and does not answer (an
+    # empty string, whitespace, a marker) and a cell that answers in English where the pack has the key. The
+    # ratchet is what stops the fallback half becoming a quiet amnesty: the count is recorded with the date it is
+    # due to fall, the gate fails if it rises, and it fails if the date passes with the count unchanged.
+    fallback_cells, hollow_cells, english_gap = [], [], []
+    for row in new:
+        code, key = row["locale"], row["key"]
+        got = vals.get(code) or {}
+        if (code, key) in english_cell_set:
+            english_gap.append(row)
+        elif key in got and not nonempty_string(got.get(key)):
+            hollow_cells.append(row)
+        elif key in got:
+            english_gap.append(row)
+        else:
+            fallback_cells.append(row)
+
+    PLACEHOLDERS = {"???", "...", "%s", "{{}}"}
+    marked = [(r["locale"], r["key"], (vals.get(r["locale"]) or {}).get(r["key"])) for r in hollow_cells
+              if isinstance((vals.get(r["locale"]) or {}).get(r["key"]), str)
+              and str((vals.get(r["locale"]) or {}).get(r["key"])).strip().lower().startswith(("todo:", "fixme:", "tbd:"))]
+    if marked:
+        hollow_cells = [r for r in hollow_cells if (r["locale"], r["key"], (vals.get(r["locale"]) or {}).get(r["key"])) not in marked]
+        hollow_cells += [{"locale": c, "key": k} for c, k, _v in marked]
+
+    fallback_cells.sort(key=lambda r: (r["locale"], r["key"]))
+    if args.write_fallbacks:
+        with open(args.fallbacks, "w", encoding="utf-8") as fh:
+            json.dump({
+                "_note": ("Keys the shell draws that their pack does not carry. The shell serves the English string"
+                          " for them, so they are not a defect - but a fallback that is invisible becomes permanent,"
+                          " so the count is recorded here and the gate fails if it rises or if it has not fallen by"
+                          " 'due'. Re-issue this file lower in the commit that fills cells, and never higher without"
+                          " saying why in the commit message."),
+                "date": today,
+                "issued": len(fallback_cells),
+                "due": (datetime.date.today() + datetime.timedelta(days=30)).isoformat(),
+                "cells": sorted([[r["locale"], r["key"]] for r in fallback_cells]),
+            }, fh, indent=1, ensure_ascii=False)
+            fh.write("\n")
+        print("wrote %s at %d fallback cell(s)" % (args.fallbacks, len(fallback_cells)))
+        return 0
+
+    # THE FALLBACK IS NAMED BEFORE ANY DEFECT IS NAMED, AND ON EVERY RUN. A fallback that is printed only on a
+    # green run is a fallback nobody sees on the runs that matter - and the count is a ratchet, not a note: it
+    # fails when it rises, and it fails when its due date passes with the count unchanged.
+    failed = False
+    if fallback_cells:
+        per_key = {}
+        for row in fallback_cells:
+            per_key[row["key"]] = per_key.get(row["key"], 0) + 1
+        packs_hit = sorted({r["locale"] for r in fallback_cells})
+        print("fallback: %d cell(s) across %d pack(s), %d distinct key(s) - the pack does not carry them and the"
+              " shell serves the English string instead" % (len(fallback_cells), len(packs_hit), len(per_key)))
+        print("  keys: " + ", ".join("%s %d" % (k, n) for k, n in sorted(per_key.items())))
+        print("  packs: " + ", ".join(packs_hit[:12]) + ("" if len(packs_hit) <= 12 else " ..."))
+        record = None
+        try:
+            record = json.load(open(args.fallbacks, encoding="utf-8"))
+        except FileNotFoundError:
+            print("FAIL: no fallback record at %s - a fallback nobody counts is a fallback that stays. Write one"
+                  " with --write-fallbacks in the commit that introduces the gap." % args.fallbacks)
+            failed = True
+        except Exception as exc:  # noqa: BLE001
+            print("FAIL: the fallback record at %s cannot be read: %s" % (args.fallbacks, exc), file=sys.stderr)
+            return 3
+        if record is not None:
+            issued = int(record.get("issued") or 0)
+            due = str(record.get("due") or "")
+            if len(fallback_cells) > issued:
+                rising = sorted({r["key"] for r in fallback_cells})
+                print("FAIL: the fallback count rose from %d to %d - a named fallback that grows is a translation"
+                      " gap nobody is chasing, and this record is what makes it visible: %s"
+                      % (issued, len(fallback_cells), ", ".join(rising[:12])))
+                failed = True
+            elif len(fallback_cells) == issued and due and today >= due:
+                print("FAIL: the fallback count was %d when the record was issued and is %d on its due date %s -"
+                      " it has not fallen, so the fallback has become permanent. Fill cells and re-issue the record"
+                      " lower, or re-date it in a commit that says why." % (issued, len(fallback_cells), due))
+                failed = True
+            elif len(fallback_cells) < issued:
+                print("  the count fell from %d to %d; re-issue %s at %d in the commit that filled them"
+                      % (issued, len(fallback_cells), args.fallbacks, len(fallback_cells)))
+            print("  recorded: %d cell(s) issued %s, due to fall by %s"
+                  % (issued, record.get("date") or "undated", due or "no date"))
+
+    if hollow_cells:
+        print("FAIL: %d cell(s) are carried by their pack and answer nothing - an empty string, whitespace or a"
+              " marker renders as a blank button, which is not a fallback to English" % len(hollow_cells))
+        for row in hollow_cells[:12]:
+            print("   %s %s = %r" % (row["locale"], row["key"], (vals.get(row["locale"]) or {}).get(row["key"])))
+        failed = True
+
+    if english_gap:
+        unwaived = sorted({r["key"] for r in english_gap})
         qualifier = " and not on the waiver" if waived else ""
         print("FAIL: %d (pack, key) gap(s) for drawn keys, outside the existing gap records%s: %s"
-              % (len(new), qualifier, ", ".join(unwaived[:12]) + (" ..." if len(unwaived) > 12 else "")))
-        print("  Drawn reference only: %d missing or not a non-empty string; %d exact English copies;"
-              " %d distinct drawn key(s) across %d pack(s). English copies recorded as same-word are not gaps."
-              % (new_absent, len(new) - new_absent, len(unwaived), len({r["locale"] for r in new})))
+              % (len(english_gap), qualifier, ", ".join(unwaived[:12]) + (" ..." if len(unwaived) > 12 else "")))
+        print("  these carry the English string in a pack that has the key: a gap, not a fallback."
+              " %d distinct drawn key(s) across %d pack(s)." % (len(unwaived), len({r["locale"] for r in english_gap})))
+        failed = True
+
+    if failed:
         return 1
     if waived:
         print("PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above")

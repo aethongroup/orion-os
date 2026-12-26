@@ -86,8 +86,10 @@ english_copy_self_test(){
   printf '%s\n' '{"k_one":"  ","k_two":7,"k_word":"ORBIT Browser","k_undrawn":"Hidden prose"}' > "$D/shell/lang/fr.json"
   status=0
   python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fill-cells "$D/fill-word.json" > "$D/blank.log" 2>&1 || status=$?
-  if [ "$status" != 1 ] || ! grep -qF 'Drawn reference only: 2 missing or not a non-empty string; 0 exact English copies' "$D/blank.log"; then
-    echo "FAIL: blank and non-string drawn values must count as missing, not English copies (status $status)" >&2
+  # A BLANK OR NON-STRING VALUE IS A CELL THE PACK CARRIES AND DOES NOT ANSWER, and that is its own red: the
+  # key exists, so it is not a fallback, and it is not an English copy either - it renders as a blank button.
+  if [ "$status" != 1 ] || ! grep -qF 'answer nothing' "$D/blank.log" || ! grep -qF 'k_two' "$D/blank.log"; then
+    echo "FAIL: blank and non-string drawn values must fail as cells that answer nothing (status $status)" >&2
     cat "$D/blank.log" >&2; return 1
   fi
   rm -rf "$D"
@@ -159,10 +161,13 @@ waiver_self_test(){
   printf '%s\n' '{"k_one":"One","k_two":"Two"}' > "$D/shell/lang/en.json"
   printf '%s\n' '{"k_one":"Un"}' > "$D/shell/lang/fr.json"
   bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  # AN UNWAIVED GAP IS A NAMED FALLBACK NOW, NOT A RED, and the fixture's own record says so: one cell issued,
+  # one cell measured. What the waiver still owns is its own dates and its own shrink, tested below.
+  printf '%s\n' '{"date":"2026-12-26","issued":1,"due":"2099-01-01","cells":[["fr","k_two"]]}' > "$D/fb.json"
   status=0
-  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/plain.log" 2>&1 || status=$?
-  if [ "$status" != 1 ] || ! grep -qF 'k_two' "$D/plain.log"; then
-    echo "FAIL: an unwaived gap did not fail the gate naming its key (status $status)" >&2; cat "$D/plain.log" >&2; return 1
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fallbacks "$D/fb.json" > "$D/plain.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -qF 'fallback:' "$D/plain.log" || ! grep -qF 'k_two' "$D/plain.log"; then
+    echo "FAIL: an unwaived gap was not counted as a named fallback (status $status)" >&2; cat "$D/plain.log" >&2; return 1
   fi
   printf '%s\n' '{"date":"2026-12-22","expires":"2027-01-15","reason":"fixture","retires_when":"the fixture key lands","packs":["fr"],"keys":["k_two"]}' > "$D/waiver.json"
   status=0
@@ -181,10 +186,13 @@ waiver_self_test(){
   printf '%s\n' "<script>t('k_one') t('k_two') t('k_three')</script>" > "$D/shell/index.html"
   printf '%s\n' '{"k_one":"One","k_two":"Two","k_three":"Three"}' > "$D/shell/lang/en.json"
   bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan2.log"
+  # A KEY OUTSIDE THE WAIVER IS A FALLBACK TOO, AND STILL NAMED. The tree grew k_three; the waiver covers k_two;
+  # the gate must say k_three out loud even though it passes, which is the half that keeps a fallback visible.
+  printf '%s\n' '{"date":"2026-12-26","issued":1,"due":"2099-01-01","cells":[["fr","k_three"]]}' > "$D/fb2.json"
   status=0
-  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2026-12-22 > "$D/extra.log" 2>&1 || status=$?
-  if [ "$status" != 1 ] || ! grep -qF 'not on the waiver' "$D/extra.log" || ! grep -qF 'k_three' "$D/extra.log"; then
-    echo "FAIL: a key outside the waiver did not fail the gate (status $status)" >&2; cat "$D/extra.log" >&2; return 1
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver "$D/waiver.json" --today 2026-12-22 --fallbacks "$D/fb2.json" > "$D/extra.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -qF 'fallback:' "$D/extra.log" || ! grep -qF 'k_three' "$D/extra.log"; then
+    echo "FAIL: a key outside the waiver was not counted as a named fallback (status $status)" >&2; cat "$D/extra.log" >&2; return 1
   fi
   printf '%s\n' '{"k_one":"Un","k_two":"Deux","k_three":"Trois"}' > "$D/shell/lang/fr.json"
   status=0
@@ -219,10 +227,13 @@ plural_category_self_test(){
   printf '%s\n' '{"plf_apps_one":"1 cais","plf_apps_other":"{n} o geisiadau"}' > "$D/shell/lang/cy.json"
   printf '%s\n' '{"plf_apps_one":"1 件のアプリ","plf_apps_other":"{n} 件のアプリ"}' > "$D/shell/lang/ja.json"
   bash "$HERE/generate-shell-keys.sh" "$D/shell" > "$D/scan.log"
+  # A MISSING FORM IS A NAMED FALLBACK, AND THE PLURAL RULE STILL HAS TO HOLD: cy owes plf_apps_few and is named
+  # as falling back for it, and ja is not charged for a form its language does not define.
+  printf '%s\n' '{"date":"2026-12-26","issued":1,"due":"2099-01-01","cells":[["cy","plf_apps_few"]]}' > "$D/fb-plural.json"
   status=0
-  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none > "$D/cat.log" 2>&1 || status=$?
-  if [ "$status" != 1 ] || ! grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'cy'; then
-    echo "FAIL: a pack missing a category its language defines was not refused (status $status)" >&2
+  python3 "$HERE/check-lang-keys.py" --dir "$D/shell" --waiver none --fallbacks "$D/fb-plural.json" > "$D/cat.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'cy'; then
+    echo "FAIL: a pack missing a category its language defines was not named as falling back (status $status)" >&2
     cat "$D/cat.log" >&2; rm -rf "$D"; return 1
   fi
   if grep -F 'plf_apps_few' "$D/cat.log" | grep -qF 'ja'; then
@@ -238,7 +249,7 @@ plural_category_self_test(){
     cat "$D/cat2.log" >&2; rm -rf "$D"; return 1
   fi
   rm -rf "$D"
-  echo 'PASS: a pack missing a category its language defines was refused by name, and the category its language does not define was not charged'
+  echo 'PASS: a pack missing a category its language defines is named as falling back, and the category its language does not define was not charged'
 }
 
 case "${1:-}" in
@@ -265,22 +276,38 @@ case "${1:-}" in
     key_inputs "$DIR" > "$DIR/inputs.sha256"
     verify_inputs "$DIR/inputs.sha256" "$DIR"
     printf '%s\n' '{"spare_key":"Une autre valeur"}' > "$DIR/lang/fr.json"
+    # A KEY THE PACK DOES NOT CARRY IS A NAMED FALLBACK, AND ITS COUNT IS A RATCHET. Four runs over one fixture,
+    # each in the direction that matters: at the issued count it passes and names the key and the pack; above it
+    # the gate fails as a rise; at the count on its due date it fails as a stall, because a fallback nobody
+    # chases is a fallback that stays; and below the record it passes and says to re-issue the record lower.
+    # The fixture's own record is passed in every run, because the tree's record is not this fixture's business.
+    printf '%s\n' '{"date":"2026-12-26","issued":1,"due":"2099-01-01","cells":[["fr","fixture_rendered_key"]]}' > "$DIR/fb-ok.json"
     status=0
-    check_keys "$DIR" none > "$DIR/gate.log" 2>&1 || status=$?
-    # THE FIXTURE'S OWN EXPECTED REFUSAL MUST NOT READ LIKE THE GATE'S. This line used to be printed to stdout
-    # by a bare grep, in the gate's exact wording ("fr 1 new missing key(s): fixture_rendered_key"), and a build
-    # log scanner cannot tell a refusal the fixture asked for from a refusal the tree earned - on 2026-12-25 it
-    # was read as a real red standing between the disc and a boot. The assertion is now explicit and its evidence
-    # is a labelled line: the phrase is looked for inside the log, and what reaches stdout says it was expected.
-    if [ "$status" != 1 ]; then
-      echo "FAIL: a pack missing a drawn key was not refused (status $status)" >&2
-      cat "$DIR/gate.log" >&2
-      exit 1
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-ok.json" > "$DIR/fb.log" 2>&1 || status=$?
+    if [ "$status" != 0 ] || ! grep -qF 'fallback: 1 cell(s)' "$DIR/fb.log" || ! grep -qF 'fixture_rendered_key' "$DIR/fb.log"; then
+      echo "FAIL: a missing drawn key was not counted and named as a fallback (status $status)" >&2
+      cat "$DIR/fb.log" >&2; exit 1
     fi
-    if ! grep -F 'fr' "$DIR/gate.log" | grep -qF 'new missing key(s): fixture_rendered_key'; then
-      echo 'FAIL: the refusal did not name fr and the drawn key that pack is missing' >&2
-      cat "$DIR/gate.log" >&2
-      exit 1
+    printf '%s\n' '{"date":"2026-12-26","issued":0,"due":"2099-01-01","cells":[]}' > "$DIR/fb-rose.json"
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-rose.json" > "$DIR/fb-rise.log" 2>&1 || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'the fallback count rose from 0 to 1' "$DIR/fb-rise.log"; then
+      echo "FAIL: a fallback count above its record did not fail as a rise (status $status)" >&2
+      cat "$DIR/fb-rise.log" >&2; exit 1
+    fi
+    printf '%s\n' '{"date":"2026-01-01","issued":1,"due":"2026-01-02","cells":[["fr","fixture_rendered_key"]]}' > "$DIR/fb-stall.json"
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-stall.json" > "$DIR/fb-stall.log" 2>&1 || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'it has not fallen' "$DIR/fb-stall.log"; then
+      echo "FAIL: a fallback count that did not fall by its due date did not fail as a stall (status $status)" >&2
+      cat "$DIR/fb-stall.log" >&2; exit 1
+    fi
+    printf '%s\n' '{"date":"2026-12-26","issued":2,"due":"2026-12-27","cells":[["fr","fixture_rendered_key"],["fr","spare_key"]]}' > "$DIR/fb-fell.json"
+    status=0
+    python3 "$HERE/check-lang-keys.py" --dir "$DIR" --waiver none --fallbacks "$DIR/fb-fell.json" > "$DIR/fb-fell.log" 2>&1 || status=$?
+    if [ "$status" != 0 ] || ! grep -qF 'the count fell from 2 to 1' "$DIR/fb-fell.log"; then
+      echo "FAIL: a fallback count below its record did not pass and say to re-issue it (status $status)" >&2
+      cat "$DIR/fb-fell.log" >&2; exit 1
     fi
     # Same defect one line down: verify_inputs prints "FAIL: ... changed after the gate" to stderr, which is the
     # answer this fixture wants and not a red. Its words are kept in the log, and the pass is said in the fixture's
@@ -294,7 +321,7 @@ case "${1:-}" in
       cat "$DIR/verify.log" >&2
       exit 1
     fi
-    echo 'PASS: a missing drawn key was refused by name (fr, fixture_rendered_key) and a changed post-gate pack was rejected'
+    echo 'PASS: a missing drawn key is a named fallback, the fallback count fails when it rises and when it has not fallen by its due date and passes when it falls, and a changed post-gate pack was rejected'
     waiver_self_test
     english_copy_self_test
     frozen_list_self_test
