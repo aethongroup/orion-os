@@ -71,8 +71,17 @@ cat > /etc/profile.d/00-orion-session.sh <<'EOP'
 # nobody could tell whether startx ran and said nothing or was never invoked at all. startx writes to the tty it
 # runs on, tty1, which is not the console the harness reads; so the gate has to say what it decided, on the one
 # channel that survives, or the next boot asks the same unanswerable question.
+# TWO CONSOLES, ONE DECISION, because the serial line alone made this unanswerable. Measured on run
+# 51809977668 (2026-12-25): the fail-safe entry's serial log held one line, "declined: tty is /dev/ttyS0,
+# not /dev/tty1" - the harness's own login over serial, declining correctly - and nothing at all from
+# tty1, which is the console the entry exists for. So the row could only say UNPROVEN: the record could
+# not tell a gate that never ran on tty1 from one that ran and started X into a screen nobody captured.
+# /dev/tty0 is the console the frames are taken from. Writing the same line there puts the gate's own
+# decision on the picture the entry is judged by: a person reading the screenshot reads what it decided.
 _orion_note(){
-  if [ -w /dev/ttyS0 ]; then printf 'ORION_CONSOLE_STARTX %s\n' "$1" > /dev/ttyS0 2>/dev/null || true; fi
+  for _orion_tty in /dev/ttyS0 /dev/tty0; do
+    if [ -w "$_orion_tty" ]; then printf 'ORION_CONSOLE_STARTX %s\n' "$1" > "$_orion_tty" 2>/dev/null || true; fi
+  done
 }
 if [ "$(tty)" = "/dev/tty1" ] && [ -z "${DISPLAY:-}" ] && [ -z "${ORION_SESSION:-}" ] &&
    grep -qw 'orion.console-startx=1' /proc/cmdline; then
