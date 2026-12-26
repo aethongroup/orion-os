@@ -1,1 +1,1 @@
-{"at":"2026-12-26T10:03:13Z","run":"51913154277","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it","stage":"install-write","elapsed":4132}
+{"at":"2026-12-26T10:26:07Z","run":"51934442667","job":"note","phase":"cancelled (in run 51913154277 on main (head b852b5091049d2576d3eba7ca9632730ff0560ef))","stage":"cancelled","elapsed":0}
