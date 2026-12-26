@@ -109,6 +109,60 @@ _orion_decline
 EOP
 chmod 644 /etc/profile.d/00-orion-session.sh
 
+# ---------- the fallback session is started by boot, not by a login ----------
+# The tty1 gate above is the manual route: a person sitting at tty1 gets a session without typing
+# anything. It cannot be the TRIGGER. Run 51913154277 booted the fail-safe entry, spent its whole
+# 540-second window in 720x400 text mode, and the only console-startx lines in that run's evidence
+# were five "declined: tty is /dev/ttyS0, not /dev/tty1" - the harness's serial logins. Nothing logs
+# in on tty1 on this image, so a trigger that waits for a tty1 login can never fire on exactly the
+# machine the entry exists for. The same session is started by a unit gated on the same kernel
+# parameter, and the login-shell route stays underneath it for a person who wants it by hand.
+cat > /usr/local/bin/orion-console-startx <<'EOCS'
+#!/bin/sh
+# Start the fallback session on vt1 when the boot asked for it, and say so on the serial console -
+# the same channel the login-shell gate writes to, so one grep reads both routes and a boot can no
+# longer be silent about which one ran.
+note(){ [ -w /dev/ttyS0 ] && printf 'ORION_CONSOLE_STARTX %s\n' "$1" > /dev/ttyS0 2>/dev/null; return 0; }
+LOG=/var/log/orion/console-startx.log
+mkdir -p /var/log/orion 2>/dev/null || true
+note "unit: starting startx on vt1 (startx=$(command -v startx || echo MISSING))"
+# No login shell here on purpose: `su -l` would source /etc/profile.d/00-orion-session.sh, that
+# gate would see tty1 and the flag and exec startx itself, and this unit would then start a second
+# X server on the same vt. One trigger, one session.
+su orion -s /bin/sh -c "ORION_SESSION=1 exec startx -- -keeptty -nolisten tcp vt1" >>"$LOG" 2>&1
+rc=$?
+note "unit: startx exited status=$rc; last lines: $(tail -5 "$LOG" 2>/dev/null | tr '\n' '|' | cut -c1-600)"
+exit "$rc"
+EOCS
+chmod 755 /usr/local/bin/orion-console-startx
+
+cat > /etc/systemd/system/orion-console-startx.service <<'EOU'
+[Unit]
+Description=ORION fallback session: start X on vt1 when the boot asked for it
+# The same parameter the login-shell route reads, and for the same reason: only the fail-safe entry
+# carries it. lightdm.conf.d/90-orion.conf skips LightDM when it is set, so vt1 is free.
+ConditionKernelCommandLine=orion.console-startx=1
+After=systemd-user-sessions.service
+Before=multi-user.target
+# A getty on vt1 would fight this for the terminal. The session owns vt1 when it is asked for; the
+# login-shell route is still there on any boot where this unit does not run.
+Conflicts=getty@tty1.service
+[Service]
+Type=simple
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+ExecStart=/usr/local/bin/orion-console-startx
+# A session that fails must leave the text console usable and its reason in the log; restarting it
+# would loop on a broken driver and hide the failure behind the loop.
+Restart=no
+[Install]
+WantedBy=multi-user.target
+EOU
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /etc/systemd/system/orion-console-startx.service /etc/systemd/system/multi-user.target.wants/orion-console-startx.service
+
 # ---------- power actions without a password ----------
 cat > /etc/sudoers.d/010_orion-power <<'EOSU'
 orion ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend
