@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="vff03255">
+<meta name="build" content="v98cb3ca">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -2385,7 +2385,13 @@ async function loadPack(c){
     if(!r.ok)throw new Error("http "+r.status);
     return await r.json();
   }catch(e){
-    /* file:// contexts (desktop app, Android app) cannot fetch local files; a script tag can. */
+    /* file:// contexts cannot fetch local files; a script tag can. The desktop app is the one that takes
+       this path: prism/desk-src/main.js loads the page with win.loadFile, so every fetch of a local file
+       throws and the pack arrives by script tag instead. The Android app is served from an https origin
+       through WebViewAssetLoader (MainActivity: "The page is served from this https origin instead of
+       file:///android_asset"), so its fetch works and it never reaches this branch. Measured 2026-12-26:
+       on a file:// page fetch('i18n/ar.json') fails with "TypeError: Failed to fetch" and this branch
+       returns a 640-key pack. */
     return await new Promise((res,rej)=>{
       try{
         window.__I18NPACK=null;
