@@ -1,9 +1,9 @@
-const C="forge-v5f7fd95";
-/* A dictionary that only arrives when the network does is not in the app: an installed app opened offline
-   would fall back to English for a person whose device is Arabic. English and the device's base language
-   are precached at install, so the first offline run still speaks the person's language. */
+const C="forge-v23600b0";
+/* The device is not read (his rule, 2026-12-25): FORGE opens in its fixed default, English, so English is the
+   only pack precached at install. A reader who chooses another language fetches that pack through the handler
+   below on first use, and it is cached from then on. */
 const BASE=["/","/icons/forge.svg","/icons/forge-192.png","/manifest.webmanifest","/fonts/plex-arabic-400.woff2","/fonts/plex-arabic-700.woff2","/datum-mark.svg","/datum-mark-mono-dark.svg"];
-const LANGS=(function(){try{var l=(self.navigator&&self.navigator.language)||"en";var b=String(l).split("-")[0].toLowerCase();var o=["/i18n/en.json"];if(b&&b!=="en")o.push("/i18n/"+b+".json");return o}catch(e){return["/i18n/en.json"]}})();
+const LANGS=["/i18n/en.json"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(BASE).then(()=>Promise.all(LANGS.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting())));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{

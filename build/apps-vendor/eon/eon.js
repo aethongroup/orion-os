@@ -113,7 +113,7 @@ function theme(){var t=localStorage.getItem(TK)||'dark';return t==='system'?(mat
 function applyTheme(){document.documentElement.setAttribute('data-theme',theme());document.documentElement.lang=lang;document.documentElement.dir=RTLS.indexOf(lang)>=0?'rtl':'ltr';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme()==='light'?'#f3f5fb':'#06080f'}
 /* ---------- store ---------- */
 var VER='e8ce7563';
-var RELEASE='1.12.35';    /* the release number; the build counter above is not one */
+var RELEASE='1.12.36';    /* the release number; the build counter above is not one */
 var DB;
 function load(){try{DB=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}if(!DB||!DB.entities)DB={entities:{},audit:[],msgs:[]};if(!DB.tomb)DB.tomb={};if(!DB.squads)DB.squads={};if(!DB.squpd)DB.squpd=0;DB.sig=DB.sig||{}}
 var SIGS={};

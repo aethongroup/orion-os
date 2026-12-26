@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "26609a686d91"
+   "value": "527ae31f28cf"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "a062e75c1a8140f090c619451c92c0de9d84703da59c566a3c39bf04562b2111",
-  "pinned_at": "2026-12-26 16:37 UTC",
+  "payload_sha256": "4f01fa4c5113ed333d1679c0c394aaccb682ba1862c9e262a13756d18c0da04f",
+  "pinned_at": "2026-12-26 17:26 UTC",
   "source": {
    "head": null,
    "path": "",
@@ -41,11 +41,11 @@
   "bytes": 505368,
   "files": 18,
   "live": "https://aethon-eon.pages.dev",
-  "payload_sha256": "8b5d01f5cd4c741675dfa6e1f86e2b3c22428d8458b3b30f6e0a4c64a398f758",
-  "pinned_at": "2026-12-26 16:37 UTC",
+  "payload_sha256": "52f8eba848cbe2aa38b52dfe1649b12de761595eabc504d3fb1d51bdc0999338",
+  "pinned_at": "2026-12-26 17:26 UTC",
   "source": {
-   "head": "6679429e92b090021a7e4d3d1c33cc2d499afc7a",
-   "head_at": "2026-12-26T16:06:32Z",
+   "head": "cdc875ec1b23234fd3c24d8227d1a960d7ff61d0",
+   "head_at": "2026-12-26T16:52:24Z",
    "path": "web/public",
    "read": "github api",
    "repo": "aethongroup/eon"
@@ -54,16 +54,16 @@
  "forge": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v5f7fd95"
+   "value": "v23600b0"
   },
-  "bytes": 813554,
+  "bytes": 813069,
   "files": 26,
   "live": "https://aethonforge.pages.dev",
-  "payload_sha256": "4435f49f85cc3b2aefdd7940b6652007e9b88a73de132af4316be43b11139f07",
-  "pinned_at": "2026-12-23 16:48 UTC",
+  "payload_sha256": "d9697a98fb55f5a41a093f7b82b508d93bfbfde752f28bb8b132a2753746d37f",
+  "pinned_at": "2026-12-26 17:26 UTC",
   "source": {
-   "head": "68807864bf2967c60f5edeac09b6571747faef8f",
-   "head_at": "2026-12-26T16:35:48Z",
+   "head": "7f6659d0171f3e75a74306f504179809b3f6bcba",
+   "head_at": "2026-12-26T16:43:27Z",
    "path": "public",
    "read": "github api",
    "repo": "aethongroup/forge"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- the app translates itself, so the browser must not offer to translate it -->
-<meta name="build" content="v5f7fd95">
+<meta name="build" content="v23600b0">
 <link rel="canonical" href="https://aethonforge.pages.dev/"><meta name="google" content="notranslate">
 <!-- the first bytes carry the opening screen's own colour, so the very first paint is the splash
      background rather than the browser's white default. Nothing can be painted before this. -->
@@ -22,8 +22,8 @@ if(i.right!=null)r.setProperty('--native-sar',i.right+'px')}catch(e){}};
 <script id="preboot">(function(){var d=document.documentElement;try{
 var u=JSON.parse(localStorage.getItem('forge-ui')||'{}')||{};
 var th=(u.th==='light')?'light':'dark';
-/* the language: the person's own choice if they made one, otherwise the browser's, and English
-   only when the browser's language is not one of ours. */
+/* the language: the person's own choice if they made one, then a ?lang= link, and otherwise FORGE's
+   fixed default, English. The device is never read (his rule, 2026-12-25). */
 var SUPP='af,am,ar,az,be,bg,bn,bs,ca,ceb,cs,cy,da,de,el,en,eo,es,et,eu,fa,fi,fr,fy,ga,gl,gu,ha,haw,he,hi,hr,ht,hu,hy,id,ig,is,it,ja,ka,kk,km,kn,ko,ku,ky,la,lb,lo,lt,lv,mg,mk,ml,mn,mr,ms,mt,my,ne,nl,no,ny,pa,pl,ps,pt,ro,ru,rw,sd,si,sk,sl,sm,sn,so,sq,sr,sv,sw,ta,te,tg,th,tl,tr,uk,ur,uz,vi,xh,yi,yo,zh-CN,zh-TW,zu';
 var SUPPC={};(function(){var a=SUPP.split(',');for(var i=0;i<a.length;i++)SUPPC[a[i].toLowerCase()]=a[i]})();
 /* Case must not decide whether a language exists: the packs are named zh-CN and zh-TW with capitals,
@@ -33,15 +33,12 @@ var SUPPC={};(function(){var a=SUPP.split(',');for(var i=0;i<a.length;i++)SUPPC[
 function supKey(c){return String(c||'').toLowerCase().replace('_','-')}
 function has(c){return !!c&&Object.prototype.hasOwnProperty.call(SUPPC,supKey(c))}
 function canon(c){return SUPPC[supKey(c)]||null}
-function detect(){var ls=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||'en'];
- for(var i=0;i<ls.length;i++){var c=supKey(ls[i]);var h=canon(c);if(h)return h;var b=c.split('-')[0];h=canon(b);if(h)return h}
- return 'en'}
 // One source of truth for the language the reader chose. It used to be two: this read the UI state's lang
 // first and cleared forge-tl whenever that said English, while the picker wrote only forge-tl - so a chosen
 // translation survived the session and was thrown away on the next load, with no message. The stored
 // translation now wins, and the state's lang is not overwritten when it exists.
 var tlStored='';try{tlStored=localStorage.getItem('forge-tl')||''}catch(e){}
-var lg=canon(tlStored)||canon(u.lang)||detect()||'en';if(!has(lg))lg='en';window.__lang0=lg;
+var lg=canon(tlStored)||canon(u.lang)||'en';if(!has(lg))lg='en';window.__lang0=lg;
 /* Arabic used to be the one language with its strings inside this document, so nothing ever loaded its pack.
    The request starts here, in the head, before a single frame is painted; the boot waits for it. */
 /* One place loads the pack, merges it and announces it. The app renders [data-i] from t(), which reads
