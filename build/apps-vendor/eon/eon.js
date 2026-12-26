@@ -34,8 +34,8 @@ var lang=(function(){
   }
   var stored=null; try{stored=localStorage.getItem(LK)}catch(e){}
   if(stored) return stored;
-  var tags=[]; try{tags=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language||'en'];}catch(e){tags=['en'];}
-  for(i=0;i<tags.length;i++){ var t2=canon(tags[i]); if(t2) return t2; }
+  /* No device read: EON opens in its fixed default, English (his rule, 2026-12-25). A stored choice
+     above wins over it, and so does a ?lang= link. */
   return 'en';
 })();
 var RTLS=['ar','he','fa','ur','ps','sd','ug','yi','dv'];
@@ -112,7 +112,7 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('l
 function theme(){var t=localStorage.getItem(TK)||'dark';return t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t}
 function applyTheme(){document.documentElement.setAttribute('data-theme',theme());document.documentElement.lang=lang;document.documentElement.dir=RTLS.indexOf(lang)>=0?'rtl':'ltr';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme()==='light'?'#f3f5fb':'#06080f'}
 /* ---------- store ---------- */
-var VER='6eca25e7';
+var VER='e8ce7563';
 var RELEASE='1.12.35';    /* the release number; the build counter above is not one */
 var DB;
 function load(){try{DB=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}if(!DB||!DB.entities)DB={entities:{},audit:[],msgs:[]};if(!DB.tomb)DB.tomb={};if(!DB.squads)DB.squads={};if(!DB.squpd)DB.squpd=0;DB.sig=DB.sig||{}}
