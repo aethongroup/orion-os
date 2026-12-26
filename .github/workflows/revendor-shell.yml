@@ -252,6 +252,25 @@ jobs:
           print('provenance re-baselined for lang/index.json: %s -> %s' % (old, new))
           PY
 
+      # THE SWAP IS GATED, NOT ONLY RECORDED. The fetch writes the deployed tree into the
+      # repository and the step below commits it, and nothing between them asked whether the packs
+      # this tree ships carry the keys its page draws. On 2026-12-25 that gap took the shell to
+      # v866 with s3_nobatt and s3_nonet missing from 96 packs, every step of this workflow went
+      # green, and the disc stopped on 192 cells one build later. The gate that refuses exactly
+      # that tree already exists - build.sh and build-iso.yml have run it for weeks - so it runs
+      # here too, on the tree this run fetched and after the index it just regenerated, before the
+      # commit. A gap already on the frozen list still passes: this fails on a new one, which is
+      # the only thing a re-vendor may not land.
+      - name: The shell does not land without the packs that carry its keys
+        run: |
+          set -euo pipefail
+          # The door and the gate, each proved against a fixture before either is trusted here.
+          python3 build/fetch-shell.py --self-test
+          sh build/tests/revendor-shell-gate.sh
+          bash build/check-selected-shell-keys.sh --self-test
+          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+          echo "the drawn keys are in the packs this tree ships; the swap may be committed"
+
       - name: Commit it, if the shell moved
         run: |
           set -euo pipefail
