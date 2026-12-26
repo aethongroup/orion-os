@@ -184,10 +184,34 @@ try:
 except (OSError, ValueError) as exc:
     bad.append("cannot read the shell's build.json: %s" % exc)
 
+def _step_summary(lines):
+    """The same sentence where people actually look.
+
+    On 2026-12-26 this verifier refused a re-vendor with three precise sentences - the ru pack carries
+    "Энергосбережение" where the fill cell says "Экономия энергии", named by pack, key and both strings - and the
+    run page showed only "Process completed with exit code 1", because the text went to the log and nowhere else.
+    A gate that is right and unreadable is read as a broken job. So the verdict is written to the step summary as
+    well as the log, and a missing summary file (a local run) is not an error.
+    """
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("### SHELL PROVENANCE FAILED\n\n")
+            for line in lines:
+                fh.write("- %s\n" % line)
+            fh.write("\nThe gate refused to overwrite a translator's newer string with an older cell. Nothing was committed.\n")
+    except OSError:
+        pass
+
+
 if bad:
     print("SHELL PROVENANCE FAILED:")
     for b in bad:
         print("  " + b)
+        sys.stderr.write("SHELL PROVENANCE FAILED: %s\n" % b)
+    _step_summary(bad)
     sys.exit(1)
 tail = ""
 if os.path.isfile(FILLS):
