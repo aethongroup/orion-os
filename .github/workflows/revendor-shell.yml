@@ -56,6 +56,22 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      # A RED EVERY THIRTY MINUTES THAT SAYS THE SAME SENTENCE IS WEATHER, NOT A SIGNAL. On 2026-12-26 this
+      # workflow refused twice an hour with "the shell this fetch brought draws keys its own packs do not
+      # carry", while the actual state was that the host had moved nine deploys past the copy this tree holds
+      # (host orion-web-v883 / ca9ca9ebf919, tree orion-web-v874 / 872a4d816a27). The refusal was correct and
+      # the red was useless: it named a key drift when the tree was simply behind the host.
+      #
+      # So the fetch is gated here. A tree behind its host is a STATE, printed with both builds and the work
+      # the packs already owe, and it is neither a green nor a red - nothing is fetched and nothing compared.
+      # The exit-4 refusal stays reserved for a host this tree does hold whose shell still draws keys its packs
+      # lack, which is the case that needs a person.
+      - name: The host serves the shell this tree holds
+        id: shell_current
+        run: |
+          set -euo pipefail
+          python3 build/check-shell-current.py --github-output "$GITHUB_OUTPUT"
+
       - name: The browser the fetch walks the tree with
         run: |
           set -euo pipefail
@@ -164,6 +180,7 @@ jobs:
           fi
 
       - name: Re-fetch the deployed shell
+        if: steps.shell_current.outputs.current == 'true'
         env:
           # The fetch diffs the tree against the deployment's own file list, which lives in
           # the repository that publishes the site. Without a token that diff cannot be read,
@@ -190,6 +207,8 @@ jobs:
       # refuses to commit: a re-vendor that writes packs without their index is the defect this step
       # exists to remove, and handing the step to the language lane is better than landing it stale.
       - name: Regenerate the language index from the packs this fetch brought
+        # nothing was fetched, so there is nothing to regenerate, judge or commit
+        if: steps.shell_current.outputs.current == 'true'
         run: |
           set -euo pipefail
           LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
@@ -262,6 +281,8 @@ jobs:
       # commit. A gap already on the frozen list still passes: this fails on a new one, which is
       # the only thing a re-vendor may not land.
       - name: The shell does not land without the packs that carry its keys
+        # nothing was fetched, so there is nothing to regenerate, judge or commit
+        if: steps.shell_current.outputs.current == 'true'
         run: |
           set -euo pipefail
           # The door and the gate, each proved against a fixture before either is trusted here.
@@ -272,6 +293,8 @@ jobs:
           echo "the drawn keys are in the packs this tree ships; the swap may be committed"
 
       - name: Commit it, if the shell moved
+        # nothing was fetched, so there is nothing to regenerate, judge or commit
+        if: steps.shell_current.outputs.current == 'true'
         run: |
           set -euo pipefail
           if git diff --quiet -- build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json; then
