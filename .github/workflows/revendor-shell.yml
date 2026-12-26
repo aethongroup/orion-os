@@ -69,11 +69,25 @@ jobs:
       - name: The host serves the shell this tree holds
         id: shell_current
         run: |
+          printf '%s\n' "The host serves the shell this tree holds" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
-          python3 build/check-shell-current.py --github-output "$GITHUB_OUTPUT"
+          # THE STATE IS WRITTEN DOWN, NOT ONLY EXPORTED. Five later steps carry
+          # `if: steps.shell_current.outputs.current == 'true'`, so an output that never landed skipped the
+          # fetch, the index, the drawn-key gate, the commit and the verifier - and the run went green having
+          # done nothing. The audit at the end reads this file; a state that is missing or empty excuses no
+          # step at all, and the audit says which gates did not run.
+          out=$(python3 build/check-shell-current.py --github-output "${GITHUB_OUTPUT:-/dev/null}")
+          printf '%s\n' "$out"
+          cur=$(sed -n 's/^current=//p' "${GITHUB_OUTPUT:-/dev/null}" 2>/dev/null | tail -1)
+          {
+            printf 'current=%s\n' "${cur:-undeclared}"
+            printf 'line=%s\n' "$(printf '%s\n' "$out" | head -2 | tr '\n' ' ')"
+          } >> "${RUNNER_TEMP:-/tmp}/revendor-state.txt"
 
       - name: The browser the fetch walks the tree with
+        id: gate_browser
         run: |
+          printf '%s\n' "The browser the fetch walks the tree with" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           command -v google-chrome || command -v chromium || command -v chromium-browser || {
             echo "no browser on this runner; the fetch cannot walk the shell's own asset list" >&2
@@ -90,6 +104,7 @@ jobs:
       # packs, the guard compares a current tree, and a pack someone edited by hand still differs and is still
       # named. The same step runs again after the fetch, on the packs the fetch brought.
       - name: The pack fills are cells, and they apply to any shell generation
+        id: gate_fill_cells
         # The fills used to be declared patches - diffs whose base is one shell generation - and every deploy
         # of the site moved that base: 0003 failed at 02:24 and 0010 failed twice on 2026-12-25 (declared base
         # orion-web-v855, site on v857). build/shell-fill-cells.json names a pack and a key and nothing else,
@@ -97,18 +112,23 @@ jobs:
         # pack sets, revert is byte-exact, an English copy and a missing pack are refused by name, and a tree
         # with no packs is not a pass.
         run: |
+          printf '%s\n' "The pack fills are cells, and they apply to any shell generation" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           python3 build/shell-fills.py --self-test
           sh build/tests/shell-fill-cells.sh
       - name: A declared patch may add cells; it may not delete a key
+        id: gate_patch_keys
         # A pack is one line of JSON, so a patch that replaces it is a whole-file snapshot. Cut by hand it
         # can carry a pack from before later keys landed and delete them on the way in - measured 2026-12-25:
         # 0009 and 0010 dropped the five browser labels from cy, de, fr and ga. The rule is checked before
         # anything is applied, and the fixture proves both directions.
         run: |
+          printf '%s\n' "A declared patch may add cells; it may not delete a key" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           python3 build/check-shell-patches-keep-keys.py
           sh build/tests/shell-patch-keys.sh
       - name: Refresh the derived language index before the guard compares the tree
+        id: gate_index_pre
         run: |
+          printf '%s\n' "Refresh the derived language index before the guard compares the tree" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
           PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
@@ -149,7 +169,9 @@ jobs:
       # the ISO; a patch with NO declared base is COULD-NOT-RUN (exit 3), because a patch nobody can date is a
       # patch that will fail as a hunk the next time the shell moves.
       - name: The shell about to be fetched, against the base each declared patch was cut from
+        id: gate_patch_base
         run: |
+          printf '%s\n' "The shell about to be fetched, against the base each declared patch was cut from" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           STAMP=$(curl -fsS --max-time 20 "https://orion-2t5.pages.dev/build.json?v=$(date +%s)" \
             | python3 -c "import json,sys;print(json.load(sys.stdin)['stamp'])")
@@ -180,6 +202,7 @@ jobs:
           fi
 
       - name: Re-fetch the deployed shell
+        id: step_fetch
         if: steps.shell_current.outputs.current == 'true'
         env:
           # The fetch diffs the tree against the deployment's own file list, which lives in
@@ -192,6 +215,7 @@ jobs:
           # fill refuses rather than write a stale index, which is the defect the disc run died on.
           ORION_LANG_INDEX: /tmp/lang_index-pre.py
         run: |
+          printf '%s\n' "Re-fetch the deployed shell" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           python3 build/fetch-shell.py
 
@@ -207,9 +231,11 @@ jobs:
       # refuses to commit: a re-vendor that writes packs without their index is the defect this step
       # exists to remove, and handing the step to the language lane is better than landing it stale.
       - name: Regenerate the language index from the packs this fetch brought
+        id: gate_index_post
         # nothing was fetched, so there is nothing to regenerate, judge or commit
         if: steps.shell_current.outputs.current == 'true'
         run: |
+          printf '%s\n' "Regenerate the language index from the packs this fetch brought" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           LANG_DIR=build/live/includes.chroot/usr/share/orion/shell/lang
           # THE COMMIT, NOT THE BUILD ID. Measured 2026-12-25 on run 51681645894: this step asked
@@ -281,9 +307,11 @@ jobs:
       # commit. A gap already on the frozen list still passes: this fails on a new one, which is
       # the only thing a re-vendor may not land.
       - name: The shell does not land without the packs that carry its keys
+        id: gate_drawn_keys
         # nothing was fetched, so there is nothing to regenerate, judge or commit
         if: steps.shell_current.outputs.current == 'true'
         run: |
+          printf '%s\n' "The shell does not land without the packs that carry its keys" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           # The door and the gate, each proved against a fixture before either is trusted here.
           python3 build/fetch-shell.py --self-test
@@ -293,9 +321,11 @@ jobs:
           echo "the drawn keys are in the packs this tree ships; the swap may be committed"
 
       - name: Commit it, if the shell moved
+        id: step_commit
         # nothing was fetched, so there is nothing to regenerate, judge or commit
         if: steps.shell_current.outputs.current == 'true'
         run: |
+          printf '%s\n' "Commit it, if the shell moved" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           if git diff --quiet -- build/live/includes.chroot/usr/share/orion/shell build/guard-baseline.json; then
             echo "the vendored shell already matches the deployment; nothing to commit"
@@ -346,7 +376,9 @@ jobs:
           fi
 
       - name: The tree is one generation, or say which check broke
+        id: gate_tree_generation
         run: |
+          printf '%s\n' "The tree is one generation, or say which check broke" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           python3 build/verify-shell.py
           # The verifier reads the fills record and the fills revert consumes what it reads, so the second
@@ -359,3 +391,30 @@ jobs:
             fi
             exit "$rc"
           }
+
+      # EVERY STEP SAYS WHETHER IT RAN, AND A GATE THAT DID NOT RUN FAILS THE RUN.
+      #
+      # Measured 2026-12-26: five steps here carry `if: steps.shell_current.outputs.current == 'true'`. A run
+      # whose state step wrote nothing - a crash before the write, an id renamed, an output that never landed -
+      # skipped the fetch, the index regeneration, the drawn-key gate, the commit and the verifier, and reported
+      # success having done nothing. That is the same silence as a truncated workflow that parses and runs: an
+      # absence that reads as a pass. Every step above now writes its own name to the reached file as its first
+      # command, so a step that never runs leaves no marker, and this step reads the workflow, the markers and
+      # the state and prints each one as reached or NOT REACHED by name.
+      #
+      # `if: always()` is the whole point: this step runs after a failure, after a skip, and after a run that did
+      # nothing, so there is no shape in which the summary is silent. It parses the workflow itself and requires
+      # the last step in the file to be this one, so a truncated file fails here instead of passing quietly.
+      - name: Every step says whether it ran, and a gate that did not run fails the run
+        id: audit_gates
+        if: always()
+        run: |
+          set -uo pipefail
+          # Its own failing side first: the fixture proves a missing marker, a missing state, a stale marker, an
+          # id-less step and a truncated workflow each fail, before the verdict below is trusted.
+          python3 build/audit-revendor-gates.py --self-test
+          python3 build/audit-revendor-gates.py \
+            --workflow .github/workflows/revendor-shell.yml \
+            --reached "${RUNNER_TEMP:-/tmp}/revendor-reached.txt" \
+            --state "${RUNNER_TEMP:-/tmp}/revendor-state.txt" \
+            --summary "${GITHUB_STEP_SUMMARY:-/dev/null}"
