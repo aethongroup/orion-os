@@ -461,14 +461,26 @@ def main(argv):
         if prev and isinstance(prev.get("cells"), list):
             before = {(c[0], c[1]) for c in prev["cells"] if isinstance(c, list) and len(c) == 2}
             removed = sorted(before - waived)
-            unpaid = [(loc, key) for (loc, key) in removed if key not in (table.get(loc) or {})]
+            # A CELL FOR A KEY THE SHELL NO LONGER DRAWS IS NOT COVERAGE. The rule above exists so coverage
+            # cannot be deleted to make the gate green, and it must not charge a cell for a string nobody can
+            # see. ab_measuring left the page on 2026-12-26 while the waiver still named it in 90 packs, so the
+            # file was a false statement in both directions at once: stale by the check above, and unremovable
+            # by this one. A removed cell whose key is not in the drawn reference is excused here, by name, and
+            # every removed cell whose key IS drawn is still looked up in its pack.
+            unpaid = [(loc, key) for (loc, key) in removed
+                      if key in reference and key not in (table.get(loc) or {})]
             if unpaid:
                 print("FAIL: the waiver stopped covering %d cell(s) that their pack still does not carry: %s"
                       % (len(unpaid), ", ".join("%s %s" % cell for cell in unpaid[:12])))
                 print("      a waiver may only shrink by filling the cells it stops naming, never by deleting them")
                 return 1
             if removed:
-                print("waiver shrank by %d cell(s), and every one of them is filled in its pack" % len(removed))
+                # The log says which reason each removed cell had, because "filled" and "the shell stopped
+                # drawing it" are different facts and a shrink line that blurs them is the kind of record
+                # that reads as a translation nobody wrote.
+                gone = [c for c in removed if c[1] not in reference]
+                print("waiver shrank by %d cell(s): %d filled in their pack, %d for keys the shell no longer draws"
+                      % (len(removed), len(removed) - len(gone), len(gone)))
             # A WAIVER THAT GROWS ABSORBS NEW DEBT WITHOUT ANYBODY SAYING SO, and until 2026-12-25 only the
             # shrinking direction was enforced. Measured that night: two cells added back to the file, 8,002 ->
             # 8,004, and the gate printed PASS while the file's own text says it may only shrink. A cell may be
