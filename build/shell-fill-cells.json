@@ -1391,6 +1391,10 @@
     "sw wx_place": {
       "kind": "same-word",
       "why": "a place name, kept as it is"
+    },
+    "ar ab_boot_uefi": {
+      "kind": "same-word",
+      "why": "UEFI is the name of the standard itself; Arabic writes it the same, so the English word is this language's word"
     }
   },
   "cells": {

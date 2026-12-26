@@ -85,8 +85,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ku": [
   "plf_apps_one",
@@ -121,8 +120,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "be": [
   "plf_apps_few",
@@ -217,8 +215,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "sl": [
   "plf_apps_few",
@@ -317,8 +314,7 @@
   "ab_boot_legacy",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "kk": [
   "plf_apps_one",
@@ -513,8 +509,7 @@
   "seed_ideas_body",
   "seed_ideas_name",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ml": [
   "plf_apps_one",
@@ -549,8 +544,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "mn": [
   "plf_apps_one",
@@ -585,8 +579,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ko": [
   "plf_apps_other",
@@ -689,8 +682,7 @@
   "ab_boot_host",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "mr": [
   "plf_apps_one",
@@ -725,8 +717,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "el": [
   "plf_apps_one",
@@ -795,8 +786,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "fy": [
   "plf_apps_one",
@@ -831,8 +821,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "te": [
   "plf_apps_one",
@@ -867,8 +856,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "lt": [
   "plf_apps_few",
@@ -979,8 +967,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "haw": [
   "plf_apps_one",
@@ -1016,8 +1003,7 @@
   "ab_boot_host",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "zh-TW": [
   "plf_apps_other",
@@ -1092,8 +1078,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "yi": [
   "plf_apps_one",
@@ -1128,8 +1113,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "da": [
   "plf_apps_one",
@@ -1197,8 +1181,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "kn": [
   "plf_apps_one",
@@ -1233,8 +1216,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "mt": [
   "plf_apps_few",
@@ -1377,8 +1359,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "xh": [
   "plf_apps_one",
@@ -1413,8 +1394,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "hr": [
   "plf_apps_few",
@@ -1531,8 +1511,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "is": [
   "plf_apps_one",
@@ -1648,8 +1627,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "uk": [
   "plf_apps_few",
@@ -1812,8 +1790,7 @@
   "seed_ideas_body",
   "seed_ideas_name",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ky": [
   "plf_apps_one",
@@ -1848,8 +1825,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "la": [
   "plf_apps_one",
@@ -1884,8 +1860,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ro": [
   "plf_apps_few",
@@ -1968,8 +1943,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "th": [
   "plf_apps_other",
@@ -1990,8 +1964,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "sn": [
   "plf_apps_one",
@@ -2027,8 +2000,7 @@
   "ab_boot_host",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "si": [
   "plf_apps_one",
@@ -2063,8 +2035,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "sk": [
   "plf_apps_few",
@@ -2161,8 +2132,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "zh-CN": [
   "plf_apps_other",
@@ -2366,8 +2336,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "fi": [
   "plf_apps_one",
@@ -2708,8 +2677,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "bn": [
   "plf_apps_one",
@@ -2778,8 +2746,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "tr": [
   "plf_apps_one",
@@ -2995,8 +2962,7 @@
   "seed_ideas_body",
   "seed_ideas_name",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "eu": [
   "plf_apps_one",
@@ -3098,8 +3064,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "et": [
   "plf_apps_one",
@@ -3337,8 +3302,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "km": [
   "plf_apps_other",
@@ -3359,8 +3323,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "id": [
   "plf_apps_other",
@@ -3415,8 +3378,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "pl": [
   "plf_apps_few",
@@ -3567,8 +3529,7 @@
   "seed_ideas_name",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "ja": [
   "plf_apps_other",
@@ -3624,8 +3585,7 @@
   "ab_boot_host",
   "ab_boot_uefi",
   "ab_measuring",
-  "ab_sub",
-  "lng_prov_agent"
+  "ab_sub"
  ],
  "uz": [
   "plf_apps_one",
