@@ -1,4 +1,4 @@
-const V="datum-site-621843128b9c",SHELL=["/","/aethon-splash.js","/favicon.svg","/favicon.ico","/icons/datum-mark.svg","/icons/datum-mark-192.png","/icons/datum-mark-512.png","/manifest.webmanifest"];
+const V="datum-site-ed953bd560dd",SHELL=["/","/aethon-splash.js","/favicon.svg","/favicon.ico","/icons/datum-mark.svg","/icons/datum-mark-192.png","/icons/datum-mark-512.png","/manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>{const old=k.filter(x=>(x.startsWith("datum-site-")||x.startsWith("aethon-site-"))&&x!==V);return Promise.all(old.map(x=>caches.delete(x))).then(()=>self.clients.claim()).then(()=>{if(old.length)self.clients.matchAll({type:"window"}).then(cs=>cs.forEach(c=>{c.navigate(c.url).catch(()=>{})}))})}).catch(()=>{}))});
 /* Three kinds of request, three rules, and the rule is chosen by what a wrong answer costs.
