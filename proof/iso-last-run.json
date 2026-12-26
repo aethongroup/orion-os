@@ -1,28 +1,36 @@
 {
-  "run_id": "51913154277",
-  "head_sha": "b852b5091049d2576d3eba7ca9632730ff0560ef",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51913154277",
+  "run_id": "51945502907",
+  "head_sha": "5fe64a888943b44b463e0e0bf3f034e685255c12",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/51945502907",
   "workflow": "build-iso.yml",
-  "verdict": "cancelled",
+  "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_exit": "0",
+  "gate_exit": "1",
   "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
+  "gate_last_line": "a different question gives a different number, and that is expected: keys absent from at least one pack, and keys absent or still carrying the English, are two other rules with their own counts.",
   "failed_steps": [
     {
       "job": "build",
-      "step": "Boot the ISO in QEMU and capture screenshots"
+      "step": "Every key the selected shell can show exists in its language packs"
     },
     {
       "job": "build",
-      "step": "Boot menu entry - fail-safe graphics"
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
     },
     {
       "job": "build",
-      "step": "Install to a disk, boot the installed system, prove the kernel rules"
+      "step": "Split the disc into parts a release asset can hold"
+    },
+    {
+      "job": "build",
+      "step": "Keep the parts, their manifest and the disc's own digest"
+    },
+    {
+      "job": "build",
+      "step": "Every language the picker offers renders, not just English"
     }
   ],
-  "last_completed_step": "71 Install to a disk, boot the installed system, prove the kernel rules (failure)",
-  "step_in_progress": "72 Prove the update path against a local channel",
+  "last_completed_step": "153 Complete job (success)",
   "build_job_status": "completed"
 }
