@@ -1,45 +1,13 @@
 {
  "date": "2026-12-24",
  "expires": "2027-01-31",
- "issued_cells": 8002,
+ "issued_cells": 4884,
  "may_only_shrink": true,
  "reason": "The ISO cannot be built while this gate is red, and the disc has never been built at all: three runs died here in three seconds. So the build is bought with a dated waiver while the fill runs beside it. The gap is measured, not estimated: 8,688 cells across 96 packs, and it is three separate jobs - 3,024 plural cells a language actually owes (already on the fill track), 3,360 cells in the br_ browser-chrome family (35 keys), and 2,304 cells in the about, security and quick-settings families (24 keys).",
  "retires_when": "Every cell below exists in its pack, or the expiry passes - whichever comes first. THIS FILE MAY ONLY SHRINK. It is deleted cell by cell as translations land, never re-issued with a later date and never reshaped to a new number: a re-issue is a failure of the process, not a routine. The gate prints the count it is carrying and the expiry on every run so a stale one cannot go quiet the way the last one did.",
  "cells": [
   [
    "af",
-   "a_sec"
-  ],
-  [
-   "af",
-   "ab_boot_none"
-  ],
-  [
-   "af",
-   "ab_disk_note"
-  ],
-  [
-   "af",
-   "br_addr"
-  ],
-  [
-   "af",
-   "br_bm_off"
-  ],
-  [
-   "af",
-   "br_bm_on"
-  ],
-  [
-   "af",
-   "br_bookmark"
-  ],
-  [
-   "af",
-   "br_bookmarks"
-  ],
-  [
-   "af",
    "br_cleared"
   ],
   [
@@ -52,71 +20,7 @@
   ],
   [
    "af",
-   "br_dl_cors"
-  ],
-  [
-   "af",
-   "br_dl_done"
-  ],
-  [
-   "af",
-   "br_dl_page"
-  ],
-  [
-   "af",
-   "br_engine_silent"
-  ],
-  [
-   "af",
-   "br_failed"
-  ],
-  [
-   "af",
    "br_filter"
-  ],
-  [
-   "af",
-   "br_fwd"
-  ],
-  [
-   "af",
-   "br_history"
-  ],
-  [
-   "af",
-   "br_menu"
-  ],
-  [
-   "af",
-   "br_new_tab"
-  ],
-  [
-   "af",
-   "br_no_downloads"
-  ],
-  [
-   "af",
-   "br_none_closed"
-  ],
-  [
-   "af",
-   "br_now"
-  ],
-  [
-   "af",
-   "br_recent"
-  ],
-  [
-   "af",
-   "br_reload"
-  ],
-  [
-   "af",
-   "br_reopen"
-  ],
-  [
-   "af",
-   "br_retry"
   ],
   [
    "af",
@@ -128,91 +32,11 @@
   ],
   [
    "af",
-   "br_search_for"
-  ],
-  [
-   "af",
-   "br_search_ph"
-  ],
-  [
-   "af",
    "br_start_title"
   ],
   [
    "af",
-   "plf_apps_one"
-  ],
-  [
-   "af",
-   "plf_apps_other"
-  ],
-  [
-   "af",
    "plf_boots_one"
-  ],
-  [
-   "af",
-   "plf_boots_other"
-  ],
-  [
-   "af",
-   "plf_chars_one"
-  ],
-  [
-   "af",
-   "plf_chars_other"
-  ],
-  [
-   "af",
-   "plf_cores_one"
-  ],
-  [
-   "af",
-   "plf_cores_other"
-  ],
-  [
-   "af",
-   "plf_files_one"
-  ],
-  [
-   "af",
-   "plf_files_other"
-  ],
-  [
-   "af",
-   "plf_folders_one"
-  ],
-  [
-   "af",
-   "plf_folders_other"
-  ],
-  [
-   "af",
-   "plf_items_one"
-  ],
-  [
-   "af",
-   "plf_items_other"
-  ],
-  [
-   "af",
-   "plf_langs_one"
-  ],
-  [
-   "af",
-   "plf_langs_other"
-  ],
-  [
-   "af",
-   "plf_lines_one"
-  ],
-  [
-   "af",
-   "plf_lines_other"
-  ],
-  [
-   "af",
-   "plf_mins_one"
   ],
   [
    "af",
@@ -224,91 +48,11 @@
   ],
   [
    "af",
-   "plf_secs_other"
-  ],
-  [
-   "af",
    "plf_strings_one"
   ],
   [
    "af",
-   "plf_strings_other"
-  ],
-  [
-   "af",
-   "plf_windows_one"
-  ],
-  [
-   "af",
-   "plf_windows_other"
-  ],
-  [
-   "af",
-   "plf_words_one"
-  ],
-  [
-   "af",
-   "plf_words_other"
-  ],
-  [
-   "af",
-   "qs_batpct"
-  ],
-  [
-   "af",
-   "qs_game"
-  ],
-  [
-   "af",
-   "sec_boot"
-  ],
-  [
-   "af",
-   "sec_clean"
-  ],
-  [
-   "af",
-   "sec_found"
-  ],
-  [
-   "af",
-   "sec_fw"
-  ],
-  [
-   "af",
-   "sec_host_none"
-  ],
-  [
-   "af",
-   "sec_no_firmware"
-  ],
-  [
-   "af",
-   "sec_no_host"
-  ],
-  [
-   "af",
-   "sec_not_yet"
-  ],
-  [
-   "af",
    "sec_note"
-  ],
-  [
-   "af",
-   "sec_reading"
-  ],
-  [
-   "af",
-   "sec_scan"
-  ],
-  [
-   "af",
-   "sec_scan_now"
-  ],
-  [
-   "af",
-   "sec_scanned"
   ],
   [
    "af",
@@ -320,19 +64,7 @@
   ],
   [
    "af",
-   "sec_transport"
-  ],
-  [
-   "af",
    "seed_ideas_body"
-  ],
-  [
-   "af",
-   "seed_ideas_name"
-  ],
-  [
-   "am",
-   "a_sec"
   ],
   [
    "am",
@@ -341,10 +73,6 @@
   [
    "am",
    "ab_disk_note"
-  ],
-  [
-   "am",
-   "br_addr"
   ],
   [
    "am",
@@ -380,39 +108,7 @@
   ],
   [
    "am",
-   "br_dl_done"
-  ],
-  [
-   "am",
    "br_dl_page"
-  ],
-  [
-   "am",
-   "br_engine_silent"
-  ],
-  [
-   "am",
-   "br_failed"
-  ],
-  [
-   "am",
-   "br_filter"
-  ],
-  [
-   "am",
-   "br_fwd"
-  ],
-  [
-   "am",
-   "br_history"
-  ],
-  [
-   "am",
-   "br_menu"
-  ],
-  [
-   "am",
-   "br_new_tab"
   ],
   [
    "am",
@@ -424,35 +120,7 @@
   ],
   [
    "am",
-   "br_now"
-  ],
-  [
-   "am",
-   "br_recent"
-  ],
-  [
-   "am",
-   "br_reload"
-  ],
-  [
-   "am",
-   "br_reopen"
-  ],
-  [
-   "am",
-   "br_retry"
-  ],
-  [
-   "am",
    "br_saved_to"
-  ],
-  [
-   "am",
-   "br_search_engine"
-  ],
-  [
-   "am",
-   "br_search_for"
   ],
   [
    "am",
@@ -464,35 +132,7 @@
   ],
   [
    "am",
-   "plf_apps_one"
-  ],
-  [
-   "am",
-   "plf_apps_other"
-  ],
-  [
-   "am",
-   "plf_boots_one"
-  ],
-  [
-   "am",
-   "plf_boots_other"
-  ],
-  [
-   "am",
-   "plf_chars_one"
-  ],
-  [
-   "am",
-   "plf_chars_other"
-  ],
-  [
-   "am",
    "plf_cores_one"
-  ],
-  [
-   "am",
-   "plf_cores_other"
   ],
   [
    "am",
@@ -500,99 +140,7 @@
   ],
   [
    "am",
-   "plf_files_other"
-  ],
-  [
-   "am",
    "plf_folders_one"
-  ],
-  [
-   "am",
-   "plf_folders_other"
-  ],
-  [
-   "am",
-   "plf_items_one"
-  ],
-  [
-   "am",
-   "plf_items_other"
-  ],
-  [
-   "am",
-   "plf_langs_one"
-  ],
-  [
-   "am",
-   "plf_langs_other"
-  ],
-  [
-   "am",
-   "plf_lines_one"
-  ],
-  [
-   "am",
-   "plf_lines_other"
-  ],
-  [
-   "am",
-   "plf_mins_one"
-  ],
-  [
-   "am",
-   "plf_mins_other"
-  ],
-  [
-   "am",
-   "plf_secs_one"
-  ],
-  [
-   "am",
-   "plf_secs_other"
-  ],
-  [
-   "am",
-   "plf_strings_one"
-  ],
-  [
-   "am",
-   "plf_strings_other"
-  ],
-  [
-   "am",
-   "plf_windows_one"
-  ],
-  [
-   "am",
-   "plf_windows_other"
-  ],
-  [
-   "am",
-   "plf_words_one"
-  ],
-  [
-   "am",
-   "plf_words_other"
-  ],
-  [
-   "am",
-   "qs_batpct"
-  ],
-  [
-   "am",
-   "qs_game"
-  ],
-  [
-   "am",
-   "sec_boot"
-  ],
-  [
-   "am",
-   "sec_clean"
-  ],
-  [
-   "am",
-   "sec_found"
   ],
   [
    "am",
@@ -600,19 +148,7 @@
   ],
   [
    "am",
-   "sec_host_none"
-  ],
-  [
-   "am",
    "sec_no_firmware"
-  ],
-  [
-   "am",
-   "sec_no_host"
-  ],
-  [
-   "am",
-   "sec_not_yet"
   ],
   [
    "am",
@@ -620,15 +156,7 @@
   ],
   [
    "am",
-   "sec_reading"
-  ],
-  [
-   "am",
    "sec_scan"
-  ],
-  [
-   "am",
-   "sec_scan_now"
   ],
   [
    "am",
@@ -640,43 +168,7 @@
   ],
   [
    "am",
-   "sec_title"
-  ],
-  [
-   "am",
-   "sec_transport"
-  ],
-  [
-   "am",
    "seed_ideas_body"
-  ],
-  [
-   "am",
-   "seed_ideas_name"
-  ],
-  [
-   "az",
-   "a_sec"
-  ],
-  [
-   "az",
-   "ab_boot_none"
-  ],
-  [
-   "az",
-   "ab_disk_note"
-  ],
-  [
-   "az",
-   "br_addr"
-  ],
-  [
-   "az",
-   "br_bm_off"
-  ],
-  [
-   "az",
-   "br_bm_on"
   ],
   [
    "az",
@@ -704,239 +196,7 @@
   ],
   [
    "az",
-   "br_dl_done"
-  ],
-  [
-   "az",
-   "br_dl_page"
-  ],
-  [
-   "az",
-   "br_engine_silent"
-  ],
-  [
-   "az",
-   "br_failed"
-  ],
-  [
-   "az",
-   "br_filter"
-  ],
-  [
-   "az",
-   "br_fwd"
-  ],
-  [
-   "az",
-   "br_history"
-  ],
-  [
-   "az",
-   "br_menu"
-  ],
-  [
-   "az",
-   "br_new_tab"
-  ],
-  [
-   "az",
-   "br_no_downloads"
-  ],
-  [
-   "az",
-   "br_none_closed"
-  ],
-  [
-   "az",
-   "br_now"
-  ],
-  [
-   "az",
-   "br_recent"
-  ],
-  [
-   "az",
-   "br_reload"
-  ],
-  [
-   "az",
-   "br_reopen"
-  ],
-  [
-   "az",
-   "br_retry"
-  ],
-  [
-   "az",
-   "br_saved_to"
-  ],
-  [
-   "az",
-   "br_search_engine"
-  ],
-  [
-   "az",
-   "br_search_for"
-  ],
-  [
-   "az",
-   "br_search_ph"
-  ],
-  [
-   "az",
-   "br_start_title"
-  ],
-  [
-   "az",
-   "plf_apps_one"
-  ],
-  [
-   "az",
-   "plf_apps_other"
-  ],
-  [
-   "az",
-   "plf_boots_one"
-  ],
-  [
-   "az",
-   "plf_boots_other"
-  ],
-  [
-   "az",
-   "plf_chars_one"
-  ],
-  [
-   "az",
-   "plf_chars_other"
-  ],
-  [
-   "az",
-   "plf_cores_one"
-  ],
-  [
-   "az",
-   "plf_cores_other"
-  ],
-  [
-   "az",
-   "plf_files_one"
-  ],
-  [
-   "az",
-   "plf_files_other"
-  ],
-  [
-   "az",
-   "plf_folders_one"
-  ],
-  [
-   "az",
-   "plf_folders_other"
-  ],
-  [
-   "az",
-   "plf_items_one"
-  ],
-  [
-   "az",
-   "plf_items_other"
-  ],
-  [
-   "az",
-   "plf_langs_one"
-  ],
-  [
-   "az",
-   "plf_langs_other"
-  ],
-  [
-   "az",
-   "plf_lines_one"
-  ],
-  [
-   "az",
-   "plf_lines_other"
-  ],
-  [
-   "az",
-   "plf_mins_one"
-  ],
-  [
-   "az",
-   "plf_mins_other"
-  ],
-  [
-   "az",
    "plf_secs_one"
-  ],
-  [
-   "az",
-   "plf_secs_other"
-  ],
-  [
-   "az",
-   "plf_strings_one"
-  ],
-  [
-   "az",
-   "plf_strings_other"
-  ],
-  [
-   "az",
-   "plf_windows_one"
-  ],
-  [
-   "az",
-   "plf_windows_other"
-  ],
-  [
-   "az",
-   "plf_words_one"
-  ],
-  [
-   "az",
-   "plf_words_other"
-  ],
-  [
-   "az",
-   "qs_batpct"
-  ],
-  [
-   "az",
-   "qs_game"
-  ],
-  [
-   "az",
-   "sec_boot"
-  ],
-  [
-   "az",
-   "sec_clean"
-  ],
-  [
-   "az",
-   "sec_found"
-  ],
-  [
-   "az",
-   "sec_fw"
-  ],
-  [
-   "az",
-   "sec_host_none"
-  ],
-  [
-   "az",
-   "sec_no_firmware"
-  ],
-  [
-   "az",
-   "sec_no_host"
-  ],
-  [
-   "az",
-   "sec_not_yet"
   ],
   [
    "az",
@@ -971,14 +231,6 @@
    "sec_transport"
   ],
   [
-   "az",
-   "seed_ideas_body"
-  ],
-  [
-   "az",
-   "seed_ideas_name"
-  ],
-  [
    "bg",
    "a_sec"
   ],
@@ -1028,74 +280,6 @@
   ],
   [
    "bg",
-   "br_dl_done"
-  ],
-  [
-   "bg",
-   "br_dl_page"
-  ],
-  [
-   "bg",
-   "br_engine_silent"
-  ],
-  [
-   "bg",
-   "br_failed"
-  ],
-  [
-   "bg",
-   "br_filter"
-  ],
-  [
-   "bg",
-   "br_fwd"
-  ],
-  [
-   "bg",
-   "br_history"
-  ],
-  [
-   "bg",
-   "br_menu"
-  ],
-  [
-   "bg",
-   "br_new_tab"
-  ],
-  [
-   "bg",
-   "br_no_downloads"
-  ],
-  [
-   "bg",
-   "br_none_closed"
-  ],
-  [
-   "bg",
-   "br_now"
-  ],
-  [
-   "bg",
-   "br_recent"
-  ],
-  [
-   "bg",
-   "br_reload"
-  ],
-  [
-   "bg",
-   "br_reopen"
-  ],
-  [
-   "bg",
-   "br_retry"
-  ],
-  [
-   "bg",
-   "br_saved_to"
-  ],
-  [
-   "bg",
    "br_search_engine"
   ],
   [
@@ -1112,115 +296,7 @@
   ],
   [
    "bg",
-   "plf_apps_one"
-  ],
-  [
-   "bg",
-   "plf_apps_other"
-  ],
-  [
-   "bg",
-   "plf_boots_one"
-  ],
-  [
-   "bg",
-   "plf_boots_other"
-  ],
-  [
-   "bg",
-   "plf_chars_one"
-  ],
-  [
-   "bg",
-   "plf_chars_other"
-  ],
-  [
-   "bg",
-   "plf_cores_one"
-  ],
-  [
-   "bg",
-   "plf_cores_other"
-  ],
-  [
-   "bg",
-   "plf_files_one"
-  ],
-  [
-   "bg",
-   "plf_files_other"
-  ],
-  [
-   "bg",
-   "plf_folders_one"
-  ],
-  [
-   "bg",
-   "plf_folders_other"
-  ],
-  [
-   "bg",
-   "plf_items_one"
-  ],
-  [
-   "bg",
-   "plf_items_other"
-  ],
-  [
-   "bg",
-   "plf_langs_one"
-  ],
-  [
-   "bg",
-   "plf_langs_other"
-  ],
-  [
-   "bg",
-   "plf_lines_one"
-  ],
-  [
-   "bg",
-   "plf_lines_other"
-  ],
-  [
-   "bg",
-   "plf_mins_one"
-  ],
-  [
-   "bg",
-   "plf_mins_other"
-  ],
-  [
-   "bg",
-   "plf_secs_one"
-  ],
-  [
-   "bg",
-   "plf_secs_other"
-  ],
-  [
-   "bg",
-   "plf_strings_one"
-  ],
-  [
-   "bg",
-   "plf_strings_other"
-  ],
-  [
-   "bg",
-   "plf_windows_one"
-  ],
-  [
-   "bg",
-   "plf_windows_other"
-  ],
-  [
-   "bg",
    "plf_words_one"
-  ],
-  [
-   "bg",
-   "plf_words_other"
   ],
   [
    "bg",
@@ -1299,10 +375,6 @@
    "seed_ideas_body"
   ],
   [
-   "bg",
-   "seed_ideas_name"
-  ],
-  [
    "bn",
    "a_sec"
   ],
@@ -1352,70 +424,6 @@
   ],
   [
    "bn",
-   "br_dl_done"
-  ],
-  [
-   "bn",
-   "br_dl_page"
-  ],
-  [
-   "bn",
-   "br_engine_silent"
-  ],
-  [
-   "bn",
-   "br_failed"
-  ],
-  [
-   "bn",
-   "br_filter"
-  ],
-  [
-   "bn",
-   "br_fwd"
-  ],
-  [
-   "bn",
-   "br_history"
-  ],
-  [
-   "bn",
-   "br_menu"
-  ],
-  [
-   "bn",
-   "br_new_tab"
-  ],
-  [
-   "bn",
-   "br_no_downloads"
-  ],
-  [
-   "bn",
-   "br_none_closed"
-  ],
-  [
-   "bn",
-   "br_now"
-  ],
-  [
-   "bn",
-   "br_recent"
-  ],
-  [
-   "bn",
-   "br_reload"
-  ],
-  [
-   "bn",
-   "br_reopen"
-  ],
-  [
-   "bn",
-   "br_retry"
-  ],
-  [
-   "bn",
    "br_saved_to"
   ],
   [
@@ -1436,35 +444,7 @@
   ],
   [
    "bn",
-   "plf_apps_one"
-  ],
-  [
-   "bn",
-   "plf_apps_other"
-  ],
-  [
-   "bn",
-   "plf_boots_one"
-  ],
-  [
-   "bn",
-   "plf_boots_other"
-  ],
-  [
-   "bn",
-   "plf_chars_one"
-  ],
-  [
-   "bn",
-   "plf_chars_other"
-  ],
-  [
-   "bn",
    "plf_cores_one"
-  ],
-  [
-   "bn",
-   "plf_cores_other"
   ],
   [
    "bn",
@@ -1472,15 +452,7 @@
   ],
   [
    "bn",
-   "plf_files_other"
-  ],
-  [
-   "bn",
    "plf_folders_one"
-  ],
-  [
-   "bn",
-   "plf_folders_other"
   ],
   [
    "bn",
@@ -1488,15 +460,7 @@
   ],
   [
    "bn",
-   "plf_items_other"
-  ],
-  [
-   "bn",
    "plf_langs_one"
-  ],
-  [
-   "bn",
-   "plf_langs_other"
   ],
   [
    "bn",
@@ -1504,15 +468,7 @@
   ],
   [
    "bn",
-   "plf_lines_other"
-  ],
-  [
-   "bn",
    "plf_mins_one"
-  ],
-  [
-   "bn",
-   "plf_mins_other"
   ],
   [
    "bn",
@@ -1520,15 +476,7 @@
   ],
   [
    "bn",
-   "plf_secs_other"
-  ],
-  [
-   "bn",
    "plf_strings_one"
-  ],
-  [
-   "bn",
-   "plf_strings_other"
   ],
   [
    "bn",
@@ -1536,15 +484,7 @@
   ],
   [
    "bn",
-   "plf_windows_other"
-  ],
-  [
-   "bn",
    "plf_words_one"
-  ],
-  [
-   "bn",
-   "plf_words_other"
   ],
   [
    "bn",
@@ -1623,248 +563,8 @@
    "seed_ideas_body"
   ],
   [
-   "bn",
-   "seed_ideas_name"
-  ],
-  [
-   "bs",
-   "a_sec"
-  ],
-  [
-   "bs",
-   "ab_boot_none"
-  ],
-  [
-   "bs",
-   "ab_disk_note"
-  ],
-  [
-   "bs",
-   "br_addr"
-  ],
-  [
-   "bs",
-   "br_bm_off"
-  ],
-  [
-   "bs",
-   "br_bm_on"
-  ],
-  [
-   "bs",
-   "br_bookmark"
-  ],
-  [
-   "bs",
-   "br_bookmarks"
-  ],
-  [
-   "bs",
-   "br_cleared"
-  ],
-  [
-   "bs",
-   "br_close_tab"
-  ],
-  [
-   "bs",
-   "br_dl_big"
-  ],
-  [
-   "bs",
-   "br_dl_cors"
-  ],
-  [
-   "bs",
-   "br_dl_done"
-  ],
-  [
-   "bs",
-   "br_dl_page"
-  ],
-  [
-   "bs",
-   "br_engine_silent"
-  ],
-  [
-   "bs",
-   "br_failed"
-  ],
-  [
-   "bs",
-   "br_filter"
-  ],
-  [
-   "bs",
-   "br_fwd"
-  ],
-  [
-   "bs",
-   "br_history"
-  ],
-  [
-   "bs",
-   "br_menu"
-  ],
-  [
-   "bs",
-   "br_new_tab"
-  ],
-  [
-   "bs",
-   "br_no_downloads"
-  ],
-  [
-   "bs",
-   "br_none_closed"
-  ],
-  [
-   "bs",
-   "br_now"
-  ],
-  [
-   "bs",
-   "br_recent"
-  ],
-  [
-   "bs",
-   "br_reload"
-  ],
-  [
-   "bs",
-   "br_reopen"
-  ],
-  [
-   "bs",
-   "br_retry"
-  ],
-  [
-   "bs",
-   "br_saved_to"
-  ],
-  [
-   "bs",
-   "br_search_engine"
-  ],
-  [
-   "bs",
-   "br_search_for"
-  ],
-  [
-   "bs",
-   "br_search_ph"
-  ],
-  [
    "bs",
    "br_start_title"
-  ],
-  [
-   "bs",
-   "plf_apps_few"
-  ],
-  [
-   "bs",
-   "plf_apps_one"
-  ],
-  [
-   "bs",
-   "plf_apps_other"
-  ],
-  [
-   "bs",
-   "plf_boots_few"
-  ],
-  [
-   "bs",
-   "plf_boots_one"
-  ],
-  [
-   "bs",
-   "plf_boots_other"
-  ],
-  [
-   "bs",
-   "plf_chars_few"
-  ],
-  [
-   "bs",
-   "plf_chars_one"
-  ],
-  [
-   "bs",
-   "plf_chars_other"
-  ],
-  [
-   "bs",
-   "plf_cores_few"
-  ],
-  [
-   "bs",
-   "plf_cores_one"
-  ],
-  [
-   "bs",
-   "plf_cores_other"
-  ],
-  [
-   "bs",
-   "plf_files_few"
-  ],
-  [
-   "bs",
-   "plf_files_one"
-  ],
-  [
-   "bs",
-   "plf_files_other"
-  ],
-  [
-   "bs",
-   "plf_folders_few"
-  ],
-  [
-   "bs",
-   "plf_folders_one"
-  ],
-  [
-   "bs",
-   "plf_folders_other"
-  ],
-  [
-   "bs",
-   "plf_items_few"
-  ],
-  [
-   "bs",
-   "plf_items_one"
-  ],
-  [
-   "bs",
-   "plf_items_other"
-  ],
-  [
-   "bs",
-   "plf_langs_few"
-  ],
-  [
-   "bs",
-   "plf_langs_one"
-  ],
-  [
-   "bs",
-   "plf_langs_other"
-  ],
-  [
-   "bs",
-   "plf_lines_few"
-  ],
-  [
-   "bs",
-   "plf_lines_one"
-  ],
-  [
-   "bs",
-   "plf_lines_other"
   ],
   [
    "bs",
@@ -1892,375 +592,7 @@
   ],
   [
    "bs",
-   "plf_strings_few"
-  ],
-  [
-   "bs",
-   "plf_strings_one"
-  ],
-  [
-   "bs",
-   "plf_strings_other"
-  ],
-  [
-   "bs",
-   "plf_windows_few"
-  ],
-  [
-   "bs",
-   "plf_windows_one"
-  ],
-  [
-   "bs",
-   "plf_windows_other"
-  ],
-  [
-   "bs",
-   "plf_words_few"
-  ],
-  [
-   "bs",
-   "plf_words_one"
-  ],
-  [
-   "bs",
-   "plf_words_other"
-  ],
-  [
-   "bs",
-   "qs_batpct"
-  ],
-  [
-   "bs",
-   "qs_game"
-  ],
-  [
-   "bs",
-   "sec_boot"
-  ],
-  [
-   "bs",
-   "sec_clean"
-  ],
-  [
-   "bs",
-   "sec_found"
-  ],
-  [
-   "bs",
-   "sec_fw"
-  ],
-  [
-   "bs",
-   "sec_host_none"
-  ],
-  [
-   "bs",
-   "sec_no_firmware"
-  ],
-  [
-   "bs",
-   "sec_no_host"
-  ],
-  [
-   "bs",
-   "sec_not_yet"
-  ],
-  [
-   "bs",
    "sec_note"
-  ],
-  [
-   "bs",
-   "sec_reading"
-  ],
-  [
-   "bs",
-   "sec_scan"
-  ],
-  [
-   "bs",
-   "sec_scan_now"
-  ],
-  [
-   "bs",
-   "sec_scanned"
-  ],
-  [
-   "bs",
-   "sec_scanning"
-  ],
-  [
-   "bs",
-   "sec_title"
-  ],
-  [
-   "bs",
-   "sec_transport"
-  ],
-  [
-   "bs",
-   "seed_ideas_body"
-  ],
-  [
-   "bs",
-   "seed_ideas_name"
-  ],
-  [
-   "ca",
-   "a_sec"
-  ],
-  [
-   "ca",
-   "ab_boot_none"
-  ],
-  [
-   "ca",
-   "ab_disk_note"
-  ],
-  [
-   "ca",
-   "br_addr"
-  ],
-  [
-   "ca",
-   "br_bm_off"
-  ],
-  [
-   "ca",
-   "br_bm_on"
-  ],
-  [
-   "ca",
-   "br_bookmark"
-  ],
-  [
-   "ca",
-   "br_bookmarks"
-  ],
-  [
-   "ca",
-   "br_cleared"
-  ],
-  [
-   "ca",
-   "br_close_tab"
-  ],
-  [
-   "ca",
-   "br_dl_big"
-  ],
-  [
-   "ca",
-   "br_dl_cors"
-  ],
-  [
-   "ca",
-   "br_dl_done"
-  ],
-  [
-   "ca",
-   "br_dl_page"
-  ],
-  [
-   "ca",
-   "br_engine_silent"
-  ],
-  [
-   "ca",
-   "br_failed"
-  ],
-  [
-   "ca",
-   "br_filter"
-  ],
-  [
-   "ca",
-   "br_fwd"
-  ],
-  [
-   "ca",
-   "br_history"
-  ],
-  [
-   "ca",
-   "br_menu"
-  ],
-  [
-   "ca",
-   "br_new_tab"
-  ],
-  [
-   "ca",
-   "br_no_downloads"
-  ],
-  [
-   "ca",
-   "br_none_closed"
-  ],
-  [
-   "ca",
-   "br_now"
-  ],
-  [
-   "ca",
-   "br_recent"
-  ],
-  [
-   "ca",
-   "br_reload"
-  ],
-  [
-   "ca",
-   "br_reopen"
-  ],
-  [
-   "ca",
-   "br_retry"
-  ],
-  [
-   "ca",
-   "br_saved_to"
-  ],
-  [
-   "ca",
-   "br_search_engine"
-  ],
-  [
-   "ca",
-   "br_search_for"
-  ],
-  [
-   "ca",
-   "br_search_ph"
-  ],
-  [
-   "ca",
-   "br_start_title"
-  ],
-  [
-   "ca",
-   "plf_apps_many"
-  ],
-  [
-   "ca",
-   "plf_apps_one"
-  ],
-  [
-   "ca",
-   "plf_apps_other"
-  ],
-  [
-   "ca",
-   "plf_boots_many"
-  ],
-  [
-   "ca",
-   "plf_boots_one"
-  ],
-  [
-   "ca",
-   "plf_boots_other"
-  ],
-  [
-   "ca",
-   "plf_chars_many"
-  ],
-  [
-   "ca",
-   "plf_chars_one"
-  ],
-  [
-   "ca",
-   "plf_chars_other"
-  ],
-  [
-   "ca",
-   "plf_cores_many"
-  ],
-  [
-   "ca",
-   "plf_cores_one"
-  ],
-  [
-   "ca",
-   "plf_cores_other"
-  ],
-  [
-   "ca",
-   "plf_files_many"
-  ],
-  [
-   "ca",
-   "plf_files_one"
-  ],
-  [
-   "ca",
-   "plf_files_other"
-  ],
-  [
-   "ca",
-   "plf_folders_many"
-  ],
-  [
-   "ca",
-   "plf_folders_one"
-  ],
-  [
-   "ca",
-   "plf_folders_other"
-  ],
-  [
-   "ca",
-   "plf_items_many"
-  ],
-  [
-   "ca",
-   "plf_items_one"
-  ],
-  [
-   "ca",
-   "plf_items_other"
-  ],
-  [
-   "ca",
-   "plf_langs_many"
-  ],
-  [
-   "ca",
-   "plf_langs_one"
-  ],
-  [
-   "ca",
-   "plf_langs_other"
-  ],
-  [
-   "ca",
-   "plf_lines_many"
-  ],
-  [
-   "ca",
-   "plf_lines_one"
-  ],
-  [
-   "ca",
-   "plf_lines_other"
-  ],
-  [
-   "ca",
-   "plf_mins_many"
-  ],
-  [
-   "ca",
-   "plf_mins_one"
-  ],
-  [
-   "ca",
-   "plf_mins_other"
-  ],
-  [
-   "ca",
-   "plf_secs_many"
   ],
   [
    "ca",
@@ -2268,123 +600,11 @@
   ],
   [
    "ca",
-   "plf_secs_other"
-  ],
-  [
-   "ca",
-   "plf_strings_many"
-  ],
-  [
-   "ca",
-   "plf_strings_one"
-  ],
-  [
-   "ca",
-   "plf_strings_other"
-  ],
-  [
-   "ca",
-   "plf_windows_many"
-  ],
-  [
-   "ca",
-   "plf_windows_one"
-  ],
-  [
-   "ca",
-   "plf_windows_other"
-  ],
-  [
-   "ca",
-   "plf_words_many"
-  ],
-  [
-   "ca",
-   "plf_words_one"
-  ],
-  [
-   "ca",
-   "plf_words_other"
-  ],
-  [
-   "ca",
-   "qs_batpct"
-  ],
-  [
-   "ca",
-   "qs_game"
-  ],
-  [
-   "ca",
-   "sec_boot"
-  ],
-  [
-   "ca",
-   "sec_clean"
-  ],
-  [
-   "ca",
-   "sec_found"
-  ],
-  [
-   "ca",
    "sec_fw"
   ],
   [
    "ca",
-   "sec_host_none"
-  ],
-  [
-   "ca",
-   "sec_no_firmware"
-  ],
-  [
-   "ca",
-   "sec_no_host"
-  ],
-  [
-   "ca",
-   "sec_not_yet"
-  ],
-  [
-   "ca",
    "sec_note"
-  ],
-  [
-   "ca",
-   "sec_reading"
-  ],
-  [
-   "ca",
-   "sec_scan"
-  ],
-  [
-   "ca",
-   "sec_scan_now"
-  ],
-  [
-   "ca",
-   "sec_scanned"
-  ],
-  [
-   "ca",
-   "sec_scanning"
-  ],
-  [
-   "ca",
-   "sec_title"
-  ],
-  [
-   "ca",
-   "sec_transport"
-  ],
-  [
-   "ca",
-   "seed_ideas_body"
-  ],
-  [
-   "ca",
-   "seed_ideas_name"
   ],
   [
    "ceb",
@@ -2712,91 +932,7 @@
   ],
   [
    "cy",
-   "a_sec"
-  ],
-  [
-   "cy",
    "ab_boot_none"
-  ],
-  [
-   "cy",
-   "ab_disk_note"
-  ],
-  [
-   "cy",
-   "br_addr"
-  ],
-  [
-   "cy",
-   "br_bm_off"
-  ],
-  [
-   "cy",
-   "br_bm_on"
-  ],
-  [
-   "cy",
-   "br_bookmark"
-  ],
-  [
-   "cy",
-   "br_bookmarks"
-  ],
-  [
-   "cy",
-   "br_cleared"
-  ],
-  [
-   "cy",
-   "br_close_tab"
-  ],
-  [
-   "cy",
-   "br_dl_big"
-  ],
-  [
-   "cy",
-   "br_dl_cors"
-  ],
-  [
-   "cy",
-   "br_dl_done"
-  ],
-  [
-   "cy",
-   "br_dl_page"
-  ],
-  [
-   "cy",
-   "br_engine_silent"
-  ],
-  [
-   "cy",
-   "br_failed"
-  ],
-  [
-   "cy",
-   "br_filter"
-  ],
-  [
-   "cy",
-   "br_fwd"
-  ],
-  [
-   "cy",
-   "br_history"
-  ],
-  [
-   "cy",
-   "br_menu"
-  ],
-  [
-   "cy",
-   "br_new_tab"
-  ],
-  [
-   "cy",
-   "br_no_downloads"
   ],
   [
    "cy",
@@ -2804,35 +940,7 @@
   ],
   [
    "cy",
-   "br_now"
-  ],
-  [
-   "cy",
-   "br_recent"
-  ],
-  [
-   "cy",
-   "br_reload"
-  ],
-  [
-   "cy",
    "br_reopen"
-  ],
-  [
-   "cy",
-   "br_retry"
-  ],
-  [
-   "cy",
-   "br_saved_to"
-  ],
-  [
-   "cy",
-   "br_search_engine"
-  ],
-  [
-   "cy",
-   "br_search_for"
   ],
   [
    "cy",
@@ -2840,83 +948,11 @@
   ],
   [
    "cy",
-   "br_start_title"
-  ],
-  [
-   "cy",
-   "qs_batpct"
-  ],
-  [
-   "cy",
-   "qs_game"
-  ],
-  [
-   "cy",
-   "sec_boot"
-  ],
-  [
-   "cy",
-   "sec_clean"
-  ],
-  [
-   "cy",
-   "sec_found"
-  ],
-  [
-   "cy",
-   "sec_fw"
-  ],
-  [
-   "cy",
-   "sec_host_none"
-  ],
-  [
-   "cy",
    "sec_no_firmware"
   ],
   [
    "cy",
-   "sec_no_host"
-  ],
-  [
-   "cy",
-   "sec_not_yet"
-  ],
-  [
-   "cy",
    "sec_note"
-  ],
-  [
-   "cy",
-   "sec_reading"
-  ],
-  [
-   "cy",
-   "sec_scan"
-  ],
-  [
-   "cy",
-   "sec_scan_now"
-  ],
-  [
-   "cy",
-   "sec_scanned"
-  ],
-  [
-   "cy",
-   "sec_scanning"
-  ],
-  [
-   "cy",
-   "sec_title"
-  ],
-  [
-   "cy",
-   "sec_transport"
-  ],
-  [
-   "el",
-   "a_sec"
   ],
   [
    "el",
@@ -2925,10 +961,6 @@
   [
    "el",
    "ab_disk_note"
-  ],
-  [
-   "el",
-   "br_addr"
   ],
   [
    "el",
@@ -2948,95 +980,11 @@
   ],
   [
    "el",
-   "br_cleared"
-  ],
-  [
-   "el",
-   "br_close_tab"
-  ],
-  [
-   "el",
    "br_dl_big"
   ],
   [
    "el",
    "br_dl_cors"
-  ],
-  [
-   "el",
-   "br_dl_done"
-  ],
-  [
-   "el",
-   "br_dl_page"
-  ],
-  [
-   "el",
-   "br_engine_silent"
-  ],
-  [
-   "el",
-   "br_failed"
-  ],
-  [
-   "el",
-   "br_filter"
-  ],
-  [
-   "el",
-   "br_fwd"
-  ],
-  [
-   "el",
-   "br_history"
-  ],
-  [
-   "el",
-   "br_menu"
-  ],
-  [
-   "el",
-   "br_new_tab"
-  ],
-  [
-   "el",
-   "br_no_downloads"
-  ],
-  [
-   "el",
-   "br_none_closed"
-  ],
-  [
-   "el",
-   "br_now"
-  ],
-  [
-   "el",
-   "br_recent"
-  ],
-  [
-   "el",
-   "br_reload"
-  ],
-  [
-   "el",
-   "br_reopen"
-  ],
-  [
-   "el",
-   "br_retry"
-  ],
-  [
-   "el",
-   "br_saved_to"
-  ],
-  [
-   "el",
-   "br_search_engine"
-  ],
-  [
-   "el",
-   "br_search_for"
   ],
   [
    "el",
@@ -3048,195 +996,15 @@
   ],
   [
    "el",
-   "plf_apps_one"
-  ],
-  [
-   "el",
-   "plf_apps_other"
-  ],
-  [
-   "el",
-   "plf_boots_one"
-  ],
-  [
-   "el",
-   "plf_boots_other"
-  ],
-  [
-   "el",
-   "plf_chars_one"
-  ],
-  [
-   "el",
-   "plf_chars_other"
-  ],
-  [
-   "el",
-   "plf_cores_one"
-  ],
-  [
-   "el",
-   "plf_cores_other"
-  ],
-  [
-   "el",
-   "plf_files_one"
-  ],
-  [
-   "el",
-   "plf_files_other"
-  ],
-  [
-   "el",
-   "plf_folders_one"
-  ],
-  [
-   "el",
-   "plf_folders_other"
-  ],
-  [
-   "el",
-   "plf_items_one"
-  ],
-  [
-   "el",
-   "plf_items_other"
-  ],
-  [
-   "el",
-   "plf_langs_one"
-  ],
-  [
-   "el",
-   "plf_langs_other"
-  ],
-  [
-   "el",
-   "plf_lines_one"
-  ],
-  [
-   "el",
-   "plf_lines_other"
-  ],
-  [
-   "el",
-   "plf_mins_one"
-  ],
-  [
-   "el",
-   "plf_mins_other"
-  ],
-  [
-   "el",
-   "plf_secs_one"
-  ],
-  [
-   "el",
-   "plf_secs_other"
-  ],
-  [
-   "el",
-   "plf_strings_one"
-  ],
-  [
-   "el",
-   "plf_strings_other"
-  ],
-  [
-   "el",
-   "plf_windows_one"
-  ],
-  [
-   "el",
-   "plf_windows_other"
-  ],
-  [
-   "el",
-   "plf_words_one"
-  ],
-  [
-   "el",
-   "plf_words_other"
-  ],
-  [
-   "el",
-   "qs_batpct"
-  ],
-  [
-   "el",
-   "qs_game"
-  ],
-  [
-   "el",
-   "sec_boot"
-  ],
-  [
-   "el",
-   "sec_clean"
-  ],
-  [
-   "el",
-   "sec_found"
-  ],
-  [
-   "el",
-   "sec_fw"
-  ],
-  [
-   "el",
-   "sec_host_none"
-  ],
-  [
-   "el",
    "sec_no_firmware"
   ],
   [
    "el",
-   "sec_no_host"
-  ],
-  [
-   "el",
-   "sec_not_yet"
-  ],
-  [
-   "el",
    "sec_note"
-  ],
-  [
-   "el",
-   "sec_reading"
-  ],
-  [
-   "el",
-   "sec_scan"
-  ],
-  [
-   "el",
-   "sec_scan_now"
-  ],
-  [
-   "el",
-   "sec_scanned"
-  ],
-  [
-   "el",
-   "sec_scanning"
-  ],
-  [
-   "el",
-   "sec_title"
-  ],
-  [
-   "el",
-   "sec_transport"
   ],
   [
    "el",
    "seed_ideas_body"
-  ],
-  [
-   "el",
-   "seed_ideas_name"
   ],
   [
    "eo",
@@ -3564,127 +1332,7 @@
   ],
   [
    "et",
-   "a_sec"
-  ],
-  [
-   "et",
-   "ab_boot_none"
-  ],
-  [
-   "et",
    "ab_disk_note"
-  ],
-  [
-   "et",
-   "br_addr"
-  ],
-  [
-   "et",
-   "br_bm_off"
-  ],
-  [
-   "et",
-   "br_bm_on"
-  ],
-  [
-   "et",
-   "br_bookmark"
-  ],
-  [
-   "et",
-   "br_bookmarks"
-  ],
-  [
-   "et",
-   "br_cleared"
-  ],
-  [
-   "et",
-   "br_close_tab"
-  ],
-  [
-   "et",
-   "br_dl_big"
-  ],
-  [
-   "et",
-   "br_dl_cors"
-  ],
-  [
-   "et",
-   "br_dl_done"
-  ],
-  [
-   "et",
-   "br_dl_page"
-  ],
-  [
-   "et",
-   "br_engine_silent"
-  ],
-  [
-   "et",
-   "br_failed"
-  ],
-  [
-   "et",
-   "br_filter"
-  ],
-  [
-   "et",
-   "br_fwd"
-  ],
-  [
-   "et",
-   "br_history"
-  ],
-  [
-   "et",
-   "br_menu"
-  ],
-  [
-   "et",
-   "br_new_tab"
-  ],
-  [
-   "et",
-   "br_no_downloads"
-  ],
-  [
-   "et",
-   "br_none_closed"
-  ],
-  [
-   "et",
-   "br_now"
-  ],
-  [
-   "et",
-   "br_recent"
-  ],
-  [
-   "et",
-   "br_reload"
-  ],
-  [
-   "et",
-   "br_reopen"
-  ],
-  [
-   "et",
-   "br_retry"
-  ],
-  [
-   "et",
-   "br_saved_to"
-  ],
-  [
-   "et",
-   "br_search_engine"
-  ],
-  [
-   "et",
-   "br_search_for"
   ],
   [
    "et",
@@ -3692,95 +1340,7 @@
   ],
   [
    "et",
-   "br_start_title"
-  ],
-  [
-   "et",
-   "plf_apps_one"
-  ],
-  [
-   "et",
-   "plf_apps_other"
-  ],
-  [
-   "et",
-   "plf_boots_one"
-  ],
-  [
-   "et",
-   "plf_boots_other"
-  ],
-  [
-   "et",
-   "plf_chars_one"
-  ],
-  [
-   "et",
-   "plf_chars_other"
-  ],
-  [
-   "et",
-   "plf_cores_one"
-  ],
-  [
-   "et",
-   "plf_cores_other"
-  ],
-  [
-   "et",
-   "plf_files_one"
-  ],
-  [
-   "et",
-   "plf_files_other"
-  ],
-  [
-   "et",
-   "plf_folders_one"
-  ],
-  [
-   "et",
-   "plf_folders_other"
-  ],
-  [
-   "et",
-   "plf_items_one"
-  ],
-  [
-   "et",
-   "plf_items_other"
-  ],
-  [
-   "et",
-   "plf_langs_one"
-  ],
-  [
-   "et",
-   "plf_langs_other"
-  ],
-  [
-   "et",
-   "plf_lines_one"
-  ],
-  [
-   "et",
-   "plf_lines_other"
-  ],
-  [
-   "et",
-   "plf_mins_one"
-  ],
-  [
-   "et",
-   "plf_mins_other"
-  ],
-  [
-   "et",
    "plf_secs_one"
-  ],
-  [
-   "et",
-   "plf_secs_other"
   ],
   [
    "et",
@@ -3788,103 +1348,7 @@
   ],
   [
    "et",
-   "plf_strings_other"
-  ],
-  [
-   "et",
-   "plf_windows_one"
-  ],
-  [
-   "et",
-   "plf_windows_other"
-  ],
-  [
-   "et",
-   "plf_words_one"
-  ],
-  [
-   "et",
-   "plf_words_other"
-  ],
-  [
-   "et",
-   "qs_batpct"
-  ],
-  [
-   "et",
-   "qs_game"
-  ],
-  [
-   "et",
-   "sec_boot"
-  ],
-  [
-   "et",
-   "sec_clean"
-  ],
-  [
-   "et",
-   "sec_found"
-  ],
-  [
-   "et",
-   "sec_fw"
-  ],
-  [
-   "et",
-   "sec_host_none"
-  ],
-  [
-   "et",
-   "sec_no_firmware"
-  ],
-  [
-   "et",
-   "sec_no_host"
-  ],
-  [
-   "et",
-   "sec_not_yet"
-  ],
-  [
-   "et",
    "sec_note"
-  ],
-  [
-   "et",
-   "sec_reading"
-  ],
-  [
-   "et",
-   "sec_scan"
-  ],
-  [
-   "et",
-   "sec_scan_now"
-  ],
-  [
-   "et",
-   "sec_scanned"
-  ],
-  [
-   "et",
-   "sec_scanning"
-  ],
-  [
-   "et",
-   "sec_title"
-  ],
-  [
-   "et",
-   "sec_transport"
-  ],
-  [
-   "et",
-   "seed_ideas_body"
-  ],
-  [
-   "et",
-   "seed_ideas_name"
   ],
   [
    "eu",
@@ -4212,19 +1676,7 @@
   ],
   [
    "fa",
-   "a_sec"
-  ],
-  [
-   "fa",
-   "ab_boot_none"
-  ],
-  [
-   "fa",
    "ab_disk_note"
-  ],
-  [
-   "fa",
-   "br_addr"
   ],
   [
    "fa",
@@ -4244,10 +1696,6 @@
   ],
   [
    "fa",
-   "br_cleared"
-  ],
-  [
-   "fa",
    "br_close_tab"
   ],
   [
@@ -4260,59 +1708,7 @@
   ],
   [
    "fa",
-   "br_dl_done"
-  ],
-  [
-   "fa",
-   "br_dl_page"
-  ],
-  [
-   "fa",
-   "br_engine_silent"
-  ],
-  [
-   "fa",
-   "br_failed"
-  ],
-  [
-   "fa",
-   "br_filter"
-  ],
-  [
-   "fa",
-   "br_fwd"
-  ],
-  [
-   "fa",
-   "br_history"
-  ],
-  [
-   "fa",
-   "br_menu"
-  ],
-  [
-   "fa",
    "br_new_tab"
-  ],
-  [
-   "fa",
-   "br_no_downloads"
-  ],
-  [
-   "fa",
-   "br_none_closed"
-  ],
-  [
-   "fa",
-   "br_now"
-  ],
-  [
-   "fa",
-   "br_recent"
-  ],
-  [
-   "fa",
-   "br_reload"
   ],
   [
    "fa",
@@ -4320,107 +1716,7 @@
   ],
   [
    "fa",
-   "br_retry"
-  ],
-  [
-   "fa",
-   "br_saved_to"
-  ],
-  [
-   "fa",
-   "br_search_engine"
-  ],
-  [
-   "fa",
-   "br_search_for"
-  ],
-  [
-   "fa",
-   "br_search_ph"
-  ],
-  [
-   "fa",
    "br_start_title"
-  ],
-  [
-   "fa",
-   "plf_apps_one"
-  ],
-  [
-   "fa",
-   "plf_apps_other"
-  ],
-  [
-   "fa",
-   "plf_boots_one"
-  ],
-  [
-   "fa",
-   "plf_boots_other"
-  ],
-  [
-   "fa",
-   "plf_chars_one"
-  ],
-  [
-   "fa",
-   "plf_chars_other"
-  ],
-  [
-   "fa",
-   "plf_cores_one"
-  ],
-  [
-   "fa",
-   "plf_cores_other"
-  ],
-  [
-   "fa",
-   "plf_files_one"
-  ],
-  [
-   "fa",
-   "plf_files_other"
-  ],
-  [
-   "fa",
-   "plf_folders_one"
-  ],
-  [
-   "fa",
-   "plf_folders_other"
-  ],
-  [
-   "fa",
-   "plf_items_one"
-  ],
-  [
-   "fa",
-   "plf_items_other"
-  ],
-  [
-   "fa",
-   "plf_langs_one"
-  ],
-  [
-   "fa",
-   "plf_langs_other"
-  ],
-  [
-   "fa",
-   "plf_lines_one"
-  ],
-  [
-   "fa",
-   "plf_lines_other"
-  ],
-  [
-   "fa",
-   "plf_mins_one"
-  ],
-  [
-   "fa",
-   "plf_mins_other"
   ],
   [
    "fa",
@@ -4428,51 +1724,7 @@
   ],
   [
    "fa",
-   "plf_secs_other"
-  ],
-  [
-   "fa",
    "plf_strings_one"
-  ],
-  [
-   "fa",
-   "plf_strings_other"
-  ],
-  [
-   "fa",
-   "plf_windows_one"
-  ],
-  [
-   "fa",
-   "plf_windows_other"
-  ],
-  [
-   "fa",
-   "plf_words_one"
-  ],
-  [
-   "fa",
-   "plf_words_other"
-  ],
-  [
-   "fa",
-   "qs_batpct"
-  ],
-  [
-   "fa",
-   "qs_game"
-  ],
-  [
-   "fa",
-   "sec_boot"
-  ],
-  [
-   "fa",
-   "sec_clean"
-  ],
-  [
-   "fa",
-   "sec_found"
   ],
   [
    "fa",
@@ -4480,27 +1732,11 @@
   ],
   [
    "fa",
-   "sec_host_none"
-  ],
-  [
-   "fa",
    "sec_no_firmware"
   ],
   [
    "fa",
-   "sec_no_host"
-  ],
-  [
-   "fa",
-   "sec_not_yet"
-  ],
-  [
-   "fa",
    "sec_note"
-  ],
-  [
-   "fa",
-   "sec_reading"
   ],
   [
    "fa",
@@ -4512,239 +1748,11 @@
   ],
   [
    "fa",
-   "sec_scanned"
-  ],
-  [
-   "fa",
-   "sec_scanning"
-  ],
-  [
-   "fa",
-   "sec_title"
-  ],
-  [
-   "fa",
-   "sec_transport"
-  ],
-  [
-   "fa",
    "seed_ideas_body"
-  ],
-  [
-   "fa",
-   "seed_ideas_name"
-  ],
-  [
-   "fi",
-   "a_sec"
-  ],
-  [
-   "fi",
-   "ab_boot_none"
-  ],
-  [
-   "fi",
-   "ab_disk_note"
-  ],
-  [
-   "fi",
-   "br_addr"
-  ],
-  [
-   "fi",
-   "br_bm_off"
-  ],
-  [
-   "fi",
-   "br_bm_on"
-  ],
-  [
-   "fi",
-   "br_bookmark"
-  ],
-  [
-   "fi",
-   "br_bookmarks"
-  ],
-  [
-   "fi",
-   "br_cleared"
-  ],
-  [
-   "fi",
-   "br_close_tab"
-  ],
-  [
-   "fi",
-   "br_dl_big"
-  ],
-  [
-   "fi",
-   "br_dl_cors"
-  ],
-  [
-   "fi",
-   "br_dl_done"
-  ],
-  [
-   "fi",
-   "br_dl_page"
-  ],
-  [
-   "fi",
-   "br_engine_silent"
-  ],
-  [
-   "fi",
-   "br_failed"
-  ],
-  [
-   "fi",
-   "br_filter"
-  ],
-  [
-   "fi",
-   "br_fwd"
-  ],
-  [
-   "fi",
-   "br_history"
-  ],
-  [
-   "fi",
-   "br_menu"
-  ],
-  [
-   "fi",
-   "br_new_tab"
-  ],
-  [
-   "fi",
-   "br_no_downloads"
-  ],
-  [
-   "fi",
-   "br_none_closed"
-  ],
-  [
-   "fi",
-   "br_now"
-  ],
-  [
-   "fi",
-   "br_recent"
-  ],
-  [
-   "fi",
-   "br_reload"
-  ],
-  [
-   "fi",
-   "br_reopen"
-  ],
-  [
-   "fi",
-   "br_retry"
-  ],
-  [
-   "fi",
-   "br_saved_to"
-  ],
-  [
-   "fi",
-   "br_search_engine"
-  ],
-  [
-   "fi",
-   "br_search_for"
   ],
   [
    "fi",
    "br_search_ph"
-  ],
-  [
-   "fi",
-   "br_start_title"
-  ],
-  [
-   "fi",
-   "plf_apps_one"
-  ],
-  [
-   "fi",
-   "plf_apps_other"
-  ],
-  [
-   "fi",
-   "plf_boots_one"
-  ],
-  [
-   "fi",
-   "plf_boots_other"
-  ],
-  [
-   "fi",
-   "plf_chars_one"
-  ],
-  [
-   "fi",
-   "plf_chars_other"
-  ],
-  [
-   "fi",
-   "plf_cores_one"
-  ],
-  [
-   "fi",
-   "plf_cores_other"
-  ],
-  [
-   "fi",
-   "plf_files_one"
-  ],
-  [
-   "fi",
-   "plf_files_other"
-  ],
-  [
-   "fi",
-   "plf_folders_one"
-  ],
-  [
-   "fi",
-   "plf_folders_other"
-  ],
-  [
-   "fi",
-   "plf_items_one"
-  ],
-  [
-   "fi",
-   "plf_items_other"
-  ],
-  [
-   "fi",
-   "plf_langs_one"
-  ],
-  [
-   "fi",
-   "plf_langs_other"
-  ],
-  [
-   "fi",
-   "plf_lines_one"
-  ],
-  [
-   "fi",
-   "plf_lines_other"
-  ],
-  [
-   "fi",
-   "plf_mins_one"
-  ],
-  [
-   "fi",
-   "plf_mins_other"
   ],
   [
    "fi",
@@ -4752,183 +1760,7 @@
   ],
   [
    "fi",
-   "plf_secs_other"
-  ],
-  [
-   "fi",
-   "plf_strings_one"
-  ],
-  [
-   "fi",
-   "plf_strings_other"
-  ],
-  [
-   "fi",
-   "plf_windows_one"
-  ],
-  [
-   "fi",
-   "plf_windows_other"
-  ],
-  [
-   "fi",
-   "plf_words_one"
-  ],
-  [
-   "fi",
-   "plf_words_other"
-  ],
-  [
-   "fi",
-   "qs_batpct"
-  ],
-  [
-   "fi",
-   "qs_game"
-  ],
-  [
-   "fi",
-   "sec_boot"
-  ],
-  [
-   "fi",
-   "sec_clean"
-  ],
-  [
-   "fi",
-   "sec_found"
-  ],
-  [
-   "fi",
-   "sec_fw"
-  ],
-  [
-   "fi",
-   "sec_host_none"
-  ],
-  [
-   "fi",
-   "sec_no_firmware"
-  ],
-  [
-   "fi",
-   "sec_no_host"
-  ],
-  [
-   "fi",
-   "sec_not_yet"
-  ],
-  [
-   "fi",
    "sec_note"
-  ],
-  [
-   "fi",
-   "sec_reading"
-  ],
-  [
-   "fi",
-   "sec_scan"
-  ],
-  [
-   "fi",
-   "sec_scan_now"
-  ],
-  [
-   "fi",
-   "sec_scanned"
-  ],
-  [
-   "fi",
-   "sec_scanning"
-  ],
-  [
-   "fi",
-   "sec_title"
-  ],
-  [
-   "fi",
-   "sec_transport"
-  ],
-  [
-   "fi",
-   "seed_ideas_body"
-  ],
-  [
-   "fi",
-   "seed_ideas_name"
-  ],
-  [
-   "fr",
-   "ab_boot_none"
-  ],
-  [
-   "fr",
-   "ab_disk_note"
-  ],
-  [
-   "fr",
-   "br_addr"
-  ],
-  [
-   "fr",
-   "br_bm_off"
-  ],
-  [
-   "fr",
-   "br_bm_on"
-  ],
-  [
-   "fr",
-   "br_bookmark"
-  ],
-  [
-   "fr",
-   "br_bookmarks"
-  ],
-  [
-   "fr",
-   "br_cleared"
-  ],
-  [
-   "fr",
-   "br_close_tab"
-  ],
-  [
-   "fr",
-   "br_dl_big"
-  ],
-  [
-   "fr",
-   "br_dl_cors"
-  ],
-  [
-   "fr",
-   "br_dl_done"
-  ],
-  [
-   "fr",
-   "br_dl_page"
-  ],
-  [
-   "fr",
-   "br_engine_silent"
-  ],
-  [
-   "fr",
-   "br_failed"
-  ],
-  [
-   "fr",
-   "br_filter"
-  ],
-  [
-   "fr",
-   "br_fwd"
-  ],
-  [
-   "fr",
-   "br_history"
   ],
   [
    "fr",
@@ -4936,127 +1768,11 @@
   ],
   [
    "fr",
-   "br_new_tab"
-  ],
-  [
-   "fr",
-   "br_no_downloads"
-  ],
-  [
-   "fr",
-   "br_none_closed"
-  ],
-  [
-   "fr",
-   "br_now"
-  ],
-  [
-   "fr",
-   "br_recent"
-  ],
-  [
-   "fr",
-   "br_reload"
-  ],
-  [
-   "fr",
-   "br_reopen"
-  ],
-  [
-   "fr",
-   "br_retry"
-  ],
-  [
-   "fr",
-   "br_saved_to"
-  ],
-  [
-   "fr",
-   "br_search_engine"
-  ],
-  [
-   "fr",
-   "br_search_for"
-  ],
-  [
-   "fr",
-   "br_search_ph"
-  ],
-  [
-   "fr",
    "br_start_title"
   ],
   [
    "fr",
-   "qs_batpct"
-  ],
-  [
-   "fr",
-   "qs_game"
-  ],
-  [
-   "fr",
-   "sec_boot"
-  ],
-  [
-   "fr",
-   "sec_clean"
-  ],
-  [
-   "fr",
-   "sec_found"
-  ],
-  [
-   "fr",
-   "sec_fw"
-  ],
-  [
-   "fr",
-   "sec_host_none"
-  ],
-  [
-   "fr",
-   "sec_no_firmware"
-  ],
-  [
-   "fr",
-   "sec_no_host"
-  ],
-  [
-   "fr",
-   "sec_not_yet"
-  ],
-  [
-   "fr",
    "sec_note"
-  ],
-  [
-   "fr",
-   "sec_reading"
-  ],
-  [
-   "fr",
-   "sec_scan"
-  ],
-  [
-   "fr",
-   "sec_scan_now"
-  ],
-  [
-   "fr",
-   "sec_scanned"
-  ],
-  [
-   "fr",
-   "sec_scanning"
-  ],
-  [
-   "fr",
-   "sec_title"
-  ],
-  [
-   "fr",
-   "sec_transport"
   ],
   [
    "fy",
@@ -5384,43 +2100,7 @@
   ],
   [
    "ga",
-   "a_sec"
-  ],
-  [
-   "ga",
-   "ab_boot_none"
-  ],
-  [
-   "ga",
    "ab_disk_note"
-  ],
-  [
-   "ga",
-   "br_addr"
-  ],
-  [
-   "ga",
-   "br_bm_off"
-  ],
-  [
-   "ga",
-   "br_bm_on"
-  ],
-  [
-   "ga",
-   "br_bookmark"
-  ],
-  [
-   "ga",
-   "br_bookmarks"
-  ],
-  [
-   "ga",
-   "br_cleared"
-  ],
-  [
-   "ga",
-   "br_close_tab"
   ],
   [
    "ga",
@@ -5432,287 +2112,15 @@
   ],
   [
    "ga",
-   "br_dl_done"
-  ],
-  [
-   "ga",
-   "br_dl_page"
-  ],
-  [
-   "ga",
-   "br_engine_silent"
-  ],
-  [
-   "ga",
-   "br_failed"
-  ],
-  [
-   "ga",
-   "br_filter"
-  ],
-  [
-   "ga",
-   "br_fwd"
-  ],
-  [
-   "ga",
-   "br_history"
-  ],
-  [
-   "ga",
-   "br_menu"
-  ],
-  [
-   "ga",
-   "br_new_tab"
-  ],
-  [
-   "ga",
-   "br_no_downloads"
-  ],
-  [
-   "ga",
-   "br_none_closed"
-  ],
-  [
-   "ga",
-   "br_now"
-  ],
-  [
-   "ga",
-   "br_recent"
-  ],
-  [
-   "ga",
-   "br_reload"
-  ],
-  [
-   "ga",
-   "br_reopen"
-  ],
-  [
-   "ga",
-   "br_retry"
-  ],
-  [
-   "ga",
-   "br_saved_to"
-  ],
-  [
-   "ga",
-   "br_search_engine"
-  ],
-  [
-   "ga",
-   "br_search_for"
-  ],
-  [
-   "ga",
-   "br_search_ph"
-  ],
-  [
-   "ga",
    "br_start_title"
-  ],
-  [
-   "ga",
-   "qs_batpct"
-  ],
-  [
-   "ga",
-   "qs_game"
-  ],
-  [
-   "ga",
-   "sec_boot"
-  ],
-  [
-   "ga",
-   "sec_clean"
-  ],
-  [
-   "ga",
-   "sec_found"
-  ],
-  [
-   "ga",
-   "sec_fw"
-  ],
-  [
-   "ga",
-   "sec_host_none"
-  ],
-  [
-   "ga",
-   "sec_no_firmware"
-  ],
-  [
-   "ga",
-   "sec_no_host"
-  ],
-  [
-   "ga",
-   "sec_not_yet"
   ],
   [
    "ga",
    "sec_note"
   ],
   [
-   "ga",
-   "sec_reading"
-  ],
-  [
-   "ga",
-   "sec_scan"
-  ],
-  [
-   "ga",
-   "sec_scan_now"
-  ],
-  [
-   "ga",
-   "sec_scanned"
-  ],
-  [
-   "ga",
-   "sec_scanning"
-  ],
-  [
-   "ga",
-   "sec_title"
-  ],
-  [
-   "ga",
-   "sec_transport"
-  ],
-  [
-   "gl",
-   "a_sec"
-  ],
-  [
-   "gl",
-   "ab_boot_none"
-  ],
-  [
-   "gl",
-   "ab_disk_note"
-  ],
-  [
-   "gl",
-   "br_addr"
-  ],
-  [
-   "gl",
-   "br_bm_off"
-  ],
-  [
-   "gl",
-   "br_bm_on"
-  ],
-  [
-   "gl",
-   "br_bookmark"
-  ],
-  [
    "gl",
    "br_bookmarks"
-  ],
-  [
-   "gl",
-   "br_cleared"
-  ],
-  [
-   "gl",
-   "br_close_tab"
-  ],
-  [
-   "gl",
-   "br_dl_big"
-  ],
-  [
-   "gl",
-   "br_dl_cors"
-  ],
-  [
-   "gl",
-   "br_dl_done"
-  ],
-  [
-   "gl",
-   "br_dl_page"
-  ],
-  [
-   "gl",
-   "br_engine_silent"
-  ],
-  [
-   "gl",
-   "br_failed"
-  ],
-  [
-   "gl",
-   "br_filter"
-  ],
-  [
-   "gl",
-   "br_fwd"
-  ],
-  [
-   "gl",
-   "br_history"
-  ],
-  [
-   "gl",
-   "br_menu"
-  ],
-  [
-   "gl",
-   "br_new_tab"
-  ],
-  [
-   "gl",
-   "br_no_downloads"
-  ],
-  [
-   "gl",
-   "br_none_closed"
-  ],
-  [
-   "gl",
-   "br_now"
-  ],
-  [
-   "gl",
-   "br_recent"
-  ],
-  [
-   "gl",
-   "br_reload"
-  ],
-  [
-   "gl",
-   "br_reopen"
-  ],
-  [
-   "gl",
-   "br_retry"
-  ],
-  [
-   "gl",
-   "br_saved_to"
-  ],
-  [
-   "gl",
-   "br_search_engine"
-  ],
-  [
-   "gl",
-   "br_search_for"
-  ],
-  [
-   "gl",
-   "br_search_ph"
   ],
   [
    "gl",
@@ -5720,75 +2128,7 @@
   ],
   [
    "gl",
-   "plf_apps_one"
-  ],
-  [
-   "gl",
-   "plf_apps_other"
-  ],
-  [
-   "gl",
-   "plf_boots_one"
-  ],
-  [
-   "gl",
-   "plf_boots_other"
-  ],
-  [
-   "gl",
-   "plf_chars_one"
-  ],
-  [
-   "gl",
-   "plf_chars_other"
-  ],
-  [
-   "gl",
-   "plf_cores_one"
-  ],
-  [
-   "gl",
    "plf_cores_other"
-  ],
-  [
-   "gl",
-   "plf_files_one"
-  ],
-  [
-   "gl",
-   "plf_files_other"
-  ],
-  [
-   "gl",
-   "plf_folders_one"
-  ],
-  [
-   "gl",
-   "plf_folders_other"
-  ],
-  [
-   "gl",
-   "plf_items_one"
-  ],
-  [
-   "gl",
-   "plf_items_other"
-  ],
-  [
-   "gl",
-   "plf_langs_one"
-  ],
-  [
-   "gl",
-   "plf_langs_other"
-  ],
-  [
-   "gl",
-   "plf_lines_one"
-  ],
-  [
-   "gl",
-   "plf_lines_other"
   ],
   [
    "gl",
@@ -5804,107 +2144,7 @@
   ],
   [
    "gl",
-   "plf_secs_other"
-  ],
-  [
-   "gl",
-   "plf_strings_one"
-  ],
-  [
-   "gl",
-   "plf_strings_other"
-  ],
-  [
-   "gl",
-   "plf_windows_one"
-  ],
-  [
-   "gl",
-   "plf_windows_other"
-  ],
-  [
-   "gl",
-   "plf_words_one"
-  ],
-  [
-   "gl",
-   "plf_words_other"
-  ],
-  [
-   "gl",
-   "qs_batpct"
-  ],
-  [
-   "gl",
-   "qs_game"
-  ],
-  [
-   "gl",
-   "sec_boot"
-  ],
-  [
-   "gl",
-   "sec_clean"
-  ],
-  [
-   "gl",
-   "sec_found"
-  ],
-  [
-   "gl",
-   "sec_fw"
-  ],
-  [
-   "gl",
-   "sec_host_none"
-  ],
-  [
-   "gl",
-   "sec_no_firmware"
-  ],
-  [
-   "gl",
-   "sec_no_host"
-  ],
-  [
-   "gl",
-   "sec_not_yet"
-  ],
-  [
-   "gl",
    "sec_note"
-  ],
-  [
-   "gl",
-   "sec_reading"
-  ],
-  [
-   "gl",
-   "sec_scan"
-  ],
-  [
-   "gl",
-   "sec_scan_now"
-  ],
-  [
-   "gl",
-   "sec_scanned"
-  ],
-  [
-   "gl",
-   "sec_scanning"
-  ],
-  [
-   "gl",
-   "sec_title"
-  ],
-  [
-   "gl",
-   "sec_transport"
-  ],
-  [
-   "gl",
-   "seed_ideas_body"
   ],
   [
    "gl",
@@ -7264,19 +3504,7 @@
   ],
   [
    "hi",
-   "a_sec"
-  ],
-  [
-   "hi",
-   "ab_boot_none"
-  ],
-  [
-   "hi",
    "ab_disk_note"
-  ],
-  [
-   "hi",
-   "br_addr"
   ],
   [
    "hi",
@@ -7288,103 +3516,11 @@
   ],
   [
    "hi",
-   "br_bookmark"
-  ],
-  [
-   "hi",
-   "br_bookmarks"
-  ],
-  [
-   "hi",
-   "br_cleared"
-  ],
-  [
-   "hi",
-   "br_close_tab"
-  ],
-  [
-   "hi",
    "br_dl_big"
   ],
   [
    "hi",
    "br_dl_cors"
-  ],
-  [
-   "hi",
-   "br_dl_done"
-  ],
-  [
-   "hi",
-   "br_dl_page"
-  ],
-  [
-   "hi",
-   "br_engine_silent"
-  ],
-  [
-   "hi",
-   "br_failed"
-  ],
-  [
-   "hi",
-   "br_filter"
-  ],
-  [
-   "hi",
-   "br_fwd"
-  ],
-  [
-   "hi",
-   "br_history"
-  ],
-  [
-   "hi",
-   "br_menu"
-  ],
-  [
-   "hi",
-   "br_new_tab"
-  ],
-  [
-   "hi",
-   "br_no_downloads"
-  ],
-  [
-   "hi",
-   "br_none_closed"
-  ],
-  [
-   "hi",
-   "br_now"
-  ],
-  [
-   "hi",
-   "br_recent"
-  ],
-  [
-   "hi",
-   "br_reload"
-  ],
-  [
-   "hi",
-   "br_reopen"
-  ],
-  [
-   "hi",
-   "br_retry"
-  ],
-  [
-   "hi",
-   "br_saved_to"
-  ],
-  [
-   "hi",
-   "br_search_engine"
-  ],
-  [
-   "hi",
-   "br_search_for"
   ],
   [
    "hi",
@@ -7396,155 +3532,7 @@
   ],
   [
    "hi",
-   "plf_apps_one"
-  ],
-  [
-   "hi",
-   "plf_apps_other"
-  ],
-  [
-   "hi",
-   "plf_boots_one"
-  ],
-  [
-   "hi",
-   "plf_boots_other"
-  ],
-  [
-   "hi",
-   "plf_chars_one"
-  ],
-  [
-   "hi",
-   "plf_chars_other"
-  ],
-  [
-   "hi",
-   "plf_cores_one"
-  ],
-  [
-   "hi",
-   "plf_cores_other"
-  ],
-  [
-   "hi",
-   "plf_files_one"
-  ],
-  [
-   "hi",
-   "plf_files_other"
-  ],
-  [
-   "hi",
-   "plf_folders_one"
-  ],
-  [
-   "hi",
-   "plf_folders_other"
-  ],
-  [
-   "hi",
-   "plf_items_one"
-  ],
-  [
-   "hi",
-   "plf_items_other"
-  ],
-  [
-   "hi",
-   "plf_langs_one"
-  ],
-  [
-   "hi",
-   "plf_langs_other"
-  ],
-  [
-   "hi",
-   "plf_lines_one"
-  ],
-  [
-   "hi",
-   "plf_lines_other"
-  ],
-  [
-   "hi",
-   "plf_mins_one"
-  ],
-  [
-   "hi",
-   "plf_mins_other"
-  ],
-  [
-   "hi",
-   "plf_secs_one"
-  ],
-  [
-   "hi",
-   "plf_secs_other"
-  ],
-  [
-   "hi",
-   "plf_strings_one"
-  ],
-  [
-   "hi",
-   "plf_strings_other"
-  ],
-  [
-   "hi",
-   "plf_windows_one"
-  ],
-  [
-   "hi",
-   "plf_windows_other"
-  ],
-  [
-   "hi",
-   "plf_words_one"
-  ],
-  [
-   "hi",
-   "plf_words_other"
-  ],
-  [
-   "hi",
-   "qs_batpct"
-  ],
-  [
-   "hi",
-   "qs_game"
-  ],
-  [
-   "hi",
-   "sec_boot"
-  ],
-  [
-   "hi",
-   "sec_clean"
-  ],
-  [
-   "hi",
-   "sec_found"
-  ],
-  [
-   "hi",
-   "sec_fw"
-  ],
-  [
-   "hi",
-   "sec_host_none"
-  ],
-  [
-   "hi",
    "sec_no_firmware"
-  ],
-  [
-   "hi",
-   "sec_no_host"
-  ],
-  [
-   "hi",
-   "sec_not_yet"
   ],
   [
    "hi",
@@ -7552,39 +3540,7 @@
   ],
   [
    "hi",
-   "sec_reading"
-  ],
-  [
-   "hi",
-   "sec_scan"
-  ],
-  [
-   "hi",
-   "sec_scan_now"
-  ],
-  [
-   "hi",
-   "sec_scanned"
-  ],
-  [
-   "hi",
-   "sec_scanning"
-  ],
-  [
-   "hi",
-   "sec_title"
-  ],
-  [
-   "hi",
-   "sec_transport"
-  ],
-  [
-   "hi",
    "seed_ideas_body"
-  ],
-  [
-   "hi",
-   "seed_ideas_name"
   ],
   [
    "hr",
@@ -8292,287 +4248,7 @@
   ],
   [
    "hu",
-   "a_sec"
-  ],
-  [
-   "hu",
-   "ab_boot_none"
-  ],
-  [
-   "hu",
-   "ab_disk_note"
-  ],
-  [
-   "hu",
-   "br_addr"
-  ],
-  [
-   "hu",
-   "br_bm_off"
-  ],
-  [
-   "hu",
-   "br_bm_on"
-  ],
-  [
-   "hu",
-   "br_bookmark"
-  ],
-  [
-   "hu",
-   "br_bookmarks"
-  ],
-  [
-   "hu",
-   "br_cleared"
-  ],
-  [
-   "hu",
-   "br_close_tab"
-  ],
-  [
-   "hu",
-   "br_dl_big"
-  ],
-  [
-   "hu",
-   "br_dl_cors"
-  ],
-  [
-   "hu",
-   "br_dl_done"
-  ],
-  [
-   "hu",
-   "br_dl_page"
-  ],
-  [
-   "hu",
-   "br_engine_silent"
-  ],
-  [
-   "hu",
-   "br_failed"
-  ],
-  [
-   "hu",
-   "br_filter"
-  ],
-  [
-   "hu",
-   "br_fwd"
-  ],
-  [
-   "hu",
-   "br_history"
-  ],
-  [
-   "hu",
-   "br_menu"
-  ],
-  [
-   "hu",
-   "br_new_tab"
-  ],
-  [
-   "hu",
-   "br_no_downloads"
-  ],
-  [
-   "hu",
-   "br_none_closed"
-  ],
-  [
-   "hu",
-   "br_now"
-  ],
-  [
-   "hu",
-   "br_recent"
-  ],
-  [
-   "hu",
-   "br_reload"
-  ],
-  [
-   "hu",
-   "br_reopen"
-  ],
-  [
-   "hu",
-   "br_retry"
-  ],
-  [
-   "hu",
-   "br_saved_to"
-  ],
-  [
-   "hu",
-   "br_search_engine"
-  ],
-  [
-   "hu",
-   "br_search_for"
-  ],
-  [
-   "hu",
-   "br_search_ph"
-  ],
-  [
-   "hu",
-   "br_start_title"
-  ],
-  [
-   "hu",
-   "plf_apps_one"
-  ],
-  [
-   "hu",
-   "plf_apps_other"
-  ],
-  [
-   "hu",
-   "plf_boots_one"
-  ],
-  [
-   "hu",
-   "plf_boots_other"
-  ],
-  [
-   "hu",
-   "plf_chars_one"
-  ],
-  [
-   "hu",
-   "plf_chars_other"
-  ],
-  [
-   "hu",
-   "plf_cores_one"
-  ],
-  [
-   "hu",
-   "plf_cores_other"
-  ],
-  [
-   "hu",
-   "plf_files_one"
-  ],
-  [
-   "hu",
-   "plf_files_other"
-  ],
-  [
-   "hu",
-   "plf_folders_one"
-  ],
-  [
-   "hu",
-   "plf_folders_other"
-  ],
-  [
-   "hu",
-   "plf_items_one"
-  ],
-  [
-   "hu",
-   "plf_items_other"
-  ],
-  [
-   "hu",
-   "plf_langs_one"
-  ],
-  [
-   "hu",
-   "plf_langs_other"
-  ],
-  [
-   "hu",
-   "plf_lines_one"
-  ],
-  [
-   "hu",
-   "plf_lines_other"
-  ],
-  [
-   "hu",
-   "plf_mins_one"
-  ],
-  [
-   "hu",
-   "plf_mins_other"
-  ],
-  [
-   "hu",
    "plf_secs_one"
-  ],
-  [
-   "hu",
-   "plf_secs_other"
-  ],
-  [
-   "hu",
-   "plf_strings_one"
-  ],
-  [
-   "hu",
-   "plf_strings_other"
-  ],
-  [
-   "hu",
-   "plf_windows_one"
-  ],
-  [
-   "hu",
-   "plf_windows_other"
-  ],
-  [
-   "hu",
-   "plf_words_one"
-  ],
-  [
-   "hu",
-   "plf_words_other"
-  ],
-  [
-   "hu",
-   "qs_batpct"
-  ],
-  [
-   "hu",
-   "qs_game"
-  ],
-  [
-   "hu",
-   "sec_boot"
-  ],
-  [
-   "hu",
-   "sec_clean"
-  ],
-  [
-   "hu",
-   "sec_found"
-  ],
-  [
-   "hu",
-   "sec_fw"
-  ],
-  [
-   "hu",
-   "sec_host_none"
-  ],
-  [
-   "hu",
-   "sec_no_firmware"
-  ],
-  [
-   "hu",
-   "sec_no_host"
-  ],
-  [
-   "hu",
-   "sec_not_yet"
   ],
   [
    "hu",
@@ -8580,43 +4256,7 @@
   ],
   [
    "hu",
-   "sec_reading"
-  ],
-  [
-   "hu",
-   "sec_scan"
-  ],
-  [
-   "hu",
-   "sec_scan_now"
-  ],
-  [
-   "hu",
-   "sec_scanned"
-  ],
-  [
-   "hu",
-   "sec_scanning"
-  ],
-  [
-   "hu",
-   "sec_title"
-  ],
-  [
-   "hu",
-   "sec_transport"
-  ],
-  [
-   "hu",
    "seed_ideas_body"
-  ],
-  [
-   "hu",
-   "seed_ideas_name"
-  ],
-  [
-   "hy",
-   "a_sec"
   ],
   [
    "hy",
@@ -8625,10 +4265,6 @@
   [
    "hy",
    "ab_disk_note"
-  ],
-  [
-   "hy",
-   "br_addr"
   ],
   [
    "hy",
@@ -8648,10 +4284,6 @@
   ],
   [
    "hy",
-   "br_cleared"
-  ],
-  [
-   "hy",
    "br_close_tab"
   ],
   [
@@ -8664,35 +4296,7 @@
   ],
   [
    "hy",
-   "br_dl_done"
-  ],
-  [
-   "hy",
    "br_dl_page"
-  ],
-  [
-   "hy",
-   "br_engine_silent"
-  ],
-  [
-   "hy",
-   "br_failed"
-  ],
-  [
-   "hy",
-   "br_filter"
-  ],
-  [
-   "hy",
-   "br_fwd"
-  ],
-  [
-   "hy",
-   "br_history"
-  ],
-  [
-   "hy",
-   "br_menu"
   ],
   [
    "hy",
@@ -8700,19 +4304,7 @@
   ],
   [
    "hy",
-   "br_no_downloads"
-  ],
-  [
-   "hy",
    "br_none_closed"
-  ],
-  [
-   "hy",
-   "br_now"
-  ],
-  [
-   "hy",
-   "br_recent"
   ],
   [
    "hy",
@@ -8724,19 +4316,7 @@
   ],
   [
    "hy",
-   "br_retry"
-  ],
-  [
-   "hy",
-   "br_saved_to"
-  ],
-  [
-   "hy",
    "br_search_engine"
-  ],
-  [
-   "hy",
-   "br_search_for"
   ],
   [
    "hy",
@@ -8745,86 +4325,6 @@
   [
    "hy",
    "br_start_title"
-  ],
-  [
-   "hy",
-   "plf_apps_one"
-  ],
-  [
-   "hy",
-   "plf_apps_other"
-  ],
-  [
-   "hy",
-   "plf_boots_one"
-  ],
-  [
-   "hy",
-   "plf_boots_other"
-  ],
-  [
-   "hy",
-   "plf_chars_one"
-  ],
-  [
-   "hy",
-   "plf_chars_other"
-  ],
-  [
-   "hy",
-   "plf_cores_one"
-  ],
-  [
-   "hy",
-   "plf_cores_other"
-  ],
-  [
-   "hy",
-   "plf_files_one"
-  ],
-  [
-   "hy",
-   "plf_files_other"
-  ],
-  [
-   "hy",
-   "plf_folders_one"
-  ],
-  [
-   "hy",
-   "plf_folders_other"
-  ],
-  [
-   "hy",
-   "plf_items_one"
-  ],
-  [
-   "hy",
-   "plf_items_other"
-  ],
-  [
-   "hy",
-   "plf_langs_one"
-  ],
-  [
-   "hy",
-   "plf_langs_other"
-  ],
-  [
-   "hy",
-   "plf_lines_one"
-  ],
-  [
-   "hy",
-   "plf_lines_other"
-  ],
-  [
-   "hy",
-   "plf_mins_one"
-  ],
-  [
-   "hy",
-   "plf_mins_other"
   ],
   [
    "hy",
@@ -8832,34 +4332,6 @@
   ],
   [
    "hy",
-   "plf_secs_other"
-  ],
-  [
-   "hy",
-   "plf_strings_one"
-  ],
-  [
-   "hy",
-   "plf_strings_other"
-  ],
-  [
-   "hy",
-   "plf_windows_one"
-  ],
-  [
-   "hy",
-   "plf_windows_other"
-  ],
-  [
-   "hy",
-   "plf_words_one"
-  ],
-  [
-   "hy",
-   "plf_words_other"
-  ],
-  [
-   "hy",
    "qs_batpct"
   ],
   [
@@ -8868,23 +4340,7 @@
   ],
   [
    "hy",
-   "sec_boot"
-  ],
-  [
-   "hy",
-   "sec_clean"
-  ],
-  [
-   "hy",
-   "sec_found"
-  ],
-  [
-   "hy",
    "sec_fw"
-  ],
-  [
-   "hy",
-   "sec_host_none"
   ],
   [
    "hy",
@@ -8892,19 +4348,7 @@
   ],
   [
    "hy",
-   "sec_no_host"
-  ],
-  [
-   "hy",
-   "sec_not_yet"
-  ],
-  [
-   "hy",
    "sec_note"
-  ],
-  [
-   "hy",
-   "sec_reading"
   ],
   [
    "hy",
@@ -8916,99 +4360,15 @@
   ],
   [
    "hy",
-   "sec_scanned"
-  ],
-  [
-   "hy",
    "sec_scanning"
-  ],
-  [
-   "hy",
-   "sec_title"
-  ],
-  [
-   "hy",
-   "sec_transport"
   ],
   [
    "hy",
    "seed_ideas_body"
   ],
   [
-   "hy",
-   "seed_ideas_name"
-  ],
-  [
    "id",
    "ab_boot_none"
-  ],
-  [
-   "id",
-   "br_addr"
-  ],
-  [
-   "id",
-   "br_bm_off"
-  ],
-  [
-   "id",
-   "br_bm_on"
-  ],
-  [
-   "id",
-   "br_bookmark"
-  ],
-  [
-   "id",
-   "br_bookmarks"
-  ],
-  [
-   "id",
-   "br_cleared"
-  ],
-  [
-   "id",
-   "br_dl_done"
-  ],
-  [
-   "id",
-   "br_dl_page"
-  ],
-  [
-   "id",
-   "br_filter"
-  ],
-  [
-   "id",
-   "br_fwd"
-  ],
-  [
-   "id",
-   "br_history"
-  ],
-  [
-   "id",
-   "br_menu"
-  ],
-  [
-   "id",
-   "br_recent"
-  ],
-  [
-   "id",
-   "br_reload"
-  ],
-  [
-   "id",
-   "br_retry"
-  ],
-  [
-   "id",
-   "br_saved_to"
-  ],
-  [
-   "id",
-   "br_search_for"
   ],
   [
    "id",
@@ -9019,236 +4379,8 @@
    "br_start_title"
   ],
   [
-   "id",
-   "plf_apps_other"
-  ],
-  [
-   "id",
-   "plf_boots_other"
-  ],
-  [
-   "id",
-   "plf_chars_other"
-  ],
-  [
-   "id",
-   "plf_cores_other"
-  ],
-  [
-   "id",
-   "plf_files_other"
-  ],
-  [
-   "id",
-   "plf_folders_other"
-  ],
-  [
-   "id",
-   "plf_items_other"
-  ],
-  [
-   "id",
-   "plf_langs_other"
-  ],
-  [
-   "id",
-   "plf_lines_other"
-  ],
-  [
-   "id",
-   "plf_mins_other"
-  ],
-  [
-   "id",
-   "plf_secs_other"
-  ],
-  [
-   "id",
-   "plf_strings_other"
-  ],
-  [
-   "id",
-   "plf_windows_other"
-  ],
-  [
-   "id",
-   "plf_words_other"
-  ],
-  [
-   "id",
-   "sec_boot"
-  ],
-  [
-   "id",
-   "sec_found"
-  ],
-  [
-   "id",
-   "sec_fw"
-  ],
-  [
-   "id",
-   "sec_host_none"
-  ],
-  [
-   "id",
-   "sec_no_host"
-  ],
-  [
-   "id",
-   "sec_not_yet"
-  ],
-  [
-   "id",
-   "sec_note"
-  ],
-  [
-   "id",
-   "sec_reading"
-  ],
-  [
-   "id",
-   "sec_scan"
-  ],
-  [
-   "id",
-   "sec_scan_now"
-  ],
-  [
-   "id",
-   "sec_scanned"
-  ],
-  [
-   "id",
-   "sec_scanning"
-  ],
-  [
-   "id",
-   "seed_ideas_name"
-  ],
-  [
-   "ig",
-   "a_sec"
-  ],
-  [
    "ig",
    "ab_boot_none"
-  ],
-  [
-   "ig",
-   "ab_disk_note"
-  ],
-  [
-   "ig",
-   "br_addr"
-  ],
-  [
-   "ig",
-   "br_bm_off"
-  ],
-  [
-   "ig",
-   "br_bm_on"
-  ],
-  [
-   "ig",
-   "br_bookmark"
-  ],
-  [
-   "ig",
-   "br_bookmarks"
-  ],
-  [
-   "ig",
-   "br_cleared"
-  ],
-  [
-   "ig",
-   "br_close_tab"
-  ],
-  [
-   "ig",
-   "br_dl_big"
-  ],
-  [
-   "ig",
-   "br_dl_cors"
-  ],
-  [
-   "ig",
-   "br_dl_done"
-  ],
-  [
-   "ig",
-   "br_dl_page"
-  ],
-  [
-   "ig",
-   "br_engine_silent"
-  ],
-  [
-   "ig",
-   "br_failed"
-  ],
-  [
-   "ig",
-   "br_filter"
-  ],
-  [
-   "ig",
-   "br_fwd"
-  ],
-  [
-   "ig",
-   "br_history"
-  ],
-  [
-   "ig",
-   "br_menu"
-  ],
-  [
-   "ig",
-   "br_new_tab"
-  ],
-  [
-   "ig",
-   "br_no_downloads"
-  ],
-  [
-   "ig",
-   "br_none_closed"
-  ],
-  [
-   "ig",
-   "br_now"
-  ],
-  [
-   "ig",
-   "br_recent"
-  ],
-  [
-   "ig",
-   "br_reload"
-  ],
-  [
-   "ig",
-   "br_reopen"
-  ],
-  [
-   "ig",
-   "br_retry"
-  ],
-  [
-   "ig",
-   "br_saved_to"
-  ],
-  [
-   "ig",
-   "br_search_engine"
-  ],
-  [
-   "ig",
-   "br_search_for"
   ],
   [
    "ig",
@@ -9257,354 +4389,14 @@
   [
    "ig",
    "br_start_title"
-  ],
-  [
-   "ig",
-   "plf_apps_other"
-  ],
-  [
-   "ig",
-   "plf_boots_other"
-  ],
-  [
-   "ig",
-   "plf_chars_other"
-  ],
-  [
-   "ig",
-   "plf_cores_other"
-  ],
-  [
-   "ig",
-   "plf_files_other"
-  ],
-  [
-   "ig",
-   "plf_folders_other"
-  ],
-  [
-   "ig",
-   "plf_items_other"
-  ],
-  [
-   "ig",
-   "plf_langs_other"
-  ],
-  [
-   "ig",
-   "plf_lines_other"
-  ],
-  [
-   "ig",
-   "plf_mins_other"
-  ],
-  [
-   "ig",
-   "plf_secs_other"
-  ],
-  [
-   "ig",
-   "plf_strings_other"
-  ],
-  [
-   "ig",
-   "plf_windows_other"
-  ],
-  [
-   "ig",
-   "plf_words_other"
-  ],
-  [
-   "ig",
-   "qs_batpct"
-  ],
-  [
-   "ig",
-   "qs_game"
-  ],
-  [
-   "ig",
-   "sec_boot"
-  ],
-  [
-   "ig",
-   "sec_clean"
-  ],
-  [
-   "ig",
-   "sec_found"
-  ],
-  [
-   "ig",
-   "sec_fw"
-  ],
-  [
-   "ig",
-   "sec_host_none"
-  ],
-  [
-   "ig",
-   "sec_no_firmware"
-  ],
-  [
-   "ig",
-   "sec_no_host"
-  ],
-  [
-   "ig",
-   "sec_not_yet"
   ],
   [
    "ig",
    "sec_note"
   ],
   [
-   "ig",
-   "sec_reading"
-  ],
-  [
-   "ig",
-   "sec_scan"
-  ],
-  [
-   "ig",
-   "sec_scan_now"
-  ],
-  [
-   "ig",
-   "sec_scanned"
-  ],
-  [
-   "ig",
-   "sec_scanning"
-  ],
-  [
-   "ig",
-   "sec_title"
-  ],
-  [
-   "ig",
-   "sec_transport"
-  ],
-  [
-   "ig",
-   "seed_ideas_body"
-  ],
-  [
-   "ig",
-   "seed_ideas_name"
-  ],
-  [
-   "is",
-   "a_sec"
-  ],
-  [
-   "is",
-   "ab_boot_none"
-  ],
-  [
-   "is",
-   "ab_disk_note"
-  ],
-  [
-   "is",
-   "br_addr"
-  ],
-  [
-   "is",
-   "br_bm_off"
-  ],
-  [
-   "is",
-   "br_bm_on"
-  ],
-  [
-   "is",
-   "br_bookmark"
-  ],
-  [
-   "is",
-   "br_bookmarks"
-  ],
-  [
-   "is",
-   "br_cleared"
-  ],
-  [
-   "is",
-   "br_close_tab"
-  ],
-  [
-   "is",
-   "br_dl_big"
-  ],
-  [
-   "is",
-   "br_dl_cors"
-  ],
-  [
-   "is",
-   "br_dl_done"
-  ],
-  [
-   "is",
-   "br_dl_page"
-  ],
-  [
-   "is",
-   "br_engine_silent"
-  ],
-  [
-   "is",
-   "br_failed"
-  ],
-  [
-   "is",
-   "br_filter"
-  ],
-  [
-   "is",
-   "br_fwd"
-  ],
-  [
-   "is",
-   "br_history"
-  ],
-  [
-   "is",
-   "br_menu"
-  ],
-  [
-   "is",
-   "br_new_tab"
-  ],
-  [
-   "is",
-   "br_no_downloads"
-  ],
-  [
-   "is",
-   "br_none_closed"
-  ],
-  [
-   "is",
-   "br_now"
-  ],
-  [
-   "is",
-   "br_recent"
-  ],
-  [
-   "is",
-   "br_reload"
-  ],
-  [
-   "is",
-   "br_reopen"
-  ],
-  [
-   "is",
-   "br_retry"
-  ],
-  [
-   "is",
-   "br_saved_to"
-  ],
-  [
-   "is",
-   "br_search_engine"
-  ],
-  [
-   "is",
-   "br_search_for"
-  ],
-  [
    "is",
    "br_search_ph"
-  ],
-  [
-   "is",
-   "br_start_title"
-  ],
-  [
-   "is",
-   "plf_apps_one"
-  ],
-  [
-   "is",
-   "plf_apps_other"
-  ],
-  [
-   "is",
-   "plf_boots_one"
-  ],
-  [
-   "is",
-   "plf_boots_other"
-  ],
-  [
-   "is",
-   "plf_chars_one"
-  ],
-  [
-   "is",
-   "plf_chars_other"
-  ],
-  [
-   "is",
-   "plf_cores_one"
-  ],
-  [
-   "is",
-   "plf_cores_other"
-  ],
-  [
-   "is",
-   "plf_files_one"
-  ],
-  [
-   "is",
-   "plf_files_other"
-  ],
-  [
-   "is",
-   "plf_folders_one"
-  ],
-  [
-   "is",
-   "plf_folders_other"
-  ],
-  [
-   "is",
-   "plf_items_one"
-  ],
-  [
-   "is",
-   "plf_items_other"
-  ],
-  [
-   "is",
-   "plf_langs_one"
-  ],
-  [
-   "is",
-   "plf_langs_other"
-  ],
-  [
-   "is",
-   "plf_lines_one"
-  ],
-  [
-   "is",
-   "plf_lines_other"
-  ],
-  [
-   "is",
-   "plf_mins_one"
-  ],
-  [
-   "is",
-   "plf_mins_other"
   ],
   [
    "is",
@@ -9612,111 +4404,7 @@
   ],
   [
    "is",
-   "plf_secs_other"
-  ],
-  [
-   "is",
-   "plf_strings_one"
-  ],
-  [
-   "is",
-   "plf_strings_other"
-  ],
-  [
-   "is",
-   "plf_windows_one"
-  ],
-  [
-   "is",
-   "plf_windows_other"
-  ],
-  [
-   "is",
-   "plf_words_one"
-  ],
-  [
-   "is",
-   "plf_words_other"
-  ],
-  [
-   "is",
-   "qs_batpct"
-  ],
-  [
-   "is",
-   "qs_game"
-  ],
-  [
-   "is",
-   "sec_boot"
-  ],
-  [
-   "is",
-   "sec_clean"
-  ],
-  [
-   "is",
-   "sec_found"
-  ],
-  [
-   "is",
-   "sec_fw"
-  ],
-  [
-   "is",
-   "sec_host_none"
-  ],
-  [
-   "is",
-   "sec_no_firmware"
-  ],
-  [
-   "is",
-   "sec_no_host"
-  ],
-  [
-   "is",
-   "sec_not_yet"
-  ],
-  [
-   "is",
    "sec_note"
-  ],
-  [
-   "is",
-   "sec_reading"
-  ],
-  [
-   "is",
-   "sec_scan"
-  ],
-  [
-   "is",
-   "sec_scan_now"
-  ],
-  [
-   "is",
-   "sec_scanned"
-  ],
-  [
-   "is",
-   "sec_scanning"
-  ],
-  [
-   "is",
-   "sec_title"
-  ],
-  [
-   "is",
-   "sec_transport"
-  ],
-  [
-   "is",
-   "seed_ideas_body"
-  ],
-  [
-   "is",
-   "seed_ideas_name"
   ],
   [
    "it",
@@ -10100,19 +4788,7 @@
   ],
   [
    "ja",
-   "a_sec"
-  ],
-  [
-   "ja",
-   "ab_boot_none"
-  ],
-  [
-   "ja",
    "ab_disk_note"
-  ],
-  [
-   "ja",
-   "br_addr"
   ],
   [
    "ja",
@@ -10124,22 +4800,6 @@
   ],
   [
    "ja",
-   "br_bookmark"
-  ],
-  [
-   "ja",
-   "br_bookmarks"
-  ],
-  [
-   "ja",
-   "br_cleared"
-  ],
-  [
-   "ja",
-   "br_close_tab"
-  ],
-  [
-   "ja",
    "br_dl_big"
   ],
   [
@@ -10148,75 +4808,7 @@
   ],
   [
    "ja",
-   "br_dl_done"
-  ],
-  [
-   "ja",
-   "br_dl_page"
-  ],
-  [
-   "ja",
-   "br_engine_silent"
-  ],
-  [
-   "ja",
-   "br_failed"
-  ],
-  [
-   "ja",
-   "br_filter"
-  ],
-  [
-   "ja",
-   "br_fwd"
-  ],
-  [
-   "ja",
-   "br_history"
-  ],
-  [
-   "ja",
-   "br_menu"
-  ],
-  [
-   "ja",
-   "br_new_tab"
-  ],
-  [
-   "ja",
-   "br_no_downloads"
-  ],
-  [
-   "ja",
    "br_none_closed"
-  ],
-  [
-   "ja",
-   "br_now"
-  ],
-  [
-   "ja",
-   "br_recent"
-  ],
-  [
-   "ja",
-   "br_reload"
-  ],
-  [
-   "ja",
-   "br_reopen"
-  ],
-  [
-   "ja",
-   "br_retry"
-  ],
-  [
-   "ja",
-   "br_saved_to"
-  ],
-  [
-   "ja",
-   "br_search_engine"
   ],
   [
    "ja",
@@ -10232,115 +4824,11 @@
   ],
   [
    "ja",
-   "plf_apps_other"
-  ],
-  [
-   "ja",
-   "plf_boots_other"
-  ],
-  [
-   "ja",
-   "plf_chars_other"
-  ],
-  [
-   "ja",
-   "plf_cores_other"
-  ],
-  [
-   "ja",
-   "plf_files_other"
-  ],
-  [
-   "ja",
-   "plf_folders_other"
-  ],
-  [
-   "ja",
-   "plf_items_other"
-  ],
-  [
-   "ja",
-   "plf_langs_other"
-  ],
-  [
-   "ja",
-   "plf_lines_other"
-  ],
-  [
-   "ja",
-   "plf_mins_other"
-  ],
-  [
-   "ja",
-   "plf_secs_other"
-  ],
-  [
-   "ja",
-   "plf_strings_other"
-  ],
-  [
-   "ja",
-   "plf_windows_other"
-  ],
-  [
-   "ja",
-   "plf_words_other"
-  ],
-  [
-   "ja",
-   "qs_batpct"
-  ],
-  [
-   "ja",
-   "qs_game"
-  ],
-  [
-   "ja",
-   "sec_boot"
-  ],
-  [
-   "ja",
-   "sec_clean"
-  ],
-  [
-   "ja",
-   "sec_found"
-  ],
-  [
-   "ja",
-   "sec_fw"
-  ],
-  [
-   "ja",
-   "sec_host_none"
-  ],
-  [
-   "ja",
    "sec_no_firmware"
   ],
   [
    "ja",
-   "sec_no_host"
-  ],
-  [
-   "ja",
-   "sec_not_yet"
-  ],
-  [
-   "ja",
    "sec_note"
-  ],
-  [
-   "ja",
-   "sec_reading"
-  ],
-  [
-   "ja",
-   "sec_scan"
-  ],
-  [
-   "ja",
-   "sec_scan_now"
   ],
   [
    "ja",
@@ -10348,27 +4836,7 @@
   ],
   [
    "ja",
-   "sec_scanning"
-  ],
-  [
-   "ja",
-   "sec_title"
-  ],
-  [
-   "ja",
-   "sec_transport"
-  ],
-  [
-   "ja",
    "seed_ideas_body"
-  ],
-  [
-   "ja",
-   "seed_ideas_name"
-  ],
-  [
-   "ka",
-   "a_sec"
   ],
   [
    "ka",
@@ -10380,27 +4848,11 @@
   ],
   [
    "ka",
-   "br_addr"
-  ],
-  [
-   "ka",
    "br_bm_off"
   ],
   [
    "ka",
    "br_bm_on"
-  ],
-  [
-   "ka",
-   "br_bookmark"
-  ],
-  [
-   "ka",
-   "br_bookmarks"
-  ],
-  [
-   "ka",
-   "br_cleared"
   ],
   [
    "ka",
@@ -10416,35 +4868,7 @@
   ],
   [
    "ka",
-   "br_dl_done"
-  ],
-  [
-   "ka",
    "br_dl_page"
-  ],
-  [
-   "ka",
-   "br_engine_silent"
-  ],
-  [
-   "ka",
-   "br_failed"
-  ],
-  [
-   "ka",
-   "br_filter"
-  ],
-  [
-   "ka",
-   "br_fwd"
-  ],
-  [
-   "ka",
-   "br_history"
-  ],
-  [
-   "ka",
-   "br_menu"
   ],
   [
    "ka",
@@ -10452,19 +4876,7 @@
   ],
   [
    "ka",
-   "br_no_downloads"
-  ],
-  [
-   "ka",
    "br_none_closed"
-  ],
-  [
-   "ka",
-   "br_now"
-  ],
-  [
-   "ka",
-   "br_recent"
   ],
   [
    "ka",
@@ -10476,19 +4888,7 @@
   ],
   [
    "ka",
-   "br_retry"
-  ],
-  [
-   "ka",
-   "br_saved_to"
-  ],
-  [
-   "ka",
    "br_search_engine"
-  ],
-  [
-   "ka",
-   "br_search_for"
   ],
   [
    "ka",
@@ -10500,143 +4900,7 @@
   ],
   [
    "ka",
-   "plf_apps_one"
-  ],
-  [
-   "ka",
-   "plf_apps_other"
-  ],
-  [
-   "ka",
-   "plf_boots_one"
-  ],
-  [
-   "ka",
-   "plf_boots_other"
-  ],
-  [
-   "ka",
-   "plf_chars_one"
-  ],
-  [
-   "ka",
-   "plf_chars_other"
-  ],
-  [
-   "ka",
-   "plf_cores_one"
-  ],
-  [
-   "ka",
-   "plf_cores_other"
-  ],
-  [
-   "ka",
-   "plf_files_one"
-  ],
-  [
-   "ka",
-   "plf_files_other"
-  ],
-  [
-   "ka",
-   "plf_folders_one"
-  ],
-  [
-   "ka",
-   "plf_folders_other"
-  ],
-  [
-   "ka",
-   "plf_items_one"
-  ],
-  [
-   "ka",
-   "plf_items_other"
-  ],
-  [
-   "ka",
-   "plf_langs_one"
-  ],
-  [
-   "ka",
-   "plf_langs_other"
-  ],
-  [
-   "ka",
-   "plf_lines_one"
-  ],
-  [
-   "ka",
-   "plf_lines_other"
-  ],
-  [
-   "ka",
-   "plf_mins_one"
-  ],
-  [
-   "ka",
-   "plf_mins_other"
-  ],
-  [
-   "ka",
-   "plf_secs_one"
-  ],
-  [
-   "ka",
-   "plf_secs_other"
-  ],
-  [
-   "ka",
-   "plf_strings_one"
-  ],
-  [
-   "ka",
-   "plf_strings_other"
-  ],
-  [
-   "ka",
-   "plf_windows_one"
-  ],
-  [
-   "ka",
-   "plf_windows_other"
-  ],
-  [
-   "ka",
-   "plf_words_one"
-  ],
-  [
-   "ka",
-   "plf_words_other"
-  ],
-  [
-   "ka",
-   "qs_batpct"
-  ],
-  [
-   "ka",
-   "qs_game"
-  ],
-  [
-   "ka",
-   "sec_boot"
-  ],
-  [
-   "ka",
-   "sec_clean"
-  ],
-  [
-   "ka",
-   "sec_found"
-  ],
-  [
-   "ka",
    "sec_fw"
-  ],
-  [
-   "ka",
-   "sec_host_none"
   ],
   [
    "ka",
@@ -10644,19 +4908,7 @@
   ],
   [
    "ka",
-   "sec_no_host"
-  ],
-  [
-   "ka",
-   "sec_not_yet"
-  ],
-  [
-   "ka",
    "sec_note"
-  ],
-  [
-   "ka",
-   "sec_reading"
   ],
   [
    "ka",
@@ -10672,27 +4924,7 @@
   ],
   [
    "ka",
-   "sec_scanning"
-  ],
-  [
-   "ka",
-   "sec_title"
-  ],
-  [
-   "ka",
-   "sec_transport"
-  ],
-  [
-   "ka",
    "seed_ideas_body"
-  ],
-  [
-   "ka",
-   "seed_ideas_name"
-  ],
-  [
-   "kk",
-   "a_sec"
   ],
   [
    "kk",
@@ -10701,34 +4933,6 @@
   [
    "kk",
    "ab_disk_note"
-  ],
-  [
-   "kk",
-   "br_addr"
-  ],
-  [
-   "kk",
-   "br_bm_off"
-  ],
-  [
-   "kk",
-   "br_bm_on"
-  ],
-  [
-   "kk",
-   "br_bookmark"
-  ],
-  [
-   "kk",
-   "br_bookmarks"
-  ],
-  [
-   "kk",
-   "br_cleared"
-  ],
-  [
-   "kk",
-   "br_close_tab"
   ],
   [
    "kk",
@@ -10740,71 +4944,7 @@
   ],
   [
    "kk",
-   "br_dl_done"
-  ],
-  [
-   "kk",
-   "br_dl_page"
-  ],
-  [
-   "kk",
-   "br_engine_silent"
-  ],
-  [
-   "kk",
-   "br_failed"
-  ],
-  [
-   "kk",
-   "br_filter"
-  ],
-  [
-   "kk",
-   "br_fwd"
-  ],
-  [
-   "kk",
-   "br_history"
-  ],
-  [
-   "kk",
-   "br_menu"
-  ],
-  [
-   "kk",
-   "br_new_tab"
-  ],
-  [
-   "kk",
    "br_no_downloads"
-  ],
-  [
-   "kk",
-   "br_none_closed"
-  ],
-  [
-   "kk",
-   "br_now"
-  ],
-  [
-   "kk",
-   "br_recent"
-  ],
-  [
-   "kk",
-   "br_reload"
-  ],
-  [
-   "kk",
-   "br_reopen"
-  ],
-  [
-   "kk",
-   "br_retry"
-  ],
-  [
-   "kk",
-   "br_saved_to"
   ],
   [
    "kk",
@@ -10812,59 +4952,7 @@
   ],
   [
    "kk",
-   "br_search_for"
-  ],
-  [
-   "kk",
-   "br_search_ph"
-  ],
-  [
-   "kk",
    "br_start_title"
-  ],
-  [
-   "kk",
-   "plf_apps_one"
-  ],
-  [
-   "kk",
-   "plf_apps_other"
-  ],
-  [
-   "kk",
-   "plf_boots_one"
-  ],
-  [
-   "kk",
-   "plf_boots_other"
-  ],
-  [
-   "kk",
-   "plf_chars_one"
-  ],
-  [
-   "kk",
-   "plf_chars_other"
-  ],
-  [
-   "kk",
-   "plf_cores_one"
-  ],
-  [
-   "kk",
-   "plf_cores_other"
-  ],
-  [
-   "kk",
-   "plf_files_one"
-  ],
-  [
-   "kk",
-   "plf_files_other"
-  ],
-  [
-   "kk",
-   "plf_folders_one"
   ],
   [
    "kk",
@@ -10872,15 +4960,7 @@
   ],
   [
    "kk",
-   "plf_items_one"
-  ],
-  [
-   "kk",
    "plf_items_other"
-  ],
-  [
-   "kk",
-   "plf_langs_one"
   ],
   [
    "kk",
@@ -10888,67 +4968,7 @@
   ],
   [
    "kk",
-   "plf_lines_one"
-  ],
-  [
-   "kk",
-   "plf_lines_other"
-  ],
-  [
-   "kk",
-   "plf_mins_one"
-  ],
-  [
-   "kk",
-   "plf_mins_other"
-  ],
-  [
-   "kk",
-   "plf_secs_one"
-  ],
-  [
-   "kk",
-   "plf_secs_other"
-  ],
-  [
-   "kk",
-   "plf_strings_one"
-  ],
-  [
-   "kk",
-   "plf_strings_other"
-  ],
-  [
-   "kk",
-   "plf_windows_one"
-  ],
-  [
-   "kk",
-   "plf_windows_other"
-  ],
-  [
-   "kk",
-   "plf_words_one"
-  ],
-  [
-   "kk",
    "plf_words_other"
-  ],
-  [
-   "kk",
-   "qs_batpct"
-  ],
-  [
-   "kk",
-   "qs_game"
-  ],
-  [
-   "kk",
-   "sec_boot"
-  ],
-  [
-   "kk",
-   "sec_clean"
   ],
   [
    "kk",
@@ -10956,67 +4976,11 @@
   ],
   [
    "kk",
-   "sec_fw"
-  ],
-  [
-   "kk",
-   "sec_host_none"
-  ],
-  [
-   "kk",
-   "sec_no_firmware"
-  ],
-  [
-   "kk",
-   "sec_no_host"
-  ],
-  [
-   "kk",
-   "sec_not_yet"
-  ],
-  [
-   "kk",
    "sec_note"
   ],
   [
    "kk",
-   "sec_reading"
-  ],
-  [
-   "kk",
-   "sec_scan"
-  ],
-  [
-   "kk",
-   "sec_scan_now"
-  ],
-  [
-   "kk",
-   "sec_scanned"
-  ],
-  [
-   "kk",
-   "sec_scanning"
-  ],
-  [
-   "kk",
-   "sec_title"
-  ],
-  [
-   "kk",
-   "sec_transport"
-  ],
-  [
-   "kk",
    "seed_ideas_body"
-  ],
-  [
-   "kk",
-   "seed_ideas_name"
-  ],
-  [
-   "km",
-   "a_sec"
   ],
   [
    "km",
@@ -11028,27 +4992,11 @@
   ],
   [
    "km",
-   "br_addr"
-  ],
-  [
-   "km",
    "br_bm_off"
   ],
   [
    "km",
    "br_bm_on"
-  ],
-  [
-   "km",
-   "br_bookmark"
-  ],
-  [
-   "km",
-   "br_bookmarks"
-  ],
-  [
-   "km",
-   "br_cleared"
   ],
   [
    "km",
@@ -11064,79 +5012,11 @@
   ],
   [
    "km",
-   "br_dl_done"
-  ],
-  [
-   "km",
-   "br_dl_page"
-  ],
-  [
-   "km",
-   "br_engine_silent"
-  ],
-  [
-   "km",
-   "br_failed"
-  ],
-  [
-   "km",
-   "br_filter"
-  ],
-  [
-   "km",
-   "br_fwd"
-  ],
-  [
-   "km",
-   "br_history"
-  ],
-  [
-   "km",
-   "br_menu"
-  ],
-  [
-   "km",
-   "br_new_tab"
-  ],
-  [
-   "km",
-   "br_no_downloads"
-  ],
-  [
-   "km",
    "br_none_closed"
   ],
   [
    "km",
-   "br_now"
-  ],
-  [
-   "km",
-   "br_recent"
-  ],
-  [
-   "km",
-   "br_reload"
-  ],
-  [
-   "km",
    "br_reopen"
-  ],
-  [
-   "km",
-   "br_retry"
-  ],
-  [
-   "km",
-   "br_saved_to"
-  ],
-  [
-   "km",
-   "br_search_engine"
-  ],
-  [
-   "km",
-   "br_search_for"
   ],
   [
    "km",
@@ -11148,87 +5028,7 @@
   ],
   [
    "km",
-   "plf_apps_other"
-  ],
-  [
-   "km",
-   "plf_boots_other"
-  ],
-  [
-   "km",
-   "plf_chars_other"
-  ],
-  [
-   "km",
-   "plf_cores_other"
-  ],
-  [
-   "km",
-   "plf_files_other"
-  ],
-  [
-   "km",
-   "plf_folders_other"
-  ],
-  [
-   "km",
-   "plf_items_other"
-  ],
-  [
-   "km",
-   "plf_langs_other"
-  ],
-  [
-   "km",
-   "plf_lines_other"
-  ],
-  [
-   "km",
-   "plf_mins_other"
-  ],
-  [
-   "km",
-   "plf_secs_other"
-  ],
-  [
-   "km",
-   "plf_strings_other"
-  ],
-  [
-   "km",
-   "plf_windows_other"
-  ],
-  [
-   "km",
-   "plf_words_other"
-  ],
-  [
-   "km",
-   "qs_batpct"
-  ],
-  [
-   "km",
    "qs_game"
-  ],
-  [
-   "km",
-   "sec_boot"
-  ],
-  [
-   "km",
-   "sec_clean"
-  ],
-  [
-   "km",
-   "sec_found"
-  ],
-  [
-   "km",
-   "sec_fw"
-  ],
-  [
-   "km",
-   "sec_host_none"
   ],
   [
    "km",
@@ -11236,19 +5036,7 @@
   ],
   [
    "km",
-   "sec_no_host"
-  ],
-  [
-   "km",
-   "sec_not_yet"
-  ],
-  [
-   "km",
    "sec_note"
-  ],
-  [
-   "km",
-   "sec_reading"
   ],
   [
    "km",
@@ -11268,19 +5056,7 @@
   ],
   [
    "km",
-   "sec_title"
-  ],
-  [
-   "km",
-   "sec_transport"
-  ],
-  [
-   "km",
    "seed_ideas_body"
-  ],
-  [
-   "km",
-   "seed_ideas_name"
   ],
   [
    "kn",
@@ -11608,19 +5384,11 @@
   ],
   [
    "ko",
-   "a_sec"
-  ],
-  [
-   "ko",
    "ab_boot_none"
   ],
   [
    "ko",
    "ab_disk_note"
-  ],
-  [
-   "ko",
-   "br_addr"
   ],
   [
    "ko",
@@ -11640,10 +5408,6 @@
   ],
   [
    "ko",
-   "br_cleared"
-  ],
-  [
-   "ko",
    "br_close_tab"
   ],
   [
@@ -11656,35 +5420,7 @@
   ],
   [
    "ko",
-   "br_dl_done"
-  ],
-  [
-   "ko",
    "br_dl_page"
-  ],
-  [
-   "ko",
-   "br_engine_silent"
-  ],
-  [
-   "ko",
-   "br_failed"
-  ],
-  [
-   "ko",
-   "br_filter"
-  ],
-  [
-   "ko",
-   "br_fwd"
-  ],
-  [
-   "ko",
-   "br_history"
-  ],
-  [
-   "ko",
-   "br_menu"
   ],
   [
    "ko",
@@ -11692,39 +5428,11 @@
   ],
   [
    "ko",
-   "br_no_downloads"
-  ],
-  [
-   "ko",
    "br_none_closed"
   ],
   [
    "ko",
-   "br_now"
-  ],
-  [
-   "ko",
-   "br_recent"
-  ],
-  [
-   "ko",
-   "br_reload"
-  ],
-  [
-   "ko",
    "br_reopen"
-  ],
-  [
-   "ko",
-   "br_retry"
-  ],
-  [
-   "ko",
-   "br_saved_to"
-  ],
-  [
-   "ko",
-   "br_search_engine"
   ],
   [
    "ko",
@@ -11740,99 +5448,7 @@
   ],
   [
    "ko",
-   "plf_apps_other"
-  ],
-  [
-   "ko",
-   "plf_boots_other"
-  ],
-  [
-   "ko",
-   "plf_chars_other"
-  ],
-  [
-   "ko",
-   "plf_cores_other"
-  ],
-  [
-   "ko",
-   "plf_files_other"
-  ],
-  [
-   "ko",
-   "plf_folders_other"
-  ],
-  [
-   "ko",
-   "plf_items_other"
-  ],
-  [
-   "ko",
-   "plf_langs_other"
-  ],
-  [
-   "ko",
-   "plf_lines_other"
-  ],
-  [
-   "ko",
-   "plf_mins_other"
-  ],
-  [
-   "ko",
-   "plf_secs_other"
-  ],
-  [
-   "ko",
-   "plf_strings_other"
-  ],
-  [
-   "ko",
-   "plf_windows_other"
-  ],
-  [
-   "ko",
-   "plf_words_other"
-  ],
-  [
-   "ko",
-   "qs_batpct"
-  ],
-  [
-   "ko",
-   "qs_game"
-  ],
-  [
-   "ko",
-   "sec_boot"
-  ],
-  [
-   "ko",
-   "sec_clean"
-  ],
-  [
-   "ko",
-   "sec_found"
-  ],
-  [
-   "ko",
-   "sec_fw"
-  ],
-  [
-   "ko",
-   "sec_host_none"
-  ],
-  [
-   "ko",
    "sec_no_firmware"
-  ],
-  [
-   "ko",
-   "sec_no_host"
-  ],
-  [
-   "ko",
-   "sec_not_yet"
   ],
   [
    "ko",
@@ -11840,39 +5456,7 @@
   ],
   [
    "ko",
-   "sec_reading"
-  ],
-  [
-   "ko",
-   "sec_scan"
-  ],
-  [
-   "ko",
-   "sec_scan_now"
-  ],
-  [
-   "ko",
-   "sec_scanned"
-  ],
-  [
-   "ko",
-   "sec_scanning"
-  ],
-  [
-   "ko",
-   "sec_title"
-  ],
-  [
-   "ko",
-   "sec_transport"
-  ],
-  [
-   "ko",
    "seed_ideas_body"
-  ],
-  [
-   "ko",
-   "seed_ideas_name"
   ],
   [
    "ku",
@@ -12848,215 +6432,7 @@
   ],
   [
    "lb",
-   "a_sec"
-  ],
-  [
-   "lb",
-   "ab_boot_none"
-  ],
-  [
-   "lb",
-   "ab_disk_note"
-  ],
-  [
-   "lb",
-   "br_addr"
-  ],
-  [
-   "lb",
-   "br_bm_off"
-  ],
-  [
-   "lb",
-   "br_bm_on"
-  ],
-  [
-   "lb",
-   "br_bookmark"
-  ],
-  [
-   "lb",
-   "br_bookmarks"
-  ],
-  [
-   "lb",
-   "br_cleared"
-  ],
-  [
-   "lb",
-   "br_close_tab"
-  ],
-  [
-   "lb",
-   "br_dl_big"
-  ],
-  [
-   "lb",
-   "br_dl_cors"
-  ],
-  [
-   "lb",
-   "br_dl_done"
-  ],
-  [
-   "lb",
-   "br_dl_page"
-  ],
-  [
-   "lb",
-   "br_engine_silent"
-  ],
-  [
-   "lb",
-   "br_failed"
-  ],
-  [
-   "lb",
-   "br_filter"
-  ],
-  [
-   "lb",
-   "br_fwd"
-  ],
-  [
-   "lb",
-   "br_history"
-  ],
-  [
-   "lb",
-   "br_menu"
-  ],
-  [
-   "lb",
-   "br_new_tab"
-  ],
-  [
-   "lb",
-   "br_no_downloads"
-  ],
-  [
-   "lb",
-   "br_none_closed"
-  ],
-  [
-   "lb",
-   "br_now"
-  ],
-  [
-   "lb",
-   "br_recent"
-  ],
-  [
-   "lb",
-   "br_reload"
-  ],
-  [
-   "lb",
-   "br_reopen"
-  ],
-  [
-   "lb",
-   "br_retry"
-  ],
-  [
-   "lb",
-   "br_saved_to"
-  ],
-  [
-   "lb",
-   "br_search_engine"
-  ],
-  [
-   "lb",
-   "br_search_for"
-  ],
-  [
-   "lb",
-   "br_search_ph"
-  ],
-  [
-   "lb",
    "br_start_title"
-  ],
-  [
-   "lb",
-   "plf_apps_one"
-  ],
-  [
-   "lb",
-   "plf_apps_other"
-  ],
-  [
-   "lb",
-   "plf_boots_one"
-  ],
-  [
-   "lb",
-   "plf_boots_other"
-  ],
-  [
-   "lb",
-   "plf_chars_one"
-  ],
-  [
-   "lb",
-   "plf_chars_other"
-  ],
-  [
-   "lb",
-   "plf_cores_one"
-  ],
-  [
-   "lb",
-   "plf_cores_other"
-  ],
-  [
-   "lb",
-   "plf_files_one"
-  ],
-  [
-   "lb",
-   "plf_files_other"
-  ],
-  [
-   "lb",
-   "plf_folders_one"
-  ],
-  [
-   "lb",
-   "plf_folders_other"
-  ],
-  [
-   "lb",
-   "plf_items_one"
-  ],
-  [
-   "lb",
-   "plf_items_other"
-  ],
-  [
-   "lb",
-   "plf_langs_one"
-  ],
-  [
-   "lb",
-   "plf_langs_other"
-  ],
-  [
-   "lb",
-   "plf_lines_one"
-  ],
-  [
-   "lb",
-   "plf_lines_other"
-  ],
-  [
-   "lb",
-   "plf_mins_one"
-  ],
-  [
-   "lb",
-   "plf_mins_other"
   ],
   [
    "lb",
@@ -13064,115 +6440,11 @@
   ],
   [
    "lb",
-   "plf_secs_other"
-  ],
-  [
-   "lb",
-   "plf_strings_one"
-  ],
-  [
-   "lb",
-   "plf_strings_other"
-  ],
-  [
-   "lb",
-   "plf_windows_one"
-  ],
-  [
-   "lb",
-   "plf_windows_other"
-  ],
-  [
-   "lb",
-   "plf_words_one"
-  ],
-  [
-   "lb",
-   "plf_words_other"
-  ],
-  [
-   "lb",
-   "qs_batpct"
-  ],
-  [
-   "lb",
-   "qs_game"
-  ],
-  [
-   "lb",
-   "sec_boot"
-  ],
-  [
-   "lb",
-   "sec_clean"
-  ],
-  [
-   "lb",
-   "sec_found"
-  ],
-  [
-   "lb",
-   "sec_fw"
-  ],
-  [
-   "lb",
-   "sec_host_none"
-  ],
-  [
-   "lb",
    "sec_no_firmware"
   ],
   [
    "lb",
-   "sec_no_host"
-  ],
-  [
-   "lb",
-   "sec_not_yet"
-  ],
-  [
-   "lb",
    "sec_note"
-  ],
-  [
-   "lb",
-   "sec_reading"
-  ],
-  [
-   "lb",
-   "sec_scan"
-  ],
-  [
-   "lb",
-   "sec_scan_now"
-  ],
-  [
-   "lb",
-   "sec_scanned"
-  ],
-  [
-   "lb",
-   "sec_scanning"
-  ],
-  [
-   "lb",
-   "sec_title"
-  ],
-  [
-   "lb",
-   "sec_transport"
-  ],
-  [
-   "lb",
-   "seed_ideas_body"
-  ],
-  [
-   "lb",
-   "seed_ideas_name"
-  ],
-  [
-   "lo",
-   "a_sec"
   ],
   [
    "lo",
@@ -13184,10 +6456,6 @@
   ],
   [
    "lo",
-   "br_addr"
-  ],
-  [
-   "lo",
    "br_bm_off"
   ],
   [
@@ -13196,15 +6464,7 @@
   ],
   [
    "lo",
-   "br_bookmark"
-  ],
-  [
-   "lo",
    "br_bookmarks"
-  ],
-  [
-   "lo",
-   "br_cleared"
   ],
   [
    "lo",
@@ -13220,34 +6480,6 @@
   ],
   [
    "lo",
-   "br_dl_done"
-  ],
-  [
-   "lo",
-   "br_dl_page"
-  ],
-  [
-   "lo",
-   "br_engine_silent"
-  ],
-  [
-   "lo",
-   "br_failed"
-  ],
-  [
-   "lo",
-   "br_filter"
-  ],
-  [
-   "lo",
-   "br_fwd"
-  ],
-  [
-   "lo",
-   "br_history"
-  ],
-  [
-   "lo",
    "br_menu"
   ],
   [
@@ -13256,43 +6488,11 @@
   ],
   [
    "lo",
-   "br_no_downloads"
-  ],
-  [
-   "lo",
    "br_none_closed"
   ],
   [
    "lo",
-   "br_now"
-  ],
-  [
-   "lo",
-   "br_recent"
-  ],
-  [
-   "lo",
-   "br_reload"
-  ],
-  [
-   "lo",
    "br_reopen"
-  ],
-  [
-   "lo",
-   "br_retry"
-  ],
-  [
-   "lo",
-   "br_saved_to"
-  ],
-  [
-   "lo",
-   "br_search_engine"
-  ],
-  [
-   "lo",
-   "br_search_for"
   ],
   [
    "lo",
@@ -13301,62 +6501,6 @@
   [
    "lo",
    "br_start_title"
-  ],
-  [
-   "lo",
-   "plf_apps_other"
-  ],
-  [
-   "lo",
-   "plf_boots_other"
-  ],
-  [
-   "lo",
-   "plf_chars_other"
-  ],
-  [
-   "lo",
-   "plf_cores_other"
-  ],
-  [
-   "lo",
-   "plf_files_other"
-  ],
-  [
-   "lo",
-   "plf_folders_other"
-  ],
-  [
-   "lo",
-   "plf_items_other"
-  ],
-  [
-   "lo",
-   "plf_langs_other"
-  ],
-  [
-   "lo",
-   "plf_lines_other"
-  ],
-  [
-   "lo",
-   "plf_mins_other"
-  ],
-  [
-   "lo",
-   "plf_secs_other"
-  ],
-  [
-   "lo",
-   "plf_strings_other"
-  ],
-  [
-   "lo",
-   "plf_windows_other"
-  ],
-  [
-   "lo",
-   "plf_words_other"
   ],
   [
    "lo",
@@ -13372,27 +6516,7 @@
   ],
   [
    "lo",
-   "sec_clean"
-  ],
-  [
-   "lo",
-   "sec_found"
-  ],
-  [
-   "lo",
-   "sec_fw"
-  ],
-  [
-   "lo",
-   "sec_host_none"
-  ],
-  [
-   "lo",
    "sec_no_firmware"
-  ],
-  [
-   "lo",
-   "sec_no_host"
   ],
   [
    "lo",
@@ -13404,39 +6528,7 @@
   ],
   [
    "lo",
-   "sec_reading"
-  ],
-  [
-   "lo",
-   "sec_scan"
-  ],
-  [
-   "lo",
-   "sec_scan_now"
-  ],
-  [
-   "lo",
-   "sec_scanned"
-  ],
-  [
-   "lo",
-   "sec_scanning"
-  ],
-  [
-   "lo",
-   "sec_title"
-  ],
-  [
-   "lo",
-   "sec_transport"
-  ],
-  [
-   "lo",
    "seed_ideas_body"
-  ],
-  [
-   "lo",
-   "seed_ideas_name"
   ],
   [
    "lt",
@@ -14580,19 +7672,7 @@
   ],
   [
    "mk",
-   "a_sec"
-  ],
-  [
-   "mk",
-   "ab_boot_none"
-  ],
-  [
-   "mk",
    "ab_disk_note"
-  ],
-  [
-   "mk",
-   "br_addr"
   ],
   [
    "mk",
@@ -14604,103 +7684,11 @@
   ],
   [
    "mk",
-   "br_bookmark"
-  ],
-  [
-   "mk",
-   "br_bookmarks"
-  ],
-  [
-   "mk",
-   "br_cleared"
-  ],
-  [
-   "mk",
-   "br_close_tab"
-  ],
-  [
-   "mk",
    "br_dl_big"
   ],
   [
    "mk",
    "br_dl_cors"
-  ],
-  [
-   "mk",
-   "br_dl_done"
-  ],
-  [
-   "mk",
-   "br_dl_page"
-  ],
-  [
-   "mk",
-   "br_engine_silent"
-  ],
-  [
-   "mk",
-   "br_failed"
-  ],
-  [
-   "mk",
-   "br_filter"
-  ],
-  [
-   "mk",
-   "br_fwd"
-  ],
-  [
-   "mk",
-   "br_history"
-  ],
-  [
-   "mk",
-   "br_menu"
-  ],
-  [
-   "mk",
-   "br_new_tab"
-  ],
-  [
-   "mk",
-   "br_no_downloads"
-  ],
-  [
-   "mk",
-   "br_none_closed"
-  ],
-  [
-   "mk",
-   "br_now"
-  ],
-  [
-   "mk",
-   "br_recent"
-  ],
-  [
-   "mk",
-   "br_reload"
-  ],
-  [
-   "mk",
-   "br_reopen"
-  ],
-  [
-   "mk",
-   "br_retry"
-  ],
-  [
-   "mk",
-   "br_saved_to"
-  ],
-  [
-   "mk",
-   "br_search_engine"
-  ],
-  [
-   "mk",
-   "br_search_for"
   ],
   [
    "mk",
@@ -14712,143 +7700,7 @@
   ],
   [
    "mk",
-   "plf_apps_one"
-  ],
-  [
-   "mk",
-   "plf_apps_other"
-  ],
-  [
-   "mk",
-   "plf_boots_one"
-  ],
-  [
-   "mk",
-   "plf_boots_other"
-  ],
-  [
-   "mk",
-   "plf_chars_one"
-  ],
-  [
-   "mk",
-   "plf_chars_other"
-  ],
-  [
-   "mk",
-   "plf_cores_one"
-  ],
-  [
-   "mk",
-   "plf_cores_other"
-  ],
-  [
-   "mk",
-   "plf_files_one"
-  ],
-  [
-   "mk",
-   "plf_files_other"
-  ],
-  [
-   "mk",
-   "plf_folders_one"
-  ],
-  [
-   "mk",
-   "plf_folders_other"
-  ],
-  [
-   "mk",
-   "plf_items_one"
-  ],
-  [
-   "mk",
-   "plf_items_other"
-  ],
-  [
-   "mk",
-   "plf_langs_one"
-  ],
-  [
-   "mk",
-   "plf_langs_other"
-  ],
-  [
-   "mk",
-   "plf_lines_one"
-  ],
-  [
-   "mk",
-   "plf_lines_other"
-  ],
-  [
-   "mk",
-   "plf_mins_one"
-  ],
-  [
-   "mk",
-   "plf_mins_other"
-  ],
-  [
-   "mk",
-   "plf_secs_one"
-  ],
-  [
-   "mk",
-   "plf_secs_other"
-  ],
-  [
-   "mk",
-   "plf_strings_one"
-  ],
-  [
-   "mk",
-   "plf_strings_other"
-  ],
-  [
-   "mk",
-   "plf_windows_one"
-  ],
-  [
-   "mk",
-   "plf_windows_other"
-  ],
-  [
-   "mk",
-   "plf_words_one"
-  ],
-  [
-   "mk",
-   "plf_words_other"
-  ],
-  [
-   "mk",
-   "qs_batpct"
-  ],
-  [
-   "mk",
-   "qs_game"
-  ],
-  [
-   "mk",
-   "sec_boot"
-  ],
-  [
-   "mk",
-   "sec_clean"
-  ],
-  [
-   "mk",
    "sec_found"
-  ],
-  [
-   "mk",
-   "sec_fw"
-  ],
-  [
-   "mk",
-   "sec_host_none"
   ],
   [
    "mk",
@@ -14856,51 +7708,11 @@
   ],
   [
    "mk",
-   "sec_no_host"
-  ],
-  [
-   "mk",
-   "sec_not_yet"
-  ],
-  [
-   "mk",
    "sec_note"
   ],
   [
    "mk",
-   "sec_reading"
-  ],
-  [
-   "mk",
-   "sec_scan"
-  ],
-  [
-   "mk",
-   "sec_scan_now"
-  ],
-  [
-   "mk",
-   "sec_scanned"
-  ],
-  [
-   "mk",
-   "sec_scanning"
-  ],
-  [
-   "mk",
-   "sec_title"
-  ],
-  [
-   "mk",
-   "sec_transport"
-  ],
-  [
-   "mk",
    "seed_ideas_body"
-  ],
-  [
-   "mk",
-   "seed_ideas_name"
   ],
   [
    "ml",
@@ -15876,67 +8688,7 @@
   ],
   [
    "ms",
-   "a_sec"
-  ],
-  [
-   "ms",
    "ab_boot_none"
-  ],
-  [
-   "ms",
-   "ab_disk_note"
-  ],
-  [
-   "ms",
-   "br_addr"
-  ],
-  [
-   "ms",
-   "br_bm_off"
-  ],
-  [
-   "ms",
-   "br_bm_on"
-  ],
-  [
-   "ms",
-   "br_bookmark"
-  ],
-  [
-   "ms",
-   "br_bookmarks"
-  ],
-  [
-   "ms",
-   "br_cleared"
-  ],
-  [
-   "ms",
-   "br_close_tab"
-  ],
-  [
-   "ms",
-   "br_dl_big"
-  ],
-  [
-   "ms",
-   "br_dl_cors"
-  ],
-  [
-   "ms",
-   "br_dl_done"
-  ],
-  [
-   "ms",
-   "br_dl_page"
-  ],
-  [
-   "ms",
-   "br_engine_silent"
-  ],
-  [
-   "ms",
-   "br_failed"
   ],
   [
    "ms",
@@ -15944,203 +8696,11 @@
   ],
   [
    "ms",
-   "br_fwd"
-  ],
-  [
-   "ms",
-   "br_history"
-  ],
-  [
-   "ms",
-   "br_menu"
-  ],
-  [
-   "ms",
-   "br_new_tab"
-  ],
-  [
-   "ms",
-   "br_no_downloads"
-  ],
-  [
-   "ms",
-   "br_none_closed"
-  ],
-  [
-   "ms",
-   "br_now"
-  ],
-  [
-   "ms",
-   "br_recent"
-  ],
-  [
-   "ms",
    "br_reload"
   ],
   [
    "ms",
-   "br_reopen"
-  ],
-  [
-   "ms",
-   "br_retry"
-  ],
-  [
-   "ms",
-   "br_saved_to"
-  ],
-  [
-   "ms",
-   "br_search_engine"
-  ],
-  [
-   "ms",
-   "br_search_for"
-  ],
-  [
-   "ms",
-   "br_search_ph"
-  ],
-  [
-   "ms",
-   "br_start_title"
-  ],
-  [
-   "ms",
-   "plf_apps_other"
-  ],
-  [
-   "ms",
-   "plf_boots_other"
-  ],
-  [
-   "ms",
-   "plf_chars_other"
-  ],
-  [
-   "ms",
-   "plf_cores_other"
-  ],
-  [
-   "ms",
-   "plf_files_other"
-  ],
-  [
-   "ms",
-   "plf_folders_other"
-  ],
-  [
-   "ms",
-   "plf_items_other"
-  ],
-  [
-   "ms",
-   "plf_langs_other"
-  ],
-  [
-   "ms",
-   "plf_lines_other"
-  ],
-  [
-   "ms",
-   "plf_mins_other"
-  ],
-  [
-   "ms",
-   "plf_secs_other"
-  ],
-  [
-   "ms",
-   "plf_strings_other"
-  ],
-  [
-   "ms",
-   "plf_windows_other"
-  ],
-  [
-   "ms",
-   "plf_words_other"
-  ],
-  [
-   "ms",
-   "qs_batpct"
-  ],
-  [
-   "ms",
-   "qs_game"
-  ],
-  [
-   "ms",
-   "sec_boot"
-  ],
-  [
-   "ms",
-   "sec_clean"
-  ],
-  [
-   "ms",
-   "sec_found"
-  ],
-  [
-   "ms",
-   "sec_fw"
-  ],
-  [
-   "ms",
-   "sec_host_none"
-  ],
-  [
-   "ms",
-   "sec_no_firmware"
-  ],
-  [
-   "ms",
-   "sec_no_host"
-  ],
-  [
-   "ms",
-   "sec_not_yet"
-  ],
-  [
-   "ms",
    "sec_note"
-  ],
-  [
-   "ms",
-   "sec_reading"
-  ],
-  [
-   "ms",
-   "sec_scan"
-  ],
-  [
-   "ms",
-   "sec_scan_now"
-  ],
-  [
-   "ms",
-   "sec_scanned"
-  ],
-  [
-   "ms",
-   "sec_scanning"
-  ],
-  [
-   "ms",
-   "sec_title"
-  ],
-  [
-   "ms",
-   "sec_transport"
-  ],
-  [
-   "ms",
-   "seed_ideas_body"
-  ],
-  [
-   "ms",
-   "seed_ideas_name"
   ],
   [
    "mt",
@@ -16424,19 +8984,11 @@
   ],
   [
    "my",
-   "a_sec"
-  ],
-  [
-   "my",
    "ab_boot_none"
   ],
   [
    "my",
    "ab_disk_note"
-  ],
-  [
-   "my",
-   "br_addr"
   ],
   [
    "my",
@@ -16448,15 +9000,7 @@
   ],
   [
    "my",
-   "br_bookmark"
-  ],
-  [
-   "my",
    "br_bookmarks"
-  ],
-  [
-   "my",
-   "br_cleared"
   ],
   [
    "my",
@@ -16472,31 +9016,11 @@
   ],
   [
    "my",
-   "br_dl_done"
-  ],
-  [
-   "my",
    "br_dl_page"
   ],
   [
    "my",
-   "br_engine_silent"
-  ],
-  [
-   "my",
-   "br_failed"
-  ],
-  [
-   "my",
    "br_filter"
-  ],
-  [
-   "my",
-   "br_fwd"
-  ],
-  [
-   "my",
-   "br_history"
   ],
   [
    "my",
@@ -16512,39 +9036,11 @@
   ],
   [
    "my",
-   "br_none_closed"
-  ],
-  [
-   "my",
-   "br_now"
-  ],
-  [
-   "my",
-   "br_recent"
-  ],
-  [
-   "my",
-   "br_reload"
-  ],
-  [
-   "my",
    "br_reopen"
   ],
   [
    "my",
-   "br_retry"
-  ],
-  [
-   "my",
-   "br_saved_to"
-  ],
-  [
-   "my",
    "br_search_engine"
-  ],
-  [
-   "my",
-   "br_search_for"
   ],
   [
    "my",
@@ -16556,79 +9052,11 @@
   ],
   [
    "my",
-   "plf_apps_other"
-  ],
-  [
-   "my",
-   "plf_boots_other"
-  ],
-  [
-   "my",
-   "plf_chars_other"
-  ],
-  [
-   "my",
-   "plf_cores_other"
-  ],
-  [
-   "my",
-   "plf_files_other"
-  ],
-  [
-   "my",
-   "plf_folders_other"
-  ],
-  [
-   "my",
-   "plf_items_other"
-  ],
-  [
-   "my",
-   "plf_langs_other"
-  ],
-  [
-   "my",
-   "plf_lines_other"
-  ],
-  [
-   "my",
-   "plf_mins_other"
-  ],
-  [
-   "my",
-   "plf_secs_other"
-  ],
-  [
-   "my",
-   "plf_strings_other"
-  ],
-  [
-   "my",
    "plf_windows_other"
   ],
   [
    "my",
-   "plf_words_other"
-  ],
-  [
-   "my",
-   "qs_batpct"
-  ],
-  [
-   "my",
    "qs_game"
-  ],
-  [
-   "my",
-   "sec_boot"
-  ],
-  [
-   "my",
-   "sec_clean"
-  ],
-  [
-   "my",
-   "sec_found"
   ],
   [
    "my",
@@ -16644,19 +9072,7 @@
   ],
   [
    "my",
-   "sec_no_host"
-  ],
-  [
-   "my",
-   "sec_not_yet"
-  ],
-  [
-   "my",
    "sec_note"
-  ],
-  [
-   "my",
-   "sec_reading"
   ],
   [
    "my",
@@ -16685,10 +9101,6 @@
   [
    "my",
    "seed_ideas_body"
-  ],
-  [
-   "my",
-   "seed_ideas_name"
   ],
   [
    "ne",
@@ -17016,103 +9428,7 @@
   ],
   [
    "nl",
-   "a_sec"
-  ],
-  [
-   "nl",
    "ab_boot_none"
-  ],
-  [
-   "nl",
-   "ab_disk_note"
-  ],
-  [
-   "nl",
-   "br_addr"
-  ],
-  [
-   "nl",
-   "br_bm_off"
-  ],
-  [
-   "nl",
-   "br_bm_on"
-  ],
-  [
-   "nl",
-   "br_bookmark"
-  ],
-  [
-   "nl",
-   "br_bookmarks"
-  ],
-  [
-   "nl",
-   "br_cleared"
-  ],
-  [
-   "nl",
-   "br_close_tab"
-  ],
-  [
-   "nl",
-   "br_dl_big"
-  ],
-  [
-   "nl",
-   "br_dl_cors"
-  ],
-  [
-   "nl",
-   "br_dl_done"
-  ],
-  [
-   "nl",
-   "br_dl_page"
-  ],
-  [
-   "nl",
-   "br_engine_silent"
-  ],
-  [
-   "nl",
-   "br_failed"
-  ],
-  [
-   "nl",
-   "br_filter"
-  ],
-  [
-   "nl",
-   "br_fwd"
-  ],
-  [
-   "nl",
-   "br_history"
-  ],
-  [
-   "nl",
-   "br_menu"
-  ],
-  [
-   "nl",
-   "br_new_tab"
-  ],
-  [
-   "nl",
-   "br_no_downloads"
-  ],
-  [
-   "nl",
-   "br_none_closed"
-  ],
-  [
-   "nl",
-   "br_now"
-  ],
-  [
-   "nl",
-   "br_recent"
   ],
   [
    "nl",
@@ -17120,39 +9436,7 @@
   ],
   [
    "nl",
-   "br_reopen"
-  ],
-  [
-   "nl",
-   "br_retry"
-  ],
-  [
-   "nl",
-   "br_saved_to"
-  ],
-  [
-   "nl",
-   "br_search_engine"
-  ],
-  [
-   "nl",
-   "br_search_for"
-  ],
-  [
-   "nl",
-   "br_search_ph"
-  ],
-  [
-   "nl",
    "br_start_title"
-  ],
-  [
-   "nl",
-   "plf_apps_one"
-  ],
-  [
-   "nl",
-   "plf_apps_other"
   ],
   [
    "nl",
@@ -17160,71 +9444,7 @@
   ],
   [
    "nl",
-   "plf_boots_other"
-  ],
-  [
-   "nl",
-   "plf_chars_one"
-  ],
-  [
-   "nl",
-   "plf_chars_other"
-  ],
-  [
-   "nl",
-   "plf_cores_one"
-  ],
-  [
-   "nl",
-   "plf_cores_other"
-  ],
-  [
-   "nl",
-   "plf_files_one"
-  ],
-  [
-   "nl",
-   "plf_files_other"
-  ],
-  [
-   "nl",
    "plf_folders_one"
-  ],
-  [
-   "nl",
-   "plf_folders_other"
-  ],
-  [
-   "nl",
-   "plf_items_one"
-  ],
-  [
-   "nl",
-   "plf_items_other"
-  ],
-  [
-   "nl",
-   "plf_langs_one"
-  ],
-  [
-   "nl",
-   "plf_langs_other"
-  ],
-  [
-   "nl",
-   "plf_lines_one"
-  ],
-  [
-   "nl",
-   "plf_lines_other"
-  ],
-  [
-   "nl",
-   "plf_mins_one"
-  ],
-  [
-   "nl",
-   "plf_mins_other"
   ],
   [
    "nl",
@@ -17232,51 +9452,7 @@
   ],
   [
    "nl",
-   "plf_secs_other"
-  ],
-  [
-   "nl",
    "plf_strings_one"
-  ],
-  [
-   "nl",
-   "plf_strings_other"
-  ],
-  [
-   "nl",
-   "plf_windows_one"
-  ],
-  [
-   "nl",
-   "plf_windows_other"
-  ],
-  [
-   "nl",
-   "plf_words_one"
-  ],
-  [
-   "nl",
-   "plf_words_other"
-  ],
-  [
-   "nl",
-   "qs_batpct"
-  ],
-  [
-   "nl",
-   "qs_game"
-  ],
-  [
-   "nl",
-   "sec_boot"
-  ],
-  [
-   "nl",
-   "sec_clean"
-  ],
-  [
-   "nl",
-   "sec_found"
   ],
   [
    "nl",
@@ -17284,59 +9460,7 @@
   ],
   [
    "nl",
-   "sec_host_none"
-  ],
-  [
-   "nl",
-   "sec_no_firmware"
-  ],
-  [
-   "nl",
-   "sec_no_host"
-  ],
-  [
-   "nl",
-   "sec_not_yet"
-  ],
-  [
-   "nl",
    "sec_note"
-  ],
-  [
-   "nl",
-   "sec_reading"
-  ],
-  [
-   "nl",
-   "sec_scan"
-  ],
-  [
-   "nl",
-   "sec_scan_now"
-  ],
-  [
-   "nl",
-   "sec_scanned"
-  ],
-  [
-   "nl",
-   "sec_scanning"
-  ],
-  [
-   "nl",
-   "sec_title"
-  ],
-  [
-   "nl",
-   "sec_transport"
-  ],
-  [
-   "nl",
-   "seed_ideas_body"
-  ],
-  [
-   "nl",
-   "seed_ideas_name"
   ],
   [
    "no",
@@ -25420,19 +17544,7 @@
   ],
   [
    "th",
-   "a_sec"
-  ],
-  [
-   "th",
-   "ab_boot_none"
-  ],
-  [
-   "th",
    "ab_disk_note"
-  ],
-  [
-   "th",
-   "br_addr"
   ],
   [
    "th",
@@ -25444,22 +17556,6 @@
   ],
   [
    "th",
-   "br_bookmark"
-  ],
-  [
-   "th",
-   "br_bookmarks"
-  ],
-  [
-   "th",
-   "br_cleared"
-  ],
-  [
-   "th",
-   "br_close_tab"
-  ],
-  [
-   "th",
    "br_dl_big"
   ],
   [
@@ -25468,83 +17564,7 @@
   ],
   [
    "th",
-   "br_dl_done"
-  ],
-  [
-   "th",
-   "br_dl_page"
-  ],
-  [
-   "th",
-   "br_engine_silent"
-  ],
-  [
-   "th",
-   "br_failed"
-  ],
-  [
-   "th",
-   "br_filter"
-  ],
-  [
-   "th",
-   "br_fwd"
-  ],
-  [
-   "th",
-   "br_history"
-  ],
-  [
-   "th",
-   "br_menu"
-  ],
-  [
-   "th",
-   "br_new_tab"
-  ],
-  [
-   "th",
-   "br_no_downloads"
-  ],
-  [
-   "th",
-   "br_none_closed"
-  ],
-  [
-   "th",
-   "br_now"
-  ],
-  [
-   "th",
-   "br_recent"
-  ],
-  [
-   "th",
-   "br_reload"
-  ],
-  [
-   "th",
    "br_reopen"
-  ],
-  [
-   "th",
-   "br_retry"
-  ],
-  [
-   "th",
-   "br_saved_to"
-  ],
-  [
-   "th",
-   "br_search_engine"
-  ],
-  [
-   "th",
-   "br_search_for"
-  ],
-  [
-   "th",
-   "br_search_ph"
   ],
   [
    "th",
@@ -25552,115 +17572,7 @@
   ],
   [
    "th",
-   "plf_apps_other"
-  ],
-  [
-   "th",
-   "plf_boots_other"
-  ],
-  [
-   "th",
-   "plf_chars_other"
-  ],
-  [
-   "th",
-   "plf_cores_other"
-  ],
-  [
-   "th",
-   "plf_files_other"
-  ],
-  [
-   "th",
-   "plf_folders_other"
-  ],
-  [
-   "th",
-   "plf_items_other"
-  ],
-  [
-   "th",
-   "plf_langs_other"
-  ],
-  [
-   "th",
-   "plf_lines_other"
-  ],
-  [
-   "th",
-   "plf_mins_other"
-  ],
-  [
-   "th",
-   "plf_secs_other"
-  ],
-  [
-   "th",
-   "plf_strings_other"
-  ],
-  [
-   "th",
-   "plf_windows_other"
-  ],
-  [
-   "th",
-   "plf_words_other"
-  ],
-  [
-   "th",
-   "qs_batpct"
-  ],
-  [
-   "th",
-   "qs_game"
-  ],
-  [
-   "th",
-   "sec_boot"
-  ],
-  [
-   "th",
-   "sec_clean"
-  ],
-  [
-   "th",
-   "sec_found"
-  ],
-  [
-   "th",
-   "sec_fw"
-  ],
-  [
-   "th",
-   "sec_host_none"
-  ],
-  [
-   "th",
-   "sec_no_firmware"
-  ],
-  [
-   "th",
-   "sec_no_host"
-  ],
-  [
-   "th",
-   "sec_not_yet"
-  ],
-  [
-   "th",
    "sec_note"
-  ],
-  [
-   "th",
-   "sec_reading"
-  ],
-  [
-   "th",
-   "sec_scan"
-  ],
-  [
-   "th",
-   "sec_scan_now"
   ],
   [
    "th",
@@ -25668,23 +17580,7 @@
   ],
   [
    "th",
-   "sec_scanning"
-  ],
-  [
-   "th",
-   "sec_title"
-  ],
-  [
-   "th",
-   "sec_transport"
-  ],
-  [
-   "th",
    "seed_ideas_body"
-  ],
-  [
-   "th",
-   "seed_ideas_name"
   ],
   [
    "tl",
@@ -26012,127 +17908,7 @@
   ],
   [
    "tr",
-   "a_sec"
-  ],
-  [
-   "tr",
-   "ab_boot_none"
-  ],
-  [
-   "tr",
-   "ab_disk_note"
-  ],
-  [
-   "tr",
-   "br_addr"
-  ],
-  [
-   "tr",
-   "br_bm_off"
-  ],
-  [
-   "tr",
-   "br_bm_on"
-  ],
-  [
-   "tr",
-   "br_bookmark"
-  ],
-  [
-   "tr",
-   "br_bookmarks"
-  ],
-  [
-   "tr",
-   "br_cleared"
-  ],
-  [
-   "tr",
-   "br_close_tab"
-  ],
-  [
-   "tr",
-   "br_dl_big"
-  ],
-  [
-   "tr",
    "br_dl_cors"
-  ],
-  [
-   "tr",
-   "br_dl_done"
-  ],
-  [
-   "tr",
-   "br_dl_page"
-  ],
-  [
-   "tr",
-   "br_engine_silent"
-  ],
-  [
-   "tr",
-   "br_failed"
-  ],
-  [
-   "tr",
-   "br_filter"
-  ],
-  [
-   "tr",
-   "br_fwd"
-  ],
-  [
-   "tr",
-   "br_history"
-  ],
-  [
-   "tr",
-   "br_menu"
-  ],
-  [
-   "tr",
-   "br_new_tab"
-  ],
-  [
-   "tr",
-   "br_no_downloads"
-  ],
-  [
-   "tr",
-   "br_none_closed"
-  ],
-  [
-   "tr",
-   "br_now"
-  ],
-  [
-   "tr",
-   "br_recent"
-  ],
-  [
-   "tr",
-   "br_reload"
-  ],
-  [
-   "tr",
-   "br_reopen"
-  ],
-  [
-   "tr",
-   "br_retry"
-  ],
-  [
-   "tr",
-   "br_saved_to"
-  ],
-  [
-   "tr",
-   "br_search_engine"
-  ],
-  [
-   "tr",
-   "br_search_for"
   ],
   [
    "tr",
@@ -26140,199 +17916,11 @@
   ],
   [
    "tr",
-   "br_start_title"
-  ],
-  [
-   "tr",
-   "plf_apps_one"
-  ],
-  [
-   "tr",
-   "plf_apps_other"
-  ],
-  [
-   "tr",
-   "plf_boots_one"
-  ],
-  [
-   "tr",
-   "plf_boots_other"
-  ],
-  [
-   "tr",
-   "plf_chars_one"
-  ],
-  [
-   "tr",
-   "plf_chars_other"
-  ],
-  [
-   "tr",
-   "plf_cores_one"
-  ],
-  [
-   "tr",
-   "plf_cores_other"
-  ],
-  [
-   "tr",
-   "plf_files_one"
-  ],
-  [
-   "tr",
-   "plf_files_other"
-  ],
-  [
-   "tr",
-   "plf_folders_one"
-  ],
-  [
-   "tr",
-   "plf_folders_other"
-  ],
-  [
-   "tr",
-   "plf_items_one"
-  ],
-  [
-   "tr",
-   "plf_items_other"
-  ],
-  [
-   "tr",
-   "plf_langs_one"
-  ],
-  [
-   "tr",
-   "plf_langs_other"
-  ],
-  [
-   "tr",
-   "plf_lines_one"
-  ],
-  [
-   "tr",
-   "plf_lines_other"
-  ],
-  [
-   "tr",
-   "plf_mins_one"
-  ],
-  [
-   "tr",
-   "plf_mins_other"
-  ],
-  [
-   "tr",
    "plf_secs_one"
   ],
   [
    "tr",
-   "plf_secs_other"
-  ],
-  [
-   "tr",
-   "plf_strings_one"
-  ],
-  [
-   "tr",
-   "plf_strings_other"
-  ],
-  [
-   "tr",
-   "plf_windows_one"
-  ],
-  [
-   "tr",
-   "plf_windows_other"
-  ],
-  [
-   "tr",
-   "plf_words_one"
-  ],
-  [
-   "tr",
-   "plf_words_other"
-  ],
-  [
-   "tr",
-   "qs_batpct"
-  ],
-  [
-   "tr",
-   "qs_game"
-  ],
-  [
-   "tr",
-   "sec_boot"
-  ],
-  [
-   "tr",
-   "sec_clean"
-  ],
-  [
-   "tr",
-   "sec_found"
-  ],
-  [
-   "tr",
-   "sec_fw"
-  ],
-  [
-   "tr",
-   "sec_host_none"
-  ],
-  [
-   "tr",
-   "sec_no_firmware"
-  ],
-  [
-   "tr",
-   "sec_no_host"
-  ],
-  [
-   "tr",
-   "sec_not_yet"
-  ],
-  [
-   "tr",
    "sec_note"
-  ],
-  [
-   "tr",
-   "sec_reading"
-  ],
-  [
-   "tr",
-   "sec_scan"
-  ],
-  [
-   "tr",
-   "sec_scan_now"
-  ],
-  [
-   "tr",
-   "sec_scanned"
-  ],
-  [
-   "tr",
-   "sec_scanning"
-  ],
-  [
-   "tr",
-   "sec_title"
-  ],
-  [
-   "tr",
-   "sec_transport"
-  ],
-  [
-   "tr",
-   "seed_ideas_body"
-  ],
-  [
-   "tr",
-   "seed_ideas_name"
   ],
   [
    "uk",
@@ -26772,19 +18360,11 @@
   ],
   [
    "ur",
-   "a_sec"
-  ],
-  [
-   "ur",
    "ab_boot_none"
   ],
   [
    "ur",
    "ab_disk_note"
-  ],
-  [
-   "ur",
-   "br_addr"
   ],
   [
    "ur",
@@ -26804,95 +18384,11 @@
   ],
   [
    "ur",
-   "br_cleared"
-  ],
-  [
-   "ur",
-   "br_close_tab"
-  ],
-  [
-   "ur",
    "br_dl_big"
   ],
   [
    "ur",
    "br_dl_cors"
-  ],
-  [
-   "ur",
-   "br_dl_done"
-  ],
-  [
-   "ur",
-   "br_dl_page"
-  ],
-  [
-   "ur",
-   "br_engine_silent"
-  ],
-  [
-   "ur",
-   "br_failed"
-  ],
-  [
-   "ur",
-   "br_filter"
-  ],
-  [
-   "ur",
-   "br_fwd"
-  ],
-  [
-   "ur",
-   "br_history"
-  ],
-  [
-   "ur",
-   "br_menu"
-  ],
-  [
-   "ur",
-   "br_new_tab"
-  ],
-  [
-   "ur",
-   "br_no_downloads"
-  ],
-  [
-   "ur",
-   "br_none_closed"
-  ],
-  [
-   "ur",
-   "br_now"
-  ],
-  [
-   "ur",
-   "br_recent"
-  ],
-  [
-   "ur",
-   "br_reload"
-  ],
-  [
-   "ur",
-   "br_reopen"
-  ],
-  [
-   "ur",
-   "br_retry"
-  ],
-  [
-   "ur",
-   "br_saved_to"
-  ],
-  [
-   "ur",
-   "br_search_engine"
-  ],
-  [
-   "ur",
-   "br_search_for"
   ],
   [
    "ur",
@@ -26904,135 +18400,7 @@
   ],
   [
    "ur",
-   "plf_apps_one"
-  ],
-  [
-   "ur",
-   "plf_apps_other"
-  ],
-  [
-   "ur",
-   "plf_boots_one"
-  ],
-  [
-   "ur",
-   "plf_boots_other"
-  ],
-  [
-   "ur",
-   "plf_chars_one"
-  ],
-  [
-   "ur",
-   "plf_chars_other"
-  ],
-  [
-   "ur",
-   "plf_cores_one"
-  ],
-  [
-   "ur",
-   "plf_cores_other"
-  ],
-  [
-   "ur",
-   "plf_files_one"
-  ],
-  [
-   "ur",
-   "plf_files_other"
-  ],
-  [
-   "ur",
-   "plf_folders_one"
-  ],
-  [
-   "ur",
-   "plf_folders_other"
-  ],
-  [
-   "ur",
-   "plf_items_one"
-  ],
-  [
-   "ur",
-   "plf_items_other"
-  ],
-  [
-   "ur",
-   "plf_langs_one"
-  ],
-  [
-   "ur",
-   "plf_langs_other"
-  ],
-  [
-   "ur",
-   "plf_lines_one"
-  ],
-  [
-   "ur",
-   "plf_lines_other"
-  ],
-  [
-   "ur",
-   "plf_mins_one"
-  ],
-  [
-   "ur",
-   "plf_mins_other"
-  ],
-  [
-   "ur",
-   "plf_secs_one"
-  ],
-  [
-   "ur",
-   "plf_secs_other"
-  ],
-  [
-   "ur",
-   "plf_strings_one"
-  ],
-  [
-   "ur",
-   "plf_strings_other"
-  ],
-  [
-   "ur",
-   "plf_windows_one"
-  ],
-  [
-   "ur",
-   "plf_windows_other"
-  ],
-  [
-   "ur",
-   "plf_words_one"
-  ],
-  [
-   "ur",
    "plf_words_other"
-  ],
-  [
-   "ur",
-   "qs_batpct"
-  ],
-  [
-   "ur",
-   "qs_game"
-  ],
-  [
-   "ur",
-   "sec_boot"
-  ],
-  [
-   "ur",
-   "sec_clean"
-  ],
-  [
-   "ur",
-   "sec_found"
   ],
   [
    "ur",
@@ -27040,19 +18408,7 @@
   ],
   [
    "ur",
-   "sec_host_none"
-  ],
-  [
-   "ur",
    "sec_no_firmware"
-  ],
-  [
-   "ur",
-   "sec_no_host"
-  ],
-  [
-   "ur",
-   "sec_not_yet"
   ],
   [
    "ur",
@@ -27060,163 +18416,7 @@
   ],
   [
    "ur",
-   "sec_reading"
-  ],
-  [
-   "ur",
-   "sec_scan"
-  ],
-  [
-   "ur",
-   "sec_scan_now"
-  ],
-  [
-   "ur",
-   "sec_scanned"
-  ],
-  [
-   "ur",
-   "sec_scanning"
-  ],
-  [
-   "ur",
-   "sec_title"
-  ],
-  [
-   "ur",
-   "sec_transport"
-  ],
-  [
-   "ur",
    "seed_ideas_body"
-  ],
-  [
-   "ur",
-   "seed_ideas_name"
-  ],
-  [
-   "uz",
-   "a_sec"
-  ],
-  [
-   "uz",
-   "ab_boot_none"
-  ],
-  [
-   "uz",
-   "ab_disk_note"
-  ],
-  [
-   "uz",
-   "br_addr"
-  ],
-  [
-   "uz",
-   "br_bm_off"
-  ],
-  [
-   "uz",
-   "br_bm_on"
-  ],
-  [
-   "uz",
-   "br_bookmark"
-  ],
-  [
-   "uz",
-   "br_bookmarks"
-  ],
-  [
-   "uz",
-   "br_cleared"
-  ],
-  [
-   "uz",
-   "br_close_tab"
-  ],
-  [
-   "uz",
-   "br_dl_big"
-  ],
-  [
-   "uz",
-   "br_dl_cors"
-  ],
-  [
-   "uz",
-   "br_dl_done"
-  ],
-  [
-   "uz",
-   "br_dl_page"
-  ],
-  [
-   "uz",
-   "br_engine_silent"
-  ],
-  [
-   "uz",
-   "br_failed"
-  ],
-  [
-   "uz",
-   "br_filter"
-  ],
-  [
-   "uz",
-   "br_fwd"
-  ],
-  [
-   "uz",
-   "br_history"
-  ],
-  [
-   "uz",
-   "br_menu"
-  ],
-  [
-   "uz",
-   "br_new_tab"
-  ],
-  [
-   "uz",
-   "br_no_downloads"
-  ],
-  [
-   "uz",
-   "br_none_closed"
-  ],
-  [
-   "uz",
-   "br_now"
-  ],
-  [
-   "uz",
-   "br_recent"
-  ],
-  [
-   "uz",
-   "br_reload"
-  ],
-  [
-   "uz",
-   "br_reopen"
-  ],
-  [
-   "uz",
-   "br_retry"
-  ],
-  [
-   "uz",
-   "br_saved_to"
-  ],
-  [
-   "uz",
-   "br_search_engine"
-  ],
-  [
-   "uz",
-   "br_search_for"
   ],
   [
    "uz",
@@ -27224,159 +18424,7 @@
   ],
   [
    "uz",
-   "br_start_title"
-  ],
-  [
-   "uz",
-   "plf_apps_one"
-  ],
-  [
-   "uz",
-   "plf_apps_other"
-  ],
-  [
-   "uz",
-   "plf_boots_one"
-  ],
-  [
-   "uz",
-   "plf_boots_other"
-  ],
-  [
-   "uz",
-   "plf_chars_one"
-  ],
-  [
-   "uz",
-   "plf_chars_other"
-  ],
-  [
-   "uz",
-   "plf_cores_one"
-  ],
-  [
-   "uz",
-   "plf_cores_other"
-  ],
-  [
-   "uz",
-   "plf_files_one"
-  ],
-  [
-   "uz",
-   "plf_files_other"
-  ],
-  [
-   "uz",
-   "plf_folders_one"
-  ],
-  [
-   "uz",
-   "plf_folders_other"
-  ],
-  [
-   "uz",
-   "plf_items_one"
-  ],
-  [
-   "uz",
-   "plf_items_other"
-  ],
-  [
-   "uz",
-   "plf_langs_one"
-  ],
-  [
-   "uz",
-   "plf_langs_other"
-  ],
-  [
-   "uz",
-   "plf_lines_one"
-  ],
-  [
-   "uz",
-   "plf_lines_other"
-  ],
-  [
-   "uz",
-   "plf_mins_one"
-  ],
-  [
-   "uz",
-   "plf_mins_other"
-  ],
-  [
-   "uz",
-   "plf_secs_one"
-  ],
-  [
-   "uz",
-   "plf_secs_other"
-  ],
-  [
-   "uz",
-   "plf_strings_one"
-  ],
-  [
-   "uz",
-   "plf_strings_other"
-  ],
-  [
-   "uz",
-   "plf_windows_one"
-  ],
-  [
-   "uz",
-   "plf_windows_other"
-  ],
-  [
-   "uz",
-   "plf_words_one"
-  ],
-  [
-   "uz",
    "plf_words_other"
-  ],
-  [
-   "uz",
-   "qs_batpct"
-  ],
-  [
-   "uz",
-   "qs_game"
-  ],
-  [
-   "uz",
-   "sec_boot"
-  ],
-  [
-   "uz",
-   "sec_clean"
-  ],
-  [
-   "uz",
-   "sec_found"
-  ],
-  [
-   "uz",
-   "sec_fw"
-  ],
-  [
-   "uz",
-   "sec_host_none"
-  ],
-  [
-   "uz",
-   "sec_no_firmware"
-  ],
-  [
-   "uz",
-   "sec_no_host"
-  ],
-  [
-   "uz",
-   "sec_not_yet"
   ],
   [
    "uz",
@@ -27388,59 +18436,7 @@
   ],
   [
    "uz",
-   "sec_scan"
-  ],
-  [
-   "uz",
-   "sec_scan_now"
-  ],
-  [
-   "uz",
-   "sec_scanned"
-  ],
-  [
-   "uz",
-   "sec_scanning"
-  ],
-  [
-   "uz",
-   "sec_title"
-  ],
-  [
-   "uz",
-   "sec_transport"
-  ],
-  [
-   "uz",
    "seed_ideas_body"
-  ],
-  [
-   "uz",
-   "seed_ideas_name"
-  ],
-  [
-   "vi",
-   "a_sec"
-  ],
-  [
-   "vi",
-   "ab_boot_none"
-  ],
-  [
-   "vi",
-   "ab_disk_note"
-  ],
-  [
-   "vi",
-   "br_addr"
-  ],
-  [
-   "vi",
-   "br_bm_off"
-  ],
-  [
-   "vi",
-   "br_bm_on"
   ],
   [
    "vi",
@@ -27448,51 +18444,7 @@
   ],
   [
    "vi",
-   "br_bookmarks"
-  ],
-  [
-   "vi",
-   "br_cleared"
-  ],
-  [
-   "vi",
-   "br_close_tab"
-  ],
-  [
-   "vi",
    "br_dl_big"
-  ],
-  [
-   "vi",
-   "br_dl_cors"
-  ],
-  [
-   "vi",
-   "br_dl_done"
-  ],
-  [
-   "vi",
-   "br_dl_page"
-  ],
-  [
-   "vi",
-   "br_engine_silent"
-  ],
-  [
-   "vi",
-   "br_failed"
-  ],
-  [
-   "vi",
-   "br_filter"
-  ],
-  [
-   "vi",
-   "br_fwd"
-  ],
-  [
-   "vi",
-   "br_history"
   ],
   [
    "vi",
@@ -27500,131 +18452,7 @@
   ],
   [
    "vi",
-   "br_new_tab"
-  ],
-  [
-   "vi",
-   "br_no_downloads"
-  ],
-  [
-   "vi",
-   "br_none_closed"
-  ],
-  [
-   "vi",
-   "br_now"
-  ],
-  [
-   "vi",
-   "br_recent"
-  ],
-  [
-   "vi",
-   "br_reload"
-  ],
-  [
-   "vi",
-   "br_reopen"
-  ],
-  [
-   "vi",
-   "br_retry"
-  ],
-  [
-   "vi",
-   "br_saved_to"
-  ],
-  [
-   "vi",
-   "br_search_engine"
-  ],
-  [
-   "vi",
-   "br_search_for"
-  ],
-  [
-   "vi",
    "br_search_ph"
-  ],
-  [
-   "vi",
-   "br_start_title"
-  ],
-  [
-   "vi",
-   "plf_apps_other"
-  ],
-  [
-   "vi",
-   "plf_boots_other"
-  ],
-  [
-   "vi",
-   "plf_chars_other"
-  ],
-  [
-   "vi",
-   "plf_cores_other"
-  ],
-  [
-   "vi",
-   "plf_files_other"
-  ],
-  [
-   "vi",
-   "plf_folders_other"
-  ],
-  [
-   "vi",
-   "plf_items_other"
-  ],
-  [
-   "vi",
-   "plf_langs_other"
-  ],
-  [
-   "vi",
-   "plf_lines_other"
-  ],
-  [
-   "vi",
-   "plf_mins_other"
-  ],
-  [
-   "vi",
-   "plf_secs_other"
-  ],
-  [
-   "vi",
-   "plf_strings_other"
-  ],
-  [
-   "vi",
-   "plf_windows_other"
-  ],
-  [
-   "vi",
-   "plf_words_other"
-  ],
-  [
-   "vi",
-   "qs_batpct"
-  ],
-  [
-   "vi",
-   "qs_game"
-  ],
-  [
-   "vi",
-   "sec_boot"
-  ],
-  [
-   "vi",
-   "sec_clean"
-  ],
-  [
-   "vi",
-   "sec_found"
   ],
   [
    "vi",
@@ -27632,59 +18460,7 @@
   ],
   [
    "vi",
-   "sec_host_none"
-  ],
-  [
-   "vi",
-   "sec_no_firmware"
-  ],
-  [
-   "vi",
-   "sec_no_host"
-  ],
-  [
-   "vi",
-   "sec_not_yet"
-  ],
-  [
-   "vi",
    "sec_note"
-  ],
-  [
-   "vi",
-   "sec_reading"
-  ],
-  [
-   "vi",
-   "sec_scan"
-  ],
-  [
-   "vi",
-   "sec_scan_now"
-  ],
-  [
-   "vi",
-   "sec_scanned"
-  ],
-  [
-   "vi",
-   "sec_scanning"
-  ],
-  [
-   "vi",
-   "sec_title"
-  ],
-  [
-   "vi",
-   "sec_transport"
-  ],
-  [
-   "vi",
-   "seed_ideas_body"
-  ],
-  [
-   "vi",
-   "seed_ideas_name"
   ],
   [
    "xh",
@@ -28336,219 +19112,7 @@
   ],
   [
    "yo",
-   "a_sec"
-  ],
-  [
-   "yo",
    "ab_boot_none"
-  ],
-  [
-   "yo",
-   "ab_disk_note"
-  ],
-  [
-   "yo",
-   "br_addr"
-  ],
-  [
-   "yo",
-   "br_bm_off"
-  ],
-  [
-   "yo",
-   "br_bm_on"
-  ],
-  [
-   "yo",
-   "br_bookmark"
-  ],
-  [
-   "yo",
-   "br_bookmarks"
-  ],
-  [
-   "yo",
-   "br_cleared"
-  ],
-  [
-   "yo",
-   "br_close_tab"
-  ],
-  [
-   "yo",
-   "br_dl_big"
-  ],
-  [
-   "yo",
-   "br_dl_cors"
-  ],
-  [
-   "yo",
-   "br_dl_done"
-  ],
-  [
-   "yo",
-   "br_dl_page"
-  ],
-  [
-   "yo",
-   "br_engine_silent"
-  ],
-  [
-   "yo",
-   "br_failed"
-  ],
-  [
-   "yo",
-   "br_filter"
-  ],
-  [
-   "yo",
-   "br_fwd"
-  ],
-  [
-   "yo",
-   "br_history"
-  ],
-  [
-   "yo",
-   "br_menu"
-  ],
-  [
-   "yo",
-   "br_new_tab"
-  ],
-  [
-   "yo",
-   "br_no_downloads"
-  ],
-  [
-   "yo",
-   "br_none_closed"
-  ],
-  [
-   "yo",
-   "br_now"
-  ],
-  [
-   "yo",
-   "br_recent"
-  ],
-  [
-   "yo",
-   "br_reload"
-  ],
-  [
-   "yo",
-   "br_reopen"
-  ],
-  [
-   "yo",
-   "br_retry"
-  ],
-  [
-   "yo",
-   "br_saved_to"
-  ],
-  [
-   "yo",
-   "br_search_engine"
-  ],
-  [
-   "yo",
-   "br_search_for"
-  ],
-  [
-   "yo",
-   "br_search_ph"
-  ],
-  [
-   "yo",
-   "br_start_title"
-  ],
-  [
-   "yo",
-   "plf_apps_other"
-  ],
-  [
-   "yo",
-   "plf_boots_other"
-  ],
-  [
-   "yo",
-   "plf_chars_other"
-  ],
-  [
-   "yo",
-   "plf_cores_other"
-  ],
-  [
-   "yo",
-   "plf_files_other"
-  ],
-  [
-   "yo",
-   "plf_folders_other"
-  ],
-  [
-   "yo",
-   "plf_items_other"
-  ],
-  [
-   "yo",
-   "plf_langs_other"
-  ],
-  [
-   "yo",
-   "plf_lines_other"
-  ],
-  [
-   "yo",
-   "plf_mins_other"
-  ],
-  [
-   "yo",
-   "plf_secs_other"
-  ],
-  [
-   "yo",
-   "plf_strings_other"
-  ],
-  [
-   "yo",
-   "plf_windows_other"
-  ],
-  [
-   "yo",
-   "plf_words_other"
-  ],
-  [
-   "yo",
-   "qs_batpct"
-  ],
-  [
-   "yo",
-   "qs_game"
-  ],
-  [
-   "yo",
-   "sec_boot"
-  ],
-  [
-   "yo",
-   "sec_clean"
-  ],
-  [
-   "yo",
-   "sec_found"
-  ],
-  [
-   "yo",
-   "sec_fw"
-  ],
-  [
-   "yo",
-   "sec_host_none"
   ],
   [
    "yo",
@@ -28556,59 +19120,7 @@
   ],
   [
    "yo",
-   "sec_no_host"
-  ],
-  [
-   "yo",
-   "sec_not_yet"
-  ],
-  [
-   "yo",
    "sec_note"
-  ],
-  [
-   "yo",
-   "sec_reading"
-  ],
-  [
-   "yo",
-   "sec_scan"
-  ],
-  [
-   "yo",
-   "sec_scan_now"
-  ],
-  [
-   "yo",
-   "sec_scanned"
-  ],
-  [
-   "yo",
-   "sec_scanning"
-  ],
-  [
-   "yo",
-   "sec_title"
-  ],
-  [
-   "yo",
-   "sec_transport"
-  ],
-  [
-   "yo",
-   "seed_ideas_body"
-  ],
-  [
-   "yo",
-   "seed_ideas_name"
-  ],
-  [
-   "zh-CN",
-   "a_sec"
-  ],
-  [
-   "zh-CN",
-   "ab_boot_none"
   ],
   [
    "zh-CN",
@@ -28616,27 +19128,7 @@
   ],
   [
    "zh-CN",
-   "br_addr"
-  ],
-  [
-   "zh-CN",
-   "br_bm_off"
-  ],
-  [
-   "zh-CN",
    "br_bm_on"
-  ],
-  [
-   "zh-CN",
-   "br_bookmark"
-  ],
-  [
-   "zh-CN",
-   "br_bookmarks"
-  ],
-  [
-   "zh-CN",
-   "br_cleared"
   ],
   [
    "zh-CN",
@@ -28652,79 +19144,7 @@
   ],
   [
    "zh-CN",
-   "br_dl_done"
-  ],
-  [
-   "zh-CN",
-   "br_dl_page"
-  ],
-  [
-   "zh-CN",
-   "br_engine_silent"
-  ],
-  [
-   "zh-CN",
-   "br_failed"
-  ],
-  [
-   "zh-CN",
-   "br_filter"
-  ],
-  [
-   "zh-CN",
-   "br_fwd"
-  ],
-  [
-   "zh-CN",
-   "br_history"
-  ],
-  [
-   "zh-CN",
-   "br_menu"
-  ],
-  [
-   "zh-CN",
    "br_new_tab"
-  ],
-  [
-   "zh-CN",
-   "br_no_downloads"
-  ],
-  [
-   "zh-CN",
-   "br_none_closed"
-  ],
-  [
-   "zh-CN",
-   "br_now"
-  ],
-  [
-   "zh-CN",
-   "br_recent"
-  ],
-  [
-   "zh-CN",
-   "br_reload"
-  ],
-  [
-   "zh-CN",
-   "br_reopen"
-  ],
-  [
-   "zh-CN",
-   "br_retry"
-  ],
-  [
-   "zh-CN",
-   "br_saved_to"
-  ],
-  [
-   "zh-CN",
-   "br_search_engine"
-  ],
-  [
-   "zh-CN",
-   "br_search_for"
   ],
   [
    "zh-CN",
@@ -28736,87 +19156,7 @@
   ],
   [
    "zh-CN",
-   "plf_apps_other"
-  ],
-  [
-   "zh-CN",
-   "plf_boots_other"
-  ],
-  [
-   "zh-CN",
-   "plf_chars_other"
-  ],
-  [
-   "zh-CN",
-   "plf_cores_other"
-  ],
-  [
-   "zh-CN",
-   "plf_files_other"
-  ],
-  [
-   "zh-CN",
-   "plf_folders_other"
-  ],
-  [
-   "zh-CN",
-   "plf_items_other"
-  ],
-  [
-   "zh-CN",
-   "plf_langs_other"
-  ],
-  [
-   "zh-CN",
-   "plf_lines_other"
-  ],
-  [
-   "zh-CN",
-   "plf_mins_other"
-  ],
-  [
-   "zh-CN",
-   "plf_secs_other"
-  ],
-  [
-   "zh-CN",
-   "plf_strings_other"
-  ],
-  [
-   "zh-CN",
-   "plf_windows_other"
-  ],
-  [
-   "zh-CN",
-   "plf_words_other"
-  ],
-  [
-   "zh-CN",
-   "qs_batpct"
-  ],
-  [
-   "zh-CN",
-   "qs_game"
-  ],
-  [
-   "zh-CN",
-   "sec_boot"
-  ],
-  [
-   "zh-CN",
-   "sec_clean"
-  ],
-  [
-   "zh-CN",
    "sec_found"
-  ],
-  [
-   "zh-CN",
-   "sec_fw"
-  ],
-  [
-   "zh-CN",
-   "sec_host_none"
   ],
   [
    "zh-CN",
@@ -28824,59 +19164,11 @@
   ],
   [
    "zh-CN",
-   "sec_no_host"
-  ],
-  [
-   "zh-CN",
-   "sec_not_yet"
-  ],
-  [
-   "zh-CN",
    "sec_note"
   ],
   [
    "zh-CN",
-   "sec_reading"
-  ],
-  [
-   "zh-CN",
-   "sec_scan"
-  ],
-  [
-   "zh-CN",
-   "sec_scan_now"
-  ],
-  [
-   "zh-CN",
-   "sec_scanned"
-  ],
-  [
-   "zh-CN",
-   "sec_scanning"
-  ],
-  [
-   "zh-CN",
-   "sec_title"
-  ],
-  [
-   "zh-CN",
-   "sec_transport"
-  ],
-  [
-   "zh-CN",
    "seed_ideas_body"
-  ],
-  [
-   "zh-CN",
-   "seed_ideas_name"
-  ],
-  [
-   "zh-TW",
-   "a_sec"
-  ],
-  [
-   "zh-TW",
-   "ab_boot_none"
   ],
   [
    "zh-TW",
@@ -28884,27 +19176,7 @@
   ],
   [
    "zh-TW",
-   "br_addr"
-  ],
-  [
-   "zh-TW",
-   "br_bm_off"
-  ],
-  [
-   "zh-TW",
    "br_bm_on"
-  ],
-  [
-   "zh-TW",
-   "br_bookmark"
-  ],
-  [
-   "zh-TW",
-   "br_bookmarks"
-  ],
-  [
-   "zh-TW",
-   "br_cleared"
   ],
   [
    "zh-TW",
@@ -28920,79 +19192,7 @@
   ],
   [
    "zh-TW",
-   "br_dl_done"
-  ],
-  [
-   "zh-TW",
-   "br_dl_page"
-  ],
-  [
-   "zh-TW",
-   "br_engine_silent"
-  ],
-  [
-   "zh-TW",
-   "br_failed"
-  ],
-  [
-   "zh-TW",
-   "br_filter"
-  ],
-  [
-   "zh-TW",
-   "br_fwd"
-  ],
-  [
-   "zh-TW",
-   "br_history"
-  ],
-  [
-   "zh-TW",
-   "br_menu"
-  ],
-  [
-   "zh-TW",
    "br_new_tab"
-  ],
-  [
-   "zh-TW",
-   "br_no_downloads"
-  ],
-  [
-   "zh-TW",
-   "br_none_closed"
-  ],
-  [
-   "zh-TW",
-   "br_now"
-  ],
-  [
-   "zh-TW",
-   "br_recent"
-  ],
-  [
-   "zh-TW",
-   "br_reload"
-  ],
-  [
-   "zh-TW",
-   "br_reopen"
-  ],
-  [
-   "zh-TW",
-   "br_retry"
-  ],
-  [
-   "zh-TW",
-   "br_saved_to"
-  ],
-  [
-   "zh-TW",
-   "br_search_engine"
-  ],
-  [
-   "zh-TW",
-   "br_search_for"
   ],
   [
    "zh-TW",
@@ -29004,87 +19204,7 @@
   ],
   [
    "zh-TW",
-   "plf_apps_other"
-  ],
-  [
-   "zh-TW",
-   "plf_boots_other"
-  ],
-  [
-   "zh-TW",
-   "plf_chars_other"
-  ],
-  [
-   "zh-TW",
-   "plf_cores_other"
-  ],
-  [
-   "zh-TW",
-   "plf_files_other"
-  ],
-  [
-   "zh-TW",
-   "plf_folders_other"
-  ],
-  [
-   "zh-TW",
-   "plf_items_other"
-  ],
-  [
-   "zh-TW",
-   "plf_langs_other"
-  ],
-  [
-   "zh-TW",
-   "plf_lines_other"
-  ],
-  [
-   "zh-TW",
-   "plf_mins_other"
-  ],
-  [
-   "zh-TW",
-   "plf_secs_other"
-  ],
-  [
-   "zh-TW",
-   "plf_strings_other"
-  ],
-  [
-   "zh-TW",
-   "plf_windows_other"
-  ],
-  [
-   "zh-TW",
-   "plf_words_other"
-  ],
-  [
-   "zh-TW",
-   "qs_batpct"
-  ],
-  [
-   "zh-TW",
-   "qs_game"
-  ],
-  [
-   "zh-TW",
-   "sec_boot"
-  ],
-  [
-   "zh-TW",
-   "sec_clean"
-  ],
-  [
-   "zh-TW",
    "sec_found"
-  ],
-  [
-   "zh-TW",
-   "sec_fw"
-  ],
-  [
-   "zh-TW",
-   "sec_host_none"
   ],
   [
    "zh-TW",
@@ -29092,51 +19212,11 @@
   ],
   [
    "zh-TW",
-   "sec_no_host"
-  ],
-  [
-   "zh-TW",
-   "sec_not_yet"
-  ],
-  [
-   "zh-TW",
    "sec_note"
   ],
   [
    "zh-TW",
-   "sec_reading"
-  ],
-  [
-   "zh-TW",
-   "sec_scan"
-  ],
-  [
-   "zh-TW",
-   "sec_scan_now"
-  ],
-  [
-   "zh-TW",
-   "sec_scanned"
-  ],
-  [
-   "zh-TW",
-   "sec_scanning"
-  ],
-  [
-   "zh-TW",
-   "sec_title"
-  ],
-  [
-   "zh-TW",
-   "sec_transport"
-  ],
-  [
-   "zh-TW",
    "seed_ideas_body"
-  ],
-  [
-   "zh-TW",
-   "seed_ideas_name"
   ],
   [
    "zu",
