@@ -96,7 +96,7 @@ cleanup(){
   # THE COUNT IS NOT THE LIST. A count of nine unproven rows with seven of them unnamed is the same as no count:
   # the reader knows something is unproved and cannot go and look. The names go on the same line as the failures,
   # so one line answers "what failed" and "what was never proved" without opening an artifact.
-  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status failed=${FAILED[*]:-none} unproven=$UNMEASURED unproven_names=${UNPROVEN[*]:-none}"
+  summary="ORION_BOOT_DRIVER result=$verdict guest=$guest exit=$status failed=${FAILED[*]:-none} failed_why=${FAILED_WHY[*]:-none} unproven=$UNMEASURED unproven_names=${UNPROVEN[*]:-none}"
   printf '%s\n' "$summary" | tee "$OUT/boot-verdict.log"
   orion_phase "$summary"
   stages_summary
@@ -172,6 +172,13 @@ wait_quiet(){
   return 1
 }
 FAILED=()
+# The failure NAMES answer "which row", not "what it measured". Run 51913154277's boot verdict
+# read "failed=palette-at-boot palette-big launcher-btn-big" and the reading behind each one - the
+# delta the claim had in its hand - was printed to the step log and nowhere a reader could get it:
+# the step log of a cancelled run is not retrievable, and the verdict file carries names only. The
+# claim's own sentence travels with the name now, so the next run answers the question instead of
+# raising it. Bounded, because this is one line.
+FAILED_WHY=()
 # ---- what this run was supposed to measure, and what it actually did ----
 # Run 48593658394 ended at 1375s with a failure list naming one row, and five rows it never
 # reached were not mentioned anywhere at all: a test that stops halfway read exactly like a test
@@ -199,7 +206,7 @@ claim(){
     # update host answer HTTP 429 and the row could only have been written as a red that blamed
     # the image for the runner's egress.
     could-not-measure) echo "CLAIM could-not-measure $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
-    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); MEASURED=$((MEASURED + 1)) ;;
+    failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); FAILED_WHY+=("$stage: $(printf '%s' "$what" | tr '\n' ' ' | cut -c1-240)"); MEASURED=$((MEASURED + 1)) ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
   esac
