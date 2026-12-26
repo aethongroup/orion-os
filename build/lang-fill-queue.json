@@ -15,7 +15,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "mk": [
   "plf_apps_one",
@@ -47,7 +49,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "ps": [
   "plf_apps_one",
@@ -79,7 +82,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ku": [
   "plf_apps_one",
@@ -111,7 +118,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "be": [
   "plf_apps_few",
@@ -203,7 +214,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "sl": [
   "plf_apps_few",
@@ -263,7 +278,9 @@
   "plf_words_other",
   "plf_words_two",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "sm": [
   "plf_apps_one",
@@ -295,7 +312,13 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_host",
+  "ab_boot_legacy",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "kk": [
   "plf_apps_one",
@@ -327,7 +350,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "no": [
   "plf_apps_one",
@@ -359,7 +383,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "hi": [
   "plf_apps_one",
@@ -391,7 +417,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "ga": [
   "plf_apps_few",
@@ -465,7 +492,8 @@
   "plf_words_other",
   "plf_words_two",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "lo": [
   "plf_apps_other",
@@ -483,7 +511,10 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ml": [
   "plf_apps_one",
@@ -515,7 +546,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "mn": [
   "plf_apps_one",
@@ -547,7 +582,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ko": [
   "plf_apps_other",
@@ -565,7 +604,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "es": [
   "plf_apps_many",
@@ -611,7 +652,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi"
  ],
  "ny": [
   "plf_apps_one",
@@ -643,7 +685,12 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_host",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "mr": [
   "plf_apps_one",
@@ -675,7 +722,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "el": [
   "plf_apps_one",
@@ -707,7 +758,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "tg": [
   "plf_apps_one",
@@ -739,7 +792,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "fy": [
   "plf_apps_one",
@@ -771,7 +828,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "te": [
   "plf_apps_one",
@@ -803,7 +864,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "lt": [
   "plf_apps_few",
@@ -863,7 +928,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "bs": [
   "plf_apps_few",
@@ -909,7 +976,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "haw": [
   "plf_apps_one",
@@ -941,7 +1012,12 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_host",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "zh-TW": [
   "plf_apps_other",
@@ -959,7 +1035,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "hy": [
   "plf_apps_one",
@@ -991,7 +1069,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "vi": [
   "plf_apps_other",
@@ -1009,7 +1089,11 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "yi": [
   "plf_apps_one",
@@ -1041,7 +1125,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "da": [
   "plf_apps_one",
@@ -1073,7 +1161,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi"
  ],
  "sd": [
   "plf_apps_one",
@@ -1105,7 +1194,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "kn": [
   "plf_apps_one",
@@ -1137,7 +1230,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "mt": [
   "plf_apps_few",
@@ -1211,7 +1308,8 @@
   "plf_words_other",
   "plf_words_two",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi"
  ],
  "az": [
   "plf_apps_one",
@@ -1243,7 +1341,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "so": [
   "plf_apps_one",
@@ -1275,7 +1374,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "xh": [
   "plf_apps_one",
@@ -1307,7 +1410,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "hr": [
   "plf_apps_few",
@@ -1353,7 +1460,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "lv": [
   "plf_apps_one",
@@ -1399,7 +1508,9 @@
   "plf_words_other",
   "plf_words_zero",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "my": [
   "plf_apps_other",
@@ -1417,7 +1528,11 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "is": [
   "plf_apps_one",
@@ -1449,7 +1564,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "pt": [
   "plf_apps_many",
@@ -1495,7 +1611,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ht": [
   "plf_apps_one",
@@ -1527,7 +1645,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "uk": [
   "plf_apps_few",
@@ -1587,7 +1709,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "it": [
   "plf_apps_many",
@@ -1633,7 +1757,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "hu": [
   "plf_apps_one",
@@ -1665,7 +1791,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "yo": [
   "plf_apps_other",
@@ -1683,7 +1810,10 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ky": [
   "plf_apps_one",
@@ -1715,7 +1845,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "la": [
   "plf_apps_one",
@@ -1747,7 +1881,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ro": [
   "plf_apps_few",
@@ -1793,7 +1931,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ta": [
   "plf_apps_one",
@@ -1825,7 +1965,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "th": [
   "plf_apps_other",
@@ -1843,7 +1987,11 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "sn": [
   "plf_apps_one",
@@ -1875,7 +2023,12 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_host",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "si": [
   "plf_apps_one",
@@ -1907,7 +2060,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "sk": [
   "plf_apps_few",
@@ -1967,7 +2124,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "tl": [
   "plf_apps_one",
@@ -1999,7 +2158,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "zh-CN": [
   "plf_apps_other",
@@ -2017,7 +2180,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ca": [
   "plf_apps_many",
@@ -2063,7 +2228,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "bg": [
   "plf_apps_one",
@@ -2095,7 +2262,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "fa": [
   "plf_apps_one",
@@ -2127,7 +2296,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "af": [
   "plf_apps_one",
@@ -2159,7 +2330,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "gu": [
   "plf_apps_one",
@@ -2191,7 +2363,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "fi": [
   "plf_apps_one",
@@ -2223,7 +2399,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "ru": [
   "plf_apps_few",
@@ -2283,7 +2460,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "cs": [
   "plf_apps_few",
@@ -2343,7 +2522,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi"
  ],
  "gl": [
   "plf_apps_one",
@@ -2375,7 +2555,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ur": [
   "plf_apps_one",
@@ -2407,7 +2589,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "sv": [
   "plf_apps_one",
@@ -2439,7 +2623,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "fr": [
   "plf_apps_many",
@@ -2485,7 +2671,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ceb": [
   "plf_apps_one",
@@ -2517,7 +2705,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "bn": [
   "plf_apps_one",
@@ -2549,7 +2741,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "mg": [
   "plf_apps_one",
@@ -2581,7 +2775,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "tr": [
   "plf_apps_one",
@@ -2613,7 +2811,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "sq": [
   "plf_apps_one",
@@ -2645,7 +2844,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "sw": [
   "plf_apps_one",
@@ -2677,7 +2878,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "lb": [
   "plf_apps_one",
@@ -2709,7 +2912,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "sr": [
   "plf_apps_few",
@@ -2755,7 +2959,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "am": [
   "plf_apps_one",
@@ -2787,7 +2993,10 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "eu": [
   "plf_apps_one",
@@ -2819,7 +3028,10 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_legacy",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "de": [
   "plf_apps_one",
@@ -2883,7 +3095,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "et": [
   "plf_apps_one",
@@ -2915,7 +3131,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "he": [
   "plf_apps_one",
@@ -2961,7 +3178,9 @@
   "plf_words_other",
   "plf_words_two",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "cy": [
   "plf_apps_few",
@@ -3049,7 +3268,8 @@
   "plf_words_two",
   "plf_words_zero",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "nl": [
   "plf_apps_one",
@@ -3081,7 +3301,8 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
  ],
  "zu": [
   "plf_apps_one",
@@ -3113,7 +3334,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "km": [
   "plf_apps_other",
@@ -3131,7 +3356,11 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "id": [
   "plf_apps_other",
@@ -3149,7 +3378,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "pa": [
   "plf_apps_one",
@@ -3181,7 +3412,11 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "pl": [
   "plf_apps_few",
@@ -3241,7 +3476,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ka": [
   "plf_apps_one",
@@ -3273,7 +3510,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "eo": [
   "plf_apps_one",
@@ -3305,7 +3544,9 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "ig": [
   "plf_apps_other",
@@ -3323,7 +3564,11 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "ja": [
   "plf_apps_other",
@@ -3341,7 +3586,9 @@
   "plf_windows_other",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_uefi",
+  "ab_measuring"
  ],
  "rw": [
   "plf_apps_one",
@@ -3373,7 +3620,12 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_boot_host",
+  "ab_boot_uefi",
+  "ab_measuring",
+  "ab_sub",
+  "lng_prov_agent"
  ],
  "uz": [
   "plf_apps_one",
@@ -3405,6 +3657,10 @@
   "plf_words_one",
   "plf_words_other",
   "seed_ideas_body",
-  "seed_ideas_name"
+  "seed_ideas_name",
+  "ab_measuring"
+ ],
+ "ar": [
+  "ab_boot_uefi"
  ]
 }
