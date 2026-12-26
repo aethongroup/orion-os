@@ -475,7 +475,7 @@ heartbeat_push(){
   rows_write
   bash "$(cd "$(dirname "$0")" && pwd)/../tools/ci/heartbeat-push.sh" \
     --phase "${LAST_PHASE:-none}" --stage "${LAST_STAGE:-none}" --elapsed "$(( $(date +%s) - START_TS ))" \
-    --rows-file "$ROWS_TMP" >/dev/null 2>&1 || true
+    --rows-file "$ROWS_TMP" --log-file "${CURLOG:-}" >/dev/null 2>&1 || true
 }
 stage_write(){
   [ -n "$STAGE_FILE" ] || return 0
