@@ -171,7 +171,7 @@ def check_against_english(adds, english, identical):
     "english-gap" (an English copy kept because nothing verified is better). The second kind is not a pass:
     it is printed as a gap on every run, so it cannot go quiet.
     """
-    bad, gaps = [], []
+    bad, source_cells = [], []
     for code, pack in sorted(adds.items()):
         for key, value in sorted(pack.items()):
             source = english.get(key)
@@ -182,8 +182,8 @@ def check_against_english(adds, english, identical):
                 bad.append("%s %s is the English source (%r) and the fill file does not say why that is right - "
                            "an English copy in a pack is a gap, not a translation" % (code, key, value))
             elif entry["kind"] == "english-gap":
-                gaps.append("%s %s" % (code, key))
-    return bad, gaps
+                source_cells.append("%s %s" % (code, key))
+    return bad, source_cells
 
 
 def index_tool_path():
@@ -241,7 +241,7 @@ def maintain_index(tree, wrote, tool, verbose=True):
 def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_path=None):
     english = english_source(tree)
     adds, carried, problems, packs_read, packs_named = plan(tree, cells, english)
-    english_bad, gaps = check_against_english(adds, english, identical)
+    english_bad, source_cells = check_against_english(adds, english, identical)
     problems += english_bad
     if problems:
         for p in problems:
@@ -261,7 +261,8 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
               "ORION_LANG_INDEX; a fill that leaves the picker stale is half a fill. Nothing was written."
               % total, file=sys.stderr)
         return 1
-    written = 0
+    named = 0
+    applied = 0
     unchanged = 0
     replaced = load_over_english(record_path)
     for code, pack in sorted(adds.items()):
@@ -285,21 +286,31 @@ def apply(tree, cells, identical=None, index_tool=None, verbose=True, record_pat
                 # and the reverted file would no longer be the file the site served.
                 replaced.setdefault(code, {})[key] = {"english": data[key], "at": list(data).index(key)}
             data[key] = value
+            applied += 1
         _write(path, data)
-        written += len(pack)
-    if written:
+        named += len(pack)
+    # Only a cell that actually replaced a value can have been recorded as over-English: the unchanged branch
+    # records nothing, by design.
+    if applied:
         save_over_english(replaced, record_path)
     if verbose:
-        print("fills: read %d pack(s) of %d the cells name, applied %d cell(s), %d already carried by the pack"
-              % (packs_read, packs_named, written - unchanged, carried))
+        # A NAMED CELL IS NOT AN APPLIED CELL. This counted every cell the file names as "written" and then
+        # reported "42 of the 42 written cells re-wrote a value the pack already held", which reads as 42 cells
+        # of work and is 42 cells of nothing: the pack already carried every one of them byte for byte. A cell
+        # that overwrites an identical value is unchanged, and it is counted and printed as unchanged.
+        print("fills: read %d pack(s) of %d the cells name, applied %d of %d named cell(s), %d already carried by the pack"
+              % (packs_read, packs_named, applied, named, carried))
         if unchanged:
-            print("fills: %d of the %d written cell(s) re-wrote a value the pack already held, byte for byte - a"
-                  " same-word cell over an English copy. Counted apart from applied, because a write that changes"
-                  " nothing is not work and must not read as if it were" % (unchanged, written))
-        if gaps:
-            print("fills: %d cell(s) in this file are the English source and are counted as gaps, not as done: %s"
-                  % (len(gaps), ", ".join(gaps)))
-    return maintain_index(tree, written, index_tool, verbose=verbose)
+            print("fills: %d named cell(s) were already carried byte for byte by their pack - left alone, so they"
+                  " count as unchanged, not as applied" % unchanged)
+        # THE OTHER DIRECTION OF THE SAME MISTAKE. These cells are not keys the pack is missing - the key is
+        # there and its value is the English. Calling that a gap counted a present string as an absent one, so
+        # it is named for what it is: the source, sitting in the pack, not translated.
+        if source_cells:
+            print("fills: %d cell(s) in this file carry the English source itself; named as source - the key is"
+                  " present and its value is the English - not counted as done and not as missing: %s"
+                  % (len(source_cells), ", ".join(source_cells)))
+    return maintain_index(tree, applied, index_tool, verbose=verbose)
 
 
 def revert(tree, cells, verbose=True, record_path=None):

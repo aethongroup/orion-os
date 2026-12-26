@@ -108,5 +108,28 @@ out=$(python3 "$tool" --tree "$tmp/bare" --cells "$cells" --record "$tmp/rec-bar
 echo "  no packs at all: exit $rc"
 [ "$rc" -eq 3 ] || { echo "  FAIL a tree with no packs did not exit 3"; fail=1; }
 
-[ "$fail" -eq 0 ] && echo "PASS: the cells land on any pack set, the site's wording wins, revert is byte-exact, an English copy and a missing pack are refused by name, and a tree with no packs is not a pass"
+# A cell whose value IS the English source, declared as such, is named as source - not as missing and not as
+# done - and it is applied like any other cell. Measured 2026-12-26: the run printed "counted as gaps, not as
+# done" for two Maltese cells, which called a string that is present in the pack an absent one.
+mkdir -p "$tmp/vD/lang"
+printf '%s' '{"c_one":"Eins"}' > "$tmp/vD/lang/xx.json"
+printf '%s' '{"c_four":"Four"}' > "$tmp/vD/lang/en.json"
+printf '%s' '{"cells": {"xx": {"c_four": "Four"}}, "identical": {"xx c_four": {"kind": "english-gap", "why": "an English copy kept because nothing verified is better"}}}' > "$tmp/source.json"
+out=$(python3 "$tool" --tree "$tmp/vD" --cells "$tmp/source.json" --record "$tmp/rec-source.json" 2>&1); rc=$?
+echo "  a declared English-source cell: exit $rc"
+[ "$rc" -eq 0 ] || { echo "  FAIL a declared English-source cell was refused"; fail=1; }
+echo "$out" | grep -q "named as source" || { echo "  FAIL the English-source cell was not named as source"; fail=1; }
+echo "$out" | grep -q "c_four" || { echo "  FAIL the English-source line did not name the cell"; fail=1; }
+echo "$out" | grep -qi "counted as gaps" && { echo "  FAIL it still called the English source a gap"; fail=1; }
+grep -q '"c_four": *"Four"' "$tmp/vD/lang/xx.json" || { echo "  FAIL the source cell was not applied to the pack"; fail=1; }
+
+# THE SAME CELLS AGAIN: every one is already carried byte for byte, so nothing is applied and the run says so.
+# It used to print "N of the N written cells re-wrote a value the pack already held", which read as N cells of
+# work and was N cells of nothing.
+out=$(python3 "$tool" --tree "$tmp/vD" --cells "$tmp/source.json" --record "$tmp/rec-source.json" 2>&1); rc=$?
+echo "  the same cells a second time: exit $rc"
+echo "$out" | grep -q "applied 0 of 1 named cell(s)" || { echo "  FAIL a second apply did not report 0 applied of 1 named: $(echo "$out" | grep applied)"; fail=1; }
+echo "$out" | grep -q "count as unchanged, not as applied" || { echo "  FAIL a second apply did not say the cell was unchanged"; fail=1; }
+
+[ "$fail" -eq 0 ] && echo "PASS: the cells land on any pack set, the site's wording wins, revert is byte-exact, an English copy and a missing pack are refused by name, a tree with no packs is not a pass, a declared English-source cell is named as source, and a second apply reports 0 applied of the cells it named"
 exit $fail
