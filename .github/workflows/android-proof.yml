@@ -259,8 +259,16 @@ jobs:
             # not land is a proof of a picker nobody ships.
             PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
             REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
-            if ! curl -fsS "https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py" -o "$RUNNER_TEMP/lang_index.py"; then
-              echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the language gate cannot measure the tree this proof builds and no disc was built."
+            # THE REFUSAL NAMES WHAT IT TRIED AND WHAT ANSWERED. "could not be fetched" cost two runs on
+            # 2026-12-27, because the reader cannot tell a bad ref from an unauthenticated request from a
+            # transient 502 - and each of those is a different fix. The status and the ref are printed either
+            # way, and the request is unauthenticated on purpose (raw.githubusercontent.com for a public repo),
+            # so the line says so rather than leaving it to be inferred.
+            URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
+            CODE=$(curl -sS -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL" || echo "000")
+            echo "index generator: GET $URL -> HTTP $CODE (unauthenticated request; orion-web is public)"
+            if [ "$CODE" != "200" ]; then
+              echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $CODE to an unauthenticated GET of $URL, so the language gate cannot measure the tree this proof builds and no disc was built. Ref resolved from build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json."
               exit 3
             fi
             echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)"
