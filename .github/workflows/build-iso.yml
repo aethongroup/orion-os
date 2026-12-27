@@ -521,14 +521,14 @@ jobs:
           # summary, and in the log above. Publishing is refused while it is set, by the guard in the build
           # step and by the publish job's own condition.
           if [ "$rc" -ne 0 ] && [ "${{ inputs.allow_lang_gap }}" = "true" ]; then
-            printf '%s\n' "advisory: the language gate refused (exit $rc) and this run declared allow_lang_gap, so the build continued to the boot and install steps; the refusal stands and this ISO is not releasable" > "$RUNNER_TEMP/gate-state.txt" || true
+            printf '%s\n' "advisory: the language gate refused (exit $rc) and this run declared allow_lang_gap, so the build continued to the boot and install steps; the refusal stands and this ISO is not releasable" > "$RUNNER_TEMP/gate-state.txt" || true  # a record, not the verdict: the gate's exit "$rc" above is the verdict, and a state file that could not be written must not turn a refusal into a crash
             {
               echo "### The language gate refused, and this run was allowed past it"
               echo
               echo "ADVISORY, NOT A PASS: the gate refused with exit $rc. This run set allow_lang_gap, so the"
               echo "pipeline continued to the boot and install steps. The refusal is in the log above and in"
               echo "gate-last-line.txt, and no ISO from this run can be published."
-            } >> "$GITHUB_STEP_SUMMARY" || true
+            } >> "$GITHUB_STEP_SUMMARY" || true  # a copy of what the log above already says; a summary write that fails must not turn an advisory pass into a failed step
             rc=0
           fi
           exit "$rc"
