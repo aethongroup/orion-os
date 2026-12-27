@@ -35,6 +35,10 @@ on:
         description: "Build even though the tree's shell pin is behind the deployed shell. For a run whose purpose is a screen (the boot menu, the splash, the console line), not a release. The log says so on its own line, and publish must stay false."
         type: boolean
         default: false
+      allow_lang_gap:
+        description: "Build even though the language gate refuses. On 26 Dec run 51945502907 the gate refused with 223 keys the shell can draw and the packs do not carry (ab_boot_host, ab_boot_legacy, ab_boot_uefi, ab_sub and the rest), and the whole pipeline stopped there - so the boot and install steps below were skipped, not failed, and nothing could be measured on an image at all. This input is for a run whose purpose is to reach those steps: the gate still runs, still refuses, and still writes its refusal to gate-last-line.txt, the run summary says the refusal is advisory on this run, and publish must stay false. It never makes the gate pass; it lets the pipeline past a gate that has already been read."
+        type: boolean
+        default: false
       android_image:
         description: "Stage the 1.3 GB Android system image in the image, so the Android runtime can be measured on a machine with no network. For a proof run only: it is a third of the image's size and the runtime arrives over the network otherwise."
         type: boolean
@@ -500,6 +504,24 @@ jobs:
           # owner is a number that gets read as the answer to whatever question the reader had.
           printf '%s\n' "Every key the selected shell can show exists in its language packs" > "$RUNNER_TEMP/gate-step.txt" || true  # evidence for the reader; the step's own exit below is the verdict
           printf '%s\n' "ran" > "$RUNNER_TEMP/gate-state.txt" || true  # this gate ran; the borrowed-ISO step below writes the other state by name
+          # A REFUSAL THAT IS ALLOWED TO BE ADVISORY IS STILL WRITTEN DOWN AS A REFUSAL. On 26 Dec run
+          # 51945502907 the gate refused on 223 keys and the pipeline stopped before the boot and install
+          # steps, which is how a language gap turned into "the boot tests have not been run since 25 Dec".
+          # This input does not make the gate pass and does not clear the refusal: it lets a run whose
+          # purpose is to reach those steps do so, with the refusal named in the verdict file, in the run
+          # summary, and in the log above. Publishing is refused while it is set, by the guard in the build
+          # step and by the publish job's own condition.
+          if [ "$rc" -ne 0 ] && [ "${{ inputs.allow_lang_gap }}" = "true" ]; then
+            printf '%s\n' "advisory: the language gate refused (exit $rc) and this run declared allow_lang_gap, so the build continued to the boot and install steps; the refusal stands and this ISO is not releasable" > "$RUNNER_TEMP/gate-state.txt" || true
+            {
+              echo "### The language gate refused, and this run was allowed past it"
+              echo
+              echo "ADVISORY, NOT A PASS: the gate refused with exit $rc. This run set allow_lang_gap, so the"
+              echo "pipeline continued to the boot and install steps. The refusal is in the log above and in"
+              echo "gate-last-line.txt, and no ISO from this run can be published."
+            } >> "$GITHUB_STEP_SUMMARY" || true
+            rc=0
+          fi
           exit "$rc"
 
       # A SKIPPED GATE IS A STATE WITH A NAME, NEVER AN ABSENCE. The gate above judges the packs against the
@@ -772,6 +794,10 @@ jobs:
             ls -l build/live/includes.binary/isolinux/orion-menu.psf
             if [ "${ORION_ALLOW_STALE_SHELL:-0}" = "1" ] && [ "${{ inputs.publish }}" = "true" ]; then
               echo "ERROR: allow_behind and publish cannot both be true: a stale shell is not a release" >&2
+              exit 1
+            fi
+            if [ "${{ inputs.allow_lang_gap }}" = "true" ] && [ "${{ inputs.publish }}" = "true" ]; then
+              echo "ERROR: allow_lang_gap and publish cannot both be true: a disc built past a language refusal is not a release" >&2
               exit 1
             fi
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" \
@@ -1276,7 +1302,8 @@ jobs:
       needs.build.result == 'success' &&
       needs.split.result == 'success' &&
       github.event_name == 'workflow_dispatch' &&
-      (inputs.publish == true || inputs.publish == 'true')
+      (inputs.publish == true || inputs.publish == 'true') &&
+      inputs.allow_lang_gap != true && inputs.allow_lang_gap != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
