@@ -527,6 +527,75 @@ heartbeat_push(){
 stage_write(){
   [ -n "$STAGE_FILE" ] || return 0
   { printf '%s phase=%s stage=%s elapsed=%ss\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${LAST_PHASE:-none}" "${LAST_STAGE:-none}" "$(( $(date +%s) - START_TS ))"; } >> "$STAGE_FILE" 2>/dev/null || true
+  beat_life
+}
+
+# A BEAT FROM ITS OWN CLOCK, BECAUSE A BEAT THE FOREGROUND OWNS STOPS WHEN THE FOREGROUND STOPS.
+# Measured 2026-12-27 on run 52122780460: step 74 ran 4368s and its last heartbeat was at elapsed 675s.
+# The install loop pushes on paper every 300s, and for the remaining 62 minutes the phase line went on
+# saying "installing" from an hour earlier, so the step's death could not be placed anywhere inside it -
+# the run was red and unreadable at the same time. A push the loop makes is a push the loop can stop
+# making, and the one thing a reader needs is the beat that outlives the loop.
+#
+# So the beat runs in its own subshell, on its own clock, and reads what it reports from files the
+# foreground keeps current (a subshell cannot see the parent's variables change after the fork):
+#   .beat-phase  the phase the script last recorded
+#   .beat-life   the epoch of the last time the script did anything measurable
+#   .beat-bound  "<seconds>|<label>" the wait this beat is counting against
+# Every fire says: still in <label>, N of <bound> seconds, last sign of life X seconds ago. A beat that
+# says "last sign of life 900s ago" is the sentence this run could not produce.
+beat_life(){
+  LIFE_TS=$(date +%s)
+  [ -n "${WORK:-}" ] || return 0
+  printf '%s\n' "${LAST_PHASE:-none}" > "$WORK/.beat-phase" 2>/dev/null || true
+  printf '%s\n' "$LIFE_TS" > "$WORK/.beat-life" 2>/dev/null || true
+  return 0
+}
+beat_bound(){ # <seconds> <label>
+  [ -n "${WORK:-}" ] || return 0
+  printf '%s|%s\n' "${1:-0}" "${2:-stage}" > "$WORK/.beat-bound" 2>/dev/null || true
+  return 0
+}
+beat_push(){
+  local bound=0 label=stage phase life now out
+  if [ -r "${WORK:-/nonexistent}/.beat-bound" ]; then
+    IFS='|' read -r bound label < "$WORK/.beat-bound" || true
+  fi
+  phase=$(cat "${WORK:-/nonexistent}/.beat-phase" 2>/dev/null || echo "${LAST_PHASE:-none}")
+  life=$(cat "${WORK:-/nonexistent}/.beat-life" 2>/dev/null || echo "$START_TS")
+  now=$(( $(date +%s) - START_TS ))
+  rows_write
+  out=$(bash "$(cd "$(dirname "$0")" && pwd)/../tools/ci/heartbeat-push.sh" \
+    --phase "${phase} [still in ${label}: ${now}s of ${bound}s, last sign of life $(( $(date +%s) - ${life:-$START_TS} ))s ago]" \
+    --stage "${LAST_STAGE:-none}" --elapsed "$now" \
+    --rows-file "$ROWS_TMP" --log-file "${CURLOG:-}" 2>&1) || true
+  # A PUSH THAT SAID NOTHING IS STILL A RECORD. The push script exits 0 when it cannot reach the branch
+  # (no token, no network, a refused write) and prints why; that reason used to go to /dev/null, so a
+  # heartbeat that had stopped working looked exactly like a step that had. It goes to the stage file now.
+  if [ -n "${out:-}" ]; then
+    printf '%s beat=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-240)" \
+      >> "${STAGE_FILE:-/dev/null}" 2>/dev/null || true
+  fi
+  return 0
+}
+beat_start(){
+  [ -n "${ORION_HEARTBEAT:-}" ] || return 0
+  [ -n "${BEAT_PID:-}" ] && beat_stop
+  BEAT_STOP="$WORK/.beat-stop"; rm -f "$BEAT_STOP"
+  ( while [ ! -e "$BEAT_STOP" ]; do
+      sleep "${ORION_BEAT_SECS:-180}"
+      [ -e "$BEAT_STOP" ] && break
+      beat_push
+    done ) &
+  BEAT_PID=$!
+  return 0
+}
+beat_stop(){
+  [ -n "${BEAT_STOP:-}" ] && : > "$BEAT_STOP"
+  [ -n "${BEAT_PID:-}" ] && kill "$BEAT_PID" 2>/dev/null
+  wait "${BEAT_PID:-}" 2>/dev/null
+  BEAT_PID=""
+  return 0
 }
 MACHINE_LOST_AFTER=""
 # Set when the image has no newer kernel to install, which takes the whole kernel
@@ -618,7 +687,7 @@ print_summary(){
     [ "${#BLOCKED[@]}" -gt 0 ] && echo "blocked on unbuilt work (not a pass): ${BLOCKED[*]}"
   fi
 }
-trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
+trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; beat_stop 2>/dev/null || true; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
 # Every phase boundary prints a line with a timestamp and the elapsed time, and the
 # total guard runs here. A stuck run then leaves a last marker behind it that says
 # which phase it was in and for how long, instead of a progress bar and no answer.
@@ -788,6 +857,9 @@ if [ "$STARTED" != auto ]; then
 fi
 claim "install-start" "the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto)" "serial-install.log" "proven"
 
+# The beat starts here, before the wait it counts against, and it is not the loop's to stop.
+beat_bound "$INSTALL_TIMEOUT" "step 74, the disk install"
+beat_start
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
 last_size=0
@@ -985,6 +1057,7 @@ else
 fi
 
 # ------------------------------------------- installed system, first boot ----
+beat_bound "${FB_CEIL:-5400}" "step 74, the first boot of the installed system"
 note "stage 2: first boot of the installed system, as a user gets it"
 CURLOG=$WORK/serial-boot1.log; : > "$CURLOG"
 # A ROW BEFORE THE WAIT, SO A KILL INSIDE IT NAMES THE STAGE INSTEAD OF LEAVING A GAP. There is no claim between
