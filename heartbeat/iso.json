@@ -1,1 +1,1 @@
-{"at":"2026-12-26T10:26:07Z","run":"51934442667","job":"note","phase":"cancelled (in run 51913154277 on main (head b852b5091049d2576d3eba7ca9632730ff0560ef))","stage":"cancelled","elapsed":0}
+{"at":"2026-12-27T10:56:39Z","run":"52096723858","job":"build","phase":"stage 1: install to disk (automatic entry, typed confirmation)","stage":"none","elapsed":1}
