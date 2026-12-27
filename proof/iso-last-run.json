@@ -1,11 +1,11 @@
 {
-  "run_id": "52088415842",
-  "head_sha": "c351443fbcb3d3ea0e6abf30340bd1af69eba7c2",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52088415842",
+  "run_id": "52096053285",
+  "head_sha": "2eb235f6f66413106be94c29c4fe73d0317c725f",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52096053285",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_state": "advisory: the language gate refused (exit 1) and this run declared allow_lang_gap, so the build continued to the boot and install steps; the refusal stands and this ISO is not releasable",
+  "gate_state": "ran",
   "gate_exit": "1",
   "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
@@ -13,7 +13,7 @@
   "failed_steps": [
     {
       "job": "build",
-      "step": "Build ISO"
+      "step": "Every key the selected shell can show exists in its language packs"
     },
     {
       "job": "build",
