@@ -247,6 +247,23 @@ jobs:
             # keys its page asks for - which refuses a fetch (192 English keys into 96 packs) and had
             # nothing to do with what this run measures. The lock is prepared and verified by the same
             # gate the ISO lane uses, so a tree whose packs disagree with its page still refuses.
+            # THE GENERATOR THE PICKER'S NUMBERS ARE COUNTED WITH, fetched the way the ISO lane fetches it.
+            # Measured 2026-12-27, run 52097713580: this job built with no generator, the fill step refused -
+            # "UNMEASURED: the pack fills did not apply (exit 1): REFUSED: 42 cell(s) would be written into the
+            # packs and lang/index.json would then describe numbers the packs no longer hold" - the build exited
+            # 3, and the install job then said "Unable to download artifact(s): Artifact not found for name:
+            # iso-disc". The proof never reached the compositor, so nothing about Android was measured; what
+            # failed was a gate that could not run for want of a tool. The ISO lane solved this on 2026-12-25
+            # (build-iso.yml, "The generator the picker's numbers are counted with"); this job never got it.
+            # Unreachable is COULD-NOT-RUN with the ref named, never a skip: a proof of a tree whose fills did
+            # not land is a proof of a picker nobody ships.
+            PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+            REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
+            if ! curl -fsS "https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py" -o "$RUNNER_TEMP/lang_index.py"; then
+              echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the language gate cannot measure the tree this proof builds and no disc was built."
+              exit 3
+            fi
+            echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)"
             bash build/check-selected-shell-keys.sh --self-test
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
             # Named once, and the same value goes into the build and into the origin record, so a
@@ -260,6 +277,7 @@ jobs:
               ORION_ANDROID_IMAGE="$PROOF_ANDROID_IMAGE" \
               ORION_ALLOW_STALE_SHELL="$ALLOW_STALE_SHELL" \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
+              ORION_LANG_INDEX="$RUNNER_TEMP/lang_index.py" \
               bash build/build.sh
             printf 'built here by build/build.sh on %s of %s\nandroid_image=%s\n' \
               "$(git rev-parse --short HEAD)" "${{ github.ref_name }}" "$PROOF_ANDROID_IMAGE" \
