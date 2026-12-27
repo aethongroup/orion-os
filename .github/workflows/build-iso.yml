@@ -485,7 +485,16 @@ jobs:
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256" >> "$RUNNER_TEMP/lang-gate.log" 2>&1 || rc=$?
           fi
           cat "$RUNNER_TEMP/lang-gate.log" || true  # the log is printed for whoever reads the run; $rc below is the gate's verdict
-          printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true  # a temp write that cannot happen is a broken runner; exit "$rc" below still carries the verdict
+          # A REFUSAL FILE IS WRITTEN ONLY WHEN THERE WAS A REFUSAL. Measured 2026-12-27 on run 52088415842: the
+          # step succeeded and the verdict file still carried gate_exit "1" and a 59-gap refusal line, because
+          # the exit file was written on every run and the job that reads it could not tell a passing gate from
+          # a refusing one. A passing gate leaves its own pass line in gate-no-refusal.txt instead, so "ran and
+          # refused nothing" and "no artifact arrived" cannot be read as each other either.
+          if [ "$rc" -ne 0 ]; then
+            printf '%s\n' "$rc" > "$RUNNER_TEMP/gate-exit.txt" || true  # a temp write that cannot happen is a broken runner; exit "$rc" below still carries the verdict
+          else
+            grep -E '^PASS' "$RUNNER_TEMP/lang-gate.log" | tail -n 1 > "$RUNNER_TEMP/gate-no-refusal.txt" || true  # a gate that passed without printing a PASS line still leaves the file, empty, so "ran and refused nothing" is distinguishable from "never ran"
+          fi
           # THE LINE THE VERDICT FILE NEEDS IS THE GATE'S REFUSAL, NOT THE LAST LINE IT HAPPENED TO PRINT.
           # Measured 2026-12-26 on run 51945502907: the gate failed with "FAIL: 223 drawn key(s) are not in
           # their pack and not on the waiver: ab_boot_host, ab_boot_legacy, ab_boot_uefi, ab_sub" and then
@@ -583,6 +592,7 @@ jobs:
           path: |
             ${{ runner.temp }}/gate-exit.txt
             ${{ runner.temp }}/gate-last-line.txt
+            ${{ runner.temp }}/gate-no-refusal.txt
             ${{ runner.temp }}/gate-step.txt
             ${{ runner.temp }}/gate-state.txt
           retention-days: 7
@@ -1735,7 +1745,7 @@ jobs:
           # the build job's last completed step and the step it was inside when it stopped
           # (a fact about the machine). "failure" alone named neither.
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, sys, urllib.request
 
           def read(path):
               try:
@@ -1779,17 +1789,19 @@ jobs:
               out['gate_state'] = ('not recorded: the gate verdict artifact carried no gate-state.txt, so whether '
                                    'the gate ran, was skipped for a borrowed ISO, or never started is not known '
                                    'from this run')
-          if gate_exit is not None:
-              out['gate_exit'] = gate_exit
-              out['gate_exit_is'] = ('the exit of the step named in gate_exit_step, and of no other step; '
-                                     'it is not the verdict of every language check in this build')
-              out['gate_exit_step'] = gate_step or 'not recorded by the gate (the artifact carries no gate-step.txt)'
-              if gate_exit not in ('', '0'):
-                  out['gate_last_line'] = (read('/tmp/lang-gate-verdict/gate-last-line.txt') or '')[:500]
-          else:
+          # THREE STATES, THREE FIELDS, ONE PLACE THAT KNOWS THEM: a refusal, a gate that ran and refused
+          # nothing, and no artifact at all. The reader must not have to guess which one the file is holding,
+          # and a refusal is never quoted for a step the run says succeeded.
+          import subprocess as _sp
+          _fields = _sp.run([sys.executable, 'build/gate-verdict-fields.py', '--dir', '/tmp/lang-gate-verdict'],
+                            capture_output=True, text=True)
+          try:
+              out.update(json.loads(_fields.stdout))
+          except ValueError:
               out['gate_exit'] = None
-              out['gate_exit_is'] = ('not written: no gate verdict artifact reached this job, so no gate ran '
-                                     'or none reported - a missing value, not a passing one')
+              out['gate_exit_is'] = ('not written: build/gate-verdict-fields.py could not read the artifact (%s)'
+                                     ' - a missing value, not a passing one'
+                                     % ((_fields.stderr or _fields.stdout or 'no output').strip()[:200]))
 
           try:
               req = urllib.request.Request(
