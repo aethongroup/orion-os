@@ -2,18 +2,18 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "5d9ee9440e1c"
+   "value": "ef742745cb9e"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "38ba24e86557c98d412ac98a61d2102c64b77066fe470641ca46a8c56ede5e4a",
-  "pinned_at": "2026-12-27 07:46 UTC",
+  "payload_sha256": "951c8c9e67c89c3c545f1a41528aa0f88e0ba29f0fda8e6b9181fcd58f57e816",
+  "pinned_at": "2026-12-27 08:38 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
    "path": "",
-   "read": "github api at 2026-12-27T07:17:10Z; restored from 999e6c54 after 1cc5a3b4 answered HTTP 404 and dropped it - site-datum is not readable to this token, so the reading is quoted from the commit that made it, not re-taken",
+   "read": "unread on this pass: HTTP 404 - the head below is the last one read, at 2026-12-27T07:17:10Z",
    "repo": "aethongroup/site-datum"
   }
  },
