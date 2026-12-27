@@ -278,6 +278,13 @@ jobs:
             # sentence - because check-selected-shell-keys.sh --prepare runs check-lang-keys.py too, on its
             # own fixture trees, and that call never saw the variable. A fix that reaches one of the two
             # callers is the same defect as no fix. GITHUB_ENV reaches both, and every later step as well.
+            # GITHUB_ENV REACHES THE NEXT STEP, NOT THIS ONE. The export below was added on 2026-12-27 to reach
+            # "every command that runs the gate", and it cannot: a write to $GITHUB_ENV is applied to subsequent
+            # steps, while --self-test and --prepare run in this same step, immediately after it. So the gate was
+            # still called without the variable and refused with the same sentence, and run 52099812502 failed
+            # exactly as 52098710156 had. The variable is passed on the command line here, which is the only form
+            # that reaches a caller in the same step; the export stays for the steps after this one.
+            export ORION_LANG_INDEX="$RUNNER_TEMP/lang_index.py"
             echo "ORION_LANG_INDEX=$RUNNER_TEMP/lang_index.py" >> "$GITHUB_ENV"
             bash build/check-selected-shell-keys.sh --self-test
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
