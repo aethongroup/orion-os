@@ -1,0 +1,7387 @@
+{
+ "_note": "What the fill did to each cell on the generation it last ran against. Written by build/shell-fills.py on every apply; read by --revert, which needs it to tell an addition from an agreement. A cell with no entry here has no recorded provenance, and a revert refuses it rather than guessing.",
+ "cells": {
+  "af": {
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_geo": {
+    "action": "replaced-english",
+    "at": 768,
+    "english": "Location"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nodev": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "The browser found no device to open."
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_notif": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "Notifications"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "s3_sbnav": {
+    "action": "replaced-english",
+    "at": 820,
+    "english": "Sidebar colours"
+   }
+  },
+  "am": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "az": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "be": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "br_addr": {
+    "action": "added"
+   },
+   "br_bm_off": {
+    "action": "added"
+   },
+   "br_bm_on": {
+    "action": "added"
+   },
+   "br_bookmark": {
+    "action": "added"
+   },
+   "br_bookmarks": {
+    "action": "added"
+   },
+   "br_cleared": {
+    "action": "added"
+   },
+   "br_close_tab": {
+    "action": "added"
+   },
+   "br_dl_big": {
+    "action": "added"
+   },
+   "br_dl_cors": {
+    "action": "added"
+   },
+   "br_dl_done": {
+    "action": "added"
+   },
+   "br_dl_page": {
+    "action": "added"
+   },
+   "br_engine_silent": {
+    "action": "added"
+   },
+   "br_failed": {
+    "action": "added"
+   },
+   "br_filter": {
+    "action": "added"
+   },
+   "br_fwd": {
+    "action": "added"
+   },
+   "br_history": {
+    "action": "added"
+   },
+   "br_menu": {
+    "action": "added"
+   },
+   "br_new_tab": {
+    "action": "added"
+   },
+   "br_no_downloads": {
+    "action": "added"
+   },
+   "br_none_closed": {
+    "action": "added"
+   },
+   "br_now": {
+    "action": "added"
+   },
+   "br_recent": {
+    "action": "added"
+   },
+   "br_reload": {
+    "action": "added"
+   },
+   "br_reopen": {
+    "action": "added"
+   },
+   "br_retry": {
+    "action": "added"
+   },
+   "br_saved_to": {
+    "action": "added"
+   },
+   "br_search_engine": {
+    "action": "added"
+   },
+   "br_search_for": {
+    "action": "added"
+   },
+   "br_search_ph": {
+    "action": "added"
+   },
+   "br_start_title": {
+    "action": "added"
+   },
+   "cat_sty": {
+    "action": "added"
+   },
+   "plf_apps_few": {
+    "action": "added"
+   },
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_few": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_few": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_few": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_few": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_few": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_few": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_few": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_few": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_few": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_few": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_few": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_few": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_few": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "sec_boot": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_fw": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "bg": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "bs": {
+   "a_edit": {
+    "action": "replaced-english",
+    "at": 7,
+    "english": "Text Editor"
+   },
+   "fs_missing_how": {
+    "action": "replaced-english",
+    "at": 272,
+    "english": "Repair in Settings rebuilds it."
+   },
+   "launcher": {
+    "action": "replaced-english",
+    "at": 360,
+    "english": "Apps"
+   },
+   "m_up": {
+    "action": "replaced-english",
+    "at": 471,
+    "english": "Uptime"
+   },
+   "md_title": {
+    "action": "replaced-english",
+    "at": 475,
+    "english": "Media player"
+   },
+   "n_title": {
+    "action": "replaced-english",
+    "at": 504,
+    "english": "Untitled"
+   },
+   "off": {
+    "action": "replaced-english",
+    "at": 529,
+    "english": "off"
+   },
+   "on": {
+    "action": "replaced-english",
+    "at": 531,
+    "english": "on"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 608,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "r_mode": {
+    "action": "replaced-english",
+    "at": 649,
+    "english": "Mode"
+   },
+   "r_pass_y": {
+    "action": "replaced-english",
+    "at": 652,
+    "english": "Set"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 720,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 757,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 763,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 768,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 776,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 782,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_notif": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "Notifications"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 790,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 798,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 817,
+    "english": "Running app marker"
+   },
+   "s3_sbnav": {
+    "action": "replaced-english",
+    "at": 819,
+    "english": "Sidebar colours"
+   },
+   "skip": {
+    "action": "replaced-english",
+    "at": 923,
+    "english": "Skip"
+   },
+   "st_dark": {
+    "action": "replaced-english",
+    "at": 968,
+    "english": "Dark"
+   },
+   "st_light": {
+    "action": "replaced-english",
+    "at": 970,
+    "english": "Light"
+   }
+  },
+  "ca": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ceb": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 720,
+    "english": "Dock style"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "no reading offered"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "Screen capture"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 817,
+    "english": "Running app marker"
+   }
+  },
+  "cs": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "br_addr": {
+    "action": "added"
+   },
+   "br_bm_off": {
+    "action": "added"
+   },
+   "br_bm_on": {
+    "action": "added"
+   },
+   "br_bookmark": {
+    "action": "added"
+   },
+   "br_bookmarks": {
+    "action": "added"
+   },
+   "br_cleared": {
+    "action": "added"
+   },
+   "br_close_tab": {
+    "action": "added"
+   },
+   "br_dl_big": {
+    "action": "added"
+   },
+   "br_dl_cors": {
+    "action": "added"
+   },
+   "br_dl_done": {
+    "action": "added"
+   },
+   "br_dl_page": {
+    "action": "added"
+   },
+   "br_engine_silent": {
+    "action": "added"
+   },
+   "br_failed": {
+    "action": "added"
+   },
+   "br_filter": {
+    "action": "added"
+   },
+   "br_fwd": {
+    "action": "added"
+   },
+   "br_history": {
+    "action": "added"
+   },
+   "br_menu": {
+    "action": "added"
+   },
+   "br_new_tab": {
+    "action": "added"
+   },
+   "br_no_downloads": {
+    "action": "added"
+   },
+   "br_none_closed": {
+    "action": "added"
+   },
+   "br_now": {
+    "action": "added"
+   },
+   "br_recent": {
+    "action": "added"
+   },
+   "br_reload": {
+    "action": "added"
+   },
+   "br_reopen": {
+    "action": "added"
+   },
+   "br_retry": {
+    "action": "added"
+   },
+   "br_saved_to": {
+    "action": "added"
+   },
+   "br_search_engine": {
+    "action": "added"
+   },
+   "br_search_for": {
+    "action": "added"
+   },
+   "br_search_ph": {
+    "action": "added"
+   },
+   "br_start_title": {
+    "action": "added"
+   },
+   "plf_apps_few": {
+    "action": "added"
+   },
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_few": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_few": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_few": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_few": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_few": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_few": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_few": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_few": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_few": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_few": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_few": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_few": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_few": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "sec_boot": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_fw": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "cy": {
+   "plf_apps_few": {
+    "action": "added"
+   },
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_apps_two": {
+    "action": "added"
+   },
+   "plf_apps_zero": {
+    "action": "added"
+   },
+   "plf_boots_few": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_boots_two": {
+    "action": "added"
+   },
+   "plf_boots_zero": {
+    "action": "added"
+   },
+   "plf_chars_few": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_chars_two": {
+    "action": "added"
+   },
+   "plf_chars_zero": {
+    "action": "added"
+   },
+   "plf_cores_few": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_cores_two": {
+    "action": "added"
+   },
+   "plf_cores_zero": {
+    "action": "added"
+   },
+   "plf_files_few": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_files_two": {
+    "action": "added"
+   },
+   "plf_files_zero": {
+    "action": "added"
+   },
+   "plf_folders_few": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_folders_two": {
+    "action": "added"
+   },
+   "plf_folders_zero": {
+    "action": "added"
+   },
+   "plf_items_few": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_items_two": {
+    "action": "added"
+   },
+   "plf_items_zero": {
+    "action": "added"
+   },
+   "plf_langs_few": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_langs_two": {
+    "action": "added"
+   },
+   "plf_langs_zero": {
+    "action": "added"
+   },
+   "plf_lines_few": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_lines_two": {
+    "action": "added"
+   },
+   "plf_lines_zero": {
+    "action": "added"
+   },
+   "plf_mins_few": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_mins_two": {
+    "action": "added"
+   },
+   "plf_mins_zero": {
+    "action": "added"
+   },
+   "plf_secs_few": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_secs_two": {
+    "action": "added"
+   },
+   "plf_secs_zero": {
+    "action": "added"
+   },
+   "plf_strings_few": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_strings_two": {
+    "action": "added"
+   },
+   "plf_strings_zero": {
+    "action": "added"
+   },
+   "plf_windows_few": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_windows_two": {
+    "action": "added"
+   },
+   "plf_windows_zero": {
+    "action": "added"
+   },
+   "plf_words_few": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "plf_words_two": {
+    "action": "added"
+   },
+   "plf_words_zero": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 629,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 630,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 645,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 725,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Ask the browser"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "hardware maximum"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 790,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 798,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 805,
+    "english": "unavailable"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 822,
+    "english": "Running app marker"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "da": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "br_addr": {
+    "action": "added"
+   },
+   "br_bm_off": {
+    "action": "added"
+   },
+   "br_bm_on": {
+    "action": "added"
+   },
+   "br_bookmark": {
+    "action": "added"
+   },
+   "br_bookmarks": {
+    "action": "added"
+   },
+   "br_cleared": {
+    "action": "added"
+   },
+   "br_close_tab": {
+    "action": "added"
+   },
+   "br_dl_big": {
+    "action": "added"
+   },
+   "br_dl_cors": {
+    "action": "added"
+   },
+   "br_dl_done": {
+    "action": "added"
+   },
+   "br_dl_page": {
+    "action": "added"
+   },
+   "br_engine_silent": {
+    "action": "added"
+   },
+   "br_failed": {
+    "action": "added"
+   },
+   "br_filter": {
+    "action": "added"
+   },
+   "br_fwd": {
+    "action": "added"
+   },
+   "br_history": {
+    "action": "added"
+   },
+   "br_menu": {
+    "action": "added"
+   },
+   "br_new_tab": {
+    "action": "added"
+   },
+   "br_no_downloads": {
+    "action": "added"
+   },
+   "br_none_closed": {
+    "action": "added"
+   },
+   "br_now": {
+    "action": "added"
+   },
+   "br_recent": {
+    "action": "added"
+   },
+   "br_reload": {
+    "action": "added"
+   },
+   "br_reopen": {
+    "action": "added"
+   },
+   "br_retry": {
+    "action": "added"
+   },
+   "br_saved_to": {
+    "action": "added"
+   },
+   "br_search_engine": {
+    "action": "added"
+   },
+   "br_search_for": {
+    "action": "added"
+   },
+   "br_search_ph": {
+    "action": "added"
+   },
+   "br_start_title": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "r_mode": {
+    "action": "replaced-english",
+    "at": 650,
+    "english": "Mode"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "sec_boot": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_fw": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "de": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "el": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "eo": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "es": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "br_addr": {
+    "action": "added"
+   },
+   "br_bm_off": {
+    "action": "added"
+   },
+   "br_bm_on": {
+    "action": "added"
+   },
+   "br_bookmark": {
+    "action": "added"
+   },
+   "br_bookmarks": {
+    "action": "added"
+   },
+   "br_clear_bookmarks": {
+    "action": "added"
+   },
+   "br_clear_history": {
+    "action": "added"
+   },
+   "br_cleared": {
+    "action": "added"
+   },
+   "br_close_tab": {
+    "action": "added"
+   },
+   "br_day_ago": {
+    "action": "added"
+   },
+   "br_dl_big": {
+    "action": "added"
+   },
+   "br_dl_cors": {
+    "action": "added"
+   },
+   "br_dl_done": {
+    "action": "added"
+   },
+   "br_dl_http": {
+    "action": "added"
+   },
+   "br_dl_page": {
+    "action": "added"
+   },
+   "br_engine_refused": {
+    "action": "added"
+   },
+   "br_engine_silent": {
+    "action": "added"
+   },
+   "br_failed": {
+    "action": "added"
+   },
+   "br_filter": {
+    "action": "added"
+   },
+   "br_fwd": {
+    "action": "added"
+   },
+   "br_hidden_tabs": {
+    "action": "added"
+   },
+   "br_history": {
+    "action": "added"
+   },
+   "br_hr_ago": {
+    "action": "added"
+   },
+   "br_menu": {
+    "action": "added"
+   },
+   "br_min_ago": {
+    "action": "added"
+   },
+   "br_new_tab": {
+    "action": "added"
+   },
+   "br_no_bookmarks": {
+    "action": "added"
+   },
+   "br_no_downloads": {
+    "action": "added"
+   },
+   "br_no_history": {
+    "action": "added"
+   },
+   "br_none_closed": {
+    "action": "added"
+   },
+   "br_note_engine": {
+    "action": "added"
+   },
+   "br_note_web": {
+    "action": "added"
+   },
+   "br_now": {
+    "action": "added"
+   },
+   "br_open_engine": {
+    "action": "added"
+   },
+   "br_open_tab": {
+    "action": "added"
+   },
+   "br_recent": {
+    "action": "added"
+   },
+   "br_reload": {
+    "action": "added"
+   },
+   "br_reopen": {
+    "action": "added"
+   },
+   "br_retry": {
+    "action": "added"
+   },
+   "br_saved_to": {
+    "action": "added"
+   },
+   "br_search_engine": {
+    "action": "added"
+   },
+   "br_search_for": {
+    "action": "added"
+   },
+   "br_search_ph": {
+    "action": "added"
+   },
+   "br_start_title": {
+    "action": "added"
+   },
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govline": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "Governor"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "sec_boot": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_fw": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   },
+   "surf_android": {
+    "action": "added"
+   },
+   "surf_sim": {
+    "action": "added"
+   },
+   "surf_web": {
+    "action": "added"
+   }
+  },
+  "et": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "eu": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "fa": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "fi": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "fr": {
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "fy": {
+   "a_calc": {
+    "action": "replaced-english",
+    "at": 4,
+    "english": "Calculator"
+   },
+   "cat_sty": {
+    "action": "added"
+   },
+   "gfx_fallback_note": {
+    "action": "replaced-english",
+    "at": 273,
+    "english": "Fallback graphics: this session is using a basic display driver because the usual one could not start. Everything works, but animation and transparency may be reduced."
+   },
+   "m_boots": {
+    "action": "replaced-english",
+    "at": 450,
+    "english": "Boots"
+   },
+   "m_heap": {
+    "action": "replaced-english",
+    "at": 457,
+    "english": "JS heap"
+   },
+   "md_open_hint": {
+    "action": "replaced-english",
+    "at": 474,
+    "english": "Open a clip from Files and it plays here."
+   },
+   "n_title": {
+    "action": "replaced-english",
+    "at": 504,
+    "english": "Untitled"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 608,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "q_yes": {
+    "action": "replaced-english",
+    "at": 623,
+    "english": "Quit"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "r_pass_y": {
+    "action": "replaced-english",
+    "at": 652,
+    "english": "Set"
+   },
+   "s3_awake": {
+    "action": "replaced-english",
+    "at": 701,
+    "english": "Keep the screen awake"
+   },
+   "s3_awake_d": {
+    "action": "replaced-english",
+    "at": 702,
+    "english": "Stops the screen from sleeping while the shell is open. Needs a browser that supports a wake lock."
+   },
+   "s3_awake_no": {
+    "action": "replaced-english",
+    "at": 703,
+    "english": "This browser will not keep the screen awake."
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 720,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 757,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 763,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 768,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 776,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 782,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_notif": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "Notifications"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 790,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 798,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 817,
+    "english": "Running app marker"
+   },
+   "s3_sbnav": {
+    "action": "replaced-english",
+    "at": 819,
+    "english": "Sidebar colours"
+   },
+   "st_wall": {
+    "action": "replaced-english",
+    "at": 988,
+    "english": "Wallpaper"
+   }
+  },
+  "ga": {
+   "plf_apps_few": {
+    "action": "added"
+   },
+   "plf_apps_many": {
+    "action": "added"
+   },
+   "plf_apps_one": {
+    "action": "added"
+   },
+   "plf_apps_other": {
+    "action": "added"
+   },
+   "plf_apps_two": {
+    "action": "added"
+   },
+   "plf_boots_few": {
+    "action": "added"
+   },
+   "plf_boots_many": {
+    "action": "added"
+   },
+   "plf_boots_one": {
+    "action": "added"
+   },
+   "plf_boots_other": {
+    "action": "added"
+   },
+   "plf_boots_two": {
+    "action": "added"
+   },
+   "plf_chars_few": {
+    "action": "added"
+   },
+   "plf_chars_many": {
+    "action": "added"
+   },
+   "plf_chars_one": {
+    "action": "added"
+   },
+   "plf_chars_other": {
+    "action": "added"
+   },
+   "plf_chars_two": {
+    "action": "added"
+   },
+   "plf_cores_few": {
+    "action": "added"
+   },
+   "plf_cores_many": {
+    "action": "added"
+   },
+   "plf_cores_one": {
+    "action": "added"
+   },
+   "plf_cores_other": {
+    "action": "added"
+   },
+   "plf_cores_two": {
+    "action": "added"
+   },
+   "plf_files_few": {
+    "action": "added"
+   },
+   "plf_files_many": {
+    "action": "added"
+   },
+   "plf_files_one": {
+    "action": "added"
+   },
+   "plf_files_other": {
+    "action": "added"
+   },
+   "plf_files_two": {
+    "action": "added"
+   },
+   "plf_folders_few": {
+    "action": "added"
+   },
+   "plf_folders_many": {
+    "action": "added"
+   },
+   "plf_folders_one": {
+    "action": "added"
+   },
+   "plf_folders_other": {
+    "action": "added"
+   },
+   "plf_folders_two": {
+    "action": "added"
+   },
+   "plf_items_few": {
+    "action": "added"
+   },
+   "plf_items_many": {
+    "action": "added"
+   },
+   "plf_items_one": {
+    "action": "added"
+   },
+   "plf_items_other": {
+    "action": "added"
+   },
+   "plf_items_two": {
+    "action": "added"
+   },
+   "plf_langs_few": {
+    "action": "added"
+   },
+   "plf_langs_many": {
+    "action": "added"
+   },
+   "plf_langs_one": {
+    "action": "added"
+   },
+   "plf_langs_other": {
+    "action": "added"
+   },
+   "plf_langs_two": {
+    "action": "added"
+   },
+   "plf_lines_few": {
+    "action": "added"
+   },
+   "plf_lines_many": {
+    "action": "added"
+   },
+   "plf_lines_one": {
+    "action": "added"
+   },
+   "plf_lines_other": {
+    "action": "added"
+   },
+   "plf_lines_two": {
+    "action": "added"
+   },
+   "plf_mins_few": {
+    "action": "added"
+   },
+   "plf_mins_many": {
+    "action": "added"
+   },
+   "plf_mins_one": {
+    "action": "added"
+   },
+   "plf_mins_other": {
+    "action": "added"
+   },
+   "plf_mins_two": {
+    "action": "added"
+   },
+   "plf_secs_few": {
+    "action": "added"
+   },
+   "plf_secs_many": {
+    "action": "added"
+   },
+   "plf_secs_one": {
+    "action": "added"
+   },
+   "plf_secs_other": {
+    "action": "added"
+   },
+   "plf_secs_two": {
+    "action": "added"
+   },
+   "plf_strings_few": {
+    "action": "added"
+   },
+   "plf_strings_many": {
+    "action": "added"
+   },
+   "plf_strings_one": {
+    "action": "added"
+   },
+   "plf_strings_other": {
+    "action": "added"
+   },
+   "plf_strings_two": {
+    "action": "added"
+   },
+   "plf_windows_few": {
+    "action": "added"
+   },
+   "plf_windows_many": {
+    "action": "added"
+   },
+   "plf_windows_one": {
+    "action": "added"
+   },
+   "plf_windows_other": {
+    "action": "added"
+   },
+   "plf_windows_two": {
+    "action": "added"
+   },
+   "plf_words_few": {
+    "action": "added"
+   },
+   "plf_words_many": {
+    "action": "added"
+   },
+   "plf_words_one": {
+    "action": "added"
+   },
+   "plf_words_other": {
+    "action": "added"
+   },
+   "plf_words_two": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "gl": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "gu": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ha": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "haw": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "he": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "hi": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "hr": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ht": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "hu": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "hy": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "id": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ig": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "is": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "it": {
+   "a_shot": {
+    "action": "replaced-english",
+    "at": 17,
+    "english": "Screenshot"
+   },
+   "a_store": {
+    "action": "replaced-english",
+    "at": 18,
+    "english": "Store"
+   },
+   "fs_missing": {
+    "action": "replaced-english",
+    "at": 272,
+    "english": "The filesystem is missing, so there is nothing to show here."
+   },
+   "fs_missing_how": {
+    "action": "replaced-english",
+    "at": 273,
+    "english": "Repair in Settings rebuilds it."
+   },
+   "pl_cores_one": {
+    "action": "replaced-english",
+    "at": 575,
+    "english": "core"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "qs_shot": {
+    "action": "replaced-english",
+    "at": 643,
+    "english": "Screenshot"
+   },
+   "s3_accent_d": {
+    "action": "replaced-english",
+    "at": 696,
+    "english": "The colour buttons, rings and focus states are drawn from."
+   },
+   "s3_assist": {
+    "action": "replaced-english",
+    "at": 700,
+    "english": "Snap assist"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_ask_d": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "Each button opens the browser prompt for that one permission, and the state beside it is what the browser reports."
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_busy": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Another app is holding that device, so the browser could not open it."
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nodev": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "The browser found no device to open."
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "sc_shot": {
+    "action": "replaced-english",
+    "at": 885,
+    "english": "Screenshot"
+   }
+  },
+  "ja": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ka": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "kk": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "km": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "kn": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ko": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ku": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "ky": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "la": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   }
+  },
+  "lb": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "lo": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "lt": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "lv": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "mg": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "mk": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ml": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "mn": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "mr": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ms": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "mt": {
+   "a_sec": {
+    "action": "added"
+   },
+   "ab_boot_none": {
+    "action": "added"
+   },
+   "ab_disk_note": {
+    "action": "added"
+   },
+   "ab_measuring": {
+    "action": "added"
+   },
+   "br_addr": {
+    "action": "added"
+   },
+   "br_bm_off": {
+    "action": "added"
+   },
+   "br_bm_on": {
+    "action": "added"
+   },
+   "br_bookmark": {
+    "action": "added"
+   },
+   "br_bookmarks": {
+    "action": "added"
+   },
+   "br_cleared": {
+    "action": "added"
+   },
+   "br_close_tab": {
+    "action": "added"
+   },
+   "br_dl_big": {
+    "action": "added"
+   },
+   "br_dl_cors": {
+    "action": "added"
+   },
+   "br_dl_done": {
+    "action": "added"
+   },
+   "br_dl_page": {
+    "action": "added"
+   },
+   "br_engine_silent": {
+    "action": "added"
+   },
+   "br_failed": {
+    "action": "added"
+   },
+   "br_filter": {
+    "action": "added"
+   },
+   "br_fwd": {
+    "action": "added"
+   },
+   "br_history": {
+    "action": "added"
+   },
+   "br_menu": {
+    "action": "added"
+   },
+   "br_new_tab": {
+    "action": "added"
+   },
+   "br_no_downloads": {
+    "action": "added"
+   },
+   "br_none_closed": {
+    "action": "added"
+   },
+   "br_now": {
+    "action": "added"
+   },
+   "br_recent": {
+    "action": "added"
+   },
+   "br_reload": {
+    "action": "added"
+   },
+   "br_reopen": {
+    "action": "added"
+   },
+   "br_retry": {
+    "action": "added"
+   },
+   "br_saved_to": {
+    "action": "added"
+   },
+   "br_search_engine": {
+    "action": "added"
+   },
+   "br_search_for": {
+    "action": "added"
+   },
+   "br_search_ph": {
+    "action": "added"
+   },
+   "br_start_title": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_batpct": {
+    "action": "added"
+   },
+   "qs_game": {
+    "action": "added"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "sec_boot": {
+    "action": "added"
+   },
+   "sec_clean": {
+    "action": "added"
+   },
+   "sec_found": {
+    "action": "added"
+   },
+   "sec_fw": {
+    "action": "added"
+   },
+   "sec_host_none": {
+    "action": "added"
+   },
+   "sec_no_firmware": {
+    "action": "added"
+   },
+   "sec_no_host": {
+    "action": "added"
+   },
+   "sec_not_yet": {
+    "action": "added"
+   },
+   "sec_note": {
+    "action": "added"
+   },
+   "sec_reading": {
+    "action": "added"
+   },
+   "sec_scan": {
+    "action": "added"
+   },
+   "sec_scan_now": {
+    "action": "added"
+   },
+   "sec_scanned": {
+    "action": "added"
+   },
+   "sec_scanning": {
+    "action": "added"
+   },
+   "sec_title": {
+    "action": "added"
+   },
+   "sec_transport": {
+    "action": "added"
+   },
+   "seed_ideas_body": {
+    "action": "added"
+   },
+   "seed_ideas_name": {
+    "action": "added"
+   }
+  },
+  "my": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "override"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "override"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 719,
+    "english": "Dock style"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 750,
+    "english": "Ask the browser"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 763,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 790,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "State on this device"
+   },
+   "s3_p_turbline": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "Turbo"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 816,
+    "english": "Running app marker"
+   }
+  },
+  "ne": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "nl": {
+   "cat_acct": {
+    "action": "replaced-english",
+    "at": 133,
+    "english": "Accounts & Privacy"
+   },
+   "fs_missing": {
+    "action": "replaced-english",
+    "at": 272,
+    "english": "The filesystem is missing, so there is nothing to show here."
+   },
+   "fs_missing_how": {
+    "action": "replaced-english",
+    "at": 273,
+    "english": "Repair in Settings rebuilds it."
+   },
+   "gfx_fallback_note": {
+    "action": "replaced-english",
+    "at": 274,
+    "english": "Fallback graphics: this session is using a basic display driver because the usual one could not start. Everything works, but animation and transparency may be reduced."
+   },
+   "m_up": {
+    "action": "replaced-english",
+    "at": 472,
+    "english": "Uptime"
+   },
+   "md_open_hint": {
+    "action": "replaced-english",
+    "at": 475,
+    "english": "Open a clip from Files and it plays here."
+   },
+   "open_in_browser": {
+    "action": "replaced-english",
+    "at": 537,
+    "english": "Open in browser"
+   },
+   "pl_f_items_one": {
+    "action": "replaced-english",
+    "at": 578,
+    "english": "item"
+   },
+   "pl_f_items_other": {
+    "action": "replaced-english",
+    "at": 579,
+    "english": "items"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "r_pass_y": {
+    "action": "replaced-english",
+    "at": 653,
+    "english": "Set"
+   },
+   "s3_accent_d": {
+    "action": "replaced-english",
+    "at": 696,
+    "english": "The colour buttons, rings and focus states are drawn from."
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_ask_d": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "Each button opens the browser prompt for that one permission, and the state beside it is what the browser reports."
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_busy": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Another app is holding that device, so the browser could not open it."
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nodev": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "The browser found no device to open."
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "s3_uptime": {
+    "action": "replaced-english",
+    "at": 849,
+    "english": "Uptime"
+   }
+  },
+  "no": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ny": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "pa": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "pl": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ps": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "pt": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govline": {
+    "action": "replaced-english",
+    "at": 771,
+    "english": "Governor"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ro": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "ru": {
+   "qs_air_on": {
+    "action": "found-equal"
+   },
+   "qs_airplane": {
+    "action": "found-equal"
+   },
+   "s3_dockstyle": {
+    "action": "found-equal"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "found-equal"
+   },
+   "s3_p_badhost": {
+    "action": "override"
+   },
+   "s3_p_below": {
+    "action": "found-equal"
+   },
+   "s3_p_ceilline": {
+    "action": "found-equal"
+   },
+   "s3_p_checking": {
+    "action": "found-equal"
+   },
+   "s3_p_clip": {
+    "action": "found-equal"
+   },
+   "s3_p_cpuline": {
+    "action": "override"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Blocked"
+   },
+   "s3_p_govline": {
+    "action": "replaced-english",
+    "at": 768,
+    "english": "Governor"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "found-equal"
+   },
+   "s3_p_na": {
+    "action": "override"
+   },
+   "s3_p_nofile": {
+    "action": "override"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 782,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "override"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "override"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "found-equal"
+   },
+   "s3_p_turbline": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Turbo"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "override"
+   },
+   "s3_runstyle": {
+    "action": "override"
+   }
+  },
+  "rw": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "sd": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "si": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "sk": {
+   "fs_missing": {
+    "action": "replaced-english",
+    "at": 272,
+    "english": "The filesystem is missing, so there is nothing to show here."
+   },
+   "fs_missing_how": {
+    "action": "replaced-english",
+    "at": 273,
+    "english": "Repair in Settings rebuilds it."
+   },
+   "m_up": {
+    "action": "replaced-english",
+    "at": 472,
+    "english": "Uptime"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "r_pass_y": {
+    "action": "replaced-english",
+    "at": 653,
+    "english": "Set"
+   },
+   "s3_accent_d": {
+    "action": "replaced-english",
+    "at": 696,
+    "english": "The colour buttons, rings and focus states are drawn from."
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_ask_d": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "Each button opens the browser prompt for that one permission, and the state beside it is what the browser reports."
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_busy": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Another app is holding that device, so the browser could not open it."
+   },
+   "s3_p_cam": {
+    "action": "replaced-english",
+    "at": 757,
+    "english": "Camera"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nodev": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "The browser found no device to open."
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "s3_sbnav": {
+    "action": "replaced-english",
+    "at": 820,
+    "english": "Sidebar colours"
+   }
+  },
+  "sl": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "sm": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "sn": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "on"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   }
+  },
+  "so": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 720,
+    "english": "Dock style"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 757,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 817,
+    "english": "Running app marker"
+   }
+  },
+  "sq": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "sr": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "sv": {
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   }
+  },
+  "sw": {
+   "fs_missing": {
+    "action": "replaced-english",
+    "at": 272,
+    "english": "The filesystem is missing, so there is nothing to show here."
+   },
+   "fs_missing_how": {
+    "action": "replaced-english",
+    "at": 273,
+    "english": "Repair in Settings rebuilds it."
+   },
+   "m_up": {
+    "action": "replaced-english",
+    "at": 472,
+    "english": "Uptime"
+   },
+   "md_open_hint": {
+    "action": "replaced-english",
+    "at": 475,
+    "english": "Open a clip from Files and it plays here."
+   },
+   "pl_cores_other": {
+    "action": "replaced-english",
+    "at": 576,
+    "english": "cores"
+   },
+   "prog_no_registry": {
+    "action": "replaced-english",
+    "at": 609,
+    "english": "The list of installed programs could not be read, so this build shows its own apps only."
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 626,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 641,
+    "english": "Power saver"
+   },
+   "s3_accent_d": {
+    "action": "replaced-english",
+    "at": 696,
+    "english": "The colour buttons, rings and focus states are drawn from."
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 721,
+    "english": "Dock style"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 752,
+    "english": "Ask the browser"
+   },
+   "s3_p_ask_d": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "Each button opens the browser prompt for that one permission, and the state beside it is what the browser reports."
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 755,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_busy": {
+    "action": "replaced-english",
+    "at": 756,
+    "english": "Another app is holding that device, so the browser could not open it."
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 758,
+    "english": "Clock ceiling"
+   },
+   "s3_p_ceilline_d": {
+    "action": "replaced-english",
+    "at": 759,
+    "english": "cpuinfo_max_freq (what the hardware allows) against scaling_max_freq (what is set now)"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 762,
+    "english": "Clipboard read"
+   },
+   "s3_p_cores_d": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 765,
+    "english": "Processors online"
+   },
+   "s3_p_cpuline_d": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "read from /sys/devices/system/cpu/online on the device"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 767,
+    "english": "Blocked"
+   },
+   "s3_p_geo": {
+    "action": "replaced-english",
+    "at": 768,
+    "english": "Location"
+   },
+   "s3_p_govaline": {
+    "action": "replaced-english",
+    "at": 769,
+    "english": "Governors offered"
+   },
+   "s3_p_govaline_d": {
+    "action": "replaced-english",
+    "at": 770,
+    "english": "read from scaling_available_governors"
+   },
+   "s3_p_govline_d": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "read from scaling_governor for each processor policy"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 774,
+    "english": "hardware maximum"
+   },
+   "s3_p_mem_d": {
+    "action": "replaced-english",
+    "at": 777,
+    "english": "this browser's number for the device, not a reading of the machine"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 779,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nodev": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "The browser found no device to open."
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 781,
+    "english": "no reading offered"
+   },
+   "s3_p_nohost": {
+    "action": "replaced-english",
+    "at": 783,
+    "english": "this app build does not report the processor"
+   },
+   "s3_p_note": {
+    "action": "replaced-english",
+    "at": 784,
+    "english": "On the computer ORBIT runs at maximum performance by default: every core of the processor is online, the clock stays at the top the CPU allows, turbo is on, and no power-saving policy slows it down. ORBIT applies that profile at boot. Inside the app it reads these numbers off the device it is running on: the processors online, the governor that is set, the governors the kernel offers, the clock ceiling against the hardware maximum, and turbo. A browser tab cannot read the CPU it runs on, and says so here instead of printing a number."
+   },
+   "s3_p_notif": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "Notifications"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 787,
+    "english": "on"
+   },
+   "s3_p_online": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "online"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 789,
+    "english": "some cores parked"
+   },
+   "s3_p_prof_d": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "default on every ORBIT install; applied by ORBIT at boot on this device"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 792,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 796,
+    "english": "State on this device"
+   },
+   "s3_p_state_d": {
+    "action": "replaced-english",
+    "at": 797,
+    "english": "read from ORBIT itself, not a stored switch"
+   },
+   "s3_p_turbline_d": {
+    "action": "replaced-english",
+    "at": 799,
+    "english": "read from the kernel boost switch; not every kernel has one"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 802,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 818,
+    "english": "Running app marker"
+   },
+   "s3_sbnav": {
+    "action": "replaced-english",
+    "at": 820,
+    "english": "Sidebar colours"
+   },
+   "s3_uptime": {
+    "action": "replaced-english",
+    "at": 849,
+    "english": "Uptime"
+   }
+  },
+  "ta": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "te": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "tg": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "th": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "tl": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "qs_air_on": {
+    "action": "replaced-english",
+    "at": 624,
+    "english": "Network off"
+   },
+   "qs_airplane": {
+    "action": "replaced-english",
+    "at": 625,
+    "english": "Airplane mode"
+   },
+   "qs_saver": {
+    "action": "replaced-english",
+    "at": 640,
+    "english": "Power saver"
+   },
+   "s3_dockstyle": {
+    "action": "replaced-english",
+    "at": 720,
+    "english": "Dock style"
+   },
+   "s3_p_ask": {
+    "action": "replaced-english",
+    "at": 751,
+    "english": "Ask the browser"
+   },
+   "s3_p_badhost": {
+    "action": "replaced-english",
+    "at": 753,
+    "english": "the app answered with something that is not a reading"
+   },
+   "s3_p_below": {
+    "action": "replaced-english",
+    "at": 754,
+    "english": "below the hardware maximum:"
+   },
+   "s3_p_ceilline": {
+    "action": "replaced-english",
+    "at": 757,
+    "english": "Clock ceiling"
+   },
+   "s3_p_checking": {
+    "action": "replaced-english",
+    "at": 760,
+    "english": "Checking the computer"
+   },
+   "s3_p_clip": {
+    "action": "replaced-english",
+    "at": 761,
+    "english": "Clipboard read"
+   },
+   "s3_p_cpuline": {
+    "action": "replaced-english",
+    "at": 764,
+    "english": "Processors online"
+   },
+   "s3_p_denied": {
+    "action": "replaced-english",
+    "at": 766,
+    "english": "Blocked"
+   },
+   "s3_p_granted": {
+    "action": "replaced-english",
+    "at": 772,
+    "english": "Allowed"
+   },
+   "s3_p_hw": {
+    "action": "replaced-english",
+    "at": 773,
+    "english": "hardware maximum"
+   },
+   "s3_p_na": {
+    "action": "replaced-english",
+    "at": 778,
+    "english": "Not reported by this browser"
+   },
+   "s3_p_nofile": {
+    "action": "replaced-english",
+    "at": 780,
+    "english": "no reading offered"
+   },
+   "s3_p_off": {
+    "action": "replaced-english",
+    "at": 785,
+    "english": "off"
+   },
+   "s3_p_on": {
+    "action": "replaced-english",
+    "at": 786,
+    "english": "on"
+   },
+   "s3_p_parked": {
+    "action": "replaced-english",
+    "at": 788,
+    "english": "some cores parked"
+   },
+   "s3_p_prompt": {
+    "action": "replaced-english",
+    "at": 791,
+    "english": "Ask"
+   },
+   "s3_p_scr": {
+    "action": "replaced-english",
+    "at": 793,
+    "english": "Screen capture"
+   },
+   "s3_p_set": {
+    "action": "replaced-english",
+    "at": 794,
+    "english": "set"
+   },
+   "s3_p_state": {
+    "action": "replaced-english",
+    "at": 795,
+    "english": "State on this device"
+   },
+   "s3_p_unavail": {
+    "action": "replaced-english",
+    "at": 800,
+    "english": "unavailable"
+   },
+   "s3_p_unread": {
+    "action": "replaced-english",
+    "at": 801,
+    "english": "not readable from this browser tab"
+   },
+   "s3_runstyle": {
+    "action": "replaced-english",
+    "at": 817,
+    "english": "Running app marker"
+   }
+  },
+  "tr": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "uk": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "ur": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "uz": {
+   "cat_sty": {
+    "action": "added"
+   },
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "vi": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "xh": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "yi": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "yo": {
+   "cat_sty": {
+    "action": "added"
+   }
+  },
+  "zh-CN": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "zh-TW": {
+   "s3_nobatt": {
+    "action": "added"
+   },
+   "s3_nonet": {
+    "action": "added"
+   }
+  },
+  "zu": {
+   "cat_sty": {
+    "action": "added"
+   }
+  }
+ },
+ "generation": ""
+}

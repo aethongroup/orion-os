@@ -1273,5 +1273,6 @@
  "s3_nonet": "No network interface",
  "ab_boot_uefi": "UEFI",
  "ab_boot_legacy": "Legacy BIOS",
- "ab_boot_host": "read from the firmware by the system"
+ "ab_boot_host": "read from the firmware by the system",
+ "lng_prov_agent": "Written by an assistant · {n} not read by a person"
 }
