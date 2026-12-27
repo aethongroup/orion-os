@@ -269,7 +269,7 @@ jobs:
             STATUS=$(curl -fsS --retry 3 --retry-delay 2 --retry-all-errors --connect-timeout 15 --max-time 45 \
                        -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL") || CURLRC=$?
             if [ "$CURLRC" -ne 0 ]; then
-              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
               echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL), so the language gate cannot measure the tree this proof builds and no disc was built."
               exit 3
             fi
@@ -279,7 +279,7 @@ jobs:
             # a success.
             BYTES=$(wc -c < "$RUNNER_TEMP/lang_index.py" 2>/dev/null || echo 0)
             if ! python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$RUNNER_TEMP/lang_index.py" 2>/dev/null; then
-              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
               echo "::error title=index generator is not python::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $STATUS with $BYTES bytes that do not parse as python (url $URL), so the language gate cannot measure the tree this proof builds and no disc was built."
               exit 3
             fi

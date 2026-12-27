@@ -447,13 +447,13 @@ jobs:
           STATUS=$(curl -fsS --retry 3 --retry-delay 2 --retry-all-errors --connect-timeout 15 --max-time 45 \
                      -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL") || CURLRC=$?
           if [ "$CURLRC" -ne 0 ]; then
-            printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+            printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
             echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL), so neither language gate could measure the tree the image builds. The disc was not built."
             exit 3
           fi
           BYTES=$(wc -c < "$RUNNER_TEMP/lang_index.py" 2>/dev/null || echo 0)
           if ! python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$RUNNER_TEMP/lang_index.py" 2>/dev/null; then
-            printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+            printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
             echo "::error title=index generator is not python::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $STATUS with $BYTES bytes that do not parse as python (url $URL), so neither language gate could measure the tree the image builds. The disc was not built."
             exit 3
           fi
@@ -1309,6 +1309,10 @@ jobs:
         # ALWAYS, AND BEFORE THE UPLOAD, because a failure is the only time anybody needs it. Three files, small
         # enough to open: the tail, the lines a diagnosis starts from, and the heartbeat the step wrote.
         if: always()
+        # Bounded like every other step that runs a command: `if: always()` is exactly the shape that runs when
+        # something upstream has already gone wrong, which is the last place to leave a step unbounded. It copies
+        # three small files, so ten minutes is a ceiling and not a schedule.
+        timeout-minutes: 10
         run: |
           mkdir -p install-logs
           if [ -s install-logs/install-step.log ]; then
