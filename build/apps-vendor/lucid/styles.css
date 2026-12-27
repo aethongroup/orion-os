@@ -28,8 +28,13 @@ html{--build:58}
   --radius:18px;
   --font:100%;
   --shadow:0 18px 50px rgba(0,0,0,.45);
+  /* Native controls - a select's popup, a scrollbar, a date field - are drawn by the engine, not by
+     this sheet, and they pick their colours from color-scheme. Without it the page says dark to CSS
+     and light to the browser, and every native surface is a light rectangle in a dark app. */
+  color-scheme:dark;
 }
 html[data-theme="light"]{
+  color-scheme:light;
   --bg:#F6F6FA; --bg2:#FFFFFF;
   --panel:rgba(10,10,20,.035); --panel2:rgba(10,10,20,.06);
   --line:rgba(10,10,20,.10); --txt:#12121A; --muted:#5C6170;
@@ -845,7 +850,11 @@ html.no-colormix .voice-transcript{color:#e9e3ff}
 .cv-card .sheet-head{flex-wrap:wrap;gap:8px}
 .cv-card .sheet-head h2{font-size:15px;white-space:nowrap;margin:0}
 #cvProj{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:7px 9px;font-size:12px;max-width:150px;appearance:none}
-#cvProj option{background:#14122b;color:#fff}
+/* THE OPTIONS FOLLOW THE THEME THEY ARE OPENED IN. Measured 2026-12-26: this was #14122b with white
+   ink, so in the light theme the Code Canvas project picker opened a dark dropdown inside a white
+   dialog - a literal surface with no theme guard, the same class as ORION's white sheets in a dark
+   frame, one layer down. The tokens are the same ones the closed select already reads. */
+#cvProj option{background:var(--bg2);color:var(--txt)}
 @media(max-width:480px){.cv-card .sheet-head h2{width:100%}.cv-modes{margin-inline-start:0}}
 
 /* DATUM parent mark: drawn as a mask so it takes the text colour in every theme and look.

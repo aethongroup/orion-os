@@ -33,7 +33,7 @@
       approve: 'Approve',
       deny: 'Cancel',
       running: 'Reading the screen now.',
-      refused: 'I cannot do that on the computer yet. The one thing I can do here right now is read the screen.',
+      refused: 'I cannot do that on the computer yet. What I can do here right now is read the screen or open a program.',
       deskOnly: 'That works in the LUCID desktop app only.',
       noBridge: 'This build of the app has no computer-control bridge, so nothing was started.',
       notRunning: 'The agent is not running, so nothing was started.',
@@ -48,7 +48,7 @@
       approve: 'موافق',
       deny: 'إلغاء',
       running: 'أقرأ الشاشة الآن.',
-      refused: 'لا أستطيع فعل هذا على الكمبيوتر بعد. الشيء الوحيد الذي أستطيع فعله هنا الآن هو قراءة الشاشة.',
+      refused: 'لا أستطيع فعل هذا على الكمبيوتر بعد. اللي أقدر أعمله هنا دلوقتي إني أقرأ الشاشة أو أفتح برنامج.',
       deskOnly: 'هذا يعمل في تطبيق LUCID على الكمبيوتر فقط.',
       noBridge: 'هذه النسخة من التطبيق لا تحتوي على جسر التحكم بالكمبيوتر، لذلك لم يبدأ شيء.',
       notRunning: 'الوكيل لا يعمل، لذلك لم يبدأ شيء.',
@@ -74,6 +74,16 @@
      with a refusal would be the app refusing to write. */
   var MACHINE_VERB = ['open', 'close', 'click', 'press', 'launch', 'install', 'delete', 'scroll',
     'minimize', 'maximize', 'uninstall', 'افتح', 'اقفل', 'اضغط', 'شغل', 'نزل', 'احذف', 'انقل', 'صغر', 'كبر'];
+  /* OPENING A PROGRAM IS THE SECOND THING THE AGENT CAN ACTUALLY DO. Measured 2026-12-26: the agent's own
+     planner already turns "open chrome" into an open_app step (lucid-desk-agent-src/src/planner.js), and
+     this reader refused it before the agent was ever asked - so the one capability behind the card that
+     existed was reading the screen, while a second one sat wired and unreachable. The reader's job is to
+     route, not to keep a second list of what the agent can do; the agent's plan and its own refusal are
+     authoritative, and nothing runs without the approval card either way. */
+  var OPEN_VERB = ['open', 'launch', 'افتح', 'فتح', 'شغل'];
+  /* The app's own nouns are not the machine's: "open a new chat" is the page's business, and sending it to
+     the machine as a program name would open nothing and say so in the wrong words. */
+  var APP_OWNED = ['chat', 'chats', 'conversation', 'conversations', 'message', 'messages', 'محادثه', 'محادثات', 'رساله', 'رسائل'];
   var QUESTION = ['what', 'which', 'why', 'how', 'هل', 'ايه', 'إيه', 'ليه', 'ازاي', 'إزاي', 'كام'];
   var NEGATION = ['not', 'dont', "don't", 'never', 'مش', 'لا', 'مت', 'بلاش'];
 
@@ -97,7 +107,7 @@
   }
 
   /* Every list above is put through the same normaliser as the sentence, once, here. */
-  [SCREEN, READ_VERB, MACHINE_VERB, QUESTION, NEGATION].forEach(function (list) {
+  [SCREEN, READ_VERB, MACHINE_VERB, OPEN_VERB, APP_OWNED, QUESTION, NEGATION].forEach(function (list) {
     for (var i = 0; i < list.length; i++) list[i] = norm(list[i]);
   });
 
@@ -115,6 +125,16 @@
 
     if (screen && readVerb && !negation && !question) {
       return { kind: 'task', task: 'screen-read', steps: ['screenshot'], why: 'the sentence named the action and the thing' };
+    }
+    /* AN OPEN ORDER IS FORWARDED, AND THE AGENT DECIDES. One to three words after the verb is a program
+       name; anything longer, or naming the app's own objects, is not this shape. */
+    var openVerb = has(OPEN_VERB, tokens, joined);
+    if (openVerb && !negation && !question) {
+      var target = tokens.filter(function (w) { return OPEN_VERB.indexOf(w) < 0 && ['the', 'a', 'an', 'please', 'يا', 'من', 'فضلك', 'برنامج', 'تطبيق'].indexOf(w) < 0; });
+      var owned = target.some(function (w) { return APP_OWNED.indexOf(w) >= 0; });
+      if (!owned && target.length >= 1 && target.length <= 3) {
+        return { kind: 'task', task: 'open-app', steps: ['open_app'], app: target.join(' '), why: 'an open order, which the agent plans and shows before anything runs' };
+      }
     }
     if (machineVerb && !negation && !question) {
       return { kind: 'refuse', why: 'a computer order with no step behind it yet' };
@@ -266,7 +286,16 @@
           .then(function (r) { return { ok: !!(r && r.ok === true), raw: r }; })
           .catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
       },
-      denyPlan: function () { return { ok: true, text: s('denied') }; },
+      /* A DENY THAT TELLS NOBODY IS A DENY THE AGENT NEVER HEARS. This used to return the sentence and send
+         nothing, and the plan waiter behind it ran its full 300 seconds before emitting 'approval_timeout' - so a
+         person who pressed "no" was told, five minutes later, that the plan had timed out. The agent already accepts
+         a deny (agent.js: case 'deny' -> onPlanDecision(msg, false)); the page simply never sent one. It mirrors
+         approvePlan, and tools/ci/lucid-desk-deny-selftest.mjs fails if it ever goes back to sending nothing. */
+      denyPlan: function (planId) {
+        return Promise.resolve(b.request('deny', { planId: planId }, 20000))
+          .then(function (r) { return { ok: !!(r && r.ok === true), text: s('denied'), raw: r }; })
+          .catch(function (e) { return { ok: false, text: s('denied'), error: String(e && e.message || e) }; });
+      },
       onEvent: function (cb) {
         try { return b.onEvent ? b.onEvent(cb) : function () {}; } catch (e) { return function () {}; }
       },
