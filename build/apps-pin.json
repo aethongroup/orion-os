@@ -129,8 +129,8 @@
   "payload_sha256": "abb3a06a52f4b86ea5503d130d7e00ccc353c283cae06f4d5992b400eb890e4e",
   "pinned_at": "2026-12-26 20:27 UTC",
   "source": {
-   "head": "0bf4df22ef007bd3292be1b995a33af5f688e019",
-   "head_at": "2026-12-27T15:34:58Z",
+   "head": "660fda68852ac1969f6da5853b5437e7102b3ff9",
+   "head_at": "2026-12-27T17:57:26Z",
    "path": "",
    "read": "github api",
    "repo": "aethongroup/prism"
