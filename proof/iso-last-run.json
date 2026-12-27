@@ -1,7 +1,7 @@
 {
-  "run_id": "52122780460",
-  "head_sha": "5b2eca3887911db45d9157b80a6eb7d9b792870e",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52122780460",
+  "run_id": "52146140678",
+  "head_sha": "6cbe156dfe5463e8200d8fe6c2ab708875bd62c7",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52146140678",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -11,11 +11,11 @@
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
   "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
   "step_states": {
-    "steps_seen": 89,
-    "failed": 3,
-    "not_run": 5,
+    "steps_seen": 90,
+    "failed": 4,
+    "not_run": 17,
     "unmeasured": 5,
-    "succeeded": 76
+    "succeeded": 64
   },
   "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
   "step_states_skipped_jobs": [
@@ -24,23 +24,22 @@
   "failed_steps": [
     {
       "job": "build",
-      "step": "Boot the ISO in QEMU and capture screenshots"
+      "step": "Build ISO"
     },
     {
       "job": "build",
-      "step": "Boot menu entry - fail-safe graphics"
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
     },
     {
       "job": "build",
-      "step": "Install to a disk, boot the installed system, prove the kernel rules"
+      "step": "Split the disc into parts a release asset can hold"
+    },
+    {
+      "job": "build",
+      "step": "Keep the parts, their manifest and the disc's own digest"
     }
   ],
   "not_run_steps": [
-    {
-      "job": "build",
-      "step": "What this run is for, in one line",
-      "conclusion": "skipped"
-    },
     {
       "job": "build",
       "step": "Say that this run was cancelled",
@@ -53,12 +52,77 @@
     },
     {
       "job": "build",
+      "step": "Inspect ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot the ISO and prove the desktop from the guest and its pixels",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every palette renders its icons, its accent and its wallpaper",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The launcher command opens the launcher in a browser",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
       "step": "The boot tests belong to the run that built the ISO",
       "conclusion": "skipped"
     },
     {
       "job": "build",
+      "step": "Boot the ISO in QEMU and capture screenshots",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - safe mode",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - recovery",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - install, the one that asks",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics announces itself",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - utilities",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
       "step": "Upload the ISO when this run publishes a release",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Install to a disk, boot the installed system, prove the kernel rules",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Prove the update path against a local channel",
       "conclusion": "skipped"
     }
   ],
@@ -96,6 +160,6 @@
     }
   ],
   "unmeasured_steps_is": "these steps carry no conclusion: the record was read while they were queued or running, or stopped before the machine answered - not a failure of what they were there to prove",
-  "last_completed_step": "159 Complete job (success)",
+  "last_completed_step": "161 Complete job (success)",
   "build_job_status": "completed"
 }
