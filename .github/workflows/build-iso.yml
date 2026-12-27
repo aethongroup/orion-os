@@ -806,6 +806,16 @@ jobs:
       # A stage run measures one part of the pipeline against an image that already
       # exists. Rebuilding it would be the same bytes and another fourteen minutes, and
       # a diagnostic that costs as much as the thing it diagnoses does not get run.
+      # THE BEAT THAT KEEPS A LONG STEP READABLE IS TESTED HERE, BEFORE THE STEP IT PROTECTS. It was not
+      # tested, and the failure it exists for happened anyway: run 52122780460 spent 4368s in the install
+      # step and its last heartbeat was at elapsed 675s, with nothing recording that the pushes had
+      # stopped. The test costs three seconds - an idle foreground against a stub push - and it fails if
+      # the beat does not fire on its own clock, if its sentence does not name the wait and its bound, if
+      # the sign-of-life number does not grow, or if a push that cannot run leaves no trace behind.
+      - name: The beat fires on its own clock, and a push that fails says so
+        timeout-minutes: 5
+        run: bash build/tests/install-beat.sh
+
       - name: Build ISO
         timeout-minutes: 120
         id: iso
