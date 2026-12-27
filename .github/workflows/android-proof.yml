@@ -259,31 +259,36 @@ jobs:
             # not land is a proof of a picker nobody ships.
             PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
             REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
-            # THE REFUSAL NAMES WHAT IT TRIED AND WHAT ANSWERED. "could not be fetched" cost two runs on
-            # 2026-12-27, because the reader cannot tell a bad ref from an unauthenticated request from a
-            # transient 502 - and each of those is a different fix. The status and the ref are printed either
-            # way, and the request is unauthenticated on purpose (raw.githubusercontent.com for a public repo),
-            # so the line says so rather than leaving it to be inferred.
             URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
-            CODE=$(curl -sS -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL" || echo "000")
-            echo "index generator: GET $URL -> HTTP $CODE (unauthenticated request; orion-web is public)"
-            if [ "$CODE" != "200" ]; then
-              echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $CODE to an unauthenticated GET of $URL, so the language gate cannot measure the tree this proof builds and no disc was built. Ref resolved from build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json."
+            # A REFUSAL THAT NAMES ONLY THE STEP COSTS A RUN. Measured 2026-12-27, run 52098710156: this fetch
+            # failed, the step exited 3, and nothing said which ref it had resolved, what the host answered, or
+            # whether the request was authenticated - so a bad ref, a 5xx and a proxy read the same, and the lane
+            # spent an afternoon on a URL that answers 200 from a laptop. The retry is here for the same reason: a
+            # single 5xx from raw.githubusercontent.com is not a verdict about the tree.
+            CURLRC=0
+            STATUS=$(curl -fsS --retry 3 --retry-delay 2 --retry-all-errors --connect-timeout 15 --max-time 45 \
+                       -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL") || CURLRC=$?
+            if [ "$CURLRC" -ne 0 ]; then
+              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+              echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL), so the language gate cannot measure the tree this proof builds and no disc was built."
               exit 3
             fi
-            echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)"
-            # THE VARIABLE HAS TO BE IN SCOPE FOR EVERY COMMAND THAT RUNS THE GATE, NOT JUST THE BUILD.
-            # Measured 2026-12-27, run 52098710156: this step fetched the generator (its own line printed the
-            # ref and the digest), passed it on the sudo env line, and the gate still refused with the same
-            # sentence - because check-selected-shell-keys.sh --prepare runs check-lang-keys.py too, on its
-            # own fixture trees, and that call never saw the variable. A fix that reaches one of the two
-            # callers is the same defect as no fix. GITHUB_ENV reaches both, and every later step as well.
-            # GITHUB_ENV REACHES THE NEXT STEP, NOT THIS ONE. The export below was added on 2026-12-27 to reach
-            # "every command that runs the gate", and it cannot: a write to $GITHUB_ENV is applied to subsequent
-            # steps, while --self-test and --prepare run in this same step, immediately after it. So the gate was
-            # still called without the variable and refused with the same sentence, and run 52099812502 failed
-            # exactly as 52098710156 had. The variable is passed on the command line here, which is the only form
-            # that reaches a caller in the same step; the export stays for the steps after this one.
+            # A BODY THAT IS NOT PYTHON IS NOT A GENERATOR. --fail turns a 404 into a curl error, but an HTML error
+            # page can still arrive with a 200, and the gate would then run on a file that is not a tool. Measured
+            # here rather than assumed: the first cut of this block had no --fail and read a 404's 14-byte body as
+            # a success.
+            BYTES=$(wc -c < "$RUNNER_TEMP/lang_index.py" 2>/dev/null || echo 0)
+            if ! python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$RUNNER_TEMP/lang_index.py" 2>/dev/null; then
+              printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true
+              echo "::error title=index generator is not python::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $STATUS with $BYTES bytes that do not parse as python (url $URL), so the language gate cannot measure the tree this proof builds and no disc was built."
+              exit 3
+            fi
+            printf '%s\n' "index generator: orion-web $REF tools/lang_index.py, HTTP $STATUS, $BYTES bytes, sha256 $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+            # THE VARIABLE MUST BE IN THIS SHELL'S ENVIRONMENT, NOT ONLY IN GITHUB_ENV. A write to GITHUB_ENV is
+            # applied to the NEXT step, and --self-test and --prepare run here, microseconds later - so the file
+            # reached neither caller, and runs 52098710156 and 52099812502 refused with the same 42-cell sentence
+            # while the fetch itself succeeded. The export is what reaches them; the GITHUB_ENV line keeps later
+            # steps, including the build under sudo, covered.
             export ORION_LANG_INDEX="$RUNNER_TEMP/lang_index.py"
             echo "ORION_LANG_INDEX=$RUNNER_TEMP/lang_index.py" >> "$GITHUB_ENV"
             bash build/check-selected-shell-keys.sh --self-test
