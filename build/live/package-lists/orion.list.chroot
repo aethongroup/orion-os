@@ -144,3 +144,9 @@ alsa-utils
 pipewire
 pipewire-pulse
 wireplumber
+# A STANDALONE PLAYER, so "out of the box" means a person double-clicks a video and it opens. Without
+# these the image decodes (GStreamer, above) but has nothing that opens a file: a video played only
+# inside the shell's own page, which is a browser feature, not media support. ffmpeg is here for
+# everything that shells out to it - the screenshot tools, the console, a person's own script.
+mpv
+ffmpeg
