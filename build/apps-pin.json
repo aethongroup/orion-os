@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "43d65ef4c60c"
+   "value": "cb85e6e327a3"
   },
   "bytes": 2033322,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "e439662cdc8fb2bd1e5d02328f3181d43f769c96f67e2817d85b60befec20c36",
-  "pinned_at": "2026-12-27 22:00 UTC",
+  "payload_sha256": "c95022bd58284d3ce11e0e19d6a5fd520b834dcc0d61f09864d3e6bf0fb5730a",
+  "pinned_at": "2026-12-27 23:00 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -80,22 +80,22 @@
    "compared_against": "declared_sha256",
    "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-27T18:32:51Z",
+   "last_at": "2026-12-27T22:59:18Z",
    "matches_fetched_index": true,
    "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
    "read": "recorded by the product itself",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
-   "runs_latest": "52152918697",
-   "runs_recorded": 72
+   "runs_latest": "52184585613",
+   "runs_recorded": 73
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
   "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
   "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
-   "head": "52d5549dfa0a1782b035e569c604d46895ce74e1",
-   "head_at": "2026-12-27T18:32:51Z",
+   "head": "e2f26ac8a7266e8564deb6a47e954f5e61f2eb89",
+   "head_at": "2026-12-27T22:59:18Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
