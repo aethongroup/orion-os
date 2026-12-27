@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "6617890a6953"
+   "value": "ce8086f45c30"
   },
-  "bytes": 2033214,
+  "bytes": 2033318,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "3f1e04ece67b9be73b36aa340586bd19ee1f67c5f0917b1cfee078df0f848c80",
-  "pinned_at": "2026-12-27 15:00 UTC",
+  "payload_sha256": "d0d5fab9246ad765b4f06fd795e4bbc4760f255c4d280e93ef4c21f57a329dea",
+  "pinned_at": "2026-12-27 18:40 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -80,22 +80,22 @@
    "compared_against": "declared_sha256",
    "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-26T06:07:30Z",
+   "last_at": "2026-12-27T18:32:51Z",
    "matches_fetched_index": true,
    "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
    "read": "recorded by the product itself",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
-   "runs_latest": "51906729525",
-   "runs_recorded": 70
+   "runs_latest": "52152918697",
+   "runs_recorded": 72
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
   "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
   "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
-   "head": "edca128711ee929de696997389852b36cfabadaf",
-   "head_at": "2026-12-26T06:07:30Z",
+   "head": "52d5549dfa0a1782b035e569c604d46895ce74e1",
+   "head_at": "2026-12-27T18:32:51Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
@@ -129,8 +129,8 @@
   "payload_sha256": "abb3a06a52f4b86ea5503d130d7e00ccc353c283cae06f4d5992b400eb890e4e",
   "pinned_at": "2026-12-26 20:27 UTC",
   "source": {
-   "head": "660fda68852ac1969f6da5853b5437e7102b3ff9",
-   "head_at": "2026-12-27T17:57:26Z",
+   "head": "58a77d7a4b142a9ca50c55ce86d7abf4cf3430c3",
+   "head_at": "2026-12-27T18:30:49Z",
    "path": "",
    "read": "github api",
    "repo": "aethongroup/prism"

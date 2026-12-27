@@ -87,7 +87,11 @@ h1{font-size:clamp(26px,7vw,40px);line-height:1.15;margin:0 0 8px;font-weight:80
    holds when a product is added. */
 .grid:has(>:nth-child(5):last-child)>*,
 .grid:has(>:nth-child(6):last-child)>*{flex-basis:calc((100% - 32px)/3);max-width:calc((100% - 32px)/3)}
-@media(max-width:760px){.grid>*{max-width:none}}
+@media(max-width:760px){
+  .grid>*,
+  .grid:has(>:nth-child(5):last-child)>*,
+  .grid:has(>:nth-child(6):last-child)>*{max-width:none;flex-basis:100%}
+}
 .card{padding:18px;display:flex;flex-direction:column;gap:12px}
 /* The footer sits on the card's bottom edge on every card, always. Anything that is not the footer - the
    account note, a badge, a warning - lives above it, and the space it needs grows the content area rather

@@ -2,7 +2,7 @@
   "ident": {
     "version": "ident-v2.2.97",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-27T14:56:43.754Z",
+    "reachableCheckedAt": "2026-12-27T18:36:10.672Z",
     "downloadTags": {
       "android": "ident-android-v2.2.97",
       "windows": "ident-v2.2.97",
@@ -27,7 +27,7 @@
   "prism": {
     "version": "prism-desktop-v1.0.157",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-27T14:56:43.754Z",
+    "reachableCheckedAt": "2026-12-27T18:36:10.672Z",
     "downloadTags": {
       "android": "prism-android-v1.0.156",
       "windows": "prism-desktop-v1.0.157",
@@ -52,7 +52,7 @@
   "lucid": {
     "version": "lucid-desktop-v1.10.168",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-27T14:56:43.754Z",
+    "reachableCheckedAt": "2026-12-27T18:36:10.672Z",
     "downloadTags": {
       "android": "lucid-android-v1.10.168",
       "windows": "lucid-desktop-v1.10.168",
@@ -77,16 +77,16 @@
   "eon": {
     "version": "eon-desktop-v1.12.35",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-27T14:56:43.754Z",
+    "reachableCheckedAt": "2026-12-27T18:36:10.672Z",
     "downloadTags": {
-      "android": "eon-android-v1.12.36",
+      "android": "eon-android-v1.12.37",
       "windows": "eon-desktop-v1.12.35",
       "linux": "eon-desktop-v1.12.35",
       "linux-deb": "eon-desktop-v1.12.35",
       "mac": "eon-desktop-v1.12.35",
       "mac-intel": "eon-desktop-v1.12.35"
     },
-    "buildStamp": "e8ce7563",
+    "buildStamp": "a76bb431",
     "pwa": true,
     "downloads": [
       "android",
@@ -97,12 +97,12 @@
       "mac-intel"
     ],
     "reachable": true,
-    "checkedAt": "2026-12-26T17:41:12.567Z"
+    "checkedAt": "2026-12-27T17:54:40.209Z"
   },
   "redline": {
     "version": "redline-desktop-v0.8.60",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-27T14:56:43.754Z",
+    "reachableCheckedAt": "2026-12-27T18:36:10.672Z",
     "downloadTags": {
       "android": "redline-android-v0.8.60",
       "windows": "redline-desktop-v0.8.60",
