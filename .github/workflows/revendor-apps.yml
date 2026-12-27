@@ -49,6 +49,13 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: The record readers keep what an earlier pass read
+        # A PASS THAT COULD NOT READ MUST NOT ERASE WHAT AN EARLIER PASS READ. Run by hand without a
+        # GITHUB_TOKEN, this file's own step rewrote four recorded source heads and ident's whole deploy
+        # record with "unread: no GITHUB_TOKEN in this build". The test's fixtures are built in the test and
+        # the network is never touched, so it costs a second and it runs in the job that uses the writer.
+        run: python3 build/test-bundle-apps-record.py
+
       - name: Fetch every app from its live site and pin what came back
         env:
           # bundle-apps.py records the source commit of each payload through the GitHub API, and an

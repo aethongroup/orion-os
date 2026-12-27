@@ -156,7 +156,7 @@ def gh_api(path):
         return None, str(exc)[:80]
 
 
-def source_record(app_id):
+def source_record(app_id, previous=None):
     """The source repository, the path the app lives at, and the newest commit touching that path.
 
     The path is what makes the comparison mean something. A repository's head moves for reasons that have
@@ -174,13 +174,26 @@ def source_record(app_id):
         query += "&path=" + urllib.parse.quote(path)
     data, why = gh_api(query)
     if not isinstance(data, list) or not data:
-        return {"repo": repo, "path": path, "head": None, "read": "unread: " + (why or "no commit returned")}
+        # A PASS THAT COULD NOT READ THE SOURCE MUST NOT ERASE WHAT AN EARLIER PASS READ. Run by hand without a
+        # GITHUB_TOKEN this function returned "unread: no GITHUB_TOKEN in this build" for every product and the
+        # pin writer stored it - so one local run with UPDATE_PIN=1 replaced four recorded source heads and
+        # ident's whole deploy record with the tool's own inability to look. A reader could no longer tell "this
+        # app's source has not been read since 2026-12-26T16:52:24Z" from "nobody has ever read it". The last
+        # read is kept, and the record says which pass could not read it and when the kept read was taken.
+        why = why or "no commit returned"
+        prev = previous or {}
+        if prev.get("head"):
+            rec = dict(prev)
+            rec["read"] = ("unread on this pass: %s - the head below is the last one read, at %s"
+                           % (why, prev.get("head_at") or "a time the record does not carry"))
+            return rec
+        return {"repo": repo, "path": path, "head": None, "read": "unread: " + why}
     row = data[0]
     return {"repo": repo, "path": path, "head": row["sha"],
             "head_at": row["commit"]["committer"]["date"], "read": "github api"}
 
 
-def deploy_record(app_id, files):
+def deploy_record(app_id, files, previous=None):
     """What the product itself says about the deployment these bytes came from, when it says anything."""
     where = PROVENANCE.get(app_id)
     if not where:
@@ -189,7 +202,16 @@ def deploy_record(app_id, files):
     data, why = gh_api("repos/%s/contents/%s" % (repo, path))
     rec = {"record": "%s:%s" % (repo, path)}
     if not isinstance(data, dict) or "content" not in data:
-        rec["read"] = "unread: " + (why or "no content returned")
+        # Same rule as the source head: an unread pass keeps the last record and says why this pass could not
+        # read it, rather than replacing a deployment the product itself reported with the tool's own blindness.
+        why = why or "no content returned"
+        prev = previous or {}
+        if prev.get("record") and (prev.get("last_at") or prev.get("runs_latest") or prev.get("declared_sha256")):
+            carried = dict(prev)
+            carried["read"] = "unread on this pass: %s - the record below is the last one read, at %s" % (
+                why, prev.get("last_at") or "a time the record does not carry")
+            return carried
+        rec["read"] = "unread: " + why
         return rec
     try:
         import base64
@@ -439,8 +461,8 @@ def main():
         # copy keeps the record written when it was fetched, so the pin never claims a commit the
         # bytes were not taken from.
         if update and not fell_back and app_id not in reused:
-            new_pins[app_id]["source"] = source_record(app_id)
-            dep = deploy_record(app_id, files)
+            new_pins[app_id]["source"] = source_record(app_id, (was or {}).get("source"))
+            dep = deploy_record(app_id, files, (was or {}).get("deploy"))
             if dep:
                 new_pins[app_id]["deploy"] = dep
         else:
