@@ -10,9 +10,10 @@
   "payload_sha256": "38ba24e86557c98d412ac98a61d2102c64b77066fe470641ca46a8c56ede5e4a",
   "pinned_at": "2026-12-27 07:46 UTC",
   "source": {
-   "head": null,
+   "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
+   "head_at": "2026-12-27T07:17:10Z",
    "path": "",
-   "read": "unread: HTTP 404",
+   "read": "github api at 2026-12-27T07:17:10Z; restored from 999e6c54 after 1cc5a3b4 answered HTTP 404 and dropped it - site-datum is not readable to this token, so the reading is quoted from the commit that made it, not re-taken",
    "repo": "aethongroup/site-datum"
   }
  },
