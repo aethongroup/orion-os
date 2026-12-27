@@ -1955,22 +1955,23 @@ jobs:
           # read by anyone. The rows are pushed to the heartbeat branch as they are claimed, one
           # small file replaced on every beat - so when the artifact is missing or empty, the
           # branch is the copy that exists.
-          ROWS_FROM=""
-          if [ -s /tmp/install-proof/install-logs/rows.txt ]; then
-            cp /tmp/install-proof/install-logs/rows.txt "proof/rows-$GITHUB_RUN_ID.txt"
-            ROWS_FROM="the install proof's own artifact"
-          else
-            BRANCH_ROWS="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso-rows.txt"
-            if curl -fsS --max-time 30 "$BRANCH_ROWS" -o /tmp/branch-rows.txt 2>/dev/null && [ -s /tmp/branch-rows.txt ]; then
-              cp /tmp/branch-rows.txt "proof/rows-$GITHUB_RUN_ID.txt"
-              ROWS_FROM="the heartbeat branch ($BRANCH_ROWS), which is replaced on every beat and carries no run id - so it is this run's table only if no newer run has beaten since"
-            fi
+          #
+          # AND A TABLE FROM ANOTHER RUN IS NOT THIS RUN'S TABLE. Measured 2026-12-27, run 52119780162: the
+          # language-number check failed, Build ISO and the install were skipped, the split job's "The ISO this
+          # run built" step ran for zero seconds - and the fallback below still copied yesterday's rows out of
+          # the heartbeat branch into proof/rows-52119780162.txt, three rows reading "proven" and
+          # "13912297472 bytes on the disk". A reader opening that file sees a run that installed Debian. The
+          # heartbeat file is replaced on every beat and used to carry no run id, so there was no way to tell
+          # whose rows they were; it now carries "# run <id>" as its first line, and build/rows-for-verdict.sh
+          # refuses any table whose header is not this run's - so the branch can only ever hand back this run's
+          # own beat, never stand in for it. No rows anywhere means no file at all, and the line below says so.
+          BRANCH_ROWS=""
+          if [ ! -s /tmp/install-proof/install-logs/rows.txt ]; then
+            BRANCH_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso-rows.txt"
+            curl -fsS --max-time 30 "$BRANCH_URL" -o /tmp/branch-rows.txt 2>/dev/null && BRANCH_ROWS=/tmp/branch-rows.txt
           fi
-          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then
-            echo "rows: $(wc -l < "proof/rows-$GITHUB_RUN_ID.txt") row(s) written to proof/rows-$GITHUB_RUN_ID.txt from $ROWS_FROM"
-          else
-            echo "rows: neither the install proof's artifact nor the heartbeat branch carried a table, so this run left no rows - that is a missing row, not an empty run"
-          fi
+          bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
+               --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"}
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"
           git add proof/iso-last-run.json

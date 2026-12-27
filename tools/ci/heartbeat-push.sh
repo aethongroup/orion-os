@@ -108,7 +108,11 @@ push_heartbeat() {
   # The rows, if the caller has any: same branch, one small text file, replaced each time.
   if [ -n "${ROWS_FILE:-}" ] && [ -f "${ROWS_FILE:-}" ]; then
     FILE="$ROWS_PATH"
-    PAYLOAD_TEXT="$(cat "$ROWS_FILE")"
+    # THE FILE NAMES THE RUN THAT WROTE IT. The verdict job falls back to this file when a run's own install
+    # proof carries no table, and on 2026-12-27 run 52119780162 published yesterday's rows as its own because
+    # this file carried no run id to refuse them by. One header line, written by the run that beats, is what
+    # makes "whose rows are these" answerable instead of a guess.
+    PAYLOAD_TEXT="$(printf '# run %s\n' "${GITHUB_RUN_ID:-0}"; cat "$ROWS_FILE")"
     put_current
   fi
   # The stage's log, tail only, replaced each time for the same reason: a file that only grows
@@ -169,6 +173,10 @@ if [ "$SELF" = "1" ]; then
   rowsf=$(mktemp); printf 'stage-a|proven\nstage-b|failed\n' > "$rowsf"
   out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "stage 5" --stage boot --elapsed 3400 2>&1)
   printf '%s\n' "$out" | grep -q 'contents/heartbeat/iso-rows.txt' || { echo "SELF-TEST FAIL: the rows file is not written to the branch"; rc=1; }
+  # The header is the whole point: without a run id in it, a fallback reader cannot tell whose rows these are,
+  # and on 2026-12-27 that is how yesterday's table became run 52119780162's own.
+  out=$(GITHUB_RUN_ID=777 GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "stage 5" --stage boot --elapsed 3400 2>&1)
+  printf '%s\n' "$out" | grep -q 'would send # run 777' || { echo "SELF-TEST FAIL: the rows file on the branch does not name the run that wrote it"; rc=1; }
   rm -f "$rowsf"
   out=$(env -u GH_TOKEN -u GITHUB_TOKEN GITHUB_REPOSITORY=o/r bash "$0" --dry-run --phase x --stage y --elapsed 1 2>&1); got=$?
   [ "$got" = "0" ] || { echo "SELF-TEST FAIL: no token exited $got"; rc=1; }
