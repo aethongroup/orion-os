@@ -880,7 +880,7 @@ def main(argv):
         unwaived = sorted({r["key"] for r in english_gap})
         qualifier = " and not on the waiver" if waived else ""
         print("FAIL: %d (pack, key) gap(s) for drawn keys, outside the existing gap records%s: %s"
-              % (len(english_gap), qualifier, ", ".join(unwaived[:12]) + (" ..." if len(unwaived) > 12 else "")))
+              % (len(english_gap), qualifier, ", ".join(unwaived[:12]) + (" and %d more" % (len(unwaived) - 12) if len(unwaived) > 12 else "")))
         print("  these carry the English string in a pack that has the key: a gap, not a fallback."
               " %d distinct drawn key(s) across %d pack(s)." % (len(unwaived), len({r["locale"] for r in english_gap})))
         failed = True

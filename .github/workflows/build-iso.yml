@@ -516,7 +516,14 @@ jobs:
           # A file that names the step but not the refusal sends the reader to a log they may not be able to
           # open. The last refusal line is the answer; the tail is only the fallback for a gate that fails
           # without one.
-          grep -E '^(FAIL|UNMEASURED|COULD-NOT-RUN)' "$RUNNER_TEMP/lang-gate.log" | tail -n 1 > "$RUNNER_TEMP/gate-last-line.txt" || true  # a gate that failed in none of those words still has to leave a line; the fallback below writes one
+          # THE LINE AND WHAT IT CONTINUES. Measured 2026-12-27 on run 52109700765: the gate printed
+          # "FAIL: 59 (pack, key) gap(s) for drawn keys, outside the existing gap records and not on the
+          # waiver: ab_boot_host, ab_sub" and then an indented line saying what those two numbers are - 2
+          # distinct keys across 59 pack rows. Only the first line was kept, so the record read as "59 gaps"
+          # naming two keys, and a reader could not tell whether the list had been cut or the count meant
+          # something else. The capture keeps the last refusal line together with the indented lines that
+          # follow it, which is where this gate explains its own numbers.
+          awk '/^(FAIL|UNMEASURED|COULD-NOT-RUN)/{buf=$0; cont=""; next} /^  /{if(buf!="") cont=cont " " $0; next} {if(buf!=""){buf=buf cont; cont=""}} END{if(buf!="") print buf cont}' "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true  # a gate that failed in none of those words still has to leave a line; the fallback below writes one
           if [ ! -s "$RUNNER_TEMP/gate-last-line.txt" ]; then
             tail -n 1 "$RUNNER_TEMP/lang-gate.log" > "$RUNNER_TEMP/gate-last-line.txt" || true  # the fallback: whatever the gate last said, which is all that is left to quote
           fi
