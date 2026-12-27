@@ -1930,11 +1930,28 @@ jobs:
           PY
           cat proof/iso-last-run.json
           # One file per run, never a rolling one: proof/rows-<run_id>.txt is this run's table and no other's.
+          #
+          # AND THE TABLE HAS TO COME FROM SOMEWHERE A READER CAN REACH. Measured 2026-12-27, run
+          # 52096723858: the install proof's rows were in an artifact that answers 401 without a
+          # token, so proof/rows-52096723858.txt was never written and the run's rows could not be
+          # read by anyone. The rows are pushed to the heartbeat branch as they are claimed, one
+          # small file replaced on every beat - so when the artifact is missing or empty, the
+          # branch is the copy that exists.
+          ROWS_FROM=""
           if [ -s /tmp/install-proof/install-logs/rows.txt ]; then
             cp /tmp/install-proof/install-logs/rows.txt "proof/rows-$GITHUB_RUN_ID.txt"
-            echo "rows: $(wc -l < "proof/rows-$GITHUB_RUN_ID.txt") row(s) copied from the install proof to proof/rows-$GITHUB_RUN_ID.txt"
+            ROWS_FROM="the install proof's own artifact"
           else
-            echo "rows: the install proof carried no install-logs/rows.txt, so this run left no table - that is a missing row, not an empty run"
+            BRANCH_ROWS="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso-rows.txt"
+            if curl -fsS --max-time 30 "$BRANCH_ROWS" -o /tmp/branch-rows.txt 2>/dev/null && [ -s /tmp/branch-rows.txt ]; then
+              cp /tmp/branch-rows.txt "proof/rows-$GITHUB_RUN_ID.txt"
+              ROWS_FROM="the heartbeat branch ($BRANCH_ROWS), which is replaced on every beat and carries no run id - so it is this run's table only if no newer run has beaten since"
+            fi
+          fi
+          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then
+            echo "rows: $(wc -l < "proof/rows-$GITHUB_RUN_ID.txt") row(s) written to proof/rows-$GITHUB_RUN_ID.txt from $ROWS_FROM"
+          else
+            echo "rows: neither the install proof's artifact nor the heartbeat branch carried a table, so this run left no rows - that is a missing row, not an empty run"
           fi
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"
