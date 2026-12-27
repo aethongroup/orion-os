@@ -1905,7 +1905,14 @@ jobs:
               jobs_path = '/tmp/build-iso-jobs.json'
               with open(jobs_path, 'w', encoding='utf-8') as f:
                   json.dump({'jobs': jobs}, f)
-              _states = _sp.run([sys.executable, 'build/step-states.py', '--jobs', jobs_path],
+              # The writer's own steps are left out by name. This job reads the run's jobs while it is
+              # still running, so its own four steps are always in progress and would land in
+              # unmeasured_steps in every verdict from now on - noise in every file is how a real
+              # unmeasured row gets ignored. step-states.py names the job it left out in
+              # step_states_is, so the smaller total stays checkable, and says so out loud if this
+              # name ever stops matching a job in the run.
+              _states = _sp.run([sys.executable, 'build/step-states.py', '--jobs', jobs_path,
+                                 '--skip-job', 'Publish this run\'s own verdict'],
                                 capture_output=True, text=True)
               try:
                   out.update(json.loads(_states.stdout))

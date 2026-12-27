@@ -15,7 +15,15 @@ could not tell a step that ran and broke from a step that was never given the ch
 difference decides who fixes what: a broken step is a defect in this lane, a never-run step is the shape of
 the run. The same defect as an empty gate field standing for a passing one, one field over.
 
-    python3 build/step-states.py --jobs jobs.json      # the run's jobs, as GitHub returns them
+A FOURTH THING, WHICH IS NOT A STATE: the job that writes this file reads the API while it is still running,
+so its own steps are always "in progress" or "queued" and would land in unmeasured_steps in every file from
+now on. That is honest and it is noise, and noise in every file is how a real unmeasured row gets ignored.
+--skip-job names that job, its steps are not counted at all, and the sentence in step_states_is names it -
+so the total is smaller for a reason a reader can check rather than a number that just looks tidier. A name
+that matches no job in the run is said out loud instead of passing silently, because a renamed job must not
+be able to change what the number means.
+
+    python3 build/step-states.py --jobs jobs.json --skip-job 'Publish this run\'s own verdict'
     python3 build/step-states.py --selftest
 """
 import argparse
@@ -46,12 +54,28 @@ def classify(step):
     return UNMEASURED
 
 
-def states(jobs):
-    """The run's jobs, as the fields proof/iso-last-run.json carries."""
+def states(jobs, skip_jobs=()):
+    """The run's jobs, as the fields proof/iso-last-run.json carries.
+
+    skip_jobs names jobs whose steps are not counted: the job that writes the file. Its own steps are
+    always in progress at the moment it reads them, and counting them would put the same four unmeasured
+    rows in every verdict from now on.
+    """
+    want = [name.strip().lower() for name in (skip_jobs or ()) if name and name.strip()]
+    skipped, not_found = [], []
     failed, not_run, unmeasured = [], [], []
     counts = {FAILED: 0, NOT_RUN: 0, UNMEASURED: 0, SUCCEEDED: 0}
     seen = 0
+    names = [(job.get("name") or "") for job in (jobs or [])]
+    for name in want:
+        matched = [n for n in names if n.strip().lower() == name]
+        if matched:
+            skipped.extend(matched)
+        else:
+            not_found.append(name)
     for job in jobs or []:
+        if (job.get("name") or "").strip().lower() in want:
+            continue
         for step in (job.get("steps") or []):
             seen += 1
             state = classify(step)
@@ -80,6 +104,18 @@ def states(jobs):
                            "nothing about the code it guards, and a step with no conclusion is under "
                            "unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen"),
     }
+    # The writer's own steps are not counted, and the sentence says which job that was: a total that is
+    # smaller for an unstated reason is a total nobody can check.
+    if skipped:
+        out["step_states_skipped_jobs"] = skipped
+        out["step_states_is"] += (" The steps of %s are not counted: that job writes this file, and it reads the"
+                                  " run's jobs while it is still running, so its own steps would be unmeasured in"
+                                  " every verdict rather than a fact about this run."
+                                  % ", ".join("\"%s\"" % name for name in skipped))
+    if not_found:
+        out["step_states_is"] += (" No job in this run is named %s, so no job was skipped and every step is counted:"
+                                  " the name the writer gave does not match a job in this run."
+                                  % ", ".join("\"%s\"" % name for name in not_found))
     # An absent list means there were none of that kind; the counts above say how many steps were looked at,
     # so a zero can be checked against a total instead of standing in for a missing value.
     if failed:
@@ -158,6 +194,35 @@ def selftest():
           unknown["step_states"]["unmeasured"] == 1 and unknown["step_states"]["succeeded"] == 0,
           "an unknown conclusion was counted as %r" % (unknown.get("step_states"),))
 
+    # the writer's own steps: not counted, and the sentence names the job that was left out
+    writer = [{"name": "build", "steps": [
+                   {"number": 1, "name": "Build ISO", "status": "completed", "conclusion": "failure"}]},
+              {"name": "Publish this run's own verdict", "steps": [
+                   {"number": 1, "name": "Write proof/iso-last-run.json and push it", "status": "in_progress",
+                    "conclusion": None},
+                   {"number": 2, "name": "Post Run actions/checkout@v4", "status": "pending", "conclusion": None}]}]
+    got = states(writer, skip_jobs=["Publish this run's own verdict"])
+    check("the writer's own steps are not counted",
+          got["step_states"] == {"steps_seen": 1, "failed": 1, "not_run": 0, "unmeasured": 0, "succeeded": 0},
+          "step_states is %r" % (got.get("step_states"),))
+    check("no unmeasured rows from the writer survive",
+          "unmeasured_steps" not in got, "the writer's steps leaked into unmeasured_steps: %r" % (got,))
+    check("the sentence says which job was left out, so the total can be checked",
+          got.get("step_states_skipped_jobs") == ["Publish this run's own verdict"]
+          and "Publish this run's own verdict" in (got.get("step_states_is") or "")
+          and "not counted" in (got.get("step_states_is") or ""),
+          "the sentence does not name the skipped job: %r" % (got.get("step_states_is"),))
+    check("the skipped job's steps are still absent from every list",
+          all("Write proof/iso-last-run.json" not in e["step"]
+              for key in ("failed_steps", "not_run_steps", "unmeasured_steps") for e in got.get(key, [])),
+          "a writer step was listed: %r" % (got,))
+
+    renamed = states(writer, skip_jobs=["Publish this run's own verdict now"])
+    check("a name that matches no job is said out loud, not passed over",
+          renamed["step_states"]["steps_seen"] == 3 and "does not match a job in this run"
+          in (renamed.get("step_states_is") or ""),
+          "a renamed writer job changed the number silently: %r" % (renamed.get("step_states"),))
+
     no_steps = states([{"name": "build", "steps": []}])
     check("a job that reported no steps counts zero steps rather than passing silently",
           no_steps["step_states"]["steps_seen"] == 0, "an empty job reported %r" % (no_steps.get("step_states"),))
@@ -168,13 +233,18 @@ def selftest():
         return 1
     print("PASS: a step that ran and failed is under failed_steps; a skipped or cancelled step is under "
           "not_run_steps with its own word and is not called a failure; a step with no conclusion is under "
-          "unmeasured_steps; a passing step is in none of them, and the counts add up to the steps seen")
+          "unmeasured_steps; a passing step is in none of them; the counts add up to the steps seen; the job "
+          "that writes the file is left out by name and the sentence says so, and a name that matches no job "
+          "is said out loud instead of quietly changing the total")
     return 0
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", help="a JSON file: either the API's {\"jobs\": [...]} or a bare list of jobs")
+    ap.add_argument("--skip-job", action="append", default=[],
+                    help="a job whose steps are not counted - the job writing this file, which reads the run's"
+                         " jobs while it is still running. Repeatable.")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
     if args.selftest:
@@ -184,7 +254,7 @@ def main():
     with open(args.jobs, encoding="utf-8") as fh:
         raw = json.load(fh)
     jobs = raw.get("jobs") if isinstance(raw, dict) else raw
-    print(json.dumps(states(jobs or []), indent=2))
+    print(json.dumps(states(jobs or [], skip_jobs=args.skip_job), indent=2))
     return 0
 
 
