@@ -986,6 +986,42 @@ fi
 stopq
 
 # ------------------------------- enable the test's serial channel, from outside ----
+# A HEARTBEAT THAT CARRIES THE WAIT, NOT JUST THE PULSE. The install loop has kept the heartbeat
+# moving since run 51758972651's install step was stopped at "the heartbeat stopped 1205s ago"; stage
+# 2b never got the same treatment, and it is the quietest place in this script - the live VM's boot,
+# two login routes, the edit and the power-off are all silent, and together they can outrun the 20
+# minute heartbeat bound the step declares. Measured 2026-12-27: runs 51809977668 and 52096723858
+# both stopped in this stage at elapsed 4575 and 4691, two days apart.
+# A bare "alive" would be worse than silence: a stage that is stuck and a stage that is working would
+# read the same. So each fire names the wait it is inside and how much of that wait's own bound has
+# gone, and a wait that runs past its bound says so rather than going quiet.
+wait_begin(){
+  WAIT_LABEL="$1"; WAIT_BOUND="$2"; WAIT_T0=$(date +%s)
+  WAIT_TICK=$(( WAIT_BOUND / 4 )); [ "$WAIT_TICK" -lt 20 ] && WAIT_TICK=20
+  WAIT_STOP="$WORK/.wait-stop"; rm -f "$WAIT_STOP"   # absent means keep beating; wait_end creates it
+  (
+    while [ ! -e "$WAIT_STOP" ]; do
+      sleep "$WAIT_TICK"
+      [ -e "$WAIT_STOP" ] && break
+      _now=$(( $(date +%s) - WAIT_T0 ))
+      if [ "$_now" -gt "$WAIT_BOUND" ]; then
+        LAST_PHASE="stage 2b: ${WAIT_LABEL}, ${_now}s - PAST ITS OWN ${WAIT_BOUND}s BOUND"
+      else
+        LAST_PHASE="stage 2b: ${WAIT_LABEL}, ${_now}s of ${WAIT_BOUND}s"
+      fi
+      stage_write 2>/dev/null || true
+      heartbeat_push 2>/dev/null || true
+    done
+  ) &
+  WAIT_PID=$!
+}
+wait_end(){
+  [ -n "${WAIT_STOP:-}" ] && : > "$WAIT_STOP"
+  [ -n "${WAIT_PID:-}" ] && kill "$WAIT_PID" 2>/dev/null
+  wait "$WAIT_PID" 2>/dev/null
+  WAIT_PID=""
+}
+
 note "stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)"
 SERIAL_ENABLED=0
 if [ "$INSTALLED_BOOTED" -ne 1 ]; then
@@ -1014,7 +1050,9 @@ edit_vm_ready(){
   return 1
 }
 EDIT_VM_OK=0
+wait_begin "waiting for the edit VM to open its console" 30
 if edit_vm_ready; then EDIT_VM_OK=1; fi
+wait_end
 EDIT_SH=$(cat <<'EOS'
 set -x
 mkdir -p /mnt/inst
@@ -1051,17 +1089,25 @@ EOS
 # can write the installed disk. It is 0 or 1 and nothing else reaches this line.
 EDIT_SH="${EDIT_SH//__SKIP_APPS__/$SKIP_FB_APPS}"
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
-if [ "$EDIT_VM_OK" -eq 1 ] && live_login; then
+wait_begin "waiting for the live console's shell" 480
+LIVE_LOGIN_OK=0
+if [ "$EDIT_VM_OK" -eq 1 ] && live_login; then LIVE_LOGIN_OK=1; fi
+# the wait ends here, on every path: a heartbeat left running would overwrite the next stage's phase
+wait_end
+if [ "$LIVE_LOGIN_OK" -eq 1 ]; then
   echo "the live console has a shell; typing the edit script, waiting up to 300s for EDIT_DONE"
+  wait_begin "waiting for EDIT_DONE from the edit script" 300
   if serlive --send "echo $EDIT_B64 | base64 -d > /tmp/edit.sh" \
               --send "echo live | sudo -S sh /tmp/edit.sh" \
               --wait "EDIT_DONE" --timeout 300; then
+    wait_end
     echo "OK: the installed boot configuration now asks for the serial console"
     SERIAL_ENABLED=1
     claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "proven"
   else
     # THE STAGE'S OWN SENTENCE, WITH THE CONSOLE IN IT. A row that says only "could not edit"
     # sends the next reader to a log that may not have been kept.
+    wait_end
     echo "ERROR: the edit script ran and EDIT_DONE never appeared within 300s: either the disk would not mount, the installed system has no grub files to edit, or the sed matched nothing. The live console's last 20 lines:"
     tail -20 "$CURLOG" 2>/dev/null || true
     claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "failed"
@@ -1076,7 +1122,9 @@ else
   claim "serial-enable" "the installed boot configuration can be given the serial console" "" "unproven"
 fi
 w=0
+wait_begin "waiting for the edit VM to power off" 600
 while [ "$w" -lt 120 ] && kill -0 "$Q" 2>/dev/null; do sleep 5; w=$((w + 5)); done
+wait_end
 if kill -0 "$Q" 2>/dev/null; then
   echo "the edit VM had not powered off 600s after the edit; stopping it (qemu pid $Q)"
 fi
