@@ -582,18 +582,30 @@ beat_start(){
   [ -n "${ORION_HEARTBEAT:-}" ] || return 0
   [ -n "${BEAT_PID:-}" ] && beat_stop
   BEAT_STOP="$WORK/.beat-stop"; rm -f "$BEAT_STOP"
-  ( while [ ! -e "$BEAT_STOP" ]; do
-      sleep "${ORION_BEAT_SECS:-180}"
+  # THE SLEEP IS A CHILD OF THE BEAT AND THE BEAT OWNS IT. A bare `sleep 180` inside the subshell is
+  # not interruptible: killing the subshell leaves the sleep running, and a `wait` on the dead subshell
+  # then sits out the rest of that sleep - measured 2026-12-27 while testing this block, a stop that
+  # should take milliseconds blocked for the remaining nine hundred seconds. A stop that can hang the
+  # step it was added to make readable is worse than the silence. So the sleep is backgrounded, the
+  # subshell waits on it, and a TERM takes the sleep with it.
+  (
+    _beat_sleep=""
+    trap 'kill "$_beat_sleep" 2>/dev/null; exit 0' TERM INT
+    while [ ! -e "$BEAT_STOP" ]; do
+      sleep "${ORION_BEAT_SECS:-180}" & _beat_sleep=$!
+      wait "$_beat_sleep" 2>/dev/null
       [ -e "$BEAT_STOP" ] && break
       beat_push
-    done ) &
+    done
+  ) &
   BEAT_PID=$!
   return 0
 }
 beat_stop(){
   [ -n "${BEAT_STOP:-}" ] && : > "$BEAT_STOP"
+  # No `wait` here, deliberately: the trap in beat_start is what ends the sleep, and waiting on a
+  # subshell whose sleep outlived a kill is how a stop becomes a hang.
   [ -n "${BEAT_PID:-}" ] && kill "$BEAT_PID" 2>/dev/null
-  wait "${BEAT_PID:-}" 2>/dev/null
   BEAT_PID=""
   return 0
 }
