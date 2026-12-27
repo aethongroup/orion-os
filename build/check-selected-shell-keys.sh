@@ -63,7 +63,18 @@ verify_inputs(){
     return 1
   fi
 }
-check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --waiver "${2:-$HERE/lang-keys-waiver.json}"; }
+# Two waivers, and they are different records. lang-keys-waiver.json is the fill's own dated debt; the
+# pending-person file names cells no machine route can honestly fill, one (pack, key) at a time, so a green
+# disc that still carries a few English strings says so on its own face. The gate unions the files it is
+# given and takes the earliest expiry, and it refuses anything either file does not name - so this stays a
+# record of a gap, never a loosening. The second path is passed only when the file exists: a waiver path that
+# does not exist is not "no waiver", and the gate says so.
+waiver_list(){
+  local list="$HERE/lang-keys-waiver.json"
+  if [ -f "$HERE/lang-keys-pending-person.json" ]; then list="$list,$HERE/lang-keys-pending-person.json"; fi
+  printf '%s' "$list"
+}
+check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --waiver "${2:-$(waiver_list)}"; }
 
 measured_tree(){ git -C "$HERE/.." rev-parse --short=9 HEAD 2>/dev/null || echo 'no git in this tree'; }
 
@@ -410,5 +421,44 @@ case "${1:-}" in
     english_copy_self_test
     frozen_list_self_test
     plural_category_self_test ;;
-  *) echo 'Use --prepare LOCK, --verify LOCK or --self-test' >&2; exit 2 ;;
+  --refuse-release)
+    # A PENDING-PERSON ENTRY MAY CARRY A PROOF DISC AND MAY NOT CARRY A PUBLISHED RELEASE. A disc is a
+    # measurement - it exists so somebody can look at what the image really draws. A release is a promise that
+    # the product is finished, and the product's own rule is that all 98 languages are verified in shipped apps
+    # before one is cut. So the same file that lets a disc say "these cells are still English, here is why and
+    # until when" is a refusal where the target is a release, and it stays a refusal for as long as any entry it
+    # would carry is unexpired. This is a check, not a comment: it runs where the release is created.
+    PENDING="$HERE/lang-keys-pending-person.json"
+    if [ ! -f "$PENDING" ]; then
+      echo "release: no $PENDING, so no pending-person entry would be carried and there is nothing to refuse"
+      exit 0
+    fi
+    python3 - "$PENDING" <<'PYEOF'
+import datetime, json, sys
+path = sys.argv[1]
+try:
+    doc = json.load(open(path))
+except Exception as exc:
+    print(f"COULD-NOT-RUN: {path} could not be read as JSON ({exc}), so whether a release may carry it was not measured")
+    raise SystemExit(3)
+expires = doc.get("expires") or ""
+cells = doc.get("cells") or []
+if not expires:
+    print(f"COULD-NOT-RUN: {path} names no expiry, so whether its entries are still live was not measured")
+    raise SystemExit(3)
+try:
+    exp = datetime.date.fromisoformat(expires)
+except ValueError:
+    print(f"COULD-NOT-RUN: {path} has an expiry this check cannot read ({expires!r})")
+    raise SystemExit(3)
+today = datetime.date.today()
+if exp >= today:
+    named = ", ".join(f"{c[0]} {c[1]}" for c in cells[:6] if isinstance(c, list) and len(c) >= 2)
+    print(f"FAIL: this release would carry {len(cells)} pending-person cell(s) that do not expire until {expires}, and a published release may not carry one: {named}{' ...' if len(cells) > 6 else ''}.")
+    print("      A disc may carry them - that is what the file is for - but a release promises all 98 languages are verified in shipped apps.")
+    raise SystemExit(1)
+print(f"release: the pending-person entries expired on {expires} ({today} is after), so a release may carry them")
+PYEOF
+    ;;
+  *) echo 'Use --prepare LOCK, --verify LOCK, --refuse-release or --self-test' >&2; exit 2 ;;
 esac
