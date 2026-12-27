@@ -833,6 +833,15 @@ jobs:
               echo "ERROR: allow_lang_gap and publish cannot both be true: a disc built past a language refusal is not a release" >&2
               exit 1
             fi
+            # A NAMED LANGUAGE EXCEPTION MAY CARRY A PROOF DISC AND MAY NOT CARRY A PUBLISHED RELEASE. The language
+            # gate can be GREEN with one in place - that is what the exception is for - so "the gate passed" cannot
+            # answer this, and a green gate is exactly the state that would let four English cells ship. The check
+            # landed with the mechanism on 2026-12-27 and nothing called it until now, which is the shape of a rule
+            # that is true in the file and absent from the build. Called here so a dispatch that names publish finds
+            # out before nineteen minutes of build, and again in the publish step, which is the one that publishes.
+            if [ "${{ inputs.publish }}" = "true" ]; then
+              bash build/check-selected-shell-keys.sh --refuse-release
+            fi
             sudo env GITHUB_TOKEN="$GITHUB_TOKEN" ORION_MENU_FONT="${ORION_MENU_FONT:-1}" \
               ORION_SHELL_KEY_LOCK="$RUNNER_TEMP/shell-key-inputs.sha256" \
               ORION_ALLOW_STALE_SHELL="${ORION_ALLOW_STALE_SHELL:-0}" \
@@ -1458,6 +1467,11 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
+          # 0. Before anything else, and before the dry run: a named language exception may travel in a proof disc
+          # and never in a published one. This is the call that makes the refusal real - the check existed and no
+          # step ran it. It is before the dry-run exit on purpose, so a dry run proves the refusal without risking a
+          # release that cannot be taken back.
+          bash build/check-selected-shell-keys.sh --refuse-release
           # A dry run records what this step would have published and stops before it
           # touches the release. Proving that a gate refuses must not depend on the gate
           # working: if the gate is broken the dry run still publishes nothing, so the

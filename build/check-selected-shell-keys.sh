@@ -279,6 +279,52 @@ plural_category_self_test(){
   echo 'PASS: a pack missing a category its language defines is named as falling back, and the category its language does not define was not charged'
 }
 
+refuse_release_self_test(){
+  # THE RELEASE REFUSAL IS A RULE, SO IT CARRIES ITS OWN FIXTURES. It landed without one on 2026-12-27, which is the
+  # shape of a rule that stops being true quietly: the mode was reachable, nothing exercised it, and a mode nothing
+  # exercises is a mode that can start answering "proceed" without anybody noticing. Five cases, and each one is a
+  # different way a release could carry English cells and still be cut.
+  local D status
+  D="$(mktemp -d)"
+  # a. no file at all: nothing is carried, so nothing is refused. Absence is a finding here, not a failure - the file
+  #    only exists while there is something to name.
+  status=0; bash "$HERE/check-selected-shell-keys.sh" --refuse-release > "$D/absent.log" 2>&1 || status=$?
+  if [ "$status" != 0 ] || ! grep -qF 'nothing to refuse' "$D/absent.log"; then
+    echo "FAIL: no pending-person file must read as nothing to refuse (status $status)" >&2; cat "$D/absent.log" >&2; rm -rf "$D"; return 1
+  fi
+  # b. one unexpired cell: a release must refuse, and the refusal must name the cell and its expiry.
+  printf '%s\n' '{"issued":1,"cells":[["am","ab_sub"]],"expires":"2099-01-01"}' > "$HERE/lang-keys-pending-person.json"
+  status=0; bash "$HERE/check-selected-shell-keys.sh" --refuse-release > "$D/live.log" 2>&1 || status=$?
+  rm -f "$HERE/lang-keys-pending-person.json"
+  if [ "$status" != 1 ] || ! grep -qF 'am ab_sub' "$D/live.log" || ! grep -qF '2099-01-01' "$D/live.log"; then
+    echo "FAIL: a release carrying an unexpired pending-person cell was not refused by name (status $status)" >&2; cat "$D/live.log" >&2; rm -rf "$D"; return 1
+  fi
+  # c. expired: the gate reds on an expired file of its own accord, so the release refusal has nothing to add.
+  printf '%s\n' '{"issued":1,"cells":[["am","ab_sub"]],"expires":"2020-01-01"}' > "$HERE/lang-keys-pending-person.json"
+  status=0; bash "$HERE/check-selected-shell-keys.sh" --refuse-release > "$D/old.log" 2>&1 || status=$?
+  rm -f "$HERE/lang-keys-pending-person.json"
+  if [ "$status" != 0 ] || ! grep -qF 'expired' "$D/old.log"; then
+    echo "FAIL: an expired pending-person file must not refuse a release (status $status)" >&2; cat "$D/old.log" >&2; rm -rf "$D"; return 1
+  fi
+  # d. unreadable JSON: "no entries" was never established, so it is could-not-run, never a pass.
+  printf '%s\n' '{"cells": [' > "$HERE/lang-keys-pending-person.json"
+  status=0; bash "$HERE/check-selected-shell-keys.sh" --refuse-release > "$D/bad.log" 2>&1 || status=$?
+  rm -f "$HERE/lang-keys-pending-person.json"
+  if [ "$status" != 3 ] || ! grep -qF 'COULD-NOT-RUN' "$D/bad.log"; then
+    echo "FAIL: an unreadable pending-person file must stop as could-not-run (status $status)" >&2; cat "$D/bad.log" >&2; rm -rf "$D"; return 1
+  fi
+  # e. no expiry: the same reason. A file with no expiry is a waiver that never ends, which is the loosening this
+  #    whole mechanism exists to avoid.
+  printf '%s\n' '{"issued":1,"cells":[["am","ab_sub"]]}' > "$HERE/lang-keys-pending-person.json"
+  status=0; bash "$HERE/check-selected-shell-keys.sh" --refuse-release > "$D/noexp.log" 2>&1 || status=$?
+  rm -f "$HERE/lang-keys-pending-person.json"
+  if [ "$status" != 3 ] || ! grep -qF 'COULD-NOT-RUN' "$D/noexp.log"; then
+    echo "FAIL: a pending-person file with no expiry must stop as could-not-run (status $status)" >&2; cat "$D/noexp.log" >&2; rm -rf "$D"; return 1
+  fi
+  rm -rf "$D"
+  echo 'PASS: the release refusal refuses a live entry by name, lets an expired one through, and stops as could-not-run on an unreadable or undated file'
+}
+
 case "${1:-}" in
   --prepare)
     LOCK="${2:?lock file}"
@@ -420,7 +466,8 @@ case "${1:-}" in
     waiver_self_test
     english_copy_self_test
     frozen_list_self_test
-    plural_category_self_test ;;
+    plural_category_self_test
+    refuse_release_self_test ;;
   --refuse-release)
     # A PENDING-PERSON ENTRY MAY CARRY A PROOF DISC AND MAY NOT CARRY A PUBLISHED RELEASE. A disc is a
     # measurement - it exists so somebody can look at what the image really draws. A release is a promise that
