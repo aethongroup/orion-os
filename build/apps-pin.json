@@ -20,13 +20,13 @@
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v66bc844"
+   "value": "v6380673"
   },
-  "bytes": 2489870,
+  "bytes": 2487736,
   "files": 34,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "36e51420723cb43e0619a49496186f872a0ffb91507cb7575f1dcffc61e89198",
-  "pinned_at": "2026-12-27 13:23 UTC",
+  "payload_sha256": "9302d10102772889f9d0e605a40df88f8fcff8c99b9168af10987e0c883dd236",
+  "pinned_at": "2026-12-27 16:29 UTC",
   "source": {
    "head": null,
    "path": "public",
