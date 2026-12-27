@@ -1,9 +1,16 @@
 {
  "_note": "Keys the shell draws that their pack does not carry. The shell serves the English string for them, so they are not a defect - but a fallback that is invisible becomes permanent, so the count is recorded here and the gate fails if it rises or if it has not fallen by 'due'. Re-issue this file lower in the commit that fills cells, and never higher without saying why in the commit message.",
- "date": "2026-12-26",
- "issued": 1545,
+ "date": "2026-12-27",
+ "issued": 1604,
  "initial_issued": 1545,
- "issuance_history": [],
+ "issuance_history": [
+  {
+   "from": 1545,
+   "to": 1604,
+   "date": "2026-12-27",
+   "reason": "59 cells that carried the English string in a pack that has the key became absent: ab_sub in 40 packs, ab_boot_host in 19. The shell serves the English through a named fallback, which this record counts and dates."
+  }
+ ],
  "due": "2027-01-25",
  "cells": [
   [
@@ -185,6 +192,10 @@
   [
    "am",
    "ab_boot_host"
+  ],
+  [
+   "am",
+   "ab_sub"
   ],
   [
    "am",
@@ -696,11 +707,19 @@
   ],
   [
    "bs",
+   "ab_boot_host"
+  ],
+  [
+   "bs",
    "ab_boot_none"
   ],
   [
    "bs",
    "ab_disk_note"
+  ],
+  [
+   "bs",
+   "ab_sub"
   ],
   [
    "bs",
@@ -1171,6 +1190,14 @@
    "seed_ideas_name"
   ],
   [
+   "ceb",
+   "ab_boot_host"
+  ],
+  [
+   "ceb",
+   "ab_sub"
+  ],
+  [
    "cy",
    "a_sec"
   ],
@@ -2053,6 +2080,14 @@
   [
    "fr",
    "sec_transport"
+  ],
+  [
+   "fy",
+   "ab_boot_host"
+  ],
+  [
+   "fy",
+   "ab_sub"
   ],
   [
    "ga",
@@ -2315,6 +2350,26 @@
    "ab_boot_host"
   ],
   [
+   "gu",
+   "ab_sub"
+  ],
+  [
+   "ha",
+   "ab_boot_host"
+  ],
+  [
+   "ha",
+   "ab_sub"
+  ],
+  [
+   "haw",
+   "ab_boot_host"
+  ],
+  [
+   "haw",
+   "ab_sub"
+  ],
+  [
    "hi",
    "a_sec"
   ],
@@ -2501,6 +2556,14 @@
   [
    "hi",
    "seed_ideas_name"
+  ],
+  [
+   "ht",
+   "ab_boot_host"
+  ],
+  [
+   "ht",
+   "ab_sub"
   ],
   [
    "hu",
@@ -2964,7 +3027,15 @@
   ],
   [
    "ig",
+   "ab_boot_host"
+  ],
+  [
+   "ig",
    "ab_disk_note"
+  ],
+  [
+   "ig",
+   "ab_sub"
   ],
   [
    "ig",
@@ -3765,6 +3836,10 @@
   [
    "km",
    "ab_boot_host"
+  ],
+  [
+   "km",
+   "ab_sub"
   ],
   [
    "km",
@@ -3873,6 +3948,10 @@
   [
    "kn",
    "ab_boot_host"
+  ],
+  [
+   "kn",
+   "ab_sub"
   ],
   [
    "ko",
@@ -4007,8 +4086,24 @@
    "ab_boot_host"
   ],
   [
+   "ku",
+   "ab_sub"
+  ],
+  [
    "ky",
    "ab_boot_host"
+  ],
+  [
+   "ky",
+   "ab_sub"
+  ],
+  [
+   "la",
+   "ab_boot_host"
+  ],
+  [
+   "la",
+   "ab_sub"
   ],
   [
    "lb",
@@ -4212,6 +4307,10 @@
   ],
   [
    "lo",
+   "ab_sub"
+  ],
+  [
+   "lo",
    "plf_apps_other"
   ],
   [
@@ -4317,6 +4416,14 @@
   [
    "lo",
    "seed_ideas_name"
+  ],
+  [
+   "mg",
+   "ab_boot_host"
+  ],
+  [
+   "mg",
+   "ab_sub"
   ],
   [
    "mk",
@@ -4507,12 +4614,24 @@
    "ab_boot_host"
   ],
   [
+   "ml",
+   "ab_sub"
+  ],
+  [
    "mn",
    "ab_boot_host"
   ],
   [
+   "mn",
+   "ab_sub"
+  ],
+  [
    "mr",
    "ab_boot_host"
+  ],
+  [
+   "mr",
+   "ab_sub"
   ],
   [
    "ms",
@@ -4661,6 +4780,10 @@
   [
    "my",
    "ab_boot_host"
+  ],
+  [
+   "my",
+   "ab_sub"
   ],
   [
    "my",
@@ -4751,6 +4874,10 @@
    "ab_boot_host"
   ],
   [
+   "ne",
+   "ab_sub"
+  ],
+  [
    "nl",
    "a_sec"
   ],
@@ -4925,36 +5052,104 @@
   [
    "nl",
    "seed_ideas_name"
+  ],
+  [
+   "ny",
+   "ab_boot_host"
+  ],
+  [
+   "ny",
+   "ab_sub"
   ],
   [
    "pa",
    "ab_boot_host"
   ],
   [
+   "pa",
+   "ab_sub"
+  ],
+  [
    "ps",
    "ab_boot_host"
+  ],
+  [
+   "ps",
+   "ab_sub"
+  ],
+  [
+   "rw",
+   "ab_boot_host"
+  ],
+  [
+   "rw",
+   "ab_sub"
   ],
   [
    "sd",
    "ab_boot_host"
   ],
   [
+   "sd",
+   "ab_sub"
+  ],
+  [
    "si",
    "ab_boot_host"
+  ],
+  [
+   "si",
+   "ab_sub"
+  ],
+  [
+   "sm",
+   "ab_boot_host"
+  ],
+  [
+   "sm",
+   "ab_sub"
+  ],
+  [
+   "sn",
+   "ab_boot_host"
+  ],
+  [
+   "sn",
+   "ab_sub"
+  ],
+  [
+   "so",
+   "ab_boot_host"
+  ],
+  [
+   "so",
+   "ab_sub"
   ],
   [
    "ta",
    "ab_boot_host"
   ],
   [
+   "ta",
+   "ab_sub"
+  ],
+  [
    "te",
    "ab_boot_host"
+  ],
+  [
+   "te",
+   "ab_sub"
   ],
   [
    "tg",
    "ab_boot_host"
   ],
   [
+   "tg",
+   "ab_sub"
+  ],
+  [
    "th",
    "a_sec"
   ],
@@ -4968,6 +5163,10 @@
   ],
   [
    "th",
+   "ab_sub"
+  ],
+  [
+   "th",
    "plf_apps_other"
   ],
   [
@@ -5089,6 +5288,14 @@
   [
    "th",
    "seed_ideas_name"
+  ],
+  [
+   "tl",
+   "ab_boot_host"
+  ],
+  [
+   "tl",
+   "ab_sub"
   ],
   [
    "tr",
@@ -5656,11 +5863,19 @@
   ],
   [
    "vi",
+   "ab_boot_host"
+  ],
+  [
+   "vi",
    "ab_boot_none"
   ],
   [
    "vi",
    "ab_disk_note"
+  ],
+  [
+   "vi",
+   "ab_sub"
   ],
   [
    "vi",
@@ -5789,18 +6004,38 @@
   [
    "vi",
    "seed_ideas_name"
+  ],
+  [
+   "xh",
+   "ab_boot_host"
+  ],
+  [
+   "xh",
+   "ab_sub"
   ],
   [
    "yi",
    "ab_boot_host"
   ],
   [
+   "yi",
+   "ab_sub"
+  ],
+  [
    "yo",
    "a_sec"
   ],
   [
    "yo",
+   "ab_boot_host"
+  ],
+  [
+   "yo",
    "ab_disk_note"
+  ],
+  [
+   "yo",
+   "ab_sub"
   ],
   [
    "yo",
@@ -6185,6 +6420,14 @@
   [
    "zh-TW",
    "seed_ideas_name"
+  ],
+  [
+   "zu",
+   "ab_boot_host"
+  ],
+  [
+   "zu",
+   "ab_sub"
   ]
  ]
 }
