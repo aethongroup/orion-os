@@ -50,6 +50,13 @@ INDEX = os.path.join(SHELL_DIR, "index.html")
 FIFO = "/tmp/orion-shell.fifo"
 VERSION = "Preview"
 READY_MARK = "ORION_DESKTOP_READY"
+# THE READINESS RULE LIVES IN ITS OWN FILE, because it has to be exercisable without GTK and without a
+# boot: ready_rule.py decides whether this shell may say ORION_DESKTOP_READY, and build/check-desktop-ready.py
+# proves that decision both ways. A rule that only exists inside a running shell can only be tested by
+# booting a machine, which is how "the page finished loading" passed for a signal that meant "the desktop
+# has the keyboard".
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ready_rule import line as ready_line, verdict as ready_verdict  # noqa: E402
 
 def brand_name():
     """The product name, from the one file that names it."""
@@ -514,6 +521,10 @@ class Shell:
 
     def __init__(self):
         self.win = Gtk.Window()
+        # Painted and ready are different facts, and the readiness ladder below keeps them apart.
+        self._painted = False
+        self._ready_done = False
+        self._ready_attempts = 0
         self.win.set_decorated(False)
         self.win.set_title("%s Shell" % brand_name())
         self.win.set_skip_taskbar_hint(True)
@@ -1507,7 +1518,14 @@ class Shell:
 
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
-            self.mark_ready()
+            # THE PAGE LOADING IS NOT THE DESKTOP BEING READY. mark_ready() used to be called here, so
+            # ORION_DESKTOP_READY meant "the document finished loading" and said nothing about whether the
+            # window ever held the keyboard. Run 52122780460: the installed system booted to the shell and the
+            # window was never active (active=False toplevel=False win_focus=WebKitWebView view_is_focus=True
+            # view_has_focus=False), the harness waited 1200s for a signal, and the console said nothing about
+            # why. The ladder asks for the keyboard, then says what the window and the view answered.
+            self._painted = True
+            self._ready_ladder()
             # Twice: at load, and two and a half seconds later once the window manager has
             # had its say, because a focus call that lands after the first frame is exactly
             # the case this has to catch.
@@ -1608,6 +1626,83 @@ class Shell:
             self.emit("ORION_SHELL selftest=on (asked for at %s)" % time.strftime("%H:%M:%S"))
             self.start_selftest()
             return False
+        return True
+
+    def _ready_ladder(self):
+        """Ask for the keyboard, then say whether the desktop is ready - and why not, when it is not.
+
+        Seven attempts over the first two minutes, because a focus call that lands after the first frame is
+        exactly the case this has to catch, and a window manager that hands the keyboard over late is the
+        normal case on a cold boot. Each attempt prints the rule's own line, so a boot log shows the moment
+        the desktop took the keyboard, or every state it was in while it did not.
+        """
+        self._ready_attempt(0)
+
+    def _activate_via_wm(self):
+        """A second route to the keyboard: ask the window manager to activate this window by id.
+
+        present() and gdk_window_focus() are requests; with a window that is kept below and skips the
+        taskbar, a window manager can decline both and nothing else here can tell it otherwise.
+        _NET_ACTIVE_WINDOW is the request a window manager does honour, and wmctrl speaks it. Best effort
+        by design: if it is not there, the ladder still prints what the window says.
+        """
+        try:
+            gdkwin = self.win.get_window()
+            xid = gdkwin.get_xid() if gdkwin is not None else None
+            if xid is None:
+                return
+            done = subprocess.run(["wmctrl", "-i", "-a", "0x%x" % xid],
+                                  capture_output=True, text=True, timeout=10)
+            self.emit("ORION_SHELL wm-activate xid=0x%x rc=%s %s"
+                      % (xid, done.returncode, (done.stderr or done.stdout or "").strip()[:120]))
+        except Exception as exc:
+            self.emit("ORION_SHELL wm-activate-error=%s" % exc)
+
+    def _ready_attempt(self, n):
+        if self._ready_done:
+            return False
+        self._ready_attempts = n
+        self.ensure_keyboard("ready-attempt-%s" % n)
+        active = bool(self.win.is_active())
+        view_focus = bool(self.view.has_focus())
+        if ready_verdict(self._painted, active, view_focus)["state"] == "ready":
+            self.emit(ready_line("ready-attempt-%s" % n, self._painted, active, view_focus, attempt=n))
+            self.mark_ready()
+            self._ready_done = True
+            return False
+        if not active:
+            self._activate_via_wm()
+            active = bool(self.win.is_active())
+            view_focus = bool(self.view.has_focus())
+            if ready_verdict(self._painted, active, view_focus)["state"] == "ready":
+                self.emit(ready_line("ready-attempt-%s-after-wmctrl" % n, self._painted, active, view_focus,
+                                     attempt=n))
+                self.mark_ready()
+                self._ready_done = True
+                return False
+        # Delays in seconds. The last one is the last word the console gets from the ladder: a desktop that
+        # never took the keyboard says so once, in words, instead of leaving the harness to time out blind.
+        delays = (1, 2, 4, 8, 15, 30, 60)
+        if n < len(delays):
+            GLib.timeout_add_seconds(delays[n], lambda: (self._ready_attempt(n + 1), False)[1])
+            self.emit(ready_line("ready-attempt-%s" % n, self._painted, active, view_focus, attempt=n))
+        else:
+            self.emit(ready_line("ready-attempt-%s" % n, self._painted, active, view_focus, attempt=n, final=True))
+            GLib.timeout_add_seconds(60, self._ready_late)
+        return False
+
+    def _ready_late(self):
+        if self._ready_done:
+            return False
+        self.ensure_keyboard("ready-late")
+        active = bool(self.win.is_active())
+        view_focus = bool(self.view.has_focus())
+        if ready_verdict(self._painted, active, view_focus)["state"] == "ready":
+            self.emit("ORION_DESKTOP_READY late after %s attempt(s)" % self._ready_attempts)
+            self.mark_ready()
+            self._ready_done = True
+            return False
+        self._ready_attempts += 1
         return True
 
     def mark_ready(self):

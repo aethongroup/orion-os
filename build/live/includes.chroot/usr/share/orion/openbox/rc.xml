@@ -65,6 +65,14 @@
     <application class="orion-shell">
       <decorations>no</decorations>
       <layer>below</layer>
+      <!-- THE SHELL IS THE DESKTOP AND THE DESKTOP TAKES THE KEYBOARD. It is kept below everything and out
+           of the taskbar, and a window manager can take that as "never focus this": on 2026-12-27 run
+           52122780460 the installed system booted to the shell with active=False toplevel=False
+           win_focus=WebKitWebView view_is_focus=True view_has_focus=False, so keys typed at the desktop went
+           nowhere and ORION_DESKTOP_READY was never written. focus=yes is openbox being told, in its own
+           configuration, that this window is the one that holds the keyboard - the layer and the skip hints
+           are about where it is drawn, not about who types into it. -->
+      <focus>yes</focus>
     </application>
     <application class="Chromium">
       <maximized>no</maximized>
