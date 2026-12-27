@@ -674,6 +674,16 @@ jobs:
         timeout-minutes: 10
         run: python3 build/check-step-bounds.py --selftest && python3 build/check-step-bounds.py
 
+      # ABSENT, NEVER-RAN AND FAILED ARE THREE FACTS, AND THE VERDICT FILE KEPT TWO. proof/iso-last-run.json
+      # listed only steps whose conclusion was "failure" under a key that promised "every failed step", so a
+      # step blocked by an earlier one and a step cancelled with the run both vanished - and the difference
+      # decides who fixes what. The sorter that now writes those three lists is exercised on a fixture where
+      # one step fails, one is skipped, one is cancelled and one is still running: a skipped step must not
+      # appear as a failure, and an unknown conclusion must not count as a pass.
+      - name: A step that never ran is not a step that failed
+        timeout-minutes: 10
+        run: python3 build/step-states.py --selftest
+
       # The step timeout above bounds the runner; this bounds the script. install-test.sh's own total cap was checked
       # only at phase boundaries, so a phase that hung never reached it - run 51702169927 ran 31 minutes past a
       # 13200s cap. The script now re-executes itself under `timeout`, and this proves the wrapper fires and that the
@@ -1765,7 +1775,10 @@ jobs:
               'note': ('verdict is the build job\'s result. gate_exit and gate_last_line are the language '
                        'gate\'s own refusal when it made one; last_completed_step and step_in_progress are '
                        'where the build job stopped, which is how a runner that died reads differently from '
-                       'a gate that refused. The stage rows and frames are in the run artifacts.'),
+                       'a gate that refused. failed_steps are steps that ran and failed, not_run_steps are '
+                       'steps that never executed and say nothing about the code they guard, and '
+                       'unmeasured_steps are steps with no conclusion; step_states counts every step before '
+                       'it was sorted. The stage rows and frames are in the run artifacts.'),
           }
 
           # GATE_EXIT IS ONE STEP'S EXIT, NOT THE RUN'S LANGUAGE VERDICT, AND THE FILE HAS TO SAY SO.
@@ -1814,13 +1827,26 @@ jobs:
               # said nothing about the split job's, so a reader who wanted "what failed in this run" had to
               # open four jobs to find out. The file answers that question itself now: one entry per failed
               # step, carrying the job it was in, because a step name alone does not say where to look.
-              every_failed = []
-              for job in jobs:
-                  for st in (job.get('steps') or []):
-                      if st.get('conclusion') == 'failure':
-                          every_failed.append({'job': job.get('name'), 'step': st.get('name')})
-              if every_failed:
-                  out['failed_steps'] = every_failed
+              #
+              # AND A STEP THAT NEVER RAN IS NOT A STEP THAT FAILED. This loop used to keep only
+              # conclusion == "failure" under a key called failed_steps, so a skipped step (blocked by an
+              # earlier one) and a cancelled step (stopped with the run) both vanished from the file while
+              # the note above them promised "every failed step". Absent, never-ran and failed are three
+              # facts: build/step-states.py sorts them into three lists, counts every step it looked at
+              # first, and an unknown conclusion lands in unmeasured rather than in a pass.
+              jobs_path = '/tmp/build-iso-jobs.json'
+              with open(jobs_path, 'w', encoding='utf-8') as f:
+                  json.dump({'jobs': jobs}, f)
+              _states = _sp.run([sys.executable, 'build/step-states.py', '--jobs', jobs_path],
+                                capture_output=True, text=True)
+              try:
+                  out.update(json.loads(_states.stdout))
+              except ValueError:
+                  out['step_states'] = None
+                  out['step_states_is'] = ('not written: build/step-states.py could not read this run\'s jobs '
+                                           '(%s) - so this file does not say which steps failed, which never ran '
+                                           'and which were never reached'
+                                           % ((_states.stderr or _states.stdout or 'no output').strip()[:200]))
               for job in jobs:
                   if job.get('name') != 'build':
                       continue
