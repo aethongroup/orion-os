@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the ISO as a GitHub release
+        description: 'Publish the ISO as a GitHub release. FALSE BY DEFAULT, AND THAT IS THE POINT: forgetting this input must build and not publish, because an ISO is not releasable until he says so. A default may only ever be the state that does nothing - anything that publishes has to be asked for by name. (It was true until 2026-12-27, which meant every dispatch that did not think about it published.)'
         type: boolean
-        default: true
+        default: false
       stages:
         description: "all (the release gate), tail (install, first boot, serial console, then the kernel stages) or boot (the boot menu and the desktop on an image that already exists - with iso_run set, minutes instead of hours; it says in its summary that it is the plain shape with no Android stage)"
         type: choice
