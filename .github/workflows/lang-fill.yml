@@ -55,14 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           token=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethongroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethontechgroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
           [ -n "$token" ] || { echo "::error::GitHub minted no OIDC token for this run"; exit 1; }
           echo "LANG_FILL_OIDC=$token" >> "$GITHUB_ENV"
           echo "an OIDC token was minted for this run; it is not printed"
 
       - name: Look at the door before spending (a GET costs nothing)
         env:
-          DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          DOOR: https://orion-lang-fill.aethontechgroup.workers.dev/fill
         run: |
           set -u
           if [ -z "${{ env.LANG_FILL_OIDC }}" ]; then
@@ -81,7 +81,7 @@ jobs:
       - name: Fill the slice
         id: fill
         env:
-          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          LANG_FILL_DOOR: https://orion-lang-fill.aethontechgroup.workers.dev/fill
           LANG_FILL_OIDC: ${{ env.LANG_FILL_OIDC }}
         run: |
           set -o pipefail
@@ -163,14 +163,14 @@ jobs:
         run: |
           set -euo pipefail
           token=$(curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethongroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=orion-lang-fill.aethontechgroup.workers.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("value",""))')
           [ -n "$token" ] || { echo "::error::GitHub minted no OIDC token for this run"; exit 1; }
           echo "LANG_FILL_OIDC=$token" >> "$GITHUB_ENV"
           echo "an OIDC token was minted for this run; it is not printed"
 
       - name: Look at the door before spending (a GET costs nothing)
         env:
-          DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          DOOR: https://orion-lang-fill.aethontechgroup.workers.dev/fill
         run: |
           set -u
           if [ -z "${{ env.LANG_FILL_OIDC }}" ]; then
@@ -188,7 +188,7 @@ jobs:
 
       - name: Fill the 96 packs in the aethon checkout
         env:
-          LANG_FILL_DOOR: https://orion-lang-fill.aethongroup.workers.dev/fill
+          LANG_FILL_DOOR: https://orion-lang-fill.aethontechgroup.workers.dev/fill
           LANG_FILL_OIDC: ${{ env.LANG_FILL_OIDC }}
         run: |
           set -o pipefail

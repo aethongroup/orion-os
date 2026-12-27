@@ -30,15 +30,20 @@ jobs:
         shell: bash
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # THE SAME ACCOUNT THE SITE DEPLOYS TO, AS A LITERAL. Every other place in the fleet names this account by
-      # its id - orion-web's deploy workflow at workflow level, tools/ship.sh, and the credential probe that
-      # exercises the token against it - so a secret override here was the one place the worker could be aimed
-      # at a different account than the site that ships beside it. Measured 2026-12-24: the KV step failed on a
-      # token that could not read what it asked for, while the Pages deploys on this account kept working.
-      CLOUDFLARE_ACCOUNT_ID: '958e5017e0e74e6858938ea978382ae9'
+      # THE ACCOUNT THIS DOOR LIVES ON, WHICH IS NOT THE SITE'S. It used to be pinned to 958e5017 (the account
+      # orion-web deploys to) on the reasoning that the worker should ship beside its site. It could not: the
+      # credential that deploys the worker comes from a Cloudflare session that is not a member of 958e5017 -
+      # a read of that account returns 403 code 9109 - so the pin described a deploy nobody could perform, and
+      # the door stayed at 404 error 1042. Nothing in the worker needs that account: callers authenticate with a
+      # GitHub Actions OIDC token it verifies against GitHub's keys, its only state is its own KV namespace, and
+      # it reads nothing belonging to the orion site. Measured 2026-12-27: deployed to a219dfe2 and answering.
+      CLOUDFLARE_ACCOUNT_ID: 'a219dfe21bd9594e1d9903b361b4e1bf'
       WORKER_DIR: build/live/includes.chroot/usr/share/orion/shell/workers/lang-fill
       KV_TITLE: LANG_FILL_CAP
-      DOOR_URL: https://orion-lang-fill.aethongroup.workers.dev/fill
+      # The workers.dev subdomain belongs to the account, so the move renamed the door. The old address
+      # orion-lang-fill.aethongroup.workers.dev is dead - it answers 404 error 1042 - and nothing should
+      # point at it again.
+      DOOR_URL: https://orion-lang-fill.aethontechgroup.workers.dev/fill
     steps:
       - uses: actions/checkout@v4
 
@@ -125,4 +130,4 @@ jobs:
       - name: What is left for a person, stated rather than assumed
         run: |
           echo "### the door is deployed and refuses what it should" >> "$GITHUB_STEP_SUMMARY"
-          echo "A fill run opens it with its own OIDC token: audience orion-lang-fill.aethongroup.workers.dev, repository aethongroup/orion-os, ref main. No secret to set." >> "$GITHUB_STEP_SUMMARY"
+          echo "A fill run opens it with its own OIDC token: audience orion-lang-fill.aethontechgroup.workers.dev, repository aethongroup/orion-os, ref main. No secret to set." >> "$GITHUB_STEP_SUMMARY"
