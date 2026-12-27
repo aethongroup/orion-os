@@ -7,8 +7,9 @@ had moved nine deploys past the copy this tree holds (host orion-web-v883 / ca9c
 / 872a4d816a27). A red that is guaranteed to be there every thirty minutes is weather, not a signal, and the
 sentence it printed named a key drift when the actual state was "the tree is behind the host".
 
-So the fetch is gated on this: when the two build ids differ, nothing is fetched, nothing is compared, and
-the run says so in one line - neither a green nor a red. The exit-4 refusal stays reserved for a host this
+The two build ids decide WHETHER THE FETCH RUNS, and the answer is yes when they differ: a re-vendor whose
+fetch is gated on the tree already matching the host skips the step that would make them match, and then
+fails the step that checks. Measured on run 52144678786 (2026-12-27): steps 9-12 skipped, step 13 red. The exit-4 refusal stays reserved for a host this
 tree does hold whose shell still draws keys its packs lack, which is the case that needs a person.
 
 usage: check-shell-current.py [--host URL] [--tree PATH] [--github-output FILE] [--self-test]
@@ -109,9 +110,9 @@ def main(argv):
         print('CURRENT: the host serves the shell this tree holds, so the fetch compares like with like')
         return 0
 
-    print(f'NOT A CURRENT SHELL: the host serves {hs}/{hb} and this tree holds {ts}/{tb}, so nothing was '
-          f'fetched and nothing was compared. This is neither a green nor a red - it is the tree being behind '
-          f'the host, and it clears when the re-vendor brings this tree up to the served shell.')
+    print(f'THE TREE IS BEHIND THE HOST: the host serves {hs}/{hb} and this tree holds {ts}/{tb}, so the fetch '
+          f'below runs and brings this tree up to the served shell. This state is what the re-vendor exists for; '
+          f'it is not a green and it is not a red, it is the work.')
     rows, lp, lk = standing_gap(a.tree)
     if rows:
         cells = sum(len(r[1]) for r in rows)

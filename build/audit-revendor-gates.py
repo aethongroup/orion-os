@@ -20,9 +20,14 @@ One case is not a failure: a tree that holds the shell its host serves has nothi
 commit, and the steps that would have done it are reported as NOT REACHED with that state named beside
 them, because a red every twenty minutes that says the same sentence is weather rather than a signal.
 That exemption is not a wildcard. It applies only to a step whose own `if:` names the state output, and
-only when the state step itself declared `current=false`. A state file that is missing, empty, or says
+only when the state step itself declared `current=true`. A state file that is missing, empty, or says
 anything else excuses nothing - the silence that made this file necessary is exactly a state nobody
 declared.
+
+AND THE SAME RULE RUNS THE OTHER WAY, which is the half that was missing until 2026-12-27: when the state
+says the tree is BEHIND the host, the gated steps are not excused but REQUIRED. The workflow used to gate
+them on `current == 'true'`, so a behind tree skipped the fetch that would have fixed it and then failed
+the step that checks - a job whose precondition was its own outcome. Run 52144678786 is the measurement.
 
     python3 build/audit-revendor-gates.py --workflow .github/workflows/revendor-shell.yml \
         --reached "$RUNNER_TEMP/revendor-reached.txt" --state "$RUNNER_TEMP/revendor-state.txt" \
@@ -126,13 +131,19 @@ def audit(steps, reached, state, out):
         problems.append("the reached file names %r, which is not a step in this workflow - a stale marker, or a "
                         "step renamed without its marker moving" % name)
 
-    behind = state.get("current") == "false"
+    # WHICH STATE EXCUSES A STEP, AND WHICH ONE REQUIRES IT. The gated steps are the fetch, the index
+    # regeneration, the drawn-key gate and the commit, and they are gated on the tree DIFFERING from the
+    # host. So a tree that already matches its host has nothing to fetch and those steps are excused; a
+    # tree that is behind must reach them, because that is the only case this job exists for. Until
+    # 2026-12-27 this read the other way round: the steps were gated on the tree matching, so a behind
+    # tree skipped the fetch and then failed the check, and the audit excused the skip (run 52144678786).
+    current = state.get("current") == "true"
     state_line = state.get("line", "")
     not_reached, excused = [], []
     for s in gates + actions:
         if s["name"] in have:
             continue
-        if behind and STATE_OUTPUT in s["if"]:
+        if current and STATE_OUTPUT in s["if"]:
             excused.append(s)
         else:
             not_reached.append(s)
@@ -148,8 +159,8 @@ def audit(steps, reached, state, out):
         if s["name"] in have:
             rep.append("  reached     %s" % s["name"])
     for s in excused:
-        rep.append("  NOT REACHED %s - the tree holds the shell its host serves (%s), so this step had nothing "
-                   "to fetch, judge or commit; named here rather than skipped in silence" % (s["name"], state_line or "current=false"))
+        rep.append("  NOT REACHED %s - the tree already holds the shell its host serves (%s), so this step had "
+                   "nothing to fetch, judge or commit; named here rather than skipped in silence" % (s["name"], state_line or "current=true"))
     for s in not_reached:
         rep.append("  NOT REACHED %s - no marker, and nothing declares why it was skipped" % s["name"])
         problems.append("the gate %r did not run" % s["name"])
@@ -259,16 +270,26 @@ def self_test():
     else:
         failed += 1
         print("FAIL the report did not name the gate that did not run")
-    rep = case("the state excuses the gates behind it", [n for n in all_names
+    rep = case("a tree that matches its host excuses the gated steps", [n for n in all_names
                                                         if n not in ("The gate behind the state",
                                                                      "An action behind the state")],
-               {"current": "false", "line": "host serves v900, tree holds v874"}, 0)
+               {"current": "true", "line": "host serves v900, tree holds v900"}, 0)
     ran += 1
     if any("NOT REACHED The gate behind the state" in line for line in rep):
         print("PASS the excused gate is still named")
     else:
         failed += 1
         print("FAIL the excused gate was not named")
+    rep = case("a tree behind the host must reach the gated steps", [n for n in all_names
+                                                        if n not in ("The gate behind the state",
+                                                                     "An action behind the state")],
+               {"current": "false", "line": "host serves v900, tree holds v874"}, 1)
+    ran += 1
+    if any("NOT REACHED The gate behind the state" in line for line in rep):
+        print("PASS the step a behind tree failed to run is named")
+    else:
+        failed += 1
+        print("FAIL the step a behind tree failed to run was not named")
     case("no state file excuses nothing", [n for n in all_names
                                            if n not in ("The gate behind the state",
                                                         "An action behind the state")], {}, 1)
