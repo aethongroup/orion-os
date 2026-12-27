@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "c202d545c7da"
+   "value": "3851ad7337ce"
   },
   "bytes": 2033214,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "f77c7a746c9b48bb612aeabaa65c6fe5d677c677d4f13f49efba4693be676097",
-  "pinned_at": "2026-12-27 04:44 UTC",
+  "payload_sha256": "617ba7f9fe6eeb651105413db85e3cf5ded08bdd11acdff20b3667d2e6ac5ce3",
+  "pinned_at": "2026-12-27 05:38 UTC",
   "source": {
    "head": null,
    "path": "",
