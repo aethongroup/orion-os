@@ -264,6 +264,13 @@ jobs:
               exit 3
             fi
             echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)"
+            # THE VARIABLE HAS TO BE IN SCOPE FOR EVERY COMMAND THAT RUNS THE GATE, NOT JUST THE BUILD.
+            # Measured 2026-12-27, run 52098710156: this step fetched the generator (its own line printed the
+            # ref and the digest), passed it on the sudo env line, and the gate still refused with the same
+            # sentence - because check-selected-shell-keys.sh --prepare runs check-lang-keys.py too, on its
+            # own fixture trees, and that call never saw the variable. A fix that reaches one of the two
+            # callers is the same defect as no fix. GITHUB_ENV reaches both, and every later step as well.
+            echo "ORION_LANG_INDEX=$RUNNER_TEMP/lang_index.py" >> "$GITHUB_ENV"
             bash build/check-selected-shell-keys.sh --self-test
             bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
             # Named once, and the same value goes into the build and into the origin record, so a
