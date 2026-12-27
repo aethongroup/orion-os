@@ -1,31 +1,17 @@
 {
-  "run_id": "52096053285",
-  "head_sha": "2eb235f6f66413106be94c29c4fe73d0317c725f",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52096053285",
+  "run_id": "52096723858",
+  "head_sha": "af8d818ff92b2c89c0cfb7051a78b2ece14c2cd2",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52096723858",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_state": "ran",
-  "gate_exit": "1",
-  "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
-  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
-  "gate_last_line": "FAIL: 59 (pack, key) gap(s) for drawn keys, outside the existing gap records and not on the waiver: ab_boot_host, ab_sub",
+  "gate_state": "skipped: this run borrows its ISO from run 51913154277, so it built no image of this tree for the gate to judge",
+  "gate_exit": null,
+  "gate_exit_is": "not written: no gate verdict artifact reached this job, so no gate ran or none reported - a missing value, not a passing one",
   "failed_steps": [
     {
       "job": "build",
-      "step": "Every key the selected shell can show exists in its language packs"
-    },
-    {
-      "job": "build",
-      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
-    },
-    {
-      "job": "build",
-      "step": "Split the disc into parts a release asset can hold"
-    },
-    {
-      "job": "build",
-      "step": "Keep the parts, their manifest and the disc's own digest"
+      "step": "Install to a disk, boot the installed system, prove the kernel rules"
     }
   ],
   "last_completed_step": "155 Complete job (success)",
