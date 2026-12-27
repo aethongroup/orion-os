@@ -41,9 +41,25 @@ key_inputs(){
   (cd "$1" && LC_ALL=C sha256sum index.html tools/asked-for-keys.json lang/*.json)
 }
 verify_inputs(){
-  local lock="$1" tree="$2"
-  if ! cmp -s "$lock" <(key_inputs "$tree"); then
+  local lock="$1" tree="$2" now
+  # A FINGERPRINT THAT WAS NEVER WRITTEN IS NOT A FINGERPRINT THAT DOES NOT MATCH. Measured 2026-12-27, orion-os run
+  # 52088415842: the language gate refused on the 223-key gap, allow_lang_gap let the pipeline past it, and because
+  # --prepare exits on the gate's refusal BEFORE it writes the lock, the build later verified against a file that was
+  # never created. The step said "the selected shell, key list or packs changed after the gate" - a sentence about a
+  # change - when nothing had changed and nothing had been recorded. Absent and changed are different facts, and only
+  # one of them is a finding about the tree.
+  if [ ! -s "$lock" ]; then
+    echo "COULD-NOT-MEASURE: no fingerprint was recorded at the gate (${lock} is missing or empty), so whether the selected shell, key list or packs changed afterwards was not measured. The gate's own refusal is above; this is not a second finding." >&2
+    return 3
+  fi
+  now=$(key_inputs "$tree" 2>/dev/null) || { echo "COULD-NOT-MEASURE: the tree at $tree could not be read for a fingerprint, so nothing was compared" >&2; return 3; }
+  if ! printf '%s\n' "$now" | cmp -s "$lock" -; then
     echo 'FAIL: the selected shell, key list or packs changed after the gate' >&2
+    # WHICH ONE, BECAUSE "SOMETHING CHANGED" IS NOT A REPORT. The two lists are the same shape, so the difference is
+    # the file whose hash moved, plus any file that appeared or disappeared.
+    printf '%s\n' "$now" > "$lock.now"
+    diff -u "$lock" "$lock.now" 2>/dev/null | sed -n '3,20p' | sed 's/^/  /' >&2 || true
+    rm -f "$lock.now"
     return 1
   fi
 }
@@ -257,8 +273,11 @@ case "${1:-}" in
     LOCK="${2:?lock file}"
     echo "measured tree: $(measured_tree)"
     bash "$HERE/generate-shell-keys.sh" "$SHELL_DIR"
-    check_keys "$SHELL_DIR"
-    key_inputs "$SHELL_DIR" > "$LOCK" ;;
+    # THE FINGERPRINT IS TAKEN BEFORE THE GATE'S VERDICT, NOT AFTER IT. The question the build asks later is "did these
+    # inputs change after the gate", and that question is answerable whether the gate passed or refused. Writing the lock
+    # after check_keys meant a refusal left no fingerprint at all, and the build then reported a change that never happened.
+    key_inputs "$SHELL_DIR" > "$LOCK"
+    check_keys "$SHELL_DIR" ;;
   --verify)
     LOCK="${2:?lock file}"
     echo "measured tree: $(measured_tree)"
@@ -367,6 +386,25 @@ case "${1:-}" in
       cat "$DIR/verify.log" >&2
       exit 1
     fi
+    # A LOCK THAT WAS NEVER WRITTEN IS COULD-NOT-MEASURE, NOT A CHANGE. Run 52088415842 read the refusal below as a finding
+    # about the tree; this case makes the other answer impossible to reach by accident.
+    rm -f "$DIR/no-lock.sha256"
+    status=0
+    verify_inputs "$DIR/no-lock.sha256" "$DIR" > "$DIR/verify-nolock.log" 2>&1 || status=$?
+    if [ "$status" != 3 ] || ! grep -qF 'COULD-NOT-MEASURE: no fingerprint was recorded at the gate' "$DIR/verify-nolock.log"; then
+      echo "FAIL: a missing fingerprint did not answer COULD-NOT-MEASURE with 3 (status $status)" >&2
+      cat "$DIR/verify-nolock.log" >&2; exit 1
+    fi
+    # AND A REAL CHANGE NAMES THE FILE THAT MOVED, because "something changed" is not a report.
+    key_inputs "$DIR" > "$DIR/changed.sha256"
+    printf '%s\n' '{"k_changed":"x"}' > "$DIR/lang/fr.json"
+    status=0
+    verify_inputs "$DIR/changed.sha256" "$DIR" > "$DIR/verify-named.log" 2>&1 || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'lang/fr.json' "$DIR/verify-named.log"; then
+      echo "FAIL: a changed pack was refused without naming the file that moved (status $status)" >&2
+      cat "$DIR/verify-named.log" >&2; exit 1
+    fi
+    echo 'PASS: a missing fingerprint is COULD-NOT-MEASURE with 3 and never a change, and a real change names the file that moved'
     echo 'PASS: a missing drawn key is a named fallback, the fallback count fails when it rises and when it has not fallen by its due date and passes when it falls, a raise passes only with a written reason and prints it afterwards, and a changed post-gate pack was rejected'
     waiver_self_test
     english_copy_self_test
