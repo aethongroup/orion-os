@@ -3404,56 +3404,56 @@
         "upstream": "приложение ответило не показанием",
         "kept": "приложение ответило не измерением",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_cpuline": {
         "upstream": "Процессоры в сети",
         "kept": "Процессоры онлайн",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_na": {
         "upstream": "Браузер не сообщает",
         "kept": "Этот браузер не сообщает",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_nofile": {
         "upstream": "показаний нет",
         "kept": "измерение не предлагается",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_parked": {
         "upstream": "часть ядер остановлена",
         "kept": "часть ядер припаркована",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_scr": {
         "upstream": "Захват экрана",
         "kept": "Запись экрана",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_unread": {
         "upstream": "не читается из этой вкладки браузера",
         "kept": "не читается из этой вкладки",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_runstyle": {
         "upstream": "Метка работающего приложения",
         "kept": "Метка запущенного приложения",
         "upstream_commit": "e49202ce",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       }
     },
@@ -3461,13 +3461,13 @@
       "qs_air_on": {
         "upstream": "ကွန်ယက် ပိတ်",
         "kept": "ကွန်ရက် ပိတ်ထားသည်",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "qs_saver": {
         "upstream": "လောင်စာသိုလှောင်မှု",
         "kept": "ပါဝါ ချွေတာရန်",
-        "kept_at": "2026-12-27T15:27:19+0000",
+        "kept_at": "2026-12-27T19:57:51+0200",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       }
     }

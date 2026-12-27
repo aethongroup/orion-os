@@ -13,8 +13,12 @@
 # RE-CUT AGAINST orion-web-v874 ON 26 DEC 2026. The body is byte-identical to the v866 cut; what moved
 # is the line the entry sits on (4753 -> 4755) and the base it declares, because a patch that declares
 # a base the fetch has passed is reported as a GAP by build/patch-base.py even when it still applies.
-# base-shell: orion-web-v890
-# base-sha256: 42afa26e45a3fd6f9396c93e9dda8669c8f3375c026a2d5cf530a8282d71906c
+# base-shell: orion-web-v896
+# base-sha256: 62d1521cff9f1a1976f464000fa97fe572a5518883192966ae5aa421753d5746
+# RE-CUT AGAINST orion-web-v896 ON 27 DEC 2026: the site moved again - v890 (digest 42afa26e) to
+# v896 (build 3ff5cbbbaf84, digest 62d1521c, 1968326 bytes) - and the entry moved from line 4776 to 4780.
+# The body is byte-identical to the v880, v883 and v890 cuts; only the base and the line number move.
+# The base hash is the deployed page's own digest, which build.json publishes.
 # RE-CUT AGAINST orion-web-v890 ON 27 DEC 2026: the site moved twice while this patch was in the post -
 # v883 (digest 6f4369a8) then v890 (build 5fd591a5685c, digest 42afa26e, 1,976,217 bytes), and the entry
 # is still on line 4776. The body is byte-identical to the v880 and v883 cuts; only the base and the line
@@ -23,7 +27,7 @@
 # the v874 cut, and the entry is still in v880, so the reason for the patch has not expired with its base.
 --- a/index.html
 +++ b/index.html
-@@ -4775,3 +4775,10 @@
+@@ -4779,3 +4779,10 @@
     worse than a short list. A new app gets a chip by gaining a notify path and this flag, not by existing. */
 - files:{k:'a_files',w:560,h:580,r:renderFiles,notif:1},term:{k:'a_term',w:600,h:420,r:renderTerm,notif:1},notes:{k:'a_notes',w:620,h:440,r:renderNotes,notes:true},
 + /* The built-in Files app is removed here, and only here. It drew a tree out of the page's own

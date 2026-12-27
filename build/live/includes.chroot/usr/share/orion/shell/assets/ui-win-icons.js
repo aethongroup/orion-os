@@ -25,23 +25,39 @@
       glyph + '</g></svg>';
   }
 
-  var ICO = {
-    /* Files: the Windows folder, on a tile so it sits with the others */
-    files: tile('#0f6cbd', '#ffffff',
-      '<path d="M12 17.5h8l2.6 3H36v14.5H12z"/>'),
+  /* THE DESKTOP COLUMN CARRIES BARE MARKS. His rule, 2026-12-18: no backdrop behind a desktop icon -
+     the mark sits on the wallpaper. The dock keeps its tiles, because that is his own dock. So each app
+     is kept as its parts here and drawn twice: a tile for the dock, and the same glyph with the tile's
+     own colour as the stroke for the desktop. */
+  function bare(bg, glyph) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">' +
+      '<g fill="none" stroke="' + bg + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
+      glyph + '</g></svg>';
+  }
+
+  var APPS = {
+    /* Files: the Windows folder */
+    files: { bg: '#0f6cbd', fg: '#ffffff',
+      glyph: '<path d="M12 17.5h8l2.6 3H36v14.5H12z"/>' },
     /* Terminal: a prompt in a pane */
-    term: tile('#1b1b1b', '#f2f2f2',
-      '<rect x="12" y="13" width="24" height="22" rx="2.5"/><path d="M17 20l4 3.4-4 3.4"/><path d="M24 27.5h6"/>', 'rgba(255,255,255,.16)'),
+    term: { bg: '#1b1b1b', fg: '#f2f2f2', ring: 'rgba(255,255,255,.16)',
+      glyph: '<rect x="12" y="13" width="24" height="22" rx="2.5"/><path d="M17 20l4 3.4-4 3.4"/><path d="M24 27.5h6"/>' },
     /* Notes: a sheet with lines */
-    notes: tile('#f5c33b', '#3a2b06',
-      '<path d="M16 12.5h13l4 4v19H16z"/><path d="M20.5 21h9M20.5 26h9M20.5 31h6"/>'),
+    notes: { bg: '#f5c33b', fg: '#3a2b06',
+      glyph: '<path d="M16 12.5h13l4 4v19H16z"/><path d="M20.5 21h9M20.5 26h9M20.5 31h6"/>' },
     /* Settings: a gear */
-    set: tile('#5c5c5c', '#ffffff',
-      '<circle cx="24" cy="24" r="4.4"/><path d="M24 13.5v4M24 30.5v4M13.5 24h4M30.5 24h4M17.4 17.4l2.8 2.8M27.8 27.8l2.8 2.8M30.6 17.4l-2.8 2.8M20.2 27.8l-2.8 2.8"/>'),
+    set: { bg: '#5c5c5c', fg: '#ffffff',
+      glyph: '<circle cx="24" cy="24" r="4.4"/><path d="M24 13.5v4M24 30.5v4M13.5 24h4M30.5 24h4M17.4 17.4l2.8 2.8M27.8 27.8l2.8 2.8M30.6 17.4l-2.8 2.8M20.2 27.8l-2.8 2.8"/>' },
     /* System Monitor: a pulse */
-    mon: tile('#107c10', '#ffffff',
-      '<path d="M12 25h5l3.4-7 4.2 13 3.2-6h8"/>')
+    mon: { bg: '#107c10', fg: '#ffffff',
+      glyph: '<path d="M12 25h5l3.4-7 4.2 13 3.2-6h8"/>' }
   };
+
+  var ICO = {}, BARE = {};
+  for (var a in APPS) {
+    ICO[a] = tile(APPS[a].bg, APPS[a].fg, APPS[a].glyph, APPS[a].ring);
+    BARE[a] = bare(APPS[a].bg, APPS[a].glyph);
+  }
 
   var MAP = {
     files: 'files', file: 'files', finder: 'files', explorer: 'files',
@@ -62,11 +78,16 @@
       var el = imgs[i];
       var key = String(el.getAttribute('data-app') || '').toLowerCase();
       var id = MAP[key];
-      if (!id || el.getAttribute('data-wico') === id) continue;
-      el.setAttribute('data-wico', id);
-      el.src = uri(ICO[id]);
+      if (!id) continue;
+      /* the desktop column is bare; everything else - the dock above all - keeps its tile */
+      var onDesk = !!(el.closest && el.closest('.homegrid'));
+      var want = onDesk ? id + ':bare' : id;
+      if (el.getAttribute('data-wico') === want) continue;
+      el.setAttribute('data-wico', want);
+      el.src = uri(onDesk ? BARE[id] : ICO[id]);
       el.removeAttribute('srcset');
       el.style.objectFit = 'contain';
+      el.style.filter = onDesk ? 'drop-shadow(0 1px 2px rgba(0,0,0,.55))' : '';
     }
   }
 

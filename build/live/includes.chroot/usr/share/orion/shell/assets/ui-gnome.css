@@ -341,7 +341,6 @@ html[data-ui="linux"] #launcher .lapp span{
   text-shadow:none!important;
 }
 html[data-ui="linux"] #launcher .smfoot,
-html[data-ui="linux"] #launcher .smlegal,
 html[data-ui="linux"] #launcher .hgcat{display:none!important}
 
 /* Adwaita's thin overlay scrollbars */

@@ -1611,6 +1611,8 @@
 /requirements.txt
 /sw.js
 /tests/accent-pick.py
+/tests/duplicate-definitions.known.json
+/tests/duplicate-definitions.test.mjs
 /tests/fixtures/fraconly-open.js
 /tests/lang-boot-results.json
 /tests/lang-boot.html

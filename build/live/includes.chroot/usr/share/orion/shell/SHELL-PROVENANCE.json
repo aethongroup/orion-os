@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v5fd591a5685c",
- "commit": "00e9593c9ec9cafbae0fee08659c3c5f7df0bf20",
+ "tag": "v3ff5cbbbaf84",
+ "commit": null,
  "deployment": null,
- "build": "5fd591a5685c",
- "version": "0.6.65",
- "page_stamp": "orion-web-v890",
- "fetched_at": "2026-12-27T17:27:16+02:00",
+ "build": "3ff5cbbbaf84",
+ "version": "0.6.71",
+ "page_stamp": "orion-web-v896",
+ "fetched_at": "2026-12-27T19:57:50+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -16,143 +16,9 @@
     "index.html"
    ],
    "file": "index.html",
-   "why": "# The built-in Files app is removed here, and only here. It drew a tree out of the page's own storage - # fsReady(), node(), readFile() - and never asked the machine, so a person who opened Files saw folders # that were not their disk. The image ships a real one instead (/usr/local/bin/orion-files, registry id # files), and every call site that opens 'files' - the dock pin, Settings' Open files, the launcher's # Documents/Downloads/Pictures rows - now reaches that program, because the registry fills the id the # built-in used to own. renderFiles() itself is left in place, unused, so this patch is one entry and # nothing else. # # RETIRED BY MISTAKE ON 25 DEC 2026 AND RESTORED: commit 642d920 removed this patch because the gate # reported it \"previously applied\", and fixed that same false report in the same commit. The gate was # right about its own bug and wrong about the patch. Re-cut against the shell the site serves now; the # body is byte-identical to the one retired. # base-shell: orion-web-v866 # base-sha256: 3b834413dcfe7a66f4e4aa04efca009ba2ba880116153f78979d0ad22abf746a",
-   "upstream_sha256": "42afa26e45a3fd6f9396c93e9dda8669c8f3375c026a2d5cf530a8282d71906c",
-   "sha256": "d53c9b98d4db4b3aafd45913e05302f5ff169594d0b8270c72e851fc6cb8f26d"
-  },
-  {
-   "path": "build/shell-patches/0002-fill-ga-mt-be-cs-packs.patch",
-   "files": [
-    "lang/ga.json",
-    "lang/mt.json",
-    "lang/be.json",
-    "lang/cs.json"
-   ],
-   "file": "lang/ga.json",
-   "why": "# why: the ORBIT ISO cannot be built while its key gate is red, and the gate is red because four packs #      are short of strings the shell draws. They are filled here rather than in the vendored tree directly, #      because a re-vendor rewrites that tree: an edit made in place survives until the next fetch-shell.py #      run and then disappears without a trace, which is what happened to the first attempt at this fill #      (99c72ece, erased by 68efbfbf twenty-four minutes later). # # what: cy was filled earlier and is already in the tree; this patch carries ga (72 plural cells), mt (59 #       non-plural strings), be (58 plural + 59 strings) and cs (58 plural + 59 strings). The waiver shrinks #       in the same commit, because a waiver may only shrink and a filled cell must leave it. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 #       non-plural strings are governed by build/lang-59-glossary.md, and those notes travel with the strings #       in build/lang-59-queue.json so a fill that is not a person still sees them.",
-   "upstream_sha256": "35430f92be1feca8e54fe80798bdf149dc3b3798621e34ef3e9ceb8fc13fc707",
-   "sha256": "36dfeeb44d0dd183fea04625bed9d72ad0987e7767e9bf1cf3c8bb58573d7558",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the re-vendor fetches the packs the site serves, and this patch no longer applies forward to them: its content is in the fetched lang/ga.json and lang/mt.json, and the run stopped on \"Hunk #1 FAILED at 1\" for lang/mt.json. Reverse-clean is not the question the re-vendor asks - a patch is retired when it stops applying forward to what the site serves. Its hashes stay as the record of what it carried, and the keys gate measures the packs themselves."
-   }
-  },
-  {
-   "path": "build/shell-patches/0003-fill-da-pack.patch",
-   "files": [
-    "lang/da.json"
-   ],
-   "file": "lang/da.json",
-   "why": "# why: the ORBIT ISO's key gate is red because da is short of strings the shell draws. This is a declared #      patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree - 0002 #      proved that the declared form survives one (re-vendor 6a9f6a9 kept ga, mt, be and cs filled). # # what: da (Danish) - 30 plural cells (two categories: one, other) and all 59 non-plural strings. The waiver #       shrinks in the same commit: 8,306 -> 8,219 cells, 94 -> 93 packs owing. # # rule: a language owes only the plural categories it defines (build/plural-categories.json); the 59 strings #       are governed by build/lang-59-glossary.md, whose notes travel in build/lang-59-queue.json.",
-   "upstream_sha256": "7b1755a5af0751409b3a7c0e4b19e2ff4c671cc922c0b4585020fdce96302207",
-   "sha256": "0ebd88b59eb1e7ef14a1c23f4b5ce3f53e06eb142b72f24d657a10513383eb4b",
-   "retired": {
-    "date": "2026-12-25",
-    "reason": "the pack fills are cells applied by key from build/shell-fill-cells.json when the shell is fetched, not a diff against a shell generation: 0003 failed at 02:24 when the site deployed, and 0010 failed twice in one day (declared base orion-web-v855, site on v857). The cells this patch carried are in that file, cell for cell, and build/shell-fills.py applies them on any generation."
-   }
-  },
-  {
-   "path": "build/shell-patches/0004-fill-de-pack.patch",
-   "files": [
-    "lang/de.json"
-   ],
-   "file": "lang/de.json",
-   "why": "# why: the ORBIT ISO's key gate is red because de is short of strings the shell draws. This is a declared patch rather than a direct edit of the vendored tree, because a re-vendor rewrites that tree (0002 proved the declared form survives one). # # what: de (German) - 30 cells: the 28 plural cells of its two categories (one, other) and the two seed strings. The 59 non-plural strings are a separate patch and are still owed. The waiver shrinks in the same commit: 8,219 -> 8,189 cells, 93 packs owing. # # rule: a language owes only the plural categories it defines (build/plural-categories.json). German keeps one and other, so every plural here has exactly two forms and the {n} placeholder is unchanged from the English. #",
-   "upstream_sha256": "399b46ce30587643bcb999ff44d13a78201bfbfe80715d3739223ebefbc354ef",
-   "sha256": "ee1806b6108c06e8b7e1d12858399cb44386f616a6b387ccaa64e1bb26ffb8fe",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the re-vendor brought its content into the packs directly, so this patch no longer describes the tree it was cut against; its hashes stay here as the record of what it carried, and the language gates measure the packs themselves"
-   }
-  },
-  {
-   "path": "build/shell-patches/0005-fill-de-strings.patch",
-   "files": [
-    "lang/de.json"
-   ],
-   "file": "lang/de.json",
-   "why": "# why: de is still short of the 59 non-plural strings every pack draws, so the key gate stays red for German after 0004. Same declared form as 0002, 0003 and 0004, because a re-vendor rewrites the vendored tree. # # what: de (German) - the 57 non-plural strings (the two seed strings shipped in 0004). APPLIES ON TOP OF 0004-fill-de-pack.patch and must land after it: both patch lang/de.json, and this one carries the post-0004 file as its context. The waiver shrinks in the same commit: 8,189 -> 8,132 cells. de then owes nothing and leaves the waiver entirely. # # rule: the 59 are governed by build/lang-59-glossary.md, whose notes say what each string attaches to. The three parts of sec_note all survive; the toasts stay past tense; br_now is a relative-time suffix and reads as one; the three absences stay three different sentences. #",
-   "upstream_sha256": "f5a4e7c736d2db1908accf7cc0c7a5e8bd2dcfadf14a24f293d5b3b8aebdb85d",
-   "sha256": "d13b09c5edffc7190a282ae6ceea690deeb2c139b89ac38a95a58b55e3d56b5b",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the re-vendor brought its content into the packs directly, so this patch no longer describes the tree it was cut against; its hashes stay here as the record of what it carried, and the language gates measure the packs themselves"
-   }
-  },
-  {
-   "path": "build/shell-patches/0006-fill-fr-pack.patch",
-   "files": [
-    "lang/fr.json"
-   ],
-   "file": "lang/fr.json",
-   "why": "# why: fr is short of the plural families the shell draws, so the key gate is red for French. Same declared form as 0002 to 0005, because a re-vendor rewrites the vendored tree. # # what: fr (French) - 44 cells: 42 plural cells across French three categories (one, many, other) and the two seed strings, plus the pack note that records why many is not a copy of other and why min and s stay as they are. Independent of 0004 and 0005, which patch lang/de.json. The waiver shrinks in the same commit: 8,132 -> 8,088 cells. fr keeps its 57 non-plural strings on the waiver: those are the 59 every pack owes minus the two seed strings, and they are a separate patch, as they were for de. # # rule: a language owes only the categories it defines (build/plural-categories.json), so French carries many where German carries only one and other. many is the CLDR case for a million and above, where French needs de, elided to d before a vowel. The pack note carries the consequence: if a small count ever draws many, the formatter is wrong, not the pack. #",
-   "upstream_sha256": "b5ee714144b49e3f374066690c33faca1c5edd6213110a856a72eb75373872e6",
-   "sha256": "b1ffb9b0442320f8c854cc15e46835456c2b33cd3ee5676687a3e5ba6b11f5c6",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the re-vendor brought its content into the packs directly, so this patch no longer describes the tree it was cut against; its hashes stay here as the record of what it carried, and the language gates measure the packs themselves"
-   }
-  },
-  {
-   "path": "build/shell-patches/0007-fill-cy-pack.patch",
-   "files": [
-    "lang/cy.json"
-   ],
-   "file": "lang/cy.json",
-   "why": "# why: cy is short of the plural families the shell draws, so the key gate is red for Welsh. Same declared form as 0002 to 0006, because a re-vendor rewrites the vendored tree. # # what: cy (Welsh) - 86 cells: 84 plural cells across six categories (zero, one, two, few, many, other) and the two seed strings, plus the pack note, which names the zero form as the one place a Welsh reader should look first. Independent of 0004 to 0006, which patch other languages. The waiver shrinks in the same commit: 8,088 -> 8,002 cells. cy keeps its 57 non-plural strings on the waiver. # # rule: the cells were generated from a table, not typed. Numerals take the singular (1 cais, 2 cais, 3 cais, 6 cais); every other count takes the partitive with o, which soft-mutates the plural (o geisiadau, o linellau, o eiriau, o ffeiliau). The 14 nouns, their plurals and the mutation class of each are in the table, and the generator asserts its derived form against the table before writing a cell. #",
-   "upstream_sha256": "86a5adb3ee5619e5660df7146aa24e99f45a76c2ba761e86ff12735fc49bbfcd",
-   "sha256": "c0e7824062d4b8f4ad9b4584c4333903ba1d9cd5912f5b1b798cc297adb8145e",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the re-vendor brought its content into the packs directly, so this patch no longer describes the tree it was cut against; its hashes stay here as the record of what it carried, and the language gates measure the packs themselves"
-   }
-  },
-  {
-   "path": "build/shell-patches/0008-fill-si-pin.patch",
-   "files": [
-    "lang/si.json"
-   ],
-   "file": "lang/si.json",
-   "sha256": "36dbfb551ff996ef4fc69e26e455c7de98772122f2709c2d977ac3edc1eb875d",
-   "upstream_sha256": "2a18aa02259fe1ce25f8edd40b729fdd40ddf5d3879e0f9017d17e262ef5d7f7",
-   "why": "si carried the English \"Pin to dock\" while its own cb_pin said පින් කරන්න; this carried the composed value (cb_pin plus තටාකයට from st_note) as one cell, marked awaiting a native look.",
-   "retired": {
-    "date": "2026-12-24",
-    "reason": "the site now serves this fill: the fetched lang/si.json holds st_pin \"තටාකයට පින් කරන්න\", so the patch reads \"Reversed (or previously applied)\" when the re-vendor applies it forward. Retired by the rule the re-vendor asks. It was applied by the keys gate while UNDECLARED in this file, so verify-shell never proved it while it was live - the more serious half of this row."
-   }
-  },
-  {
-   "path": "build/shell-patches/0009-fill-ga-mt-be-cs-against-v845.patch",
-   "files": [
-    "lang/be.json",
-    "lang/cs.json",
-    "lang/ga.json",
-    "lang/mt.json"
-   ],
-   "file": "lang/be.json",
-   "why": "# why: 0002 carried these fills and stopped applying forward: the re-vendor fetches the packs the site serves, #      and those bytes moved under it. Retiring it left the cells it used to fill missing again, so this patch #      carries the same values against the bytes the site serves today (orion-web-v845, build 9739c91ca344). #      It is the same fill, re-cut - not a new claim about the language. # # what: ga 72 cells, mt 59, be 115, cs 115, taken cell for cell from 0002's own added lines and re-applied where #       the fetched pack is still missing them. Every one of the 361 was absent from the fetched pack. # # rule: a fill lands as a patch against the bytes that ship, because the re-vendor rewrites the tree. A patch #       cut against a tree that no longer exists is the defect this replaces.",
-   "upstream_sha256": "7603e6474abed3206eab2d482a71c43fafffaa6f34d266e606113fa58be0ce64",
-   "sha256": "eae15169e39f7c1d87717d3302cfe7a4dbd88e1d73880996627567b44400d6c2",
-   "retired": {
-    "date": "2026-12-25",
-    "reason": "the pack fills are cells applied by key from build/shell-fill-cells.json when the shell is fetched, not a diff against a shell generation: 0003 failed at 02:24 when the site deployed, and 0010 failed twice in one day (declared base orion-web-v855, site on v857). The cells this patch carried are in that file, cell for cell, and build/shell-fills.py applies them on any generation."
-   }
-  },
-  {
-   "path": "build/shell-patches/0010-fill-de-fr-cy-against-v845.patch",
-   "files": [
-    "lang/cy.json",
-    "lang/de.json",
-    "lang/fr.json"
-   ],
-   "file": "lang/cy.json",
-   "why": "# why: the de, fr and cy fills were carried in the vendored packs and a re-vendor (f190683, stamp orion-web-v845) #      took them out: de 1,189 -> 1,102 keys, fr 1,146 -> 1,102, cy 1,192 -> 1,106, and the picker went backwards #      with them. A fill that lives only in the vendored tree is a fill the next re-vendor removes, which is what #      this form exists to prevent. The cells are restored from the fill patches that produced them (0004-0007 at #      8eda96d), and the dated new-drawn record shrinks by every cell this fills, in the same commit. # # what: de (30 plural cells + 52 strings), fr (44 cells), cy (86 cells) - 212 cells across three packs, taking them #       to de 1,185, fr 1,146, cy 1,192 keys. Five de cells are NOT restored: sec_fw, sec_boot, br_downloads, #       br_filter and br_start_title were filled with the English source, and an English copy in a pack is a gap, #       not a translation - they stay on the dated new-drawn record and are counted there. The waiver does not move: it was already shrunk for these cells. # # rule: a fill of the vendored tree is a declared patch or it is temporary. The packs carrying it is the state the #       patch produces, never a reason to retire the patch. # diff --git a/lang/cy.json b/lang/cy.json index 928127b..9009509 100644 diff --git a/lang/de.json b/lang/de.json # re-measured 2026-12-25 against what the site serves NOW, and regenerated: the upstream packs moved under the # old hunk (da 1,108 keys, de 1,108, fr 1,108, cy 1,112 at the time of writing), so the patch no longer applied # and the re-vendor refused it rather than guessing. The base and the result are both re-read from the tree as it # is: base = the pack the site serves, result = the pack this repository carries. Measured deltas, per pack: #   da  +82 keys, 2 values corrected (br_close, br_downloads)  -> 1,190 keys #   de  -5 keys (the English copies that stay gaps)            -> 1,103 keys #   fr  -5 keys                                               -> 1,103 keys #   cy  -5 keys                                               -> 1,107 keys # Nothing else moves: the applied result is byte-for-byte the pack in build/live/.../shell/lang.",
-   "upstream_sha256": "78501d3cf2b63055d68c9345704a493fe59e79d1b85b178f5c10cad667aa6079",
-   "sha256": "05ace4e5914d5fffefac6a4d1e5a980b81f57997cf06c99c28d09f9bbeb91a2c",
-   "retired": {
-    "date": "2026-12-25",
-    "reason": "the pack fills are cells applied by key from build/shell-fill-cells.json when the shell is fetched, not a diff against a shell generation: 0003 failed at 02:24 when the site deployed, and 0010 failed twice in one day (declared base orion-web-v855, site on v857). The cells this patch carried are in that file, cell for cell, and build/shell-fills.py applies them on any generation."
-   }
+   "why": "# The built-in Files app is removed here, and only here. It drew a tree out of the page's own storage - # fsReady(), node(), readFile() - and never asked the machine, so a person who opened Files saw folders # that were not their disk. The image ships a real one instead (/usr/local/bin/orion-files, registry id # files), and every call site that opens 'files' - the dock pin, Settings' Open files, the launcher's # Documents/Downloads/Pictures rows - now reaches that program, because the registry fills the id the # built-in used to own. renderFiles() itself is left in place, unused, so this patch is one entry and # nothing else. # # RETIRED BY MISTAKE ON 25 DEC 2026 AND RESTORED: commit 642d920 removed this patch because the gate # reported it \"previously applied\", and fixed that same false report in the same commit. The gate was # right about its own bug and wrong about the patch. # # RE-CUT AGAINST orion-web-v874 ON 26 DEC 2026. The body is byte-identical to the v866 cut; what moved # is the line the entry sits on (4753 -> 4755) and the base it declares, because a patch that declares # a base the fetch has passed is reported as a GAP by build/patch-base.py even when it still applies. # base-shell: orion-web-v890 # base-sha256: 42afa26e45a3fd6f9396c93e9dda8669c8f3375c026a2d5cf530a8282d71906c # RE-CUT AGAINST orion-web-v890 ON 27 DEC 2026: the site moved twice while this patch was in the post - # v883 (digest 6f4369a8) then v890 (build 5fd591a5685c, digest 42afa26e, 1,976,217 bytes), and the entry # is still on line 4776. The body is byte-identical to the v880 and v883 cuts; only the base and the line # number move. The base hash is the deployed page's own digest, which build.json publishes. # GAP - it was cut against v874 and the entry had moved from line 4755 to 4774. The body is byte-identical to # the v874 cut, and the entry is still in v880, so the reason for the patch has not expired with its base.",
+   "upstream_sha256": "62d1521cff9f1a1976f464000fa97fe572a5518883192966ae5aa421753d5746",
+   "sha256": "687c50cebda0caf9388685c008a87fb2c0cf33b867cc2085f185236ec05c2fed"
   }
  ],
  "files": {
@@ -5421,8 +5287,8 @@
    "bytes": 3759
   },
   "assets/ui-gnome.css": {
-   "sha256": "5e88a2bea3e938a727a944821af560c1f00620318d7f7cb7ef492096d274ec2c",
-   "bytes": 25616
+   "sha256": "4def2af5e2763363cbedf43484f1d52317e34598eed72137207e160fed4da009",
+   "bytes": 25574
   },
   "assets/ui-gnome.js": {
    "sha256": "c180f3613e62c0349d71dfd555f154a94541d0589a275eadb764efe300686df7",
@@ -5441,8 +5307,8 @@
    "bytes": 42459
   },
   "assets/ui-win-icons.js": {
-   "sha256": "69624378fefa92e8295e8f4b79ab4149f1ef4d1621911ba46e47de614d537f4b",
-   "bytes": 3173
+   "sha256": "6c25335f82282dcb025cd4215596842cc3434d15e9df095ccda373c3f50b3c7d",
+   "bytes": 4339
   },
   "assets/ui-win.css": {
    "sha256": "b7a85414a9f0ef1f81876a4b01ca362c0c84a1c7058918a3b9936b04bd8fbe0b",
@@ -5917,11 +5783,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "69e54be808b9f4c0b22072b952a2ec810593f9df7f2c808f7a851bc194822074",
+   "sha256": "8a5b20a74f0b21efdf7527ffca29cf76a5d1086408bdef3b5589c6b2bdc6f217",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "cf57b8fe555918e2dd7a928e1a860f3271d34972d54aa9469b7a96ce2db537c6",
+   "sha256": "2557da5f83da3ff640e0638900b887ea5617d8c8b0c9ee5a226df3f788942e18",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5993,9 +5859,9 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "999dfb8dab681f2f66e851d07188437d13475c613dab0d7c1d85b8dd8d2dc774",
-   "bytes": 1976814,
-   "upstream_sha256": "42afa26e45a3fd6f9396c93e9dda8669c8f3375c026a2d5cf530a8282d71906c"
+   "sha256": "4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
+   "bytes": 1968923,
+   "upstream_sha256": "62d1521cff9f1a1976f464000fa97fe572a5518883192966ae5aa421753d5746"
   },
   "lang/af.json": {
    "sha256": "3fd0c5e665a0d466918631905030b14004fadac841c0a3143327f400200e1826",
@@ -6181,7 +6047,8 @@
   },
   "lang/index.json": {
    "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-   "bytes": 45943
+   "bytes": 45943,
+   "upstream_sha256": "0c35139a427fc941153e80e8b2179673a608326e592ca31b988f684b44372c02"
   },
   "lang/is.json": {
    "sha256": "a8dfe09feaf5a3f0d718b8abd10b78491ee20606907eb621c6219e45734e290e",
@@ -6489,15 +6356,15 @@
    "upstream_sha256": "a2a80c62c523ceefcb9b88ed2847c5f66c20a2b8ac25f9a6d17a749fc7cc9b4f"
   },
   "manifest-files.json": {
-   "sha256": "e0db3f951caa90940102054383476d912f418357246681ff5fa129f40bf90b9f",
-   "bytes": 165199
+   "sha256": "e05d39dfebefe95ee03b12981998079a1f0cf4b5015c0ee74ce2e0110bd46a85",
+   "bytes": 165413
   },
   "manifest.webmanifest": {
    "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "cd7f3bc65192bfeec6096368851c6f8359c0f4f2254e1cb217298e774a2ab6f8",
+   "sha256": "b19030191576f35071ef36a62a35185527b5cd03433f13bd4ae0fe0e9254ad42",
    "bytes": 5480
   },
   "og.png": {
@@ -6505,7 +6372,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "842e98b1da3c0555a01e131304233fbf046f807b98764755d35d5293a55d3995",
+   "sha256": "c55c89148554a49f69596dd0d66fb61d31e80b9cd2e14f3b2725224e52acd0c3",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6685,11 +6552,11 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "7b699121e07cb398c8d5d5891afd6349189764135fc196deb6fa563891085557",
+   "sha256": "589720c7abe85aafeec2d1f4fb21a12d61fa30f4e3a4664d2c846889e8a572c1",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "f82b6145779a1dea0808f491e82e932d4308a50aa3324fd5003d08cbe240c715",
+   "sha256": "b217ba3498baed397f64b3588d8fa8a02fe13b33c6a79c75893ed97404ad3f23",
    "bytes": 2349
   },
   "wall/201-fold-sweep-dark.jpg": {
@@ -7140,16 +7007,5 @@
    "sha256": "9db3ea3367723b0e013072c1304e4133e1e8290b2e042839fa7c19862bca814b",
    "bytes": 28449
   }
- },
- "derived": [
-  {
-   "file": "lang/index.json",
-   "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-27T15:27:26+00:00",
-   "previous_sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-   "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-   "generator": "orion-web tools/lang_index.py at commit 5fd591a5685c",
-   "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
-  }
- ]
+ }
 }
