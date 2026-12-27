@@ -994,6 +994,27 @@ if [ "$INSTALLED_BOOTED" -ne 1 ]; then
 else
 CURLOG=$WORK/serial-boot1b.log; : > "$CURLOG"
 start_live_edit_vm
+# A VM THAT NEVER STARTED MUST SAY SO HERE, not eight minutes later as "could not log in".
+# Measured 2026-12-27, run 52096723858: the step ended inside this stage and the machine's last
+# heartbeat named it, and there was no way to tell from outside whether qemu had failed to start,
+# the console had never reached a prompt, or the edit had hung - the stage's first sentence after
+# its note was whatever live_login said when it gave up. Each wait below now names itself, its
+# bound, and what the console last showed.
+edit_vm_ready(){
+  local i
+  for i in $(seq 1 30); do
+    if ! kill -0 "$Q" 2>/dev/null; then
+      echo "ERROR: the edit VM exited ${i}s after starting (qemu pid $Q), so there is no console to log in to"
+      return 1
+    fi
+    [ -S "$WORK/ser3.sock" ] && { echo "the edit VM is up: qemu pid $Q, serial socket $WORK/ser3.sock after ${i}s"; return 0; }
+    sleep 1
+  done
+  echo "ERROR: the edit VM is running (qemu pid $Q) but opened no serial socket at $WORK/ser3.sock within 30s"
+  return 1
+}
+EDIT_VM_OK=0
+if edit_vm_ready; then EDIT_VM_OK=1; fi
 EDIT_SH=$(cat <<'EOS'
 set -x
 mkdir -p /mnt/inst
@@ -1030,7 +1051,8 @@ EOS
 # can write the installed disk. It is 0 or 1 and nothing else reaches this line.
 EDIT_SH="${EDIT_SH//__SKIP_APPS__/$SKIP_FB_APPS}"
 EDIT_B64=$(printf '%s\n' "$EDIT_SH" | base64 -w0)
-if live_login; then
+if [ "$EDIT_VM_OK" -eq 1 ] && live_login; then
+  echo "the live console has a shell; typing the edit script, waiting up to 300s for EDIT_DONE"
   if serlive --send "echo $EDIT_B64 | base64 -d > /tmp/edit.sh" \
               --send "echo live | sudo -S sh /tmp/edit.sh" \
               --wait "EDIT_DONE" --timeout 300; then
@@ -1038,16 +1060,26 @@ if live_login; then
     SERIAL_ENABLED=1
     claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "proven"
   else
-    echo "ERROR: could not edit the installed boot configuration"
+    # THE STAGE'S OWN SENTENCE, WITH THE CONSOLE IN IT. A row that says only "could not edit"
+    # sends the next reader to a log that may not have been kept.
+    echo "ERROR: the edit script ran and EDIT_DONE never appeared within 300s: either the disk would not mount, the installed system has no grub files to edit, or the sed matched nothing. The live console's last 20 lines:"
+    tail -20 "$CURLOG" 2>/dev/null || true
     claim "serial-enable" "the installed boot configuration can be given the serial console" "install-logs/serial-boot1b.log" "failed"
   fi
   serlive --send "echo live | sudo -S poweroff" --timeout 15 || true
+elif [ "$EDIT_VM_OK" -ne 1 ]; then
+  echo "UNPROVEN: the edit VM never offered a console, so the boot configuration was not touched"
+  claim "serial-enable" "the installed boot configuration can be given the serial console" "" "unproven"
 else
-  echo "ERROR: could not log in to the live system over serial"
+  echo "ERROR: the live system booted but its console never reached a shell within the 300s+120s the two login routes allow. The live console's last 20 lines:"
+  tail -20 "$CURLOG" 2>/dev/null || true
   claim "serial-enable" "the installed boot configuration can be given the serial console" "" "unproven"
 fi
 w=0
 while [ "$w" -lt 120 ] && kill -0 "$Q" 2>/dev/null; do sleep 5; w=$((w + 5)); done
+if kill -0 "$Q" 2>/dev/null; then
+  echo "the edit VM had not powered off 600s after the edit; stopping it (qemu pid $Q)"
+fi
 stopq
 fi
 
