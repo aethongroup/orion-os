@@ -10,10 +10,9 @@
   "payload_sha256": "38ba24e86557c98d412ac98a61d2102c64b77066fe470641ca46a8c56ede5e4a",
   "pinned_at": "2026-12-27 07:46 UTC",
   "source": {
-   "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
-   "head_at": "2026-12-27T07:17:10Z",
+   "head": null,
    "path": "",
-   "read": "github api",
+   "read": "unread: HTTP 404",
    "repo": "aethongroup/site-datum"
   }
  },
