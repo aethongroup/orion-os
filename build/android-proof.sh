@@ -262,6 +262,32 @@ QSTART=$SECONDS
 trap 'rc=$?; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
+
+# A FRAME THAT IS BYTE-IDENTICAL TO THE FRAME BEFORE IT IS NOT A PHOTOGRAPH OF ANYTHING HAPPENING.
+# Measured 2026-12-27 by the ORION lane across all five published Android proof releases: a2-session,
+# a3-before, a4-opened and a5-running are byte-identical to each other in every one of them, and
+# a4-opened is a black maximised window titled "Weston Compositor - screen0" - the nested compositor
+# with nothing in it. So "opened" was the "before" frame republished under a different step name, and a
+# step whose output was identical to the step before it passed with a picture for five releases.
+# This refuses that by name. Identical bytes fail the claim the frame exists to support. A frame that
+# was not taken at all is unmeasured, never identical: absent and unchanged are different facts, and a
+# screenshot the shot() call swallowed is not a screenshot that showed nothing.
+frame_changed(){ # $1 the frame that claims an action, $2 the frame taken before it, $3 what the action was
+  local now="$1" before="$2" what="$3" a b missing=""
+  a="$(sha256sum "/tmp/shots-android/${before}.ppm" 2>/dev/null | cut -d' ' -f1)"
+  b="$(sha256sum "/tmp/shots-android/${now}.ppm" 2>/dev/null | cut -d' ' -f1)"
+  if [ -z "${a}" ] || [ -z "${b}" ]; then
+    [ -z "${a}" ] && missing="${before}.ppm was not taken"
+    [ -z "${b}" ] && missing="${missing:+${missing}; }${now}.ppm was not taken"
+    claim unmeasured "android-frame-${now}" "whether ${what} was photographed was not measured - ${missing}, so there is no pair of frames to compare" "${now}.ppm"
+    return
+  fi
+  if [ "${a}" = "${b}" ]; then
+    claim failed "android-frame-${now}" "${now} is identical to ${before} (both sha256 ${b}), so nothing was opened: the frame is the ${before} frame under another name, not a photograph of ${what}" "${now}.ppm"
+  else
+    claim proven "android-frame-${now}" "${now} differs from ${before} (${before} ${a}, ${now} ${b}), so the frame is a photograph of ${what}" "${now}.ppm"
+  fi
+}
 flush_shots(){
   python3 - "$OUT" <<'PYF'
 import glob, os, sys
@@ -1185,6 +1211,7 @@ RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-l
 LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null)"' | cutd 300)"
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
 shot /tmp/shots-android/a4-opened.ppm
+frame_changed a4-opened a3-before "the app opened, which is what the launch above claims"
 
 # ---- 6a. Android's own window manager says this app is the one in front ----
 # The claim is the window, not the command: `waydroid app launch` can return 0 and draw nothing, or draw
@@ -1235,6 +1262,7 @@ echo "log line 2: ${T2:-no ORIONAPK tick line}"
 echo "log read 1: ${L1_N:-0} line(s)${WHY1:+ - refused: ${WHY1}}"
 echo "log read 2: ${L2_N:-0} line(s)${WHY2:+ - refused: ${WHY2}}"
 shot /tmp/shots-android/a5-running.ppm
+frame_changed a5-running a4-opened "the app still running, after the two log reads above"
 APP_READS=0
 [ -z "${WHY1:-}" ] && APP_READS=$((APP_READS + 1))
 [ -z "${WHY2:-}" ] && APP_READS=$((APP_READS + 1))
