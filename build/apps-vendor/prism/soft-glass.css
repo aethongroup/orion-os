@@ -21,6 +21,9 @@ html[data-theme=dark]{
   --sg-glass-sh:rgba(4,2,10,.55);
   --sg-well:rgba(10,7,16,.42);--sg-well-b:rgba(255,255,255,.07);
   --sg-on:#ffb4cf;
+  /* The pane's base. The glass alone left the controls at 1.11-1.14 against the chrome they sit on,
+     so the sheen was the whole surface. This is the surface; the glass highlight sits on it. */
+  --sg-ctrl:rgba(52,43,68,.85);
   /* WHAT IS WRITTEN ON THE ACTIVE KEY. Its gradient is bright in this theme, so the ink is dark;
      light mode's gradient runs dark and the same ink measured 2.6:1 there - a label that could not
      be read on the key he picked. The key keeps its colour; only the ink changes per theme. */
@@ -34,6 +37,8 @@ html[data-theme=light]{
   --sg-glass-sh:rgba(90,78,140,.22);
   --sg-well:rgba(255,255,255,.42);--sg-well-b:rgba(120,110,160,.16);
   --sg-on:#a3115a;
+  /* Light base: the same rule, measured against the light chrome at 1.28. */
+  --sg-ctrl:rgba(222,213,234,.95);
   /* The active key's gradient in light runs #c2156b to #b84a08, so the ink on it is white: 7.7:1 on
      the near end and 5.8:1 on the far one, where dark ink measured 2.6:1 and 2.1:1. */
   --sg-on-ink:#ffffff;
@@ -64,8 +69,8 @@ body{font-feature-settings:"tnum"}
 /* ---------- controls: panes, not extrusions ---------- */
 /* Export's lift shadows are defined in index.html. Keep the rest of soft glass for Export,
    and keep these shadows on the other buttons. Disabled and reduced-motion rules stay in place. */
-#topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button{
-  background:var(--sg-glass-2)!important;color:var(--txt)!important;
+#topbar button,#transport button,#tlHead button,#tabs button,#tabBody button,#xbox button,#pmbox button,#about button,#morePop button,#tlOverPop button,#musicBox button,#sfxBox button,#permDlg button,#recm button,#modeBar button{
+  background:var(--sg-ctrl)!important;color:var(--txt)!important;
   border:1px solid var(--sg-glass-b)!important;border-radius:12px!important;
 
   -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
@@ -154,7 +159,7 @@ html[data-theme=light] #topbar .sub{color:#a8480a!important}
 
 /* ---------- the sibling studios take the same glass ---------- */
 #modeBar button.on{
-  background:var(--sg-glass-2)!important;background-image:none!important;
+  background:var(--sg-ctrl)!important;background-image:none!important;
   color:var(--sg-on-ink,#14060d)!important;font-weight:800!important;
   border-color:transparent!important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc1) 22%,transparent)!important;
