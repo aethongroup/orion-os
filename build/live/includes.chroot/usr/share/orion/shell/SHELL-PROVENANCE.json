@@ -2,12 +2,12 @@
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
  "tag": "v3ff5cbbbaf84",
- "commit": null,
+ "commit": "aaeef4eea7649e0c9c70969da06058b64d23c9c6",
  "deployment": null,
  "build": "3ff5cbbbaf84",
  "version": "0.6.71",
  "page_stamp": "orion-web-v896",
- "fetched_at": "2026-12-27T19:57:50+02:00",
+ "fetched_at": "2026-12-27T20:08:25+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -6047,8 +6047,7 @@
   },
   "lang/index.json": {
    "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-   "bytes": 45943,
-   "upstream_sha256": "0c35139a427fc941153e80e8b2179673a608326e592ca31b988f684b44372c02"
+   "bytes": 45943
   },
   "lang/is.json": {
    "sha256": "a8dfe09feaf5a3f0d718b8abd10b78491ee20606907eb621c6219e45734e290e",
@@ -7007,5 +7006,16 @@
    "sha256": "9db3ea3367723b0e013072c1304e4133e1e8290b2e042839fa7c19862bca814b",
    "bytes": 28449
   }
- }
+ },
+ "derived": [
+  {
+   "file": "lang/index.json",
+   "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
+   "rebaselined_at": "2026-12-27T18:08:34+00:00",
+   "previous_sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
+   "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
+   "generator": "orion-web tools/lang_index.py at commit 3ff5cbbbaf84",
+   "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
+  }
+ ]
 }

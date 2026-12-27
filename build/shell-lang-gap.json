@@ -1,5 +1,5 @@
 {
- "dir": "/tmp/pf2/build/live/includes.chroot/usr/share/orion/shell",
+ "dir": "/home/runner/work/orion-os/orion-os/build/live/includes.chroot/usr/share/orion/shell",
  "gap_keys": 142,
  "gap_cells": 8731,
  "frozen_cells": 1657,
