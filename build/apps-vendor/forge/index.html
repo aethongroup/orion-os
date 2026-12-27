@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- the app translates itself, so the browser must not offer to translate it -->
-<meta name="build" content="v23600b0">
+<meta name="build" content="v736e9b0">
 <link rel="canonical" href="https://aethonforge.pages.dev/"><meta name="google" content="notranslate">
 <!-- the first bytes carry the opening screen's own colour, so the very first paint is the splash
      background rather than the browser's white default. Nothing can be painted before this. -->
@@ -316,38 +316,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
 /* Legal links read in one language only: a stranger reading Arabic should not meet "Privacy · Terms"
    in the middle of the footer, and the reverse in English. */
 html[lang="ar"] .lonly-en,html:not([lang="ar"]) .lonly-ar{display:none}
-</style><script id="legalrow">
-/* The app hides its own footer (footer{display:none!important}), so the privacy and terms pages had no
-   reachable link anywhere in the running app. They now sit at the bottom of the settings sheet, in the
-   reader's own language, and are re-added whenever the sheet redraws. */
-(function(){
-  var PRIV='<a href="https://datum-legal.pages.dev/forge/privacy" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</span><span class="lonly-en">Privacy</span></a>';
-  var TERMS='<a href="https://datum-legal.pages.dev/forge/terms" rel="noopener" style="color:inherit"><span class="lonly-ar">\u0627\u0644\u0634\u0631\u0648\u0637</span><span class="lonly-en">Terms</span></a>';
-  function add(){
-    /* One tap from the toolbar. The sheet's row below is three taps deep - the overflow menu, then Store,
-       then the sheet - and "reachable" and "findable" are different tests: a store reviewer clicking around
-       will not open a sheet called Store to look for a policy. These two sit in the overflow popover itself,
-       in the chip language already there, so nothing about the page's look changes and the footer stays
-       hidden as designed. */
-    var pop=document.getElementById('tbpop');
-    if(pop&&!pop.querySelector('.legalpop')){
-      var r=document.createElement('div');r.className='legalpop';
-      r.style.cssText='display:flex;gap:6px;padding:2px';
-      r.innerHTML='<span class="chip sm" style="cursor:default">'+PRIV+'</span><span class="chip sm" style="cursor:default">'+TERMS+'</span>';
-      pop.appendChild(r);
-    }
-    var body=document.getElementById('fvstb');
-    if(!body||body.querySelector('.legalrow'))return;
-    var d=document.createElement('div');d.className='legalrow';
-    d.style.cssText='padding:18px 16px 12px;font-size:12px;opacity:.8;text-align:center;line-height:1.7';
-    d.innerHTML=PRIV+' \u00b7 '+TERMS;
-    body.appendChild(d);
-  }
-  function boot(){ add(); try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true})}catch(e){} }
-  function bootWithPack(){if(window.__arP){window.__arP.then(function(p){if(p){window.TLD=Object.assign(window.TLD||{},p)}boot()},boot)}else boot()}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootWithPack);else bootWithPack();
-})();
-</script>
+</style>
 <script id="artrack">(function(){var AR=/[\u0600-\u06FF]/,SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1,BDI:1},M="data-ar-ls";function untrack(){var b=document.body;if(!b)return;if(!b.querySelector("["+M+"]")&&!AR.test(b.textContent||""))return;var els=b.querySelectorAll("*");for(var i=0;i<els.length;i++){var e=els[i];if(SKIP[e.tagName])continue;var m=e.getAttribute(M);if(AR.test(e.textContent||"")){if(m!==null)continue;var ls=getComputedStyle(e).letterSpacing;if(ls&&ls!=="normal"&&parseFloat(ls)!==0){e.setAttribute(M,e.style.letterSpacing||"");e.style.setProperty("letter-spacing","normal","important")}}else if(m!==null){if(m)e.style.setProperty("letter-spacing",m);else e.style.removeProperty("letter-spacing");e.removeAttribute(M)}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",untrack);else untrack();document.addEventListener("click",untrack,true);document.addEventListener("hashchange",untrack);addEventListener("load",untrack);new MutationObserver(untrack).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["lang","dir"]})})()</script>
 <style id="depth-buttons">
 /* FORGE — button depth
@@ -595,6 +564,10 @@ html :is(#gen,#chatsend,#cxbar #cxsend):is(:disabled,[aria-disabled="true"]){
    not carry is not drawn, so the row cannot link to a file that does not exist. */
 (function(){
   var PL=[['windows','Windows'],['mac','macOS (Apple silicon)'],['mac-intel','macOS (Intel)'],['linux','Linux (AppImage)'],['linux-deb','Linux (.deb)'],['android','Android']];
+  /* THE OTHER PLATFORM'S NAME, SO THE NOTE CAN SAY WHICH ONE IS NEWER RATHER THAN "BEHIND WHAT".
+     A key like mac-intel is not a word a person reads; the row already carries the label, so the note uses
+     the same one. */
+  var LBL={};PL.forEach(function(x){LBL[x[0]]=x[1]});
   var row=document.getElementById('getforge-row'), note=document.getElementById('getforge-note');
   if(!row)return;
   function say(en,ar){if(note)note.innerHTML='<span class="lonly-en">'+en+'</span><span class="lonly-ar">'+ar+'</span>';}
@@ -609,13 +582,27 @@ html :is(#gen,#chatsend,#cxbar #cxsend):is(:disabled,[aria-disabled="true"]){
       a.style.cssText='display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid currentColor;border-radius:10px;text-decoration:none;color:inherit;font-size:13px';
       var nm=document.createElement('b');nm.textContent=x[1];
       var vr=document.createElement('span');vr.style.opacity='.7';vr.setAttribute('translate','no');vr.textContent=b.version;
-      a.appendChild(nm);a.appendChild(vr);row.appendChild(a);drew++;
+      a.appendChild(nm);a.appendChild(vr);
+      /* WHEN THIS PLATFORM'S FILE IS NOT THE NEWEST BUILD OF THE PRODUCT, THE ROW SAYS SO WITH BOTH NUMBERS.
+         Measured 2026-12-27: the feed already carried behindProduct on four products' mac rows - forge's mac
+         at 1.0.56 against 1.0.59, cortex's 5.162.21 against 5.162.26, prism's 1.0.155 against 1.0.156,
+         alhayat-room's 1.5.278 against 1.5.281 - and no page said it. The file is real and it works; it is
+         simply not the newest, and a reader comparing two rows deserves to know that without opening the
+         release list. It names both numbers because "behind" alone sends the reader to go and find out what
+         behind, and most will not. It is written as information, not as an apology: the mac channel is not
+         late out of carelessness, and a page that editorialises about it is telling a story it cannot know. */
+      if(b.behindProduct&&b.behindProduct.newest){
+        var gp=document.createElement('span');gp.style.opacity='.55';gp.setAttribute('translate','no');
+        gp.textContent=' \u00b7 '+(LBL[b.behindProduct.newestPlatform]||b.behindProduct.newestPlatform||'')+' '+b.behindProduct.newest;
+        a.appendChild(gp);
+      }
+      row.appendChild(a);drew++;
     });
     if(!drew)say('No build is published on the download route right now.','مفيش نسخة منشورة على مسار التحميل دلوقتي.');
   }).catch(function(){say('The download list could not be read just now. The route itself is datum-dl.pages.dev.','مش قادرين نقرا قائمة التحميل دلوقتي. المسار نفسه على datum-dl.pages.dev.');});
 })();
 </script>
-<footer><img class='dmk dmk-m' src='datum-mark-mono-light.svg' alt=''><img class='dmk dmk-l' src='datum-mark-mono-dark.svg' alt=''>© DATUM Technology Group · <a href="https://datumhq.pages.dev" data-i="home">Back to DATUM</a> · <a href="https://datum-legal.pages.dev/forge/privacy" rel="noopener"><span class="lonly-ar">الخصوصية</span><span class="lonly-en">Privacy</span></a> · <a href="https://datum-legal.pages.dev/forge/terms" rel="noopener"><span class="lonly-ar">الشروط</span><span class="lonly-en">Terms</span></a> · <span id="ftver" translate="no"></span></footer>
+<footer><img class='dmk dmk-m' src='datum-mark-mono-light.svg' alt=''><img class='dmk dmk-l' src='datum-mark-mono-dark.svg' alt=''>© DATUM Technology Group · <a href="https://datumhq.pages.dev" data-i="home">Back to DATUM</a> · <span id="ftver" translate="no"></span></footer>
 <script id="firstpaint">/* The Arabic the first frame shows, and the direction that belongs to it, written in one step as the
    last thing parsed before the app's own scripts. Without this the first frame was English text in an rtl
    document. Every value here is checked against i18n/ar.json by tests/check-first-paint-ar.js (NFC-normalised),
@@ -2581,21 +2568,7 @@ function install(){
  /* The app's own footer is hidden everywhere by the studio layout rule, so the legal link lives
     in Settings where a phone user actually reaches it. The footer copy stays for any surface that
     does show a footer. */
- var ob3=document.querySelector("#ovst .ob");
- if(ob3&&!document.getElementById("fglegal")){var la=document.createElement("a");la.id="fglegal";
-  la.href="https://datum-legal.pages.dev/forge/privacy";la.rel="noopener";la.dir="ltr";
-  /* LTR base so the label reads "الخصوصية · Privacy" as written, with the Arabic word isolated so
-     it cannot flip the line; dir=auto reversed the whole label because Arabic is the first strong run. */
-  la.innerHTML="<span dir=\"rtl\">\u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629</span> \u00b7 Privacy";
-  la.style.cssText="display:block;text-align:center;padding:12px 8px;min-height:44px;box-sizing:border-box;color:var(--mut);font:inherit;text-decoration:underline";
-  ob3.appendChild(la);
-  /* Terms sits beside privacy: every product surface links both. Same LTR base and isolated Arabic word
-     as the privacy label, so the two read alike in both languages. */
-  if(!document.getElementById("fgterms")){var ta=document.createElement("a");ta.id="fgterms";
-   ta.href="https://datum-legal.pages.dev/forge/terms";ta.rel="noopener";ta.dir="ltr";
-   ta.innerHTML="<span dir=\"rtl\">\u0627\u0644\u0634\u0631\u0648\u0637</span> \u00b7 Terms";
-   ta.style.cssText=la.style.cssText;ob3.appendChild(ta)}}
- labelAll()}
+  labelAll()}
 install();
 var _lbp=labels;labels=function(){var r=_lbp.apply(this,arguments);try{install()}catch(e){}return r};
 function wantsPublish(v){return /^\s*(?:publish(?:\s+(?:it|this|the\s+(?:site|website|app)))?|انشر(?:ه|ها)?|انشر\s+(?:الموقع|التطبيق)|نزل(?:ه|ها)?\s+اونلاين|نزّل(?:ه|ها)?\s+أونلاين)\s*[.!؟?]*\s*$/i.test(v)}

@@ -112,8 +112,8 @@ document.addEventListener('keydown',function(e){var o=document.getElementById('l
 function theme(){var t=localStorage.getItem(TK)||'dark';return t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t}
 function applyTheme(){document.documentElement.setAttribute('data-theme',theme());document.documentElement.lang=lang;document.documentElement.dir=RTLS.indexOf(lang)>=0?'rtl':'ltr';var m=document.querySelector('meta[name=theme-color]');if(m)m.content=theme()==='light'?'#f3f5fb':'#06080f'}
 /* ---------- store ---------- */
-var VER='e8ce7563';
-var RELEASE='1.12.36';    /* the release number; the build counter above is not one */
+var VER='a76bb431';
+var RELEASE='1.12.37';    /* the release number; the build counter above is not one */
 var DB;
 function load(){try{DB=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}if(!DB||!DB.entities)DB={entities:{},audit:[],msgs:[]};if(!DB.tomb)DB.tomb={};if(!DB.squads)DB.squads={};if(!DB.squpd)DB.squpd=0;DB.sig=DB.sig||{}}
 var SIGS={};
@@ -169,28 +169,11 @@ function mountAccount(){
     b.style.background='';b.style.color='';b.style.backdropFilter='';
     host.appendChild(b);
   }catch(e){}
-  /* The pill's label and the legal row are EON's own strings, drawn from EON's dictionary. The shared control
+  /* The pill's label is EON's own string, drawn from EON's dictionary. The shared control
      is a host script: the packaged app fetches it from the shared account host, that fetch can fail, and
      its own labels only exist in English and Arabic. A string that lives in a host-injected script does not
      exist in a packaged app, so the visible words come from here and the shared control only adds identity. */
-  /* The legal row is filled by the same shared script, and it fills whatever exists when it runs. render()
-     replaces the footer on every route change, so ask it again after each render - and then draw our own,
-     because the shared script only knows English and Arabic. */
-  try{window.DatumAccount&&window.DatumAccount.legalRow&&window.DatumAccount.legalRow()}catch(e){}
   keepOwnStrings();
-}
-/* The footer's legal row: the words come from EON's dictionary, the links stay the shared control's. The
-   shared script owns the two destinations and only knows English and Arabic, so this relabels the row it drew
-   rather than drawing one of its own - EON must not hard-code the legal host. */
-function legalRow(){
-  try{
-    var el=document.querySelector('[data-datum-legal]');if(!el)return;
-    var a=el.querySelectorAll('a');if(a.length<2)return;
-    var priv=L('Privacy'),terms=L('Terms');
-    if(a[0].textContent!==priv)a[0].textContent=priv;
-    if(a[1].textContent!==terms)a[1].textContent=terms;
-    el.setAttribute('dir',document.documentElement.dir||'ltr');
-  }catch(e){}
 }
 /* The shared control repaints its label when it learns the account state, in English or Arabic only, and it
    does it after EON has drawn the header. This puts EON's own word back when it differs, and never touches the
@@ -213,10 +196,9 @@ function ownPillLabel(){
 }
 var ownQueued=0;
 function keepOwnStrings(){
-  try{legalRow()}catch(e){}
   try{ownPillLabel()}catch(e){}
   if(ownQueued)return;ownQueued=1;
-  setTimeout(function(){ownQueued=0;try{legalRow();ownPillLabel()}catch(e){}try{fitBottom()}catch(e){}try{fitAccount()}catch(e){}
+  setTimeout(function(){ownQueued=0;try{ownPillLabel()}catch(e){}try{fitBottom()}catch(e){}try{fitAccount()}catch(e){}
   /* The header can lose room without a resize event: a system text scale, a font that finishes loading, or the
      shared account control painting its label after this render. Watching the row itself catches all three. */
   try{ if(window.ResizeObserver){ if(render._ro)render._ro.disconnect(); render._ro=new ResizeObserver(function(){try{fitAccount()}catch(e){}}); var tp=document.querySelector('.top'); if(tp)render._ro.observe(tp); } }catch(e){}},350);
@@ -382,7 +364,6 @@ function shell(inner,route){
   var nav=[['#/','home',L('Home')],['#/entities','eon',L('Entities')],['#/new','plus',L('Create')],['#/net','net',L('Network')],['#/about','info',L('About')]];
   return '<div class="sft" aria-hidden="true"></div><div class="wrap" data-r="'+route+'"><header class="top"><div class="logo"></div><div class="brand"><b>EON</b><small><i class="dmk" aria-hidden="true"></i>'+'by DATUM'+'</small></div><div class="sp"></div><span class="dacc" data-datum-account></span>'+
    '<button class="ib" id="bT" title="'+L('Theme')+'" aria-label="'+esc(theme()==='light'?L('Switch to dark'):L('Switch to light'))+'">'+(theme()==='light'?'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.9 6.9 0 0 0 11 11z"/></svg>')+'</button><button class="ib'+(langChip().length>2?' s3':'')+'" id="bL" aria-haspopup="dialog" aria-label="'+L('Language')+'">'+langChip()+'</button></header><main class="pg" id="main">'+(/<h1[\s>]/.test(inner)?'':'<h1 class="sr">EON</h1>')+inner+'</main>'
-   +'<footer class="ft"><span data-datum-legal="eon"></span></footer>'
    +'</div>'+
    '<nav class="nav" aria-label="'+L('Main navigation')+'">'+nav.map(function(n){return '<a href="'+n[0]+'" class="'+(route===n[0]?'on':'')+'"'+(route===n[0]?' aria-current="page"':'')+'>'+ic(n[1])+n[2]+'</a>'}).join('')+'</nav>'
 }
