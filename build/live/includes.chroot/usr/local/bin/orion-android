@@ -448,10 +448,21 @@ def start_compositor():
     rt = runtime_dir()
     env = dict(os.environ)
     env["XDG_RUNTIME_DIR"] = rt
-    # GL first, then weston's own software renderer: this machine may have no usable DRI device,
-    # and the only way to tell "no renderer" from "no display" is to try both and print what
-    # weston said. The second attempt is named in the line so a pass says which one drew.
-    attempts = [("gl", base), ("pixman", base + ["--use-pixman"])]
+    # THE SOFTWARE RENDERER FIRST, AND GL ONLY IF IT CANNOT DRAW. Measured on every android-proof run
+    # from 51416207086 to 51782983402: the gl attempt aborts the compositor with
+    #   LLVM ERROR: 64-bit code requested on a subtarget that doesn't support it!
+    # (exit -6) because this guest's llvmpipe cannot compile for the subtarget it is asked for, and the
+    # pixman attempt after it comes up. GL first therefore cost every start thirty seconds of failing
+    # compositor and left an abort at the head of every compositor log - in run 51782983402 that abort
+    # is the line the session row quoted as the reason Android would not start. A kiosk compositor
+    # drawing one Android screen has nothing to gain from GL, so it is not asked for first, and the
+    # attempt that starts is named in the row so a pass says which renderer drew.
+    # Two spellings of the same software renderer, because the guest's weston decides which one it
+    # understands: weston 12 (bookworm) takes --use-pixman, weston 13 renamed it --renderer=pixman. An
+    # option weston does not know makes it exit at once, so trying both costs nothing on either.
+    attempts = [("pixman", base + ["--use-pixman"]),
+                ("pixman (--renderer=pixman)", base + ["--renderer=pixman"]),
+                ("gl", base)]
     reason = ""
     for n, (name, args) in enumerate(attempts, 1):
         log = open(LOG, "ab", buffering=0)

@@ -93,6 +93,12 @@ WESTON_STUB = r"""#!/usr/bin/env python3
 #   --shell=kiosk      -> Failed to load module ... weston/kiosk (50625639149)
 import os, socket, sys, threading, time
 args = sys.argv[1:]
+# every invocation is recorded in order, so a check can prove which renderer was asked for first
+try:
+    with open(os.path.join(os.environ.get("STUB_STATE", "/tmp"), "weston-argv.log"), "a") as fh:
+        fh.write(" ".join(args) + "\n")
+except OSError:
+    pass
 if "--version" in args:
     print("weston 10.0.1 (stand-in)")
     sys.exit(0)
@@ -740,6 +746,21 @@ def main():
         expect("a compositor that died with its socket up is not read as ok",
                rc != 0 and "compositor fail" in out and "compositor ok" not in out,
                "rc=%s out=%s" % (rc, out.strip()[:300]))
+
+        # 6f. THE SOFTWARE RENDERER IS ASKED FOR BEFORE GL. Every android-proof run from 51416207086 to
+        #     51782983402 spent its first thirty seconds on a gl attempt that aborted with "LLVM ERROR:
+        #     64-bit code requested on a subtarget that doesn't support it!" (exit -6) and then came up on
+        #     pixman; in 51782983402 that abort is what the session row quoted. The order is the fix, so
+        #     the first attempt must carry a software-renderer flag and GL may only be a later one.
+        (tmp / "state" / "weston-argv.log").unlink(missing_ok=True)
+        (tmp / "run" / "wayland-orion-android").unlink(missing_ok=True)
+        rc, out = run(cli, tmp, args=["start"])
+        asked = [line for line in (tmp / "state" / "weston-argv.log").read_text().splitlines()
+                 if line.strip() and "--version" not in line]
+        first = asked[0] if asked else ""
+        expect("the compositor is asked for the software renderer before it is asked for GL",
+               rc == 0 and ("--use-pixman" in first or "--renderer=pixman" in first),
+               "first attempt asked for %r (rc=%s, %d attempt(s))" % (first, rc, len(asked)))
 
         # 7-10. the rows that need Android to have booted, and are not measured here.
         # The window predicate and the sentence are measured above and below; what cannot be measured
