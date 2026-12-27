@@ -88,6 +88,7 @@ orion_phase() {
   orion_phase_record
   orion_phase_annotate
   orion_phase_push
+  orion_beat_life
   return 0
 }
 
@@ -100,6 +101,79 @@ orion_phase_tick() {
   printf 'PHASE %s +%ss :: %s (still working)\n' "$(date -u +%H:%M:%S)" "$(orion_phase_elapsed)" "$ORION_PHASE_LAST"
   orion_phase_record
   if [ $(( now % 300 )) -lt 60 ]; then orion_phase_push; fi
+  orion_beat_life
+  return 0
+}
+
+# A BEAT FROM ITS OWN CLOCK, FOR THE STEPS THAT WAIT. Measured 2026-12-27 on run 52122780460: the
+# install step ran 4368s and its last heartbeat was at elapsed 675s, so for the last hour the phase
+# line reported an hour-old truth and the step's death could not be placed anywhere inside it. A push
+# the foreground makes is a push the foreground can stop making. So the beat runs in a subshell on its
+# own clock and reads what it reports from three small files, because a subshell cannot see the
+# parent's variables change after the fork:
+#   $ORION_BEAT_DIR/phase  the phase the script last recorded (orion_phase and orion_phase_tick keep it)
+#   $ORION_BEAT_DIR/life   the epoch of the last time the script did anything measurable
+#   $ORION_BEAT_DIR/bound  "<seconds>|<label>" the wait this beat is counting against
+# Every fire says the phase, then "[still in <label>: Ns of <bound>s, last sign of life Xs ago]". The
+# sign-of-life number is the one that separates "working, slowly" from "stopped": it is measured from
+# the last real action, not from the clock.
+ORION_BEAT_DIR="${ORION_BEAT_DIR:-${TMPDIR:-/tmp}/orion-beat}"
+orion_beat_life(){
+  mkdir -p "$ORION_BEAT_DIR" 2>/dev/null || return 0
+  printf '%s\n' "${ORION_PHASE_LAST:-none}" > "$ORION_BEAT_DIR/phase" 2>/dev/null || true
+  date +%s > "$ORION_BEAT_DIR/life" 2>/dev/null || true
+  return 0
+}
+orion_beat_bound(){ # <seconds> <label>
+  mkdir -p "$ORION_BEAT_DIR" 2>/dev/null || return 0
+  printf '%s|%s\n' "${1:-0}" "${2:-stage}" > "$ORION_BEAT_DIR/bound" 2>/dev/null || true
+  return 0
+}
+orion_beat_push(){
+  local bound=0 label=stage phase life now out
+  [ -r "$ORION_BEAT_DIR/bound" ] && { IFS='|' read -r bound label < "$ORION_BEAT_DIR/bound" || true; }
+  phase=$(cat "$ORION_BEAT_DIR/phase" 2>/dev/null || echo "${ORION_PHASE_LAST:-none}")
+  life=$(cat "$ORION_BEAT_DIR/life" 2>/dev/null || date +%s)
+  now=$(orion_phase_elapsed)
+  out=$(bash "$ORION_PHASE_HELPER/heartbeat-push.sh" \
+    --phase "${phase} [still in ${label}: ${now}s of ${bound}s, last sign of life $(( $(date +%s) - ${life:-$(date +%s)} ))s ago]" \
+    --stage "${ORION_PHASE_LAST:-none}" --elapsed "$now" 2>&1) || true
+  # A PUSH THAT SAID NOTHING IS STILL A RECORD. heartbeat-push.sh exits 0 when it cannot reach the
+  # branch and prints why; that reason used to go nowhere, so a beat that had died looked exactly like
+  # a step with nothing to say. It goes to the phase file now, where the watchdog and a reader look.
+  if [ -n "${out:-}" ]; then
+    printf '%s beat=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-240)" \
+      >> "${ORION_PHASE_FILE:-/dev/null}" 2>/dev/null || true
+  fi
+  return 0
+}
+orion_beat_start(){
+  [ -n "${ORION_HEARTBEAT:-}" ] || return 0
+  [ -n "${ORION_BEAT_PID:-}" ] && orion_beat_stop
+  ORION_BEAT_STOP="$ORION_BEAT_DIR/stop"; rm -f "$ORION_BEAT_STOP"
+  # The sleep belongs to the beat and the beat owns it: a bare sleep inside the subshell is not
+  # interruptible, so killing the subshell leaves the sleep running and a `wait` on it then sits out
+  # the rest of that sleep. Measured 2026-12-27 while testing this block: a stop that should take
+  # milliseconds blocked for the remainder of a nine-hundred-second sleep. A stop that can hang the
+  # step it was added to make readable is worse than the silence it replaced.
+  (
+    _ob_sleep=""
+    trap 'kill "$_ob_sleep" 2>/dev/null; exit 0' TERM INT
+    while [ ! -e "$ORION_BEAT_STOP" ]; do
+      sleep "${ORION_BEAT_SECS:-180}" & _ob_sleep=$!
+      wait "$_ob_sleep" 2>/dev/null
+      [ -e "$ORION_BEAT_STOP" ] && break
+      orion_beat_push
+    done
+  ) &
+  ORION_BEAT_PID=$!
+  return 0
+}
+orion_beat_stop(){
+  [ -n "${ORION_BEAT_STOP:-}" ] && : > "$ORION_BEAT_STOP"
+  # No `wait`: the trap above is what ends the sleep.
+  [ -n "${ORION_BEAT_PID:-}" ] && kill "$ORION_BEAT_PID" 2>/dev/null
+  ORION_BEAT_PID=""
   return 0
 }
 

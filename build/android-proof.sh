@@ -259,7 +259,7 @@ qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
   -nic none &
 QPID=$!
 QSTART=$SECONDS
-trap 'rc=$?; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
+trap 'rc=$?; orion_beat_stop 2>/dev/null || true; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
 
@@ -328,7 +328,7 @@ PYF
 # flush_shots first: the verdict file lists the frames it kept, and a verdict written before
 # the frames were flushed named none of them (run 50759890093 published frames: []). The exit
 # status is captured before anything else runs, so the verdict still carries the proof's own.
-trap 'rc=$?; harness_guard "$rc"; flush_shots; summary "$HARNESS_RC"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
+trap 'rc=$?; orion_beat_stop 2>/dev/null || true; harness_guard "$rc"; flush_shots; summary "$HARNESS_RC"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
 
 ser(){ python3 "$HERE/serial-run.py" "$SERSOCK" "$LOG" "$@"; }
 ask(){
@@ -379,6 +379,10 @@ run_rc(){  # <nonce> <command> [timeout]
 # the wait burned its full 1800s ceiling, claimed android-desktop unproven and exited 3 before
 # section 4 - after a restore that had worked and a console that answered.
 if [ "$STAGE" != "measure" ]; then
+# The beat starts before the wait it counts against, and it is not the wait loop's to stop: the loop
+# is the thing most likely to block, and a beat that lives inside it stops exactly when it does.
+orion_beat_bound "$BOOT_WAIT" "the ORBIT desktop wait"
+orion_beat_start
 orion_phase "waiting for the ORBIT desktop (up to ${BOOT_WAIT}s)"
 ready=0; waited=15
 while [ "$waited" -lt "$BOOT_WAIT" ]; do
