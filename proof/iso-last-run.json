@@ -1,19 +1,295 @@
 {
-  "run_id": "52096723858",
-  "head_sha": "af8d818ff92b2c89c0cfb7051a78b2ece14c2cd2",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52096723858",
+  "run_id": "52109700765",
+  "head_sha": "2b38eb4ec8ab5796201c3bc1fc74982d7712700e",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52109700765",
   "workflow": "build-iso.yml",
   "verdict": "failure",
-  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. The stage rows and frames are in the run artifacts.",
-  "gate_state": "skipped: this run borrows its ISO from run 51913154277, so it built no image of this tree for the gate to judge",
-  "gate_exit": null,
-  "gate_exit_is": "not written: no gate verdict artifact reached this job, so no gate ran or none reported - a missing value, not a passing one",
+  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
+  "gate_state": "ran",
+  "gate_exit": "1",
+  "gate_exit_is": "the exit of the step named in gate_exit_step, and of no other step; it is not the verdict of every language check in this build",
+  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
+  "gate_last_line": "FAIL: 59 (pack, key) gap(s) for drawn keys, outside the existing gap records and not on the waiver: ab_boot_host, ab_sub",
+  "step_states": {
+    "steps_seen": 95,
+    "failed": 4,
+    "not_run": 40,
+    "unmeasured": 8,
+    "succeeded": 43
+  },
+  "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen",
   "failed_steps": [
     {
       "job": "build",
-      "step": "Install to a disk, boot the installed system, prove the kernel rules"
+      "step": "Every key the selected shell can show exists in its language packs"
+    },
+    {
+      "job": "build",
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
+    },
+    {
+      "job": "build",
+      "step": "Split the disc into parts a release asset can hold"
+    },
+    {
+      "job": "build",
+      "step": "Keep the parts, their manifest and the disc's own digest"
     }
   ],
-  "last_completed_step": "155 Complete job (success)",
+  "not_run_steps": [
+    {
+      "job": "build",
+      "step": "Say that this run was cancelled",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The language gate did not run on a borrowed ISO, and says so by name",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every number the language picker shows describes the pack it names",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every asset the shell references is in the tree",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The udeb prune keeps the disc consistent",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The recovery screen offers every repair behind a confirmation",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The installed host answers its own routes",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The desktop proof's reader cannot be fooled into a pass",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The KVM probe refuses a node it cannot create a vCPU on",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot-entry frame verdict cannot pass on a black screen",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every step that runs a command has a bound, and every bound escalates",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "A step that never ran is not a step that failed",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The install test's total cap fires from wall clock, not from a phase boundary",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "A lit console is not a session, and the report decides",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot entries can find their menu on a run that built nothing",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The menu's translations reach every label, carets included",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "One product, one version",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The update test hears the machine and says only what it heard",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot test's new instruments can report a bad frame, not only a good one",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The system readers answer with the tool's own text, or say nothing answered",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The typing claim fails when the page does not hold focus",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every stale-shell build is a choice somebody can turn off",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The performance panel's read-back can report a wrong reading, not only a right one",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The scheduled re-vendor the freshness check names exists, and is the one it describes",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Build ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Inspect ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot the ISO and prove the desktop from the guest and its pixels",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every palette renders its icons, its accent and its wallpaper",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The launcher command opens the launcher in a browser",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot tests belong to the run that built the ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot the ISO in QEMU and capture screenshots",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - safe mode",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - recovery",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - install, the one that asks",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics announces itself",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - utilities",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Upload the ISO when this run publishes a release",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Install to a disk, boot the installed system, prove the kernel rules",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Prove the update path against a local channel",
+      "conclusion": "skipped"
+    }
+  ],
+  "not_run_steps_is": "these steps never executed, so nothing here is evidence about the code they guard: a skipped step was blocked by an earlier step, and a cancelled step was stopped with the run",
+  "unmeasured_steps": [
+    {
+      "job": "split",
+      "step": "QEMU",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "job": "split",
+      "step": "Install onto a 64 GB disk, and prove the marker survives a reboot",
+      "status": "pending",
+      "conclusion": null
+    },
+    {
+      "job": "split",
+      "step": "Keep the frames and the serial logs, pass or fail",
+      "status": "pending",
+      "conclusion": null
+    },
+    {
+      "job": "split",
+      "step": "Keep the frame and the serial tail, pass or fail",
+      "status": "pending",
+      "conclusion": null
+    },
+    {
+      "job": "split",
+      "step": "Post Run actions/checkout@v4",
+      "status": "pending",
+      "conclusion": null
+    },
+    {
+      "job": "Publish this run's own verdict",
+      "step": "The rows this run made, from the install proof",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "job": "Publish this run's own verdict",
+      "step": "Write proof/iso-last-run.json and push it",
+      "status": "pending",
+      "conclusion": null
+    },
+    {
+      "job": "Publish this run's own verdict",
+      "step": "Post Run actions/checkout@v4",
+      "status": "pending",
+      "conclusion": null
+    }
+  ],
+  "unmeasured_steps_is": "these steps carry no conclusion: the record was read while they were queued or running, or stopped before the machine answered - not a failure of what they were there to prove",
+  "last_completed_step": "159 Complete job (success)",
   "build_job_status": "completed"
 }
