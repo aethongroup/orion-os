@@ -36,7 +36,9 @@
         "index.html"
       ],
       "file": "index.html",
-      "why": "# An instrument, not a fix. Run 52247389390 pressed ctrl+k at the boot desktop: the page received Control and k, the frame three seconds later showed no palette, and nothing could say whether the handler returned early on !loggedIn or openCmd ran and did not paint. The handler now posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw, so the next boot names the branch and the fix follows the measurement. ctrl+k and ctrl+l behave exactly as before."
+      "why": "# An instrument, not a fix. Run 52247389390 pressed ctrl+k at the boot desktop: the page received Control and k, the frame three seconds later showed no palette, and nothing could say whether the handler returned early on !loggedIn or openCmd ran and did not paint. The handler now posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw, so the next boot names the branch and the fix follows the measurement. ctrl+k and ctrl+l behave exactly as before.",
+      "sha256": "934ecda14b4c8b3cd95758e2ad1543796c39ca592dde50e611d0f42ccc5733ec",
+      "upstream_sha256": "62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38"
     }
   ],
   "files": {
