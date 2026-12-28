@@ -104,8 +104,17 @@ if recs:
                     break
                 for name in names:
                     back = hashlib.sha256(open(os.path.join(td, name), "rb").read()).hexdigest()
-                    want = ((prov.get("files") or {}).get(name) or {}).get("upstream_sha256") \
-                        or rec.get("upstream_sha256") or ""
+                    # THE PATCH'S OWN UPSTREAM FIRST. Two declared patches on one file are ordinary -
+                    # 0001 drops the Files entry and 0002 rewrites the performance panel, both in
+                    # index.html - and the file record holds the digest of the page the FETCH brought,
+                    # which is the upstream of the FIRST patch only. Preferring it made every later
+                    # patch in the chain fail on the intermediate bytes it was correctly cut against:
+                    # measured 2026-12-28, "0002 reversed gives 4dbc32511c2b9e5c for index.html, not the
+                    # upstream 62d1521cff9f1a19 the record names", on a chain that reverses cleanly.
+                    # fetch-shell.py records one upstream per patch per file; that is the value this
+                    # compares, and the file record is the fallback for a row that predates it.
+                    want = rec.get("upstream_sha256") \
+                        or ((prov.get("files") or {}).get(name) or {}).get("upstream_sha256") or ""
                     if want and back != want:
                         bad.append("%s reversed gives %s for %s, not the upstream %s the record names"
                                    % (patch_path, back[:16], name, want[:16]))
