@@ -1,1 +1,1 @@
-{"at":"2026-12-28T11:31:13Z","run":"52279375900","job":"build","phase":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","stage":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","elapsed":941}
+{"at":"2026-12-28T11:31:18Z","run":"52247389390","job":"build","phase":"firstboot [still in step 74, the first boot of the installed system: 8463s of 5400s, last sign of life 12s ago]","stage":"none","elapsed":8463}
