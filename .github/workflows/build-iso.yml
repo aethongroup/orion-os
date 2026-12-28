@@ -709,6 +709,15 @@ jobs:
       - name: The KVM probe refuses a node it cannot create a vCPU on
         timeout-minutes: 15
         run: python3 build/check-kvm-ready.py
+      # A CAPABILITY WE BUILD AND THEN DELETE A FILE FROM. Whether ORION can host Android is decided
+      # by one line in build/live/hooks/live/0400-orion-android.hook.chroot, which used to delete
+      # binderfs.c with a comment saying the device nodes were enough. Run 52247389390 measured the
+      # consequence from the other end - /dev/binder proven, binderfs mount rc 32, Waydroid unable to
+      # make its own nodes - and the row had been reporting that line for weeks. This gate reads the
+      # hook and refuses each way the capability can be removed again, failing side first.
+      - name: The binder module we build carries binderfs
+        timeout-minutes: 5
+        run: python3 build/tests/binderfs-in-module.py --self-test && python3 build/tests/binderfs-in-module.py
       # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
       # nobody read them. Their verdict is a real one now, and this is what keeps it
       # honest: black frames are unmeasured, one lit frame is found and named.
