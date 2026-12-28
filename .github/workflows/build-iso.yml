@@ -185,6 +185,10 @@ jobs:
         run: |
           python3 build/check-patch-chain.py --self-test
           python3 build/check-patch-chain.py
+          # The other half of the chain: the check above proves the committed tree is the chain's own
+          # result, and this proves the step that puts the chain into a pinned tree can do it, refuses
+          # a patch that fits neither direction, and does nothing the second time.
+          python3 build/apply-declared-patches.py --self-test
 
       - name: No signing keys in the tree
         timeout-minutes: 15

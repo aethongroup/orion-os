@@ -7,7 +7,7 @@
   "build": "3ff5cbbbaf84",
   "version": "0.6.71",
   "page_stamp": "orion-web-v896",
-  "fetched_at": "2026-12-27T20:08:25+02:00",
+  "fetched_at": "2026-12-28T12:21:29+02:00",
   "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
   "patches": [
     {
@@ -26,7 +26,7 @@
         "index.html"
       ],
       "file": "index.html",
-      "why": "# THE PERFORMANCE PANEL STOPS SHOWING A NUMBER IT CANNOT SAY THE ORIGIN OF.\n# The rule is one sentence, and the lane has now written it three times in three layers: the service is\n# authoritative, perf.js is a cache, and the panel must never draw a number whose origin it cannot state.\n# The host already obeyed it - perf_state() reads /run/orion/performance.json fresh on every request and\n# answers {\"present\": false, \"why\": \"no /run/orion/performance.json (No such file or directory)\"} when it\n# is not there. The page threw that answer away in one line: it parsed whatever string came back as a\n# reading, and when no string came back at all it fell back to window.ORION_PERF - perf.js, the copy the\n# service wrote at boot - and set PERF.why=''. A copy with an empty reason is indistinguishable from a\n# live reading. Measured on run 52194079668: with orion-performance.service stopped the panel showed\n# numbers and its own report said data:true stale:false.\n# So the page now decides with all four facts in front of it, and each state has one answer:\n#   1. reading, fresh          -> the numbers, nothing extra\n#   2. reading, stale          -> the numbers, marked, with the time the machine read them\n#   3. no reading, copy there  -> the copy's numbers, marked, with the host's own reason and the copy's\n#                                 read_at - offered as a cache, never as the answer\n#   4. no reading, no copy     -> the host's reason, and no number at all\n# The copy's age is the copy's own read_at, written by the machine that took the reading, so the panel\n# never guesses an age either. No new language key: the reason carried into the panel is the host's own\n# sentence, which is already in the language of the machine rather than of the page.\n# build/perf-states.mjs drives all five cases (3b is a wrapper with no perfJson at all) against this\n# page's own perfLoad and perfState, extracted and run with a host and a window in place of the shell's.\n# Against the page before this patch all five answer wrong; 3b prints the defect in the run's own words:\n# \"the boot copy shown as the answer: 8 / 8 online · turbo on\".\n# base-shell: orion-web-v896\n# base-sha256: 4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
+      "why": "# THE PERFORMANCE PANEL STOPS SHOWING A NUMBER IT CANNOT SAY THE ORIGIN OF.\n# The rule is one sentence, and the lane has now written it three times in three layers: the service is\n# authoritative, perf.js is a cache, and the panel must never draw a number whose origin it cannot state.\n# The host already obeyed it - perf_state() reads /run/orion/performance.json fresh on every request and\n# answers {\"present\": false, \"why\": \"no /run/orion/performance.json (No such file or directory)\"} when it\n# is not there. The page threw that answer away in one line: it parsed whatever string came back as a\n# reading, and when no string came back at all it fell back to window.ORION_PERF - perf.js, the copy the\n# service wrote at boot - and set PERF.why=''. A copy with an empty reason is indistinguishable from a\n# live reading. Measured on run 52194079668: with orion-performance.service stopped the panel showed\n# numbers and its own report said data:true stale:false.\n# So the page now decides with all four facts in front of it, and each state has one answer:\n#   1. reading, fresh          -> the numbers, nothing extra\n#   2. reading, stale          -> the numbers, marked, with the time the machine read them\n#   3. no reading, copy there  -> the copy's numbers, marked, with the host's own reason and the copy's\n#                                 read_at - offered as a cache, never as the answer\n#   4. no reading, no copy     -> the host's reason, and no number at all\n# The copy's age is the copy's own read_at, written by the machine that took the reading, so the panel\n# never guesses an age either. No new language key: the reason carried into the panel is the host's own\n# sentence, which is already in the language of the machine rather than of the page.\n# build/perf-states.mjs drives all five cases (3b is a wrapper with no perfJson at all) against this\n# page's own perfLoad and perfState, extracted and run with a host and a window in place of the shell's.\n# Against the page before this patch all five answer wrong; 3b prints the defect in the run's own words:\n# \"the boot copy shown as the answer: 8 / 8 online \u00b7 turbo on\".\n# base-shell: orion-web-v896\n# base-sha256: 4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
       "upstream_sha256": "4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
       "sha256": "d46d733cbc206227d1f2c4d6bd47963502c98ce9ff4e91ef183842f6a2f568f2"
     },
@@ -5807,7 +5807,7 @@
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "24bf8b9c85235dc3664338162f259538d60feec06fe96b52ac05910499282936",
+      "sha256": "d303b6f3c619addd5b28cea93f2662ed2b48bfef4e1fa146cdfda45e455f0fa9",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5879,9 +5879,9 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38",
-      "bytes": 1970600,
-      "upstream_sha256": "62d1521cff9f1a1976f464000fa97fe572a5518883192966ae5aa421753d5746"
+      "sha256": "cb3e89db8ecf5e7cc212a3d364c62b94c32ff0963143a2b6f608ac5cb2465fe9",
+      "bytes": 1971592,
+      "upstream_sha256": "62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38"
     },
     "lang/af.json": {
       "sha256": "3fd0c5e665a0d466918631905030b14004fadac841c0a3143327f400200e1826",
@@ -6067,7 +6067,8 @@
     },
     "lang/index.json": {
       "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-      "bytes": 45943
+      "bytes": 45943,
+      "upstream_sha256": "0c35139a427fc941153e80e8b2179673a608326e592ca31b988f684b44372c02"
     },
     "lang/is.json": {
       "sha256": "a8dfe09feaf5a3f0d718b8abd10b78491ee20606907eb621c6219e45734e290e",
@@ -7026,16 +7027,5 @@
       "sha256": "9db3ea3367723b0e013072c1304e4133e1e8290b2e042839fa7c19862bca814b",
       "bytes": 28449
     }
-  },
-  "derived": [
-    {
-      "file": "lang/index.json",
-      "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-      "rebaselined_at": "2026-12-27T18:08:34+00:00",
-      "previous_sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-      "sha256": "6a55020dfe7c1bba2f4bceefd89f72f2c625d7fbe9e4b521a804c3eadd27bbae",
-      "generator": "orion-web tools/lang_index.py at commit 3ff5cbbbaf84",
-      "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
-    }
-  ]
+  }
 }

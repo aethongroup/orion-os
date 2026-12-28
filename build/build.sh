@@ -224,6 +224,15 @@ if [ -n "${ORION_SHELL_KEY_LOCK:-}" ]; then
   # CI selects the checked-out pin, gates that input before calling this script,
   # and will not replace it with a fresh network snapshot after the gate passes.
   bash "$HERE/check-selected-shell-keys.sh" --verify "$ORION_SHELL_KEY_LOCK"
+  # THE PIN IS A BASE, AND THIS BRANCH NEVER RAN THE THING THE OTHER ONE RUNS. The fetch branch calls
+  # fetch-shell.py, which is the only place declared patches are applied; this branch took the pin as
+  # already patched. Measured 2026-12-28 on run 52272683544: 0003 was declared, never applied, and the
+  # image died with "SHELL PROVENANCE FAILED: ... does not reverse-apply to the shipped index.html"
+  # while this branch's own line said "packing the selected, preflight-checked shell pin". The refusal
+  # was right; the assumption was the defect. Applying the chain here is idempotent - a patch already
+  # in the tree is named and left alone, one that is not is applied and recorded, and one that fits
+  # neither stops the build by name.
+  python3 "$ROOT/build/apply-declared-patches.py"
   SHELL_FETCHED=1
   echo "== packing the selected, preflight-checked shell pin =="
 else
