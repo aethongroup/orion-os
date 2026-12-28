@@ -6783,17 +6783,7 @@ function surfKey(e){
 function hilite(){document.querySelectorAll('#sbody .res').forEach((r,i)=>r.classList.toggle('sel',i===SF.sel));const r=document.querySelectorAll('#sbody .res')[SF.sel];if(r)r.scrollIntoView({block:'nearest'})}
 /* the top bar's empty middle looked like a search field and answered nothing: it opens the launcher, which is the search it looks like */
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest||!t.closest('#tbar'))return;if(t.closest('button,a,input,textarea,select,.task,.pin,.pins,.tray'))return;try{toggleLauncher()}catch(x){}});
-/* WHICH BRANCH THE PRESS TOOK IS A FACT THE PAGE CAN STATE, AND UNTIL IT COULD THE PROOF COULD NOT TELL.
-   Run 52247389390 (2026-12-28) pressed ctrl+k at boot, the serial log showed the page received Control and k,
-   the screenshot three seconds later showed no palette, and nothing on the machine could say whether the
-   handler returned early on !loggedIn or openCmd ran and did not paint. "The page received 2 keydown(s)" is a
-   fact about the document, not about this listener: the keydown that posts to /api/health?kp= is a different
-   one. So the handler now posts its own line - keyctrl:k:notloggedin, keyctrl:k:open, keyctrl:k:threw - and
-   the proof can quote which one happened instead of naming a cause it did not measure. */
-document.addEventListener('keydown',e=>{const kc=((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='k');
- if(!loggedIn){if(kc){try{fetch('/api/health?kp=keyctrl%3Ak%3Anotloggedin')}catch(x){}}return}
- if(kc){e.preventDefault();try{openCmd('');try{fetch('/api/health?kp=keyctrl%3Ak%3Aopen')}catch(x){}}catch(x){try{fetch('/api/health?kp=keyctrl%3Ak%3Athrew')}catch(y){}}}
- else if((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='l'){e.preventDefault();openLucid()}});
+document.addEventListener('keydown',e=>{if(!loggedIn)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd('')}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='l'){e.preventDefault();openLucid()}});
 /* ---------- entities ---------- */
 const iconEnt={file:'doc',folder:'folder',note:'notes',img:'img'};
 function entIcon(e){if(e.mark)return '<span class="eic">'+markImg(e.mark)+'</span>';if(e.app)return '<span class="eic">'+appIcon(e.app)+'</span>';return '<span class="eic g">'+svg(e.ic||'doc',20,1.7)+'</span>'}
@@ -8563,7 +8553,7 @@ registerStrings({
      cpufreq.policies[]: name, cpus, governor, available_governors[], cpuinfo_max_khz,
                          scaling_max_khz, scaling_min_khz, scaling_cur_khz, why
      cpufreq.turbo (true/false/null), cpufreq.turbo_why, cpufreq.why */
-const PERF={data:null,copy:null,loaded:false,why:'',waiting:false,since:0,cached:false};
+const PERF={data:null,loaded:false,why:'',waiting:false,since:0,cached:false};
 function perfNohost(){return (window.__orionShell||document.documentElement.classList.contains('shell'))?t('s3_p_nohost'):t('s3_p_unread')}
 function perfLoad(tryNo){
  tryNo=tryNo||0;
@@ -8596,19 +8586,12 @@ function perfLoad(tryNo){
  const hascopy=!!(copy&&typeof copy==='object');
  if(raw){
   let o=null;try{o=JSON.parse(raw)}catch(e){}
-  /* A COPY IS NOT A READING, AND THE ROWS BELOW NO LONGER PRINT IT AS ONE.
-     Measured on the ORION ISO proof of run 52247389390 (2026-12-28): with the profile moved away the
-     panel still printed "2 / 2 متصلة", because this branch kept the boot copy in PERF.data and every row
-     reads PERF.data. The state row said "no file", and the number row above it printed a number - a
-     panel that says it does not know in one line and gives a reading in the next is worse than either.
-     So the copy stays in PERF.copy, where the state row can still say when it was read, and PERF.data
-     stays null: every row then answers "unavailable: <the host's own reason>". */
-  if(o&&typeof o==='object'&&o.present===false){PERF.why=perfWhy(o.why);PERF.data=null;PERF.copy=hascopy?copy:null;PERF.cached=hascopy}
+  if(o&&typeof o==='object'&&o.present===false){PERF.why=perfWhy(o.why);PERF.data=hascopy?copy:null;PERF.cached=hascopy}
   else if(o&&typeof o==='object'&&o.data&&typeof o.data==='object'){PERF.data=o.data;PERF.why='';PERF.cached=!!o.stale}
   else if(o&&typeof o==='object'){PERF.data=o;PERF.why=''}
   else{PERF.data=null;PERF.why=t('s3_p_badhost')}
  }
- else if(hascopy){PERF.data=null;PERF.copy=copy;PERF.cached=true;PERF.why=perfNohost()}
+ else if(hascopy){PERF.data=copy;PERF.cached=true;PERF.why=perfNohost()}
  else{PERF.data=null;PERF.why=perfNohost()}
  PERF.loaded=true;refreshSettings();
 }
