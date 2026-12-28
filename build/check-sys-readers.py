@@ -89,6 +89,72 @@ def main():
         check("legacy has no Secure Boot answer", fw.get("secure_boot"), None)
     check("firmware readable is a boolean", isinstance(fw.get("readable"), bool), True)
 
+    # the firewall: the two lines ufw prints, the empty table iptables prints, and a refusal that must
+    # not be read as "off" - the Security page has three verdicts and this keeps the third reachable
+    check("ufw active", mod.parse_ufw_status("Status: active\nLogging: on (low)"), True)
+    check("ufw inactive", mod.parse_ufw_status("Status: inactive\nLogging: on (low)"), False)
+    check("ufw refusal says None",
+          mod.parse_ufw_status("ERROR: You need to be root to run this script"), None)
+    check("ufw empty says None", mod.parse_ufw_status(""), None)
+    check("iptables with only default policies has no rules",
+          mod.parse_iptables_rules("-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT"), 0)
+    check("iptables counts the rules it lists",
+          mod.parse_iptables_rules("-P INPUT ACCEPT\n-A INPUT -p tcp --dport 22 -j ACCEPT\n"
+                                   "-A INPUT -j DROP"), 2)
+    fwl = mod.firewall_state()
+    check("firewall state is one of three", fwl.get("state") in ("active", "inactive", "unknown"), True)
+    check("firewall names its source", isinstance(fwl.get("source"), str), True)
+    if fwl.get("state") == "unknown":
+        check("an unreadable firewall says why", bool(fwl.get("error")), True)
+    sec = mod.security_state()
+    check("security answers a firewall row", isinstance(sec.get("firewall"), str), True)
+    check("security answers a secure boot row", isinstance(sec.get("secure_boot"), str), True)
+    check("security says ok", sec.get("ok"), True)
+    check("security carries the firewall detail it decided from",
+          isinstance(sec.get("firewall_state"), dict), True)
+    if sec.get("firewall_state", {}).get("state") in ("active", "inactive"):
+        check("a readable firewall names its tool in the row",
+              sec["firewall_state"]["source"] in sec["firewall"], True)
+    else:
+        check("an unreadable firewall row says so in words",
+              sec["firewall"].startswith("cannot be read here:"), True)
+    fwinfo = sec.get("firmware") or {}
+    if fwinfo.get("mode") == "legacy":
+        check("a legacy boot has no Secure Boot, and the row says that",
+              sec["secure_boot"].startswith("not applicable"), True)
+    else:
+        check("a UEFI machine answers on or off or says why",
+              sec["secure_boot"].startswith(("on (UEFI)", "off (UEFI)", "cannot be read here:")), True)
+
+    # the root oneshot's reading, when it is there, is what the two rows show - and the answer says so,
+    # because "read at boot" and "asked now" are different facts about the same row
+    import json as _json
+    import tempfile as _tempfile
+    with _tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+        _json.dump({"written_at": "2026-12-28T00:00:00+0000",
+                    "firewall_state": {"orion_host": 1, "state": "active", "source": "ufw",
+                                       "detail": "", "error": ""},
+                    "firmware": {"orion_host": 1, "mode": "uefi", "secure_boot": True,
+                                 "readable": True, "error": ""}}, fh)
+        boot_path = fh.name
+    was = mod.SECURITY_FILE
+    mod.SECURITY_FILE = boot_path
+    try:
+        sec2 = mod.security_state()
+    finally:
+        mod.SECURITY_FILE = was
+        os.unlink(boot_path)
+    check("the boot reading is used when it is there", sec2.get("firewall"), "active (ufw)")
+    check("the Secure Boot row comes from the same reading", sec2.get("secure_boot"), "on (UEFI)")
+    check("the answer says it was read at boot", sec2.get("taken"),
+          "read at boot by orion-security.service")
+    mod.SECURITY_FILE = "/nonexistent/security.json"
+    try:
+        sec3 = mod.security_state()
+    finally:
+        mod.SECURITY_FILE = was
+    check("with no boot reading the host asks the machine itself", sec3.get("taken"), "asked now")
+
     # the readers themselves, on a machine that has none of the tools: they must say so
     snd = mod.sound_state()
     check("sound names its source", isinstance(snd.get("source"), str), True)

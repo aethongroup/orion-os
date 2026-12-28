@@ -1,0 +1,12 @@
+[Unit]
+Description=ORION security facts for the Security page
+# The same shape as orion-performance.service: a root oneshot that takes the reading the session
+# user cannot take, and writes it where the host's /api/security route reads it. Ordered before the
+# desktop so the rows have an answer the first time the page is opened.
+Before=getty@tty1.service display-manager.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/orion-security-write --out /run/orion/security.json
+[Install]
+WantedBy=multi-user.target

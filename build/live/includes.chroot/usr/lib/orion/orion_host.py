@@ -805,6 +805,127 @@ def firmware_state():
     return out
 
 
+
+SECURITY_FILE = "/run/orion/security.json"
+
+
+def _first_line(text):
+    """The first non-empty line of a tool's output, cut to a length a row can show."""
+    for line in (text or "").splitlines():
+        if line.strip():
+            return line.strip()[:160]
+    return ""
+
+
+def parse_ufw_status(text):
+    """`ufw status` -> True, False, or None when the text does not say which.
+
+    ufw prints "Status: active" or "Status: inactive". Anything else - its root-privilege refusal,
+    an empty answer, a version banner - is None: a firewall row that reads an unparseable answer as
+    "off" is the same lie as one that reads it as "on", and the page has a third verdict for
+    "cannot be read here" that this keeps available.
+    """
+    for line in (text or "").splitlines():
+        low = line.strip().lower()
+        if low.startswith("status:"):
+            rest = low.split(":", 1)[1].strip()
+            if rest.startswith("active"):
+                return True
+            if rest.startswith("inactive"):
+                return False
+    return None
+
+
+def parse_iptables_rules(text):
+    """`iptables -S` -> how many rules it lists beyond the default policies.
+
+    A machine whose tables are loaded and empty prints one `-P <chain> <policy>` line per chain and
+    nothing else. That is "no rules", which is neither "no firewall" nor "could not read".
+    """
+    return len([ln for ln in (text or "").splitlines() if ln.strip().startswith("-A ")])
+
+
+def firewall_state():
+    """Whether a firewall is running, from the tool that owns the answer, and which tool it was.
+
+    The Security page has a Firewall row and the host had no route behind it, so on the installed
+    system that row could only ever say the host did not answer. This asks the machine in the order
+    the image is built for it - ufw, then nft, then iptables - and names the tool, because "active"
+    with no source is a claim with no owner. A tool that refuses for want of privilege answers
+    "unknown" with its own sentence rather than "inactive": from the page the two look identical and
+    only one of them is true.
+    """
+    out = {"orion_host": 1, "state": "unknown", "source": "none", "detail": "", "error": ""}
+    tried = []
+    if shutil.which("ufw"):
+        tried.append("ufw")
+        rc, so, se = _run(["ufw", "status"])
+        verdict = parse_ufw_status(so)
+        if rc == 0 and verdict is not None:
+            return dict(out, source="ufw", state="active" if verdict else "inactive")
+        out["detail"] = _first_line(se or so)
+    if shutil.which("nft"):
+        tried.append("nft")
+        rc, so, se = _run(["nft", "list", "ruleset"])
+        if rc == 0:
+            tables = [ln for ln in so.splitlines() if ln.strip().startswith("table ")]
+            return dict(out, source="nft", state="active" if tables else "inactive",
+                        detail="%d table(s)" % len(tables) if tables else "")
+        out["detail"] = _first_line(se or so)
+    if shutil.which("iptables"):
+        tried.append("iptables")
+        rc, so, se = _run(["iptables", "-S"])
+        if rc == 0:
+            count = parse_iptables_rules(so)
+            return dict(out, source="iptables", state="active" if count else "inactive",
+                        detail="%d rule(s)" % count if count else "")
+        out["error"] = "iptables could not list the rules here (%s)" % (_first_line(se or so) or "no answer")
+    if not out["error"]:
+        out["error"] = ("no firewall tool answered (looked for %s)" % ", ".join(tried)) if tried else \
+                       "no firewall tool answered (looked for ufw, nft, iptables)"
+    return out
+
+
+def security_state():
+    """The Security page's two host rows, in the shape the page reads: `firewall` and `secure_boot`.
+
+    Each is a sentence, because a sentence is what the page prints, and each of the three verdicts
+    it can carry is one this can honestly produce: a state with the tool that said it, "not
+    applicable" where the machine has no such thing (Secure Boot on a legacy boot), and "cannot be
+    read here" with the reason when the machine would not answer.
+    """
+    rec = None
+    try:
+        with open(SECURITY_FILE, encoding="utf-8") as fh:
+            rec = json.load(fh)
+    except (OSError, ValueError):
+        rec = None
+    if isinstance(rec, dict) and isinstance(rec.get("firewall_state"), dict) \
+            and isinstance(rec.get("firmware"), dict):
+        # The root oneshot's reading, taken at boot by the only process that can take it. The host
+        # runs as the session user, where `iptables -S` answers "Permission denied", so without this
+        # the row could only ever say it cannot be read.
+        fw, fwinfo = rec["firewall_state"], rec["firmware"]
+        taken = "read at boot by orion-security.service"
+    else:
+        fw, fwinfo = firewall_state(), firmware_state()
+        taken = "asked now"
+    if fw["state"] in ("active", "inactive"):
+        text = "%s (%s%s)" % (fw["state"], fw["source"], ", " + fw["detail"] if fw["detail"] else "")
+    else:
+        text = "cannot be read here: " + (fw["error"] or "the machine did not answer")
+    if fwinfo.get("mode") == "legacy":
+        sb = "not applicable (this machine booted legacy BIOS)"
+    elif fwinfo.get("secure_boot") is True:
+        sb = "on (UEFI)"
+    elif fwinfo.get("secure_boot") is False:
+        sb = "off (UEFI)"
+    else:
+        sb = "cannot be read here: " + (fwinfo.get("error") or "the firmware did not answer")
+    return {"ok": True, "orion_host": 1, "firewall": text, "secure_boot": sb,
+            "firewall_state": fw, "firmware": fwinfo, "taken": taken}
+
+
 def power_state():
     """What this machine's own battery says, or that it has none.
 
@@ -1091,6 +1212,13 @@ class H(BaseHTTPRequestHandler):
             # The About panel's boot row: the firmware's own answer instead of "not readable
             # from a page", which was true only of the page.
             return self._json(200, firmware_state())
+        if u.path == "/api/security":
+            # The Security page's Firewall and Secure Boot rows, which the page has asked for since it
+            # shipped and no route answered: on the installed system both rows could only say the host
+            # did not answer. The page prints each value as a sentence, so each one names the tool that
+            # said it, or says "cannot be read here" with the reason - which is the page's own third
+            # verdict, not a failure of the row.
+            return self._json(200, security_state())
         if u.path == "/api/brightness":
             return self._json(200, brightness_state())
         if u.path == "/api/disks":
@@ -1311,11 +1439,20 @@ def selftest():
             fails.append("/api/health does not answer ok:true with orion_host: %s %r" % (code, body[:90]))
         for path, want in (("/api/health", b"orion_host"), ("/api/power", b"orion_host"),
                            ("/api/net", b"orion_host"), ("/api/perm", b"decisions"),
-                           ("/api/apps", b"apps")):
+                           ("/api/apps", b"apps"),
+                           # The Security page's two rows. It asked for this route from the day it
+                           # shipped and no route answered, so both rows could only say the host did
+                           # not answer - on the installed system, permanently. This is the check that
+                           # would have said so.
+                           ("/api/security", b"\"firewall\"")):
             code, body = ask(path)
             checks[0] += 1
             if code != 200 or want not in body:
                 fails.append("%s answered %s without %s" % (path, code, want.decode()))
+        code, body = ask("/api/security")
+        checks[0] += 1
+        if code != 200 or b"\"secure_boot\"" not in body:
+            fails.append("/api/security answered %s without a secure_boot row: %r" % (code, body[:120]))
         # the filesystem routes exist for the feature the image claims, and only for a token,
         # and only inside that token's roots
         for path in ("/api/fs/list?path=/etc", "/api/fs/read?path=/etc/hostname"):

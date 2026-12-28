@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Write the Security page's host facts to /run/orion/security.json, as root.
+
+The page's Firewall row asks the host for /api/security, and the host runs as the session user, so
+`iptables -S` answers "Permission denied" there and the row could only ever say it cannot be read.
+This is the split the performance panel already uses: a root oneshot takes the reading once, writes
+it where the host can read it, and the host answers from that file. Nothing here is a value the page
+made up - it is the machine's own answer, taken by the only process that can take it.
+
+The file is written whole and moved into place, so a reader never sees half of it.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/orion")
+import orion_host  # noqa: E402 - the readers live there, and a copy here would be a second answer
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="/run/orion/security.json")
+    args = ap.parse_args(argv)
+    out = {"written_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+           "firewall_state": orion_host.firewall_state(),
+           "firmware": orion_host.firmware_state()}
+    directory = os.path.dirname(args.out)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    tmp = args.out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    os.replace(tmp, args.out)
+    fw = out["firewall_state"]
+    print("wrote %s: firewall %s (%s)" % (args.out, fw.get("state"), fw.get("source") or "no tool"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
