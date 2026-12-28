@@ -1,7 +1,7 @@
 {
-  "run_id": "52269327687",
-  "head_sha": "ebb85a58e7814f01829b86ba8dfbdb9760c084fc",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52269327687",
+  "run_id": "52272683544",
+  "head_sha": "08dd4946a0098bd2450ddcf4a19797810aa7e156",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52272683544",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -11,8 +11,8 @@
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
   "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
   "step_states": {
-    "steps_seen": 82,
-    "failed": 4,
+    "steps_seen": 83,
+    "failed": 5,
     "not_run": 18,
     "unmeasured": 0,
     "succeeded": 60
@@ -37,6 +37,10 @@
     {
       "job": "build",
       "step": "Keep the parts, their manifest and the disc's own digest"
+    },
+    {
+      "job": "build",
+      "step": "Every language the picker offers renders, not just English"
     }
   ],
   "not_run_steps": [
@@ -132,6 +136,6 @@
     }
   ],
   "not_run_steps_is": "these steps never executed, so nothing here is evidence about the code they guard: a skipped step was blocked by an earlier step, and a cancelled step was stopped with the run",
-  "last_completed_step": "161 Complete job (success)",
+  "last_completed_step": "163 Complete job (success)",
   "build_job_status": "completed"
 }
