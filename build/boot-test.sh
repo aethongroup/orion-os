@@ -995,6 +995,20 @@ esac
 note "performance: the panel with orion-performance.service stopped"
 live "systemctl stop orion-performance.service" >/dev/null
 PERF_STOP="$(ask ORIONPERFSTOP 'echo "ORIONPERFSTOP_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
+# THE FILE DOES NOT GO AWAY WHEN THE SERVICE STOPS, AND THIS ROW ASSUMED IT DID.
+#
+# The comment above says "with orion-performance.service stopped the file is gone (/run is tmpfs)". Stopping
+# a unit does not delete what it wrote: /run survives until reboot, so /run/orion/performance.json was still
+# there and still inside the host's own 120-second staleness window, the host answered
+# present:true, stale:false with the last reading, and the panel showed it - correctly. Measured on run
+# 52247389390 (2026-12-28): the panel reported data:true, stale:false, nofile_rows:4 and the row went red
+# for a panel that had done nothing wrong. The claim was wrong before the panel was.
+#
+# So the setup now makes true what the claim says is true, and reads the result back so a future drift in the
+# unit file (an ExecStopPost that removes the file, or one that stops doing so) shows up as evidence rather
+# than as a red about the panel.
+live "rm -f /run/orion/performance.json" >/dev/null
+PERF_FILE="$(ask ORIONPERFFILE 'echo "ORIONPERFFILE_${TAG}=$(ls -l /run/orion/performance.json 2>&1 | head -c 140)"')"
 PERF_ROUTE="$(ask ORIONPERFROUTE 'echo "ORIONPERFROUTE_${TAG}=$(curl -s --max-time 8 http://127.0.0.1:8770/api/perf | head -c 180 | tr -d "\n")"')"
 live "rm -f /tmp/orion-perf-probe; touch /tmp/orion-perf-probe" >/dev/null
 PERF_LINE=""
@@ -1009,14 +1023,14 @@ case "${PERF_LINE:-}" in
   *'"data":false'*)
     case "$PERF_LINE" in
       *'"stale":true'*)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading rather than the boot copy (it is showing the boot copy: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+        claim "perf-live" "with orion-performance.service stopped and its file removed the Settings > Performance panel shows no reading rather than the boot copy (it is showing the boot copy: ${PERF_LINE}; file ${PERF_FILE:-unread}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
       *'"nofile_rows":0'*)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (the panel has no data but no row says so: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+        claim "perf-live" "with orion-performance.service stopped and its file removed the Settings > Performance panel shows no reading (the panel has no data but no row says so: ${PERF_LINE}; file ${PERF_FILE:-unread}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
       *)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading instead of showing the boot copy (${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "proven" ;;
+        claim "perf-live" "with orion-performance.service stopped and its file removed the Settings > Performance panel says it has no reading instead of showing the boot copy (${PERF_LINE}; file ${PERF_FILE:-unread}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "proven" ;;
     esac ;;
   *'"data":true'*)
-    claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (it has a reading with the file gone: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+    claim "perf-live" "with orion-performance.service stopped and its file removed the Settings > Performance panel shows no reading (it has a reading with the file gone: ${PERF_LINE}; file ${PERF_FILE:-unread}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
   *)
     claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading (the panel did not report: ${PERF_LINE:-nothing}, route ${PERF_ROUTE:-unread}, service ${PERF_STOP:-unread}, so nothing is known about it)" "perf-serial" "unproven" ;;
 esac

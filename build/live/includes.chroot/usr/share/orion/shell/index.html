@@ -8553,7 +8553,7 @@ registerStrings({
      cpufreq.policies[]: name, cpus, governor, available_governors[], cpuinfo_max_khz,
                          scaling_max_khz, scaling_min_khz, scaling_cur_khz, why
      cpufreq.turbo (true/false/null), cpufreq.turbo_why, cpufreq.why */
-const PERF={data:null,loaded:false,why:'',waiting:false,since:0,cached:false};
+const PERF={data:null,copy:null,loaded:false,why:'',waiting:false,since:0,cached:false};
 function perfNohost(){return (window.__orionShell||document.documentElement.classList.contains('shell'))?t('s3_p_nohost'):t('s3_p_unread')}
 function perfLoad(tryNo){
  tryNo=tryNo||0;
@@ -8586,12 +8586,19 @@ function perfLoad(tryNo){
  const hascopy=!!(copy&&typeof copy==='object');
  if(raw){
   let o=null;try{o=JSON.parse(raw)}catch(e){}
-  if(o&&typeof o==='object'&&o.present===false){PERF.why=perfWhy(o.why);PERF.data=hascopy?copy:null;PERF.cached=hascopy}
+  /* A COPY IS NOT A READING, AND THE ROWS BELOW NO LONGER PRINT IT AS ONE.
+     Measured on the ORION ISO proof of run 52247389390 (2026-12-28): with the profile moved away the
+     panel still printed "2 / 2 متصلة", because this branch kept the boot copy in PERF.data and every row
+     reads PERF.data. The state row said "no file", and the number row above it printed a number - a
+     panel that says it does not know in one line and gives a reading in the next is worse than either.
+     So the copy stays in PERF.copy, where the state row can still say when it was read, and PERF.data
+     stays null: every row then answers "unavailable: <the host's own reason>". */
+  if(o&&typeof o==='object'&&o.present===false){PERF.why=perfWhy(o.why);PERF.data=null;PERF.copy=hascopy?copy:null;PERF.cached=hascopy}
   else if(o&&typeof o==='object'&&o.data&&typeof o.data==='object'){PERF.data=o.data;PERF.why='';PERF.cached=!!o.stale}
   else if(o&&typeof o==='object'){PERF.data=o;PERF.why=''}
   else{PERF.data=null;PERF.why=t('s3_p_badhost')}
  }
- else if(hascopy){PERF.data=copy;PERF.cached=true;PERF.why=perfNohost()}
+ else if(hascopy){PERF.data=null;PERF.copy=copy;PERF.cached=true;PERF.why=perfNohost()}
  else{PERF.data=null;PERF.why=perfNohost()}
  PERF.loaded=true;refreshSettings();
 }
