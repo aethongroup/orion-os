@@ -31,6 +31,19 @@ def prop(w, name):
     return run("xprop", "-id", w, name)
 
 
+def note(msg):
+    """Say what this did, when asked. Off by default: .xinitrc starts the watcher with its output thrown away,
+    and a watcher nobody can question is how "running as pid 1498 and it measured 300 px" became the only fact
+    anyone had about it (ORION ISO run 52247389390, 2026-12-28). ORION_MIN_H_DEBUG=1 writes one line per window
+    it looks at to /tmp/orion-minheight.log."""
+    if os.environ.get("ORION_MIN_H_DEBUG"):
+        try:
+            with open("/tmp/orion-minheight.log", "a") as fh:
+                fh.write(msg + "\n")
+        except OSError:
+            pass
+
+
 def check(w, sh):
     cls = prop(w, "WM_CLASS")
     if "=" not in cls:  # no class: an inner child window, not a program window
@@ -50,7 +63,9 @@ def check(w, sh):
     except (KeyError, ValueError):
         return
     if h >= MIN_H or wd < 50:
+        note("%s h=%d w=%d: left alone" % (w, h, wd))
         return
+    note("%s h=%d w=%d: grown to %d" % (w, h, wd, MIN_H))
     run("xdotool", "windowsize", w, str(wd), str(MIN_H))
     if y + MIN_H > sh:
         run("xdotool", "windowmove", w, str(x), str(max(0, sh - MIN_H)))
@@ -61,7 +76,15 @@ def main():
     while True:
         sh = screen_h()
         if sh >= MIN_H:
-            for w in run("xdotool", "search", "--onlyvisible", "--class", "").split():
+            # --class "" IS NOT A WILDCARD, AND THAT IS THE LIKELIEST REASON NOTHING WAS GROWN. xdotool takes
+            # the argument as a regular expression; an empty one is either rejected or matches nothing depending
+            # on the build, and either way the loop below then runs over no windows at all - a watcher that is
+            # running, is asked, and quietly finds nothing to do. Measured shape on run 52247389390: watcher
+            # present at /usr/local/bin/orion-minheight and running as pid 1498, the probe window stayed at
+            # 300 px. '.*' is a wildcard in every build.
+            found = run("xdotool", "search", "--onlyvisible", "--class", ".*").split()
+            note("screen_h=%d windows=%d" % (sh, len(found)))
+            for w in found:
                 try:
                     check(w, sh)
                 except Exception:
