@@ -121,13 +121,13 @@
  "prism": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "ve7ca0f0e4238"
+   "value": "v9667d51dc97b"
   },
-  "bytes": 2772827,
+  "bytes": 2773438,
   "files": 75,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "bae5fda10dd7ce14dabb621729daa7bc520784258ad1745034a0b232379d7365",
-  "pinned_at": "2026-12-27 23:59 UTC",
+  "payload_sha256": "f6bc9bbc9129fdda415e767e53952eb1d15a9153e031c4b1f9b0c68577d7c0f9",
+  "pinned_at": "2026-12-28 16:45 UTC",
   "source": {
    "head": "70ae2adc20b31f76281cf7b4de70df2bc06e7ce5",
    "head_at": "2026-12-27T21:49:33Z",

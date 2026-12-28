@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="ve7ca0f0e4238">
+<meta name="build" content="v9667d51dc97b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -5322,19 +5322,27 @@ async function exportWebm(end){
   window.__prismAcod=null;
   finishExport(blob,"webm",withAudio);
 }
+/* THE SHORTCUT IS THE KEY A PERSON PRESSES, NOT THE LETTER THE LAYOUT MAKES OF IT. Measured on the live
+   page before this change, on an Arabic layout where Ctrl+Z arrives as Ctrl+ئ: Ctrl+Z, Ctrl+Y and
+   Ctrl+Shift+Z were handled when the layout produced z, y and Z and fell through untouched when it
+   produced ئ and غ, and the bare shortcuts were the same - س on KeyS, ة on KeyM, م on KeyL did nothing
+   while s, m and l worked. e.code is the physical key and is the same in every layout, so every branch
+   below matches it. Space, Delete, Backspace and the arrows already did; this brings the letters with
+   them. The guard on inputs stays first, so typing in a field still types. */
 window.addEventListener("keydown",e=>{
   const tag=(e.target&&e.target.tagName||"").toLowerCase();
   if(tag==="input"||tag==="textarea"||tag==="select"||(e.target&&e.target.isContentEditable))return;
   if($("xmodal").classList.contains("open"))return;
-  if(e.code==="Space"){e.preventDefault();if(S.playing)pause();else play();}
-  else if((e.key==="Delete"||e.key==="Backspace")&&selClip()){e.preventDefault();delSelected();}
-  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!e.shiftKey){e.preventDefault();undo();}
-  else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==="y"||(e.key.toLowerCase()==="z"&&e.shiftKey))){e.preventDefault();redo();}
-  else if(e.key==="ArrowLeft"){e.preventDefault();S.t=Math.max(0,S.t-(e.shiftKey?0.1:1));drawPreview();positionPlayhead();}
-  else if(e.key==="ArrowRight"){e.preventDefault();S.t=Math.min(projectEnd(),S.t+(e.shiftKey?0.1:1));drawPreview();positionPlayhead();}
-  else if(e.key.toLowerCase()==="s"&&!e.ctrlKey&&!e.metaKey){splitSelected();}
-  else if(e.key.toLowerCase()==="m"&&!e.ctrlKey&&!e.metaKey){toggleMarker();}
-  else if(e.key.toLowerCase()==="l"&&!e.ctrlKey&&!e.metaKey){$("btnLoop").click();}
+  const k=e.code||"";
+  if(k==="Space"){e.preventDefault();if(S.playing)pause();else play();}
+  else if((k==="Delete"||k==="Backspace")&&selClip()){e.preventDefault();delSelected();}
+  else if((e.ctrlKey||e.metaKey)&&k==="KeyZ"&&!e.shiftKey){e.preventDefault();undo();}
+  else if((e.ctrlKey||e.metaKey)&&(k==="KeyY"||(k==="KeyZ"&&e.shiftKey))){e.preventDefault();redo();}
+  else if(k==="ArrowLeft"){e.preventDefault();S.t=Math.max(0,S.t-(e.shiftKey?0.1:1));drawPreview();positionPlayhead();}
+  else if(k==="ArrowRight"){e.preventDefault();S.t=Math.min(projectEnd(),S.t+(e.shiftKey?0.1:1));drawPreview();positionPlayhead();}
+  else if(k==="KeyS"&&!e.ctrlKey&&!e.metaKey){splitSelected();}
+  else if(k==="KeyM"&&!e.ctrlKey&&!e.metaKey){toggleMarker();}
+  else if(k==="KeyL"&&!e.ctrlKey&&!e.metaKey){$("btnLoop").click();}
 });
 /* Saving through the shell: open a session, send the blob in chunks, close it. A finished video is
    hundreds of megabytes, and one base64 string across the JavaScript bridge would be that size twice. */
