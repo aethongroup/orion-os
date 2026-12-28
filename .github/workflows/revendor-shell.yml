@@ -460,6 +460,30 @@ jobs:
             exit "$rc"
           }
 
+      # THE QUESTION THE ISO REFUSES ON, PRINTED HERE AND NEVER FAILED. A check that refuses in the build and
+      # prints in the re-vendor is the whole point of having both: the re-vendor is where the pin moves, so it is
+      # the one place that can say "the pin is N commits behind the source, and these shipped files changed"
+      # before a build has to refuse. It runs with if: always(), because the case that matters most is the one
+      # measured on 2026-12-28: the re-vendor itself is red (patch 0003 no longer applies to the page the site
+      # serves), so the pin cannot move, and the drift line is the sentence a reader needs. It never fails this
+      # run - the re-vendor's own gates decide that - and an unmeasured pin says so rather than reading as a pass.
+      - name: The vendored shell against the source, printed not failed
+        id: gate_pin_freshness
+        if: always()
+        run: |
+          printf '%s\n' "The vendored shell against the source, printed not failed" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
+          set -uo pipefail
+          SRC="${RUNNER_TEMP:-/tmp}/orion-web-src"
+          if ! git clone --quiet --filter=blob:none --no-checkout https://github.com/aethongroup/orion-web.git "$SRC"; then
+            echo "pin freshness: not measured (the source could not be cloned) - nothing here reads like a pass"
+            exit 0
+          fi
+          RC=0
+          python3 build/check-shell-drift.py --source "$SRC" --ref origin/main --print-only || RC=$?
+          if [ "$RC" -ne 0 ]; then
+            echo "pin freshness: the print-only run exited $RC (not measured) - it did not fail this re-vendor, and it is not a pass"
+          fi
+
       # EVERY STEP SAYS WHETHER IT RAN, AND A GATE THAT DID NOT RUN FAILS THE RUN.
       #
       # Measured 2026-12-26: five steps here carry `if: steps.shell_current.outputs.current == 'true'`. A run
