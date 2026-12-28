@@ -288,6 +288,24 @@ PYPROV
   bash "$HERE/check-selected-shell-keys.sh" --prepare "$ORION_SHELL_KEY_LOCK"
 fi
 
+# THE REGISTRY THE PAGE CARRIES AND THE HOST THIS IMAGE SHIPS, COMPARED. orion-web names, for each path
+# the page calls, which project answers it; this image carries the host that has to make that true, and
+# on 2026-12-28 the two disagreed about /api/perf while both files looked right on their own. The
+# comparison needs both trees side by side, which is true here and not in orion-os's own CI, so this is
+# the one place it can run. Exit 3 is the check saying it could not measure - an absent orion-web - and
+# that is a named skip, never a pass: a build that reports "agreed" about a tree it never read is the
+# defect the check exists to catch.
+set +e
+python3 "$ROOT/build/check-host-paths.py"
+HOST_PATHS_RC=$?
+set -e
+if [ "$HOST_PATHS_RC" -eq 3 ]; then
+  echo "SKIPPED: the page's API registry was not compared with this host - orion-web is not beside this tree, so nothing was measured. Not a pass."
+elif [ "$HOST_PATHS_RC" -ne 0 ]; then
+  echo "FAIL: the page's API registry and this host disagree - the lines above name the entries; the page would be told which project answers a path by a file that is not true."
+  exit "$HOST_PATHS_RC"
+fi
+
 echo "== shell provenance (the image ships the deployed shell byte for byte) =="
 python3 "$ROOT/build/verify-shell.py"
 
