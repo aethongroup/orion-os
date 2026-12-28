@@ -1,7 +1,7 @@
 {
-  "run_id": "52279375900",
-  "head_sha": "4fc48731473bb40f915ab42d234a893b8cffad24",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52279375900",
+  "run_id": "52295958873",
+  "head_sha": "1f3fecc5bf9e93ed42c43731b958da08fd098180",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52295958873",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -12,10 +12,10 @@
   "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
   "step_states": {
     "steps_seen": 84,
-    "failed": 5,
-    "not_run": 7,
+    "failed": 4,
+    "not_run": 18,
     "unmeasured": 0,
-    "succeeded": 72
+    "succeeded": 62
   },
   "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
   "step_states_skipped_jobs": [
@@ -24,23 +24,19 @@
   "failed_steps": [
     {
       "job": "build",
-      "step": "Boot the ISO in QEMU and capture screenshots"
+      "step": "Build ISO"
     },
     {
       "job": "build",
-      "step": "Boot menu entry - install, the one that asks"
+      "step": "Keep the ISO in the run's artifacts, whatever the claims say"
     },
     {
       "job": "build",
-      "step": "Boot menu entry - fail-safe graphics"
+      "step": "Split the disc into parts a release asset can hold"
     },
     {
       "job": "build",
-      "step": "Boot menu entry - utilities"
-    },
-    {
-      "job": "build",
-      "step": "Every language the picker offers renders, not just English"
+      "step": "Keep the parts, their manifest and the disc's own digest"
     }
   ],
   "not_run_steps": [
@@ -61,7 +57,62 @@
     },
     {
       "job": "build",
+      "step": "Inspect ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot the ISO and prove the desktop from the guest and its pixels",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every palette renders its icons, its accent and its wallpaper",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The launcher command opens the launcher in a browser",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
       "step": "The boot tests belong to the run that built the ISO",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot the ISO in QEMU and capture screenshots",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - safe mode",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - recovery",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - install, the one that asks",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - fail-safe graphics announces itself",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Boot menu entry - utilities",
       "conclusion": "skipped"
     },
     {
