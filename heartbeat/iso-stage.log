@@ -105,3 +105,38 @@ Linux ip-10-0-2-15 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-
 
 ORION_CONSOLE_STARTX declined: tty is /dev/ttyS0, not /dev/tty1
 [?2004horion@ip-10-0-2-15:~$ 
+[?2004l[?2004horion@ip-10-0-2-15:~$ ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
+ORION_SHELL registry-skip=node26 exec=bin/node
+ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-desktop
+ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
+ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
+ORION_SHELL seed host=ip-10-0-2-15 disk=vda 27GB user=orion lang=ar programs=73
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+ORION_SHELL program-issues=7 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; node26 runs from bin/node, which is not on disk; prism runs from /opt/PRRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+rm -f /tmp/pwcheck.b64
+[?2004lORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWNobyAiUFdfV0hPQU1JPSQoaWQgLXVuKSBVSUQ9JChpZCAtdSkiCiMgc3VkbyBzdWNjZWVkaW5nIHByb3ZlcyBzdWRvIHdvcmtzLCB3aGljaCBhIHBhc3N3b3JkbGVzcyBydWxlIHdvdWxkIGFsc28gZG8uIFRoZSBjbGFpbQojIGlzIHRoYXQgdGhlIHBhc3N3b3JkIGlzIHRoZSBvbmUgdGhlIHByZXNlZWQgZGVjbbGFy >> /tmp/pwcheck.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZXMsIHNvIHR3byB0aGluZ3MgZ2V0IG1lYXN1cmVkOiBhCiMgd3JvbmcgcGFzc3dvcmQgaXMgcmVmdXNlZCBBTkQgdGhlIGRlY2xhcmVkIG9uZSBpcyBhY2NlcHRlZC4gQm90aCBhcmUgbWVhc3VyZWQgYXMgdGhlCiMgdW5wcml2aWxlZ2VkIHVzZXIsIGJlY2F1c2UgYSByb290IHNoZWxsIGF1dGhlbnRpY2F0ZXMgd2l0 >> /tmp/pwcheck.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' aG91dCBhc2tpbmcgYW55Ym9keSBhbmQgdGhlbgojIHRoZSBhbnN3ZXIgc2F5cyBub3RoaW5nIGFib3V0IHRoZSB1c2VyJ3MgcGFzc3dvcmQuCmVjaG8gIlBXX1dST05HPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnZWNobyBkZWZpbml0ZWx5LW5vdC10aGUtZGVjbGFyZWQtcGFzc3dvcmQgfCBzdWRvIC1TIC1rIHRy >> /tmp/pwcheck.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dWUgPi9kZXYvbnVsbCAyPiYxICYmIGVjaG8gYWNjZXB0ZWQgfHwgZWNobyByZWZ1c2VkJykiCmVjaG8gIlBXX1JJR0hUPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnZWNobyBvcmlvbiB8IHN1ZG8gLVMgLWsgdHJ1ZSA+L2Rldi9udWxsIDI+JjEgJiYgZWNobyBhY2NlcHRlZCB8fCBlY2hvIHJlZnVzZWQnKSIKZWNo >> /tmp/pwcheck.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' byAiUFdfU0hBRE9XPSQocGFzc3dkIC1TIG9yaW9uIDI+L2Rldi9udWxsIHwgYXdrICd7cHJpbnQgJDJ9JykiCmVjaG8gT1JJT05TVEVQX3B3Y2hlY2s= >> /tmp/pwcheck.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/pwcheck.b64 > /tmp/pwcheck.sh
+[?2004lsha256sum /tmp/pwcheck.sh
+[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/pwcheck.sh
+[?2004l6c6d7e7982439bc58807464fc9ea996274541d45f82666084fcb32dbc57c5f5f  /tmp/pwcheck.sh
+[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/pwcheck.sh
+[?2004l[sudo] password for orion: PW_WHOAMI=root UID=0
+PW_WRONG=refused
+PW_RIGHT=accepted
+PW_SHADOW=P
+ORIONSTEP_pwcheck
+[?2004horion@ip-10-0-2-15:~$ 
