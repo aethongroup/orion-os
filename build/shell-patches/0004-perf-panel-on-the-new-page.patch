@@ -1,0 +1,85 @@
+# THE PERFORMANCE PANEL STOPS SHOWING A NUMBER IT CANNOT SAY THE ORIGIN OF, ON THE PAGE THE SITE SERVES NOW.
+#
+# REPLACES 0002, WHICH IS RETIRED. 0002 was written against orion-web-v896 and changed the line perfLoad
+# parsed; the served page has since moved that decision into perfFromHost(), which asks /api/perf itself,
+# so 0002's hunk 2 no longer applies (measured 2026-12-28: Hunk #2 FAILED at 8572). Two facts the panel
+# still gets wrong survive in the new code, and they are the two that produced the lie:
+#
+#   1. fallback() settles window.ORION_PERF - perf.js, the copy orion-performance.service wrote at boot -
+#      with why=''. A copy with an empty reason is indistinguishable from a live reading. Measured on run
+#      52194079668: with the service stopped the panel showed numbers and its own report said stale:false.
+#      The copy is now marked cached and carries the machine's own read_at, so the state row says when it
+#      was read instead of presenting it as the answer.
+#   2. present:false settled t('s3_p_nofile') - "no reading offered" - and threw the host's sentence away.
+#      The host's own words now reach the row: "no /run/orion/performance.json (No such file or directory)"
+#      is something a person can act on, and "no reading offered" is not.
+#
+# Proved by driving the page's own perfFromHost through three answers: reading present -> the numbers, not
+# cached; no reading -> the host's sentence in the row; fetch failed with a copy -> the copy, marked, with
+# the time it was read. On the served page before this patch the last two print "no reading offered" and
+# "8 / 8 online . turbo on" respectively.
+#
+# No new language key: the reason is the host's own sentence and the age is a locale-formatted timestamp.
+#
+# base-shell: orion-web-v908
+# base-sha256: cb7b803a8e7f42451357aee9e268b42f24035af4df8c4aa9305f28e47e449869
+--- a/index.html
++++ b/index.html
+@@ -8629,7 +8629,7 @@
+      cpufreq.policies[]: name, cpus, governor, available_governors[], cpuinfo_max_khz,
+                          scaling_max_khz, scaling_min_khz, scaling_cur_khz, why
+      cpufreq.turbo (true/false/null), cpufreq.turbo_why, cpufreq.why */
+-const PERF={data:null,loaded:false,why:'',waiting:false,since:0};
++const PERF={data:null,loaded:false,why:'',waiting:false,since:0,cached:false};
+ function perfNohost(){return (window.__orionShell||document.documentElement.classList.contains('shell'))?t('s3_p_nohost'):t('s3_p_unread')}
+ /* The machine's own reading, asked for now. /api/perf is the installed system's route: it opens
+    /run/orion/performance.json on every call and answers present:false with the reason when the boot
+@@ -8638,15 +8638,22 @@
+    the page booted with (window.ORION_PERF, the perf.js written beside the shell) is the answer only
+    where there is no host at all, which is a browser tab and the deployed site. */
+ function perfFromHost(){
+- const settle=(data,why)=>{PERF.data=data;PERF.why=why;PERF.loaded=true;refreshSettings()};
++ /* A READING AND A COPY ARE TWO DIFFERENT FACTS, AND THE PANEL NOW SAYS WHICH ONE IT HAS.
++    Measured 2026-12-28, run 52194079668: with orion-performance.service stopped the panel showed numbers
++    and its own report said stale:false. The two ways that happens are both here. The fallback settled
++    window.ORION_PERF - perf.js, the copy the service wrote at boot - with an empty reason, and a copy with
++    an empty reason is indistinguishable from a live reading; and present:false threw the host's own
++    sentence away and printed "no reading offered" instead of the reason a person can act on. So a copy is
++    marked cached and carries the time the machine read it, and the host's words reach the row unchanged. */
++ const settle=(data,why,cached)=>{PERF.data=data;PERF.why=why;PERF.cached=!!cached;PERF.loaded=true;refreshSettings()};
+  const fallback=()=>{
+-  if(window.ORION_PERF&&typeof window.ORION_PERF==='object')settle(window.ORION_PERF,'');
++  if(window.ORION_PERF&&typeof window.ORION_PERF==='object')settle(window.ORION_PERF,'',true);
+   else settle(null,perfNohost());
+  };
+  return fetch('/api/perf',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+   if(j&&j.orion_host){
+    if(j.present&&j.data&&typeof j.data==='object')settle(j.data,'');
+-   else settle(null,t('s3_p_nofile'));   /* the host's own reason stays in the answer, for a log */
++   else settle(null,j.why||t('s3_p_nofile'));   /* the host's own reason, in its own words */
+   }else fallback();
+  }).catch(fallback);
+ }
+@@ -8722,10 +8729,21 @@
+  if(f.turbo===false)return t('s3_p_off');
+  return t('s3_p_unavail')+': '+perfWhy(f.turbo_why||f.why);
+ }
++/* When what is on screen is the boot copy, the row says so and says when it was read: the copy carries
++   the machine's own read_at, so the age is the machine's and not this page's guess at one. */
++function perfWhen(){
++ const d=PERF.data||{},r=d.read_at||'';
++ if(!r)return '';
++ const t2=new Date(r);
++ return isNaN(t2.getTime())?String(r):t2.toLocaleString();
++}
+ function perfState(){
+  if(!PERF.loaded)return t('s3_p_reading');
+  if(!PERF.data)return PERF.why||t('s3_p_unread');
+- return perfCpu()+' · '+t('s3_p_turbo')+' '+perfTurbo();
++ const s=perfCpu()+' · '+t('s3_p_turbo')+' '+perfTurbo();
++ if(!PERF.cached)return s;
++ const w=perfWhen();
++ return s+(w?' · '+w:'')+(PERF.why?' · '+perfWhy(PERF.why):'');
+ }
+ /* Measured, not guessed: a value whose natural width would leave the description under 190px stacks
+    under it instead of squeezing it into one word per line. Same string, different width per language,

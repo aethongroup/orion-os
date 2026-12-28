@@ -11,7 +11,7 @@
 # ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.
 #
 # base-shell: orion-web-v896
-# base-sha256: 62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38
+# base-sha256: 4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e
 --- a/index.html
 +++ b/index.html
 @@ -6783,7 +6783,17 @@

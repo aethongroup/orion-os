@@ -28,7 +28,11 @@
       "file": "index.html",
       "why": "# THE PERFORMANCE PANEL STOPS SHOWING A NUMBER IT CANNOT SAY THE ORIGIN OF.\n# The rule is one sentence, and the lane has now written it three times in three layers: the service is\n# authoritative, perf.js is a cache, and the panel must never draw a number whose origin it cannot state.\n# The host already obeyed it - perf_state() reads /run/orion/performance.json fresh on every request and\n# answers {\"present\": false, \"why\": \"no /run/orion/performance.json (No such file or directory)\"} when it\n# is not there. The page threw that answer away in one line: it parsed whatever string came back as a\n# reading, and when no string came back at all it fell back to window.ORION_PERF - perf.js, the copy the\n# service wrote at boot - and set PERF.why=''. A copy with an empty reason is indistinguishable from a\n# live reading. Measured on run 52194079668: with orion-performance.service stopped the panel showed\n# numbers and its own report said data:true stale:false.\n# So the page now decides with all four facts in front of it, and each state has one answer:\n#   1. reading, fresh          -> the numbers, nothing extra\n#   2. reading, stale          -> the numbers, marked, with the time the machine read them\n#   3. no reading, copy there  -> the copy's numbers, marked, with the host's own reason and the copy's\n#                                 read_at - offered as a cache, never as the answer\n#   4. no reading, no copy     -> the host's reason, and no number at all\n# The copy's age is the copy's own read_at, written by the machine that took the reading, so the panel\n# never guesses an age either. No new language key: the reason carried into the panel is the host's own\n# sentence, which is already in the language of the machine rather than of the page.\n# build/perf-states.mjs drives all five cases (3b is a wrapper with no perfJson at all) against this\n# page's own perfLoad and perfState, extracted and run with a host and a window in place of the shell's.\n# Against the page before this patch all five answer wrong; 3b prints the defect in the run's own words:\n# \"the boot copy shown as the answer: 8 / 8 online · turbo on\".\n# base-shell: orion-web-v896\n# base-sha256: 4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
       "upstream_sha256": "4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
-      "sha256": "d46d733cbc206227d1f2c4d6bd47963502c98ce9ff4e91ef183842f6a2f568f2"
+      "sha256": "d46d733cbc206227d1f2c4d6bd47963502c98ce9ff4e91ef183842f6a2f568f2",
+      "retired": {
+        "date": "2026-12-28",
+        "reason": "The page the site serves rewrote the block 0002 changed: v908 moved the parse into perfFromHost(), which asks /api/perf itself, so hunk 2 no longer applies (measured 2026-12-28: Hunk #2 FAILED at 8572, and the fetch refuses a patch that does not apply whole). The two facts that produced the lie survive in the new code and 0004 carries them. The bytes 0002 had put in the tree went with it: the committed copy was reversed by 0002 to 4dbc32511c2b, which is the copy this tree now carries, and 0003's declared base was re-cut to that page for the same reason."
+      }
     },
     {
       "path": "build/shell-patches/0003-the-ctrl-k-handler-says-which-branch-it-took.patch",
@@ -37,8 +41,18 @@
       ],
       "file": "index.html",
       "why": "# An instrument, not a fix. Run 52247389390 pressed ctrl+k at the boot desktop: the page received Control and k, the frame three seconds later showed no palette, and nothing could say whether the handler returned early on !loggedIn or openCmd ran and did not paint. The handler now posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw, so the next boot names the branch and the fix follows the measurement. ctrl+k and ctrl+l behave exactly as before.",
-      "sha256": "934ecda14b4c8b3cd95758e2ad1543796c39ca592dde50e611d0f42ccc5733ec",
-      "upstream_sha256": "62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38"
+      "sha256": "64b6a40f5ff8314959c7932d068a3e66825cd3d1df35a7064cc6e33ee6e7f56c",
+      "upstream_sha256": "4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e"
+    },
+    {
+      "path": "build/shell-patches/0004-perf-panel-on-the-new-page.patch",
+      "files": [
+        "index.html"
+      ],
+      "file": "index.html",
+      "why": "# THE PERFORMANCE PANEL STOPS SHOWING A NUMBER IT CANNOT SAY THE ORIGIN OF, ON THE PAGE THE SITE SERVES NOW.\n#\n# REPLACES 0002, WHICH IS RETIRED. 0002 was written against orion-web-v896 and changed the line perfLoad\n# parsed; the served page has since moved that decision into perfFromHost(), which asks /api/perf itself,\n# so 0002's hunk 2 no longer applies (measured 2026-12-28: Hunk #2 FAILED at 8572). Two facts the panel\n# still gets wrong survive in the new code, and they are the two that produced the lie:\n#\n#   1. fallback() settles window.ORION_PERF - perf.js, the copy orion-performance.service wrote at boot -\n#      with why=''. A copy with an empty reason is indistinguishable from a live reading. Measured on run\n#      52194079668: with the service stopped the panel showed numbers and its own report said stale:false.\n#      The copy is now marked cached and carries the machine's own read_at, so the state row says when it\n#      was read instead of presenting it as the answer.\n#   2. present:false settled t('s3_p_nofile') - \"no reading offered\" - and threw the host's sentence away.\n#      The host's own words now reach the row: \"no /run/orion/performance.json (No such file or directory)\"\n#      is something a person can act on, and \"no reading offered\" is not.\n#\n# Proved by driving the page's own perfFromHost through three answers: reading present -> the numbers, not\n# cached; no reading -> the host's sentence in the row; fetch failed with a copy -> the copy, marked, with\n# the time it was read. On the served page before this patch the last two print \"no reading offered\" and\n# \"8 / 8 online . turbo on\" respectively.\n#\n# No new language key: the reason is the host's own sentence and the age is a locale-formatted timestamp.\n#\n# base-shell: orion-web-v908\n# base-sha256: cb7b803a8e7f42451357aee9e268b42f24035af4df8c4aa9305f28e47e449869",
+      "upstream_sha256": "cb7b803a8e7f42451357aee9e268b42f24035af4df8c4aa9305f28e47e449869",
+      "sha256": "3b93780bd51480ec6dc70a9d4bc239e361ccf91cbefd1c64ebf556de57b7f116"
     }
   ],
   "files": {
@@ -5807,7 +5821,7 @@
       "bytes": 13180
     },
     "build.json": {
-      "sha256": "24bf8b9c85235dc3664338162f259538d60feec06fe96b52ac05910499282936",
+      "sha256": "2557da5f83da3ff640e0638900b887ea5617d8c8b0c9ee5a226df3f788942e18",
       "bytes": 171
     },
     "favicon-16.png": {
@@ -5879,8 +5893,8 @@
       "bytes": 5453
     },
     "index.html": {
-      "sha256": "62a09f07968123563248e388f8808ca4e4390bd4ff9e6dd0a3c6f4edc3287b38",
-      "bytes": 1970600,
+      "sha256": "4dbc32511c2b9e5c85cb7a793d992a22319a1cae3c6bd3b3986174ae8719971e",
+      "bytes": 1968923,
       "upstream_sha256": "62d1521cff9f1a1976f464000fa97fe572a5518883192966ae5aa421753d5746"
     },
     "lang/af.json": {
@@ -7037,5 +7051,6 @@
       "generator": "orion-web tools/lang_index.py at commit 3ff5cbbbaf84",
       "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
     }
-  ]
+  ],
+  "chain": "0001 is applied in the tree AND is still needed on the page the site serves - measured 2026-12-28: its hunk applies there (succeeded at 4840, offset 61) and the files:{k:a_files} entry it removes is present on that page, while the tree carries one fewer a_files because the patch is applied. 0002 was retired on 2026-12-28: the served page rewrote that block, 0004 carries the two facts it still needed, and the copy in the tree was reversed by 0002 to 4dbc32511c2b so the copy no longer holds bytes no patch explains. 0003 is declared and NOT applied in the tree by design - the vendored tree lags the newest patch and the pin branch closes the gap - so do not fix the chain by applying it."
 }
