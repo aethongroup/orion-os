@@ -1,1 +1,1 @@
-{"at":"2026-12-28T11:40:07Z","run":"52279375900","job":"build","phase":"programs: can a person install and run something","stage":"programs: can a person install and run something","elapsed":1475}
+{"at":"2026-12-28T11:40:33Z","run":"52247389390","job":"build","phase":"firstboot [still in step 74, the first boot of the installed system: 9018s of 5400s, last sign of life 25s ago]","stage":"none","elapsed":9018}
