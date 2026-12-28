@@ -25,3 +25,15 @@ So, before touching a generated file:
 - Never hand-edit one, and never read a difference as a defect in someone else's patch until the
   writer has had its say on the final tree. Half a writer's run is worse than none: `lang_index.py`
   alone leaves the file in a state no commit has ever carried.
+
+## A status taken through a pipe is the pipe's status
+
+`cmd | tail -4; echo $?` reports `tail`'s status, not `cmd`'s, and it reads as a green. Three findings
+on 2026-12-28 came from that one line, and the lint that refuses a status read after a pipe cannot
+catch an ad-hoc command at a terminal - it reads added lines in a diff. So the habit is the only host
+for this one:
+
+- `cmd; rc=$?` with nothing after the command, then test `$rc`.
+- If a pipe is genuinely needed, take the first element: `cmd | tail -4; rc=${PIPESTATUS[0]}`.
+
+A gate's exit code is the verdict; a formatter's exit code is a formatter's opinion.
