@@ -697,7 +697,7 @@ jobs:
       - name: Publish the verdict into the tree
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           # A cancelled job keeps running its always() steps, so without this a cancel publishes
           # something that reads like a result. Run 51209383317 was cancelled 92 minutes in and the
           # tree recorded "crashed" for it, which is a word about the product for an event that was
@@ -870,9 +870,19 @@ jobs:
       - name: Publish the frames where a URL returns them
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -uo pipefail
+          # THE RELEASE IDENTITY, NOT THE ACTIONS TOKEN. The default token can create a release on this
+          # repository, which is why this published with it for months - and a release written by the
+          # Actions identity is a release whose author is the runner, indistinguishable from one any
+          # other workflow could have made. Measured 2026-12-28 by the org scan: this job was one of
+          # seven writing a release on github.token. An empty secret is COULD-NOT-RUN, not a silent
+          # fall back to the token that used to be here.
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "COULD-NOT-RUN: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish the frames with. Nothing was published; the artifact still carries them."
+            exit 3
+          fi
           tag="proof-$GITHUB_RUN_ID"
           {
             echo "Android proof for run [$GITHUB_RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`$GITHUB_SHA\`."
@@ -983,7 +993,7 @@ jobs:
       - name: Prune old proof releases
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -uo pipefail
           keep=5

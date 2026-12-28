@@ -62,7 +62,7 @@ jobs:
       # publish with whatever the run happened to be given.
       - name: the release token is there
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           # The run's own token, not a stored PAT. Every other workflow in this repository publishes
           # with it, it is scoped to this run and expires with it, and a long-lived credential on a
@@ -98,7 +98,7 @@ jobs:
 
       - name: that run measured what it built
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -118,7 +118,7 @@ jobs:
 
       - name: take that run's ISO
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
           RID="${{ inputs.run_id }}"
@@ -154,9 +154,16 @@ jobs:
 
       - name: volumes, notes and the release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -e
+          # THE RELEASE IDENTITY, NOT THE ACTIONS TOKEN. Flagged by the org scan on 2026-12-28 as one of
+          # seven jobs publishing on the default token. An empty secret refuses rather than falling back:
+          # a release authored by the runner is indistinguishable from one any workflow could have made.
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "COULD-NOT-RUN: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish with. Nothing was published."
+            exit 3
+          fi
           cd /tmp/iso
           TAG="${{ inputs.tag }}"
           ISO_BYTES=$(stat -c%s $ISO_NAME)
@@ -213,7 +220,7 @@ jobs:
         # between a rehearsal and a release.
         if: ${{ !inputs.draft }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
           # The tree of the run being published, not of this workflow's default branch: the
