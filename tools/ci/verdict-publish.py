@@ -96,11 +96,20 @@ def main(argv):
     order = subprocess.run([sys.executable, COMPARE, '--file', there, '--run-id', run_id],
                            capture_output=True, text=True)
     print((order.stdout or '').strip())
+    pointer_stays = False
     if order.returncode == 1:
         print('run %s did not publish: %s already names a newer run, whose verdict stands'
               % (run_id, args.to))
-        return 0
-    if order.returncode not in (0, 3):
+        # A RUN THAT MAY NOT MOVE THE POINTER STILL KEEPS ITS OWN ANSWER. Returning here used to mean a
+        # run that lost the race published nothing at all, so the only place its verdict existed was a
+        # log that dies with the runner. Measured 2026-12-28: run 52299218711 wrote its verdict at
+        # 12:56:24Z and run 52247389390 replaced it at 13:00:49Z; with the newer run's record standing,
+        # the older run's answer has to live somewhere that outlasts the job. It goes beside the pointer
+        # as its own file, and the pointer is not written.
+        if not args.also_file:
+            return 0
+        pointer_stays = True
+    if order.returncode not in (0, 1, 3):
         print('COULD-NOT-PUBLISH: the order against %s could not be judged (%s)'
               % (args.to, (order.stderr or order.stdout).strip()[:200]), file=sys.stderr)
         return 3
@@ -139,9 +148,10 @@ def main(argv):
                     return 3
                 continue
             os.makedirs(os.path.join(wt, 'proof'), exist_ok=True)
-            with open(os.path.join(wt, TARGET), 'w', encoding='utf-8') as fh:
-                json.dump(rec, fh, indent=1)
-                fh.write('\n')
+            if not pointer_stays:
+                with open(os.path.join(wt, TARGET), 'w', encoding='utf-8') as fh:
+                    json.dump(rec, fh, indent=1)
+                    fh.write('\n')
             # The run's own rows travel in the same commit, so a reader who finds the verdict finds the
             # table it was decided from. A run with no rows publishes none: an older run's table under
             # this run's verdict would be the same lie in another file.
@@ -157,7 +167,8 @@ def main(argv):
                 extra.append(rel)
             git(wt, 'config', 'user.name', 'orion-ci')
             git(wt, 'config', 'user.email', 'ci@orion.invalid')
-            git(wt, 'add', TARGET)
+            if not pointer_stays:
+                git(wt, 'add', TARGET)
             for rel in extra:
                 git(wt, 'add', rel)
             c = git(wt, 'commit', '-m', 'verdict: build-iso run %s (%s)'
@@ -192,12 +203,16 @@ def main(argv):
                 if ref == args.to:
                     return 1
             else:
-                print('published run %s (%s) to %s' % (run_id, rec.get('verdict'), ref))
+                if pointer_stays:
+                    print('published run %s (%s) to %s as its own file; %s still names the newer run'
+                          % (run_id, rec.get('verdict'), ref, TARGET))
+                else:
+                    print('published run %s (%s) to %s' % (run_id, rec.get('verdict'), ref))
                 published.append(ref)
         finally:
             git(args.repo, 'worktree', 'remove', '--force', wt)
             shutil.rmtree(wt, ignore_errors=True)
-    if args.to not in published:
+    if args.to not in published and not pointer_stays:
         print('COULD-NOT-PUBLISH: %s was not written, and it is the file that must name the newest run'
               % args.to, file=sys.stderr)
         return 1

@@ -2076,7 +2076,15 @@ jobs:
               json.dump(rec, f, indent=1)
               f.write('\n')
           PY
+          # EVERY RUN KEEPS ITS OWN VERDICT, WHICHEVER RUN WINS THE POINTER. tools/ci/verdict-publish.py
+          # refuses to overwrite a newer run's record, and that refusal is right - but it also meant a
+          # run that lost that race published nothing, so its answer lived only in a log that dies with
+          # the runner. The per-run file is that answer, kept beside the pointer rather than instead of
+          # it: a cancelled run that finishes after its replacement leaves its own record and moves
+          # nothing.
+          cp proof/iso-last-run.json "proof/verdict-$GITHUB_RUN_ID.json"
           PUB_ARGS=()
           if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then PUB_ARGS+=(--also-file "proof/rows-$GITHUB_RUN_ID.txt"); fi
+          PUB_ARGS+=(--also-file "proof/verdict-$GITHUB_RUN_ID.json")
           python3 tools/ci/verdict-publish.py --file proof/iso-last-run.json --to main --also-branch ${PUB_ARGS[@]+"${PUB_ARGS[@]}"}
 
