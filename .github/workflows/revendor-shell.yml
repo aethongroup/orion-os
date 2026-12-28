@@ -386,8 +386,11 @@ jobs:
       # fetch-shell.py moves build.json's digest after a patch; this fixture proves it does, on a
       # two-patch chain, and fails when the tail does nothing.
       - name: A two-patch chain leaves build.json on the shipped page
+        id: gate_chain_digest
         timeout-minutes: 5
-        run: python3 build/tests/shell-patch-chain-digest.py
+        run: |
+          printf '%s\n' "A two-patch chain leaves build.json on the shipped page" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
+          python3 build/tests/shell-patch-chain-digest.py
 
       - name: The tree is one generation, or say which check broke
         id: gate_tree_generation
