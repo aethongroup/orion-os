@@ -1,1 +1,1 @@
-{"at":"2026-12-28T10:48:12Z","run":"52247389390","job":"build","phase":"stage 3b: the installed user's password is the one the installer declares [still in step 74, the first boot of the installed system: 5877s of 5400s, last sign of life 31s ago]","stage":"none","elapsed":5877}
+{"at":"2026-12-28T10:49:00Z","run":"52247389390","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":5925}
