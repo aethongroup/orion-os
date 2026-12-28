@@ -1,1 +1,1 @@
-{"at":"2026-12-28T05:49:58Z","run":"52227991756","job":"build","phase":"performance: does the booted image write the profile orion-perf reports","stage":"performance: does the booted image write the profile orion-perf reports","elapsed":936}
+{"at":"2026-12-28T05:50:09Z","run":"52227991756","job":"build","phase":"performance: the panel with orion-performance.service stopped","stage":"performance: the panel with orion-performance.service stopped","elapsed":947}
