@@ -173,6 +173,19 @@ jobs:
         run: |
           python3 build/check-shell-parses.py
 
+      # THE BASE SHELL IS GENERATED, NOT AUTHORED. build/live/.../shell/index.html is the fetched shell, and every
+      # change the image makes to it is a declared patch under build/shell-patches/. On 2026-12-28 a lane edited the
+      # base directly for the perf panel - already patch 0002 - and again for a ctrl+k instrument; patch 0002 then
+      # could not apply, the language gate stopped at "UNMEASURED: the declared patch 0002-... does not apply", and
+      # the build died at a step whose name is about language packs, with four later steps falling over as
+      # consequences. This asks the question at minute one and names the patch that broke.
+      - name: The committed shell is a link in the declared patch chain, and nobody edited the base
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          python3 build/check-patch-chain.py --self-test
+          python3 build/check-patch-chain.py
+
       - name: No signing keys in the tree
         timeout-minutes: 15
         shell: bash
