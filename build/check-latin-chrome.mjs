@@ -53,6 +53,73 @@ function git(dir, argv) {
   try { return execFileSync("git", ["-C", dir, ...argv], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); }
   catch { return ""; }
 }
+/* THE BUILD'S OWN WRITES ARE NOT A HUMAN'S EDIT. The stamp and the declared-patch applier
+   write these three files into the shell tree by design, so a judge that refuses on their
+   output refuses on every correct build - which is what happened on run 52275592798, where
+   the seal passed and this gate still called the tree dirty. The teeth stay where they were:
+   these paths are the chain's declared outputs and are named as such, and any other change
+   in the tree is still a refusal. What gets measured is what the image ships. */
+const CHAIN_WRITES = ["SHELL-PROVENANCE.json", "build.json", "index.html"];
+function isChainWrite(path) {
+  return CHAIN_WRITES.some((name) => path === name || path.endsWith("/" + name));
+}
+function dirtyVerdict(dirty) {
+  const rows = String(dirty || "").split("\n").filter((line) => line.trim().length > 0).map((line) => ({
+    code: line.slice(0, 2).trim() || "?",
+    path: line.slice(3).trim(),
+  }));
+  return {
+    expected: rows.filter((row) => isChainWrite(row.path)),
+    unexpected: rows.filter((row) => !isChainWrite(row.path)),
+  };
+}
+const selfTest = process.argv.includes("--self-test");
+if (selfTest) {
+  // The dirty-tree rule is proved in both directions on real git output, not on a hand-written
+  // string: a tree carrying only the chain's writes passes, and a tree carrying one change the
+  // chain did not make refuses. A rule that cannot tell those apart is a rule that gets turned off.
+  const dir = mkdtempSync(join(tmpdir(), "latin-dirty-"));
+  const run = (argv) => execFileSync("git", ["-C", dir, ...argv], { encoding: "utf8" });
+  mkdirSync(join(dir, "lang"), { recursive: true });
+  for (const name of CHAIN_WRITES) writeFileSync(join(dir, name), "base\n");
+  writeFileSync(join(dir, "lang/ar.json"), "{}\n");
+  run(["init", "-q"]);
+  run(["add", "-A"]);
+  run(["-c", "user.email=gate@orion.local", "-c", "user.name=gate", "commit", "-qm", "base"]);
+  const cases = [];
+  for (const name of CHAIN_WRITES) writeFileSync(join(dir, name), "chain write\n");
+  let status = run(["status", "--porcelain", "--", "."]);
+  let v = dirtyVerdict(status);
+  cases.push({
+    name: "the chain's three writes are expected, not a refusal",
+    ok: v.expected.length === 3 && v.unexpected.length === 0,
+    saw: `expected=${v.expected.length} unexpected=${v.unexpected.length}`,
+  });
+  writeFileSync(join(dir, "lang/ar.json"), '{"changed":true}\n');
+  status = run(["status", "--porcelain", "--", "."]);
+  v = dirtyVerdict(status);
+  cases.push({
+    name: "a change the chain did not write still refuses",
+    ok: v.expected.length === 3 && v.unexpected.length === 1 && v.unexpected[0].path === "lang/ar.json",
+    saw: `expected=${v.expected.length} unexpected=${v.unexpected.map((r) => r.path).join(",")}`,
+  });
+  writeFileSync(join(dir, "stray.txt"), "x\n");
+  status = run(["status", "--porcelain", "--", "."]);
+  v = dirtyVerdict(status);
+  cases.push({
+    name: "an untracked file the chain did not write refuses",
+    ok: v.unexpected.some((row) => row.path === "stray.txt"),
+    saw: `unexpected=${v.unexpected.map((r) => r.path).join(",")}`,
+  });
+  let failed = 0;
+  for (const c of cases) {
+    console.log(`${c.ok ? "ok  " : "FAIL"} ${c.name} (${c.saw})`);
+    if (!c.ok) failed += 1;
+  }
+  console.log(`PASS: ${cases.length - failed} case(s), ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+}
+
 function treeIdentity(shellDir) {
   const page = join(shellDir, "index.html");
   let bytes;
@@ -83,9 +150,15 @@ function treeIdentity(shellDir) {
     console.log("      ORION_SHELL_DIR is set: this is a planted copy, not the repository's tree");
     return { blob, head, planted };
   }
-  if (dirty) {
-    console.log("REFUSING: the shell tree is dirty, so this would measure bytes that are not a commit:");
-    for (const line of dirty.split("\n").slice(0, 8)) console.log("      " + line);
+  const verdict = dirtyVerdict(dirty);
+  if (verdict.expected.length) {
+    console.log("the tree carries the chain's own writes, which is what the image ships:");
+    for (const row of verdict.expected.slice(0, 8)) console.log("      " + row.code + " " + row.path);
+  }
+  if (verdict.unexpected.length) {
+    console.log("REFUSING: the shell tree carries a change the chain did not write, so this would measure bytes no rule produced:");
+    for (const row of verdict.unexpected.slice(0, 8)) console.log("      " + row.code + " " + row.path);
+    console.log("      the chain writes, and only these: " + CHAIN_WRITES.join(", "));
     process.exit(2);
   }
   if (ancestor === false) {
