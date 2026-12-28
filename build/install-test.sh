@@ -1706,6 +1706,11 @@ else
 fi
 ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | sed 's/^/BINDER_DEV3= /'
 echo "ANDROID_KO=[$(find /lib/modules/$(uname -r) -name 'binder*ko*' 2>/dev/null | tr '\n' ' ')]"
+# WHY THERE IS NO MODULE, IN THE ROW RATHER THAN IN A BUILD LOG. The image hook that compiles binder
+# writes its own refusal to /usr/share/orion/android/STATE ("unavailable: binder_linux.ko did not
+# compile against 6.1.0-x: <error>") and the build carries on. Without this line a module that never
+# compiled reads as "modprobe rc 1" in the row, which names the symptom and not the cause.
+echo "ANDROID_STATE=[$(cat /usr/share/orion/android/STATE 2>/dev/null | tr '\n' '|' | tr '|' '/' | cut -c1-300)]"
 echo "ANDROID_WAYLAND=[$(dpkg -l cage waydroid 2>/dev/null | grep '^ii' | awk '{printf "%s ", $2}')]"
 echo ORIONSTEP_android
 EOS
@@ -1726,12 +1731,13 @@ then
   echo "android probe: dmesg tail at the mount ${BINDERFS_WHY:-unread}"
   ANDROID_KO="$(grep -o 'ANDROID_KO=\[.*\]' "$CURLOG" | tail -1)"
   ANDROID_WL="$(grep -o 'ANDROID_WAYLAND=\[.*\]' "$CURLOG" | tail -1)"
+  ANDROID_STATE="$(grep -o 'ANDROID_STATE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^ANDROID_STATE=//')"
   echo "android probe: modprobe rc ${BINDER_RC:-?}, binder device nodes ${BINDER_DEV:-?}, binderfs mount rc ${BINDERFS_RC:-?}"
   echo "android probe: ${ANDROID_KO:-ANDROID_KO=?} ${ANDROID_WL:-ANDROID_WAYLAND=?}"
   if [ "${BINDER_RC:-1}" = 0 ] && [ "${BINDER_DEV:-0}" -ge 1 ]; then
     claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder" "install-logs/serial-boot2.log" "proven"
   else
-    claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder (modprobe rc ${BINDER_RC:-?})" "install-logs/serial-boot2.log" "failed"
+    claim "android-binder" "the installed kernel loads the Android binder driver and exposes /dev/binder (modprobe rc ${BINDER_RC:-?}; the image says ${ANDROID_STATE:-nothing about why})" "install-logs/serial-boot2.log" "failed"
   fi
   BINDER_RELOAD="$(grep -o 'BINDER_RELOAD_RC=[0-9a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
   BINDER_UNLOAD="$(grep -o 'BINDER_UNLOAD_RC=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
@@ -1762,7 +1768,7 @@ then
     # built without binderfs from a mount that was refused, and those are different fixes. The probe
     # already prints /proc/filesystems and the dmesg tail; both go in the row so the next reader does
     # not have to find the job log to know which machine this is.
-    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes (mount rc ${BINDERFS_RC:-?}; /proc/filesystems says ${BINDER_FS:-unread}; dmesg tail ${BINDERFS_WHY:-unread})" "install-logs/serial-boot2.log" "limit"
+    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes (mount rc ${BINDERFS_RC:-?}; /proc/filesystems says ${BINDER_FS:-unread}; dmesg tail ${BINDERFS_WHY:-unread}; the image says ${ANDROID_STATE:-nothing about why})" "install-logs/serial-boot2.log" "limit"
   fi
 else
   echo "ERROR: could not run the Android gate on the installed system"
