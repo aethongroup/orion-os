@@ -606,7 +606,7 @@ for block in blocks:
     label = next((l.strip() for l in block.splitlines()
                   if re.match(r'\s*(label|menuentry)', l)), block.splitlines()[0].strip())
     if 'vmlinuz' not in block:
-        print('serial-console: %s: not a kernel entry, no console rule: %s' % (short, label))
+        print('serial-console: %s: no vmlinuz in this block, so there is no kernel command line to check: %s' % (short, label))
         continue
     if 'console=ttyS0' not in block:
         print('FAIL: %s: the entry writes nothing to the serial port the harness reads, so no row can '

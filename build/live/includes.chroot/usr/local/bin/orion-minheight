@@ -31,17 +31,37 @@ def prop(w, name):
     return run("xprop", "-id", w, name)
 
 
-def note(msg):
-    """Say what this did, when asked. Off by default: .xinitrc starts the watcher with its output thrown away,
-    and a watcher nobody can question is how "running as pid 1498 and it measured 300 px" became the only fact
-    anyone had about it (ORION ISO run 52247389390, 2026-12-28). ORION_MIN_H_DEBUG=1 writes one line per window
-    it looks at to /tmp/orion-minheight.log."""
-    if os.environ.get("ORION_MIN_H_DEBUG"):
-        try:
-            with open("/tmp/orion-minheight.log", "a") as fh:
-                fh.write(msg + "\n")
-        except OSError:
-            pass
+LOG = os.environ.get("ORION_MIN_H_LOG", "/tmp/orion-minheight.log")
+LOG_KEEP = 200
+_seen = set()
+
+
+def note(msg, once=False):
+    """Say what this did, ALWAYS, in a file a row can read.
+
+    Measured 2026-12-28, run 52279375900: the window-floor row reported "the watcher is running as pid 1488
+    and it measured 300 px", and that was the only fact anyone had. The watcher stayed silent unless
+    ORION_MIN_H_DEBUG was set, and .xinitrc starts it with its output thrown away, so a watcher that ran and
+    did nothing and a watcher that never looked at the window were the same fact from outside. A watcher that
+    cannot be questioned is not a measurement. It now writes its own account: the display it is on, the screen
+    height it read, how many windows it found, and what it decided about each - bounded, so a long session
+    cannot fill /tmp. once=True records a state line the first time it is seen, so a watcher that cannot act
+    says why once rather than a thousand times.
+    """
+    if once:
+        if msg in _seen:
+            return
+        _seen.add(msg)
+    try:
+        with open(LOG, "a") as fh:
+            fh.write("%s %s\n" % (time.strftime("%H:%M:%S"), msg))
+        if os.path.getsize(LOG) > 64000:
+            with open(LOG) as fh:
+                lines = fh.readlines()[-LOG_KEEP:]
+            with open(LOG, "w") as fh:
+                fh.writelines(lines)
+    except OSError:
+        pass
 
 
 def check(w, sh):
@@ -73,8 +93,18 @@ def check(w, sh):
 
 def main():
     once = "--once" in sys.argv
+    note("start: display=%s min_h=%d log=%s" % (os.environ.get("DISPLAY") or "(unset)", MIN_H, LOG), once=True)
     while True:
         sh = screen_h()
+        if sh <= 0:
+            # NO SCREEN HEIGHT MEANS THIS WATCHER CANNOT ACT AT ALL, and that is exactly the state that looks
+            # like "running as pid N and the window stayed 300 px". DISPLAY unset in .xinitrc's environment
+            # produces it, and so does an X server that is not answering yet.
+            note("screen_h=0 from `xdotool getdisplaygeometry` with DISPLAY=%r: cannot act on any window"
+                 % (os.environ.get("DISPLAY") or "(unset)"), once=True)
+        elif sh < MIN_H:
+            note("screen_h=%d is shorter than min_h=%d, so no window can be grown on this screen" % (sh, MIN_H),
+                 once=True)
         if sh >= MIN_H:
             # --class "" IS NOT A WILDCARD, AND THAT IS THE LIKELIEST REASON NOTHING WAS GROWN. xdotool takes
             # the argument as a regular expression; an empty one is either rejected or matches nothing depending
@@ -83,7 +113,12 @@ def main():
             # present at /usr/local/bin/orion-minheight and running as pid 1498, the probe window stayed at
             # 300 px. '.*' is a wildcard in every build.
             found = run("xdotool", "search", "--onlyvisible", "--class", ".*").split()
-            note("screen_h=%d windows=%d" % (sh, len(found)))
+            note("screen_h=%d windows=%d" % (sh, len(found)), once=True)
+            if not found:
+                # A watcher with no windows to look at is indistinguishable from a window it refused to grow,
+                # unless it says so. This line is the difference.
+                note("xdotool search --onlyvisible --class .* returned no window id: nothing was looked at",
+                     once=True)
             for w in found:
                 try:
                     check(w, sh)

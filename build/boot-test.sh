@@ -1134,7 +1134,13 @@ shot /tmp/shots/p4-window-floor.ppm
 MH_MAX="$(mhprobe max 'w.maximize()')"
 MH_FULL="$(mhprobe full 'w.fullscreen()')"
 ser --send "pkill -f 'title=.mh-' ; true" --timeout 10 >/dev/null 2>&1
+# THE WATCHER'S OWN ACCOUNT, IN THE ROW. Run 52279375900 left one fact behind: "the watcher is running as
+# pid 1488 and it measured 300 px". A watcher that ran and did nothing and a watcher that never looked at
+# the window were the same fact from outside, so the row could not say which. orion-minheight now writes
+# what it read and what it decided (bounded), and the row quotes it rather than describing a pid.
+MH_SAID="$(ask MHSAID 'echo "MHSAID_${TAG}=$(tail -6 /tmp/orion-minheight.log 2>/dev/null | tr "\n" ";")"')"
 echo "window floor: watcher=${MHW:-?} small=${MH_SMALL:-?} maximized=${MH_MAX:-?} fullscreen=${MH_FULL:-?} (opened at 300)"
+echo "window floor: watcher said: ${MH_SAID:-no log}"
 if [ -z "${MHW_BIN:-}" ]; then
   claim "window-floor" "no window is shorter than 640 px (the watcher's own state could not be read, so nothing is known about it)" "serial.log" "unproven"
 elif [ "$MHW_BIN" = "none" ]; then
@@ -1142,7 +1148,7 @@ elif [ "$MHW_BIN" = "none" ]; then
 elif [ -z "${MHW_PID:-}" ]; then
   claim "window-floor" "no window is shorter than 640 px (orion-minheight is installed at $MHW_BIN and is not running in the booted session)" "serial.log" "failed"
 elif [ -z "${MH_SMALL:-}" ]; then
-  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID, but the probe window's height could not be read)" "p4-window-floor.png" "unproven"
+  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID, but the probe window's height could not be read; the watcher said: ${MH_SAID:-no log})" "p4-window-floor.png" "unproven"
 elif [ "${MH_SMALL:-0}" -ge 640 ] 2>/dev/null; then
   if [ "${MH_MAX:-0}" -gt 0 ] && [ "${MH_FULL:-0}" -gt 0 ] 2>/dev/null; then
     claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px under the real window manager by pid $MHW_PID; maximized (${MH_MAX}) and fullscreen (${MH_FULL}) windows are left alone" "p4-window-floor.png" "proven"
@@ -1150,7 +1156,7 @@ elif [ "${MH_SMALL:-0}" -ge 640 ] 2>/dev/null; then
     claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px, but the maximized (${MH_MAX:-?}) and fullscreen (${MH_FULL:-?}) windows could not be measured" "p4-window-floor.png" "unproven"
   fi
 else
-  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID and it measured ${MH_SMALL} px)" "p4-window-floor.png" "failed"
+  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID and it measured ${MH_SMALL} px; the watcher said: ${MH_SAID:-no log})" "p4-window-floor.png" "failed"
 fi
 
 # The dock and the launcher, at two sizes: the surface the shell's dock/glass change touches.
