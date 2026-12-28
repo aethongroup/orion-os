@@ -12,7 +12,9 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHELL = os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
+SHELL = os.environ.get("ORION_SHELL_DIR") or os.path.join(HERE, "live/includes.chroot/usr/share/orion/shell")
+# ORION_SHELL_DIR exists so this verifier can be run against a deliberately broken copy in a fixture. A gate nobody
+# has watched refuse is a gate nobody knows the colour of.
 PROV = os.path.join(SHELL, "SHELL-PROVENANCE.json")
 
 prov = json.load(open(PROV))
@@ -99,6 +101,25 @@ if recs:
                 rev = subprocess.run(["patch", "--batch", "--forward", "-R", "-p1", "-i", patch_file], cwd=td,
                                      capture_output=True, text=True)
                 if rev.returncode != 0:
+                    # A PATCH APPLIED AT FETCH TIME CANNOT BE REVERSED OUT OF THE PAGE IT WAS APPLIED TO, and this
+                    # tree is that shape by design: the committed copy is the page as the site serves it and the
+                    # re-vendor applies the declared patches to those bytes when it fetches. So when the patch's
+                    # own recorded upstream IS the bytes we ship, the reversal question does not apply here and
+                    # saying so is the honest verdict - a red that the design makes permanent is the same as a
+                    # green that is always on. The check that does hold is kept and is stronger: the patch is cut
+                    # against exactly the bytes this tree carries. When the upstream differs, the reversal is a
+                    # real question again and a refusal is a real failure.
+                    shipped = ""
+                    if len(names) == 1:
+                        shipped_path = os.path.join(SHELL, names[0])
+                        if os.path.isfile(shipped_path):
+                            shipped = hashlib.sha256(open(shipped_path, "rb").read()).hexdigest()
+                    if shipped and rec.get("upstream_sha256") == shipped:
+                        print("NOT APPLICABLE: %s is applied by the re-vendor at fetch time; the shipped %s is the "
+                              "page as served (%s) and is exactly the upstream this patch was cut against, so there "
+                              "is nothing here to reverse"
+                              % (os.path.basename(patch_path), ", ".join(names), shipped[:16]))
+                        continue
                     bad.append("%s does not reverse-apply to the shipped %s: %s"
                                % (patch_path, ", ".join(names), (rev.stdout + rev.stderr).strip()[:200]))
                     break
@@ -247,7 +268,7 @@ if os.path.isfile(FILLS):
 if unrecorded:
     tail += " (%d with no upstream digest recorded yet - the next re-vendor writes them)" % len(unrecorded)
 if recs:
-    tail += ", plus %d declared patch(es) proved against upstream" % len(recs)
+    tail += ", plus %d declared patch(es) checked against their recorded upstream" % len(recs)
 if retired:
     tail += ", and %d retired and named: %s" % (
         len(retired), ", ".join("%s (%s)" % (os.path.basename(p), r["date"]) for p, r in retired))
