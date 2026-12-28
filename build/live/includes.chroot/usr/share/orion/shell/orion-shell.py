@@ -814,6 +814,39 @@ class Shell:
       window.ORBIT_HOST=H;
     })();"""
 
+    JS_ERROR_JS = """(function(){
+      /* A PAGE THAT THROWS IN ITS OWN KEY HANDLER MUST LEAVE A TRACE. On 2026-12-28 run 52194079668 the
+         keyboard reached the page - two keydowns recorded, and ORION_DESKTOP_READY focused on the very
+         first ladder attempt - and ctrl+k still opened nothing: 0.009 of the screen changed at boot, and
+         nothing at all at 1440x900. openCmd() is the whole body of that binding, so an exception inside it
+         is the likeliest reason, and an exception there leaves nothing on the console. The page fails
+         silently, the row reads as a product that ignored the key, and a night goes into the keyboard that
+         was already working. This hook reports every error and every unhandled rejection to the host, which
+         prints ORION_SHELL js-error=... with the message, the file, the line and the stack, so the next boot
+         test says why instead of how much of the screen moved. Installed before any page script runs; keeps
+         the first forty so a loop cannot fill the console; never throws itself. */
+      var st={count:0,first:[]};
+      try{window.__orionErrors=st}catch(e){}
+      function post(o){try{window.webkit.messageHandlers.orion.postMessage(JSON.stringify(o))}catch(e){}}
+      function rec(kind,msg,src,line,col,stack){
+        try{
+          st.count++;
+          var row={kind:String(kind||''),msg:String(msg||'').slice(0,300),src:String(src||'').slice(0,200),
+                   line:line||0,col:col||0,stack:String(stack||'').slice(0,600)};
+          if(st.first.length<40)st.first.push(row);
+          post({cmd:'jserror',kind:row.kind,msg:row.msg,src:row.src,line:row.line,col:row.col,stack:row.stack,count:st.count});
+        }catch(e){}
+      }
+      addEventListener('error',function(e){
+        try{ if(e&&e.target&&e.target!==window&&e.target.tagName){ rec('resource',e.target.tagName+' failed to load',e.target.src||e.target.href||'',0,0,''); return } }catch(x){}
+        rec('error',e&&e.message,e&&e.filename,e&&e.lineno,e&&e.colno,e&&e.error&&e.error.stack);
+      },true);
+      addEventListener('unhandledrejection',function(e){
+        var r=e&&e.reason;
+        rec('rejection',(r&&(r.message||r))||'rejected',(r&&r.fileName)||'',(r&&r.lineNumber)||0,0,(r&&r.stack)||'');
+      });
+    })();"""
+
     KEYPROBE_JS = """(function(){
       /* No time window. The first version stopped recording ninety seconds after load, and the boot
          test types well after that on a slow boot - so "probe unread" and "no key ever arrived" printed
@@ -1014,8 +1047,11 @@ class Shell:
             names["ar"][aid] = row.get("name_ar") or row.get("name_en") or aid
         self.emit("ORION_SHELL seed host=%s disk=%s %sGB user=%s lang=%s programs=%d"
                   % (host, disk["name"], disk["size"], user["name"], self.START_LANG, len(progs)))
-        return self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
-                                "names": json.dumps(names, ensure_ascii=False)} + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS + self.HOST_PERF_JS
+        # The error hook goes first: a script that throws while the page is still starting is exactly the
+        # one nothing else would ever report.
+        return self.JS_ERROR_JS + self.START_JS % {"seed": json.dumps(seed), "progs": json.dumps(progs),
+                                                   "names": json.dumps(names, ensure_ascii=False)} \
+            + self.FIRSTBOOT_CHIP_JS + self.KEYPROBE_JS + self.HOST_PERF_JS
 
     def serve_shell(self):
         """Serve the shell directory on loopback, exactly as the site serves it.
@@ -1455,6 +1491,21 @@ class Shell:
         cmd = data.get("cmd")
         # v356 asks for a program over POST /api/apps, by registry id; the host
         # bridge answers it there, where the id is the only thing that travels
+        if cmd == "jserror":
+            # A page error is a fact about this boot, not noise: it is the likeliest reason a key that
+            # reached the page did nothing. One line per distinct error, with a count, so a loop in the
+            # page cannot fill the console with the same sentence forty times.
+            seen = getattr(self, "_jserrors", None)
+            if seen is None:
+                seen = self._jserrors = {}
+            key = "%s|%s|%s" % (data.get("kind"), (data.get("msg") or "")[:120], data.get("line"))
+            seen[key] = seen.get(key, 0) + 1
+            if seen[key] == 1:
+                self.emit("ORION_SHELL js-error=%s kind=%s line=%s col=%s src=%s stack=%s count=%s"
+                          % ((data.get("msg") or "no message")[:300], data.get("kind") or "error",
+                             data.get("line"), data.get("col"), (data.get("src") or "-")[:200],
+                             (data.get("stack") or "-").replace("\n", " ")[:300], data.get("count")))
+            return
         if cmd == "sysinfo":
             self.send("window.orionSysinfo && window.orionSysinfo(%s);" % json.dumps(sysinfo()))
         elif cmd == "power":
