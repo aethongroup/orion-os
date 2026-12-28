@@ -166,19 +166,29 @@ def main(argv):
                 print('nothing to commit on %s: %s' % (ref, (c.stdout or c.stderr).strip()[:160]))
                 published.append(ref)
                 continue
+            # THREE ATTEMPTS OVER FIFTEEN SECONDS IS NOT ENOUGH ON A BUSY MAIN. Measured 2026-12-28: the
+            # 505 backfill ran twice and both times ended "main moved three times" while main was taking a
+            # push every twenty to forty seconds - so the one record the whole mechanism exists to land was
+            # the one it could not land. Eight attempts with a growing pause, the fetch first in each
+            # attempt rather than after the sleep, and the last reason named so a warning says whether the
+            # rebase or the push was the one that lost.
             pushed = False
-            for _ in range(3):
+            last = ''
+            for attempt in range(8):
+                git(args.repo, 'fetch', 'origin', ref)
                 rb = git(wt, 'rebase', 'origin/%s' % ref)
                 if rb.returncode == 0:
                     p = git(wt, 'push', 'origin', 'HEAD:%s' % ref)
                     if p.returncode == 0:
                         pushed = True
                         break
-                time.sleep(5)
-                git(args.repo, 'fetch', 'origin', ref)
+                    last = 'the push: ' + ((p.stderr or p.stdout or '').strip().splitlines() or [''])[-1][:160]
+                else:
+                    last = 'the rebase: ' + ((rb.stderr or rb.stdout or '').strip().splitlines() or [''])[-1][:160]
+                time.sleep(min(2 * (attempt + 1), 10))
             if not pushed:
-                print('::warning title=the verdict was not pushed::run %s is written but %s moved three '
-                      'times' % (run_id, ref))
+                print('::warning title=the verdict was not pushed::run %s is written but %s moved under it '
+                      'eight times; the last attempt lost to %s' % (run_id, ref, last or 'an unnamed error'))
                 if ref == args.to:
                     return 1
             else:
