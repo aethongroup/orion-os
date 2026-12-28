@@ -1,7 +1,7 @@
 {
- "run_id": "52241265983",
- "head_sha": "0ac9d26eb5f7be196fcd21ec98f1dc9c09bf485f",
- "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52241265983",
+ "run_id": "52340336933",
+ "head_sha": "384c108fcca97e003d694808d9829d263f3772b9",
+ "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52340336933",
  "workflow": "build-iso.yml",
  "verdict": "failure",
  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -11,11 +11,11 @@
  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
  "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
  "step_states": {
-  "steps_seen": 82,
-  "failed": 1,
-  "not_run": 28,
-  "unmeasured": 0,
-  "succeeded": 53
+  "steps_seen": 94,
+  "failed": 6,
+  "not_run": 36,
+  "unmeasured": 5,
+  "succeeded": 47
  },
  "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
  "step_states_skipped_jobs": [
@@ -24,7 +24,27 @@
  "failed_steps": [
   {
    "job": "build",
-   "step": "Boot the ISO and prove the desktop from the guest and its pixels"
+   "step": "Every step that runs a command has a bound, and every bound escalates"
+  },
+  {
+   "job": "build",
+   "step": "The desktop proof's own verdict stands"
+  },
+  {
+   "job": "build",
+   "step": "Keep the ISO in the run's artifacts, whatever the claims say"
+  },
+  {
+   "job": "build",
+   "step": "Split the disc into parts a release asset can hold"
+  },
+  {
+   "job": "build",
+   "step": "Keep the parts, their manifest and the disc's own digest"
+  },
+  {
+   "job": "build",
+   "step": "Every language the picker offers renders, not just English"
   }
  ],
  "not_run_steps": [
@@ -40,7 +60,107 @@
   },
   {
    "job": "build",
-   "step": "Keep the desktop proof, pass or fail",
+   "step": "A step that never ran is not a step that failed",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The install test's total cap fires from wall clock, not from a phase boundary",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "A lit console is not a session, and the report decides",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The boot entries can find their menu on a run that built nothing",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The menu's translations reach every label, carets included",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "One product, one version",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The update test hears the machine and says only what it heard",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The boot test's new instruments can report a bad frame, not only a good one",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The system readers answer with the tool's own text, or say nothing answered",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The typing claim fails when the page does not hold focus",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Every stale-shell build is a choice somebody can turn off",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The performance panel's read-back can report a wrong reading, not only a right one",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "A cancelled run writes its own verdict, and a newer run's verdict stands",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "A failed proof still leaves its evidence, under its own run's name",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The scheduled re-vendor the freshness check names exists, and is the one it describes",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The beat fires on its own clock, and a push that fails says so",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Build ISO",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Inspect ISO",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Boot the ISO and prove the desktop from the guest and its pixels",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The desktop proof's manifest, so the artifact exists even when the proof wrote nothing",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Keep the desktop proof, pass or fail, under this run's own name",
    "conclusion": "skipped"
   },
   {
@@ -51,26 +171,6 @@
   {
    "job": "build",
    "step": "The launcher command opens the launcher in a browser",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Keep the ISO in the run's artifacts, whatever the claims say",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Split the disc into parts a release asset can hold",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Keep the parts, their manifest and the disc's own digest",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "The first-boot buttons can be read in every state",
    "conclusion": "skipped"
   },
   {
@@ -115,22 +215,7 @@
   },
   {
    "job": "build",
-   "step": "What this run asked, and what it measured",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
    "step": "Upload the ISO when this run publishes a release",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Upload the screenshots and the build log",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Say where this run's full log is, since the page shows only the start of a long step",
    "conclusion": "skipped"
   },
   {
@@ -142,35 +227,48 @@
    "job": "build",
    "step": "Prove the update path against a local channel",
    "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Install and update test logs",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Keep the install step's own words, so a failed step can still be read",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Upload install proof",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Every language the picker offers renders, not just English",
-   "conclusion": "skipped"
-  },
-  {
-   "job": "build",
-   "step": "Post Run actions/checkout@v4",
-   "conclusion": "skipped"
   }
  ],
  "not_run_steps_is": "these steps never executed, so nothing here is evidence about the code they guard: a skipped step was blocked by an earlier step, and a cancelled step was stopped with the run",
- "last_completed_step": "161 Complete job (success)",
+ "unmeasured_steps": [
+  {
+   "job": "split",
+   "step": "QEMU",
+   "status": "in_progress",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Install onto a 64 GB disk, and prove the marker survives a reboot",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Keep the frames and the serial logs, pass or fail",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Keep the frame and the serial tail, pass or fail",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Post Run actions/checkout@v4",
+   "status": "pending",
+   "conclusion": null
+  }
+ ],
+ "unmeasured_steps_is": "these steps carry no conclusion: the record was read while they were queued or running, or stopped before the machine answered - not a failure of what they were there to prove",
+ "last_completed_step": "169 Complete job (success)",
  "build_job_status": "completed",
- "branch": "iso-head-0ac9d26eb"
+ "rows": {
+  "file": "proof/rows-52340336933.txt",
+  "state": "present",
+  "why": "this run wrote its own rows from its install proof"
+ },
+ "branch": "main"
 }
