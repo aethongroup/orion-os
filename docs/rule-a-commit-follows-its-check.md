@@ -23,3 +23,11 @@ Two rules, both short:
 The same applies to `git apply -3`: a patch that `--check` refuses is a patch cut against a tree that is not this one.
 Force the merge and the conflict markers are yours to resolve, in a workflow file, by hand, at whatever hour this is.
 Stop, and say the base has moved.
+
+## The cost, measured
+
+It was not free. orion-os run **52328097019** - event push, head `f4156c47` (the broken commit), workflow
+`.github/workflows/build-iso.yml` - completed **failure**, and its job list comes back empty, which is what an
+unparseable workflow file produces. Nothing was lost (the ISO is unpublished and that run could not have produced an
+artifact), but a forced patch on a shared branch does reach the runners, and the next person should know that
+"reverted and verified" describes the file, not the queue.
