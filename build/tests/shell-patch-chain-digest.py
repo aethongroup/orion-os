@@ -89,6 +89,11 @@ def main():
     fails = 0
     with tempfile.TemporaryDirectory(prefix="patch-chain-") as tmp:
         shell, patches, prov, upstream = build_fixture(tmp)
+        # A BACKUP LEFT BY `patch` SHIPS. Every re-vendor since v849 committed index.html.orig into
+        # the image, so this plants one before the chain and requires it gone afterwards: without the
+        # removal in apply_declared_patches this assertion fails, which is the point.
+        with open(os.path.join(shell, "index.html.orig"), "w") as fh:
+            fh.write("the page as it was before the patch\n")
         mod = load_fetch()
         recs = run(mod, tmp, patches, prov)
         shipped = hashlib.sha256(open(os.path.join(shell, "index.html"), "rb").read()).hexdigest()
@@ -112,6 +117,14 @@ def main():
         else:
             fails += 1
             print("FAIL the digest is still the pre-patch page: the tail did nothing")
+        stray = sorted(n for n in os.listdir(shell) if n.endswith(".orig"))
+        if not stray:
+            print("PASS the chain leaves no .orig backup in the shell tree - a patch leftover is not a"
+                  " file a person receives")
+        else:
+            fails += 1
+            print("FAIL the chain left %s in the shell tree: a patch backup ships to every install"
+                  % ", ".join(stray))
 
     # AND THE TAIL'S ABSENCE MUST BE VISIBLE. Same fixture, patches applied by `patch` alone with no
     # tail: build.json keeps the pre-patch digest and the page has moved, which is exactly the state

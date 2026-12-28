@@ -40,6 +40,7 @@ import argparse
 import datetime
 import concurrent.futures
 import functools
+import glob
 import hashlib
 import http.server
 import json
@@ -1041,12 +1042,24 @@ def apply_declared_patches(shell, files, old_prov):
                      "written:\n%s\nThe upstream page changed under it. Re-cut the patch against the "
                      "page this fetch brought."
                      % (rel, name, (dry.stdout + dry.stderr).strip()[:800]))
-        r = subprocess.run(["patch", "-p1", "-i", os.path.abspath(path)], cwd=shell,
+        # A BACKUP FILE IS NOT A FILE A PERSON RECEIVES. Every re-vendor since v849 committed
+        # usr/share/orion/shell/index.html.orig into the image: `patch` writes it when a hunk does
+        # not match byte for byte, the re-vendor commits the whole tree, and the squashfs carries
+        # it to every install - 1.9 MB of the page as it was before the patch, on a disc people
+        # download. Measured 2026-12-28 on run 52247389390: the installed system is 14,270,558,208
+        # bytes and 1,968,326 of them are that leftover. Two changes, because either alone leaves a
+        # path open: no backup is made, and any backup already in the tree is removed below.
+        r = subprocess.run(["patch", "-p1", "--no-backup-if-mismatch", "-i", os.path.abspath(path)],
+                           cwd=shell,
                            capture_output=True, text=True)
         if r.returncode != 0:
             sys.exit("declared patch %s no longer applies to the fetched %s:\n%s\n"
                      "The upstream page changed under it. Nothing was recorded."
                      % (rel, name, (r.stdout + r.stderr).strip()[:800]))
+        for stray in sorted(glob.glob(os.path.join(shell, "*.orig"))):
+            os.remove(stray)
+            print("removed %s: a patch backup is not a file a person receives"
+                  % os.path.basename(stray))
         shipped = {}
         for target in names:
             # What the fetch wrote for this file IS the upstream bytes, so its digest is the
