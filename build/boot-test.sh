@@ -417,6 +417,7 @@ ask(){  # tag, guest command (prints <tag>_${TAG}=value) -> the value, or nothin
   v=""
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     v="$(grep -a -o "${tag}_${n}=.*" /tmp/serial.log 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')"
+    v="${v#${tag}_${n}=}"
     [ -n "$v" ] && break
     sleep 0.5
   done
@@ -1849,23 +1850,28 @@ fi
 # a sound card above so the guest has a device to open; its output goes nowhere, so the strongest
 # honest reading here is that the stream reached the sink, and the rows say exactly that.
 SNDCARD="$(ask SNDCARD 'echo "SNDCARD_${TAG}=$(aplay -l 2>/dev/null | grep "^card " | head -1)"')"
+# TAG IS THE GUEST'S VARIABLE, NOT OURS. ask() already returns the value with the marker stripped, and
+# every row below used to strip it a second time with ${X#X_${TAG}=} - where ${TAG} expanded HERE, to
+# nothing, so the pattern was X_= and matched nothing. Measured 2026-12-28: the row printed
+# "SNDCARD_n19208924906=card 0" instead of "card 0", carrying the guest's own marker into a sentence a
+# person reads. The value is the value; there is nothing left to strip.
 case "${SNDCARD:-}" in
-  *"card "*) claim "multimedia-sound-card" "the system has a sound card to open (${SNDCARD#SNDCARD_${TAG}=})" "-" "proven" ;;
+  *"card "*) claim "multimedia-sound-card" "the system has a sound card to open (${SNDCARD})" "-" "proven" ;;
   *)         claim "multimedia-sound-card" "the system has a sound card to open (aplay -l named none)" "-" "failed" ;;
 esac
 MP4RC="$(ask MP4RC 'timeout 90 gst-play-1.0 --no-interactive --videosink=fakesink --audiosink=fakesink /usr/share/orion/samples/tone.mp4 >/tmp/mp4.log 2>&1; echo "MP4RC_${TAG}=$?"')"
 MP4TAIL="$(ask MP4TAIL 'echo "MP4TAIL_${TAG}=$(tail -c 160 /tmp/mp4.log 2>/dev/null | tr "\n" " ")"')"
-if [ "${MP4RC#MP4RC_${TAG}=}" = "0" ]; then
+if [ "${MP4RC}" = "0" ]; then
   claim "multimedia-mp4" "an mp4 (H.264 with AAC) decodes to the end in the shell's own pipeline" "-" "proven"
 else
-  claim "multimedia-mp4" "an mp4 (H.264 with AAC) decodes to the end in the shell's own pipeline (exit ${MP4RC#MP4RC_${TAG}=}; ${MP4TAIL#MP4TAIL_${TAG}=})" "-" "failed"
+  claim "multimedia-mp4" "an mp4 (H.264 with AAC) decodes to the end in the shell's own pipeline (exit ${MP4RC}; ${MP4TAIL})" "-" "failed"
 fi
 MP3RC="$(ask MP3RC 'timeout 90 gst-play-1.0 --no-interactive --audiosink=fakesink /usr/share/orion/samples/tone.mp3 >/tmp/mp3.log 2>&1; echo "MP3RC_${TAG}=$?"')"
 MP3TAIL="$(ask MP3TAIL 'echo "MP3TAIL_${TAG}=$(tail -c 160 /tmp/mp3.log 2>/dev/null | tr "\n" " ")"')"
-if [ "${MP3RC#MP3RC_${TAG}=}" = "0" ]; then
+if [ "${MP3RC}" = "0" ]; then
   claim "multimedia-mp3" "an mp3 decodes to the end in the shell's own pipeline" "-" "proven"
 else
-  claim "multimedia-mp3" "an mp3 decodes to the end in the shell's own pipeline (exit ${MP3RC#MP3RC_${TAG}=}; ${MP3TAIL#MP3TAIL_${TAG}=})" "-" "failed"
+  claim "multimedia-mp3" "an mp3 decodes to the end in the shell's own pipeline (exit ${MP3RC}; ${MP3TAIL})" "-" "failed"
 fi
 ser --send "DISPLAY=:0 audacity /usr/share/orion/samples/tone.wav >/tmp/audacity.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 a=0; AUDOK=0; AUDW=""

@@ -255,7 +255,7 @@ label orion-install-guided
 	menu label Install $NAME (asks the questions)
 	linux /install/vmlinuz
 	initrd /install/initrd.gz
-	append console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
+	append console=ttyS0,115200 console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
 
 EOT
   echo "installer entries written:" >> "$LOG"; cat "$B/isolinux/install.cfg" >> "$LOG"
@@ -278,7 +278,7 @@ add_install_grub() {
   # serial line still carries the kernel log.
   cat > "$F" <<EOT
 menuentry '$NAME install (asks questions)' {
-	linux	/install/vmlinuz console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
+	linux	/install/vmlinuz console=ttyS0,115200 console=tty0 nomodeset preseed/file=/cdrom/install/preseed-guided.cfg netcfg/enable=false hw-detect/load_media=false hw-detect/load_firmware=false --- quiet
 	initrd	/install/initrd.gz
 }
 EOT
@@ -577,6 +577,54 @@ check_utilities_entries() {
     exit 1
   fi
 }
+# ---------- every entry that boots a kernel writes to the serial port the harness reads ----------
+# THE FAIL-SAFE ENTRY HAD THIS CHECK AND NO OTHER ENTRY DID, which is why the guided installer could ship
+# an append line with no serial port at all: the rule was written for the one entry it had been measured
+# on. A row that reads the console cannot measure an entry whose kernel never writes to it, and the row
+# then reports red for a wiring defect. So the rule covers every label in every menu that boots a kernel.
+# A block with no vmlinuz is not a kernel entry (memtest and the submenu stubs are named here rather than
+# silently skipped) and is listed in the log, so the exemption is a stated fact and not an absence.
+check_serial_console() {
+  local bad=0 f
+  for f in "$B"/isolinux/*.cfg "$B"/boot/grub/grub.cfg "$B"/boot/grub/*.cfg "$B"/EFI/boot/grub.cfg; do
+    [ -f "$f" ] || continue
+    # A BLOCK IS A PARAGRAPH, NOT A LINE. The first version of this loop read the paragraphs into a
+    # line-by-line reader, so every `linux` line became its own block and the entry named in the failure
+    # was the line rather than the label. The split is done in python3, where it is one sentence.
+    # Its words go to the build log AND to stderr: the log is read afterwards, and the failure has to be
+    # visible in the build output while it is happening.
+    out=$(python3 - "$f" 2>&1 <<'PYCHK'
+
+import re, sys
+path = sys.argv[1]
+short = path.rsplit('/', 1)[-1]
+blocks = re.split(r'\n[ \t]*\n', open(path, encoding='utf-8', errors='replace').read())
+bad = 0
+for block in blocks:
+    if not block.strip():
+        continue
+    label = next((l.strip() for l in block.splitlines()
+                  if re.match(r'\s*(label|menuentry)', l)), block.splitlines()[0].strip())
+    if 'vmlinuz' not in block:
+        print('serial-console: %s: not a kernel entry, no console rule: %s' % (short, label))
+        continue
+    if 'console=ttyS0' not in block:
+        print('FAIL: %s: the entry writes nothing to the serial port the harness reads, so no row can '
+              'measure it: %s' % (short, label), file=sys.stderr)
+        for line in block.splitlines():
+            print('    ' + line, file=sys.stderr)
+        bad = 1
+sys.exit(1 if bad else 0)
+PYCHK
+) || bad=1
+    printf '%s\n' "$out" >> "$LOG"
+    printf '%s\n' "$out" >&2
+  done
+  [ "$bad" -eq 0 ] || exit 1
+  echo "serial-console: every kernel entry in every menu writes to ttyS0" >> "$LOG"
+}
+
+check_serial_console
 check_utilities_entries
 
 exit 0

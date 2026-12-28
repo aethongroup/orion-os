@@ -30,9 +30,19 @@ def verdict(path):
         return (3, "NOT MEASURED: the console log %s could not be read (%s), so what the machine said is "
                    "unknown - that is not a pass" % (path, exc))
     if size < FLOOR:
+        # WHICH ENTRY, AND WHICH PORT. An empty log is a fact about the wiring until the wiring is ruled
+        # out: the harness boots QEMU with `-serial file:<path>`, which is the machine's FIRST serial port
+        # (ttyS0 at 115200), so an entry whose kernel command line names no console=ttyS0 writes nothing
+        # here however well it boots. Measured 2026-12-28, run 52279375900: three entries went red on empty
+        # logs, and the guided installer's append line was the cause - console=tty0 and no serial port.
+        # Saying only "nothing on the record" sends the reader to the boot when the fault is the command
+        # line, so the row names the port and the word the entry has to carry.
         return (3, "NOT MEASURED: the console log %s is %d bytes - nothing the machine said is on the "
                    "record, so this row cannot say the entry booted; the frames prove a screen was drawn "
-                   "and not which entry drew it" % (path, size))
+                   "and not which entry drew it. This harness reads the entry's console from the machine's "
+                   "first serial port (ttyS0, 115200) into that file, so an entry whose kernel command line "
+                   "carries no console=ttyS0,115200 writes nothing here however well it boots - check the "
+                   "entry's append line before blaming the boot" % (path, size))
     return (0, "console %d bytes" % size)
 
 
