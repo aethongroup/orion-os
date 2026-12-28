@@ -330,10 +330,38 @@ guest_postmortem(){
   cp -f /tmp/serial.log "$OUT/serial.log" 2>/dev/null || true
 }
 exec 9>&1
+# A LIVENESS SIGNAL THAT GOES QUIET EXACTLY WHEN THE WORK IS LONGEST IS NOT A LIVENESS SIGNAL. Measured
+# 2026-12-28 on run 52227991756: the heartbeat branch stood still from 05:59:32Z, when this script said
+# "programs: can a person install and run something", until 06:36:19Z when the install phase began - 37
+# minutes across a stretch of this test that has no notes in it. From outside that is indistinguishable from a
+# wedge, and the run was cancelled as dead one minute after it started installing for real.
+#
+# So this test beats the way the install test does: a line a minute whatever it is doing, carrying the phase it
+# last named and the elapsed seconds, on top of a beat at every note. Best effort by construction - a missing
+# token or a refused push is not this test's failure - and the beater is killed with the script.
+BOOT_LAST_NOTE="starting"
+BOOT_BEAT_SECONDS=${ORION_BEAT_SECONDS:-60}
+boot_beat(){
+  [ -n "${GITHUB_REPOSITORY:-}" ] || return 0
+  [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ] || return 0
+  bash "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools/ci/heartbeat-push.sh" \
+    --phase "boot test: ${BOOT_LAST_NOTE} (${SECONDS}s elapsed)" \
+    --stage boot --elapsed "$SECONDS" >/dev/null 2>&1 || true
+}
+(
+  while :; do
+    sleep "$BOOT_BEAT_SECONDS"
+    boot_beat
+  done
+) &
+BOOT_BEATER=$!
+# THE TRAP THAT WAS ALREADY THERE IS NOT REPLACED. cleanup() runs on EXIT from line 138, so this one calls it
+# too: a second trap on the same signal replaces the first, and the first is what removes the temporary disks.
+trap 'kill "$BOOT_BEATER" 2>/dev/null; cleanup' EXIT INT TERM
 # Six section headers were written with note() and note() did not exist in this script,
 # so every one of them printed "note: command not found" and the record has no sections
 # (run 886f7ee, line 473). Same shape as the install test's: a line you can find.
-note(){ echo "PHASE at=${SECONDS}s :: $*" >&9; orion_phase "$*" >&9; }
+note(){ echo "PHASE at=${SECONDS}s :: $*" >&9; orion_phase "$*" >&9; BOOT_LAST_NOTE="$*"; boot_beat; }
 # Every guest probe goes through here, so a stall names itself: the probe, how long it
 # waited, what it was waiting for and whether it timed out. The line is written to the
 # real stdout (fd 9) because most callers throw the probe's own output away.

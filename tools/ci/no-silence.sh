@@ -18,6 +18,15 @@
 #      measured, and the step must not read as a finding about the product
 #
 # Usage:
+# NOTHING ELSE CANCELS A RUN ON SILENCE, AND IF THIS CANNOT LOOK, NOBODY CANCELS. Measured 2026-12-28:
+# run 52227991756 was silent from 05:59:32Z to 06:36:19Z - 37 minutes across the steps between the boot test
+# and the install - and at 06:38:12Z it was cancelled as dead. It was not dead: at 06:37:16Z it had reached
+# install-start and was installing, and the cancel stopped it one minute into its first real phase. Two
+# instruments failed at once. The heartbeat is silent between phase boundaries, so silence inside a long stage
+# looks exactly like a wedge; and this watchdog treats an unreadable heartbeat age as alive, so it could not
+# have said either way. The rule below is the consequence: silence alone is never grounds for a cancel, and an
+# age this file cannot read is unknown - it stops the step with COULD-NOT-RUN rather than permitting it.
+#
 # A SECOND CLOCK: THE HEARTBEAT. On 24 December a disk-install step sat for 143 minutes while its log kept
 # printing and the one instrument that proved it was alive - the heartbeat branch - stopped moving at
 # 19:54:32Z and was never heard from again. Silence is not the only way a step dies: a step that loops and
@@ -65,6 +74,10 @@ hb_stale(){ # hb_stale <age-seconds-or-empty> <bound-seconds>
   case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac
   [ "$1" -ge "$2" ]
 }
+hb_unknown(){ # hb_unknown <age-seconds-or-empty> ; true when the age could not be read at all
+  case "${1:-}" in ''|*[!0-9]*) return 0 ;; esac
+  return 1
+}
 
 if [ "$SELF" = 1 ]; then
   tmp="$(mktemp -d)"; rc=0
@@ -97,7 +110,10 @@ if [ "$SELF" = 1 ]; then
   # The heartbeat rule: stale means stale, fresh means fresh, and an unreadable age is not a fault to invent.
   if hb_stale 1800 1200; then echo "PASS self-test: a heartbeat 1800s old is stale against a 1200s bound"; else echo "SELF-TEST FAIL: a stale heartbeat was not called stale"; rc=1; fi
   if hb_stale 600 1200; then echo "SELF-TEST FAIL: a fresh heartbeat was called stale"; rc=1; else echo "PASS self-test: a heartbeat 600s old is not stale against a 1200s bound"; fi
-  if hb_stale "" 1200; then echo "SELF-TEST FAIL: an unreadable heartbeat age was treated as stale"; rc=1; else echo "PASS self-test: an unreadable age is not turned into a fault"; fi
+  # THE RULE CHANGED ON 2026-12-28: an unreadable age is UNKNOWN, and unknown blocks the decision instead of
+  # permitting it. The old case asserted the opposite and was the defect.
+  if hb_unknown ""; then echo "PASS self-test: an unreadable heartbeat age is unknown, not alive"; else echo "SELF-TEST FAIL: an unreadable age was read as a known one"; rc=1; fi
+  if hb_unknown 600; then echo "SELF-TEST FAIL: a readable age was called unknown"; rc=1; else echo "PASS self-test: a readable age is known"; fi
   rm -rf "$tmp"
   exit $rc
 fi
@@ -130,6 +146,18 @@ while kill -0 "$pid" 2>/dev/null; do
   if [ "$size" -gt "$last" ]; then last="$size"; quiet=0; else quiet=$((quiet + 5)); fi
   if [ -n "$hb_bound" ] && [ $(( $(date +%s) % 60 )) -lt 5 ]; then
     hb_age="$(hb_age_seconds)"
+    # AN AGE THAT COULD NOT BE READ IS NOT AN AGE THAT IS FINE. Before this, a token that expired mid-run or an
+    # API call that failed made hb_age empty, hb_stale answered "not stale", and the one check that decides
+    # whether to kill a step went quiet in the direction of "keep going" - the same defect as an empty result
+    # reading green. It stops the step instead: a watchdog that cannot see is not a watchdog that approves.
+    if hb_unknown "$hb_age"; then
+      echo "COULD-NOT-RUN: the heartbeat age could not be read (no age came back from the branch), so whether this step is alive was not measured - and nothing cancels a step on silence when the watchdog cannot look. The step was stopped." >&2
+      pkill -TERM -P "$pid" 2>/dev/null || true
+      kill -TERM "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null
+      rm -f "$log"
+      exit 3
+    fi
     if hb_stale "$hb_age" "$hb_bound"; then
       stage_note=""
       if [ -n "${ORION_STAGE_FILE:-}" ] && [ -s "${ORION_STAGE_FILE}" ]; then
