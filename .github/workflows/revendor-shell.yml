@@ -56,6 +56,15 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      # A WORKFLOW THAT DOES NOT PARSE IS A RUN WITH NO JOBS, AND NO WORKFLOW HERE RUNS ON A PUSH.
+      # Measured 2026-12-28: main at f4156c47 carried a forced patch whose conflict markers landed inside
+      # .github/workflows/build-iso.yml, and the next dispatch produced run 52328097019 - conclusion failure,
+      # zero jobs, created and last updated in the same second, no log, no verdict. From the run list that is
+      # indistinguishable from a workflow that never started. This job runs every twenty minutes, so a file
+      # that cannot be parsed is named within twenty minutes, by a run that did run, with the parser's line.
+      - name: Every workflow file parses, so a dispatch cannot produce a run with no jobs
+        run: python3 build/check-workflows-parse.py
+
       # A RED EVERY THIRTY MINUTES THAT SAYS THE SAME SENTENCE IS WEATHER, NOT A SIGNAL. On 2026-12-26 this
       # workflow refused twice an hour with "the shell this fetch brought draws keys its own packs do not
       # carry", while the actual state was that the host had moved nine deploys past the copy this tree holds
