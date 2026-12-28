@@ -160,12 +160,15 @@ fetch('https://api.github.com/repos/aethongroup/redline-downloads/releases').the
   if(!Array.isArray(rs))return noList(); // GitHub answers with an object when the API rate limit is hit
   rs=rs.filter(r=>!r.draft&&!r.prerelease).sort((a,b)=>new Date(b.published_at)-new Date(a.published_at));
   if(rs[0]){const nm=String(rs[0].name||rs[0].tag_name).replace(/overdrive/ig,'REDLINE');const a=document.createElement('span');a.textContent='Latest version:';const b=document.createElement('span');b.setAttribute('translate','no');b.textContent=nm;verEl.textContent='';verEl.append(a,' ',b);} else noList(); // text nodes, never innerHTML, for data that comes from GitHub
-  // Every card takes its version from the asset it links to, which is the same number the file itself carries. The APK
-  // used to be special-cased to a constant in this file and that constant was two versions stale, so the Android card
-  // advertised a build nobody could download. A card without data-k is not a download and is left alone.
+  // Every card keeps the download hub's route as its link, and takes only its version from the asset that route serves.
+  // The APK used to be special-cased to a constant in this file and that constant was two versions stale, so the Android
+  // card advertised a build nobody could download. A card without data-k is not a download and is left alone.
+  // The link is not replaced with the asset's own browser_download_url: that URL is a signed one-hour link, and the
+  // reason the hub exists is that a link on a page must still work tomorrow. Measured 2026-12-28 10:56 EET: the URL the
+  // card used to hand out carried se=09:45:55Z for a request made at 08:45Z.
   document.querySelectorAll('#dl a[data-k]').forEach(a=>{const k=a.dataset.k;const suf=k==='exe'?'.exe':k==='apk'?'.apk':k;
     let hit=null,tag='';for(const r of rs){const s=(r.assets||[]).find(x=>x.name.endsWith(suf));if(s){hit=s;tag=r.tag_name;break;}}
-    if(hit){a.href=hit.browser_download_url;const m=hit.name.match(/\d+\.\d+\.\d+/);const vt=m?m[0]:String(tag||'').replace(/^v/i,'');const vv=document.createElement('i');vv.setAttribute('translate','no');vv.style.fontStyle='normal';vv.textContent=' · v'+vt;a.querySelector('span').appendChild(vv);}else{a.style.opacity=.5;const cs=document.createElement('i');cs.style.fontStyle='normal';cs.textContent=' (coming soon)';a.querySelector('span').appendChild(cs);}});
+    if(hit){const m=hit.name.match(/\d+\.\d+\.\d+/);const vt=m?m[0]:String(tag||'').replace(/^v/i,'');const vv=document.createElement('i');vv.setAttribute('translate','no');vv.style.fontStyle='normal';vv.textContent=' · v'+vt;a.querySelector('span').appendChild(vv);}else{a.style.opacity=.5;const cs=document.createElement('i');cs.style.fontStyle='normal';cs.textContent=' (coming soon)';a.querySelector('span').appendChild(cs);}});
   legal();
 }).catch(()=>{noList();legal()});
 </script>

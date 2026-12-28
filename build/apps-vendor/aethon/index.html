@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr" data-theme="dark"><head><meta name="color-scheme" content="dark light">
 <meta charset="utf-8">
-<meta name="build" content="c4d34d5a98ce">
+<meta name="build" content="ac350cdd882a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06070d">
 <title>DATUM Technology Group | AI Automation, Video Studio, AI Assistant & Digital Entities</title>
@@ -760,25 +760,32 @@ function dlPlat(){const u=navigator.userAgent||"";if(/Android/i.test(u))return"a
    at 200 application/vnd.android.package-archive, 500,905 bytes, and /latest/ident/windows at 200,
    103,385,600 bytes. A download button that only works until the allowance runs out is not a download
    button. INST still wins where an install page exists: a page a person can read beats a file. */
-function dlFile(id){var pl=dlPlat();return INST[id]||(pl?("https://datum-dl.pages.dev/latest/"+(RSLUG[id]||id)+"/"+pl):"#waitlist")}
+/* A PRODUCT WITH NO BUILD FOR A PLATFORM OFFERS NO ACTION ON IT. FERRY has never published a dmg at any
+   number - its releases carry an exe, an AppImage, a deb and the android apks - so /latest/ferry/mac and
+   /latest/ferry/mac-intel both answer 404 while its windows, linux, deb and android doors answer 200.
+   On a Mac that made the card's download action a dead end on the front door, and a missing offer is
+   honest where a 404 is not. Measured 2026-12-28 by the standing review of the live artefacts. */
+const NOPLAT={ferry:{mac:1,"mac-intel":1}};
+function noBuild(id,pl){return !!(NOPLAT[id]&&NOPLAT[id][pl])}
+function dlFile(id){var pl=dlPlat();if(noBuild(id,pl))return"";return INST[id]||(pl?("https://datum-dl.pages.dev/latest/"+(RSLUG[id]||id)+"/"+pl):"#waitlist")}
  /* A primary action that hands over a build says which build it is. Nothing in a user agent tells an
     Intel Mac from an Apple silicon one, so the macOS action names Apple silicon and the Intel build
     sits beside it as its own choice: a person who knows their machine picks it, a person who does not
     is not misled. An iPhone has no build here, and the action already leads to the install page that
     lists every platform, which is the same answer the EON page gives. */
  function dlLabel(){return dlPlat()==="mac"?(t("dlb")+" · macOS (Apple silicon)"):t("dlb")}
- function dlIntel(id){return dlPlat()==="mac"?(INST[id]||("https://datum-dl.pages.dev/latest/"+(RSLUG[id]||id)+"/mac-intel")):""}
+ function dlIntel(id){return dlPlat()==="mac"&&!noBuild(id,"mac-intel")?(INST[id]||("https://datum-dl.pages.dev/latest/"+(RSLUG[id]||id)+"/mac-intel")):""}
  const SITE={sentrix:"https://sentrix.aethongroup.workers.dev/",prism:"https://prism-axd.pages.dev/",lucid:"https://lucid-aethon.pages.dev/",eon:"https://aethon-eon.pages.dev/",cortex:"https://cortex-datum.pages.dev/"};
  var INST={sentrix:"/install/sentrix/",prism:"/install/prism/",lucid:"/install/lucid/",eon:"/install/eon/"};
  /* Both branches of a card now print stLabel(p.s), the same field tools/release/check-status-labels.mjs reads. The no-URL branch used to print t("soon"), a literal "Coming soon" that ignored the status and the gate could not see it. Measured 2026-12-11. */
-$("#pcards").innerHTML=P.map((p,i)=>{const u=SITE[p.id]||p.url||"";return `<div class="pc glass rv in d${i}" data-go="${p.id}" style="--a:${p.a}"><img class="ic" src="${IMG[p.img]}" alt="${p.n}">${p.parent?`<span class="ppar">${p.parent}</span>`:""}<h3 translate="no">${p.n}</h3><p class="sub">${t(p.id).tag}</p><p>${t(p.id).d}</p><div class="acts">${u?`<a class="pbig" href="${u}" target="_blank" rel="noopener"><span class="pk">${stLabel(p.s)} · ${p.n}</span><span class="pb">${t("visit").replace(/[\u2192\u2190]\s*$/,"").trim()}</span><span class="pg">${t("ent")}<span class="pc2"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg></span></span></a>`:`<span class="pbig off"><span class="pk">${p.n}</span><span class="pb">${stLabel(p.s)}</span></span>`}<div class="psub"><a href="#showcase" data-go="${p.id}">${t("det")}</a>${DL[p.id]?`<a href="${dlFile(p.id)}" rel="noopener">${dlLabel()}</a>${dlIntel(p.id)?`<a href="${dlIntel(p.id)}" rel="noopener" style="grid-column:1/-1;min-height:38px;font-size:13px">macOS (Intel)</a>`:""}`:""}</div></div></div>`}).join("");
+$("#pcards").innerHTML=P.map((p,i)=>{const u=SITE[p.id]||p.url||"";const f=DL[p.id]?dlFile(p.id):"";const xi=DL[p.id]?dlIntel(p.id):"";return `<div class="pc glass rv in d${i}" data-go="${p.id}" style="--a:${p.a}"><img class="ic" src="${IMG[p.img]}" alt="${p.n}">${p.parent?`<span class="ppar">${p.parent}</span>`:""}<h3 translate="no">${p.n}</h3><p class="sub">${t(p.id).tag}</p><p>${t(p.id).d}</p><div class="acts">${u?`<a class="pbig" href="${u}" target="_blank" rel="noopener"><span class="pk">${stLabel(p.s)} · ${p.n}</span><span class="pb">${t("visit").replace(/[\u2192\u2190]\s*$/,"").trim()}</span><span class="pg">${t("ent")}<span class="pc2"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg></span></span></a>`:`<span class="pbig off"><span class="pk">${p.n}</span><span class="pb">${stLabel(p.s)}</span></span>`}<div class="psub"><a href="#showcase" data-go="${p.id}">${t("det")}</a>${f?`<a href="${f}" rel="noopener">${dlLabel()}</a>`:""}${xi?`<a href="${xi}" rel="noopener" style="grid-column:1/-1;min-height:38px;font-size:13px">macOS (Intel)</a>`:""}</div></div></div>`}).join("");
  $$(".pc").forEach(c=>{c.addEventListener("pointermove",e=>{const r=c.getBoundingClientRect();c.style.setProperty("--mx",(e.clientX-r.left)+"px");c.style.setProperty("--my",(e.clientY-r.top)+"px")});c.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".pbig,[href^='#p/download']"))return;e.preventDefault();selectTab(c.dataset.go)})});
 /* The detail cards offered a waitlist and nothing else, so the page a person reaches from
    "التفاصيل" could not hand them a build the product already publishes. Each one that has a
    build now carries the same download action as its card, on the same route. Rebuilt on every
    language change so the label follows the page. */
 $$(".pdet").forEach(el=>{const id=el.dataset.go;el.querySelectorAll(".dl").forEach(x=>x.remove());if(!id||!DL[id])return;/* A card that hands over a build cannot also ask the person to wait for one: waitlisted and
-   downloadable are in conflict, beta and downloadable are not, so the beta tag stays. */const wl=el.querySelector('a[href="#waitlist"]');if(wl)wl.remove();const a=document.createElement("a");a.className="btn ghost dl";a.href=dlFile(id);a.rel="noopener";a.textContent=dlLabel();el.appendChild(a);const xi=dlIntel(id);if(xi){const b=document.createElement("a");b.className="btn ghost dl intel";b.href=xi;b.rel="noopener";b.textContent="macOS (Intel)";el.appendChild(b)}});
+   downloadable are in conflict, beta and downloadable are not, so the beta tag stays. */const wl=el.querySelector('a[href="#waitlist"]');if(wl)wl.remove();const f=dlFile(id);if(f){const a=document.createElement("a");a.className="btn ghost dl";a.href=f;a.rel="noopener";a.textContent=dlLabel();el.appendChild(a)}const xi=dlIntel(id);if(xi){const b=document.createElement("a");b.className="btn ghost dl intel";b.href=xi;b.rel="noopener";b.textContent="macOS (Intel)";el.appendChild(b)}});
 }
 function buildRoad(){
  $("#road").innerHTML=P.map(p=>`<div class="rm glass rv in" style="--a:${p.a}"><small>${stLabel(p.s).toUpperCase()}</small>${p.parent?`<span class="ppar">${p.parent}</span>`:""}<h3 translate="no">${p.n}</h3><p>${t("rm")[p.s]||t("rm").beta}</p></div>`).join("");
