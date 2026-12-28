@@ -2111,7 +2111,23 @@ jobs:
           with open(path, encoding='utf-8') as f:
               rec = json.load(f)
           rows = 'proof/rows-%s.txt' % rid
+          # A FILE THAT SAYS "NO ROWS" IS NOT A TABLE. build/rows-for-verdict.sh writes one line - "# no rows:
+          # ..." and the reason - rather than leaving the path empty, so a size test calls it present. Measured
+          # 2026-12-28 on run 52343589640: the verdict said rows "state": "present", "why": "this run wrote its
+          # own rows from its install proof", and the file at that path said "# no rows: the heartbeat's own
+          # record names run 52247389390 ... A borrowed table is not this run's table". A reader who trusts the
+          # verdict believes a run installed something; the file says two lines later that it did not.
+          first = ''
           if os.path.exists(rows) and os.path.getsize(rows) > 0:
+              try:
+                  with open(rows, encoding='utf-8') as fh:
+                      first = (fh.readline() or '').strip()
+              except OSError:
+                  first = ''
+          if first.startswith('# no rows'):
+              rec['rows'] = {'file': rows, 'state': 'absent',
+                             'why': 'the rows file this run wrote says so itself: ' + first[2:].strip()}
+          elif first:
               rec['rows'] = {'file': rows, 'state': 'present',
                              'why': 'this run wrote its own rows from its install proof'}
           else:
