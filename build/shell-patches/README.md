@@ -14,3 +14,19 @@ vendored tree cannot apply to a fixture either. Run 51750631266 died at the lang
 minutes on exactly that.
 
 A patch belongs here only if it applies to the vendored tree this repository pins.
+
+## Re-cut against orion-web-v914 (28 Dec 2026)
+
+Run 52349521470 stopped the ISO at step 10: `orion-web-v914 (27048fe774b6) is not a page
+0003-the-ctrl-k-handler-says-which-branch-it-took.patch can apply to`, and step 9 had already said the
+patch could not be applied against the shell the fetch brought. v914 rewrote the ctrl+k listener to
+read `e.code` instead of `e.key`, so Ctrl+K works on an Arabic layout, and the hunk's own line no
+longer existed.
+
+The patch was re-cut, not retired, and the difference matters: retiring it would drop an instrument,
+not a fix. 0003 exists because run 52247389390 could not say whether the ctrl+k handler returned
+early on `!loggedIn` or ran and painted nothing; the served page still carries no `keyctrl` line
+(`grep -c keyctrl` on the v914 page: 0), so without the patch the next boot proof is back to naming
+causes it has not measured. The three telemetry lines were moved onto the v914 handler with the
+branch semantics unchanged, the header now names orion-web-v914 and the page's sha256, and the
+re-cut was checked by applying it with `patch -p1` to the fetched page before it was committed here.
