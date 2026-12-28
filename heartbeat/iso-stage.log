@@ -1,124 +1,132 @@
-[2J[3J[-1;-1f/dev/vda1: clean, 98509/1656480 files, 1462547/6622720 blocks
-ORION_BOOTMODE boot-mode=normal
-[[0;32m  OK  [0m] Finished [0;1;39mplymouth-read-wri…lymouth To Write Out Runtime Data.
-[[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt…ecutable File Formats File System.
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.se… Set Up Additional Binary Formats.
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-machine-i…it a transient machine-id on disk.
-[[0;32m  OK  [0m] Finished [0;1;39mconsole-setup.ser…[0m - Set console font and keymap.
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trig…e[0m - Coldplug All udev Devices.
-         Starting [0;1;39mifupdown-pre.serv…ynchronize boot up for ifupdown...
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-f…ush Journal to Persistent Storage.
-         Starting [0;1;39msystemd-tmpfiles-…te System Files and Directories...
-[[0;32m  OK  [0m] Finished [0;1;39mifupdown-pre.serv… synchronize boot up for ifupdown.
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-…eate System Files and Directories.
-         Starting [0;1;39msystemd-update-ut…rd System Boot/Shutdown in UTMP...
-[[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.serv…nager for Device Events and Files.
-         Starting [0;1;39mplymouth-start.se…[0m - Show Plymouth Boot Screen...
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-update-ut…cord System Boot/Shutdown in UTMP.
-[[0;32m  OK  [0m] Started [0;1;39mplymouth-start.ser…e[0m - Show Plymouth Boot Screen.
-[[0;32m  OK  [0m] Started [0;1;39msystemd-ask-passwo…uests to Plymouth Directory Watch.
-[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.…get[0m - Local Encrypted Volumes.
-[[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
-[[0;32m  OK  [0m] Found device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0.
-[[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x…5a2f9-2470-410f-830d-00aa0df51ed6.
-         Activating swap [0;1;39mdev-disk-b…2f9-2470-410f-830d-00aa0df51ed6...
-[[0;32m  OK  [0m] Activated swap [0;1;39mdev-disk-by…5a2f9-2470-410f-830d-00aa0df51ed6.
-[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
-[[0m[0;31m*     [0m] Job apparmor.service/start running (30s / no limit)
-M[K[[0;1;31m*[0m[0;31m*    [0m] Job apparmor.service/start running (30s / no limit)
-M[K[[0;31m*[0;1;31m*[0m[0;31m*   [0m] Job apparmor.service/start running (31s / no limit)
-M[K[[0;32m  OK  [0m] Finished [0;1;39mapparmor.service[0m - Load AppArmor profiles.
-[K[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
-[[0;32m  OK  [0m] Started [0;1;39mapt-daily.timer[0m - Daily apt download activities.
-[[0;32m  OK  [0m] Started [0;1;39mapt-daily-upgrade.… apt upgrade and clean activities.
-[[0;32m  OK  [0m] Started [0;1;39mdpkg-db-backup.tim… Daily dpkg database backup timer.
-[[0;32m  OK  [0m] Started [0;1;39me2scrub_all.timer…etadata Check for All Filesystems.
-[[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused blocks once a week.
-[[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
-[[0;32m  OK  [0m] Started [0;1;39mman-db.timer[0m - Daily man-db regeneration.
-[[0;32m  OK  [0m] Started [0;1;39morion-update.timer…check for updates every six hours.
-[[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-c… Cleanup of Temporary Directories.
-[[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
-[[0;32m  OK  [0m] Listening on [0;1;39mavahi-daemon.…NS/DNS-SD Stack Activation Socket.
-[[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[…- D-Bus System Message Bus Socket.
-[[0;32m  OK  [0m] Listening on [0;1;39muuidd.socket…m - UUID daemon activation socket.
-[[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
-         Starting [0;1;39mnetworking.service[0m - Raise network interfaces...
-[[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
-         Starting [0;1;39mavahi-daemon.serv…e[0m - Avahi mDNS/DNS-SD Stack...
-[[0;32m  OK  [0m] Started [0;1;39mcron.service[0m -…kground program processing daemon.
-         Starting [0;1;39mdbus.service[0m - D-Bus System Message Bus...
-         Starting [0;1;39me2scrub_reap.serv…e ext4 Metadata Check Snapshots...
-         Starting [0;1;39mkexec-load.servic…B: Load kernel image with kexec...
-         Starting [0;1;39mlive-tools.servic…-tools - System Support Scripts...
-         Starting [0;1;39mlxc-net.service[0m - LXC network bridge setup...
-[[0;32m  OK  [0m] Started [0;1;39mlxcfs.service[0m - FUSE filesystem for LXC.
-         Starting [0;1;39morion-base-check.… is the base that was installed...
-         Starting [0;1;39morion-performance…ION maximum performance profile...
-         Starting [0;1;39morion-update-boot…pdate before the session starts...
-         Starting [0;1;39morion-update-heal…d, or put the previous one back...
-         Starting [0;1;39mpolkit.service[0m - Authorization Manager...
-         Starting [0;1;39msystemd-logind.se…ice[0m - User Login Management...
-         Starting [0;1;39mudisks2.service[0m - Disk Manager...
-[[0;32m  OK  [0m] Finished [0;1;39mlive-tools.servic…ve-tools - System Support Scripts.
-[[0;32m  OK  [0m] Started [0;1;39mdbus.service[0m - D-Bus System Message Bus.
-         Starting [0;1;39mNetworkManager.service[0m - Network Manager...
-         Starting [0;1;39mwpa_supplicant.service[0m - WPA supplicant...
-[[0;32m  OK  [0m] Finished [0;1;39me2scrub_reap.serv…ine ext4 Metadata Check Snapshots.
-[[0;32m  OK  [0m] Started [0;1;39mavahi-daemon.service[0m - Avahi mDNS/DNS-SD Stack.
-[[0;32m  OK  [0m] Started [0;1;39mkexec-load.service…LSB: Load kernel image with kexec.
-[[0;32m  OK  [0m] Started [0;1;39mwpa_supplicant.service[0m - WPA supplicant.
-[[0;32m  OK  [0m] Started [0;1;39mpolkit.service[0m - Authorization Manager.
-         Starting [0;1;39mModemManager.service[0m - Modem Manager...
-[[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
-[[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
-[[0;32m  OK  [0m] Finished [0;1;39mlxc-net.service[0m - LXC network bridge setup.
-[[0;32m  OK  [0m] Finished [0;1;39morion-base-check.…se is the base that was installed.
-[[0;32m  OK  [0m] Finished [0;1;39morion-update-boot… update before the session starts.
-[[0;32m  OK  [0m] Finished [0;1;39mnetworking.service[0m - Raise network interfaces.
-[[0;32m  OK  [0m] Started [0;1;39mudisks2.service[0m - Disk Manager.
-[[0;32m  OK  [0m] Started [0;1;39mModemManager.service[0m - Modem Manager.
-[[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
-[[0;32m  OK  [0m] Started [0;1;39mlxc-monitord.servi…- LXC Container Monitoring Daemon.
-         Starting [0;1;39mlxc.service[0m -…nitialization and Autoboot Code...
-         Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
-         Starting [0;1;39msystemd-user-sess…vice[0m - Permit User Sessions...
-[[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sess…ervice[0m - Permit User Sessions.
-[[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
-[[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
-         Starting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
-         Starting [0;1;39mplymouth-quit-wai… until boot process finishes up...
-[[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
-[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
 [[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
          Starting [0;1;39mlightdm.service[0m - Light Display Manager...
-ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+
+ORBIT Preview  ip-10-0-2-15  ttyS0
+
+ip-10-0-2-15 login: orion (automatic login)
+
+Linux ip-10-0-2-15 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64
+
+  ORBIT Preview  -  by DATUM
+
+  This system boots without a login screen, as the live system does.
+  Kernel and driver packages are held: they are never updated by themselves.
+   A newer kernel, once installed by hand, leaves the previous one in the boot menu.
+
+Last login: Mon Dec 28 04:53:38 EET 2026 on ttyS0
+ORION_CONSOLE_STARTX declined: tty is /dev/ttyS0, not /dev/tty1
+[?2004horion@ip-10-0-2-15:~$ 
+[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/fb_desk.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ ORION_SHELL registry-skip=eon exec=/opt/EON/eon
 ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
 ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
-ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-desktop
+ORION_SHELL registry-skip=node26 exec=bin/node
+ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-deesktop
 ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
 ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
-ORION_SHELL seed host=ip-10-0-2-15 disk=vda 27GB user=orion lang=ar programs=40
-ORION_SHELL host-socket=/run/user/1000/orion-host.sock
-ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
-ORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
-ORION_SHELL program-issues=6 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+ORION_SHELL seed host=ip-10-0-2-15 disk=vda 27GB user=orion lang=ar programs=73
+printf '%s' IyBUaGUgZnJhbWVzIHRoZXNlIHR3byByb3dzIG5hbWUgYXJlIHRoZSBvbmx5IHRoaW5nIHRoYXQgc2hvd3Mgd2hhdCBhIHBlcnNvORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+biBzYXcsIGFuZAojIDQ1IHNlY29uZHMgYWZ0ZXIgcG93ZXItb24gdGhpcyBtYWNoaW5lIGlzIHN0aWxsIGF0IEdSVUI6IHJ1biA0ODcyMDAxNzc4NSdzCiMgMzItbm8tbmV0d29yay5w >> /tmp/fb_desk.b64
+[?2004lORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+[?2004horion@ip-10-0-2-15:~$ printf '%s' bmcgYW5kIDMyYiBhcmUgdGhlIFNlYUJJT1Mgc2NyZWVuIC0gMSwwMjAsNDYzIGJsYWNrIHBpeGVscyBhbmQgMyw1MzcKIyBncmV5IG9uZXMgLSBzbyB0aGUgcm93IHRoYXQgc2F5cyAidGhlIGRlc2t0b3AgaXMgc3RpbGwgdGhlcmUiIHdhcyBjbGFpbWVkIHByb3ZlbiBvbiBhCiMgcGljdHVyZSBvZiB0aGUgZmlybXdh >> /tmp/fb_desk.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ ORION_SHELL program-issues=7 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; node26 runs from bin/node, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+printf '%s' cmUuIFdhaXQgZm9yIGEgd2luZG93IHRvIGV4aXN0LCBhbmQgc2F5IGhvdyBsb25nIGl0IHRvb2s6IGEKIyBmaXJzdCBib290IHRoYXQgdGFrZXMgbWludXRlcyB0byBzaG93IGEgZGVza3RvcCB3aXRoIG5vIGxpbmsgaXMgYSBmYWN0IHdvcnRoIGhhdmluZy4KaT0wOyBuPTAKd2hpbGUgWyAiJGkiIC1sdCA2MCBdOyBk >> /tmp/fb_desk.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
-ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
-ORION_SHELL window-reactivated where=window-focus-in active=False
-ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
-ORION_SHELL window-reactivated where=window-focus-in active=False
-ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
-ORION_FOCUS reassert:ready-attempt-0 active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
-ORION_DESKTOP_READY focused where=ready-attempt-0 attempt=0
-ORION_DESKTOP_READY
-ORION_FOCUS reassert:load-finished active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+printf '%s' bwogIG49JChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICdESVNQTEFZPTowIHdtY3RybCAtbCcgMj4vZGV2L251bGwgfCB3YyAtbCkKICBbICIkbiIgLWdlIDEgXSAmJiBicmVhawogIHNsZWVwIDU7IGk9JCgoaSsxKSkKZG9uZQplY2hvICJERVNLX0FGVEVSPSQoY3V0IC1kLiAtZjEgL3Byb2MvdXB0aW1lKXMgREVTS19X >> /tmp/fb_desk.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' SU5TPSRuIgplY2hvIE9SSU9OU1RFUF9mYl9kZXNr >> /tmp/fb_desk.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/fb_desk.b64 > /tmp/fb_desk.sh
+[?2004lsha256sum /tmp/fb_desk.sh
+[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/fb_desk.sh
+[?2004l714753857bd3d170a38e58d4e7081732978ad87b84cab9d84ed6aad16e4eb71a  /tmp/fb_desk.sh
+[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/fb_desk.sh
+[?2004l[sudo] password for orion: DESK_AFTER=65s DESK_WINS=1
+ORIONSTEP_fb_desk
+[?2004horion@ip-10-0-2-15:~$ 
+[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/fb_root.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZXhwb3J0IERJU1BMQVk9OjAKeHJhbmRyIC0tY3VycmVudCAyPi9kZXYvbnVsbCB8IGhlYWQgLTIgfCBzZWQgJ3MvXi9YUkFORFI9LycKeHdpbmluZm8gLXJvb3QgLXRyZWUgMj4vZGV2L251bGwgfCBncmVwIC1pICdvcmlvbicgfCBoZWFkIC00IHwgc2VkICdzL14vWFdJTj0vJwpweXRob24zIC0gPDwnUFlSJyAyPi9k >> /tmp/fb_root.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZXYvbnVsbCB8fCBlY2hvICJST09UU0hPVD11bmF2YWlsYWJsZSIKaW1wb3J0IG9zCmltcG9ydCBnaQpnaS5yZXF1aXJlX3ZlcnNpb24oIkdkayIsICIzLjAiKQpmcm9tIGdpLnJlcG9zaXRvcnkgaW1wb3J0IEdkawp3ID0gR2RrLmdldF9kZWZhdWx0X3Jvb3Rfd2luZG93KCkKaWYgdyBpcyBOb25lOgogICAgcHJpbnQo >> /tmp/fb_root.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IlJPT1RTSE9UPW5vd2luZG93IikKICAgIHJhaXNlIFN5c3RlbUV4aXQKd2lkdGgsIGhlaWdodCA9IHcuZ2V0X3dpZHRoKCksIHcuZ2V0X2hlaWdodCgpCnBiID0gR2RrLnBpeGJ1Zl9nZXRfZnJvbV93aW5kb3codywgMCwgMCwgd2lkdGgsIGhlaWdodCkKaWYgcGIgaXMgTm9uZSBvciB3aWR0aCA8IDEgb3IgaGVpZ2h0 >> /tmp/fb_root.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IDwgMToKICAgIHByaW50KCJST09UU0hPVD1lbXB0eSAlZHglZCIgJSAod2lkdGgsIGhlaWdodCkpCiAgICByYWlzZSBTeXN0ZW1FeGl0CnBiLnNhdmV2KCIvdG1wL3Jvb3QucG5nIiwgInBuZyIsIFtdLCBbXSkKcHggPSBwYi5nZXRfcGl4ZWxzKCkKc3RyaWRlID0gcGIuZ2V0X3Jvd3N0cmlkZSgpCmNoID0gcGIuZ2V0 >> /tmp/fb_root.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' X25fY2hhbm5lbHMoKQpjb2xzID0gc2V0KCkKZm9yIGkgaW4gcmFuZ2UoMCwgd2lkdGggKiBoZWlnaHQsIDk5Nyk6CiAgICByb3csIGNvbCA9IGRpdm1vZChpLCB3aWR0aCkKICAgIG9mZiA9IHJvdyAqIHN0cmlkZSArIGNvbCAqIGNoCiAgICBjb2xzLmFkZChieXRlcyhweFtvZmY6b2ZmICsgM10pKQpwcmludCgiUk9P >> /tmp/fb_root.b64
+[?20004l[?2004horion@ip-10-0-2-15:~$ printf '%s' VFNIT1Q9JWR4JWQgc2FtcGxlZF9jb2xvdXJzPSVkIGJ5dGVzPSVkIiAlICh3aWR0aCwgaGVpZ2h0LCBsZW4oY29scyksIG9zLnBhdGguZ2V0c2l6ZSgiL3RtcC9yb290LnBuZyIpKSkKUFlSCmVjaG8gT1JJT05TVEVQX2ZiX3Jvb3Q= >> /tmp/fb_root.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/fb_root.b64 > /tmp/fb_root.sh
+[?2004lsha256sum /tmp/fb_root.sh
+[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/fb_root.sh
+[?2004l20223a84abc51491a71ebb16c51057b24fc0fae7b11ed838082a80490892a19d  /tmp/fb_root.sh
+[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/fb_root.sh
+[?2004lROOTSHOT=nowindow
+ORIONSTEP_fb_root
+[?2004horion@ip-10-0-2-15:~$ 
+[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/fb_nonet.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IyB0aGUgZmlyc3QgYm9vdCBzdGFydHMgYmVoaW5kIHRoZSBkZXNrdG9wLCBzbyB3YWl0IGZvciBpdCB0byBoYXZlIHdyaXR0ZW4KIyBzb21ldGhpbmcgcmF0aGVyIHRoYW4gc2FtcGxpbmcgb25lIG1vbWVudCBhbmQgcmVwb3J0aW5nIHRoYXQgbW9tZW50IGFzIG5vdGhpbmcKaT0wCkZCPS92YXIvbGliL29yaW9uL2Zp >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cnN0Ym9vdC5qc29uCndoaWxlIFsgISAtcyAiJEZCIiBdICYmIFsgIiRpIiAtbHQgNjAgXTsgZG8gc2xlZXAgNTsgaT0kKChpKzEpKTsgZG9uZQplY2hvICJGQl9XQUlURUQ9JCgoaSo1KSlzIgojIFRoZSBmaWxlIGV4aXN0cyBmcm9tIHRoZSBtYWNoaW5lJ3MgZmlyc3Qgc2Vjb25kLCBhbmQgaXRzIGZpcnN0IGNvbnRl >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bnQgaXMgdGhlIHN0YXRlCiMgdGhlIGZpcnN0IGJvb3Qgd3JpdGVzIGJlZm9yZSBpdCBoYXMgbG9va2VkIGF0IGFueXRoaW5nOiBuZXQ9dW5rbm93biwgcGhhc2U9Y2hlY2tpbmcuCiMgUmVhZGluZyBpdCB0aGUgbW9tZW50IGl0IGFwcGVhcnMgbWVhc3VyZXMgdGhpcyBoYXJuZXNzJ3MgdGltaW5nLCBub3QgdGhlIG1h >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' Y2hpbmUuCiMgUnVuIDQ5OTY3MzcwNzU5IHJlcG9ydGVkICJpdCByZXBvcnRzOiB1bmtub3duIGNoZWNraW5nIEZhbHNlIiBhYm91dCBhIGZpcnN0IGJvb3Qgd2hvc2UKIyBvd24gbG9nIGhhZCBhbHJlYWR5IHNhaWQgIm5vIG5ldHdvcms6IHdhaXRpbmciIC0gdGhlIGdhdGUgc2FtcGxlZCB0aGUgbWFjaGluZSB3aGls >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZSBpdAojIHdhcyBzdGlsbCBkZWNpZGluZy4gU28gd2FpdCBmb3IgdGhlIG1hY2hpbmUgdG8gc2V0dGxlIGl0cyBvd24gYW5zd2VyLCBhbmQgc2F5IGhvdyBsb25nCiMgdGhhdCB0b29rLCBzbyBhIHNsb3cgbWFjaGluZSBhbmQgYSBzaWxlbnQgb25lIHN0YXkgZGlmZmVyZW50IHJlYWRpbmdzLgpqPTAKU0VUVExFRD1u >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bwp3aGlsZSBbICIkaiIgLWx0IDI0IF07IGRvCiAgU0VUVExFRD0kKHB5dGhvbjMgLWMgImltcG9ydCBqc29uO2Q9anNvbi5sb2FkKG9wZW4oJy92YXIvbGliL29yaW9uL2ZpcnN0Ym9vdC5qc29uJykpO3ByaW50KCd5ZXMnIGlmIGQuZ2V0KCduZXQnKSBub3QgaW4gKE5vbmUsJ3Vua25vd24nKSBhbmQgZC5nZXQoJ3Bo >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YXNlJykgbm90IGluIChOb25lLCdzdGFydCcsJ2NoZWNraW5nJykgZWxzZSAnbm8nKSIgMj4vZGV2L251bGwgfHwgZWNobyBubykKICBbICIkU0VUVExFRCIgPSAieWVzIiBdICYmIGJyZWFrCiAgc2xlZXAgNTsgaj0kKChqKzEpKQpkb25lCmVjaG8gIkZCX1NFVFRMRURfQUZURVI9JCgoaio1KSlzIHNldHRsZWQ9JFNF >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' VFRMRUQiCiMgV2hldGhlciB0aGlzIGZpbGUgaXMgdGhpcy Bib290J3MgYW5zd2VyIGF0IGFsbC4gQSBzdGF0ZSB3cml0dGVuIGJ5IGFuIGVhcmxpZXIgYm9vdAojIH JlYWRzIGV4YWN0bHkgbGlrZSBhIGZyZXNoIG9uZSwgYW5kIHJ1biA0ODcyMDAxNzc4NSBqdWRnZWQgdGhlIHByZXZpb3VzIGJvb3QncwojIG5ldD11 >> /tmp/fb_nonet.b64
+
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cCwgcGhhc2U9Y29tcGxldGUgYXMgdGhpcyBib290J3MgZmlyc3QgYm9vdCB3aXRoIG5vIG5ldHdvcmsgaW50ZXJmYWNlIGF0IGFsbC4KIyBUaGUgYm9vdCdzIG93biBzdGFydCB0aW1lIGlzIHRoZSBsaW5lOiBhIGZpbGUgb2xkZXIgdGhhbiBpdCBpcyBub3QgYSBtZWFzdXJlbWVudC4KVVA9JChjdXQgLWQuIC1mMSAv >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cHJvYy91cHRpbWUpCkJPT1RfRVBPQ0g9JCgoICQoZGF0ZSArJXMpIC0gVVAgKSkKTVQ9JChzdGF0IC1jICVZICIkRkIiIDI+L2Rldi9udWxsIHx8IGVjaG8gMCkKaWYgWyAiJE1UIiAtZ2UgIiRCT09UX0VQT0NIIiBdOyB0aGVuIEZSRVNIPXllczsgZWxzZSBGUkVTSD1ubzsgZmkKZWNobyAiRkJfRlJFU0g9JEZSRVNI >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IEZCX1dSSVRURU49JCgoICQoZGF0ZSArJXMpIC0gTVQgKSlzX2FnbyBCT09UX1VQPSR7VVB9cyIKIyBBIHNlbnRlbmNlLCBub3QgYSB0cmFjZWJhY2suIFJ1biA0ODQ1NTQ1Mjg1OSdzIHJvdyByZWFkICJpdCByZXBvcnRzOiBUcmFjZWJhY2sgLi4uCiMgSlNPTkRlY29kZUVycm9yOiBFeHBlY3RpbmcgdmFsdWU6IGxp >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bmUgMSBjb2x1bW4gMSIgLSB0aGUgZmlsZSBleGlzdGVkIGFuZCB3YXMgZW1wdHkKIyB3aGVuIGl0IHdhcyByZWFkLCBhbmQgYSB0cmFjZWJhY2sgaW4gYSB0YWJsZSBzYXlzIG5vdGhpbmcgYWJvdXQgdGhlIG1hY2hpbmUuIFRoZXJlCiMgYXJlIHRocmVlIGFuc3dlcnMgYW5kIGVhY2ggb25lIHNheXMgd2hpY2ggaXQg >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' aXM6IHRoZSBzdGF0ZSBpcyB0aGVyZSwgdGhlIGZpcnN0IGJvb3QKIyBoYXMgbm90IHdyaXR0ZW4gaXQgeWV0LCBvciBpdCBpcyB0aGVyZSBhbmQgY2Fubm90IGJlIHJlYWQuCmlmIFsgISAtcyAiJEZCIiBdOyB0aGVuCiAgZWNobyAiTkVUX1NUQVRFPXRoZSBmaXJzdCBib290IGhhZCBub3Qgd3JpdHRlbiBpdHMgc3Rh >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dGUgeWV0IChubyAkRkIgYWZ0ZXIgJCgoaSo1KSlzKSIKZWxpZiAhIHB5dGhvbjMgLWMgImltcG9ydCBqc29uO2pzb24ubG9hZChvcGVuKCckRkInKSkiIDI+L2Rldi9udWxsOyB0aGVuCiAgZWNobyAiTkVUX1NUQVRFPXRoZSBmaXJzdCBib290J3Mgc3RhdGUgZmlsZSBpcyB0aGVyZSBidXQgbm90IHJlYWRhYmxlIHll >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dCAoJCh3YyAtYyA8ICIkRkIiIDI+L2Rldi9udWxsKSBieXRlcykiCmVsc2UKICBlY2hvICJORVRfU1RBVEU9JChweXRob24zIC1jICJpbXBvcnQganNvbjtkPWpzb24ubG9hZChvcGVuKCckRkInKSk7cHJpbnQoZC5nZXQoJ25ldCcpLGQuZ2V0KCdwaGFzZScpLGQuZ2V0KCdkb25lJykpIiAyPiYxIHwgdHIgJ1xuJyAn >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ICcpIgpmaQplY2hvICJGQl9BVVRPU1RBUlQ9WyQobHMgL2V0Yy94ZGcvYXV0b3N0YXJ0LyAyPi9kZXYvbnVsbCB8IHRyICdcbicgJyAnKV0iCmVjaG8gIkZCX1JVTk5JTkc9WyQocGdyZXAgLWFmIG9yaW9uLWZpcnN0Ym9vdCAyPi9kZXYvbnVsbCB8IHRyICdcbicgJ3wnIHwgdGFpbCAtYyAyMDApXSIKZWNobyAiRkJf >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' TE9HPVskKHRhaWwgLTggL3Zhci9sb2cvb3Jpb24tZmlyc3Rib290LmxvZyAyPiYxIHwgdHIgJ1xuJyAnfCcgfCB0YWlsIC1jIDYwMCldIgplY2hvICJGQl9ESVI9WyQobHMgL3Zhci9saWIvb3Jpb24vIDI+JjEgfCB0ciAnXG4nICcgJyldIgplY2hvICJQUklTTT0kKGRwa2cgLXMgcHJpc20gMj4vZGV2L251bGwgfCBo >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWFkIC0yIHwgdHIgJ1xuJyAnICcgfHwgZWNobyBub3QtaW5zdGFsbGVkKSIKZWNobyAiREVTS1RPUD0kKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgJ0RJU1BMQVk9OjAgd21jdHJsIC1sJyAyPi9kZXYvbnVsbCB8IHdjIC1sKSIKIyBUaGUgY2FyZCdzIHRpdGxlIGlzIHRyYW5zbGF0ZWQgKG9yaW9uLWZpcnN0Ym9vdDog >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dCgiT1JJT04gc2V0dXAiLCAi2KXYudiv2KfYryBPUklPTiIpKSwgYW5kCiMgYW4gQXJhYmljIGRlc2t0b3AgaXMgdGhlIGRlZmF1bHQgaGVyZS4gQSBtYXRjaGVyIHRoYXQgb25seSBrbm93cyB0aGUgRW5nbGlzaCBzdHJpbmcgY2FsbHMKIyB0aGUgc2FtZSB3aW5kb3cgYWJzZW50OiBydW4gNDk1ODc0NTc5NzQgcmVh >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZCAibm8gT1JJT04gc2V0dXAgd2luZG93OyBubyBnZW9tZXRyeSIgd2hpbGUKIyB0aGUgd2luZG93IGxpc3Qgb24gdGhhdCBtYWNoaW5lIHNhaWQgdG9wPVvYpdi52K/Yp9ivIE9SSU9OXSBhbmQgdGhlIHN0YXRlIHNhaWQgbm8tbmV0d29yay4KZWNobyAiU0VUVVBfV0lORE9XPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAt >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YyAnRElTUExBWT06MCB3bWN0cmwgLWwnIDI+L2Rldi9udWxsIHwgZ3JlcCAtY0UgJ09SSU9OIHNldHVwfNil2LnYr9in2K8gT1JJT04nIHx8IHRydWUpIgojIHdoZX JlIHRoZSB3aW5kb3cgYWN0dWFsbHkgaXMsIG5vdCBvbmx5IHRoYXQgaXQgZXhpc3RzOiBydW4gNDgxMzA1NTIyMzUncyBuby1uZXR3b3JrCiMgZnJh >> /tmp/fb_nonet.b64
+[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bWUgc2hvd2VkIHRoZSBjYXJkIGhhbmdpbmcgb3ZlciB0aGUgcmlnaHQgZWRnZSB3aXRoIGl0cyB0ZXh0IGN1dCB3aGlsZSB0aGUgc3RhZ2UKIyByZWFkIHRoZSBzdGF0ZSBmaWxlIGFuZCBjYWxsZWQgaXQgcHJvdmVuLiBUaGUgZ2VvbWV0cnkgaXMgd2hhdCBhIHBlcnNvbiBzZWVzLgplY2hvICJTRVRVUEdFTz1bJChz >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dSBvcmlvbiAtcyAvYmluL3NoIC1jICdESVNQTEFZPTowIHdtY3RybCAtbEcnIDI+L2Rldi9udWxsIHwgZ3JlcCAtRSAnT1JJT04gc2V0dXB82KXYudiv2KfYryBPUklPTicgfCB0ciAnXG4nICd8JyldIgojIHdtY3RybCAtbEcgcmVhZHMgdGhlIHdpbmRvdyBtYW5hZ2VyJ3MgY2xpZW50IGxpc3QsIHdoaWNoIGtlZXBz >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IGEgd2luZG93IHRoYXQgaGFzIGJlZW4gaGlkZGVuOgojIHJ1biA1MTU4NzEwMzc1NSBsaXN0ZWQgdGhlIG5vLW5ldHdvcmsgY2FyZCBhdCAyNTQsMjUyIDc4MHg2NDAgd2hpbGUgdGhlIGZyYW1lIHNob3dlZCB0aGUgYmFyZQojIGRlc2t0b3AsIGFuZCB0aGUgcm93IGNvdWxkIG5vdCB0ZWxsIGEgaGlkZGVuIHdpbmRv >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dyBmcm9tIGEgZHJhd24gb25lLiB4d2luaW5mbyBhbnN3ZXJzIHRoZQojIHF1ZXN0aW9uIGdlb21ldHJ5IGNhbm5vdDogTWFwIFN0YXRlLCB0aGUgYWJzb2x1dGUgY29ybmVyLCBhbmQgd2hlcmUgdGhlIHdpbmRvdyBzaXRzIGluIHRoZQojIHN0YWNrLiBJc1ZpZXdhYmxlIHdpdGggbm90aGluZyBhYm92ZSBpdCBtZWFu >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ ORION_DESKTOP_READY
 ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
-ORION_FOCUS reassert:2.5s-after-load active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
-ORION_SHELL boot-mode=normal
+printf '%s' cyB0aGUgY2FyZCBpcyBkcmF3biBhbmQgdGhlIGZyYW1lJ3 MgcmVhZGluZyBpcwojIHRoZSB0aGluZyB0byBmaXg7IElzVW5NYXBwZWQgbWVhbnMgdGhlIGNhcmQgaXMggdGhlIGRlZmVjdC4KZm9yIENXSUQgaW4gJChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICdESVNQTEFZPTowIHdtY3RybCAtbCcgMj4vZGV2L251bGwg >> /tmp/fb_nonet.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' fCBncmVwIC1FICdPUklPTiBzZXR1cHzYpdi52K/Yp9ivIE9SSU9OJyB8IGF3ayAne3ByaW50ICQxfScpOyBkbwogIGVjaG8gIkNBUkRNQVA9JChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICJESVNQTEFZPTowIHh3aW5pbmZvIC1pZCAkQ1dJRCIgMj4vZGV2L251bGwgfCBncmVwIC1FICdNYXAgU3RhdGV8QWJzb2x1dGUg >> //tmp/fb_nonet.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dXBwZXItbGVmdHxXaWR0aHxIZWlnaHQnIHwgdHIgLXMgJyAnIHwgdHIgJ1xuJyAnfCcpIgpkb25lCmVjaG8gIlNUQUNLPVskKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgJ0RJU1BMQVk9OjAgeHdpbmluZm8gLXJvb3QgLXRyZWUnIDI+L2Rldi9udWxsIHwgZ3JlcCAtRSAnXiArMHgnIHwgaGVhZCAtOCB8IHNlZCAncy9e >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ICovLycgfCBjdXQgLWMxLTkwIHwgdHIgJ1xuJyAnfCcpXSIKIyBXaGljaCB3aW5kb3cgaXMgb24gdG9wLiBSdW4gNDgxOTU2OTk4NTAncyBuby1uZXR3b3JrIGZyYW1lIGhhZCB0aGUgY2FyZCBhdCBjb3JyZWN0CiMgZ2VvbWV0cnkgd2l0aCBhIGJsYW5rIExVQ0lEIHdpbmRvdyBvdmVyIGl0OiBnZW9tZXRyeSBzYWlk >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IG9uIHNjcmVlbiwgdGhlIHBpeGVscyBzYWlkCiMgdW5yZWFkYWJsZS4gQSBjYXJkIGEgcGVyc29uIGNhbm5vdCBzZWUgaXMgbm90IGEgY2FyZCwgc28gdGhlIHN0YWNrIGlzIHJlYWQgdG9vLgplY2hvICJXSU5ET1dTPVskKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgJ0RJU1BMQVk9OjAgd21jdHJsIC1sJyAyPi9kZXYv >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bnVsbCB8IHRyICdcbicgJ3wnKV0iCmVjaG8gIkFDVElWRT1bJChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICdESVNQTEFZPTowIHhkb3Rvb2wgZ2V0YWN0aXZld2luZG93IGdldHdpbmRvd25hbWUnIDI+L2Rldi9udWxsKV0iCmVjaG8gIlRPUExJTkU9WyQoZ3JlcCAtbyAnY2FyZCBoZWxkIHRoZSB0b3A6LionIC92YXIv >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bG9nL29yaW9uLWZpcnN0Ym9vdC5sb2cgMj4vZGV2L251bGwgfCB0YWlsIC0xIHwgdHIgJ1xuJyAnICcgfCB0YWlsIC1jIDMwMCldIgojIFRoZSBmcmFtZSBhbmQgdGhlIHdpbmRvdyBsaXN0IGRpc2FncmVlZCBvbiAyMDI2LTEyLTExOiB4ZG90b29sIHNhdyB0aGUgc2hlbGwgYW5kIHRoZQojIHNldHVwIGNhcmQsIHRo >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZSBzYXZlZCBwaWN0dXJlIHdhcyB0aGUgYm9vdCBzcGxhc2guIEEgc2NyZWVuZHVtcCBmcm9tIHRoZSBoeXBlcnZpc29yIHNob3dzCiMgd2hpY2hldmVyIHZpcnR1YWwgY29uc29sZSBpcyBpbiBmcm9udCwgc28gdGhlIG1hY2hpbmUgaXRzZWxmIHNldHRsZXMgaXQ6IHRoZSBhY3RpdmUKIyBjb25zb2xlLCB3aGV0aGVy >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IHBseW1vdXRoIHN0aWxsIGhvbGRzIHRoZSBzY3JlZW4sIGFuZCB3aGljaCB0dHkgdGhlIHNoZWxsIHJ1bnMgb24uCmVjaG8gIlZUX0FDVElWRT0kKGZnY29uc29sZSAyPiYxKSIKZWNobyAiUExZTU9VVEhfUElORz0kKHBseW1vdXRoIC0tcGluZyA+L2Rldi9udWxsIDI+JjEgJiYgZWNobyBhbGl2ZSB8fCBlY2hvIGdv >> /tmp/fb_nonet.b64
+[?22004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bmUpIgplY2hvICJWVF9PRl9YPSQocHMgLW8gdHR5PSAtcCAiJChwZ3JlcCAtZiBvcmlvbi1zaGVsbC5weSB8IGhlYWQgLTEpIiAyPi9kZXYvbnVsbCB8IHRyIC1kICcgJykiCmVjaG8gT1JJT05TVEVQX2ZiX25vbmV0 >> /tmp/fb_nonet.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/fb_nonet.b64 > /tmp/fb_nonet.sh
+[?2004lsha256sum /tmp/fb_nonet.sh
+[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/fb_nonet.sh
+[?2004l7997c0e3a1c2a9ca5ee0a585c0dc22d83cf896a32de667885584bd57f84a8cc9  /tmp/fb_nonet.sh
+[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/fb_nonet.sh
+[?2004lFB_WAITED=0s
+FB_SETTLED_AFTER=0s settled=yes
+FB_FRESH=yes FB_WRITTEN=26s_ago BOOT_UP=220s
+NET_STATE=down no-network False 
+FB_AUTOSTART=[at-spi-dbus-bus.desktop calamares-desktop-icon.desktop geoclue-demo-agent.desktop gnome-keyring-pkcs11.desktop gnome-keyring-secrets.desktop gnome-keyring-ssh.desktop lxpolkit.desktop print-applet.desktop xdg-user-dirs.desktop xdgg-user-dirs-kde.desktop ]
+FB_RUNNING=[984 python3 /usr/local/bin/orion-firstboot|]
+FB_LOG=[r this run (SKIP_APPS in /etc/orion/firstboot.conf)|05:01:49 program installs are skipped for this run (SKIP_APPS in /etc/orion/firstboot.conf)|05:01:49 first boot starting: 38 programs, 9 of them unavailable on this base|05:01:49 first boot starting: 38 programs, 9 of tthem unavailable on this base|05:01:52 network check failed: <urlopen error [Errno -3] Temporary failure in name resolution>|05:01:52 network check failed: <urlopen error [Errno -3] Temporary failure in name resolution>|05:01:52 no network: waiting, the desktop stays usable|05:011:52 no network: waiting, the desktop stays usable|]
+FB_DIR=[firstboot.json firstboot.json.lock update ]
+PRISM=
+DESKTOP=2
+SETUP_WINDOW=1
+SETUPGEO=[0x00a00002  0 254  252  780  640  ip-10-0-2-15 إعداد ORION|]
+CARDMAP= Absolute upper-left X: 253| Absolute upper-left Y: 206| Width: 780| Height: 640| Map State: IsViewable|
+STACK=[0xa00007 (has no name): ()  1x1+-1+-1  +-1+-1|0xa00001 "orion-firstboot": ("orion-firstboot" "")  10x10+10+10  +10+10|0x600007 (has no name): ()  1x1+-1+-1  +-1+-1|0x800001 "WebKitWebProcess": ("WebKitWebProcess" "WebKitWebProcess")  10x10+10+10  +10+10|0x600001 "orion-shhell.py": ("orion-shell.py" "")  10x10+10+10  +10+10|0x40020b "Openbox": ("" (none))  1x1+-100+-100  +-100+-100|0x40025f (has no name): ()  1x1+0+0  +0+0|0x400260 (has no name): ()  1x1+0+0  +1+1|]
+WINDOWS=[0x00600002 -1 ip-10-0-2-15 ORBIT Shell|0x00a00002  0 ip-10-0-2-15 إعداد ORION|]
+ACTIVE=[إعداد ORION]
+TOPLINE=[]
+VT_ACTIVE=7
+PLYMOUTH_PING=gone
+VT_OF_X=?
+ORIONSTEP_fb_nonet
+[?2004horion@ip-10-0-2-15:~$ 
