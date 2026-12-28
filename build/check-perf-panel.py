@@ -177,34 +177,44 @@ def main(argv):
                 fails.append('%s: %s gave %r, expected %r (%s)'
                              % (name, label, r.stdout.strip() or r.stderr.strip(), want, ''))
 
-    # 5. The four states the panel can be in, driven against the page's own code rather than read.
+    # 5. The panel's states, driven against the page's own code rather than read.
     #    Reading the source back would pass for a page that computes the right sentence and draws the
     #    wrong one, and this row exists because that is exactly what happened: the copy was drawn as
     #    the answer while the host had already said the file was gone.
-    runner = os.path.join(tree, 'build/perf-states.mjs')
+    #
+    #    ONE INSTRUMENT, AND IT DRIVES THE ENTRY POINT THE SERVED PAGE USES.
+    #    build/perf-states.mjs was retired on 2026-12-28, sha256
+    #    65dd8e5de88417638af41c59e0a4e1cf84f3d999c17c0af1112ac9e07c80f492. It drove perfLoad's bridge,
+    #    which orion-web-v908 removed - the page asks /api/perf in perfFromHost now - so it reported
+    #    5 of 5 states wrong against the served page and against the patched one alike: red in the safe
+    #    direction, and worse than absent, because a later reader would have cited it as evidence about
+    #    a rule it could not see. Its replacement is build/perf-from-host.mjs, which drives
+    #    perfFromHost/perfState through the three answers the host can give. A copy older than v908 has
+    #    no perfFromHost and the runner says so with exit 3 - named as unmeasured, never as a defect.
+    runner = os.path.join(tree, 'build/perf-from-host.mjs')
     page = os.path.join(tree, 'build/live/includes.chroot/usr/share/orion/shell/index.html')
     lang = os.path.join(tree, 'build/live/includes.chroot/usr/share/orion/shell/lang/en.json')
     if not os.path.exists(runner):
-        fails.append('build/perf-states.mjs is not in the tree: nothing drives the panel\'s four '
-                     'states, so the display rule is back to being read rather than run')
+        fails.append('build/perf-from-host.mjs is not in the tree: nothing drives the panel\'s states, '
+                     'so the display rule is back to being read rather than run')
     else:
         try:
             r = subprocess.run(['node', runner, '--page', page, '--lang', lang],
                                capture_output=True, text=True, timeout=300)
         except FileNotFoundError:
-            print('UNMEASURED: node is not on this machine, so the panel\'s four states could not be '
+            print('UNMEASURED: node is not on this machine, so the panel\'s states could not be '
                   'driven', file=sys.stderr)
             return 3
         if r.returncode == 3:
-            print('UNMEASURED: perf-states.mjs could not look: ' + (r.stderr or r.stdout).strip()[-300:],
-                  file=sys.stderr)
+            print('UNMEASURED: perf-from-host.mjs could not look: '
+                  + (r.stderr or r.stdout).strip()[-400:], file=sys.stderr)
             return 3
         if r.returncode != 0:
             for line in (r.stdout or '').splitlines():
                 if line.startswith('FAIL:'):
-                    fails.append('perf-states: ' + line[5:].strip())
-            if not any('perf-states:' in f for f in fails):
-                fails.append('perf-states exited %d: %s' % (r.returncode, (r.stderr or '')[-300:]))
+                    fails.append('perf-from-host: ' + line[5:].strip())
+            if not any('perf-from-host:' in f for f in fails):
+                fails.append('perf-from-host exited %d: %s' % (r.returncode, (r.stderr or '')[-300:]))
 
     # 6. The sentence that overstated what the row proved is gone.
     if OVERCLAIM in boot:
