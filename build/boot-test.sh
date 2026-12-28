@@ -21,6 +21,22 @@ typing_verdict(){ # typing_verdict <same_shot result> <gtk focus text>
   esac
 }
 
+# WHICH SIDE THE BAR PUTS ITS LAUNCHER BUTTON ON, read from the session's own language. The bar mirrors
+# with the language, so the button has no single address: this row pressed 1390,34 in every session and
+# then wrote, in its own failure sentence, that the button is at 50,34 when the session is English. Run
+# 52194079668 read exactly that sentence - "nothing opened (the launcher button at 1390,34 left the
+# desktop unchanged - if the session is English the bar mirrors and the button is at 50,34)" - so the row
+# was red for a reason the test already knew and did not act on. A language the boot log does not name is
+# not a side and not a guess: the row is unmeasured, because a click on the wrong side lands on whatever
+# the mirror put there and would read as a product failure that never happened.
+lbtn_side(){ # lbtn_side <serial log> -> rtl | ltr, or nothing when the log does not name the language
+  local log="${1:-}" lang=""
+  [ -n "$log" ] && [ -f "$log" ] || return 1
+  lang="$(grep -ao 'ORION_SHELL seed .*lang=[A-Za-z_-]*' "$log" 2>/dev/null | tail -1 | sed 's/.*lang=//')"
+  [ -n "$lang" ] || return 1
+  case "${lang%%[-_]*}" in ar|he|fa|ur|yi) printf 'rtl' ;; *) printf 'ltr' ;; esac
+}
+
 # The self-test runs the claim rules against readings, not against a machine. It is the only way a boot
 # claim can be proved to fail without spending a boot: the reading that failed on 24 December is a fixture.
 if [ "${1:-}" = "--self-test" ]; then
@@ -37,6 +53,22 @@ if [ "${1:-}" = "--self-test" ]; then
     failed:the\ screen\ did\ not\ change) echo "PASS self-test: an unchanged screen is a failed typing claim even with focus" ;;
     *) echo "SELF-TEST FAIL: an unchanged screen gave '$got'"; rc=1 ;;
   esac
+  # The launcher button's side, on fixtures: the reading that failed on 52194079668 was a session pressed
+  # at the right-hand address, and the rule has to answer for a language it knows, a language with a
+  # region, a log with two boots in it, and a log that names none.
+  t="$(mktemp)"
+  printf 'ORION_SHELL seed host=h disk=vda 27GB user=orion lang=ar programs=40\n' > "$t"
+  [ "$(lbtn_side "$t")" = rtl ] && echo "PASS self-test: an Arabic session puts the launcher button on the right" || { echo "SELF-TEST FAIL: lang=ar gave '$(lbtn_side "$t")'"; rc=1; }
+  printf 'ORION_SHELL seed host=h disk=vda 27GB user=orion lang=en programs=40\n' > "$t"
+  [ "$(lbtn_side "$t")" = ltr ] && echo "PASS self-test: an English session puts it on the left" || { echo "SELF-TEST FAIL: lang=en gave '$(lbtn_side "$t")'"; rc=1; }
+  printf 'ORION_SHELL seed host=h disk=vda 27GB user=orion lang=en_GB programs=40\n' > "$t"
+  [ "$(lbtn_side "$t")" = ltr ] && echo "PASS self-test: a language with a region reads by its language" || { echo "SELF-TEST FAIL: lang=en_GB gave '$(lbtn_side "$t")'"; rc=1; }
+  printf 'ORION_SHELL seed host=h disk=vda 27GB user=orion lang=ar programs=40\nORION_SHELL seed host=h disk=vda 27GB user=orion lang=fr programs=40\n' > "$t"
+  [ "$(lbtn_side "$t")" = ltr ] && echo "PASS self-test: the last seed line is the one that counts" || { echo "SELF-TEST FAIL: two seed lines gave '$(lbtn_side "$t")'"; rc=1; }
+  printf 'boot: nothing about a session here\n' > "$t"
+  got="$(lbtn_side "$t")"
+  [ -z "$got" ] && echo "PASS self-test: a log that names no language is not a side, so the row is unmeasured rather than red" || { echo "SELF-TEST FAIL: a log with no language gave '$got'"; rc=1; }
+  rm -f "$t"
   exit $rc
 fi
 
@@ -1197,19 +1229,26 @@ lprobe(){ # name, the dock shot, the noise floor -> "opened by <route> <fraction
 LB_X_RTL=1390
 LB_X_LTR=50
 LB_Y=34
+LB_SERIAL="${LB_SERIAL:-/tmp/serial.log}"
 lbtnprobe(){ # name, the dock shot, the noise floor -> "opened by the launcher button <fraction>"
-  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-btn-$1.ppm" r=""
+  local name="$1" dock="$2" noise="${3:-}" f="/tmp/shots/p5-launcher-btn-$1.ppm" r="" side x why=""
+  side="$(lbtn_side "$LB_SERIAL")"
+  case "$side" in
+    rtl) x="$LB_X_RTL"; why="the session reads right to left, so the bar is mirrored and the button is on the right" ;;
+    ltr) x="$LB_X_LTR"; why="the session reads left to right, so the button is on the left" ;;
+    *)   echo "UNCOMPARABLE the launcher button (the boot log names no session language, so which side the bar put the button on is not known - pressing a side would be a guess that reads as a product failure)"; return 2 ;;
+  esac
   # A warp and a click in one invocation can reach the page with no pointer motion before the
   # click, and WebKit then hit-tests a pointer that never moved. Move, let it land, then click.
-  ser --send "DISPLAY=:0 xdotool mousemove $LB_X_RTL $LB_Y" --timeout 15 >/dev/null 2>&1
+  ser --send "DISPLAY=:0 xdotool mousemove $x $LB_Y" --timeout 15 >/dev/null 2>&1
   sleep 1
   ser --send "DISPLAY=:0 xdotool click 1" --timeout 15 >/dev/null 2>&1
   sleep 4; shot "$f"; r="$(same_shot "$dock" "$f" "$noise")"
   case "$r" in
-    different*) echo "opened by the launcher button (${r#different })"; return 0;;
+    different*) echo "opened by the launcher button at $x,$LB_Y, where $why (${r#different })"; return 0;;
     uncomparable*) echo "UNCOMPARABLE the launcher button (${r#uncomparable })"; return 2;;
   esac
-  echo "nothing opened (the launcher button at $LB_X_RTL,$LB_Y left the desktop unchanged - if the session is English the bar mirrors and the button is at $LB_X_LTR,$LB_Y)"
+  echo "nothing opened (the launcher button at $x,$LB_Y left the desktop unchanged, and $why)"
   return 1
 }
 dockshot(){ # name, WxH -> "mode|geometry|palette-probe|button-probe"
