@@ -279,6 +279,14 @@ jobs:
           # existed. Stage: ${{ inputs.stages || 'all' }}. If this was the release gate, the
           # next full run is the gate; if it was a tail run, dispatch it once the queue is clear.
           bash tools/ci/say-cancelled.sh "before the build (stage: ${{ inputs.stages || 'all' }})"
+          # AND THE VERDICT FILE ITSELF. The step above keeps the sentence on the run page and on the
+          # heartbeat branch, and neither is where a reader looks for the answer. A cancelled run starts
+          # no verdict job - GitHub stops the jobs it has and begins none - so proof/iso-last-run.json
+          # kept naming the run before. Measured 2026-12-28: run 52194079668 was cancelled at 03:51:35Z
+          # with its install step still running, and the file went on naming a run from the day before
+          # until the next run's verdict landed. This writes this run's own record - verdict cancelled,
+          # where it stopped, its last beat - and refuses to overwrite a verdict naming a newer run.
+          python3 tools/ci/verdict-cancelled.py --where "before the build (stage: ${{ inputs.stages || 'all' }})"
 
       # The image's file name is derived from brand.env (build/iso-name.sh), not typed into
       # every step: the version lives in one place, and a step that spelled the name itself is
@@ -794,6 +802,15 @@ jobs:
       - name: The performance panel's read-back can report a wrong reading, not only a right one
         timeout-minutes: 15
         run: python3 build/check-perf-panel.py
+
+      # THE FILE THAT IS SUPPOSED TO BE THE ANSWER NAMED YESTERDAY'S RUN. Run 52194079668 was cancelled
+      # at 03:51:35Z with its install step still running; GitHub starts no new jobs for a cancelled run,
+      # so the verdict job never ran and proof/iso-last-run.json went on naming a run from the day before
+      # until the next run's verdict landed. This drives the cancelled path, the order between two
+      # writers, and the reader's refusal of a verdict that names another run.
+      - name: A cancelled run writes its own verdict, and a newer run's verdict stands
+        timeout-minutes: 15
+        run: python3 build/check-verdict-paths.py
 
       # check-pin-freshness.py tells its reader that a red means the scheduled re-vendor stopped. On
       # 2026-12-24 there was no scheduled re-vendor: no workflow in this repository had ever run
@@ -1982,6 +1999,17 @@ jobs:
           fi
           bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
                --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"}
+          # A NEWER RUN'S VERDICT STANDS. This job retries its push three times, and a run that was
+          # superseded meanwhile has already had its own record written - by the run that superseded it,
+          # or by the cancelled path. Overwriting that with an older run's record is how the file came to
+          # name a run nobody had asked about. One comparison, before anything is staged.
+          curl -fsS --max-time 30 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/proof/iso-last-run.json" -o /tmp/branch-verdict.json || rm -f /tmp/branch-verdict.json
+          VERDICT_ORDER=0
+          python3 build/verdict-run-compare.py --file /tmp/branch-verdict.json --run-id "$GITHUB_RUN_ID" || VERDICT_ORDER=$?
+          if [ "${VERDICT_ORDER:-0}" = "1" ]; then
+            echo "::warning title=this run's verdict is superseded::run $GITHUB_RUN_ID did not write: the branch names a newer run, whose verdict stands"
+            exit 0
+          fi
           git config user.name "orion-ci"
           git config user.email "ci@orion.invalid"
           git add proof/iso-last-run.json
