@@ -959,6 +959,11 @@ jobs:
       # lost its evidence. The name carries the run id, because an artifact called `desktop-proof`
       # with no run id is how a record stops being tied to anything.
       - name: The desktop proof's manifest, so the artifact exists even when the proof wrote nothing
+        # A step that runs a command has a bound that ends it: measured 2026-12-28 on run 52340336933, this
+        # step and the verdict step below were the two build/check-step-bounds.py refused, and the build
+        # stopped at the gate before an ISO existed. Writing one manifest is a python call over a directory
+        # the proof just wrote, so five minutes is the bound a hang would need to break, not a duration.
+        timeout-minutes: 5
         run: |
           set -uo pipefail
           mkdir -p desktop-proof
@@ -978,6 +983,9 @@ jobs:
 
       - name: The desktop proof's own verdict stands
         if: ${{ !cancelled() && steps.desktopproof.outcome != 'success' }}
+        # An echo and an exit 1. The bound exists because every step here carries one, and two minutes is
+        # the smallest that is still a bound rather than a formality.
+        timeout-minutes: 2
         run: |
           echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${{ env.PROOF_NAME }}"
           exit 1
