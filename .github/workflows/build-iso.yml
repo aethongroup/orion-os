@@ -812,6 +812,16 @@ jobs:
         timeout-minutes: 15
         run: python3 build/check-verdict-paths.py
 
+      # A PROOF WHOSE EVIDENCE IS DISCARDED EXACTLY WHEN IT FAILS IS A GREEN LIGHT WITH AN EXPIRY DATE.
+      # Run 52241265983 failed only at the desktop proof, and the step after it - if: always() - was
+      # skipped, so the qemu.log and serial transcript that would say why the guest never painted were
+      # thrown away. This drives the manifest that makes the artifact exist anyway, and asserts the
+      # construct that cannot be skipped: continue-on-error on the proof, no condition on the upload,
+      # the run id in the artifact's name, and the failure put back on the run.
+      - name: A failed proof still leaves its evidence, under its own run's name
+        timeout-minutes: 15
+        run: python3 build/check-proof-kept.py
+
       # check-pin-freshness.py tells its reader that a red means the scheduled re-vendor stopped. On
       # 2026-12-24 there was no scheduled re-vendor: no workflow in this repository had ever run
       # bundle-apps.py, and the record was eight days old with all eight products moved. This keeps the
@@ -928,24 +938,49 @@ jobs:
       # proves the failure path, and prints the same tree line the palette check prints
       # (branch, commit, page digest) so the two cannot be green about different trees.
       - name: Boot the ISO and prove the desktop from the guest and its pixels
+        id: desktopproof
         timeout-minutes: 60
+        # THIS STEP DOES NOT STOP THE JOB, AND THE REASON IS A MEASURED ONE. Run 52241265983 is the
+        # only run where this step failed, and the step after it - `if: always()` - was SKIPPED, so
+        # the qemu.log and the serial transcript that would say why the guest never painted were
+        # thrown away; runs 501 and 503, where this step passed, both kept theirs. The failure path
+        # was the one path with no record. With continue-on-error the job never stops here, so the
+        # upload below needs no condition at all - it cannot be skipped the way the old one was -
+        # and the last step of this group puts the failure back on the run.
+        continue-on-error: true
         env:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
         run: bash tools/ci/long-step.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
 
-      - name: Keep the desktop proof, pass or fail
-        if: always()
+      # THE MANIFEST IS WHY THE ARTIFACT ALWAYS EXISTS. A proof that failed and wrote no file is a
+      # fact worth keeping, and an absent artifact cannot say it - which is exactly how 52241265983
+      # lost its evidence. The name carries the run id, because an artifact called `desktop-proof`
+      # with no run id is how a record stops being tied to anything.
+      - name: The desktop proof's manifest, so the artifact exists even when the proof wrote nothing
+        run: |
+          set -uo pipefail
+          mkdir -p desktop-proof
+          python3 tools/ci/desktop-proof-manifest.py --dir desktop-proof \
+            --run-id "$GITHUB_RUN_ID" --sha "$GITHUB_SHA" --branch "$GITHUB_REF_NAME" \
+            --outcome "${{ steps.desktopproof.outcome }}" \
+            --out desktop-proof/manifest.json --name-out "$RUNNER_TEMP/proof-name.txt"
+          echo "PROOF_NAME=$(cat "$RUNNER_TEMP/proof-name.txt")" >> "$GITHUB_ENV"
+
+      - name: Keep the desktop proof, pass or fail, under this run's own name
         uses: actions/upload-artifact@v4
         with:
-          name: orion-desktop-proof
-          path: |
-            desktop-proof/*.png
-            desktop-proof/*.txt
-            desktop-proof/qemu.log
-          if-no-files-found: warn
+          name: ${{ env.PROOF_NAME }}
+          path: desktop-proof/
+          if-no-files-found: error
           retention-days: 14
+
+      - name: The desktop proof's own verdict stands
+        if: ${{ !cancelled() && steps.desktopproof.outcome != 'success' }}
+        run: |
+          echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${{ env.PROOF_NAME }}"
+          exit 1
 
       # The contrast floor cannot see a desktop that drew no icons, and it cannot see a
       # wallpaper that ignored the accent. This renders every palette the way the shell
