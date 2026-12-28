@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "2a8c777fbf6e"
+   "value": "5536423170b9"
   },
   "bytes": 2034046,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "aff632f11f35a16de3cc2bba8bb730b1f4dcca335156527c3eb645c9905205ab",
-  "pinned_at": "2026-12-28 13:58 UTC",
+  "payload_sha256": "4dfafe969b20e54b0738d6cefff00f58d26d39757c6094ab39efd68ce8a89b2d",
+  "pinned_at": "2026-12-28 14:53 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -20,13 +20,13 @@
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v8c8b5773401d"
+   "value": "v61afc9044103"
   },
-  "bytes": 2487921,
+  "bytes": 2488104,
   "files": 34,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "771643780dab4a6a3ef1bd62279badc48cee6c6fb449657f9821c75884f480df",
-  "pinned_at": "2026-12-28 13:58 UTC",
+  "payload_sha256": "dd73192c8e63e351c57db5de8c0fbe37aa4d6d33711e29bff7550c3ca836b4d9",
+  "pinned_at": "2026-12-28 14:53 UTC",
   "source": {
    "head": null,
    "path": "public",
