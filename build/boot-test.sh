@@ -989,6 +989,35 @@ case "${PERF_LINE:-}" in
     claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading (the panel did not report: ${PERF_LINE:-nothing}, route ${PERF_ROUTE:-unread}, service ${PERF_STOP:-unread}, so nothing is known about it)" "perf-serial" "unproven" ;;
 esac
 
+# ---- a program the shell starts, in the language the person chose ----
+# A child reads LANG once, at the moment it starts. The shell held the right language and passed
+# none of it on, so a terminal or a text editor drew the image's default however the desktop was
+# set. This starts both through the shell's own launcher path and reads each child's environment
+# back out of /proc - the child's own answer, not the shell's intention.
+note "language: a terminal and a text editor started by the shell"
+live "rm -f /tmp/orion-lang-probe; touch /tmp/orion-lang-probe" >/dev/null
+LANG_LINES=""; LANG_N=0
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  LANG_LINES="$(grep -a -o 'ORION_LANGCHILD .*' /tmp/serial.log 2>/dev/null | tail -2 | tr '\n' ';')"
+  LANG_N="$(printf '%s' "$LANG_LINES" | grep -o 'ORION_LANGCHILD' | wc -l | tr -d ' ')"
+  [ "${LANG_N:-0}" -ge 2 ] && break
+  sleep 1
+done
+shot /tmp/shots/lang-child.ppm
+echo "language children: ${LANG_LINES:-nothing}"
+case "${LANG_N:-0}" in
+  2)
+    if printf '%s' "$LANG_LINES" | grep -q 'unreadable='; then
+      claim "lang-child" "a program the shell starts runs in the language the person chose (a child's environment could not be read: ${LANG_LINES})" "lang-child.png" "unproven"
+    elif printf '%s' "$LANG_LINES" | grep -qE 'LANG=C(\.UTF-8)?;|LC_ALL=C'; then
+      claim "lang-child" "a program the shell starts runs in the language the person chose (a child still runs in the C locale: ${LANG_LINES})" "lang-child.png" "failed"
+    else
+      claim "lang-child" "a program the shell starts runs in the language the person chose, read from the child's own environment (${LANG_LINES})" "lang-child.png" "proven"
+    fi ;;
+  *)
+    claim "lang-child" "a program the shell starts runs in the language the person chose (the probe reported ${LANG_N:-0} of 2 children: ${LANG_LINES:-nothing}, so nothing is known about it)" "serial.log" "unproven" ;;
+esac
+
 # The image has to carry every language the picker offers, not just the tree it was built
 # from: a pack that is in the repo and not on the disc is a language that silently falls back
 # to English, and nobody sees it unless they pick that language.

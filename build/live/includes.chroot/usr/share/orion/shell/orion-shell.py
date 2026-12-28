@@ -131,6 +131,10 @@ try:
     import orion_permissions
 except Exception:  # a shell with no record still asks; it just cannot remember the answer
     orion_permissions = None
+try:
+    import orion_lang
+except Exception:  # a shell with no language module still starts programs, in the session's own
+    orion_lang = None
 HOST_PORT = 8770
 
 
@@ -159,6 +163,15 @@ def _serial(line):
 # Arabic first because that is the language this system is for; 'en' is here because the
 # pack exists, and a value neither of these is falls back to Arabic rather than to nothing.
 LANG_DEFAULT = "ar"
+# The language the person is using, as the page last told the host. run() reads it for every
+# program it starts: a child reads LANG once, when it starts, so this is the only moment the
+# choice can reach it.
+SESSION = {"lang": LANG_DEFAULT}
+# The programs this shell started, newest last, so a gate can read the environment a child
+# actually got rather than the environment the shell meant to give it.
+CHILDREN = []
+# A gate asks for the language probe by dropping this file, like the performance probe.
+LANG_PROBE_FILE = "/tmp/orion-lang-probe"
 LANG_WORDS = {
     "perm_title": {"ar": "الإذن", "en": "Permission"},
     "perm_asking": {"ar": "{name} يسأل", "en": "{name} is asking"},
@@ -452,12 +465,16 @@ def run(argv):
         launch_failed("could not start %s: nothing is installed at that path" % exe)
         return
     try:
-        subprocess.Popen(
+        p = subprocess.Popen(
             argv,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             start_new_session=True,
+            # the person's language, handed over at the only moment a child can take it
+            env=(orion_lang.child_env(SESSION.get("lang", LANG_DEFAULT)) if orion_lang else None),
         )
+        CHILDREN.append((argv[0], p.pid))
+
     except Exception as exc:
         launch_failed("could not start %s: %s" % (" ".join(argv), exc))
 
@@ -1454,6 +1471,7 @@ class Shell:
             value = str(data.get("lang") or "")
             if value and value != self.lang:
                 self.lang = value if value in ("ar", "en") else LANG_DEFAULT
+                SESSION["lang"] = value
                 self.emit("ORION_LANG %s" % self.lang)
         elif cmd == "quit":
             Gtk.main_quit()
@@ -1524,6 +1542,7 @@ class Shell:
             if not getattr(self, "_perf_watch_on", False):
                 self._perf_watch_on = True
                 GLib.timeout_add(500, self.perf_probe_watch)
+                GLib.timeout_add(700, self.lang_probe_watch)
             # THE PAGE LOADING IS NOT THE DESKTOP BEING READY. mark_ready() used to be called here, so
             # ORION_DESKTOP_READY meant "the document finished loading" and said nothing about whether the
             # window ever held the keyboard. Run 52122780460: the installed system booted to the shell and the
@@ -1744,6 +1763,48 @@ class Shell:
     # -- self test: prove the shell is alive, not just painted ------------
     def emit(self, line):
         _serial(line)
+
+    def lang_probe_watch(self):
+        """Watch for the gate's file, and run the language probe once when it appears."""
+        try:
+            if not os.path.exists(LANG_PROBE_FILE):
+                return True
+            os.unlink(LANG_PROBE_FILE)
+        except OSError:
+            return True
+        try:
+            self.lang_probe()
+        except Exception as exc:
+            self.emit("ORION_LANGCHILD probe-error=%s" % exc)
+        return True
+
+    def lang_probe(self):
+        """Start a terminal and a text editor, then say what language each child was given.
+
+        A child reads LANG once, when it starts, so the only honest way to answer "did the choice
+        reach the programs" is to start one and read its own environment back out of /proc. The
+        shell's word for it is not evidence: the defect this covers was the shell holding the right
+        language while every child it started had the image's default.
+        """
+        for app in ("terminal", "editor"):
+            argv = app_argv(app)
+            if argv:
+                run(argv)
+        def report(_=None):
+            for name, pid in CHILDREN[-2:]:
+                try:
+                    with open("/proc/%d/environ" % pid, "rb") as fh:
+                        env = dict(kv.split(b"=", 1) for kv in fh.read().split(b"\0") if b"=" in kv)
+                    self.emit("ORION_LANGCHILD app=%s pid=%d LANG=%s LANGUAGE=%s LC_ALL=%s" % (
+                        os.path.basename(name), pid,
+                        env.get(b"LANG", b"").decode("utf-8", "replace"),
+                        env.get(b"LANGUAGE", b"").decode("utf-8", "replace"),
+                        env.get(b"LC_ALL", b"(unset)").decode("utf-8", "replace")))
+                except OSError as exc:
+                    self.emit("ORION_LANGCHILD app=%s pid=%d unreadable=%s" % (
+                        os.path.basename(name), pid, exc.strerror or exc))
+            return False
+        GLib.timeout_add(2500, report)
 
     def perf_probe_watch(self):
         """Watch for the gate's file, and run the probe once when it appears."""
