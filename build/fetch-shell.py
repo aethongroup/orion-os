@@ -475,7 +475,7 @@ def fetch_packs(args, page):
     except Exception as exc:  # noqa: BLE001
         print("packs: lang/index.json is not readable (%s)" % exc)
         return 0, 0
-    have, missing = 0, []
+    have, missing, shorter = 0, [], []
     for code in codes:
         body = site_get("%s/lang/%s.json?v=%d" % (args.source, code, int(time.time())))
         if not body or body == page:
@@ -488,11 +488,43 @@ def fetch_packs(args, page):
             continue
         dest = os.path.join(SHELL, "lang", "%s.json" % code)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
+        # A PACK THE TREE ALREADY HAS IS NEVER REPLACED BY A SHORTER ONE. This wrote the site's body over the
+        # tree's unconditionally, so every re-fetch put back a pack the site had not caught up with and deleted
+        # the fills the tree had already received - measured 2026-12-28: cy in the tree carried 1,263 keys and
+        # the site served 1,175, and the 88 that went were all 84 plf_ keys plus two s3_ and two seed_, real
+        # Welsh translations, not English written into a pack. The fill record (i18n-fill-record.json) shows
+        # they were machine fills, route instruct, model llama, dated 2026-12-23: they were made, and this
+        # line deleted them. A silent overwrite is how that happened, so it is a refusal now, and it names the
+        # pack, the counts and the keys, so the next reader does not have to measure it to find out.
+        if os.path.isfile(dest):
+            try:
+                tree_keys = set(json.load(open(dest, encoding="utf-8")))
+            except Exception:  # noqa: BLE001
+                tree_keys = None
+            if tree_keys is not None and len(SERVED_PACK_KEYS[code]) < len(tree_keys):
+                lost = sorted(tree_keys - SERVED_PACK_KEYS[code])
+                shorter.append((code, len(SERVED_PACK_KEYS[code]), len(tree_keys), lost))
+                continue
         open(dest, "wb").write(body)
         have += 1
     print("packs: %d of %d language packs in the tree%s"
           % (have, len(codes), "" if not missing else "; not served: " + ", ".join(missing[:12]) +
              ("" if len(missing) <= 12 else " and %d more" % (len(missing) - 12))))
+    if shorter:
+        # REFUSED, NOT WARNED. A warning here is a run that carries on and publishes an image whose packs are
+        # older than the tree's, which is the state this refusal exists to end. The code is 4, the same one
+        # build/fill-lang-keys.py uses for a gap the build will not account for, and the tree's copy is left
+        # exactly as it was so nothing is lost while the site catches up.
+        total = sum(len(lost) for _c, _s, _t, lost in shorter)
+        print("REFUSED: %d language pack(s) would lose %d key(s) the tree already carries, because the site "
+              "serves an older copy. Nothing was written over them." % (len(shorter), total))
+        for code, served_n, here_n, lost in shorter:
+            print("  %-6s site serves %4d key(s), the tree carries %4d, %d would be lost: %s"
+                  % (code, served_n, here_n, len(lost),
+                     ", ".join(lost[:8]) + ("" if len(lost) <= 8 else ", ... and %d more" % (len(lost) - 8))))
+        print("  what makes this whole: publish the tree's packs to the site, so a fetch brings them back "
+              "instead of deleting them.")
+        raise SystemExit(4)
     return have, missing
 
 
@@ -1221,6 +1253,14 @@ def main():
     finally:
         srv.shutdown()
 
+    # THE VINTAGE REPORT RUNS BEFORE THE FETCH, NOT AFTER IT. report_pack_vintages() exists to catch a
+    # vendored pack that carries keys the site does not serve - and it ran at the end of this block, after
+    # fetch_packs had already written the site's bodies over the tree's packs, so it compared the site with
+    # itself and printed "every pack carries exactly the keys the site served" on every run. A check that
+    # cannot fire is the same defect as one that reports the wrong owner: it reads as evidence and it is not.
+    # Measured 2026-12-28: 907 keys the tree had and the site did not stayed missing while the fills sat in
+    # the image tree, and this line was why nobody saw them.
+    report_pack_vintages()
     pack_have, pack_missing = fetch_packs(args, page)
     # Generate from the fetched page and English pack before using the list for
     # any pack repair. A genuine missing English key must not fall back to old bytes.
@@ -1237,7 +1277,6 @@ def main():
                         "--gate", "--gap-out", gap_out],
                        capture_output=True, text=True)
     print((r.stdout or r.stderr).strip())
-    report_pack_vintages()
     if r.returncode == FILL_REFUSED:
         sys.exit(FILL_REFUSED)
     if r.returncode:
