@@ -63,7 +63,10 @@ jobs:
       # indistinguishable from a workflow that never started. This job runs every twenty minutes, so a file
       # that cannot be parsed is named within twenty minutes, by a run that did run, with the parser's line.
       - name: Every workflow file parses, so a dispatch cannot produce a run with no jobs
-        run: python3 build/check-workflows-parse.py
+        id: gate_workflows_parse
+        run: |
+          printf '%s\n' "Every workflow file parses, so a dispatch cannot produce a run with no jobs" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
+          python3 build/check-workflows-parse.py
 
       # A RED EVERY THIRTY MINUTES THAT SAYS THE SAME SENTENCE IS WEATHER, NOT A SIGNAL. On 2026-12-26 this
       # workflow refused twice an hour with "the shell this fetch brought draws keys its own packs do not
