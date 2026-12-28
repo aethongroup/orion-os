@@ -90,6 +90,18 @@ else
   fail "a push that could not run left nothing in the stage file, so a dead beat is still indistinguishable from a quiet step"
 fi
 
+# WHERE THE BEAT STARTS, which is the half the first version got wrong. Run 52194079668 spent 96 minutes
+# in a step whose beat was started at the install note, and never reached that note, so the branch was
+# silent for the whole step. A beat that begins at the first interesting event cannot report that the
+# machine never got there, so this asserts the start is before that event.
+start_line=$(grep -n '^beat_start$' "$SRC" | head -1 | cut -d: -f1)
+note_line=$(grep -n '^note "installing' "$SRC" | head -1 | cut -d: -f1)
+if [ -n "${start_line:-}" ] && [ -n "${note_line:-}" ] && [ "$start_line" -lt "$note_line" ]; then
+  pass "the beat starts at line ${start_line}, before the install note at ${note_line}, so a step that never reaches the note still leaves a trail"
+else
+  fail "the beat starts at line ${start_line:-none} and the install note at ${note_line:-none}: a beat that begins at the first interesting event cannot report that the machine never got there"
+fi
+
 if [ "$FAILS" -eq 0 ]; then
   echo "PASS: the beat fires on its own clock, names the wait and its bound, counts the time since the last real action, and records a push that failed"
   exit 0

@@ -699,6 +699,17 @@ print_summary(){
     [ "${#BLOCKED[@]}" -gt 0 ] && echo "blocked on unbuilt work (not a pass): ${BLOCKED[*]}"
   fi
 }
+# THE BEAT STARTS WHEN THE STAGE STARTS, NOT WHEN SOMETHING INTERESTING HAPPENS. Measured 2026-12-28 on
+# run 52194079668: the install step ran 96 minutes and the heartbeat branch never named it once, because
+# the beat was started at the `note "installing ..."` line - which runs only after the live system has
+# booted and the installer has named itself on the console. The step was stuck in front of that line the
+# whole time, so the silence meant two different things and nothing could tell them apart. A beat that
+# begins at the first interesting event cannot report that the machine never got there.
+#
+# So it starts here, with the step's own budget as its bound, and the later beat_bound calls only refine
+# the label and the bound for the wait that is running.
+beat_bound "${STEP_BUDGET:-7200}" "step 74, the install step"
+beat_start
 trap '[ -n "${SUMMARY_WHY:-}" ] || SUMMARY_WHY="stopped early"; beat_stop 2>/dev/null || true; convert_shots 2>/dev/null || true; print_summary; cleanup' EXIT
 # Every phase boundary prints a line with a timestamp and the elapsed time, and the
 # total guard runs here. A stuck run then leaves a last marker behind it that says
@@ -871,7 +882,6 @@ claim "install-start" "the automatic install entry starts the Debian installer a
 
 # The beat starts here, before the wait it counts against, and it is not the loop's to stop.
 beat_bound "$INSTALL_TIMEOUT" "step 74, the disk install"
-beat_start
 note "installing (waiting for the installer to finish and reboot, up to ${INSTALL_TIMEOUT}s)"
 elapsed=0
 last_size=0
