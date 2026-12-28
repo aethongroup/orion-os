@@ -379,6 +379,16 @@ jobs:
             git push origin HEAD:main
           fi
 
+      # TWO PATCHES ON ONE FILE IS ORDINARY, and it is where this broke: 0001 and 0002 both edit
+      # index.html, and the tree shipped build.json carrying the digest of the page between them.
+      # verify-shell refused, the re-vendor went red and build-iso died at step 53 - and the first
+      # diagnosis blamed the shell pin, because that is what had failed an hour earlier. The tail in
+      # fetch-shell.py moves build.json's digest after a patch; this fixture proves it does, on a
+      # two-patch chain, and fails when the tail does nothing.
+      - name: A two-patch chain leaves build.json on the shipped page
+        timeout-minutes: 5
+        run: python3 build/tests/shell-patch-chain-digest.py
+
       - name: The tree is one generation, or say which check broke
         id: gate_tree_generation
         run: |
