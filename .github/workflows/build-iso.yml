@@ -491,6 +491,7 @@ jobs:
       # refresh a pack, delete the rows it covered. The count it holds is the gate's own
       # output: run the gate for it, do not read a number out of this comment.
       - name: The pinned shell carries every declared patch before anything seals it
+        timeout-minutes: 5
         # THE SEAL COMES AFTER THE CHANGE IT SEALS. The step below prepares a key lock over the shell, the key
         # list and the packs, and build.sh refuses when any of them moved after it: run 52275592798 died at
         # Build ISO with "FAIL: the selected shell, key list or packs changed after the gate" and a diff of
