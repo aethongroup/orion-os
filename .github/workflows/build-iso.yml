@@ -429,6 +429,36 @@ jobs:
         timeout-minutes: 15
         run: python3 build/check-credit.py
 
+      # THE VENDORED SHELL IS THE SOURCE'S SHELL, OR THIS RUN DOES NOT GRADE.
+      # The image ships a byte-for-byte copy of the deployed page tree, pinned in SHELL-PROVENANCE.json. verify-shell
+      # catches a copy that is WRONG; nothing caught a copy that is merely OLD, and on 2026-12-28 the ISO graded a
+      # shell the source had moved past - the panel's fix was upstream and the image carried the bytes before it, so
+      # the run went red on a page nobody ships and a reader would have concluded the fix did not work. This asks the
+      # source repository, not the live site: a stamp comparison against a site that deploys every half hour is
+      # always behind and reds on a normal Tuesday, which is why check-pin-freshness prints that pair and never fails.
+      # A commit touching tools, tests or docs moved nothing the image carries and does not appear here. A change that
+      # is deliberately not shipped is declared by id with a reason in build/vendor-withheld.json.
+      # No network, no verdict: an unmeasured pin is exit 3, never a line that reads like a pass.
+      - name: The vendored shell is the shell orion-web has now
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          REPO=$(python3 -c "import json;print(json.load(open('$PROV')).get('repo') or 'aethongroup/orion-web')")
+          PIN=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or '')")
+          SRC="$RUNNER_TEMP/orion-web-src"
+          CLONERC=0
+          # --filter=blob:none keeps the history this needs (commit and trees) and not the bytes it does not: the
+          # question is which commits touched which shipped paths, and git log --name-only never reads a blob.
+          git clone --quiet --filter=blob:none --no-checkout "https://github.com/$REPO.git" "$SRC" || CLONERC=$?
+          if [ "$CLONERC" -ne 0 ]; then
+            printf '%s\n' "pin freshness: not measured (no network in this step - git clone of $REPO exited $CLONERC), so whether the vendored shell is behind the source was NOT measured" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error title=pin freshness not measured::COULD-NOT-RUN: the vendored shell is pinned at ${PIN:0:9} and $REPO could not be cloned (git exit $CLONERC), so how far behind it is was not measured. The disc was not built."
+            exit 3
+          fi
+          python3 build/check-shell-drift.py --source "$SRC" --ref origin/main | tee "$RUNNER_TEMP/pin-freshness.txt"
+          cat "$RUNNER_TEMP/pin-freshness.txt" >> "$GITHUB_STEP_SUMMARY"
+
       # THE GENERATOR BOTH LANGUAGE GATES COUNT WITH, FETCHED THE WAY THE RE-VENDOR FETCHES IT.
       # The gates measure the tree the image builds: the vendored shell with the declared patches applied
       # and the declared fill cells landed. A cell landing in a tree that already carries lang/index.json
