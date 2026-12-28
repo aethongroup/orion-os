@@ -1,6 +1,4 @@
-JChscyAtMSAvaG9tZS9vcmlvbi8uWGF1dGhvcml0eSAvdmFyL3J1bi9saWdodGRtL3Jvb3QvOjAgL3J1bi9saWdodGRtL3Jvb3QvOjAgMj4vZGV2L251bGwgfCBoZWFkIC0xKQojIFRoZSB3aW5kb3dzIHRoYXQgYXJlIGFscmVhZHkgb24gc2NyZWVuLCBiZWZvcmUgYW55dGhpbmcgaXMgbGF1bmNoZWQuIE9uIHJ1 >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@orion:~$ printf '%s' biA1MTI5MTU1NTY1OCB0aGlzIHJvdwojIGNvdW50ZWQgZXZlcnkgd2luZG93IG9uIHRoZSBkZXNrdG9wIC0gdGhyZWUgb2YgdGhlbSwgdGhlIHNoZWxsJ3Mgb3duIC0gYW5kIGNhbGxlZCB0aGVtIHRoZQojIHByb2dyYW0ncywgc28gZm91ciBwcm9ncmFtcyB0aGF0IHdlcmUgbmV2ZXIgc3RhcnRlZCByZWFkIGFzIHBy >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@orion:~$ printf '%s' b3Zlbi4gT25seSBhIE5FVyB3aW5kb3cgY291bnRzIG5vdy4Kc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L2Rldi9udWxsIHwgc2VkICdzL15bXiBdKiAqW14gXSogKlteIF0qICovLycgfCBzb3J0ID4gL3RtcC93aW5lLXByZS1zdGVhbS50eHQKZWNo >> /tmp/wine_steam.b64
+G5vdy4Kc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L2Rldi9udWxsIHwgc2VkICdzL15bXiBdKiAqW14gXSogKlteIF0qICovLycgfCBzb3J0ID4gL3RtcC93aW5lLXByZS1zdGVhbS50eHQKZWNo >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' byAiV0lORV9zdGVhbV9QUkU9JCh3YyAtbCA8IC90bXAvd2luZS1wcmUtc3RlYW0udHh0KSIKaWYgWyAteCAvdXNyL2xvY2FsL2Jpbi9vcmlvbi1zdGVhbSBdOyB0aGVuCiAgc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSAvdXNyL2xvY2FsL2Jpbi9vcmlvbi1zdGVhbSA+L3Rt >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' cC9zdGVhbS5sb2cgMj4mMSAmIgplbHNlCiAgZWNobyAiV0lORV9zdGVhbV9OT0xBVU5DSEVSPTEiID4+IC90bXAvc3RlYW0ubG9nCmZpCnNsZWVwIDYwCnN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgd21jdHJsIC1sIiAyPi9kZXYvbnVsbCB8IHNlZCAncy9eW14gXSogKlte >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' IF0qICpbXiBdKiAqLy8nIHwgc29ydCA+IC90bXAvd2luZS1wb3N0LXN0ZWFtLnR4dAplY2hvICJXSU5FX3N0ZWFtX05FVz0kKGNvbW0gLTEzIC90bXAvd2luZS1wcmUtc3RlYW0udHh0IC90bXAvd2luZS1wb3N0LXN0ZWFtLnR4dCB8IHdjIC1sKSIKZWNobyAiV0lORV9zdGVhbV9ORVdUSVRMRVM9JChjb21tIC0xMyAv >> /tmp/wine_steam.b64
@@ -159,3 +157,13 @@ KERNEL_AFTER=6.1.0-50-amd64
 + echo ORIONSTEP_holdblocks
 ORIONSTEP_holdblocks
 [?2004horion@orion:~$$ 
+[?2004l[?2004horion@orion:~$ rm -f /tmp/disk_free.b64
+[?2004l[?2004horion@orion:~$ printf '%s' ZWNobyAiREZfQVZBSUxfTUI9JChkZiAtLW91dHB1dD1hdmFpbCAtbSAvIHwgdGFpbCAtMSB8IHRyIC1kICcgJykiCmVjaG8gT1JJT05TVEVQX2Rpc2tfZnJlZQ== >> /tmp/disk_free.b64
+[?2004l[?2004horion@orion:~$ base64 -d /tmp/disk_free.b64 > /tmp/disk_free.sh
+[?2004lsha256sum /tmp/disk_free.sh
+[?2004horion@orion:~$ sha256sum /tmp/disk_free.sh
+[?2004l9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1  /tmp/disk_free.sh
+[?2004horion@orion:~$ echo orion | sudo -S sh /tmp/disk_free.sh
+[?2004lDF_AVAIL_MB=2056
+ORIONSTEP_disk_free
+[?2004horion@orion:~$ 
