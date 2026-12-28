@@ -2048,25 +2048,35 @@ jobs:
           bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
                --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"} \
                ${HEARTBEAT_JSON:+--heartbeat-json "$HEARTBEAT_JSON"}
-          # A NEWER RUN'S VERDICT STANDS. This job retries its push three times, and a run that was
-          # superseded meanwhile has already had its own record written - by the run that superseded it,
-          # or by the cancelled path. Overwriting that with an older run's record is how the file came to
-          # name a run nobody had asked about. One comparison, before anything is staged.
-          curl -fsS --max-time 30 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/proof/iso-last-run.json" -o /tmp/branch-verdict.json || rm -f /tmp/branch-verdict.json
-          VERDICT_ORDER=0
-          python3 build/verdict-run-compare.py --file /tmp/branch-verdict.json --run-id "$GITHUB_RUN_ID" || VERDICT_ORDER=$?
-          if [ "${VERDICT_ORDER:-0}" = "1" ]; then
-            echo "::warning title=this run's verdict is superseded::run $GITHUB_RUN_ID did not write: the branch names a newer run, whose verdict stands"
-            exit 0
-          fi
-          git config user.name "orion-ci"
-          git config user.email "ci@orion.invalid"
-          git add proof/iso-last-run.json
-          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then git add "proof/rows-$GITHUB_RUN_ID.txt"; fi
-          git commit -m "verdict: build-iso run $GITHUB_RUN_ID ($BUILD_RESULT)" || { echo "nothing to commit"; exit 0; }
-          for i in 1 2 3; do
-            git fetch origin "$GITHUB_REF_NAME" && git rebase "origin/$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
-            sleep 5
-          done
-          echo "::warning title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"
+          # MAIN IS THE FILE THAT MUST NAME THE NEWEST RUN, WHICHEVER BRANCH THE RUN CAME FROM. This job
+          # used to push the verdict back to the ref it was dispatched from, so a run from a head branch
+          # wrote its answer to that branch and main kept naming an older run: measured 2026-12-28, main
+          # said run 52227991756 cancelled while run 52241265983 had already failed, and a reader of main
+          # could not tell. tools/ci/verdict-publish.py owns that now - main always, the branch copy too -
+          # and it refuses to overwrite a verdict that names a newer run, so a slow older job cannot
+          # replace a newer record.
+          #
+          # A RUN WITH NO INSTALL PROOF SAYS SO IN WORDS. The rows file is this run's own or it does not
+          # exist; an earlier run's table under this run's verdict is the same lie in another file.
+          python3 - "$GITHUB_RUN_ID" <<'PY'
+          import json, os, sys
+          rid = sys.argv[1]
+          path = 'proof/iso-last-run.json'
+          with open(path, encoding='utf-8') as f:
+              rec = json.load(f)
+          rows = 'proof/rows-%s.txt' % rid
+          if os.path.exists(rows) and os.path.getsize(rows) > 0:
+              rec['rows'] = {'file': rows, 'state': 'present',
+                             'why': 'this run wrote its own rows from its install proof'}
+          else:
+              rec['rows'] = {'file': None, 'state': 'absent',
+                             'why': 'no install proof artifact reached this job, so this run made no rows; '
+                                    'an earlier run\'s rows file is not this run\'s'}
+          with open(path, 'w', encoding='utf-8') as f:
+              json.dump(rec, f, indent=1)
+              f.write('\n')
+          PY
+          PUB_ARGS=()
+          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then PUB_ARGS+=(--also-file "proof/rows-$GITHUB_RUN_ID.txt"); fi
+          python3 tools/ci/verdict-publish.py --file proof/iso-last-run.json --to main --also-branch ${PUB_ARGS[@]+"${PUB_ARGS[@]}"}
 

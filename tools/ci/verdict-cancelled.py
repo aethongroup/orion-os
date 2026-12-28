@@ -87,27 +87,28 @@ def main(argv):
     repo = os.environ.get('GITHUB_REPOSITORY', 'aethongroup/orion-os')
     server = os.environ.get('GITHUB_SERVER_URL', 'https://github.com')
 
-    # The branch's verdict, read before writing anything: a newer run's record stands.
+    # MAIN'S VERDICT, READ BEFORE WRITING ANYTHING: a newer run's record stands, and main is the file
+    # that must always name the newest run - not the branch this run was dispatched from.
     if args.branch_verdict:
-        branch_file = args.branch_verdict
+        there = args.branch_verdict
     else:
-        branch_file = os.path.join('/tmp', 'branch-verdict-%s.json' % run_id)
-        raw = fetch('https://raw.githubusercontent.com/%s/%s/proof/iso-last-run.json'
-                    % (repo, os.environ.get('GITHUB_REF_NAME', 'main')))
-        if raw is None:
-            branch_file = '/nonexistent/verdict.json'
+        there = os.path.join('/tmp', 'main-verdict-%s.json' % run_id)
+        r = subprocess.run(['git', 'show', 'origin/main:proof/iso-last-run.json'], cwd=ROOT,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            there = '/nonexistent/verdict.json'
         else:
-            with open(branch_file, 'w', encoding='utf-8') as f:
-                f.write(raw)
-    r = subprocess.run([sys.executable, COMPARE, '--file', branch_file, '--run-id', run_id],
+            with open(there, 'w', encoding='utf-8') as f:
+                f.write(r.stdout)
+    c = subprocess.run([sys.executable, COMPARE, '--file', there, '--run-id', run_id],
                        capture_output=True, text=True)
-    print((r.stdout or '').strip())
-    if r.returncode == 1:
-        print('cancelled run %s did not write: a newer run\'s verdict stands' % run_id)
+    print((c.stdout or '').strip())
+    if c.returncode == 1:
+        print('cancelled run %s did not write: main names a newer run, whose verdict stands' % run_id)
         return 0
-    if r.returncode not in (0, 3):
-        print('COULD-NOT-WRITE: the branch\'s verdict could not be ordered against this run: %s'
-              % (r.stderr or r.stdout).strip(), file=sys.stderr)
+    if c.returncode not in (0, 3):
+        print('COULD-NOT-WRITE: main\'s verdict could not be ordered against this run: %s'
+              % (c.stderr or c.stdout).strip(), file=sys.stderr)
         return 3
 
     out = {
@@ -134,30 +135,16 @@ def main(argv):
     if args.no_push:
         return 0
 
-    def git(*a):
-        return subprocess.run(['git'] + list(a), cwd=ROOT, capture_output=True, text=True)
-
-    rel = os.path.relpath(path, ROOT)
-    git('config', 'user.name', 'orion-ci')
-    git('config', 'user.email', 'ci@orion.invalid')
-    git('add', rel)
-    c = git('commit', '-m', 'verdict: build-iso run %s (cancelled)' % run_id)
-    if c.returncode != 0:
-        print('nothing to commit: %s' % (c.stdout or c.stderr).strip()[:200])
-        return 0
-    ref = os.environ.get('GITHUB_REF_NAME', 'main')
-    for _ in range(3):
-        f = git('fetch', 'origin', ref)
-        if f.returncode == 0:
-            rb = git('rebase', 'origin/%s' % ref)
-            if rb.returncode == 0:
-                p = git('push', 'origin', 'HEAD:%s' % ref)
-                if p.returncode == 0:
-                    print('pushed %s for cancelled run %s' % (rel, run_id))
-                    return 0
-        time.sleep(5)
-    print('::warning title=the cancellation was not pushed::%s is written on the runner but the branch '
-          'moved three times' % rel)
+    # ONE WRITER. main is the file that must always name the newest run, and the branch copy is kept
+    # as well; tools/ci/verdict-publish.py owns the ordering and the push for every path.
+    pub = subprocess.run([sys.executable, os.path.join(HERE, 'verdict-publish.py'),
+                          '--file', path, '--to', 'main', '--also-branch',
+                          '--branch-verdict', there],
+                         capture_output=True, text=True)
+    print((pub.stdout or '').strip())
+    if pub.returncode != 0:
+        print('COULD-NOT-PUBLISH: %s' % (pub.stderr or pub.stdout).strip()[:300], file=sys.stderr)
+        return pub.returncode
     return 0
 
 

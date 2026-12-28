@@ -158,7 +158,48 @@ def main(argv):
     if r.returncode != 0 or not os.path.exists(os.path.join(out_none, 'iso-last-run.json')):
         fails.append('the cancelled path wrote nothing when the branch carried no verdict')
 
-    # 3. The wiring, which is what makes any of the above run in CI.
+    # 3. The one writer, and that main is where it publishes.
+    PUBLISH = 'tools/ci/verdict-publish.py'
+    if not os.path.exists(os.path.join(tree, PUBLISH)):
+        fails.append('%s is missing: nothing publishes a verdict to main' % PUBLISH)
+    else:
+        rec_path = os.path.join(tmp, 'record.json')
+        with open(rec_path, 'w', encoding='utf-8') as f:
+            json.dump({'run_id': str(HERE), 'verdict': 'cancelled'}, f)
+
+        def publish(branch_file, extra=(), env=None):
+            argv = [PUBLISH, '--file', rec_path, '--dry-run', '--branch-verdict', branch_file]
+            argv += list(extra)
+            e = dict(os.environ)
+            e.pop('GITHUB_HEAD_REF', None)
+            e.pop('GITHUB_REF_NAME', None)
+            e.update(env or {})
+            return subprocess.run([sys.executable] + argv, cwd=tree, capture_output=True, text=True,
+                                  timeout=120, env=e)
+
+        r = publish(verdict_file(os.path.join(tmp, 'p-older.json'), OLDER))
+        if r.returncode != 0 or 'to main' not in (r.stdout or ''):
+            fails.append('the writer does not publish to main over an older verdict (exit %d): %s'
+                         % (r.returncode, (r.stdout or r.stderr).strip()[:200]))
+        r = publish(verdict_file(os.path.join(tmp, 'p-newer.json'), NEWER))
+        if r.returncode != 0:
+            fails.append('the writer exited %d against a newer verdict; it must stand quietly'
+                         % r.returncode)
+        if 'would publish' in (r.stdout or ''):
+            fails.append('the writer would publish over a NEWER run\'s verdict on main')
+        r = publish(os.path.join(tmp, 'p-none.json'))
+        if r.returncode != 0 or 'to main' not in (r.stdout or ''):
+            fails.append('the writer does not publish when main carries no verdict (exit %d)'
+                         % r.returncode)
+        r = publish(verdict_file(os.path.join(tmp, 'p-branch.json'), OLDER), ['--also-branch'],
+                    env={'GITHUB_REF_NAME': 'iso-head-deadbeef'})
+        if 'iso-head-deadbeef' not in (r.stdout or ''):
+            fails.append('the writer drops the branch copy when the run came from a branch: %s'
+                         % (r.stdout or '').strip()[:200])
+        if 'main' not in (r.stdout or ''):
+            fails.append('the writer does not name main as a target for a branch run')
+
+    # 4. The wiring, which is what makes any of the above run in CI.
     with open(os.path.join(tree, WORKFLOW), encoding='utf-8') as f:
         wf = f.read()
     if WRITER not in wf:
@@ -166,18 +207,47 @@ def main(argv):
                      % (WRITER, WORKFLOW))
     if 'if: cancelled()' not in wf:
         fails.append('%s has no cancelled step for the writer to sit in' % WORKFLOW)
-    if COMPARE not in wf:
-        fails.append('%s never compares the branch\'s verdict before writing, so a slow older run '
-                     'can overwrite a newer record' % WORKFLOW)
+    pub_text = ''
+    try:
+        with open(os.path.join(tree, PUBLISH), encoding='utf-8') as f:
+            pub_text = f.read()
+    except OSError:
+        pass
+    if 'verdict-run-compare.py' not in pub_text:
+        fails.append('%s does not use build/verdict-run-compare.py, so a slow older run can overwrite '
+                     'a newer record' % PUBLISH)
+    if 'tools/ci/verdict-publish.py' not in wf:
+        fails.append('%s does not publish through tools/ci/verdict-publish.py, so a run from a head '
+                     'branch writes its verdict to that branch and main keeps naming an older run'
+                     % WORKFLOW)
+    if '--to main' not in wf:
+        fails.append('%s never names main as the branch that must hold the newest verdict' % WORKFLOW)
+    if 'state\': \'absent' not in wf and 'state": "absent' not in wf:
+        fails.append('%s does not record what happened to the rows when a run made none, so an '
+                     'earlier run\'s table can stand as if it were this one\'s' % WORKFLOW)
+
+    # 4. THE WIRING THAT MAKES ANY OF IT RUN, kept from the version of this checker that main carried
+    # before the reconciliation. The publisher assertions above prove the writer behaves; these prove the
+    # workflow calls it, that it sits in a step that runs when the run is cancelled, and that the comparison
+    # happens before anything is written. A writer nothing calls is the same fault as a check nothing runs.
+    if WRITER not in wf:
+        fails.append('%s is never called by %s, so a cancelled run still writes no verdict'
+                     % (WRITER, WORKFLOW))
+    if 'if: cancelled()' not in wf:
+        fails.append('%s has no cancelled step for the writer to sit in' % WORKFLOW)
+    if COMPARE not in wf and 'verdict-publish.py' not in wf:
+        fails.append('%s never compares a verdict before writing, so a slow older run can overwrite a '
+                     'newer record' % WORKFLOW)
 
     if fails:
         print('check-verdict-paths: %d failure(s)' % len(fails))
         for f in fails:
             print('  - ' + f)
         return 1
-    print('check-verdict-paths: the cancelled path writes this run\'s own record and refuses a newer '
-          'one, the verdict job compares before it stages, and the reader refuses a verdict that '
-          'names another run')
+    print('check-verdict-paths: the cancelled path writes this run\'s own record, every verdict is '
+          'published to main with the branch copy kept, a newer run\'s verdict stands, a run that made '
+          'no rows says so, the reader refuses a verdict that names another run, the workflow calls the '
+          'writer from a cancelled step, and the comparison happens before anything is written')
     return 0
 
 
