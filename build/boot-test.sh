@@ -955,6 +955,40 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
 
+# ---- the panel with the service stopped: no reading, never the boot copy ----
+# perf.js is a copy, and a copy outlives the boot that wrote it. With orion-performance.service
+# stopped the file is gone (/run is tmpfs) while perf.js still sits beside the shell, so this is
+# the case where a panel that reads the copy shows numbers nothing measured. The stage asks the
+# machine's route, asks the page what it settled on, and photographs the window.
+note "performance: the panel with orion-performance.service stopped"
+live "systemctl stop orion-performance.service" >/dev/null
+PERF_STOP="$(ask ORIONPERFSTOP 'echo "ORIONPERFSTOP_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
+PERF_ROUTE="$(ask ORIONPERFROUTE 'echo "ORIONPERFROUTE_${TAG}=$(curl -s --max-time 8 http://127.0.0.1:8770/api/perf | head -c 180 | tr -d "\n")"')"
+live "rm -f /tmp/orion-perf-probe; touch /tmp/orion-perf-probe" >/dev/null
+PERF_LINE=""
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  PERF_LINE="$(grep -a -o 'ORION_PERF {.*' /tmp/serial.log 2>/dev/null | tail -1 | cut -c1-220)"
+  [ -n "$PERF_LINE" ] && break
+  sleep 1
+done
+shot /tmp/shots/perf-panel.ppm
+echo "perf panel: service=${PERF_STOP:-?} route=${PERF_ROUTE:-nothing} panel=${PERF_LINE:-nothing}"
+case "${PERF_LINE:-}" in
+  *'"data":false'*)
+    case "$PERF_LINE" in
+      *'"stale":true'*)
+        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading rather than the boot copy (it is showing the boot copy: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+      *'"nofile_rows":0'*)
+        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (the panel has no data but no row says so: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+      *)
+        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading instead of showing the boot copy (${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "proven" ;;
+    esac ;;
+  *'"data":true'*)
+    claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (it has a reading with the file gone: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+  *)
+    claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading (the panel did not report: ${PERF_LINE:-nothing}, route ${PERF_ROUTE:-unread}, service ${PERF_STOP:-unread}, so nothing is known about it)" "perf-serial" "unproven" ;;
+esac
+
 # The image has to carry every language the picker offers, not just the tree it was built
 # from: a pack that is in the repo and not on the disc is a language that silently falls back
 # to English, and nobody sees it unless they pick that language.

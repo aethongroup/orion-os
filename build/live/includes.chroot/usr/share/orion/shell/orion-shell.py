@@ -37,6 +37,9 @@ SHELL_DIR = os.path.dirname(os.path.abspath(__file__))
 # needs it, and it is the only thing that has ever read these lines.
 # Either path, because the gate may be root on the machine or the person whose
 # session it is: the live ISO's boot test has no root, only the account it logged in as.
+# A gate asks for the performance-panel probe by dropping this file, the same way it asks for
+# the self-test. It is in /tmp because the session's own user has to be able to touch it.
+PERF_PROBE_FILE = "/tmp/orion-perf-probe"
 SELFTEST_FILES = ("/etc/orion/selftest",
                   os.path.expanduser("~/.config/orion/selftest"))
 
@@ -1518,6 +1521,9 @@ class Shell:
 
     def on_load(self, _view, event):
         if event == WebKit2.LoadEvent.FINISHED:
+            if not getattr(self, "_perf_watch_on", False):
+                self._perf_watch_on = True
+                GLib.timeout_add(500, self.perf_probe_watch)
             # THE PAGE LOADING IS NOT THE DESKTOP BEING READY. mark_ready() used to be called here, so
             # ORION_DESKTOP_READY meant "the document finished loading" and said nothing about whether the
             # window ever held the keyboard. Run 52122780460: the installed system booted to the shell and the
@@ -1738,6 +1744,47 @@ class Shell:
     # -- self test: prove the shell is alive, not just painted ------------
     def emit(self, line):
         _serial(line)
+
+    def perf_probe_watch(self):
+        """Watch for the gate's file, and run the probe once when it appears."""
+        try:
+            if not os.path.exists(PERF_PROBE_FILE):
+                return True
+            os.unlink(PERF_PROBE_FILE)
+        except OSError:
+            return True
+        try:
+            self.perf_probe()
+        except Exception as exc:
+            self.emit("ORION_PERF probe-error=%s" % exc)
+        return True
+
+    def perf_probe(self):
+        """Open Settings > Performance and say on the console what the panel settled on.
+
+        The panel's numbers can come from three places: the wrapper's perfJson, the machine's own
+        route (/api/perf, which reads /run/orion/performance.json at the moment of asking), and
+        perf.js - the copy orion-performance.service wrote beside the shell. That copy is the one
+        that lied: with the service stopped the panel kept showing the numbers from the boot that
+        wrote it. A photograph of the panel proves a person could read it, not that the reading was
+        current, so the gate gets the page's own answer: loaded, whether it has data, how many rows
+        say they have no reading, and whether what is on screen is the boot copy. One line on the
+        console, because that is what a boot test can read.
+        """
+        self.js("(()=>{try{openSettings('pcpu');setTimeout(()=>{try{perfLoad()}catch(e){}},80);return 1}"
+                "catch(e){return 'err:'+e.message}})()", None)
+
+        def report(_=None):
+            self.js("(()=>{try{var w=WINS.find(x=>x.app==='set'&&x.el&&x.el.isConnected);"
+                    "var txt=w?w.body.innerText:'';var none=t('s3_p_nofile');var n=0,at=0;"
+                    "while((at=txt.indexOf(none,at))>=0){n++;at+=none.length}"
+                    "return JSON.stringify({loaded:!!PERF.loaded,data:!!PERF.data,"
+                    "stale:!!(window.ORION_PERF&&PERF.data===window.ORION_PERF),"
+                    "nofile_rows:n,host:!!window.__orionShell})}"
+                    "catch(e){return 'err:'+e.message}})()",
+                    lambda out: self.emit("ORION_PERF %s" % (out or "empty")))
+            return False
+        GLib.timeout_add(1800, report)
 
     def read_keyprobe(self, where):
         """Ask the page what its keyboard probe knows, and say so on the console."""
