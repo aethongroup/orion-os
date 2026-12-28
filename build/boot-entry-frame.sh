@@ -53,7 +53,13 @@ entry_cleanup(){
   # a session is up.
   [ "$status" -eq 5 ] && result=fail
   [ "$preseed" = "WRONG-PRESEED" ] && result=fail
-  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} last_lit=${LAST_LIT:-none} drawn_then_lost=${LOST:-no} preseed=${preseed:-none}"
+  # THE CONSOLE'S OWN SIZE, IN THE VERDICT. On 2026-12-28 run 52194079668 the "install, the one that
+  # asks" entry reported SUCCESS with a 0-byte serial log: nothing the machine said was on the record,
+  # and the row still said the entry was fine. A reader could not see that from the verdict line, so
+  # the number travels in it.
+  local serial_bytes=0
+  [ -f "/tmp/serial-$NAME.log" ] && serial_bytes=$(wc -c < "/tmp/serial-$NAME.log" 2>/dev/null || echo 0)
+  summary="ORION_BOOT_ENTRY entry=$NAME result=$result exit=$status frames=${FRAMES:-0} first_drawn=${FIRST_DRAWN:-none} peak_lit=${PEAK_LIT:-0.00} last_lit=${LAST_LIT:-none} drawn_then_lost=${LOST:-no} serial_bytes=${serial_bytes} preseed=${preseed:-none}"
   mkdir -p "$OUT"
   printf '%s\n' "$summary" > "$OUT/entry-$NAME-verdict.log"
   if [ -n "${QPID:-}" ]; then
@@ -306,7 +312,25 @@ if [ "$FRAME_RC" -ne 0 ]; then
   esac
   exit 3
 fi
-echo "MEASURED: $NAME booted and drew its screen (${VERDICT}). This proves the entry rendered;"
-echo "the frames are the record of what it rendered, and no semantic marker was claimed."
+# A CONSOLE THAT SAID NOTHING IS NOT AN ENTRY THAT BOOTED. Run 52194079668, 2026-12-28: this step
+# reported SUCCESS for "install, the one that asks" while its serial log was 0 bytes - no boot text, no
+# prompt, no kernel line, seven minutes of nothing. The frames are real evidence that SOMETHING drew,
+# and they cannot say which entry ran or that the machine booted at all: a menu photographed after a
+# Return that never took, a screen left over from the previous selection, and a booted installer all
+# produce lit pixels. So the console is the half that names the boot, and when it is empty this step
+# has measured a screen and not an entry.
+# The rule lives in its own script so it can be exercised without booting anything, the same way the
+# frame and session verdicts do.
+CONSOLE_RC=0
+python3 "$HERE/entry-console-verdict.py" "/tmp/serial-$NAME.log" "$NAME" | tee /tmp/console-verdict-$NAME.txt || CONSOLE_RC=$?
+if [ "$CONSOLE_RC" -ne 0 ]; then
+  echo "The frames drew (${VERDICT}) and the console is empty: see entry-$NAME-t*.png for what was drawn."
+  echo "Either the entry's kernel command line does not send its console to the port this harness reads,"
+  echo "or the boot never started. Fix the entry's console before trusting this row."
+  exit "$CONSOLE_RC"
+fi
+SERIAL_BYTES=$(wc -c < "/tmp/serial-$NAME.log" 2>/dev/null || echo 0)
+echo "MEASURED: $NAME booted and drew its screen (${VERDICT}, console ${SERIAL_BYTES} bytes). This proves"
+echo "the entry rendered; the frames are the record of what it rendered, and no semantic marker was claimed."
 ENTRY_MARKER_SEEN=yes
 exit 0
