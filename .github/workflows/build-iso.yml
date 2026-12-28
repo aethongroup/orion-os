@@ -490,6 +490,18 @@ jobs:
       # build/lang-keys-baseline.json is the frozen list of the gaps and it only shrinks -
       # refresh a pack, delete the rows it covered. The count it holds is the gate's own
       # output: run the gate for it, do not read a number out of this comment.
+      - name: The pinned shell carries every declared patch before anything seals it
+        # THE SEAL COMES AFTER THE CHANGE IT SEALS. The step below prepares a key lock over the shell, the key
+        # list and the packs, and build.sh refuses when any of them moved after it: run 52275592798 died at
+        # Build ISO with "FAIL: the selected shell, key list or packs changed after the gate" and a diff of
+        # index.html 62a09f07 -> cb3e89db, which was the declared patch 0003 being applied in the right place
+        # but at the wrong time. Applying the chain here, before the lock is prepared, is the order that makes
+        # both true: the pinned tree carries its declared patches, and nothing moves after the seal.
+        run: |
+          set -uo pipefail
+          python3 build/apply-declared-patches.py --self-test
+          python3 build/apply-declared-patches.py
+
       - name: Every key the selected shell can show exists in its language packs
         timeout-minutes: 15
         id: lang_gate
