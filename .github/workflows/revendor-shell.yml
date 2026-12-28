@@ -217,7 +217,49 @@ jobs:
         run: |
           printf '%s\n' "Re-fetch the deployed shell" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
-          python3 build/fetch-shell.py
+          # THE FETCH IS PINNED TO THE BYTES THE CHAIN WAS TESTED AGAINST, NOT TO WHATEVER THE SITE SERVES.
+          #
+          # Measured 2026-12-28. The site moved v896 -> v908 -> v912 in one day and absorbed three declared
+          # patches while it moved. Each move arrived as a failed hunk against bytes the patches were never
+          # cut from - run 52328344614 failed with "2 patch(es) could not be applied against the shell this
+          # fetch brought" - and a failed hunk says nothing about which page arrived or what to do about it.
+          # The stable side is the page a patch declares, which build/patch-base.py already enforces; this is
+          # the other half, on the fetch.
+          #
+          # The page is fetched to a scratch directory first, every declared patch that touches index.html is
+          # applied there for real, and only then is the tree fetched - with --expect-index naming the exact
+          # bytes that were tested, so the fetch cannot bring a page the test did not see. When a patch does
+          # not apply, nothing is written and the refusal names the page the site serves, the page the tree
+          # pins, and the patch that cannot follow. A deploy the chain can follow moves the pin by itself; one
+          # it cannot follow is a deliberate re-cut, which is the whole point.
+          PROV=build/live/includes.chroot/usr/share/orion/shell/SHELL-PROVENANCE.json
+          DECLARED=$(python3 -c "import json;d=json.load(open('$PROV'));print(d.get('page_stamp') or '?', ((d.get('files') or {}).get('index.html') or {}).get('sha256') or '?')")
+          DECLARED_STAMP=${DECLARED%% *}; DECLARED_SHA=${DECLARED##* }
+          SOURCE=$(python3 -c "import json;print(json.load(open('$PROV')).get('source') or '')")
+          if [ -z "$SOURCE" ]; then
+            echo "::error title=the tree names no shell to fetch::SHELL-PROVENANCE.json carries no source, so nothing can be pinned"
+            exit 3
+          fi
+          SCRATCH=$(mktemp -d); trap 'rm -rf "$SCRATCH"' EXIT
+          curl -fsS --max-time 120 "$SOURCE" -o "$SCRATCH/served.html"
+          SERVED_STAMP=$(grep -o 'orion-web-v[0-9]*' "$SCRATCH/served.html" | sort -u | tail -1)
+          SERVED_SHA=$(sha256sum "$SCRATCH/served.html" | cut -d' ' -f1)
+          echo "the site serves ${SERVED_STAMP:-a page with no stamp} (${SERVED_SHA:0:12}); the tree pins $DECLARED_STAMP (${DECLARED_SHA:0:12})"
+          mkdir -p "$SCRATCH/chain"; cp "$SCRATCH/served.html" "$SCRATCH/chain/index.html"
+          for p in $(ls build/shell-patches/*.patch 2>/dev/null | sort); do
+            grep -q '^+++ b/index.html' "$p" || continue
+            # -d changes directory before opening the patch file, so the patch is named by its absolute
+            # path: measured 2026-12-28, a relative one made every fetch refuse with "Can't open patch file".
+            # --forward, because a patch that is ALREADY in the page reverses cleanly and would pass this
+            # test while proving nothing: measured 2026-12-28, main's 0001 reversed off the served page and
+            # the loop moved on to 0002. A patch that cannot apply forward is a patch the chain cannot follow.
+            if ! patch -p1 --batch --forward --no-backup-if-mismatch -i "$PWD/$p" -d "$SCRATCH/chain" > "$SCRATCH/patch.log" 2>&1; then
+              echo "::error title=the chain cannot follow the page the site serves::${SERVED_STAMP:-the served page} (${SERVED_SHA:0:12}) is not a page $(basename "$p") can apply to, and the tree pins $DECLARED_STAMP (${DECLARED_SHA:0:12}). Nothing was fetched. Re-cut the chain against the served page, or pin the tree to the page the chain declares."
+              tail -5 "$SCRATCH/patch.log"
+              exit 1
+            fi
+          done
+          python3 build/fetch-shell.py --expect-index "$SERVED_SHA" --expect-stamp "$SERVED_STAMP"
 
       # THE INDEX IS A DESCRIPTION OF THE PACKS, SO IT MOVES WITH THEM.
       #
