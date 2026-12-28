@@ -1,1 +1,1 @@
-{"at":"2026-12-28T12:56:42Z","run":"52299218711","job":"note","phase":"cancelled (in run 52299218711 on iso-head-0ac9d26eb (head 06b96f48e3aceab5916c1492f35bc332409ef388))","stage":"cancelled","elapsed":0}
+{"at":"2026-12-28T12:57:59Z","run":"52247389390","job":"build","phase":"guest step setup, up to 120s","stage":"guest step setup, up to 120s","elapsed":455}
