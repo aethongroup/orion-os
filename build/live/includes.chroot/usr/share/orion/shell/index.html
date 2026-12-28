@@ -8553,7 +8553,7 @@ registerStrings({
      cpufreq.policies[]: name, cpus, governor, available_governors[], cpuinfo_max_khz,
                          scaling_max_khz, scaling_min_khz, scaling_cur_khz, why
      cpufreq.turbo (true/false/null), cpufreq.turbo_why, cpufreq.why */
-const PERF={data:null,loaded:false,why:'',waiting:false,since:0};
+const PERF={data:null,loaded:false,why:'',waiting:false,since:0,cached:false};
 function perfNohost(){return (window.__orionShell||document.documentElement.classList.contains('shell'))?t('s3_p_nohost'):t('s3_p_unread')}
 function perfLoad(tryNo){
  tryNo=tryNo||0;
@@ -8572,8 +8572,26 @@ function perfLoad(tryNo){
  PERF.since=0;
  PERF.waiting=false;
  const raw=(r.state==='ok'&&typeof r.value==='string'&&r.value)?r.value:null;
- if(raw){try{PERF.data=JSON.parse(raw);PERF.why=''}catch(e){PERF.data=null;PERF.why=t('s3_p_badhost')}}
- else if((window.ORBIT_PERF||window.ORION_PERF)&&typeof (window.ORBIT_PERF||window.ORION_PERF)==='object'){PERF.data=window.ORBIT_PERF||window.ORION_PERF;PERF.why=''}
+ /* A READING AND A COPY ARE TWO DIFFERENT FACTS, AND THE PANEL NOW SAYS WHICH ONE IT HAS.
+    The host answers {"present":false,"why":"no /run/orion/performance.json (No such file or
+    directory)"} when the service has not written a reading - and until now this line parsed that
+    answer as data and showed it as a reading, or, when the host said nothing at all, fell back to
+    window.ORION_PERF (perf.js, the copy the service wrote at boot) with PERF.why='' - a copy wearing
+    a live reading's face. Measured on run 52194079668: with orion-performance.service stopped the
+    panel showed numbers and its own report said stale:false. Now: present:false means the copy is
+    marked cached and carries the host's own reason, so the state row prints where the numbers came
+    from and when the copy was read; no copy means no number at all. */
+ PERF.cached=false;
+ const copy=(window.ORBIT_PERF||window.ORION_PERF);
+ const hascopy=!!(copy&&typeof copy==='object');
+ if(raw){
+  let o=null;try{o=JSON.parse(raw)}catch(e){}
+  if(o&&typeof o==='object'&&o.present===false){PERF.why=perfWhy(o.why);PERF.data=hascopy?copy:null;PERF.cached=hascopy}
+  else if(o&&typeof o==='object'&&o.data&&typeof o.data==='object'){PERF.data=o.data;PERF.why='';PERF.cached=!!o.stale}
+  else if(o&&typeof o==='object'){PERF.data=o;PERF.why=''}
+  else{PERF.data=null;PERF.why=t('s3_p_badhost')}
+ }
+ else if(hascopy){PERF.data=copy;PERF.cached=true;PERF.why=perfNohost()}
  else{PERF.data=null;PERF.why=perfNohost()}
  PERF.loaded=true;refreshSettings();
 }
@@ -8625,10 +8643,21 @@ function perfTurbo(){
  if(f.turbo===false)return t('s3_p_off');
  return t('s3_p_unavail')+': '+perfWhy(f.turbo_why||f.why);
 }
+/* When the reading on screen is the boot copy, the row says so and says when it was read - the copy
+   carries the machine's own read_at, so the age is the machine's, not this page's guess at one. */
+function perfWhen(){
+ const d=PERF.data||{},r=d.read_at||'';
+ if(!r)return '';
+ const t2=new Date(r);
+ return isNaN(t2.getTime())?String(r):t2.toLocaleString();
+}
 function perfState(){
  if(!PERF.loaded)return t('s3_p_reading');
  if(!PERF.data)return PERF.why||t('s3_p_unread');
- return perfCpu()+' · '+t('s3_p_turbo')+' '+perfTurbo();
+ const s=perfCpu()+' · '+t('s3_p_turbo')+' '+perfTurbo();
+ if(!PERF.cached)return s;
+ const w=perfWhen();
+ return s+(w?' · '+w:'')+(PERF.why?' · '+perfWhy(PERF.why):'');
 }
 /* Measured, not guessed: a value whose natural width would leave the description under 190px stacks
    under it instead of squeezing it into one word per line. Same string, different width per language,

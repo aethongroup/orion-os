@@ -1029,6 +1029,18 @@ def apply_declared_patches(shell, files, old_prov):
             if os.path.isfile(target_path):
                 with open(target_path, "rb") as fh:
                     before[target] = hashlib.sha256(fh.read()).hexdigest()
+        # A PATCH THAT LANDS ONE LINE OFF MUST REFUSE, NOT HALF-APPLY. `patch` writes the hunks it
+        # can place and exits non-zero for the one it cannot, so one failed re-vendor left a
+        # half-patched page in the tree - harmless only because the next re-vendor re-fetches over it.
+        # The dry run is the same patch, the same tree and the same fuzz, with no write: if it does not
+        # apply whole, nothing is written and the reason is the same one as before.
+        dry = subprocess.run(["patch", "-p1", "--dry-run", "-i", os.path.abspath(path)], cwd=shell,
+                             capture_output=True, text=True)
+        if dry.returncode != 0:
+            sys.exit("declared patch %s does not apply whole to the fetched %s, and nothing was "
+                     "written:\n%s\nThe upstream page changed under it. Re-cut the patch against the "
+                     "page this fetch brought."
+                     % (rel, name, (dry.stdout + dry.stderr).strip()[:800]))
         r = subprocess.run(["patch", "-p1", "-i", os.path.abspath(path)], cwd=shell,
                            capture_output=True, text=True)
         if r.returncode != 0:

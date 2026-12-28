@@ -177,7 +177,36 @@ def main(argv):
                 fails.append('%s: %s gave %r, expected %r (%s)'
                              % (name, label, r.stdout.strip() or r.stderr.strip(), want, ''))
 
-    # 5. The sentence that overstated what the row proved is gone.
+    # 5. The four states the panel can be in, driven against the page's own code rather than read.
+    #    Reading the source back would pass for a page that computes the right sentence and draws the
+    #    wrong one, and this row exists because that is exactly what happened: the copy was drawn as
+    #    the answer while the host had already said the file was gone.
+    runner = os.path.join(tree, 'build/perf-states.mjs')
+    page = os.path.join(tree, 'build/live/includes.chroot/usr/share/orion/shell/index.html')
+    lang = os.path.join(tree, 'build/live/includes.chroot/usr/share/orion/shell/lang/en.json')
+    if not os.path.exists(runner):
+        fails.append('build/perf-states.mjs is not in the tree: nothing drives the panel\'s four '
+                     'states, so the display rule is back to being read rather than run')
+    else:
+        try:
+            r = subprocess.run(['node', runner, '--page', page, '--lang', lang],
+                               capture_output=True, text=True, timeout=300)
+        except FileNotFoundError:
+            print('UNMEASURED: node is not on this machine, so the panel\'s four states could not be '
+                  'driven', file=sys.stderr)
+            return 3
+        if r.returncode == 3:
+            print('UNMEASURED: perf-states.mjs could not look: ' + (r.stderr or r.stdout).strip()[-300:],
+                  file=sys.stderr)
+            return 3
+        if r.returncode != 0:
+            for line in (r.stdout or '').splitlines():
+                if line.startswith('FAIL:'):
+                    fails.append('perf-states: ' + line[5:].strip())
+            if not any('perf-states:' in f for f in fails):
+                fails.append('perf-states exited %d: %s' % (r.returncode, (r.stderr or '')[-300:]))
+
+    # 6. The sentence that overstated what the row proved is gone.
     if OVERCLAIM in boot:
         fails.append('boot-test.sh still says the file it writes is "what the shell\'s performance '
                      'panel reads": nothing in the page loads that file, so the row would describe '

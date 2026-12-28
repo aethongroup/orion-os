@@ -837,6 +837,28 @@ def power_state():
     return out
 
 
+PERF_STALE_S = 120
+
+
+def _perf_age(data):
+    """Seconds since the reading says it was taken, or None when it does not say.
+
+    The payload carries the machine's own read_at, written by the machine that took the reading and
+    read back on the same machine, so the naive local time in it is this machine's local time. An age
+    the reading does not state is None, never 0: a service that stopped rewriting an hour ago and one
+    that wrote this second would otherwise look the same, and this panel's whole rule is that it shows
+    no number whose origin it cannot state.
+    """
+    raw = data.get("read_at")
+    if not isinstance(raw, str) or len(raw.strip()) < 19:
+        return None
+    try:
+        when = time.mktime(time.strptime(raw.strip()[:19], "%Y-%m-%dT%H:%M:%S"))
+    except (ValueError, OverflowError):
+        return None
+    return max(0, int(time.time() - when))
+
+
 def perf_state():
     """The performance profile the machine wrote, read fresh on every call.
 
@@ -861,7 +883,10 @@ def perf_state():
     if not isinstance(data, dict):
         return {"orion_host": 1, "present": False, "path": PERF_JSON,
                 "why": "%s is JSON but not an object" % PERF_JSON}
-    return {"orion_host": 1, "present": True, "path": PERF_JSON, "data": data}
+    age = _perf_age(data)
+    return {"orion_host": 1, "present": True, "path": PERF_JSON, "data": data,
+            "read_at": data.get("read_at"), "age_s": age,
+            "stale": bool(age is not None and age > PERF_STALE_S)}
 
 
 def net_state():

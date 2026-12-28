@@ -797,18 +797,20 @@ class Shell:
       var H=window.ORBIT_HOST||{};
       if(typeof H.perfJson!=='function'){
         H.perfJson=function(){
-          var why='';
+          /* THE ROUTE'S OWN ANSWER, WHOLE. This used to flatten it: a reading became the reading
+             alone, and a missing file became a reading-shaped object with nulls and the reason buried
+             inside cpu.why. The page could not then tell "no reading" from "a reading with no cores
+             reported", which is the difference the panel exists to draw - and the boot test's
+             perf-live row read the flattened object as data:true. So the page gets present, why, the
+             reading and the host's own staleness, and decides with all four in front of it. */
           try{
             var x=new XMLHttpRequest();
             x.open('GET','/api/perf',false);   /* loopback, same origin, one small file */
             x.send(null);
             var j=JSON.parse(x.responseText||'{}');
-            if(j&&j.present&&j.data)return JSON.stringify(j.data);
-            why=(j&&j.why)||'the host could not read the performance profile';
-          }catch(e){why='perfJson: '+((e&&e.message)||e)}
-          /* The reason goes where the panel already looks for one, and no number goes with it. */
-          return JSON.stringify({cpu:{online_count:null,why:why},
-                                 cpufreq:{policies:[],turbo:null,why:why,turbo_why:why}});
+            if(j&&typeof j==='object')return JSON.stringify(j);
+            return JSON.stringify({present:false,why:'the host answered something that is not a reading'});
+          }catch(e){return JSON.stringify({present:false,why:'perfJson: '+((e&&e.message)||e)})}
         };
       }
       window.ORBIT_HOST=H;
