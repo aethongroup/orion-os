@@ -2413,6 +2413,40 @@ EOS
     esac
   fi
   shot2 "$SHOTS/35-ready.ppm"
+
+  # WHEN THE HOST'S SOCKET APPEARS, AND WHETHER ITS RUNTIME DIR IS EVEN THERE. Run 52247389390:
+  # Files drew a window and the minting socket answered FileNotFoundError, so the product looked
+  # like it could open a file and could not - the shape this file keeps finding. The window is not
+  # the service. This polls for the socket from the moment the desktop is up and says how long it
+  # took, or that it never came, with /run/user/1000's own state and the shell log's socket lines.
+  run_step sockwait 300 <<'EOS'
+S=/run/user/1000/orion-host.sock
+T0=$(date +%s)
+echo "SOCK_RT=$([ -d /run/user/1000 ] && echo present || echo missing)"
+echo "SOCK_NOW=$([ -S "$S" ] && echo present || echo missing)"
+i=0
+while [ ! -S "$S" ] && [ $i -lt 145 ]; do sleep 2; i=$((i+1)); done
+echo "SOCK_WAIT=$(( $(date +%s) - T0 ))"
+echo "SOCK_AFTER=$([ -S "$S" ] && echo present || echo missing)"
+echo "SOCK_RT_AFTER=$([ -d /run/user/1000 ] && echo present || echo missing)"
+echo "SOCK_LOG=[$(grep -iE 'socket|EADDRINUSE|Permission denied|No such file' /var/log/orion-shell.log 2>/dev/null | tail -3 | tr '\n' '|' | tr '|' '/' | cut -c1-260)]"
+echo ORIONSTEP_sockwait
+EOS
+  SOCK_RT="$(grep -o 'SOCK_RT=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  SOCK_NOW="$(grep -o 'SOCK_NOW=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  SOCK_WAIT="$(grep -o 'SOCK_WAIT=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  SOCK_AFTER="$(grep -o 'SOCK_AFTER=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  SOCK_RT_AFTER="$(grep -o 'SOCK_RT_AFTER=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)"
+  SOCK_LOG="$(grep -o 'SOCK_LOG=\[.*\]' "$CURLOG" 2>/dev/null | tail -1 | sed 's/^SOCK_LOG=//')"
+  echo "host socket: at the desktop ${SOCK_NOW:-unknown}, runtime dir ${SOCK_RT:-unknown}, after waiting ${SOCK_WAIT:-?}s ${SOCK_AFTER:-unknown} (runtime dir then ${SOCK_RT_AFTER:-unknown})"
+  [ -n "${SOCK_LOG:-}" ] && echo "host socket: the shell log says ${SOCK_LOG}"
+  if [ "${SOCK_NOW:-}" = "present" ]; then
+    claim "host-socket" "the host's minting socket is listening when the desktop is up, so an app the host started can be given a token" "" "proven"
+  elif [ "${SOCK_AFTER:-}" = "present" ]; then
+    claim "host-socket" "the host's minting socket appears ${SOCK_WAIT:-?}s after the desktop is up (runtime dir ${SOCK_RT:-unknown} at the desktop, ${SOCK_RT_AFTER:-unknown} after) - a window can draw before the socket a token comes from exists" "" "proven"
+  else
+    claim "host-socket" "the host's minting socket never appeared in ${SOCK_WAIT:-?}s of polling after the desktop was up (runtime dir ${SOCK_RT:-unknown} then ${SOCK_RT_AFTER:-unknown}; the shell log says ${SOCK_LOG:-nothing about sockets}) - the window is not the service" "" "unproven"
+  fi
   # Why the first boot installed what it installed. A frame names a reason per
   # program, but a picture is not something the run can count, and "failed=19" told
   # nobody whether that was nineteen problems or one repeated nineteen times. Ask
