@@ -74,3 +74,21 @@ html.light #wall.w416,html.light #wall.wx416,html.light .wl3 .wall.wx416{backgro
 #wall.w417,#wall.wx417,.wl3 .wall.wx417{background-image:url(417-ribbon-arc-dark.jpg)}
 html.light #wall.w417,html.light #wall.wx417,html.light .wl3 .wall.wx417{background-image:url(417-ribbon-arc-light.jpg)}
 @media(max-width:520px){#wall.w417,#wall.wx417{background-image:url(417-ribbon-arc-phone-dark.jpg)}html.light #wall.w417,html.light #wall.wx417{background-image:url(417-ribbon-arc-phone-light.jpg)}}
+#wall.w501,#wall.wx501,.wl3 .wall.wx501{background-image:url(501-strata-dark.jpg)}
+html.light #wall.w501,html.light #wall.wx501,html.light .wl3 .wall.wx501{background-image:url(501-strata-light.jpg)}
+@media(max-width:520px){#wall.w501,#wall.wx501{background-image:url(501-strata-phone-dark.jpg)}html.light #wall.w501,html.light #wall.wx501{background-image:url(501-strata-phone-light.jpg)}}
+#wall.w502,#wall.wx502,.wl3 .wall.wx502{background-image:url(502-caustics-dark.jpg)}
+html.light #wall.w502,html.light #wall.wx502,html.light .wl3 .wall.wx502{background-image:url(502-caustics-light.jpg)}
+@media(max-width:520px){#wall.w502,#wall.wx502{background-image:url(502-caustics-phone-dark.jpg)}html.light #wall.w502,html.light #wall.wx502{background-image:url(502-caustics-phone-light.jpg)}}
+#wall.w503,#wall.wx503,.wl3 .wall.wx503{background-image:url(503-dune-dark.jpg)}
+html.light #wall.w503,html.light #wall.wx503,html.light .wl3 .wall.wx503{background-image:url(503-dune-light.jpg)}
+@media(max-width:520px){#wall.w503,#wall.wx503{background-image:url(503-dune-phone-dark.jpg)}html.light #wall.w503,html.light #wall.wx503{background-image:url(503-dune-phone-light.jpg)}}
+#wall.w504,#wall.wx504,.wl3 .wall.wx504{background-image:url(504-interference-dark.jpg)}
+html.light #wall.w504,html.light #wall.wx504,html.light .wl3 .wall.wx504{background-image:url(504-interference-light.jpg)}
+@media(max-width:520px){#wall.w504,#wall.wx504{background-image:url(504-interference-phone-dark.jpg)}html.light #wall.w504,html.light #wall.wx504{background-image:url(504-interference-phone-light.jpg)}}
+#wall.w505,#wall.wx505,.wl3 .wall.wx505{background-image:url(505-plume-dark.jpg)}
+html.light #wall.w505,html.light #wall.wx505,html.light .wl3 .wall.wx505{background-image:url(505-plume-light.jpg)}
+@media(max-width:520px){#wall.w505,#wall.wx505{background-image:url(505-plume-phone-dark.jpg)}html.light #wall.w505,html.light #wall.wx505{background-image:url(505-plume-phone-light.jpg)}}
+#wall.w506,#wall.wx506,.wl3 .wall.wx506{background-image:url(506-folds-dark.jpg)}
+html.light #wall.w506,html.light #wall.wx506,html.light .wl3 .wall.wx506{background-image:url(506-folds-light.jpg)}
+@media(max-width:520px){#wall.w506,#wall.wx506{background-image:url(506-folds-phone-dark.jpg)}html.light #wall.w506,html.light #wall.wx506{background-image:url(506-folds-phone-light.jpg)}}

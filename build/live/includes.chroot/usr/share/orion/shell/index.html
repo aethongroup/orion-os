@@ -6844,7 +6844,17 @@ function surfKey(e){
 function hilite(){document.querySelectorAll('#sbody .res').forEach((r,i)=>r.classList.toggle('sel',i===SF.sel));const r=document.querySelectorAll('#sbody .res')[SF.sel];if(r)r.scrollIntoView({block:'nearest'})}
 /* the top bar's empty middle looked like a search field and answered nothing: it opens the launcher, which is the search it looks like */
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest||!t.closest('#tbar'))return;if(t.closest('button,a,input,textarea,select,.task,.pin,.pins,.tray'))return;try{toggleLauncher()}catch(x){}});
-document.addEventListener('keydown',e=>{if(!loggedIn)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd('')}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='l'){e.preventDefault();openLucid()}});
+/* WHICH BRANCH THE PRESS TOOK IS A FACT THE PAGE CAN STATE, AND UNTIL IT COULD THE PROOF COULD NOT TELL.
+   Run 52247389390 (2026-12-28) pressed ctrl+k at boot, the serial log showed the page received Control and k,
+   the screenshot three seconds later showed no palette, and nothing on the machine could say whether the
+   handler returned early on !loggedIn or openCmd ran and did not paint. "The page received 2 keydown(s)" is a
+   fact about the document, not about this listener: the keydown that posts to /api/health?kp= is a different
+   one. So the handler now posts its own line - keyctrl:k:notloggedin, keyctrl:k:open, keyctrl:k:threw - and
+   the proof can quote which one happened instead of naming a cause it did not measure. */
+document.addEventListener('keydown',e=>{const kc=((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='k');
+ if(!loggedIn){if(kc){try{fetch('/api/health?kp=keyctrl%3Ak%3Anotloggedin')}catch(x){}}return}
+ if(kc){e.preventDefault();try{openCmd('');try{fetch('/api/health?kp=keyctrl%3Ak%3Aopen')}catch(x){}}catch(x){try{fetch('/api/health?kp=keyctrl%3Ak%3Athrew')}catch(y){}}}
+ else if((e.ctrlKey||e.metaKey)&&String(e.key||'').toLowerCase()==='l'){e.preventDefault();openLucid()}});
 /* ---------- entities ---------- */
 const iconEnt={file:'doc',folder:'folder',note:'notes',img:'img'};
 function entIcon(e){if(e.mark)return '<span class="eic">'+markImg(e.mark)+'</span>';if(e.app)return '<span class="eic">'+appIcon(e.app)+'</span>';return '<span class="eic g">'+svg(e.ic||'doc',20,1.7)+'</span>'}

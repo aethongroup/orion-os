@@ -3,9 +3,17 @@
 // Two routes exist and they are not interchangeable in cost. The account already runs a translation worker
 // (datum-tr, aethongroup/ai-spend's contract): it answers POST /translate with m2m100 at about 0.33 neurons
 // a call, it takes `product` from the body so the call is attributable, and it needs no credential in this
-// sandbox - which is why it is the default. The ORBIT worker (workers/lang-fill) answers one prompt at a
-// time with llama-3.1-8b at about 2.3 neurons a call and needs its own address and fill path; it is the
-// route to switch to when the account's credential can deploy it.
+// sandbox - which is why it is the default.
+//
+// THE THIRD ROUTE'S DOOR IS GONE, AND THE ROUTE STAYS. workers/lang-fill/src was a Worker that took one
+// prompt and returned the model's answer untouched, llama-3.1-8b at about 2.3 neurons a call, gated by
+// GitHub OIDC and capped per day in KV. It never answered - a 404 error 1042, a placeholder KV id and no
+// secret - and no fill ever ran through it, because this file's default has been datum-tr since the driver
+// was written. The door, its wrangler.toml, its deploy workflow and its own two tests were removed on
+// 2026-12-28. The route below is kept because it is the only one a test can drive: fill.test.mjs and
+// stale.test.mjs run the driver against a local stub that speaks this shape, and deleting the entry deletes
+// the driver's only offline cases. It has no address and no door; a run that names it still refuses with
+// "no address", which is the behaviour its own test asserts.
 //
 // A route nobody recognises is a stop, not a fallback: an unknown name must not quietly become the
 // expensive one or the cheap one.
@@ -33,7 +41,7 @@ export const ROUTES = {
   worker: {
     key: 'worker',
     kind: 'worker',
-    label: 'orion-lang-fill worker, llama-3.1-8b-instruct-fp8-fast',
+    label: 'the removed door, kept as the local stub the driver tests drive',
     endpoint: '',
     model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast',
     neuronsPerCall: 2.3,
@@ -46,7 +54,7 @@ export function resolveRoute(flag) {
   const key = flag || DEFAULT_ROUTE;
   const r = ROUTES[key];
   if (!r) {
-    console.error(`fill: unknown route "${flag}": use datum-tr (the default, the account's translation worker) or worker (the ORBIT lang-fill worker, once its credential exists); nothing was run`);
+    console.error(`fill: unknown route "${flag}": use datum-tr (the default, the account's translation worker) or instruct (the same worker on llama-3.3-70b); worker exists only as the local stub the tests drive, and its door was removed on 2026-12-28`);
     process.exit(2);
   }
   return r;
