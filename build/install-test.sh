@@ -1262,6 +1262,49 @@ else
   claim "serial-shell" "a shell on the installed system's serial console" "install-31-serial-desktop.png" "failed"
 fi
 
+# THE MARK THAT IS NOT ON THE CONSOLE IS STILL IN A FILE, IF THE HOST RAN. Run 52247389390: the
+# installed disk booted to the desktop and the picture is proven, while the wait for
+# ORION_DESKTOP_READY timed out unproven. The ladder that prints the mark AND the reason it is
+# withheld starts in exactly one place - orion-shell.py's on_load() when the page finishes loading -
+# so a boot with no line at all is either a host that never started or a page that never finished
+# loading. Every line the host emits also goes to /var/log/orion-shell.log, which survives the boot,
+# so the file decides which of the two it was. The row reads proven only when the mark itself is in
+# the file: a host that logged and never said the mark is unproven, and its own last line is quoted
+# in the row, because "unproven" with no words is the silence this row exists to end.
+run_step hostlog 300 <<'EOS'
+L=/var/log/orion-shell.log
+if [ -f "$L" ]; then
+  echo "HOSTLOG_FILE=present HOSTLOG_LINES=$(wc -l < "$L" 2>/dev/null || echo 0)"
+  # THE MARK IS NOT THE WORD. A withheld line says ORION_DESKTOP_READY too, and the wait for it
+  # greps the substring, so a withheld boot satisfies that wait - the reason this row counts the
+  # two separately: the mark alone is a desktop that said so, withheld is a desktop that did not.
+  echo "HOSTLOG_MARK=$(grep 'ORION_DESKTOP_READY' "$L" 2>/dev/null | grep -vc 'withheld')"
+  echo "HOSTLOG_WITHHELD=$(grep -c 'ORION_DESKTOP_READY withheld' "$L" 2>/dev/null)"
+  echo "HOSTLOG_FIRST=$(grep -m1 -E 'ready-attempt|ORION_DESKTOP_READY|ORION_SHELL' "$L" 2>/dev/null | tr -d '\r' | tr '|' '/' | cut -c1-260)"
+  echo "HOSTLOG_LAST=$(grep -E 'ready-attempt|ORION_DESKTOP_READY|ORION_SHELL' "$L" 2>/dev/null | tail -1 | tr -d '\r' | tr '|' '/' | cut -c1-260)"
+else
+  echo "HOSTLOG_FILE=missing HOSTLOG_LINES=0 HOSTLOG_MARK=0 HOSTLOG_WITHHELD=0"
+fi
+EOS
+HL_FILE=$(grep -o 'HOSTLOG_FILE=[a-z]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)
+HL_LINES=$(grep -o 'HOSTLOG_LINES=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)
+HL_MARK=$(grep -o 'HOSTLOG_MARK=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)
+HL_WITH=$(grep -o 'HOSTLOG_WITHHELD=[0-9]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2)
+HL_FIRST=$(grep -o 'HOSTLOG_FIRST=.*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')
+HL_LAST=$(grep -o 'HOSTLOG_LAST=.*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r')
+note "installed boot's own shell log: file=${HL_FILE:-unknown} lines=${HL_LINES:-0} mark_lines=${HL_MARK:-0} withheld_lines=${HL_WITH:-0}"
+[ -n "${HL_FIRST:-}" ] && note "  first: $HL_FIRST"
+[ -n "${HL_LAST:-}" ] && note "  last:  $HL_LAST"
+if [ "${HL_MARK:-0}" -gt 0 ] 2>/dev/null; then
+  claim "installed-mark" "the installed boot's own shell log carries ORION_DESKTOP_READY, so the mark reaches a file and not only a screenshot" "install-logs/serial-boot2.log" "proven"
+elif [ "${HL_WITH:-0}" -gt 0 ] 2>/dev/null; then
+  claim "installed-mark" "the installed boot's shell host ran and withheld the mark ${HL_WITH} time(s); its last word was: ${HL_LAST:-nothing}" "install-logs/serial-boot2.log" "unproven"
+elif [ "${HL_FILE:-}" = "present" ]; then
+  claim "installed-mark" "the installed boot's shell host logged ${HL_LINES:-0} line(s) and never reached a readiness line at all - its last line was: ${HL_LAST:-nothing}" "install-logs/serial-boot2.log" "unproven"
+else
+  claim "installed-mark" "the installed boot left no shell log at all, so the host never got as far as writing one (${HL_FILE:-no answer})" "install-logs/serial-boot2.log" "unproven"
+fi
+
 if [ "$STAGES" = "tail" ] || [ "$STAGES" = "kernel" ]; then
   note "stages 3b to 4h: not run (ORION_STAGES=$STAGES)"
   for s in 3b 4 4b 4b2 4c 4d 4e 4f 4g 4h; do
