@@ -1,7 +1,96 @@
-Loading, please wait...
-Starting systemd-udevd version 252.39-1~deb12u2
-Begin: Loading essential drivers ... done.
-Begin: Running /scripts/init-premount ... 
+[2J[3J[-1;-1f/dev/vda1: clean, 113766/1656480 files, 2864181/6622720 blocks
+ORION_BOOTMODE boot-mode=normal
+[[0;32m  OK  [0m] Finished [0;1;39mplymouth-read-wri…lymouth To Write Out Runtime Data.
+         Mounting [0;1;39mproc-sys-fs-binfm…utable File Formats File System...
+[[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt…ecutable File Formats File System.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.se… Set Up Additional Binary Formats.
+[[0;32m  OK  [0m] Finished [0;1;39mconsole-setup.ser…[0m - Set console font and keeymap.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-f…ush Journal to Persistent Storage.
+         Starting [0;1;39msystemd-tmpfiles-…te System Files and Directories...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trig…e[0m - Coldplug All udev Devices.
+          Starting [0;1;39mifupdown-pre.serv…ynchronize boot up for ifupdown...
+[[0;32m  OK  [0m] Finished [0;1;39mifupdown-pre.serv… synchronize boot up for ifupdown.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-…eate System Files and Directories.
+         Starting [0;1;39msystemd-update-ut…rd System Boot/Shutdown in UTMP...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.serv…nager for Device Events and Files.
+          Starting [0;1;39mplymouth-start.se…[0m - Show Plymouth Boot Screen...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-update-ut…cord System Boot/Shutdown in UTMP.
+[[0;32m  OK  [0m] Started [0;1;39mplymouth-start.ser…e[0m - Show Plymouth Boot Screen.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-ask-passwo…uests to Plymouth Directory Watch.
+[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.…get[0m - Local Encrypted Vollumes.
+[[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x…4d598-9f99-45bd-bcb0-ec8df9ff281c.
+         Activating swap [0;1;39mdev-disk-b…598-9f99-45bd-bcb0-ec8df9ff281c...
+[[0;32m  OK  [0m] Activated swap [0;1;39mdev-disk-by…4d598-9f99-45bd-bcb0-ec8df9ff281c.
+[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mapparmor.s…vice[0m - Load AppArmor profiles.
+See 'systemctl status apparmor.service' for details.
+[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+[[0;32m  OK  [0m] Started [0;1;;39mapt-daily.timer[0m - Daily apt download activities.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily-upgrade.… apt upgrade and clean activities.
+[[0;32m  OK  [0m] Started [0;1;39mdpkg-db-backup.tim… Daily dpkg database backup timer.
+[[0;32m  OK  [0m] Started [0;1;39me2scrub_all.timer…etadata Check for All Filesystems.
+[[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused blocks once a week.
+[[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+[[0;32m  OK  [0m] Started  [0;1;39mman-db.timer[0m - Daily man-db regeneration.
+[[0;32m  OK  [0m] Started [0;1;39morion-update.timer…check for updates every six hours.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-c… Cleanup of Temporary Directories.
+[[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+[[0;32m  OK  [0m] Listening on [0;1;39mavahi-daemon.…NS/DNS-SD Stack Activation Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[…- D-Bus System Message Bus Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39muuidd.socket…m - UUID daemon activation socket.
+[[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+         Starting [0;1;39mnetworking.service[0m - Raise network interfaces...
+[[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+         Starting [0;1;39mavahi-daemon.serv…e[0m - Avahi mDNS/DNS-SD Stack...
+[[0;32m  OK  [0m] Started [0;1;39mcron.service[0m -…kground program processing daemon.
+         Starting [0;1;39mdbus.service[0m - D-Bus System Message Bus...
+         Starting [0;1;39me2scrub_reap.serv…e ext4 Metadata Check Snapshots...
+         Starting [0;1;39mkexec-load.servic…B: Load kernel image with kexec...
+         Starting [0;1;39mlive-tools.servic…-tools - System Support Scripts...
+         Starting [0;1;39mlxc-net.service[0m - LXC network bridge setup...
+[[0;32m  OK  [0m] Started [0;1;39mlxcfs.service[0m - FUSE filesystem for LXC.
+         Starting [0;1;39morion-base-check.… is the base that was installed...
+         Starting [0;1;39morion-performance…ION maximum performance profile...
+         Starting [0;1;39morion-update-boot…pdate before the session starts...
+         Starting [0;1;39morion-update-heal…d, or put the previous one back...
+         Starting [0;1;39mpolkit.service[0m - Authorization Manager...
+         Starting [0;1;39msystemd-logind.se…ice[0m - User Login Management...
+         Starting [0;1;39mudisks2.service[0m - Disk Manager...
+[[0;32m  OK  [0m] Finished [0;1;39mlive-tools.servic…ve-tools - System Support Scripts.
+[[0;32m  OK  [0m] Started [0;1;39mdbus.service[0m - D-Bus System Message Bus.
+         Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+         Starting [0;1;39mwpa_supplicant.service[0m - WPA supplicant...
+[[0;32m  OK  [0m] Finished [0;1;39me2scrub_reap.serv…ine ext4 Metadata Check Snapshots.
+[[0;32m  OK  [0m] Started [0;1;39mavahi-daemon.service[0m - Avahi mDNS/DNS-SD Stack.
+[[0;32m  OK  [0m] Started [0;1;39mkexec-load.service…LSB: Load kernel image with kexec.
+[[0;32m  OK  [0m] Started [0;1;39mwpa_supplicant.service[0m - WPA supplicant.
+[[0;32m  OK  [0m] Started [0;1;39mpolkit.service[0m - Authorization Manager.
+         Starting [0;1;39mModemManager.service[0m - Modem Manager...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+         Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+[[0;32m  OK  [0m] Finished [0;1;39mlxc-net.service[0m - LXC network bridge setup.
+[[0;32m  OK  [0m] Finished [0;1;39morion-update-boot… update before the session starts.
+[[0;32m  OK  [0m] Started [0;1;39mudisks2.service[0m - Disk Manager.
+[[0;32m  OK  [0m] Started [0;1;39mModemManager.service[0m - Modem Manager.
+[[0;32m  OK  [0m] Startted [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+[[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
+[[0;32m  OK  [0m] Finished [0;1;39mnetworking.service[0m - Raise network interfaces.
+[[0;32m  OK  [0m] Reacheed target [0;1;39mnetwork.target[0m - Network.
+[[0;32m  OK  [0m] Started [0;1;39mlxc-monitord.servi…- LXC Container Monitoring Daemon.
+         Starting [0;1;39mlxc.service[0m -…nitialization and Autoboot Code...
+         Starting [0;1;39msystemd-user-sess…vice[0mm - Permit User Sessions...
+[[0;32m  OK  [0m] Finished [0;1;39morion-base-check.…se is the base that was installed.
+         Starting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sess…ervice[0m - Permit User Sessions.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+         Starting [0;1;39mplymouth-quit-wai… until boot process finishes up...
+[[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
+[[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
+         Starting [0;1;39mlightdm.service[0m - Light Display Manager...
+
 ORBIT Preview  orion  ttyS0
 
 orion login: orion (automatic login)
@@ -10,41 +99,9 @@ Linux orion 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) 
 
   ORBIT Preview  -  by DATUM
 
+  This system boots without a login screen, as the live system does.
+  Kernel and driver packages are held: they are never updated by themselves.
+  A newerr kernel, once installed by hand, leaves the previous one in the boot menu.
+
 ORION_CONSOLE_STARTX declined: tty is /dev/ttyS0, not /dev/tty1
-[?2004horion@orion:~$ echo c2V0IC14Cm1rZGlyIC1wIC9tbnQvaW5zdAptb3VudCAvZGV2L3ZkYTEgL21udC9pbnN0CiMgcmVmdXNlIHRvICJzdWNjZWVkIiBvbiBhIGRpc2sgdGhhdCBoYXMgbm8gYm9vdCBjb25maWd1cmF0aW9uIHRvIGVkaXQ6IHdyaXRpbmcgdGhlCiMgZmlsZSBvdXJzZWx2ZXMgYW5kIHRoZW4gZ3JlcHBpbmcgaXQgcHJvdmVzIG5vdGhpbmcgYWJvdXQgdGhlIGluc3RhbGGxlZCBzeXN0ZW0KaWYgWyAhIC1zIC9tbnQvaW5zdC9ldGMvZGVmYXVsdC9ncnViIF0gfHwgWyAhIC1zIC9tbnQvaW5zdC9ib290L2dydWIvZ3J1Yi5jZmcgXTsgdGhlbgogIGVjaG8gTk9fR1JVQl9GSUxFCiAgdW1vdW50IC9tbnQvaW5zdCAyPi9kZXYvbnVsbAogIGV4aXQgMQpmaQojIFRoZSBmaXJzdCBib290IHJlYWRzIC9ldGMvb3Jpb24vZmlyc3Rib290LmNvbmYuIIEEga2VybmVsLXN0YWdlcyBydW4gd3JpdGVzIHRoZSBza2lwCiMgaW5wdXQgaGVyZSwgb24gdGhlIGluc3RhbGxlZCBkaXNrLCBiZWZvcmUgdGhhdCBzeXN0ZW0gYm9vdHMgZm9yIHRoZSBmaXJzdCB0aW1lIC0gYQojIHZhcmlhYmxlIG9uIHRoaXMgc2NyaXB0J3Mgb3duIGxhdW5jaCB3b3VsZCBuZXZlciByZWFjaCB0aGUgY29weSBzeXN0ZW1kIHN0YXJ0cy4KaWYgWyAiJHHtTS0lQX0FQUFM6LTB9IiA9IDAgXTsgdGhlbgogIG1rZGlyIC1wIC9tbnQvaW5zdC9ldGMvb3Jpb24KICBwcmludGYgJ1NLSVBfQVBQUz0xXG4nID4gL21udC9pbnN0L2V0Yy9vcmlvbi9maXJzdGJvb3QuY29uZgogIGVjaG8gIlNLSVBDT05GPSQoY2F0IC9tbnQvaW5zdC9ldGMvb3Jpb24vZmlyc3Rib290LmNvbmYpIgplbHNlCiAgZWNobyAiU0tJUENPTkY9bm9uZSIKZZmkKc2VkIC1pICdzfF5HUlVCX0NNRExJTkVfTElOVVg9InxHUlVCX0NNRExJTkVfTElOVVg9Im9yaW9uLnNlcmlhbD0xIHwnIC9tbnQvaW5zdC9ldGMvZGVmYXVsdC9ncnViCnNlZCAtaSAtRSAnc3xeKFtbOnNwYWNlOl1dKmxpbnV4W1s6c3BhY2U6XV0uKikkfFwxIG9yaW9uLnNlcmlhbD0xfCcgL21udC9pbnN0L2Jvb3QvZ3J1Yi9ncnViLmNmZwplY2hvICJjbWRsaW5lIIG5vdzogJChncmVwICdeR1JVQl9DTURMSU5FX0xJTlVYPScgL21udC9pbnN0L2V0Yy9kZWZhdWx0L2dydWIpIgpFRElUX049JChncmVwIC1jICdvcmlvbi5zZXJpYWw9MScgL21udC9pbnN0L2Jvb3QvZ3J1Yi9ncnViLmNmZyAyPi9kZXYvbnVsbCB8fCB0cnVlKQplY2hvICJFRElUX049JEVESVRfTiIKdW1vdW50IC9tbnQvaW5zdAojIFRoZSBtYXJrZXIgdXNlZCB0byBwwcmludCB3aGV0aGVyIG9yIG5vdCB0aGUgZWRpdCB0b29rLCBzbyBhIHNlZCB0aGF0IG1hdGNoZWQgbm90aGluZwojIHN0aWxsIHJlcG9ydGVkIHRoZSBib290IGNvbmZpZ3VyYXRpb24gImdpdmVuIHRoZSBzZXJpYWwgY29uc29sZSIuClsgIiR7RURJVF9OOi0wfSIgLWd0IDAgXSAmJiBlY2hvIEVESVRfRE9ORSB8fCBlY2hvIEVESVRfRkFJTEVECg== | base64 -d > //tmp/edit.sh
-[?2004l[?2004horion@orion:~$ echo live | sudo -S sh /tmp/edit.sh
-[?2004l+ mkdir -p /mnt/inst
-+ mount /dev/vda1 /mnt/inst
-+ [ ! -s /mnt/inst/etc/default/grub ]
-+ [ ! -s /mnt/inst/boot/grub/grub.cfg ]
-+ [ 0 = 0 ]
-+ mkdir -p /mnt/inst/etc/orion
-+ printf SKIP_APPS=1\n
-+ cat /mnt/inst/etc/orion/firstboot.conf
-+ echo SKIPCONF=SKIP_APPS=1
-SKIPCONF=SKIP_APPS=1
-+ sed -i s|^GRUB_CMDLINE_LINUUX="|GRUB_CMDLINE_LINUX="orion.serial=1 | /mnt/inst/etc/default/grub
-+ sed -i -E s|^([[:space:]]*linux[[:space:]].*)$|\1 orion.serial=1| /mnt/inst/boot/grub/grub.cfg
-+ grep ^GRUB_CMDLINE_LINUX= /mnt/inst/etc/default/grub
-+ echo cmdline now: GRUB_CMDLINE_LINUX="orion.serial=11  console=ttyS0,115200 psi=1 ibt=off"
-cmdline now: GRUB_CMDLINE_LINUX="orion.serial=1  console=ttyS0,115200 psi=1 ibt=off"
-+ grep -c orion.serial=1 /mnt/inst/boot/grub/grub.cfg
-+ EDIT_N=4
-+ echo EDIT_N=4
-EDIT_N=4
-+ umount /mnt/inst
-+ [ 4 -gt 0 ]
-+ echo EDIT_DONE
-EDIT_DOONE
-[?2004horion@orion:~$ echo live | sudo -S poweroff
-[?2004l
-Broadcast message from root@orion on pts/0 (Mon 2026-12-28 10:44:25 UTC):
-
-The system will power off now!
-
-[?2004horion@orion:~$ [  112.751370] (sd-umount)[1601]: Failed to unmount /run/live/medium: Device or resource busy
-[  112.770410] systemd-shutdown[1]: Could not detach loopback /dev/loop0: Device or resource busy
-
-
-Please remove the live-medium, close the tray (if any) and press ENTER to continue:[  202.786675] systemd-shutdown[1]: Failed to finalize file systems, loop devices, ignoring.
-[  202.802772] reboot: Power down
+[?2004horion@orion:~$ 
