@@ -1,7 +1,7 @@
 {
-  "run_id": "52275592798",
-  "head_sha": "6f503f050467748d084b8cfbf786052d539dea3c",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52275592798",
+  "run_id": "52278189207",
+  "head_sha": "7834bd9700e1367ddc69db5fc13924212f0331e4",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52278189207",
   "workflow": "build-iso.yml",
   "verdict": "failure",
   "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -11,11 +11,11 @@
   "gate_exit_step": "Every key the selected shell can show exists in its language packs",
   "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
   "step_states": {
-    "steps_seen": 83,
+    "steps_seen": 84,
     "failed": 5,
-    "not_run": 18,
+    "not_run": 33,
     "unmeasured": 0,
-    "succeeded": 60
+    "succeeded": 46
   },
   "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
   "step_states_skipped_jobs": [
@@ -24,7 +24,7 @@
   "failed_steps": [
     {
       "job": "build",
-      "step": "Build ISO"
+      "step": "Every step that runs a command has a bound, and every bound escalates"
     },
     {
       "job": "build",
@@ -57,6 +57,81 @@
     {
       "job": "build",
       "step": "The language gate did not run on a borrowed ISO, and says so by name",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "A step that never ran is not a step that failed",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The install test's total cap fires from wall clock, not from a phase boundary",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "A lit console is not a session, and the report decides",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot entries can find their menu on a run that built nothing",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The menu's translations reach every label, carets included",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "One product, one version",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The update test hears the machine and says only what it heard",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The boot test's new instruments can report a bad frame, not only a good one",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The system readers answer with the tool's own text, or say nothing answered",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The typing claim fails when the page does not hold focus",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Every stale-shell build is a choice somebody can turn off",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The performance panel's read-back can report a wrong reading, not only a right one",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The scheduled re-vendor the freshness check names exists, and is the one it describes",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "The beat fires on its own clock, and a push that fails says so",
+      "conclusion": "skipped"
+    },
+    {
+      "job": "build",
+      "step": "Build ISO",
       "conclusion": "skipped"
     },
     {
@@ -136,6 +211,6 @@
     }
   ],
   "not_run_steps_is": "these steps never executed, so nothing here is evidence about the code they guard: a skipped step was blocked by an earlier step, and a cancelled step was stopped with the run",
-  "last_completed_step": "163 Complete job (success)",
+  "last_completed_step": "165 Complete job (success)",
   "build_job_status": "completed"
 }
