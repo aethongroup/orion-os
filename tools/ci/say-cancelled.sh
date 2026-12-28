@@ -8,11 +8,17 @@
 # either: the step summary is kept with the run, and the heartbeat branch is readable while
 # the run is alive and after it is dead.
 #
-# Usage: bash tools/ci/say-cancelled.sh "<where it was cancelled>" ["<extra line>"]
+# WHICH RUN. This script usually runs in a DIFFERENT run from the one it is noting - the workflow_run notifier
+# is a run of its own - so the run id this script would write by default is the notifier's, not the cancelled
+# run's. On 2026-12-28 the note for run 52227991756 was written by run 52241846326 and the heartbeat record came
+# to name the notifier. The third argument is the run being described; it defaults to this run's id.
+#
+# Usage: bash tools/ci/say-cancelled.sh "<where it was cancelled>" ["<extra line>"] [<run id being described>]
 set -uo pipefail
 
 WHERE="${1:-in this job}"
 EXTRA="${2:-}"
+SUBJECT_RUN="${3:-${ORION_RUN_ID:-${GITHUB_RUN_ID:-0}}}"
 ROWS="${ORION_ROWS_FILE:-/tmp/orion-install-rows.txt}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -37,7 +43,7 @@ fi
 # 2. The heartbeat branch is the only surface readable while a run is alive and after it dies.
 ROWS_ARG=()
 [ -f "$ROWS" ] && ROWS_ARG=(--rows-file "$ROWS")
-bash "$HERE/heartbeat-push.sh" --phase "cancelled ($WHERE)" --stage cancelled \
+bash "$HERE/heartbeat-push.sh" --run-id "$SUBJECT_RUN" --phase "cancelled ($WHERE)" --stage cancelled \
   --elapsed "${ORION_ELAPSED:-0}" "${ROWS_ARG[@]}" >/dev/null 2>&1 || true
 
 echo "$LINE"

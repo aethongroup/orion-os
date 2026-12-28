@@ -1991,14 +1991,28 @@ jobs:
           # heartbeat file is replaced on every beat and used to carry no run id, so there was no way to tell
           # whose rows they were; it now carries "# run <id>" as its first line, and build/rows-for-verdict.sh
           # refuses any table whose header is not this run's - so the branch can only ever hand back this run's
-          # own beat, never stand in for it. No rows anywhere means no file at all, and the line below says so.
-          BRANCH_ROWS=""
+          # own beat, never stand in for it.
+          #
+          # AND A HEADER IS NOT THE ATTRIBUTION. Measured 2026-12-28, run 52227991756: its verdict wrote
+          # proof/rows-52227991756.txt carrying one install-start row marked "proven", for a run whose install
+          # step was cancelled 7m39s in and never reached install-start. The row was run 52122780460's. A header
+          # is written by whichever run pushes, so a row that came from somewhere else arrives under this run's
+          # header and the header check passes. The record the beating run writes - heartbeat/iso.json - is the
+          # thing that names the run whose rows are on the branch, so it is read here and handed to the script,
+          # which refuses the copy when that record names another run and stamps it with its source when it
+          # names this one. When nothing may be published, the file is still written: one line saying "# no
+          # rows:" and why, where the table would have been, so the reason is readable instead of absent.
+          BRANCH_ROWS=""; HEARTBEAT_JSON=""
           if [ ! -s /tmp/install-proof/install-logs/rows.txt ]; then
             BRANCH_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso-rows.txt"
             curl -fsS --max-time 30 "$BRANCH_URL" -o /tmp/branch-rows.txt 2>/dev/null && BRANCH_ROWS=/tmp/branch-rows.txt
+            # The record of which run is beating: the rows file cannot say whose rows it carries, and this can.
+            ISO_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso.json"
+            curl -fsS --max-time 30 "$ISO_URL" -o /tmp/branch-iso.json 2>/dev/null && HEARTBEAT_JSON=/tmp/branch-iso.json
           fi
           bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
-               --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"}
+               --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"} \
+               ${HEARTBEAT_JSON:+--heartbeat-json "$HEARTBEAT_JSON"}
           # A NEWER RUN'S VERDICT STANDS. This job retries its push three times, and a run that was
           # superseded meanwhile has already had its own record written - by the run that superseded it,
           # or by the cancelled path. Overwriting that with an older run's record is how the file came to

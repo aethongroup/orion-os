@@ -33,4 +33,5 @@ jobs:
         run: |
           bash tools/ci/say-cancelled.sh \
             "in run ${{ github.event.workflow_run.id }} on ${{ github.event.workflow_run.head_branch }} (head ${{ github.event.workflow_run.head_sha }})" \
-            "The rows it had made before it stopped are on the heartbeat branch at heartbeat/iso-rows.txt, written as they were claimed."
+            "The rows it had made before it stopped are on the heartbeat branch at heartbeat/iso-rows.txt, written as they were claimed." \
+            "${{ github.event.workflow_run.id }}"

@@ -19,9 +19,16 @@
 # file, or an UPDATE of a file that is already there. --dry-run prints the requests it would make so the test
 # can assert on them instead of on a fake curl.
 #
+# WHICH RUN THE RECORD IS ABOUT. The record carries one run id, and it must be the id of the run it describes,
+# not the id of whoever wrote it. Those are the same thing for every beat written from inside the run. They are
+# not the same for a beat written by the workflow that says a run was cancelled: that is a separate run of its
+# own, so on 2026-12-28 the record for run 52227991756 came to name 52241846326 - the notifier - and a reader
+# asking "which run is this about" got an id that never built anything. --run-id names the run being described.
+#
 # Usage:
 #   GH_TOKEN=... GITHUB_REPOSITORY=aethongroup/orion-os \
 #     bash tools/ci/heartbeat-push.sh --phase "stage 4h: kernel update" --stage kernel --elapsed 3200
+#   GH_TOKEN=... bash tools/ci/heartbeat-push.sh --run-id 52227991756 --phase "cancelled (...)" --stage cancelled
 #   bash tools/ci/heartbeat-push.sh --self-test
 set -uo pipefail
 
@@ -31,6 +38,8 @@ BASE="${ORION_HEARTBEAT_BASE:-main}"
 API="${GITHUB_API_URL:-https://api.github.com}"
 REPO="${GITHUB_REPOSITORY:-}"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+# The run this record is ABOUT. Inside the run that is this run; from a notifier it is the run being noted.
+SUBJECT_RUN="${ORION_RUN_ID:-${GITHUB_RUN_ID:-0}}"
 
 PHASE=""; STAGE=""; ELAPSED=""; DRY=0; SELF=0
 # The rows this run has already made, pushed with the heartbeat. A cancelled run used to lose
@@ -50,6 +59,7 @@ LOG_BYTES="${ORION_LOG_BYTES:-20000}"
 ASSUME_REF=""; ASSUME_FILE=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --run-id) SUBJECT_RUN="${2:-}"; shift 2 ;;
     --phase) PHASE="${2:-}"; shift 2 ;;
     --stage) STAGE="${2:-}"; shift 2 ;;
     --elapsed) ELAPSED="${2:-}"; shift 2 ;;
@@ -69,7 +79,7 @@ say() { printf 'heartbeat: %s\n' "$*"; }
 
 body_json() {
   printf '{"at":"%s","run":"%s","job":"%s","phase":"%s","stage":"%s","elapsed":%s}' \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_RUN_ID:-0}" "${GITHUB_JOB:-unknown}" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${SUBJECT_RUN:-0}" "${GITHUB_JOB:-unknown}" \
     "$(printf '%s' "$PHASE" | sed 's/\\/\\\\/g; s/"/\\"/g')" \
     "$(printf '%s' "$STAGE" | sed 's/\\/\\\\/g; s/"/\\"/g')" "${ELAPSED:-0}"
 }
@@ -112,7 +122,7 @@ push_heartbeat() {
     # proof carries no table, and on 2026-12-27 run 52119780162 published yesterday's rows as its own because
     # this file carried no run id to refuse them by. One header line, written by the run that beats, is what
     # makes "whose rows are these" answerable instead of a guess.
-    PAYLOAD_TEXT="$(printf '# run %s\n' "${GITHUB_RUN_ID:-0}"; cat "$ROWS_FILE")"
+    PAYLOAD_TEXT="$(printf '# run %s\n' "${SUBJECT_RUN:-0}"; cat "$ROWS_FILE")"
     put_current
   fi
   # The stage's log, tail only, replaced each time for the same reason: a file that only grows
@@ -177,12 +187,18 @@ if [ "$SELF" = "1" ]; then
   # and on 2026-12-27 that is how yesterday's table became run 52119780162's own.
   out=$(GITHUB_RUN_ID=777 GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "stage 5" --stage boot --elapsed 3400 2>&1)
   printf '%s\n' "$out" | grep -q 'would send # run 777' || { echo "SELF-TEST FAIL: the rows file on the branch does not name the run that wrote it"; rc=1; }
+  # A record written by a notifier must name the run it is about, not itself: 2026-12-28, run 52241846326 wrote
+  # the cancellation note for run 52227991756 and the record came to name the notifier.
+  out=$(GITHUB_RUN_ID=777 GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --run-id 555 --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "cancelled (in run 555)" --stage cancelled --elapsed 0 2>&1)
+  printf '%s\n' "$out" | grep -q '"run":"555"' || { echo "SELF-TEST FAIL: --run-id does not name the run the record is about"; rc=1; }
+  printf '%s\n' "$out" | grep -q 'would send # run 555' || { echo "SELF-TEST FAIL: the rows header names the describer rather than the described run"; rc=1; }
+  printf '%s\n' "$out" | grep -q '"run":"777"' && { echo "SELF-TEST FAIL: the notifier's own id still reaches the record"; rc=1; }
   rm -f "$rowsf"
   out=$(env -u GH_TOKEN -u GITHUB_TOKEN GITHUB_REPOSITORY=o/r bash "$0" --dry-run --phase x --stage y --elapsed 1 2>&1); got=$?
   [ "$got" = "0" ] || { echo "SELF-TEST FAIL: no token exited $got"; rc=1; }
   printf '%s\n' "$out" | grep -q 'no GH_TOKEN' || { echo "SELF-TEST FAIL: no token does not say so"; rc=1; }
   if [ "$rc" = "0" ]; then
-    echo "PASS self-test: a missing branch and file are created, an existing one is updated by sha rather than created again, the body carries the stage, and no token is a no-op that says so and exits 0"
+    echo "PASS self-test: a missing branch and file are created, an existing one is updated by sha rather than created again, the body carries the stage, --run-id names the run the record is about rather than the run that wrote it, and no token is a no-op that says so and exits 0"
   fi
   exit "$rc"
 fi
