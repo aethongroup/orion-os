@@ -1758,7 +1758,11 @@ then
   if [ "${BINDERFS_RC:-1}" = 0 ]; then
     claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes" "install-logs/serial-boot2.log" "proven"
   else
-    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes (mount rc ${BINDERFS_RC:-?})" "install-logs/serial-boot2.log" "limit"
+    # THE ROW CARRIES THE REASON, NOT ONLY THE NUMBER. "mount rc 32" alone cannot tell a kernel
+    # built without binderfs from a mount that was refused, and those are different fixes. The probe
+    # already prints /proc/filesystems and the dmesg tail; both go in the row so the next reader does
+    # not have to find the job log to know which machine this is.
+    claim "android-binderfs" "binderfs mounts, so Waydroid can make its own binder nodes (mount rc ${BINDERFS_RC:-?}; /proc/filesystems says ${BINDER_FS:-unread}; dmesg tail ${BINDERFS_WHY:-unread})" "install-logs/serial-boot2.log" "limit"
   fi
 else
   echo "ERROR: could not run the Android gate on the installed system"
@@ -2366,22 +2370,41 @@ EOS
   # machine was still working, which is the defect this file has been fixed for most often.
   # So: complete is not enough, the list has to be idle, and the wait says what it is waiting for.
   if [ "${FIRSTBOOT_DONE:-0}" -eq 1 ]; then
-    FB_IDLE_CEIL=1800
+    # THE WAIT ENDS ON THE LIST'S OWN PROGRESS, NOT ON A CLOCK. Run 52247389390: the ceiling was
+    # 1800s, android-studio was still extracting at 1801s, and every launch row downstream read
+    # "the install list was still working" - a clock ran out while the machine was working, and the
+    # rows blamed the product for it. The state file already carries the progress: a done count and
+    # the in-flight app with the seconds it has spent. So the wait watches that. While the busy set
+    # or its own counters move, it keeps waiting, up to FB_LIST_CEIL. When nothing has moved for
+    # FB_STALL_CEIL it stops and says the list stalled, which is the one case where the machine is
+    # the reason and the wait is not. A fixed ceiling against a variable job is how a gate reports
+    # "unproven" forever while nobody can tell a broken product from a short wait.
+    FB_LIST_CEIL=5400
+    FB_STALL_CEIL=900
     FB_IDLE_T0="$(date +%s)"
-    FB_IDLE_SEEN=""
+    FB_IDLE_SEEN="${FB_LINE:-}|${FB_APP_LINE:-}"
+    FB_IDLE_MOVED=0
+    FB_IDLE_END=""
     while :; do
       case "${FB_APP_NOW:--}" in "-"|"") break ;; esac
       FB_IDLE_WAIT=$(( $(date +%s) - FB_IDLE_T0 ))
-      if [ "$FB_IDLE_WAIT" -ge "$FB_IDLE_CEIL" ]; then break; fi
-      [ "${FB_APP_NOW:-}" != "${FB_IDLE_SEEN:-}" ] && echo "  [idle ${FB_IDLE_WAIT}s] still installing: ${FB_APP_NOW:-none}"
-      FB_IDLE_SEEN="${FB_APP_NOW:-}"
+      if [ "$FB_IDLE_WAIT" -ge "$FB_LIST_CEIL" ]; then FB_IDLE_END=cap; break; fi
+      if [ $(( FB_IDLE_WAIT - FB_IDLE_MOVED )) -ge "$FB_STALL_CEIL" ]; then FB_IDLE_END=stalled; break; fi
       sleep 30
       fb_poll_once
+      if [ "${FB_LINE:-}|${FB_APP_LINE:-}" != "$FB_IDLE_SEEN" ]; then
+        FB_IDLE_SEEN="${FB_LINE:-}|${FB_APP_LINE:-}"
+        FB_IDLE_MOVED=$(( $(date +%s) - FB_IDLE_T0 ))
+        echo "  [${FB_IDLE_WAIT}s] still installing, and it moved: ${FB_APP_NOW:-none}"
+      fi
     done
     FB_IDLE_WAIT=$(( $(date +%s) - FB_IDLE_T0 ))
-    echo "  the install list after the first boot said complete: ${FB_APP_NOW:--} (waited ${FB_IDLE_WAIT}s, ceiling ${FB_IDLE_CEIL}s)"
-    FB_IDLE_NOTE="the install list was idle when the desktop was measured (waited ${FB_IDLE_WAIT}s after the first boot said complete)"
-    [ "${FB_APP_NOW:--}" != "-" ] && FB_IDLE_NOTE="the install list was STILL working after waiting ${FB_IDLE_WAIT}s for it (in flight ${FB_APP_NOW:-unknown})"
+    echo "  the install list after the first boot said complete: ${FB_APP_NOW:--} (waited ${FB_IDLE_WAIT}s, last movement at ${FB_IDLE_MOVED}s, list ceiling ${FB_LIST_CEIL}s, stall ${FB_STALL_CEIL}s, ended: ${FB_IDLE_END:-finished})"
+    case "${FB_IDLE_END:-finished}" in
+      finished) FB_IDLE_NOTE="the install list finished before the desktop was measured (waited ${FB_IDLE_WAIT}s after the first boot said complete)" ;;
+      stalled)  FB_IDLE_NOTE="the install list stopped moving for ${FB_STALL_CEIL}s and the desktop was measured anyway (in flight ${FB_APP_NOW:-unknown} at ${FB_IDLE_WAIT}s) - the list's own stall, not a timeout" ;;
+      *)        FB_IDLE_NOTE="the install list was still moving when the ${FB_LIST_CEIL}s ceiling was reached, so nothing is known about the programs still behind ${FB_APP_NOW:-unknown}" ;;
+    esac
   fi
   shot2 "$SHOTS/35-ready.ppm"
   # Why the first boot installed what it installed. A frame names a reason per
