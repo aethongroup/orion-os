@@ -200,9 +200,22 @@ def main(argv):
                   file=sys.stderr)
             return 3
         if r.returncode != 0:
+            # THE REASON IS ON THE NEXT LINE AND THIS USED TO THROW IT AWAY. perf-states.mjs prints
+            # "FAIL: <state>" and then the indented reason underneath; this kept only line[5:], so five failures
+            # reached the run log as five labels and nothing that said what was wrong - measured 2026-12-28 on run
+            # 518, where the log said "5 failure(s)" and the reasons ("the panel does not show the reading it was
+            # given", "the panel invented data with nothing to read") existed only for someone who ran the tool by
+            # hand. A wrapper that reformats a line and discards its continuation reports and does not report.
+            cur = None
             for line in (r.stdout or '').splitlines():
                 if line.startswith('FAIL:'):
-                    fails.append('perf-states: ' + line[5:].strip())
+                    if cur:
+                        fails.append(cur)
+                    cur = 'perf-states: ' + line[5:].strip()
+                elif cur is not None and line[:1] in (' ', '\t') and line.strip():
+                    cur = cur + ' - ' + line.strip()
+            if cur:
+                fails.append(cur)
             if not any('perf-states:' in f for f in fails):
                 fails.append('perf-states exited %d: %s' % (r.returncode, (r.stderr or '')[-300:]))
 

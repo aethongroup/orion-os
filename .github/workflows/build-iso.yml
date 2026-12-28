@@ -987,7 +987,15 @@ jobs:
         # the smallest that is still a bound rather than a formality.
         timeout-minutes: 2
         run: |
-          echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${{ env.PROOF_NAME }}"
+          # A SKIPPED STEP HAS NO EVIDENCE, AND SAYING SO IS THE POINT. Measured 2026-12-28 on run 518: this printed
+          # "the proof step ended skipped and its evidence is in the artifact " - with the name EMPTY - because an
+          # earlier step had failed and PROOF_NAME was never set. A sentence that sends a reader to look nowhere is
+          # worse than no sentence, so the skipped case says there is no artifact rather than naming a blank.
+          if [ "${{ steps.desktopproof.outcome }}" = "skipped" ]; then
+            echo "::error title=the desktop proof did not run::run $GITHUB_RUN_ID: the proof step was skipped because an earlier step failed, so there is NO proof artifact to read - read the first failing step above, which is what stopped it"
+          else
+            echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${PROOF_NAME:-<no artifact name was set>}"
+          fi
           exit 1
 
       # The contrast floor cannot see a desktop that drew no icons, and it cannot see a
