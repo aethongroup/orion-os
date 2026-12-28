@@ -1902,6 +1902,9 @@ jobs:
           run_id = os.environ['GITHUB_RUN_ID']
           out = {
               'run_id': run_id,
+              # A NUMBER, SO TWO RUNS CAN BE ORDERED WITHOUT GUESSING FROM A TIMESTAMP. The pointer below
+              # refuses to move backwards, and "newer" has to be a fact the file carries.
+              'run_number': int(os.environ.get('GITHUB_RUN_NUMBER') or 0),
               'head_sha': os.environ['GITHUB_SHA'],
               'run_url': '%s/%s/actions/runs/%s' % (os.environ['GITHUB_SERVER_URL'], repo, run_id),
               'workflow': 'build-iso.yml',
@@ -2046,6 +2049,7 @@ jobs:
             curl -fsS --max-time 30 "$ISO_URL" -o /tmp/branch-iso.json 2>/dev/null && HEARTBEAT_JSON=/tmp/branch-iso.json
           fi
           bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
+<<<<<<< ours
                --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"} \
                ${HEARTBEAT_JSON:+--heartbeat-json "$HEARTBEAT_JSON"}
           # MAIN IS THE FILE THAT MUST NAME THE NEWEST RUN, WHICHEVER BRANCH THE RUN CAME FROM. This job
@@ -2079,4 +2083,38 @@ jobs:
           PUB_ARGS=()
           if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then PUB_ARGS+=(--also-file "proof/rows-$GITHUB_RUN_ID.txt"); fi
           python3 tools/ci/verdict-publish.py --file proof/iso-last-run.json --to main --also-branch ${PUB_ARGS[@]+"${PUB_ARGS[@]}"}
+=======
+               --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"}
+          # A LATE RUN MUST NOT ERASE A NEWER VERDICT. Measured 2026-12-28: run 52299218711 wrote its
+          # verdict and pushed it at 12:56:24Z (be6dae73, "cancelled"), and four minutes later run
+          # 52247389390's publish job - which had been sitting since 07:23Z - pushed at 13:00:49Z
+          # (44b4c497) and replaced it with an older run's failure. The pointer is one rolling path, so
+          # the last writer won regardless of which run was newer, and anyone reading the branch was told
+          # that a lane whose last attempt was 52299218711 was in the state of 52247389390. Two changes:
+          # every run keeps its own verdict file, and the pointer only ever moves forward.
+          cp proof/iso-last-run.json "proof/verdict-$GITHUB_RUN_ID.json"
+          git fetch -q origin "$GITHUB_REF_NAME" || true
+          OURS=$(python3 -c "import json;print(json.load(open('proof/iso-last-run.json')).get('run_number') or 0)")
+          THEIRS=$(git show "origin/$GITHUB_REF_NAME:proof/iso-last-run.json" 2>/dev/null \
+                   | python3 -c "import json,sys;print(json.load(sys.stdin).get('run_number') or 0)" 2>/dev/null || echo 0)
+          if [ "${THEIRS:-0}" -gt "${OURS:-0}" ]; then
+            echo "::notice title=the pointer stays with the newer run::origin names run $THEIRS and this run is $OURS, so proof/iso-last-run.json keeps the newer verdict; this run's own verdict is proof/verdict-$GITHUB_RUN_ID.json"
+            git checkout -- proof/iso-last-run.json
+          fi
+          git add "proof/verdict-$GITHUB_RUN_ID.json"
+          if ! git diff --quiet -- proof/iso-last-run.json; then git add proof/iso-last-run.json; fi
+          if [ -s "proof/rows-$GITHUB_RUN_ID.txt" ]; then git add "proof/rows-$GITHUB_RUN_ID.txt"; fi
+          git commit -m "verdict: build-iso run $GITHUB_RUN_ID ($BUILD_RESULT)" || { echo "nothing to commit"; exit 0; }
+          for i in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME" && git rebase "origin/$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          # A STEP THAT COULD NOT PUSH IS NOT A STEP THAT SUCCEEDED. This used to end on an echo, so the
+          # publish job read success while the verdict had never reached the branch - the same shape as the
+          # stale record this file exists to prevent. It fails now; the job's continue-on-error keeps the
+          # run's own result what it is.
+          echo "::error title=the verdict was not pushed::proof/iso-last-run.json is written but the branch moved three times"
+          exit 1
+>>>>>>> theirs
 
