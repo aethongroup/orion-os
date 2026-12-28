@@ -94,6 +94,9 @@ COST_WORDS = re.compile(
     r"last word)\b", re.I)
 MIN_WORDS = 4
 
+# A line that opens a YAML mapping or a list item, `- name:` included. Used to tell a key from a command.
+YAML_KEY = re.compile(r"^(?:-\s*)?([A-Za-z_][\w-]*)\s*:")
+
 
 def reason_ok(reason):
     """A reason names the cost, in words. Empty, whitespace and a single word are not reasons."""
@@ -119,6 +122,15 @@ def scan(root=None):
                 # "|| true" there was removed, which is the sort of red that teaches people to
                 # ignore a check.
                 if stripped.startswith("#"):
+                    continue
+                # A YAML KEY IS NOT SHELL. Measured 2026-12-28: two steps were named 'Every "|| true" in a
+                # workflow says what decides instead of the exit code' and this check refused both of them,
+                # 2 of 77, because it reads the file as text and the pattern was inside the step's NAME.
+                # A name is prose; nothing in it discards an exit code, and the alternative - renaming the
+                # step to something less true - is the wrong fix. run: is exempt from the exemption, because
+                # `run: cmd || true` is shell on one line and its reason belongs on that line.
+                key = YAML_KEY.match(stripped)
+                if key and key.group(1) != "run":
                     continue
                 total += 1
                 # A reason is a comment after the "|| true". YAML block scalars are shell, so a
@@ -194,6 +206,11 @@ def self_test():
                 run + '          NESTED="$(find /tmp -name x || true)"\n', False)
         case("a command substitution that is not exempted is refused",
              run + '          OTHER="$(ls /tmp/x || true)"\n', True, "t.yml:2")
+        case("a step whose NAME mentions the pattern is not a discarded exit code",
+             '      - name: Every "|| true" in a workflow says what decides instead\n'
+             + run + '          ls -l "$D" || true  # a listing; the checks below decide\n', False)
+        case("a one-line run: carrying a bare || true is still refused",
+             '      - run: ls -l "$D" || true\n', True, "t.yml:1")
         case("one bad line among good ones is still refused",
              run + '          ls -l "$D" || true  # the log only; the exit below is the verdict\n'
                    '          cat /tmp/x || true\n', True, "t.yml:3")
@@ -210,11 +227,27 @@ def self_test():
     return 0
 
 
+KNOWN = ("--self-test", "--root")
+
+
 def main(argv):
+    # A FLAG THIS TOOL DOES NOT KNOW IS REFUSED, NOT IGNORED. Measured 2026-12-28: a lane ran this with --dir, which
+    # this script has never had, and it silently re-scanned the repository and printed "all 75 ... carry a reason" - a
+    # plausible number from the wrong tree, answering confidently about something nobody asked. A tool that ignores an
+    # unknown flag is worse than one that refuses it, because the refusal is visible and the wrong answer is not.
+    unknown = [a for a in argv if a.startswith("-") and a not in KNOWN]
+    if unknown:
+        sys.stderr.write("REFUSED: unknown flag(s) %s. This tool knows %s only. A flag it does not know would be "
+                         "ignored, and an ignored flag answers a question about a tree nobody named.\n"
+                         % (", ".join(unknown), " and ".join(KNOWN)))
+        return 2
     if "--self-test" in argv:
         return self_test()
     root = ROOT
     if "--root" in argv:
+        if argv.index("--root") + 1 >= len(argv):
+            sys.stderr.write("REFUSED: --root needs a directory after it\n")
+            return 2
         root = argv[argv.index("--root") + 1]
     total, bad = scan(root)
     return report(total, bad)
