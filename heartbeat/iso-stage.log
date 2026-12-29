@@ -1,178 +1,124 @@
-ilesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' JyV7aHR0cF9jb2RlfScgLS1tYXgtdGltZSAxMCAtSCAiWC1Pcmlvbi1Ub2tlbjogJFRPSyIgJ2h0dHA6Ly8xMjcuMC4wLjE6ODc3MC9hcGkvZnMvbGlzdD9wYXRoPS9ldGMnKSIKZWNobyAiT1BFTl9OT1RPS0VOPSQoY3VybCAtcyAtbyAvZGV2L251bGwgLXcgJyV7aHR0cF9jb2RlfScgLS1tYXgtdGltZSAxMCAtWCBQ >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' T1NUIC1kICd7InBhdGgiOiIvdXNyL3NoYXJlL29yaW9uL3NhbXBsZXMvb3Jpb24taGVsbG8uZGViIn0nIGh0dHA6Ly8xMjcuMC4wLjE6ODc3MC9hcGkvb3BlbikiCmVjaG8gIkZTX0xJU1Q9JChjdXJsIC1zIC0tbWF4LXRpbWUgMTAgLUggIlgtT3Jpb24tVG9rZW46ICRUT0siICdodHRwOi8vMTI3LjAuMC4xOjg3NzAv >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YXBpL2ZzL2xpc3Q/cGF0aD0vdXNyL3NoYXJlL29yaW9uL3NhbXBsZXMnIHwgaGVhZCAtYyA0MDApIgplY2hvICJGU19IRUFMVEg9JChjdXJsIC1zIC0tbWF4LXRpbWUgMTAgaHR0cDovLzEyNy4wLjAuMTo4NzcwL2FwaS9oZWFsdGgpIgojIFRoZSBwcm9ncmFtIGEgcGVyc29uIGFjdHVhbGx5IHVzZXMuIEl0IGlzIHN0 >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YXJ0ZWQgdGhyb3VnaCB0aGUgaG9zdCdzIG93biBsYXVuY2ggcm91dGUsIHdoaWNoIGlzCiMgdGhlIG9ubHkgdGhpbmcgdGhhdCBtYWtlcyBpdHMgcGlkIGEgY3JlZGVudGlhbCBvbiB0aGUgbWludGluZyBzb2NrZXQ6IGEgRmlsZXMgc3RhcnRlZCBzb21lIG90aGVyCiMgd2F5IGhhcyBubyBjbGFpbSBvbiB0aGUgYXBw >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' J3MgZmlsZXMgYW5kIHNheXMgc28gaW4gaXRzIHdpbmRvdy4KZWNobyAiTEFVTkNIX0ZJTEVTPSQoY3VybCAtcyAtLW1heC10aW1lIDE1IC1YIFBPU1QgLWQgJ3siY21kIjoibGF1bmNoIiwiYXBwIjoiZmlsZXMifScgaHR0cDovLzEyNy4wLjAuMTo4NzcwL2FwaS9hcHBzKSIKc2xlZXAgMjUKZWNobyAiRklMRVNfV0lO >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' PSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnRElTUExBWT06MCB3bWN0cmwgLWwnIDI+L2Rldi9udWxsIHwgZ3JlcCAtY2lFICJGaWxlc3zYp9mE2YXZhNmB2KfYqiIgfHwgdHJ1ZSkiCiMgT3BlbmVkIHRoZSB3YXkgYSBwZXJzb24gb3BlbnMgaXQ6IHRoZSBob3N0IHN0YXJ0cyBGaWxlcyBvbiB0aGUgZG9jdW1lbnQs >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IGFuZCBGaWxlcyBoYW5kcyBpdCB0bwojIHdoYXRldmVyIHRoZSBzeXN0ZW0gc2F5cyBvcGVucyBhIC5kZWIuIFRoZSBkb2N1bWVudCBoYXMgdG8gYmUgaW5zaWRlIHdoYXQgRmlsZXMgbWF5IHJlYWNoLCB3aGljaAojIGlzIHRoZSBzYW1lIHJ1bGUgdGhhdCBzdG9wcyBpdCByZWFkaW5nIHRoZSByZXN0IG9mIHRoZSBk >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' aXNrLgplY2hvICJPUEVOX0RFQj0kKGN1cmwgLXMgLS1tYXgtdGltZSAxNSAtWCBQT1NUIC1kICd7ImNtZCI6ImxhdW5jaCIsImFwcCI6ImZpbGVzIiwiZG9jIjoiL3Vzci9zaGFyZS9vcmlvbi9zYW1wbGVzL29yaW9uLWhlbGxvLmRlYiJ9JyBodHRwOi8vMTI3LjAuMC4xOjg3NzAvYXBpL2FwcHMpIgpzbGVlcCAyMApl >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' Y2hvICJERUJfV0lOPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnRElTUExBWT06MCB3bWN0cmwgLWwnIDI+L2Rldi9udWxsIHwgZ3JlcCAtY2kgb3Jpb24taGVsbG8gfHwgdHJ1ZSkiCnN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgJ0RJU1BMQVk9OjAgL3Vzci9sb2NhbC9iaW4vb3Jpb24tZmlyc3Rib290IC0tYWNjZXB0 >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' LXdpbmUnID4+L3Zhci9sb2cvb3Jpb24tZmlyc3Rib290LmxvZyAyPiYxIHx8IHRydWUKIyBBIFdpbmRvd3MgcHJvZ3JhbSB3aGVyZSBhIHBlcnNvbiB3b3VsZCBoYXZlIG9uZSAtIHRoZWlyIG93biBmb2xkZXIgLSByYXRoZXIgdGhhbiB3aGVyZSB0aGUgaW1hZ2UKIyBrZWVwcyBXaW5lJ3M6IEZpbGVzIHJlYWNoZXMg >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dGhlIGhvbWUgZGlyZWN0b3J5IGFuZCB0aGUgc2FtcGxlcywgbm90IC91c3IvbGliLCBhbmQgYSByb3cgdGhhdAojIG9wZW5lZCBhbiBleGUgb3V0IG9mIC91c3IvbGliIHdvdWxkIGJlIHRlc3RpbmcgYSBwZXJtaXNzaW9uIHRoZSBwcm9kdWN0IGRvZXMgbm90IGdpdmUuCkVYRV9TUkM9IiQobHMgL3Vzci9saWIveDg2 >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' XzY0LWxpbnV4LWdudS93aW5lL3g4Nl82NC13aW5kb3dzL25vdGVwYWQuZXhlIDI+L2Rldi9udWxsIHwgaGVhZCAtMSkiCkVYRT0vaG9tZS9vcmlvbi9ub3RlcGFkLmV4ZQppZiBbIC1uICIkRVhFX1NSQyIgXTsgdGhlbiBjcCAtZiAiJEVYRV9TUkMiICIkRVhFIiAyPi9kZXYvbnVsbDsgY2hvd24gb3Jpb246b3Jpb24g >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IiRFWEUiIDI+L2Rldi9udWxsOyBmaQpbIC1mICIkRVhFIiBdIHx8IEVYRT0iIgplY2hvICJFWEU9JHtFWEU6LW5vbmV9IgplY2hvICJXSU5FX1NUQVRFPSQocHl0aG9uMyAtYyAiaW1wb3J0IGpzb247cHJpbnQoanNvbi5sb2FkKG9wZW4oJy92YXIvbGliL29yaW9uL2ZpcnN0Ym9vdC5qc29uJykpLmdldCgnd2luZScp >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' KSIgMj4vZGV2L251bGwpIgojICJmaWxlcyIsIG5vdCAib3Jpb24tZmlsZXMiOiB0aGUgaG9zdCBrbm93cyB0aGUgYXBwIGJ5IHRoZSBpZCB0aGUgcmVnaXN0cnkgZ2l2ZXMgaXQsIGFuZCBhbiBpZCBpdAojIGRvZXMgbm90IGtub3cgaXMgYSBsYXVuY2ggdGhhdCBuZXZlciBoYXBwZW5lZCAtIHdoaWNoIHdvdWxkIHJl >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YWQgYXMgIk9SSU9OIGNhbm5vdCBvcGVuIGEgLmV4ZSIuCmVjaG8gIk9QRU5fRVhFPSQoY3VybCAtcyAtLW1heC10aW1lIDE1IC1YIFBPU1QgLWQgIntcImNtZFwiOlwibGF1bmNoXCIsXCJhcHBcIjpcImZpbGVzXCIsXCJkb2NcIjpcIiRFWEVcIn0iIGh0dHA6Ly8xMjcuMC4wLjE6ODc3MC9hcGkvYXBwcykiCnNsZWVw >> /tmp/filesopen.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IDM1CmVjaG8gIkVYRV9XSU49JChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICdESVNQTEFZPTowIHdtY3RybCAtbCcgMj4vZGV2L251bGwgfCBncmVwIC1jaSBub3RlcGFkIHx8IHRydWUpIgplY2hvIE9SSU9OU1RFUF9maWxlc29wZW4= >> /tmp/filesopen.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/filesopen.b64 > /tmp/filesopen.sh
-[?2004lsha256sum /tmp/filesopen.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/filesopen.sh
-[?2004l7b58983da5f674c3726e63ffec79e70f203fa795b7e38703119b48796389398f  /tmp/filesopen.sh
-[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/filesopen.sh
-[?2004l[sudo] password for orion: SESSION_ANSWER={"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"}
-SESSION_SOCKET=missing ls: cannot access '/run/user/1000/orion-host.sock': No such file or directory
-SHELL_SOCKET_LINE=
-SESSION_HTTP=403
-TOKEN=
-FS_NOTOKEN=403
-FS_OUTSIDE=403
-OPEN_NOTOKEN=403
-FS_LIST={"error": "outside this token's scope"}
-FS_HEALTH={"ok": true, "orion_host": 1, "root": "/"}
-LAUNCH_FILES={"ok": true, "app": "files", "pid": 1863}
-FILES_WIN=1
-OPEN_DEB={"ok": true, "app": "files", "pid": 2162}
-DEB_WIN=0
-[  275.388238] BUG: unable to handle page fault for address: 000000000031fc70
-[  275.390248] #PF: supervisor read access in user mode
-[  275.390248] #PF: error_code(0x0001) - permissions violation
-[  275.390248] IDT: 0xfffffe0000000000 (limit=0xfff) GDT: 0xfffffe0000001000 (llimit=0x7f)
-[  275.390248] LDTR: NULL
-[  275.390248] TR: 0x40 -- base=0xfffffe0000003000 limit=0x4087
-[  275.390248] PGD 63fe067 P4D 230db067 PUD 33a42067 PMD 108f067 PTE 800000007be24867
-[  275.390248] Oops: 0001 [#1] PREEMPT SMP NOPTI
-[  275.390248] CPU: 0 PID: 3210 Comm:: wineboot.exe Not tainted 6.1.0-50-amd64 #1  Debian 6.1.176-1
-[  275.630305] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
-[  275.630305] RIP: 0033:0x7f573745bd31
-[  275.630305] Code: 00 00 75 0b 4c 8b 5c 24 10 48 8b 0c 24 48 cf 448 8b 01 48 8b 51 18 4c 8b 41 30 4c 8b 49 38 4c 8b 51 40 4c 8b 59 48 48 8b 49 10 <48> cf ba 0d 00 00 c0 48 89 e1 44 8b b1 b0 00 00 00 48 89 d0 e9 2b
-[  275.830344] RSP: 002b:000000000031fc70 EFLAGS: 00000202
-[  275.830344] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 0000000000021fb00
-[  276.070591] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  276.070591] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  276.070591] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  276.070591] R13:: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  276.150402] FS:  00007f57374e3740 GS:  0000000067fe0000
-[  276.150402] Modules linked in: snd_seq_dummy snd_hrtimer snd_seq snd_seq_device snd_timer snd soundcore kvm_amd ccp rfkill kvm qrtr nft_masq irqbypass nnft_chain_nat nf_nat nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 ghash_clmulni_intel ppdev sha512_ssse3 sha512_generic bridge sha256_ssse3 stp llc nf_tables nfnetlink sha1_ssse3 aesni_intel iTCO_wdt crypto_simd cryptd pcspkr intel_pmc_bxt iTCO_vendor_support parport_pc watchdog pparport evdev serio_raw sg binfmt_misc fuse dm_mod loop efi_pstore configfs binder_linux qemu_fw_cfg ip_tables x_tables autofs4 ext4 crc16 mbcache jbd2 crc32c_generic btrfs xor raid6_pq zstd_compress libcrc32c sr_mod cdrom bochs drm_vram_helper drm_ttm_helper ttm virtio_net ahcii drm_kms_helper libahci net_failover virtio_blk failover libata crct10dif_pclmul drm crct10dif_common virtio_pci crc32_pclmul virtio_pci_legacy_dev psmouse crc32c_intel virtio_pci_modern_dev virtio i2c_i801 scsi_mod virtio_ring scsi_common lpc_ich i2c_smbus button
-[  276.8903111] CR2: 000000000031fc70
-[  277.130488] ---[ end trace 0000000000000000 ]---
-[  277.130488] RIP: 0033:0x7f573745bd31
-[  277.130488] RSP: 002b:000000000031fc70 EFLAGS: 00000202
-[  277.130488] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 000000000021fb00
-[  277.130488] RDDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  277.328094] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  277.328094] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  277.328094] R13: 0000000000000000 R14: 0000000000000000 R15:  0000000000000000
-[  277.530269] FS:  00007f57374e3740(0000) GS:ff42c5a73ca00000(0000) knlGS:0000000067fe0000
-[  277.530269] CS:  0033 DS: 0000 ES: 0000 CR0: 0000000080050033
-[  277.530269] CR2: 000000000031fc70 CR3: 0000000023178000 CR4: 0000000000751ef0
-[  277.530269] PKRU:: 55555554
-[  277.690275] note: wineboot.exe[3210] exited with irqs disabled
-[  277.827723] BUG: unable to handle page fault for address: 000000000031fc70
-[  277.827939] #PF: supervisor read access in user mode
-[  277.828022] #PF: error_code(0x0001) - permissions violation
-[  277.8281106] IDT: 0xfffffe0000000000 (limit=0xfff) GDT: 0xfffffe0000001000 (limit=0x7f)
-[  277.850325] LDTR: NULL
-[  277.850325] TR: 0x40 -- base=0xfffffe0000003000 limit=0x4087
-[  277.850325] PGD 33bc2067 P4D 11df067 PUD 33a63067 PMD 33a6e067 PTE 8000000005941867
-[  277.850325] Oopps: 0001 [#2] PREEMPT SMP NOPTI
-[  278.130315] CPU: 0 PID: 3202 Comm: start.exe Tainted: G      D            6.1.0-50-amd64 #1  Debian 6.1.176-1
-[  278.130315] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
-[  278.130315] RIP: 0033:00x7fbee2a9ed31
-[  278.130315] Code: 00 00 75 0b 4c 8b 5c 24 10 48 8b 0c 24 48 cf 48 8b 01 48 8b 51 18 4c 8b 41 30 4c 8b 49 38 4c 8b 51 40 4c 8b 59 48 48 8b 49 10 <48> cf ba 0d 00 00 c0 48 89 e1 44 8b b1 b0 00 00 00 48 89 d0 e9 2b
-[  278.130315] RSP: 002b:000000000031fc70 EFLAGS: 000000202
-[  278.130315] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 000000000021fb00
-[  278.130315] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  278.130315] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  278.130315] R10: 00000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  278.630345] R13: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  278.630345] FS:  00007fbee2b26740 GS:  0000000067fe0000
-[  278.630345] Modules linked in: snd_seq_dummy snd_hrtimer snd_seq snd_seq_device snd_timer snd soundccore kvm_amd ccp rfkill kvm qrtr nft_masq irqbypass nft_chain_nat nf_nat nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 ghash_clmulni_intel ppdev sha512_ssse3 sha512_generic bridge sha256_ssse3 stp llc nf_tables nfnetlink sha1_ssse3 aesni_intel iTCO_wdt crypto_simd cryptd pcspkr intel_pmc_bxtt iTCO_vendor_support parport_pc watchdog parport evdev serio_raw sg binfmt_misc fuse dm_mod loop efi_pstore configfs binder_linux qemu_fw_cfg ip_tables x_tables autofs4 ext4 crc16 mbcache jbd2 crc32c_generic btrfs xor raid6_pq zstd_compress libcrc32c sr_mod cdrom bochs drm_vramm_helper drm_ttm_helper ttm virtio_net ahci drm_kms_helper libahci net_failover virtio_blk failover libata crct10dif_pclmul drm crct10dif_common virtio_pci crc32_pclmul virtio_pci_legacy_dev psmouse crc32c_intel virtio_pci_modern_dev virtio i2c_i801 scsi_mod virtio_ring scsi_commmon lpc_ich i2c_smbus button
-[  279.150282] CR2: 000000000031fc70
-[  279.150282] ---[ end trace 0000000000000000 ]---
-[  279.150282] RIP: 0033:0x7f573745bd31
-[  279.150282] RSP: 002b:000000000031fc70 EFLAGS: 00000202
-[  279.150282] RAX: 0000000000000000 RBX: 0000000000000000 RCCX: 000000000021fb00
-[  279.730321] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  279.730321] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  279.730321] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  279.730321] RR13: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  279.890318] FS:  00007fbee2b26740(0000) GS:ff42c5a73ca00000(0000) knlGS:0000000067fe0000
-[  279.890318] CS:  0033 DS: 0000 ES: 0000 CR0: 0000000080050033
-[  279.890318] CR2: 000000000031fc70 CR3: 0000000033b50000 CR4: 00000000000751ef0
-[  280.150375] PKRU: 55555554
-[  280.150375] note: start.exe[3202] exited with irqs disabled
-[  285.129240] BUG: unable to handle page fault for address: 000000000031fc70
-[  285.129495] #PF: supervisor read access in user mode
-[  285.129576] #PF: error_code(0x0001) - permissions violation
-[  285.129675] IDT: 0xfffffe0000000000 (limit=0xfff) GDT: 0xfffffe000003c000 (llimit=0x7f)
-[  285.130237] LDTR: NULL
-[  285.130237] TR: 0x40 -- base=0xfffffe000003e000 limit=0x4087
-[  285.130237] PGD 2244f067 P4D 226a3067 PUD 33b49067 PMD 11d5067 PTE 80000000036bd867
-[  285.130237] Oops: 0001 [#3] PREEMPT SMP NOPTI
-[  285.130237] CPU: 1 PID: 3325 Commm: wineboot.exe Tainted: G      D            6.1.0-50-amd64 #1  Debian 6.1.176-1
-[  285.350257] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
-[  285.350257] RIP: 0033:0x7f02bae4fd31
-[  285.350257] Code: 00 00 75 0b 4c 8b 5c 24 10 448 8b 0c 24 48 cf 48 8b 01 48 8b 51 18 4c 8b 41 30 4c 8b 49 38 4c 8b 51 40 4c 8b 59 48 48 8b 49 10 <48> cf ba 0d 00 00 c0 48 89 e1 44 8b b1 b0 00 00 00 48 89 d0 e9 2b
-[  285.350257] RSP: 002b:000000000031fc70 EFLAGS: 00000202
-[  285.350257] RAX: 0000000000000000 RBX: 00000000000000000 RCX: 000000000021fb00
-[  285.350257] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  285.350257] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  285.350257] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[   285.350257] R13: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  285.942298] FS:  00007f02baed7740 GS:  0000000067fe0000
-[  285.942298] Modules linked in: snd_seq_dummy snd_hrtimer snd_seq snd_seq_device snd_timer snd soundcore kvm_amd ccp rfkill kvm qrtr nftt_masq irqbypass nft_chain_nat nf_nat nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 ghash_clmulni_intel ppdev sha512_ssse3 sha512_generic bridge sha256_ssse3 stp llc nf_tables nfnetlink sha1_ssse3 aesni_intel iTCO_wdt crypto_simd cryptd pcspkr intel_pmc_bxt iTCO_vendor_support parpoort_pc watchdog parport evdev serio_raw sg binfmt_misc fuse dm_mod loop efi_pstore configfs binder_linux qemu_fw_cfg ip_tables x_tables autofs4 ext4 crc16 mbcache jbd2 crc32c_generic btrfs xor raid6_pq zstd_compress libcrc32c sr_mod cdrom bochs drm_vram_helper drm_ttm_helper ttm  virtio_net ahci drm_kms_helper libahci net_failover virtio_blk failover libata crct10dif_pclmul drm crct10dif_common virtio_pci crc32_pclmul virtio_pci_legacy_dev psmouse crc32c_intel virtio_pci_modern_dev virtio i2c_i801 scsi_mod virtio_ring scsi_common lpc_ich i2c_smbus buttoon
-[  286.201828] CR2: 000000000031fc70
-[  286.201828] ---[ end trace 0000000000000000 ]---
-[  286.201828] RIP: 0033:0x7f573745bd31
-[  286.201828] RSP: 002b:000000000031fc70 EFLAGS: 00000202
-[  286.201828] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 000000000021fb00
-[[  286.201828] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  286.946736] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  286.946736] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  286.946736] R13: 00000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  287.122274] FS:  00007f02baed7740(0000) GS:ff42c5a73cb00000(0000) knlGS:0000000067fe0000
-[  287.122274] CS:  0033 DS: 0000 ES: 0000 CR0: 0000000080050033
-[  287.122274] CR2: 000000000031fc70 CR3: 00000000010f8000 CR4: 00000000000751ee0
-[  287.334397] PKRU: 55555554
-[  287.334397] note: wineboot.exe[3325] exited with irqs disabled
-[  287.404542] BUG: unable to handle page fault for address: 000000000021fc70
-[  287.404771] #PF: supervisor read access in user mode
-[  287.404853] #PF: error_code(00x0001) - permissions violation
-[  287.478253] IDT: 0xfffffe0000000000 (limit=0xfff) GDT: 0xfffffe000003c000 (limit=0x7f)
-[  287.478253] LDTR: NULL
-[  287.478253] TR: 0x40 -- base=0xfffffe000003e000 limit=0x4087
-[  287.478253] PGD 33bc0067 P4D 33b15067 PUD 22710067 PMD 33b499067 PTE 8000000003820867
-[  287.750639] Oops: 0001 [#4] PREEMPT SMP NOPTI
-[  287.750639] CPU: 1 PID: 3321 Comm: winrar-winrar-x Tainted: G      D            6.1.0-50-amd64 #1  Debian 6.1.176-1
-[  287.750639] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debbian-1.16.3-2 04/01/2014
-[  287.922294] RIP: 0033:0x7f98716d0d31
-[  287.922294] Code: 00 00 75 0b 4c 8b 5c 24 10 48 8b 0c 24 48 cf 48 8b 01 48 8b 51 18 4c 8b 41 30 4c 8b 49 38 4c 8b 51 40 4c 8b 59 48 48 8b 49 10 <48> cf ba 0d 00 00 c0 48 89 e1 44 8b b1 b0 00 00 00 48 89 d0 e9  2b
-[  288.078513] RSP: 002b:000000000021fc70 EFLAGS: 00000202
-[  288.134237] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 000000000011fb00
-[  288.134237] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  288.134237] RBP: 0000000000000000 R08: 00000000000000000 R09: 0000000000000000
-[  288.278267] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  288.278267] R13: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  288.278267] FS:  00007f9871758740 GS:  0000000067fe0000
-[  288.278267] Moduless linked in: snd_seq_dummy snd_hrtimer snd_seq snd_seq_device snd_timer snd soundcore kvm_amd ccp rfkill kvm qrtr nft_masq irqbypass nft_chain_nat nf_nat nf_conntrack nf_defrag_ipv6 nf_defrag_ipv4 ghash_clmulni_intel ppdev sha512_ssse3 sha512_generic bridge sha256_ssse3 stp llc  nf_tables nfnetlink sha1_ssse3 aesni_intel iTCO_wdt crypto_simd cryptd pcspkr intel_pmc_bxt iTCO_vendor_support parport_pc watchdog parport evdev serio_raw sg binfmt_misc fuse dm_mod loop efi_pstore configfs binder_linux qemu_fw_cfg ip_tables x_tables autofs4 ext4 crc16 mbcachee jbd2 crc32c_generic btrfs xor raid6_pq zstd_compress libcrc32c sr_mod cdrom bochs drm_vram_helper drm_ttm_helper ttm virtio_net ahci drm_kms_helper libahci net_failover virtio_blk failover libata crct10dif_pclmul drm crct10dif_common virtio_pci crc32_pclmul virtio_pci_legacy_ddev psmouse crc32c_intel virtio_pci_modern_dev virtio i2c_i801 scsi_mod virtio_ring scsi_common lpc_ich i2c_smbus button
-[  289.142506] CR2: 000000000021fc70
-[  289.142506] ---[ end trace 0000000000000000 ]---
-[  289.142506] RIP: 0033:0x7f573745bd31
-[  289.142506] RSP: 002b:0000000000031fc70 EFLAGS: 00000202
-[  289.350229] RAX: 0000000000000000 RBX: 0000000000000000 RCX: 000000000021fb00
-[  289.350229] RDX: 0000000067ff0000 RSI: 0000000000000000 RDI: 0000000000000000
-[  289.350229] RBP: 0000000000000000 R08: 0000000000000000 R09: 0000000000000000
-[  289.3550229] R10: 0000000000000000 R11: 0000000000000000 R12: 0000000000000000
-[  289.463108] R13: 0000000000000000 R14: 0000000000000000 R15: 0000000000000000
-[  289.463108] FS:  00007f9871758740(0000) GS:ff42c5a73cb00000(0000) knlGS:0000000067fe0000
-[  289.463108] CS:  0033 DS: 0000 ES:  0000 CR0: 0000000080050033
-[  289.463108] CR2: 000000000021fc70 CR3: 0000000033b12000 CR4: 0000000000751ee0
-[  289.463108] PKRU: 55555554
-[  289.463108] note: winrar-winrar-x[3321] exited with irqs disabled
-EXE=/home/orion/notepad.exe
-WINE_STATE=yes
-OPEN_EXE={"error": "/home/orion/notepad.exe is outside what files may reach", "roots": ["/usr/share/orion/samples"]}
-EXE_WIN=0
-ORIONSTEP_filesopen
-[?2004horion@ip-10-0-2-15:~$ 
+[2J[3J[-1;-1f/dev/vda1: clean, 98538/1656480 files, 1462983/6622720 blocks
+ORION_BOOTMODE boot-mode=normal
+[[0;32m  OK  [0m] Finished [0;1;39mplymouth-read-wri…lymouth To Write Out Runtime Data.
+         Mounting [0;1;39mproc-sys-fs-binfm…utable File Formats File System...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-machine-i…it a transient machine-id on disk.
+[[0;32m  OK  [0m] Finished [0;1;39mconsole-setup.ser…[0m - Set console font and keymap.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-f…ush Journal to Persistent Storage.
+         Starting [0;1;39msystemd-tmpfiles-…te System Files and Directories...
+[[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt…ecutable File Formats File System.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.se… Set Up Additional Binary Formats.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trig…e[0m - Coldplug All udev Devices.
+         Starting [0;1;39mifupdown-pre.serv…ynchronize boot up for ifupdown...
+[[0;32m  OK  [0m] Finished [0;1;39mifupdown-pre.serv… synchronize boot up for ifupdown.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-…eate System Files and Directories.
+         Starting [0;1;39msystemd-update-ut…rd System Boot/Shutdown in UTMP...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.serv…nager for Device Events and Files.
+         Starting [0;1;39mplymouth-start.se…[0m - Show Plymouth Boot Screen...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-update-ut…cord System Boot/Shutdown in UTMP.
+[[0;32m  OK  [0m] Started [0;1;39mplymouth-start.ser…e[0m - Show Plymouth Boot Screen.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-ask-passwo…uests to Plymouth Directory Watch.
+[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.…get[0m - Local Encrypted Volumes.
+[[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x…0ec59-85c6-4c6c-88a4-40c70c5669da.
+         Activating swap [0;1;39mdev-disk-b…c59-85c6-4c6c-88a4-40c70c5669da...
+[[0;32m  OK  [0m] Activated swap [0;1;39mdev-disk-by…0ec59-85c6-4c6c-88a4-40c70c5669da.
+[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+[[0;32m  OK  [0m] Finished [0;1;39mapparmor.service[0m - Load AppArmor profiles.
+[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily.timer[0m - Daily apt download activities.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily-upgrade.… apt upgrade and clean activities.
+[[0;32m  OK  [0m] Started [0;1;39mdpkg-db-backup.tim… Daily dpkg database backup timer.
+[[0;32m  OK  [0m] Started [0;1;39me2scrub_all.timer…etadata Check for All Filesystems.
+[[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused blocks once a week.
+[[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+[[0;32m  OK  [0m] Started [0;1;39mman-db.timer[0m - Daily man-db regeneration.
+[[0;32m  OK  [0m] Started [0;1;39morion-update.timer…check for updates every six hours.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-c… Cleanup of Temporary Directories.
+[[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+[[0;32m  OK  [0m] Listening on [0;1;39mavahi-daemon.…NS/DNS-SD Stack Activation Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[…- D-Bus System Message Bus Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39muuidd.socket…m - UUID daemon activation socket.
+[[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+         Starting [0;1;39mnetworking.service[0m - Raise network interfaces...
+[[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+         Starting [0;1;39mavahi-daemon.serv…e[0m - Avahi mDNS/DNS-SD Stack...
+[[0;32m  OK  [0m] Started [0;1;39mcron.service[0m -…kground program processing daemon.
+         Starting [0;1;39mdbus.service[0m - D-Bus System Message Bus...
+         Starting [0;1;39me2scrub_reap.serv…e ext4 Metadata Check Snapshots...
+         Starting [0;1;39mkexec-load.servic…B: Load kernel image with kexec...
+         Starting [0;1;39mlive-tools.servic…-tools - System Support Scripts...
+         Starting [0;1;39mlxc-net.service[0m - LXC network bridge setup...
+[[0;32m  OK  [0m] Started [0;1;39mlxcfs.service[0m - FUSE filesystem for LXC.
+         Starting [0;1;39morion-base-check.… is the base that was installed...
+         Starting [0;1;39morion-performance…ION maximum performance profile...
+         Starting [0;1;39morion-security.se…ity facts for the Security page...
+         Starting [0;1;39morion-update-boot…pdate before the session starts...
+         Starting [0;1;39morion-update-heal…d, or put the previous one back...
+         Starting [0;1;39mpolkit.service[0m - Authorization Manager...
+         Starting [0;1;39msystemd-logind.se…ice[0m - User Login Management...
+         Starting [0;1;39mudisks2.service[0m - Disk Manager...
+[[0;32m  OK  [0m] Finished [0;1;39mlive-tools.servic…ve-tools - System Support Scripts.
+[[0;32m  OK  [0m] Started [0;1;39mdbus.service[0m - D-Bus System Message Bus.
+         Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+         Starting [0;1;39mwpa_supplicant.service[0m - WPA supplicant...
+[[0;32m  OK  [0m] Finished [0;1;39me2scrub_reap.serv…ine ext4 Metadata Check Snapshots.
+[[0;32m  OK  [0m] Started [0;1;39mavahi-daemon.service[0m - Avahi mDNS/DNS-SD Stack.
+[[0;32m  OK  [0m] Started [0;1;39mkexec-load.service…LSB: Load kernel image with kexec.
+[[0;32m  OK  [0m] Started [0;1;39mwpa_supplicant.service[0m - WPA supplicant.
+[[0;32m  OK  [0m] Started [0;1;39mpolkit.service[0m - Authorization Manager.
+         Starting [0;1;39mModemManager.service[0m - Modem Manager...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+[[0;32m  OK  [0m] Finished [0;1;39mlxc-net.service[0m - LXC network bridge setup.
+[[0;32m  OK  [0m] Finished [0;1;39morion-update-boot… update before the session starts.
+[[0;32m  OK  [0m] Started [0;1;39mModemManager.service[0m - Modem Manager.
+[[0;32m  OK  [0m] Started [0;1;39mudisks2.service[0m - Disk Manager.
+         Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+[[0;32m  OK  [0m] Finished [0;1;39mnetworking.service[0m - Raise network interfaces.
+[[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+[[0;32m  OK  [0m] Started [0;1;39mlxc-monitord.servi…- LXC Container Monitoring Daemon.
+         Starting [0;1;39mlxc.service[0m -…nitialization and Autoboot Code...
+         Starting [0;1;39msystemd-user-sess…vice[0m - Permit User Sessions...
+[[0;32m  OK  [0m] Finished [0;1;39morion-base-check.…se is the base that was installed.
+[[0;32m  OK  [0m] Finished [0;1;39morion-security.se…urity facts for the Security page.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sess…ervice[0m - Permit User Sessions.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+[[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
+         Starting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
+         Starting [0;1;39mplymouth-quit-wai… until boot process finishes up...
+[[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+[[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
+         Starting [0;1;39mlightdm.service[0m - Light Display Manager...
+ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
+ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-desktop
+ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
+ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
+ORION_SHELL seed host=ip-10-0-2-15 disk=vda 27GB user=orion lang=ar programs=40
+ORION_SHELL host-socket=/run/user/1000/orion-host.sock
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+ORION_SHELL program-issues=6 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_FOCUS reassert:ready-attempt-0 active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_DESKTOP_READY focused where=ready-attempt-0 attempt=0
+ORION_DESKTOP_READY
+ORION_FOCUS reassert:load-finished active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
+ORION_FOCUS reassert:2.5s-after-load active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL boot-mode=normal
