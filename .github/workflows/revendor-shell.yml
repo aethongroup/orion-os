@@ -223,6 +223,13 @@ jobs:
         id: step_fetch
         if: steps.shell_current.outputs.current != 'true'
         env:
+          # THE REASON REACHES THE GATE FROM HERE, BECAUSE THIS STEP IS THE ONE THAT RUNS IT. build/fetch-shell.py
+          # calls check-lang-keys.py itself (line 364), and it was this step - not the later one - that failed with
+          # "the fallback count rose from 2 to 1346". Measured 2026-12-29 on run 52513047971: with the env: entry
+          # only on the later step, the fetch printed "reissue reason: 0 character(s) in this run", so the reason
+          # never left the dispatch as far as this caller was concerned. One env: per step, or the reason does not
+          # arrive at the step that needs it.
+          REISSUE_FALLBACKS_REASON: ${{ inputs.reissue_fallbacks_reason }}
           # The fetch diffs the tree against the deployment's own file list, which lives in
           # the repository that publishes the site. Without a token that diff cannot be read,
           # the gap falls back to a count, and a count is what let 94 missing files survive a
