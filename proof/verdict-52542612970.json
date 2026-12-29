@@ -1,0 +1,138 @@
+{
+ "run_id": "52542612970",
+ "head_sha": "55bd50f248e297522f3c9d85efcf09a441506775",
+ "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52542612970",
+ "workflow": "build-iso.yml",
+ "verdict": "failure",
+ "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
+ "gate_state": "ran",
+ "gate_exit": "0",
+ "gate_exit_is": "the gate ran and refused nothing; this is not a number, because there was no refusal to record",
+ "gate_exit_step": "Every key the selected shell can show exists in its language packs",
+ "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
+ "step_states": {
+  "steps_seen": 105,
+  "failed": 5,
+  "not_run": 5,
+  "unmeasured": 9,
+  "succeeded": 86
+ },
+ "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
+ "step_states_skipped_jobs": [
+  "Publish this run's own verdict"
+ ],
+ "failed_steps": [
+  {
+   "job": "build",
+   "step": "Boot the ISO in QEMU and capture screenshots"
+  },
+  {
+   "job": "build",
+   "step": "Boot menu entry - install, the one that asks"
+  },
+  {
+   "job": "build",
+   "step": "Boot menu entry - fail-safe graphics"
+  },
+  {
+   "job": "build",
+   "step": "Boot menu entry - utilities"
+  },
+  {
+   "job": "build",
+   "step": "Install to a disk, boot the installed system, prove the kernel rules"
+  }
+ ],
+ "not_run_steps": [
+  {
+   "job": "build",
+   "step": "Say that this run was cancelled",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The language gate did not run on a borrowed ISO, and says so by name",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The desktop proof's own verdict stands",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "The boot tests belong to the run that built the ISO",
+   "conclusion": "skipped"
+  },
+  {
+   "job": "build",
+   "step": "Upload the ISO when this run publishes a release",
+   "conclusion": "skipped"
+  }
+ ],
+ "not_run_steps_is": "these steps never executed, so nothing here is evidence about the code they guard: a skipped step was blocked by an earlier step, and a cancelled step was stopped with the run",
+ "unmeasured_steps": [
+  {
+   "job": "split",
+   "step": "Run actions/checkout@v4",
+   "status": "in_progress",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "The ISO this run built",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "The ISO arrived, and this says how much of it",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "QEMU",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Install onto a 64 GB disk, and prove the marker survives a reboot",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Keep the frames and the serial logs, pass or fail",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Keep the frame and the serial tail, pass or fail",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "What this job could not measure, kept where the verdict can read it",
+   "status": "pending",
+   "conclusion": null
+  },
+  {
+   "job": "split",
+   "step": "Post Run actions/checkout@v4",
+   "status": "pending",
+   "conclusion": null
+  }
+ ],
+ "unmeasured_steps_is": "these steps carry no conclusion: the record was read while they were queued or running, or stopped before the machine answered - not a failure of what they were there to prove",
+ "last_completed_step": "187 Complete job (success)",
+ "build_job_status": "completed",
+ "rows": {
+  "file": "proof/rows-52542612970.txt",
+  "state": "present",
+  "why": "this run wrote its own rows from its install proof"
+ }
+}
