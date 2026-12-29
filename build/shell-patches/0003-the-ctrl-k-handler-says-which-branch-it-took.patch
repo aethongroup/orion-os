@@ -10,14 +10,16 @@
 # so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:
 # ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.
 #
-# RE-CUT AGAINST orion-web-v914, not re-authored. v914 rewrote this listener to read e.code instead of e.key so
-# that Ctrl+K works on an Arabic layout, and the old hunk could no longer apply: run 52349521470 stopped at step 10
-# with "Hunk #1 FAILED at 6783" and the ISO could not build. The instrument is the same three lines of telemetry,
-# moved onto the v914 handler, and the branch semantics are unchanged - !loggedIn still returns before anything
-# opens, ctrl+k still opens the command palette, ctrl+l still opens LUCID.
+# RE-CUT AGAINST orion-web-v915, and this one is a declaration change rather than a code change. v915 did not
+# touch this listener: the line is byte-identical to v914's, at the same line number, and the v914 patch still
+# applies to the v915 page with patch -p1 and no fuzz (verified before this was written - `patch -p1 --dry-run`
+# on the fetched v915 index.html, exit 0). What refused was the declared base: the re-vendor fetched v915 while
+# this header named v914, so the patch declared a base the run did not have. Run 52481428593's GAP line is
+# that check working, not a hunk failing. The instrument, the branch semantics and the hunk are unchanged; the
+# base and the sha256 below are the page this was verified against.
 #
-# base-shell: orion-web-v914
-# base-sha256: 27048fe774b692cb4552f77218d50eb1091fab74086c2f69572013a555e136fd
+# base-shell: orion-web-v915
+# base-sha256: c6d7dd3e18c11ef647cea6ad5d93571d5e0f7218612c5cf2920c3b8903c59712
 --- a/index.html
 +++ b/index.html
 @@ -6851,7 +6851,10 @@
