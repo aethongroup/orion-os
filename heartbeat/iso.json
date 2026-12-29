@@ -1,1 +1,1 @@
-{"at":"2026-12-29T15:16:08Z","run":"52542612970","job":"build","phase":"boot test: live session: what the running system is (886s elapsed)","stage":"boot","elapsed":886}
+{"at":"2026-12-29T15:16:10Z","run":"52542612970","job":"build","phase":"updates: is the timer enabled, and does it actually fire","stage":"updates: is the timer enabled, and does it actually fire","elapsed":888}
