@@ -630,6 +630,35 @@ KERNEL_NA_WHY=""
 # 47931674262 the timeout landed during the last boot stage and the summary that
 # the whole report is built from was never written.
 SUMMARY_PRINTED=0
+na_reasons(){ # reads the rows this run wrote, prints "<row>: <its own reason>; ..." for the n/a rows
+  # The rows are "<stage>|<claim>|<artifact>|<state>", and an n/a row's claim carries its reason in
+  # parentheses: "... (not applicable: this image ships no Wine, Windows support was none)". This takes
+  # the sentence the row itself wrote, so the exit line can never borrow another family's reason.
+  local row out=""
+  for row in "${PROOF[@]:-}"; do
+    [ -n "$row" ] || continue
+    case "$row" in
+      *"|not-applicable"*)
+        out="${out}$(printf '%s' "$row" | python3 -c '
+import sys
+row = sys.stdin.read()
+stage = row.split("|", 1)[0]
+claim = row.split("|")[1] if row.count("|") >= 1 else ""
+why = ""
+for marker in ("(not applicable: ", "(n/a: "):
+    if marker in claim:
+        why = claim.split(marker, 1)[1]
+        if why.endswith(")"):
+            why = why[:-1]
+        break
+print("%s: %s; " % (stage, why or "no reason in the row"))
+')"
+        ;;
+    esac
+  done
+  printf '%s' "${out%; }"
+}
+
 print_summary(){
   [ "$SUMMARY_PRINTED" = 1 ] && return 0
   SUMMARY_PRINTED=1
@@ -3432,7 +3461,13 @@ fi
 # on a disc that carries one kernel, and a green tick over that would say the holds and
 # the menu were proved when nobody looked.
 if [ "${#NAPPL[@]}" -gt 0 ]; then
-  echo "COULD NOT MEASURE: ${NAPPL[*]} - ${KERNEL_NA_WHY:-the stage had no subject on this image}; not a pass" >&2
+  # EACH NOT-APPLICABLE ROW CARRIES ITS OWN REASON INTO THE EXIT, because they are not all the same
+  # reason. This printed KERNEL_NA_WHY for every one of them, so a run whose wine rows went
+  # not-applicable because the package never installed said "the stage had no subject on this image" -
+  # the kernel family's sentence about the Windows family. A count with the wrong reason under it is a
+  # row that cannot be acted on, which is the defect this whole file is about.
+  NA_WHY="$(na_reasons)"
+  echo "COULD NOT MEASURE: ${NAPPL[*]} - ${NA_WHY:-no reason recorded on the rows}; not a pass" >&2
   exit 3
 fi
 # Blocked rows are named in the summary every run and do not change this exit code. The gate is
