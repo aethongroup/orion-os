@@ -1,1 +1,1 @@
-{"at":"2026-12-29T16:48:33Z","run":"52542612970","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it","stage":"install-write","elapsed":2724}
+{"at":"2026-12-29T16:48:55Z","run":"52542612970","job":"build","phase":"stage 2: first boot of the installed system, as a user gets it [still in step 74, the first boot of the installed system: 2746s of 5400s, last sign of life 19s ago]","stage":"none","elapsed":2746}
