@@ -1829,8 +1829,7 @@ jobs:
           echo "downloaded $n ISO file(s) matching orion-iso-${{ github.run_number }}-*"
           find . -maxdepth 2 -type f -name '*.iso*' -o -maxdepth 2 -type f -name '*.img' | head -10
           if [ "$n" -eq 0 ]; then
-            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so there is nothing here to measure. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
-            exit 3
+            bash tools/ci/could-not-run.sh "The ISO arrived, and this says how much of it" "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so there is nothing here to measure. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is."
           fi
 
       - name: The evidence the run left
@@ -2100,8 +2099,7 @@ jobs:
           echo "downloaded $n ISO file(s) into /tmp/iso for run ${{ github.run_number }}"
           find /tmp/iso -type f 2>/dev/null | head -10
           if [ "$n" -eq 0 ]; then
-            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
-            exit 3
+            bash tools/ci/could-not-run.sh "The ISO arrived, and this says how much of it" "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is."
           fi
 
       - name: QEMU
@@ -2205,8 +2203,7 @@ jobs:
           echo "downloaded $n ISO file(s) into /tmp/iso for run ${{ github.run_number }}"
           find /tmp/iso -type f 2>/dev/null | head -10
           if [ "$n" -eq 0 ]; then
-            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
-            exit 3
+            bash tools/ci/could-not-run.sh "The ISO arrived, and this says how much of it" "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is."
           fi
 
       - name: QEMU

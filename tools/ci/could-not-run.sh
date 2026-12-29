@@ -30,7 +30,18 @@ case "$code" in
   *) echo "could-not-run: the exit code must be 3 or 4 (got '$code')" >&2; exit 2 ;;
 esac
 dir="${RUNNER_TEMP:-/tmp}/could-not-run"
-mkdir -p "$dir"
+# THE MARKER DIRECTORY IS MADE AND THE MAKING IS CHECKED. Run 52542612970, 2026-12-29: the split job's
+# guard refused with a bare exit 3 and /home/runner/work/_temp/could-not-run/ did not exist, so the
+# verdict job's download found no path at all and the refusal was not in failed_steps, not in
+# could_not_measure, nowhere. A refusal that cannot write its own record is invisible to the one
+# artifact a reader gets. This file sets -u and not -e, so a failed mkdir used to be silent: it is
+# named and fatal here.
+if ! mkdir -p "$dir"; then
+  echo "could-not-run: cannot create $dir, so this refusal cannot be recorded - it will not appear in the verdict" >&2
+  echo "could-not-run: the sentence for this step follows anyway, so a reader of this log still has it" >&2
+  echo "$sentence" >&2
+  exit 2
+fi
 slug=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed -E 's/^-+//; s/-+$//' | cut -c1-90)
 marker="$dir/${slug:-step}.json"
 python3 - "$marker" "$name" "$sentence" "$code" <<'PY'
@@ -42,6 +53,14 @@ with open(path, 'w', encoding='utf-8') as f:
     json.dump({'step': name, 'sentence': sentence, 'exit': int(code)}, f, indent=2)
     f.write('\n')
 PY
+# A MARKER THAT SILENTLY FAILED TO WRITE IS WORSE THAN NO MARKER, because the verdict job reads this
+# directory, finds nothing, and concludes nothing was refused. So the write is asserted, not assumed.
+if [ ! -s "$marker" ]; then
+  echo "could-not-run: the marker $marker was not written (or is empty), so this refusal would be invisible to the verdict job" >&2
+  echo "could-not-run: the sentence follows, so this log still carries the reason even though the run does not" >&2
+  echo "$sentence" >&2
+  exit 2
+fi
 printf '%s\n' "$sentence"
 echo "::error title=$title::$sentence"
 {
