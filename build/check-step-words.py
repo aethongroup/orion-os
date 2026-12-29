@@ -37,6 +37,33 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# THE HELPERS THAT REFUSE ON A STEP'S BEHALF. A declared list, not a pattern: matching any script under
+# tools/ci would green a call to one that exits 0, which is the defect this rule exists for. A name is
+# added here only when its own file has been RUN and seen to exit non-zero - see helper_refuses(), which
+# executes it with a canary sentence in a temporary RUNNER_TEMP rather than reading the text, because
+# "the file contains exit 3" is a claim about a string and what a step needs is the code that comes back.
+REFUSAL_HELPERS = ("tools/ci/could-not-run.sh",)
+
+
+def helper_refuses(rel, root=ROOT):
+    """(does this declared helper actually refuse, why not). Runs it; does not read it."""
+    path = rel if os.path.isabs(rel) else os.path.join(root, rel)
+    if not os.path.isfile(path):
+        return False, "the declared refusal helper %s is not in the tree" % rel
+    work = tempfile.mkdtemp()
+    try:
+        env = dict(os.environ, RUNNER_TEMP=work)
+        r = subprocess.run(["bash", path, "the step this names",
+                            "COULD-NOT-RUN: a canary, run by build/check-step-words.py to prove this helper refuses"],
+                           env=env, capture_output=True, text=True)
+    finally:
+        import shutil
+        shutil.rmtree(work, ignore_errors=True)
+    if r.returncode == 0:
+        return False, ("the declared refusal helper %s exited 0 for a refusal, so a call to it would green a "
+                       "step that measured nothing" % rel)
+    return True, ""
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "build-iso.yml")
 KEEPER = "The steps' own words, kept where the verdict can read them"
 WRAPPER = "tools/ci/tee-step.sh"
@@ -114,10 +141,21 @@ def problems(doc):
             after = steps[index + 1] if index + 1 < len(steps) else None
             body = str((after or {}).get("run") or "")
             counts = "wc -l" in body or "wc -c" in body
-            refuses = "exit 1" in body or "exit 3" in body
+            # A REFUSAL THAT FILES ITSELF IS STILL A REFUSAL. Measured 2026-12-29, run 52600967537: the guard
+            # after this download stopped being `echo ...; exit 3` and became
+            # `bash tools/ci/could-not-run.sh "<step>" "<sentence>"`, which exits 3 from inside the helper so
+            # the refusal carries the step's own words to the verdict job. This rule could no longer see it
+            # and redded three jobs on a workflow that was right. A call to a DECLARED helper counts; a call to
+            # anything else does not, and a bare echo counts for nothing.
+            refuses = ("exit 1" in body or "exit 3" in body
+                       or any(h in body for h in REFUSAL_HELPERS))
             if after is None or not (counts and refuses):
                 out.append("job %r: nothing after %r counts what arrived and exits non-zero when nothing did, "
                            "so an empty download still looks like a job that got an image" % (job_name, ISO_DOWNLOAD))
+    for helper in REFUSAL_HELPERS:
+        ok, why = helper_refuses(helper)
+        if not ok:
+            out.append(why)
     if len(empty) != 3:
         out.append("there are %d steps named %r, not the three the run has - this check is looking at a "
                    "workflow it does not understand" % (len(empty), ISO_DOWNLOAD))
@@ -234,11 +272,44 @@ def selftest():
                             if (s.get("name") or "").strip() not in
                             ("The ISO arrived, and this says how much of it",)]
 
+    def guard_refuses_nothing(d):
+        for job in d["jobs"].values():
+            for step in job.get("steps") or []:
+                if (step.get("name") or "").strip() == "The ISO arrived, and this says how much of it":
+                    step["run"] = ("set -u\nn=$(find . -maxdepth 2 -name '*.iso' | wc -l)\n"
+                                   "echo \"downloaded $n\"\n")
+
+    def guard_calls_an_undeclared_helper(d):
+        for job in d["jobs"].values():
+            for step in job.get("steps") or []:
+                if (step.get("name") or "").strip() == "The ISO arrived, and this says how much of it":
+                    step["run"] = ("set -u\nn=$(find . -maxdepth 2 -name '*.iso' | wc -l)\n"
+                                   "bash tools/ci/no-silence.sh \"$n\"\n")
+
+    # A DECLARED HELPER THAT CANNOT REFUSE MUST BE A FINDING, so the list cannot become a place to hide
+    # things. Proved by pointing helper_refuses() at two throwaway scripts: one that exits 0, which it must
+    # reject, and one that exits 3, which it must accept.
+    scratch = tempfile.mkdtemp()
+    zero = os.path.join(scratch, "exits-zero.sh")
+    three = os.path.join(scratch, "exits-three.sh")
+    with open(zero, "w", encoding="utf-8") as fh:
+        fh.write("#!/usr/bin/env bash\nexit 0\n")
+    with open(three, "w", encoding="utf-8") as fh:
+        fh.write("#!/usr/bin/env bash\necho \"$@\" >/dev/null\nexit 3\n")
+    accepted_zero, _ = helper_refuses(zero)
+    accepted_three, _ = helper_refuses(three)
+    if accepted_zero:
+        failures.append("the check accepted a refusal helper that exits 0")
+    if not accepted_three:
+        failures.append("the check rejected a refusal helper that exits 3")
+
     for label, fn in (("no tee in the build step", no_tee),
                       ("no outcome passed to the keeper", no_outcome),
                       ("no upload of the words", no_upload),
                       ("no download in the verdict job", no_download),
-                      ("a download with nothing after it to count what arrived", empty_ok)):
+                      ("a download with nothing after it to count what arrived", empty_ok),
+                      ("a guard that counts and prints but refuses nothing", guard_refuses_nothing),
+                      ("a guard that calls a helper that is not declared to refuse", guard_calls_an_undeclared_helper)):
         if not mutated(fn):
             failures.append("the check passed a workflow with %s" % label)
 
