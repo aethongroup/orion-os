@@ -742,6 +742,15 @@ jobs:
         timeout-minutes: 10
         run: python3 build/step-states.py --selftest
 
+      # THE CLASSIFIER WAS RIGHT AND THE STEPS WERE WRONG. step-states.py has called a skipped step "not-run"
+      # since 27 December, and run 52514160900's verdict still named four failed steps because three of them
+      # had RUN and failed at an upload of a disc that was never built. So the keepers ask the disc's own
+      # presence step first, and this holds both halves of the distinction: a run that built no disc does not
+      # mark them failed, and a disc that exists and cannot be kept still fails.
+      - name: A run that built no disc does not report three disc failures
+        timeout-minutes: 6
+        run: python3 build/check-disc-keepers.py --self-test
+
       # The step timeout above bounds the runner; this bounds the script. install-test.sh's own total cap was checked
       # only at phase boundaries, so a phase that hung never reached it - run 51702169927 ran 31 minutes past a
       # 13200s cap. The script now re-executes itself under `timeout`, and this proves the wrapper fires and that the
@@ -1085,8 +1094,41 @@ jobs:
           if [ "${statuses[0]}" -ne 0 ]; then exit "${statuses[0]}"; fi
           exit "${statuses[1]}"
 
-      - name: Keep the ISO in the run's artifacts, whatever the claims say
+      # A RUN THAT BUILT NO DISC DOES NOT GET TO REPORT THREE DISC FAILURES. Run 52514160900 stopped at step
+      # 26 - the vendored shell was two commits behind orion-web's main - and never reached Build ISO, and the
+      # verdict file named four failed steps: that one, and three keepers that were asked to keep a disc nobody
+      # had made. A step reporting a failure it did not measure is the same fault as the skipped desktop proof
+      # that cost two days, one field over. So the disc's presence is decided once, here, and said out loud
+      # either way; the three keepers below ask this step before they run, and a keeper that runs against a
+      # disc that IS there still fails loudly if it cannot keep it - the failure is kept for the case that can
+      # actually be wrong, and the missing disc is named by a step that ran.
+      - name: The disc this run was supposed to build, named before anything tries to keep it
+        id: discpresent
+        timeout-minutes: 2
         if: always()
+        run: |
+          set -uo pipefail
+          name="${ISO_NAME:-}"
+          present=false
+          if [ -z "$name" ]; then
+            echo "COULD-NOT-RUN: no disc name was derived in this run (ISO_NAME is empty), so nothing was looked for and nothing is kept. A missing disc, not a failed upload."
+          elif [ -f "output/$name" ]; then
+            present=true
+            echo "disc present: output/$name, $(stat -c%s "output/$name") bytes - the keepers below run against it, and a keeper that cannot keep it still fails"
+          else
+            echo "COULD-NOT-RUN: this run produced no disc at output/$name, so there is nothing to keep in this run's artifacts and nothing to split. The failing step above is this run's verdict; this line names the missing disc, not a failed upload. A borrowed ISO is another run's artifact and is not kept here."
+          fi
+          echo "present=$present" >> "$GITHUB_OUTPUT"
+          if [ "$present" != "true" ]; then
+            {
+              echo "### COULD-NOT-RUN: no disc at output/${name:-<no name derived>}"
+              echo ""
+              echo "The three keepers below did not run, so they say nothing about the disc they would have kept."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the ISO in the run's artifacts, whatever the claims say
+        if: always() && steps.discpresent.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}
@@ -1109,20 +1151,20 @@ jobs:
       # a part set that cannot be reassembled is refused here rather than published.
       - name: Split the disc into parts a release asset can hold
         timeout-minutes: 15
-        if: always()
+        if: always() && steps.discpresent.outputs.present == 'true'
         run: |
           set -euo pipefail
-          # A run that built no disc fails here with the reason, not with the splitter's "input is not a file":
-          # the ISO's own step has already said why it failed, and this line makes the second red read as the
-          # same fact rather than as a second defect.
+          # The disc's presence was decided above, and this step only runs when it was there. So a missing
+          # file HERE is not "the run built no disc" - it is a disc that existed and went away, which is a
+          # defect in this job and is the one case that must still be red.
           if [ ! -f "output/$ISO_NAME" ]; then
-            echo "COULD-NOT-RUN: this run produced no disc at output/$ISO_NAME, so there was nothing to split"
+            echo "the disc was present at output/$ISO_NAME when the run checked it and is gone now, so there was nothing to split"
             exit 1
           fi
           python3 build/split-iso.py --iso "output/$ISO_NAME" --out output/parts
 
       - name: Keep the parts, their manifest and the disc's own digest
-        if: always()
+        if: always() && steps.discpresent.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ISO_STEM }}-${{ github.run_number }}-${{ github.sha }}-parts
