@@ -374,6 +374,8 @@ jobs:
         id: gate_drawn_keys
         # nothing was fetched, so there is nothing to regenerate, judge or commit
         if: steps.shell_current.outputs.current != 'true'
+        env:
+          REISSUE_FALLBACKS_REASON: ${{ inputs.reissue_fallbacks_reason }}
         run: |
           printf '%s\n' "The shell does not land without the packs that carry its keys" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
@@ -381,7 +383,14 @@ jobs:
           python3 build/fetch-shell.py --self-test
           sh build/tests/revendor-shell-gate.sh
           bash build/check-selected-shell-keys.sh --self-test
-          REISSUE_FALLBACKS_REASON='${{ inputs.reissue_fallbacks_reason }}' bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+          # THE REASON IS PASSED IN THE ENVIRONMENT, NOT INSIDE THE COMMAND LINE, AND THE STEP SAYS WHETHER IT GOT ONE.
+          # Measured 2026-12-29 on run 52507993870: the gate printed "FAIL: the fallback count rose from 2 to 1346"
+          # and the readback that would have shown the record it wrote never printed - which only happens when the
+          # reason is empty. Interpolating a dispatch input into a shell word also breaks on any quote or $ in it.
+          # An env: entry cannot be mangled that way, and the length line makes the next run say which it was: an
+          # empty input, or a reason that reached the script and was still refused.
+          echo "reissue reason: ${#REISSUE_FALLBACKS_REASON} character(s) in this run"
+          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
           echo "the drawn keys are in the packs this tree ships; the swap may be committed"
 
       - name: Commit it, if the shell moved
