@@ -39,12 +39,12 @@ on:
     # has already replaced. Late is survivable; stale is not.
     - cron: "*/20 * * * *"
   workflow_dispatch:
-  inputs:
-    reissue_fallbacks_reason:
-      description: 'Written reason to re-issue the fallback record at the count this run measures. Empty (the default) keeps the refusal on any rise. Use it when a shell arrives from the live site drawing keys the packs do not carry: freezing the re-vendor would leave this tree describing a shell nobody serves, and the record must name the keys and why they are not filled.'
-      required: false
-      default: ''
-      type: string
+    inputs:
+      reissue_fallbacks_reason:
+        description: 'Written reason to re-issue the fallback record at the count this run measures. Empty (the default) keeps the refusal on any rise. Use it when a shell arrives from the live site drawing keys the packs do not carry: freezing the re-vendor would leave this tree describing a shell nobody serves, and the record must name the keys and why they are not filled.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
