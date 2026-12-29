@@ -122,10 +122,34 @@ jobs:
         if: always()
         run: |
           mkdir -p screenshots-wine
-          # The size of the image this run built, carried with the frames. Without it the
-          # only copy of the number is in a step log, and a step log is the one place a
-          # person cannot open without a GitHub login.
-          cp output/ISO-SIZE-BYTES.txt screenshots-wine/ 2>/dev/null || echo "no ISO size file to carry"
+          # THE SIZE OF THE IMAGE THIS RUN BUILT, UNDER A NAME THAT SAYS WHICH BUILD IT WAS. Two
+          # things were wrong with carrying it as plain ISO-SIZE-BYTES.txt. A proof build and its
+          # control are the same commit with the wine lines added and removed, and both push to
+          # this branch: the second run overwrote the first run's number, so the pair the control
+          # exists to produce could never both exist. And the file named no commit, so a reader
+          # holding two sizes across a week could not say what had changed between them.
+          #
+          # Measured 2026-12-17: run 50051707114 carried ISO-SIZE-BYTES.txt 2600468480 for a disc
+          # built WITH Wine. No control build has ever run, so the number that decides what Wine
+          # costs a person who downloads the image has never existed.
+          KIND="wine"
+          if [ "${{ inputs.wine_on_disc }}" = "false" ]; then KIND="control"; fi
+          if [ -f output/ISO-SIZE-BYTES.txt ]; then
+            cp output/ISO-SIZE-BYTES.txt "screenshots-wine/ISO-SIZE-BYTES-$KIND-${{ github.run_id }}.txt"
+          else
+            echo "no ISO size file to carry"
+          fi
+          # One record per build, naming the run, the commit it was built from, whether Wine was on
+          # the disc, the size in bytes and the image's digest. Two of these, from the same commit,
+          # are the measurement; one of them is half of it.
+          {
+            echo "run        ${{ github.run_id }}"
+            echo "commit     ${{ github.sha }}"
+            echo "wine_on_disc ${{ inputs.wine_on_disc }}"
+            echo "iso_bytes  $(cat output/ISO-SIZE-BYTES.txt 2>/dev/null || echo unmeasured)"
+            echo "iso_sha256 $(sha256sum output/*.iso 2>/dev/null | awk '{print $1; exit}' || echo unmeasured)"
+          } > "screenshots-wine/BUILD-$KIND-${{ github.run_id }}.txt"
+          cat "screenshots-wine/BUILD-$KIND-${{ github.run_id }}.txt"
           ls -la screenshots-wine || true   # a listing: a missing log or file is reported by the step that needs it
           git config user.name "ORION build"
           git config user.email "build@datumhq.pages.dev"
