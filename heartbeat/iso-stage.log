@@ -142,3 +142,37 @@ PW_RIGHT=accepted
 PW_SHADOW=P
 ORIONSTEP_pwcheck
 [?2004horion@ip-10-0-2-15:~$ 
+[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/split.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWNobyAiU1BMSVRfU1JDX1JPT1Q9JChmaW5kbW50IC1ubyBTT1VSQ0UgLyAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX1NSQ19EQVRBPSQoZmluZG1udCAtbm8gU09VUkNFIC92YXIvb3Jpb24vZGF0YSAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX0RFVl9ST09UPSQoc3RhdCAtYyAlZCAvIDI+L2Rldi9udWxsKSIK >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWNobyAiU1BMSVRfREVWX0RBVEE9JChzdGF0IC1jICVkIC92YXIvb3Jpb24vZGF0YSAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX0RFVl9IT01FPSQoc3RhdCAtYyAlZCAvaG9tZSAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX0RFVl9TSEFSRT0kKHN0YXQgLWMgJWQgL3Vzci9zaGFyZS9vcmlvbiAyPi9kZXYvbnVs >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' bCkiCmVjaG8gIlNQTElUX0RFVl9FVEM9JChzdGF0IC1jICVkIC9ldGMvb3Jpb24gMj4vZGV2L251bGwpIgplY2hvICJTUExJVF9ERVZfTElCPSQoc3RhdCAtYyAlZCAvdmFyL2xpYi9vcmlvbiAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX0RFVl9DQUNIRT0kKHN0YXQgLWMgJWQgL3Zhci9jYWNoZS9hcHQgMj4vZGV2 >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' L251bGwpIgplY2hvICJTUExJVF9ERVZfTElTVFM9JChzdGF0IC1jICVkIC92YXIvbGliL2FwdC9saXN0cyAyPi9kZXYvbnVsbCkiCmVjaG8gIlNQTElUX1BBUlRTPSQoc2ZkaXNrIC1kIC9kZXYvdmRhIDI+L2Rldi9udWxsIHwgZ3JlcCAtYyAnXi9kZXYvdmRhWzAtOV0nKSIKZWNobyAiU1BMSVRfVkVSU0lPTj0kKHRy >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' IC1kICdcbicgPCAvZXRjL29yaW9uL2Jhc2UtdmVyc2lvbi5qc29uIDI+L2Rldi9udWxsIHwgY3V0IC1jMS0zMDApIgplY2hvICJTUExJVF9DSEVDSz0kKC91c3IvbG9jYWwvYmluL29yaW9uLWJhc2UtY2hlY2sgMj4mMSB8IHRyICdcbicgJ3wnKSIKZWNobyAiU1BMSVRfRlNUQUI9JChncmVwIC1jICdiaW5kJyAvZXRj >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' L2ZzdGFiIDI+L2Rldi9udWxsKSIKZWNobyAiU1BMSVRfUk9PVF9NQj0kKGRmIC1QbSAvIDI+L2Rldi9udWxsIHwgYXdrICdOUj09MiB7cHJpbnQgJDJ9JykiCiMgV2hhdCBpcyBhY3R1YWxseSBpbiAvYm9vdCwgYnkgbmFtZS4gVGhlIGJhc2UgcmVjb3JkIGhhc2hlcyAvYm9vdC92bWxpbnV6LSogYW5kCiMgL2Jvb3Qv >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' aW5pdHJkLmltZy0qIHRvZ2V0aGVyLCBhbmQgcnVuIDQ5MDkyNDkyMzk4J3MgZGlhZ25vc3RpYyBsaXN0ZWQgYSBrZXJuZWwgYW5kIG5vCiMgaW5pdHJhbWZzIC0gc28gZWl0aGVyIHRoZSBtYWNoaW5lIGJvb3RzIHdpdGhvdXQgb25lIG9yIGl0IGhhcyBvbmUgdW5kZXIgYSBuYW1lIHRoZSBnbG9iCiMgZG9lcyBub3Qg >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' bWF0Y2guIE9uZSBsaW5lIGFuc3dlcnMgd2hpY2gsIGFuZCBpdCBjb3N0cyBub3RoaW5nLgplY2hvICJTUExJVF9CT09UPSQobHMgLTEgL2Jvb3QgMj4vZGV2L251bGwgfCB0ciAnXG4nICcgJykiCmVjaG8gIlNQTElUX0ZSRUVfTUI9JChkZiAtUG0gLyAyPi9kZXYvbnVsbCB8IGF3ayAnTlI9PTIge3ByaW50ICQ0fScp >> /tmp/split.b64
+[?20044l[?2004horion@ip-10-0-2-15:~$ printf '%s' IgplY2hvIE9SSU9OU1RFUF9zcGxpdA== >> /tmp/split.b64
+[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/split.b64 > /tmp/split.sh
+[?2004lsha256sum /tmp/split.sh
+[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/split.sh
+[?2004l68b0834c92cc0c83fc23f8e6f8c83031c01c2469346c9f196370d392c366f90f  /tmp/split.sh
+[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/split.sh
+[?2004lSPLIT_SRC_ROOT=/dev/vda1
+SPLIT_SRC_DATA=
+SPLIT_DEV_ROOT=65025
+SPLIT_DEV_DATA=
+SPLIT_DEV_HOME=65025
+SPLIT_DEV_SHARE=65025
+SPLIT_DEV_ETC=65025
+SPLIT_DEV_LIB=65025
+SPLIT_DEV_CACHE=65025
+SPLIT_DEV_LISTS=65025
+SPLIT_PARTS=2
+SPLIT_VERSION={  "format": 1,  "recorded_at": "2026-12-29T16:22:56Z",  "source": "ORBIT Preview, installed 2026-12-29 16:22 UTC",  "kernel_count": 1,  "files": 96785,  "bytes": 7333586333,  "dpkg_status_sha": "eeadea400766ab7132cdc82594078375b6830b2e35872a06b65fccbf1dea8dfc9",  "boot_sha": "d8808aa4ca188560da1e6d7
+SPLIT_CHECK=ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from eeadea40 to ea977009, whhich is part two being installed, not a different base)|
+SPLIT_FSTAB=0
+SPLIT_ROOT_MB=25292
+SPLIT_BOOT=config-6.1.0-50-amd64 grub initrd.img-6.1.0-50-amd64 memtest86+ia32.bin memtest86+ia32.efi memtest86+x64.bin memtest86+x64.efi System.map-6.1.0-50-amd64 vmlinuz-6.1.0-50-ammd64 
+SPLIT_FREE_MB=15185
+ORIONSTEP_split
+[?2004horion@ip-10-0-2-15:~$ 
