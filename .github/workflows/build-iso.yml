@@ -949,6 +949,15 @@ jobs:
             echo "== $t"
             bash "$t" || fails=$((fails + 1))
           done
+          # A FIXTURE NOBODY RUNS IS NOT A FIXTURE. Measured 2026-12-30: the minheight watcher's proof landed as
+          # build/tests/minheight-walk.sh, and this step's glob was *-row.sh, so the one fixture that proves the
+          # watcher walks the managed list instead of every visible window was never executed by anything.
+          for t in build/tests/*-walk.sh; do
+            [ -e "$t" ] || continue
+            seen=$((seen + 1))
+            echo "== $t"
+            bash "$t" || fails=$((fails + 1))
+          done
           echo "row fixtures run: $seen, failed: $fails"
           [ "$fails" -eq 0 ] || exit 1
 
