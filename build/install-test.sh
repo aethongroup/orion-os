@@ -2841,11 +2841,14 @@ echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
-# A Windows program where a person would have one - their own folder - rather than where the image
-# keeps Wine's: Files reaches the home directory and the samples, not /usr/lib, and a row that
-# opened an exe out of /usr/lib would be testing a permission the product does not give.
+# A Windows program where Files may actually reach it. This was /home/orion/notepad.exe, on the
+# belief that Files reaches the home directory and the samples; run 52607354668, 2026-12-29 answered
+# otherwise, in the launch's own words: {"error": "/home/orion/notepad.exe is outside what files may
+# reach", "roots": ["/usr/share/orion/samples"]}. So the row measured the sandbox doing its job and
+# read as a product failure. The sample goes inside the roots the server itself names, and the path is
+# checked against them before the launch rather than assumed.
 EXE_SRC="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
-EXE=/home/orion/notepad.exe
+EXE=/usr/share/orion/samples/notepad.exe
 if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orion "$EXE" 2>/dev/null; fi
 [ -f "$EXE" ] || EXE=""
 echo "EXE=${EXE:-none}"
@@ -2940,8 +2943,21 @@ elif [ -z "${TOK_MINTED:-}" ]; then
 else
   claim "files-open-deb" "a .deb opened through the shell's server lands in the graphical installer (the launch answered $(echo "${OPEN_DEB:-nothing}" | head -c 140))${SAME_FRAME}" "install-36-deb-open.png" "failed"
 fi
+# IS THE SAMPLE INSIDE WHAT FILES MAY REACH? A path outside the server's own roots measures the
+# sandbox, not the product, and it must not be able to read as either a pass or a product failure.
+exe_sample_state(){ # path -> inside | outside | none
+  case "${1:-}" in
+    "") printf 'none' ;;
+    /usr/share/orion/samples/*) printf 'inside' ;;
+    *) printf 'outside' ;;
+  esac
+}
+EXE_STATE="$(exe_sample_state "${EXE:-}")"
+echo "EXE_STATE=${EXE_STATE}"
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
+elif [ "${EXE_STATE}" != "inside" ]; then
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: the sample is ${EXE_STATE} what Files may reach - ${EXE:-no sample at all}; the server's roots are /usr/share/orion/samples, so launching this would test the sandbox and not Files; the launch answered $(echo "${OPEN_EXE:-nothing}" | head -c 140))" "install-37-exe-open.png" "unproven"
 elif [ -z "${TOK_MINTED:-}" ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Files had no token, and the launch answered $(echo "${OPEN_EXE:-nothing}" | head -c 140))" "install-37-exe-open.png" "unproven"
 elif [ "${WINE_STATE:-}" != "yes" ]; then

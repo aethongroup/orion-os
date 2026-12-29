@@ -19,7 +19,7 @@ SOCK=/run/user/1000/orion-host.sock
 SAMPLES=/usr/share/orion/samples
 DEB=$SAMPLES/orion-hello.deb
 EXE_SRC=/usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe
-EXE=/home/orion/notepad.exe
+EXE=$SAMPLES/notepad.exe   # inside the roots the shell server names; /home/orion is not one of them
 
 echo "== the minting socket"
 ls -l "$SOCK" 2>&1 | head -c 200; echo
