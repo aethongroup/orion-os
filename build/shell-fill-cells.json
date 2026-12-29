@@ -3491,19 +3491,19 @@
       "br_start_title": {
         "upstream": "Браўзер ORBIT",
         "kept": "ORBIT Browser",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_ceilline": {
         "upstream": "Столь тактавай частаты",
         "kept": "Столь частасці",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_cpuline": {
         "upstream": "Працэсары ў сетцы",
         "kept": "Працэсары онлайн",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       }
     },
@@ -3511,253 +3511,253 @@
       "plf_apps_few": {
         "upstream": "{n} fheidhmchlár",
         "kept": "3 fheidhmchlár",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_apps_many": {
         "upstream": "{n} bhfeidhmchlár",
         "kept": "7 bhfeidhmchlár",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_apps_two": {
         "upstream": "{n} fheidhmchlár",
         "kept": "2 fheidhmchlár",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_boots_few": {
         "upstream": "{n} bhróg",
         "kept": "3 bhróg",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_boots_many": {
         "upstream": "{n} mbróg",
         "kept": "7 mbróg",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_boots_two": {
         "upstream": "{n} bhróg",
         "kept": "2 bhróg",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_chars_few": {
         "upstream": "{n} charachtar",
         "kept": "3 charachtar",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_chars_many": {
         "upstream": "{n} gcarachtar",
         "kept": "7 gcarachtar",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_chars_two": {
         "upstream": "{n} charachtar",
         "kept": "2 charachtar",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_cores_few": {
         "upstream": "{n} chroí",
         "kept": "3 chroí",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_cores_many": {
         "upstream": "{n} gcroí",
         "kept": "7 gcroí",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_cores_two": {
         "upstream": "{n} chroí",
         "kept": "2 chroí",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_files_few": {
         "upstream": "{n} chomhad",
         "kept": "3 chomhad",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_files_many": {
         "upstream": "{n} gcomhad",
         "kept": "7 gcomhad",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_files_two": {
         "upstream": "{n} chomhad",
         "kept": "2 chomhad",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_folders_few": {
         "upstream": "{n} fhillteán",
         "kept": "3 fhillteán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_folders_many": {
         "upstream": "{n} bhfillteán",
         "kept": "7 bhfillteán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_folders_two": {
         "upstream": "{n} fhillteán",
         "kept": "2 fhillteán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_items_few": {
         "upstream": "{n} mhír",
         "kept": "3 mhír",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_items_many": {
         "upstream": "{n} mír",
         "kept": "7 mír",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_items_two": {
         "upstream": "{n} mhír",
         "kept": "2 mhír",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_langs_few": {
         "upstream": "{n} theanga",
         "kept": "3 theanga",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_langs_many": {
         "upstream": "{n} dteanga",
         "kept": "7 dteanga",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_langs_two": {
         "upstream": "{n} theanga",
         "kept": "2 theanga",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_lines_few": {
         "upstream": "{n} líne",
         "kept": "3 líne",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_lines_many": {
         "upstream": "{n} líne",
         "kept": "7 líne",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_lines_two": {
         "upstream": "{n} líne",
         "kept": "2 líne",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_mins_few": {
         "upstream": "{n} nóim",
         "kept": "3 nóim",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_mins_many": {
         "upstream": "{n} nóim",
         "kept": "7 nóim",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_mins_two": {
         "upstream": "{n} nóim",
         "kept": "2 nóim",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_secs_few": {
         "upstream": "{n} soic",
         "kept": "3 soic",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_secs_many": {
         "upstream": "{n} soic",
         "kept": "7 soic",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_secs_two": {
         "upstream": "{n} soic",
         "kept": "2 soic",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_strings_few": {
         "upstream": "{n} theaghrán",
         "kept": "3 theaghrán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_strings_many": {
         "upstream": "{n} dteaghrán",
         "kept": "7 dteaghrán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_strings_two": {
         "upstream": "{n} theaghrán",
         "kept": "2 theaghrán",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_windows_few": {
         "upstream": "{n} fhuinneog",
         "kept": "3 fhuinneog",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_windows_many": {
         "upstream": "{n} bhfuinneog",
         "kept": "7 bhfuinneog",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_windows_two": {
         "upstream": "{n} fhuinneog",
         "kept": "2 fhuinneog",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_words_few": {
         "upstream": "{n} fhocal",
         "kept": "3 fhocal",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_words_many": {
         "upstream": "{n} bhfocal",
         "kept": "7 bhfocal",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "plf_words_two": {
         "upstream": "{n} fhocal",
         "kept": "2 fhocal",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       }
     },
@@ -3765,37 +3765,37 @@
       "lng_install_fail": {
         "upstream": "تعذّر تثبيت هذه اللغة",
         "kept": "تعذّر تثبيت تلك اللغة",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "lng_installed_n": {
         "upstream": "مثبَّتة: {n} من {m}",
         "kept": "{n} من {m} مثبَّتة",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "lng_installed_toast": {
         "upstream": "تم تثبيت {l} على هذا الجهاز",
         "kept": "{l} مثبَّتة على هذا الجهاز",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "lng_none_installed": {
         "upstream": "لا توجد لغة مثبَّتة بعد. ثبّت لغة لتبقى على هذا الجهاز.",
         "kept": "لا توجد لغة مثبَّتة بعد. ثبّت لغة واحدة وستبقى على هذا الجهاز.",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "lng_remove_fail": {
         "upstream": "تعذّر إزالة هذه اللغة",
         "kept": "تعذّرت إزالة تلك اللغة",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       },
       "s3_p_stale": {
         "upstream": "قُرئت سابقًا على الجهاز، لا الآن",
         "kept": "قُرئت سابقًا من الجهاز، وليس الآن",
-        "kept_at": "2026-12-29T11:46:22+0000",
+        "kept_at": "2026-12-29T12:10:25+0000",
         "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
       }
     }

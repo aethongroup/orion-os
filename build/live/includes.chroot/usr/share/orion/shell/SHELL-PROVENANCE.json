@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v9927f33f1f57",
- "commit": "6902b0e4897987da1aac451cfbbdc437c2d4f70a",
+ "tag": "v1a45bf31741a",
+ "commit": "38027923de5a287f2b44708c68977333479a403c",
  "deployment": null,
- "build": "9927f33f1f57",
- "version": "0.6.90",
- "page_stamp": "orion-web-v915",
- "fetched_at": "2026-12-29T13:46:19+02:00",
+ "build": "1a45bf31741a",
+ "version": "0.6.91",
+ "page_stamp": "orion-web-v916",
+ "fetched_at": "2026-12-29T14:10:23+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -17,7 +17,7 @@
    ],
    "file": "index.html",
    "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
-   "upstream_sha256": "c6d7dd3e18c11ef647cea6ad5d93571d5e0f7218612c5cf2920c3b8903c59712",
+   "upstream_sha256": "c779aeea5a9bd4b4c3672766a422a30569a0eccf4a9762e4eff7fde07f05bb28",
    "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649"
   },
   {
@@ -5811,11 +5811,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "05d486876b7f1421c3226847b7cfd25e4b9fbbfa5944f8a334d4731c7d38df27",
+   "sha256": "1bd6fe4660a55f68658206d40cd7e60c111035cd3c6ace586b64e5ac1b6e5518",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "97430c1f8c648fc26d3009bdbe2504d58884ff2524040e24e731e9e457e7287f",
+   "sha256": "44d18744ccfeb7f3ed07aacd802461e48e3755ecdc6c2851893f8f06a8d79290",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5887,9 +5887,9 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "7bd10fe35b7afc3cbc8d094fffc2673fb2421854c07e79f17346f68a023ecacd",
+   "sha256": "cb1aa6d06f00040ed69c50bb8e9fd0ea7224195057a22b3937b875403b41ece2",
    "bytes": 1994915,
-   "upstream_sha256": "c6d7dd3e18c11ef647cea6ad5d93571d5e0f7218612c5cf2920c3b8903c59712"
+   "upstream_sha256": "c779aeea5a9bd4b4c3672766a422a30569a0eccf4a9762e4eff7fde07f05bb28"
   },
   "lang/af.json": {
    "sha256": "3fd0c5e665a0d466918631905030b14004fadac841c0a3143327f400200e1826",
@@ -6291,15 +6291,15 @@
    "bytes": 51125
   },
   "manifest-files.json": {
-   "sha256": "f7d5256c96b85b3913781410a22924ba755c6dc64310fba414896095145c3b80",
-   "bytes": 167155
+   "sha256": "f5a5a85f5d75168d80c1328082ff3cd8304d443d38726ce7adc63f23f119971d",
+   "bytes": 165644
   },
   "manifest.webmanifest": {
    "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "247a988487ba76b66452d6eb2b1ec237caeece901bc5415938325d6d2e6fc500",
+   "sha256": "7d67407077320139eb7343f7842bfb22658ff2a21be23933097b6a19b9b5e0f7",
    "bytes": 5480
   },
   "og.png": {
@@ -6307,7 +6307,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "08d1f6259c2abd6079313fcea98f1c532202d24b69dcc8bc582278b56f520f66",
+   "sha256": "9f14ec704728f07ac4d64a4e2bf0bbfca8c3e9c918c82dc72dc3748ddae46a8c",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6487,11 +6487,11 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "040ae981abb187143a3e0feeb4dc46a243e6664a3e5d46ef62bd458f6feaa05a",
+   "sha256": "25fbed860baec6b480f3b2ea298e38eae2acb4bd2e422e2d419431dd061124eb",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "57641b21ca3b6a66fc50e4b99cf12dee2c6559f62958365fa3c3fcc0fd11790e",
+   "sha256": "81462ebaf1aef37a36981e9c536627419502bfb381452ebf47d0cc820d42424b",
    "bytes": 2349
   },
   "wall/201-fold-sweep-dark.jpg": {
@@ -7043,10 +7043,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-29T11:46:28+00:00",
+   "rebaselined_at": "2026-12-29T12:10:31+00:00",
    "previous_sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
    "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
-   "generator": "orion-web tools/lang_index.py at commit 9927f33f1f57",
+   "generator": "orion-web tools/lang_index.py at commit 1a45bf31741a",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
