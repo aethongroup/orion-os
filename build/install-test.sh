@@ -553,20 +553,30 @@ beat_life(){
 }
 beat_bound(){ # <seconds> <label>
   [ -n "${WORK:-}" ] || return 0
-  printf '%s|%s\n' "${1:-0}" "${2:-stage}" > "$WORK/.beat-bound" 2>/dev/null || true
+  # Three fields: the ceiling, the label, and WHEN THIS STAGE STARTED. Without the third the beat
+  # can only print the script's age, and on run 52542612970 it printed it against this label's
+  # ceiling: "the first boot of the installed system: 8104s of 5400s" about a first boot that had
+  # just begun. The reader took the natural reading and reported a bound that does bite (the
+  # fb_wait/FB_CEIL comparison below) as a label that binds nothing. beat-line.sh keeps the two
+  # numbers apart, and is the one place both heartbeats get their arithmetic from.
+  printf '%s|%s|%s\n' "${1:-0}" "${2:-stage}" "$(date +%s)" > "$WORK/.beat-bound" 2>/dev/null || true
   return 0
 }
 beat_push(){
-  local bound=0 label=stage phase life now out
+  local bound=0 label=stage start=none phase life now now_epoch out beat
   if [ -r "${WORK:-/nonexistent}/.beat-bound" ]; then
-    IFS='|' read -r bound label < "$WORK/.beat-bound" || true
+    IFS='|' read -r bound label start < "$WORK/.beat-bound" || true
   fi
   phase=$(cat "${WORK:-/nonexistent}/.beat-phase" 2>/dev/null || echo "${LAST_PHASE:-none}")
   life=$(cat "${WORK:-/nonexistent}/.beat-life" 2>/dev/null || echo "$START_TS")
   now=$(( $(date +%s) - START_TS ))
+  now_epoch=$(date +%s)
   rows_write
+  beat=$(sh "$HERE/../tools/ci/beat-line.sh" --bound "${bound:-0}" --label "${label:-stage}" \
+    --start "${start:-none}" --now "$now_epoch" --script "$now" \
+    --life "$(( now_epoch - ${life:-$START_TS} ))" 2>/dev/null) || beat="${label:-stage}: bound ${bound:-0}s, stage start not recorded (script ${now}s)"
   out=$(bash "$(cd "$(dirname "$0")" && pwd)/../tools/ci/heartbeat-push.sh" \
-    --phase "${phase} [still in ${label}: ${now}s of ${bound}s, last sign of life $(( $(date +%s) - ${life:-$START_TS} ))s ago]" \
+    --phase "${phase} [still in ${beat}]" \
     --stage "${LAST_STAGE:-none}" --elapsed "$now" \
     --rows-file "$ROWS_TMP" --log-file "${CURLOG:-}" 2>&1) || true
   # A PUSH THAT SAID NOTHING IS STILL A RECORD. The push script exits 0 when it cannot reach the branch

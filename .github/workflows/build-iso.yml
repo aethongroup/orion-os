@@ -864,6 +864,14 @@ jobs:
           # so it is proved here, on fixtures, and a self-test nobody runs would be a note rather than
           # a gate.
           sh build/live/includes.chroot/usr/local/bin/orion-vesa-conf --self-test
+          # THE HEARTBEAT'S ARITHMETIC, PROVED WITHOUT A BOOT. Run 52542612970's heartbeat said "the
+          # first boot of the installed system: 8104s of 5400s" and that is two populations in one
+          # number: 8104 was the script's age and 5400 was the stage's ceiling. A reader took the
+          # natural reading and reported a bound that does bite as one that does not. beat-line.sh is
+          # now the one place both heartbeats get their arithmetic, and its self-test drives the case
+          # that produced the misreading - a stage that starts long after the script does.
+          sh tools/ci/beat-line.sh --self-test
+          bash tools/ci/phase.sh --self-test
 
       # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
       # that switch a dispatch-time choice with a stated default in every workflow that sets it,

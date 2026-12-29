@@ -126,17 +126,27 @@ orion_beat_life(){
 }
 orion_beat_bound(){ # <seconds> <label>
   mkdir -p "$ORION_BEAT_DIR" 2>/dev/null || return 0
-  printf '%s|%s\n' "${1:-0}" "${2:-stage}" > "$ORION_BEAT_DIR/bound" 2>/dev/null || true
+  # THE STAGE'S OWN START IS RECORDED, because without it the only clock this beat has is the
+  # script's, and printing the script's age against a stage's ceiling is what made run
+  # 52542612970's heartbeat say "the first boot: 8104s of 5400s" about a first boot that had just
+  # started. The reader took the natural reading and reported a bound that does bite as one that
+  # does not. Three fields now, and beat-line.sh keeps the two numbers apart.
+  printf '%s|%s|%s\n' "${1:-0}" "${2:-stage}" "$(date +%s)" > "$ORION_BEAT_DIR/bound" 2>/dev/null || true
   return 0
 }
 orion_beat_push(){
-  local bound=0 label=stage phase life now out
-  [ -r "$ORION_BEAT_DIR/bound" ] && { IFS='|' read -r bound label < "$ORION_BEAT_DIR/bound" || true; }
+  local bound=0 label=stage start=none phase life now now_epoch out
+  [ -r "$ORION_BEAT_DIR/bound" ] && { IFS='|' read -r bound label start < "$ORION_BEAT_DIR/bound" || true; }
   phase=$(cat "$ORION_BEAT_DIR/phase" 2>/dev/null || echo "${ORION_PHASE_LAST:-none}")
   life=$(cat "$ORION_BEAT_DIR/life" 2>/dev/null || date +%s)
   now=$(orion_phase_elapsed)
+  now_epoch=$(date +%s)
+  local beat
+  beat=$(sh "$ORION_PHASE_HELPER/beat-line.sh" --bound "${bound:-0}" --label "${label:-stage}" \
+    --start "${start:-none}" --now "$now_epoch" --script "$now" \
+    --life "$(( now_epoch - ${life:-$now_epoch} ))" 2>/dev/null) || beat="${label:-stage}: bound ${bound:-0}s, stage start not recorded (script ${now}s)"
   out=$(bash "$ORION_PHASE_HELPER/heartbeat-push.sh" \
-    --phase "${phase} [still in ${label}: ${now}s of ${bound}s, last sign of life $(( $(date +%s) - ${life:-$(date +%s)} ))s ago]" \
+    --phase "${phase} [still in ${beat}]" \
     --stage "${ORION_PHASE_LAST:-none}" --elapsed "$now" 2>&1) || true
   # A PUSH THAT SAID NOTHING IS STILL A RECORD. heartbeat-push.sh exits 0 when it cannot reach the
   # branch and prints why; that reason used to go nowhere, so a beat that had died looked exactly like
