@@ -361,8 +361,20 @@ def pack_key_gate(shell):
     are excused by name exactly as they are in the build: a gap measured before the gate does not
     stop the re-vendor, and a new one does.
     """
-    r = subprocess.run([sys.executable, GATE, "--require-index", "--dir", shell],
-                       capture_output=True, text=True)
+    # THIS IS THE CALLER THE RE-ISSUE REASON NEVER REACHED. Measured 2026-12-29 on run 52509649252: the step
+    # that failed was this one, and it printed "FAIL: the fallback count rose from 2 to 1346" with no record
+    # written, while the workflow's own gate call - the only one carrying REISSUE_FALLBACKS_REASON - sat in a
+    # later step that never ran. A reason passed to one caller is not a reason passed to the gate. So the
+    # environment variable is honoured here too, and only when it is non-empty: a re-vendor with no reason
+    # keeps refusing a rise, exactly as before.
+    reason = (os.environ.get("REISSUE_FALLBACKS_REASON") or "").strip()
+    argv = [sys.executable, GATE, "--require-index", "--dir", shell]
+    if reason:
+        argv += ["--write-fallbacks", "--fallback-reissue-reason", reason]
+        print("reissue reason: %d character(s), so the gate may re-issue the fallback record" % len(reason))
+    else:
+        print("reissue reason: 0 character(s) in this run, so a rise is refused")
+    r = subprocess.run(argv, capture_output=True, text=True)
     return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
 
 
