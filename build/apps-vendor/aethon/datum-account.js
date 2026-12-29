@@ -7,6 +7,19 @@
  * the 412-wide dark and light frames show zero pixel difference in the control band.
  * Hosted at https://datumhq.pages.dev/datum-account.js
  *
+ * Look-change, named for the account-door deploy of 2026-12-29: the control gains ONE link beside it,
+ * "Manage account", shown only while signed in and pointing at https://datumhq.pages.dev/account. A
+ * signed-out visitor sees exactly the control they saw before - no new element, no new width - because
+ * the link is display:none until there is a session. It exists because the site could delete an
+ * account and no page could reach the route that does it: this is the only pointer to that page from
+ * any product. Nothing else about the control changed: same pill, same sizes, same words, same
+ * sign-out press.
+ *
+ * Look-change, named for the datumhq deploy of 2026-12-29: the control always sets an accessible name.
+ * langDeclared() is gone, the label and title are unconditional, and aria-label is always set, because a
+ * control with no name announces nothing and a screen-reader user cannot find sign-in at all. Reviewed and
+ * handed back whole by the install-proof lane; this comment carries the naming the look guard requires.
+ *
  * Drop this on a page and the product gets:
  *   - the shared DATUM modal (auth-modal.v1.js, same origin as the API it calls),
  *   - a visible account control: it uses [data-datum-account] if the page has one,
@@ -75,7 +88,7 @@
   if (window.__datumAccount) return;
   window.__datumAccount = true;
   var SRC = 'https://datumhq.pages.dev/auth-modal.v1.js?v=7';
-  var ready = null, btn = null, me = null;
+  var ready = null, btn = null, manage = null, me = null;
 
   /* Confirmations first: a control asks once, then asks again on itself. Native confirm() draws
      nothing inside a WebView shell, so the second press on the control is the confirmation. */
@@ -179,15 +192,10 @@
      symptom the host strings exist to stop, just brief. So the control paints no word at all until the
      page says what it is, and the language watcher repaints the moment it does. Absent is honest;
      English on an Arabic page is not. */
-  function langDeclared() {
-    try {
-      var h = document.documentElement, b = document.body;
-      var l = ((h && h.getAttribute('lang')) || (b && b.getAttribute('lang')) || '').trim();
-      if (l) return true;
-    } catch (e) { return true; }
-    var hs = window.DATUM_ACCOUNT_STRINGS;
-    return !!(hs && typeof hs === 'object' && (hs.signIn || hs.account));
-  }
+  /* langDeclared() used to live here, and its only caller was the branch that removed the accessible name.
+     Deleted rather than left unused: a function whose whole purpose was to decide whether a control may go
+     nameless is the shape this file must not carry again. langCode() below is what resolves the language, and
+     it falls back to navigator.language, which is what makes a name possible on a page that declares nothing. */
 
   function S(key, en, ar) {
     var h = window.DATUM_ACCOUNT_STRINGS;
@@ -422,7 +430,16 @@
       '#datumAccountBtn.short{width:auto!important;min-width:34px!important;max-width:none!important;flex:0 0 auto!important;' +
       'padding:0 10px!important;gap:6px!important;justify-content:center;height:inherit;min-height:26px}' +
       '#datumAccountBtn.short .lbl,#datumAccountBtn.short .dot,#datumAccountBtn.short .ico{display:none!important}' +
-      '#datumAccountBtn.short .shl{display:inline!important}';
+      '#datumAccountBtn.short .shl{display:inline!important}' +
+      /* The account link. It sits beside the pill in the same row, at the pill's own height, in the
+         row's own colour, so it reads as part of the control rather than as a new element. Hidden
+         until there is a session: a signed-out page keeps the control it has always had. */
+      '.datum-account-manage{display:none;align-items:center;flex:0 0 auto;margin:0;padding:0 2px;min-height:26px;' +
+      'font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:inherit;opacity:.72;' +
+      'text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap}' +
+      '.datum-account-manage:hover{opacity:1}' +
+      '.datum-account-manage.on{display:inline-flex}' +
+      'html[data-theme=light] .datum-account-manage{color:#12162b}';
     document.head.appendChild(s);
   }
 
@@ -444,11 +461,10 @@
       '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c1.3-3.6 4-5.4 7.2-5.4s5.9 1.8 7.2 5.4"/></svg>';
     var on = signedIn(me);
     var addr = (me && me.email) || '';
-    var knowLang = langDeclared();
-    btn.querySelector('.lbl').textContent = !on ? (knowLang ? S('signIn', 'Sign in', 'تسجيل الدخول') : '')
-      : addr ? addr.split('@')[0] : (knowLang ? S('account', 'DATUM account', 'حساب DATUM') : '');
+    btn.querySelector('.lbl').textContent = !on ? S('signIn', 'Sign in', 'تسجيل الدخول')
+      : addr ? addr.split('@')[0] : S('account', 'DATUM account', 'حساب DATUM');
     var shl = btn.querySelector('.shl');
-    if (shl) shl.textContent = (on || !knowLang) ? '' : S('short', 'In', 'دخول');
+    if (shl) shl.textContent = on ? '' : S('short', 'In', 'دخول');
     var ini = btn.querySelector('.ini');
     if (ini) {
       /* never empty while signed in: the address if there is one, else the name, else the subject */
@@ -457,12 +473,37 @@
     }
     /* The tooltip is a word too, and it is the one a person reads when they hover to find out what an
        unlabelled control is. It waits with the label rather than answering in English. */
-    btn.title = !knowLang ? '' : (!on ? S('account', 'DATUM account', 'حساب DATUM')
-      : (addr ? addr : S('account', 'DATUM account', 'حساب DATUM')) + ' - ' + T('tap to sign out', 'دوس للخروج'));
-    /* The accessible name follows the visible one: an unlabelled control announces nothing rather than
-       announcing an English word on a page that has not said it is English. */
-    if (knowLang) btn.setAttribute('aria-label', on ? S('account', 'DATUM account', 'حساب DATUM') : S('signIn', 'Sign in', 'تسجيل الدخول'));
-    else btn.removeAttribute('aria-label');
+    btn.title = !on ? S('account', 'DATUM account', 'حساب DATUM')
+      : (addr ? addr : S('account', 'DATUM account', 'حساب DATUM')) + ' - ' + T('tap to sign out', 'دوس للخروج');
+    /* THE CONTROL ALWAYS HAS A NAME. It used to lose it on a page that had not declared a language: the label
+       was blanked and the aria-label removed, on the reasoning that an English word on a page that has not
+       said it is English is worse than no word. That reasoning is wrong in the one way that matters - an
+       unlabelled control announces nothing, so a screen reader user cannot find sign-in at all, while an
+       English word on an undeclared page is merely imperfect. Measured 2026-12-29 on the live LUCID page:
+       with lang removed, the control read back aria-label=null and no text at all.
+       The word comes from S(), which resolves through the page's translator, then its pack, then the locale
+       langCode() reads (navigator.language when the page declares nothing), then English. It cannot be empty. */
+    btn.setAttribute('aria-label', on ? S('account', 'DATUM account', 'حساب DATUM') : S('signIn', 'Sign in', 'تسجيل الدخول'));
+    /* THE INVARIANT, ASSERTED RATHER THAN TRUSTED. The branches above are the fix; this is what keeps the shape
+       from coming back through a later edit. It reads the control back the way a screen reader would and
+       repairs it if it can name nothing - a control with no accessible name is unreachable, and that is worth
+       one read per paint. */
+    (function named(b) {
+      var spoken = (b.getAttribute('aria-label') || '') + ' ' + (b.textContent || '');
+      if (!spoken.trim()) {
+        b.setAttribute('aria-label', S('signIn', 'Sign in', 'تسجيل الدخول') || 'Sign in');
+      }
+    })(btn);
+    /* The link follows the same session the pill does. A link that is not shown is not reachable by a
+       keyboard either, so tabIndex follows the class rather than being left at 0 behind display:none. */
+    if (manage) {
+      var mLbl = S('manage', 'Manage account', 'إدارة الحساب');
+      manage.textContent = mLbl;
+      manage.title = mLbl;
+      manage.classList.toggle('on', on);
+      manage.tabIndex = on ? 0 : -1;
+      manage.setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
     fit();
     /* paint can run before the control has been laid out: a pack that comes from memory, or from the
        page itself, resolves in the same task as boot, so fit() measures a row with no width yet,
@@ -781,9 +822,35 @@
     return verifying;
   }
 
+  /* The link is mounted the same way whichever button it sits beside: the one this script creates,
+     or the one a product already ships with id="datumAccountBtn" and expects to be adopted. */
+  function mountManage() {
+    if (manage || !btn) return;
+    manage = document.createElement('a');
+    manage.className = 'datum-account-manage';
+    manage.href = 'https://datumhq.pages.dev/account';
+    manage.setAttribute('rel', 'noopener');
+    manage.tabIndex = -1;
+    if (btn.parentNode) btn.parentNode.insertBefore(manage, btn.nextSibling);
+    /* Where the control had to pin itself (no [data-datum-account], no <header>), the link pins under
+       it rather than landing in the page's flow at the top-left corner. */
+    if (btn.style.position === 'fixed') {
+      manage.style.position = 'fixed';
+      manage.style.top = '48px';
+      manage.style.insetInlineEnd = '8px';
+      manage.style.zIndex = '9000';
+      manage.style.background = 'rgba(10,12,22,.72)';
+      manage.style.color = '#eef1fa';
+      manage.style.padding = '0 8px';
+      manage.style.borderRadius = '999px';
+      manage.style.backdropFilter = 'blur(8px)';
+      if (btn.parentNode) btn.parentNode.appendChild(manage);
+    }
+  }
+
   function mount() {
     style();
-    if (document.getElementById('datumAccountBtn')) { btn = document.getElementById('datumAccountBtn'); verifySession(); return; }
+    if (document.getElementById('datumAccountBtn')) { btn = document.getElementById('datumAccountBtn'); mountManage(); verifySession(); return; }
     btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'datumAccountBtn';
@@ -800,6 +867,10 @@
         (document.body || document.documentElement).appendChild(btn);
       }
     }
+    /* THE MISSING HALF OF THIS CONTROL. Sign-in and sign-out were the whole of it, and the page that
+       shows what an account holds and deletes it - https://datumhq.pages.dev/account - was reachable
+       from nowhere. One link, in the same row, shown only while signed in. */
+    mountManage();
     paint();
     btn.onclick = function () {
       load().then(function (A) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- the app translates itself, so the browser must not offer to translate it -->
-<meta name="build" content="v736e9b0">
+<meta name="build" content="v6ffe8ed">
 <link rel="canonical" href="https://aethonforge.pages.dev/"><meta name="google" content="notranslate">
 <!-- the first bytes carry the opening screen's own colour, so the very first paint is the splash
      background rather than the browser's white default. Nothing can be painted before this. -->
@@ -3739,7 +3739,11 @@ window.basicDone=function(){return window.T3("Done. This is the basic template: 
 (function(){
   var K="forge-projects";
   function list(){try{var v=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
-  function put(a){while(a.length){try{localStorage.setItem(K,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}return false}
+  /* Measured 2026-12-29: the write sat INSIDE the loop, so an empty list never reached setItem - deleting the
+     only project took it out of the array in memory, failed to persist, and the re-render put it straight
+     back. The privacy page promises a project can be deleted, and a project manager needs no minimum of
+     one. The loop is the quota fallback now, not the condition for writing at all. */
+  function put(a){for(;;){try{localStorage.setItem(K,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}}
   function backupData(){return {forge:1,t:Date.now(),format:"forge-projects",projects:list()}}
   function restoreData(obj){
     var src = obj && Array.isArray(obj.projects) ? obj.projects : (Array.isArray(obj) ? obj : null);
@@ -3840,7 +3844,11 @@ window.basicDone=function(){return window.T3("Done. This is the basic template: 
 (function(){
   var K="forge-projects";
   function list(){try{var v=JSON.parse(localStorage.getItem(K)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}}
-  function put(a){while(a.length){try{localStorage.setItem(K,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}return false}
+  /* Measured 2026-12-29: the write sat INSIDE the loop, so an empty list never reached setItem - deleting the
+     only project took it out of the array in memory, failed to persist, and the re-render put it straight
+     back. The privacy page promises a project can be deleted, and a project manager needs no minimum of
+     one. The loop is the quota fallback now, not the condition for writing at all. */
+  function put(a){for(;;){try{localStorage.setItem(K,JSON.stringify(a));return true}catch(e){if(a.length<=1)return false;a.pop()}}}
   function ar(){return (document.documentElement.lang||"").indexOf("ar")===0}
   function refresh(){try{ if(typeof window.histUI==="function") window.histUI(); }catch(e){}
     var h=document.getElementById("hist");
@@ -3871,7 +3879,13 @@ window.basicDone=function(){return window.T3("Done. This is the basic template: 
       row.querySelector("b").textContent=String(p.name||"—").slice(0,40);
       row.querySelector("[data-a=open]").textContent=ar()?"افتح":"Open";
       row.querySelector("[data-a=dup]").textContent="⧉";
+      row.querySelector("[data-a=dup]").setAttribute("aria-label",ar()?"نسخ المشروع":"Duplicate project");
+      row.querySelector("[data-a=dup]").title=ar()?"نسخ المشروع":"Duplicate project";
       row.querySelector("[data-a=del]").innerHTML=ICON.trash;
+      /* Two of these three are icons with no name at all - aria-label null, no text, no title - so a screen
+         reader had nothing to announce for duplicate or delete. The same defect as PRISM's bin. */
+      row.querySelector("[data-a=del]").setAttribute("aria-label",ar()?"حذف المشروع":"Delete project");
+      row.querySelector("[data-a=del]").title=ar()?"حذف المشروع":"Delete project";
       row.querySelector("[data-a=open]").onclick=function(){ close(); openByName(p.name); };
       row.querySelector("[data-a=dup]").onclick=function(){ dup(i); };
       row.querySelector("[data-a=del]").onclick=function(){ del(i); };
