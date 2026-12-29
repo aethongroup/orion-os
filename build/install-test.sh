@@ -3023,6 +3023,28 @@ EOS
 
 fi
 
+# ---- THE CLAUSE, IN ONE ROW, ABOVE THE PRODUCT ROWS IT JUDGES ----
+# THE PER-PRODUCT ROWS CANNOT CARRY THE CLAUSE. Each of them says "not applicable: this image ships no
+# Wine", which is honest per row and dangerous as a set: twenty rows of not-applicable on a system with
+# no Windows support read, to anyone scanning a green run, as "Windows support checked, nothing to
+# report". The clause this lane exists for is that ORBIT runs Windows programs; a system with no Windows
+# support does not run them, and no per-row wording can make that visible. So the aggregate is written
+# here - after the product rows, because it counts them, and RED when the support is absent whatever
+# each row below it says. It names no artifact on purpose: it is a summary of rows, not a picture, and a
+# summary that claimed a screenshot it does not own would be downgraded to unproven by claim()'s own
+# file rule for the wrong reason.
+note "windows support: is it on this system at all"
+WIN_ROWS="$(grep -o '^wine-[a-z0-9.-]*|' "$ROWS_TMP" 2>/dev/null | tr -d '|' | grep -vx 'wine-on-desktop' | grep -vx 'wine-choice-on-desktop' | sort -u | tr '\n' ' ')"
+WIN_NA_N="$(printf '%s' "$WIN_ROWS" | wc -w | tr -d ' ')"
+case "${WINE_STATE:-}" in
+  yes)
+    claim "windows-support" "this system has Windows support installed, so the rows above are about the programs rather than about a missing package (wine state: yes; ${WIN_NA_N} Windows program row(s) above this one)" "-" "proven" ;;
+  "")
+    claim "windows-support" "this system's Windows support could not be read, so whether ORBIT can run a Windows program here is unknown (not measured: /var/lib/orion/firstboot.json named no wine state; ${WIN_NA_N} Windows program row(s) above this one: ${WIN_ROWS:-none written})" "-" "unproven" ;;
+  *)
+    claim "windows-support" "THIS SYSTEM CANNOT RUN A WINDOWS PROGRAM: it has no Windows support (wine state: ${WINE_STATE}), and ${WIN_NA_N} Windows program row(s) above this one are therefore not-applicable rather than measured (${WIN_ROWS:-none written}). The clause this lane exists for is unmet on this disc until the support is added, whatever those rows say" "-" "failed" ;;
+esac
+
 note "stage 5: a kernel update by hand, and the hold that stops it happening on its own"
 if run_step holdblocks 900 <<'EOS'
 set -x
