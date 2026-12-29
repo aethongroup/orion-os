@@ -1384,6 +1384,10 @@ jobs:
           # 50933423318 recorded "this harness boots it with no network card, so the feed was never
           # asked". Everything else this step proves is unaffected by a card being present.
           ORION_NIC: '1'
+          # The step's own name, so a refusal inside build/boot-test.sh is filed against this step and the
+          # verdict can say could-not-measure instead of failed. build/could-not-measure.py refuses a
+          # workflow where this line is missing or names a different step.
+          ORION_STEP_NAME: "Boot the ISO in QEMU and capture screenshots"
         run: bash tools/ci/long-step.sh --minutes 20 -- bash build/boot-test.sh
 
       # After a cancelled run these used to report "failure" against an empty workspace,
@@ -1393,11 +1397,15 @@ jobs:
       - name: Boot menu entry - safe mode
         timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          ORION_STEP_NAME: "Boot menu entry - safe mode"
         run: bash build/boot-entry-test.sh ORION_SAFEMODE safe "safe mode"
 
       - name: Boot menu entry - recovery
         timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          ORION_STEP_NAME: "Boot menu entry - recovery"
         run: bash build/boot-entry-test.sh ORION_RECOVERY recovery "recovery"
 
       # The three entries an ordinary person meets first, and the three that were never exercised:
@@ -1409,6 +1417,7 @@ jobs:
         timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         env:
+          ORION_STEP_NAME: "Boot menu entry - install, the one that asks"
           # The entry asks its first question and waits for an answer, because a person answers it.
           # Run 52542612970 photographed Debian's language question for 360 s with nobody pressing
           # anything: the install never started, the entry's own serial word never landed, and a
@@ -1420,6 +1429,8 @@ jobs:
       - name: Boot menu entry - fail-safe graphics
         timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          ORION_STEP_NAME: "Boot menu entry - fail-safe graphics"
         run: bash build/boot-entry-frame.sh fail-safe-graphics "fail-safe graphics" 180
 
       # The fallback session says why it is the fallback session. The check is on the line
@@ -1430,6 +1441,8 @@ jobs:
       - name: Boot menu entry - fail-safe graphics announces itself
         timeout-minutes: 20
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          ORION_STEP_NAME: "Boot menu entry - fail-safe graphics announces itself"
         run: bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics"
 
       # Utilities is a menu of tools, and photographing the menu is not running one. Run 52542612970
@@ -1442,6 +1455,7 @@ jobs:
         timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         env:
+          ORION_STEP_NAME: "Boot menu entry - utilities"
           ORION_MENU_SECOND_DOWNS: '1'
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
 

@@ -11,6 +11,9 @@ MARK="$1"; NAME="$2"; MATCH="${3:-}"; DOWNS="${4:-}"
 # The guest marker and the driver verdict are different records. Keep the
 # driver's verdict and serial even when selection or capture exits early.
 . "$HERE/../tools/ci/phase.sh"
+# A refusal is not a finding, and the API gives both the same word. Exit 3 and exit 4 call orion_refuse,
+# which files the sentence against the step name the workflow gave this script.
+. "$HERE/../tools/ci/refuse.sh"
 entry_cleanup(){
   local status=$? result=unmeasured summary
   if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ]; then result=pass; fi
@@ -42,7 +45,7 @@ fi
 if [ -z "$DOWNS" ]; then
   echo "ERROR: no boot-menu entry matches \"$MATCH\"; the menu is:" >&2
   grep -a "^MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null >&2 || echo "(no menu index)" >&2
-  exit 3
+  orion_refuse "NOT MEASURED: no boot-menu entry matches \"$MATCH\", so nothing was selected and nothing about $NAME was exercised" 3
 fi
 echo "entry $NAME: menu index $DOWNS"
 D=/tmp/shots-$NAME
@@ -70,7 +73,7 @@ for i in $(seq 1 900); do
   kill -0 $QPID 2>/dev/null || break
   sleep 0.15
 done
-if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 3; fi
+if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; orion_refuse "NOT MEASURED: the boot menu never appeared on screen in 900 frames, so no entry was selected and nothing about $NAME was exercised" 3; fi
 echo "menu drawn, selection bar at y=$BAR"
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME up >/dev/null 2>&1
 sleep 1
@@ -80,7 +83,8 @@ sleep 1
 shot $D/2-selected.ppm
 NEWBAR="$(python3 "$HERE/menu-bar.py" $D/2-selected.ppm 2>/dev/null || echo -1)"
 if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; then
-  echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2; exit 3
+  echo "ERROR: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR)" >&2
+  orion_refuse "NOT MEASURED: the selection did not move to entry $DOWNS (bar $BAR -> $NEWBAR), so the entry that booted is not $NAME" 3
 fi
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # The wait says what it is waiting for while it waits, and the failure says what it saw
@@ -129,8 +133,7 @@ if [ "$MARK" = "boot-mode=fallback" ]; then
     echo "--- the console-startx gate, from this entry's serial log ---"
     printf '%s\n' "$gate_lines"
   elif grep -qa 'console-startx: yes' /tmp/serial-$NAME.log 2>/dev/null; then
-    echo "NOT MEASURED: this entry carries orion.console-startx=1 and its serial log has no ORION_CONSOLE_STARTX line, so nothing in this run records whether startx ran" >&2
-    exit 4
+    orion_refuse "NOT MEASURED: this entry carries orion.console-startx=1 and its serial log has no ORION_CONSOLE_STARTX line, so nothing in this run records whether startx ran" 4
   fi
 fi
 sleep 6; shot $D/3-running.ppm
@@ -154,5 +157,5 @@ else
   grep -a -o "ORION_[A-Z_]*" /tmp/serial-$NAME.log 2>/dev/null | sort -u | head -20 >&2 || true
   echo "last 25 lines of the serial log:" >&2
   tail -c 4000 /tmp/serial-$NAME.log 2>/dev/null | tr -d '\r' | tail -25 >&2 || true
-  exit 3
+  orion_refuse "NOT MEASURED: entry $NAME never printed $MARK in ${w}s, so what this entry does was not measured" 3
 fi

@@ -69,6 +69,21 @@ if [ "${1:-}" = "--self-test" ]; then
   got="$(lbtn_side "$t")"
   [ -z "$got" ] && echo "PASS self-test: a log that names no language is not a side, so the row is unmeasured rather than red" || { echo "SELF-TEST FAIL: a log with no language gave '$got'"; rc=1; }
   rm -f "$t"
+  # THE REFUSAL ITSELF, PLANTED. A script that exits 3 or 4 is filed by the verdict as a failure unless it
+  # leaves a marker naming the step and carrying its sentence, so the marker is what this self-test proves -
+  # through the same function every refusal site above calls, not a copy of it.
+  . "$(cd "$(dirname "$0")" && pwd)/../tools/ci/refuse.sh"
+  t="$(mktemp -d)"
+  ( RUNNER_TEMP="$t" ORION_STEP_NAME="Boot the ISO in QEMU and capture screenshots" orion_refuse "SELF-TEST: planted refusal" 4 ) >/dev/null 2>&1
+  rc4=$?
+  [ "$rc4" = "4" ] && echo "PASS self-test: a planted refusal keeps the site's own exit code (4, could not measure)" || { echo "SELF-TEST FAIL: a planted refusal exited $rc4, not 4"; rc=1; }
+  marker="$t/could-not-run/boot-the-iso-in-qemu-and-capture-screenshots.json"
+  if [ -f "$marker" ] && grep -q '"step": "Boot the ISO in QEMU and capture screenshots"' "$marker" && grep -q '"exit": 4' "$marker"; then
+    echo "PASS self-test: the planted refusal wrote a marker naming this step and its code, so the verdict files it as could-not-measure"
+  else
+    echo "SELF-TEST FAIL: the planted refusal left no marker naming this step ($marker)"; rc=1
+  fi
+  rm -rf "$t"
   exit $rc
 fi
 
@@ -78,6 +93,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/../tools/ci/phase.sh"
 orion_phase_start
 . "$HERE/lib/boot-verdict.sh"
+# A REFUSAL IS NOT A FINDING, AND THE API CANNOT TELL THEM APART: exit 3 and exit 4 are both "failure".
+# Every refusal site below calls orion_refuse, which files the sentence it prints against the step name
+# the workflow gave this script, so proof/iso-last-run.json says could-not-measure instead of failed.
+. "$HERE/../tools/ci/refuse.sh"
 ISO="${1:-$HERE/../output/$(sh "$HERE/iso-name.sh")}"
 OUT="${2:-$HERE/../screenshots}"
 WAIT_SECONDS="${WAIT_SECONDS:-900}"
@@ -393,8 +412,7 @@ ser(){
     echo "--- the last 25 lines of the console before it went ---" >&9
     tail -25 /tmp/serial.log 2>/dev/null >&9
     MACHINE_LOST_AFTER="$LAST_ROW"
-    echo "NOT MEASURED: the machine exited at ${SECONDS}s, so every stage after this one was not measured" >&9
-    exit 4
+    orion_refuse "NOT MEASURED: the machine exited at ${SECONDS}s (QEMU is gone, status ${qrc}), so every stage after this one was not measured" 4
   fi
   if [ "$rc" = 2 ]; then
     DEAD_PROBES=$((DEAD_PROBES + 1))
@@ -404,9 +422,8 @@ ser(){
       # console says nothing about the product - it says this run measured nothing. The
       # line below cannot be quoted as a product row.
       MACHINE_LOST_AFTER="$LAST_ROW"
-      echo "NOT MEASURED: the console stopped answering at ${SECONDS}s, so every stage after this one was not measured" >&9
       echo "ERROR: console lost at ${SECONDS}s; exiting 4 (could not measure) rather than 1 (the product failed)" >&2
-      exit 4
+      orion_refuse "NOT MEASURED: the console stopped answering at ${SECONDS}s, so every stage after this one was not measured" 4
     fi
   else
     DEAD_PROBES=0
@@ -767,8 +784,7 @@ else
   flush_shots
   echo "FAIL-FAST: the console never reached a shell prompt after three attempts (last state '${CONSOLE_STATE}', waited ${DESK_WAIT:-0}s for ORION_DESKTOP_READY, which $(grep -qa ORION_DESKTOP_READY /tmp/serial.log 2>/dev/null && echo 'was seen' || echo 'was not seen'))."
   echo "FAIL-FAST: every claim below this line is typed into that console, so none of them was attempted; the desktop frame is 90-desktop.ppm and the serial log is kept beside it."
-  echo "COULD-NOT-MEASURE: no shell on the serial console, so the shell claims were not measured"
-  exit 3
+  orion_refuse "COULD-NOT-MEASURE: no shell on the serial console, so the shell claims were not measured; the desktop frame is 90-desktop.ppm and the serial log is kept beside it" 3
 fi
 
 for _sw_try in 1 2; do
@@ -835,7 +851,7 @@ if ! grep -qa 'ORION_DESKTOP_READY' /tmp/serial.log; then
     guest="$(orion_boot_guest_verdict /tmp/serial.log)"
     case "$guest" in
       fail) echo 'The guest self-test explicitly reported failure.' >&2; exit 1 ;;
-      *) echo 'NOT MEASURED: no desktop-ready marker; desktop rows were not run.' >&2; exit 3 ;;
+      *) orion_refuse 'NOT MEASURED: no desktop-ready marker; desktop rows were not run.' 3 ;;
     esac
   fi
 fi
@@ -1939,7 +1955,7 @@ grep ORION_SELFTEST /tmp/serial.log 2>/dev/null || echo "(no self test lines)"
 case "$(orion_boot_guest_verdict /tmp/serial.log)" in
   ok) echo "OK: the guest shell reported a passing live self-test" ;;
   fail) echo "ERROR: the guest shell reported a failed live self-test" >&2; exit 1 ;;
-  *) echo "NOT MEASURED: the guest did not report a terminal self-test result" >&2; exit 3 ;;
+  *) orion_refuse "NOT MEASURED: the guest did not report a terminal self-test result" 3 ;;
 esac
 if [ "${#FAILED[@]}" -gt 0 ]; then
   echo "ERROR: failed stages: ${FAILED[*]}" >&2

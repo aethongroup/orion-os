@@ -28,6 +28,9 @@ SECS_KVM="$SECS"
 # The guest marker and the driver verdict are different records. Keep the
 # driver's verdict and serial even when selection or capture exits early.
 . "$HERE/../tools/ci/phase.sh"
+# Exit 3 here is a refusal - nothing about the entry was exercised - and exit 4 and 5 are findings. The
+# refusals call orion_refuse so the verdict files them as could-not-measure under this step own name.
+. "$HERE/../tools/ci/refuse.sh"
 entry_cleanup(){
   local status=$? result=unmeasured summary preseed=""
   # The label and the append line are two statements of intent, and nothing compared them until
@@ -85,7 +88,7 @@ fi
 if [ -z "$DOWNS" ]; then
   echo "ERROR: no boot-menu entry matches \"$MATCH\"; the menu the build wrote is:" >&2
   grep -a "^MENUINDEX" /tmp/orion-bootentries.log 2>/dev/null >&2 || echo "(no menu index at /tmp/orion-bootentries.log)" >&2
-  exit 3
+  orion_refuse "NOT MEASURED: no boot-menu entry matches \"$MATCH\", so nothing was selected and nothing about $NAME was exercised" 3
 fi
 echo "entry $NAME: menu index $DOWNS, photographing for ${SECS}s"
 D=/tmp/frames-$NAME; mkdir -p "$OUT" "$D"; rm -f /tmp/qmon-$NAME /tmp/serial-$NAME.log; : > /tmp/serial-$NAME.log
@@ -162,7 +165,7 @@ for i in $(seq 1 1800); do
   kill -0 $QPID 2>/dev/null || break
   sleep 0.15
 done
-if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; exit 3; fi
+if [ "$BAR" -lt 0 ]; then echo "ERROR: the boot menu never appeared on screen" >&2; orion_refuse "NOT MEASURED: the boot menu never appeared on screen in 1800 frames, so no entry was selected and nothing about $NAME was exercised" 3; fi
 python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$D/menu.ppm" >/dev/null 2>&1 || true
 # The same key sequence boot-entry-test.sh uses: one Up to stop the countdown, then the arrows the
 # menu index asks for, then Return. Reused rather than re-invented, because that sequence is the part
@@ -194,7 +197,7 @@ echo "selection bar: $BAR before the arrows, $NEWBAR after $DOWNS Down"
 if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; then
   echo "ERROR: the menu did not take the keypress (bar $BAR -> $NEWBAR), so nothing was selected" >&2
   echo "and every frame after this would be the default entry, not \"$NAME\". See entry-$NAME-menu-*.png" >&2
-  exit 3
+  orion_refuse "NOT MEASURED: the menu did not take the keypress (bar $BAR -> $NEWBAR), so nothing was selected and every frame after it is the default entry, not \"$NAME\"" 3
 fi
 # AN ENTRY THAT ASKS A QUESTION HAS TO BE ANSWERED, because that is what the person at the
 # machine does. Run 52542612970: the asking installer drew "Select a language" with English
@@ -321,8 +324,7 @@ if [ "$NAME" = "fail-safe-graphics" ]; then
     echo "FAIL: the fail-safe entry promised graphics and drew a console ($VERDICT)" >&2
     exit 1
   elif [ "$DESKTOP_RC" -eq 3 ]; then
-    echo "NOT MEASURED: the fail-safe entry's frames carry no pixel verdict ($VERDICT)" >&2
-    exit 3
+    orion_refuse "NOT MEASURED: the fail-safe entry's frames carry no pixel verdict ($VERDICT)" 3
   fi
 fi
 # The entry that promises a desktop is judged by its own report first, and by pixels second.
@@ -366,9 +368,7 @@ fi
 if [ "$FRAME_RC" -ne 0 ]; then
   case "$VERDICT" in
     *left_menu=no*)
-      echo "NOT MEASURED: $NAME never left the boot menu in ${SECS}s - every frame is the menu"
-      echo "still on screen, so the Return never took and nothing about this entry was exercised."
-      echo "That is a fact about the keypress, not about the entry: see entry-$NAME-menu-*.png." ;;
+      orion_refuse "NOT MEASURED: $NAME never left the boot menu in ${SECS}s - every frame is the menu still on screen, so the Return never took and nothing about this entry was exercised (see entry-$NAME-menu-*.png)" 3 ;;
     *)
       # THE SCREEN LEFT THE MENU AND THEN DREW NOTHING IS A FINDING, NOT A SKIP. The entry was
       # selected, the machine took the Return, the menu went away, and the tool or the session
@@ -382,10 +382,8 @@ if [ "$FRAME_RC" -ne 0 ]; then
           echo "screen. See entry-$NAME-t*.png and the serial log this step keeps."
           exit 1 ;;
       esac
-      echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
-      echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png." ;;
+      orion_refuse "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor, so this capture measured nothing about this entry (see entry-$NAME-t*.png)" 3 ;;
   esac
-  exit 3
 fi
 # A CONSOLE THAT SAID NOTHING IS NOT AN ENTRY THAT BOOTED. Run 52194079668, 2026-12-28: this step
 # reported SUCCESS for "install, the one that asks" while its serial log was 0 bytes - no boot text, no

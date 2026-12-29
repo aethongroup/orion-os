@@ -42,6 +42,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "build-iso.yml")
 HELPER = os.path.join(ROOT, "tools", "ci", "could-not-run.sh")
 CALL = re.compile(r'could-not-run\.sh\s+"([^"]+)"')
+# The scripts that boot the disc refuse inside themselves, with exit 3 and exit 4, and never call the
+# helper in the workflow. Each files its refusal under ORION_STEP_NAME, so every step that runs one has to
+# carry its own name.
+BOOT_SCRIPTS = ("build/boot-test.sh", "build/boot-entry-frame.sh", "build/boot-entry-test.sh")
 
 try:
     import yaml
@@ -119,11 +123,30 @@ def workflow_problems(doc):
         callers = []
         for step in steps:
             body = str((step or {}).get("run") or "")
+            step_name = (step.get("name") or "").strip()
+            # A STEP THAT RUNS ONE OF THE BOOT SCRIPTS REFUSES THROUGH THEM, NOT THROUGH THE WORKFLOW. The
+            # scripts call tools/ci/refuse.sh, which files the sentence under ORION_STEP_NAME, so a step that
+            # runs one must carry its own name - and the check has to live here rather than in the scripts,
+            # because a script cannot know which step's name the workflow gave it. Measured 2026-12-29, run
+            # 52542612970: two boot steps concluded failure and neither script could say whether it had
+            # refused or found something wrong. A step that runs a self-test boots nothing and is left alone.
+            booting = [script for script in BOOT_SCRIPTS if script in body]
+            if booting and "--self-test" not in body:
+                named = str(((step or {}).get("env") or {}).get("ORION_STEP_NAME") or "").strip()
+                if not named:
+                    out.append("job %r step %r runs %s, which refuses with its own sentence, but the step "
+                               "sets no ORION_STEP_NAME - so a refusal in it reaches the verdict as a plain "
+                               "failure, the same word as a step that broke"
+                               % (job_name, step_name, booting[0]))
+                elif named != step_name:
+                    out.append("job %r step %r runs %s with ORION_STEP_NAME %r, which is not this step's name "
+                               "- the verdict matches a marker to a step by that name, so this refusal would "
+                               "be filed against another step or lost"
+                               % (job_name, step_name, booting[0], named))
             names = CALL.findall(body)
             if not names:
                 continue
             callers.append(step)
-            step_name = (step.get("name") or "").strip()
             for passed in names:
                 if passed.strip() != step_name:
                     out.append("job %r step %r calls the helper with the name %r, which is not the step it "
@@ -230,6 +253,18 @@ def selftest():
                     s["run"] = CALL.sub('could-not-run.sh "a name that is not this step"', s["run"])
                     return
 
+    def boot_step_without_name(d):
+        for s in d["jobs"]["build"]["steps"]:
+            if "build/boot-entry-frame.sh" in str(s.get("run") or ""):
+                s.pop("env", None)
+                return
+
+    def boot_step_wrong_name(d):
+        for s in d["jobs"]["build"]["steps"]:
+            if "build/boot-entry-frame.sh" in str(s.get("run") or ""):
+                s.setdefault("env", {})["ORION_STEP_NAME"] = "Boot menu entry - some other entry"
+                return
+
     def upload_without_always(d):
         for job in d["jobs"].values():
             for s in job.get("steps") or []:
@@ -242,6 +277,8 @@ def selftest():
         ("a verdict job that downloads nothing", drop_download),
         ("a call site naming a different step", wrong_name),
         ("an upload that only runs on success", upload_without_always),
+        ("a boot step that names no step for its refusals", boot_step_without_name),
+        ("a boot step that names another step's name", boot_step_wrong_name),
     ):
         if not mutated(fn):
             failures.append("the check passed a workflow with %s" % label)
@@ -252,8 +289,9 @@ def selftest():
         return 1
     print("PASS: a planted refusing step writes its own sentence to a marker, the marker is read back and "
           "printed in the verdict under could_not_measure with the step removed from failed_steps, a step "
-          "that really broke keeps its failure, the counts are not rewritten, and the workflow uploads the "
-          "markers from every job that can refuse and downloads them in the verdict job")
+          "that really broke keeps its failure, the counts are not rewritten, the workflow uploads the "
+          "markers from every job that can refuse and downloads them in the verdict job, and every step "
+          "that runs a boot script carries its own ORION_STEP_NAME so the refusals inside it can be filed")
     return 0
 
 
