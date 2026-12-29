@@ -1,1 +1,1 @@
-{"at":"2026-12-29T16:18:22Z","run":"52542612970","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s) [still in step 74, the disk install: 913s of 5400s, last sign of life 5s ago]","stage":"none","elapsed":913}
+{"at":"2026-12-29T16:19:18Z","run":"52542612970","job":"build","phase":"installing (waiting for the installer to finish and reboot, up to 5400s)","stage":"install-start","elapsed":969}
