@@ -39,6 +39,27 @@ ROOT = os.path.dirname(HERE)
 WORKFLOWS = os.path.join('.github', 'workflows')
 
 
+
+def duplicates(node, trail=''):
+    """Every key that appears twice in one mapping, as (where, first line, second line)."""
+    import yaml
+    found = []
+    if isinstance(node, yaml.MappingNode):
+        seen = {}
+        for key, value in node.value:
+            name = getattr(key, 'value', None)
+            if name in seen:
+                found.append(('%s%s' % (trail + '.' if trail else '', name),
+                              seen[name], key.start_mark.line + 1))
+            else:
+                seen[name] = key.start_mark.line + 1
+            found.extend(duplicates(value, '%s%s' % (trail + '.' if trail else '', name)))
+    elif isinstance(node, yaml.SequenceNode):
+        for index, value in enumerate(node.value):
+            found.extend(duplicates(value, '%s[%d]' % (trail, index)))
+    return found
+
+
 def check(tree):
     """(count, failures) for one tree. A failure is (file, why)."""
     directory = os.path.join(tree, WORKFLOWS)
@@ -59,6 +80,21 @@ def check(tree):
             lines = [ln.strip() for ln in str(exc).splitlines() if ln.strip()]
             failures.append((name, 'does not parse: ' + ' '.join(lines[:2])[:300]))
             continue
+        # A DUPLICATE KEY IS A FILE GITHUB REFUSES AND PYYAML ACCEPTS. Measured 2026-12-29: commit 07eae8d
+        # added `if-no-files-found: error` twice to one step's `with:`, PyYAML kept the last and this check
+        # passed, and GitHub created run 52527999432 - named `.github/workflows/build-iso.yml` rather than
+        # "Build ORION OS ISO", created and last updated in the same second, ZERO JOBS - for a workflow it
+        # would not read. That is the same empty run this check exists to name, arriving by a door it did not
+        # watch. So the tree is composed as well as loaded: a key that appears twice in one mapping is named
+        # with both line numbers.
+        try:
+            with open(path, encoding='utf-8') as fh:
+                node = yaml.compose(fh)
+        except Exception:
+            node = None
+        for where, first, second in duplicates(node):
+            failures.append((name, 'declares %s twice (lines %d and %d): YAML keeps the last and GitHub refuses '
+                                   'the file, which is a run with zero jobs' % (where, first, second)))
         if not isinstance(doc, dict):
             failures.append((name, 'parses to %s, not a workflow' % type(doc).__name__))
             continue
@@ -93,6 +129,16 @@ def self_test():
             'a file with conflict markers in it is named as not parsing: %s'
             % ('; '.join('%s %s' % (n, why) for n, why in bad) or 'nothing was named'))
         os.remove(os.path.join(d, 'broken.yml'))
+        with open(os.path.join(d, 'twice.yml'), 'w') as fh:
+            fh.write('name: twice\non:\n  workflow_dispatch:\njobs:\n  one:\n    runs-on: ubuntu-latest\n'
+                     '    steps:\n      - uses: actions/upload-artifact@v4\n        with:\n'
+                     '          name: x\n          if-no-files-found: error\n          if-no-files-found: error\n')
+        count, bad = check(td)
+        say(any(n == 'twice.yml' and 'declares' in why and 'twice' in why for n, why in bad),
+            'a key declared twice in one mapping is named with both lines, because GitHub refuses that file '
+            'and PyYAML keeps the last: %s'
+            % ('; '.join('%s %s' % (n, why) for n, why in bad) or 'nothing was named'))
+        os.remove(os.path.join(d, 'twice.yml'))
         with open(os.path.join(d, 'nojobs.yml'), 'w') as fh:
             fh.write('name: empty\non:\n  workflow_dispatch:\n')
         count, bad = check(td)
@@ -105,7 +151,7 @@ def self_test():
         count, bad = check(td)
         say(count == 0 and bad and 'no .github/workflows directory' in bad[0][1],
             'a tree with no workflow directory is a failure to look, not a pass')
-    print('check-workflows-parse: %s' % ('all four directions answer right' if not fails
+    print('check-workflows-parse: %s' % ('all five directions answer right' if not fails
                                          else '%d case(s) wrong' % fails))
     return 1 if fails else 0
 

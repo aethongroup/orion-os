@@ -1684,7 +1684,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
-          if-no-files-found: error
           # AN EMPTY DOWNLOAD IS NOT AN IMAGE. Run 52525047428 built no disc - Build ISO failed in 88 seconds -
           # and this step went GREEN on a pattern that matched nothing, carrying the split job into QEMU with
           # an empty /tmp/iso. A thing that finds nothing reporting success is the sixth one of these today, so
