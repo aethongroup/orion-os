@@ -1768,7 +1768,7 @@ jobs:
   # stops it before anything is uploaded.
   #
   # The workspace is rebuilt from the artifacts the run produced, because a job does not
-  # inherit another job's disk: the image from orion-iso-<run>-<sha>, the screenshots and
+  # inherit another job's disk: the image from <ISO_STEM>-<run>-<sha>, the screenshots and
   # build log from orion-os-evidence, the installer's transcript and install frames from
   # orion-os-install-proof. The three refusal facts below are unchanged - they read the same
   # files at the same paths, which is the point of restoring them at those paths.
@@ -1826,7 +1826,7 @@ jobs:
         run: |
           set -u
           n=$(find . -maxdepth 2 -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) | wc -l)
-          echo "downloaded $n ISO file(s) matching orion-iso-${{ github.run_number }}-*"
+          echo "downloaded $n ISO file(s) matching *-${{ github.run_number }}-${{ github.sha }} - the name the build uploads, ISO_STEM-<run>-<sha>"
           find . -maxdepth 2 -type f -name '*.iso*' -o -maxdepth 2 -type f -name '*.img' | head -10
           if [ "$n" -eq 0 ]; then
             bash tools/ci/could-not-run.sh "The ISO arrived, and this says how much of it" "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so there is nothing here to measure. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is."
@@ -1864,8 +1864,8 @@ jobs:
               echo "ok: $1 ($(stat -c%s "$1") bytes, from $2)"
             fi
           }
-          check output/$ISO_NAME "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
-          check output/SHA256SUMS.txt "artifact orion-iso-${{ github.run_number }}-${{ github.sha }}"
+          check output/$ISO_NAME "artifact *-${{ github.run_number }}-${{ github.sha }} (the name the build uploads: ISO_STEM-<run>-<sha>)"
+          check output/SHA256SUMS.txt "artifact *-${{ github.run_number }}-${{ github.sha }} (the name the build uploads: ISO_STEM-<run>-<sha>)"
           check install-logs/serial-install.log "artifact orion-os-install-proof"
           check screenshots/install-30-installed-desktop.png "artifact orion-os-install-proof"
           check build.log "artifact orion-os-evidence"
