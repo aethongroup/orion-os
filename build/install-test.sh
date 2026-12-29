@@ -2954,6 +2954,32 @@ else
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
 
+# THE EVIDENCE CLAUSE, IN ONE PLACE. A row that fails must carry what the machine said, not its own
+# conclusion: run 52607354668's four wine rows all read "nothing was started: the launcher does not
+# exist ... the log says: WINE_<product>_NOLAUNCHER=1", which is this harness telling the row it set a
+# flag. The installer's own state and its own last lines were read into WINST and WINSTLOG two rows
+# earlier and never used here, so the record could not say whether Wine refused, the installer crashed,
+# asked a question, or installed somewhere the launcher step does not look.
+wine_evidence(){ # install-state install-log launcher-log -> "<the evidence, in the machine's words>"
+  local inst="${1:-}" instlog="${2:-}" log="${3:-}" out=""
+  if [ -n "$inst" ]; then
+    out="the install said: ${inst}"
+  else
+    out="the install said nothing (no state for this program in /var/lib/orion/firstboot.json)"
+  fi
+  if [ -n "$instlog" ]; then
+    out="${out}; the installer's own last lines: ${instlog}"
+  else
+    out="${out}; the installer left no line in /var/log/orion-firstboot.log for this program"
+  fi
+  if [ -n "$log" ]; then
+    out="${out}; what the launcher wrote, if it ran: ${log}"
+  else
+    out="${out}; the launcher wrote nothing"
+  fi
+  printf '%s' "$out"
+}
+
   # ---- a photograph of each Windows program under Wine, not an exit code ----
   note "stage 4h: the Windows programs under Wine, photographed"
   for wid in whatsapp teams steam winrar; do
@@ -2984,7 +3010,12 @@ echo "WINE_${wid}_PRE=\$(wc -l < /tmp/wine-pre-$wid.txt)"
 if [ -x /usr/local/bin/orion-$wid ]; then
   su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA /usr/local/bin/orion-$wid >/tmp/$wid.log 2>&1 &"
 else
-  echo "WINE_${wid}_NOLAUNCHER=1" >> /tmp/$wid.log
+  # OUR FLAG IS NOT THE PROGRAM'S OUTPUT. This used to be appended to /tmp/$wid.log, and the row
+  # quotes that log as "the log says" - so on run 52607354668 all four rows reported our own sentence
+  # back to themselves ("the log says: WINE_steam_NOLAUNCHER=1") while the installer's own words sat
+  # unread in the install state and the first boot's log. The flag goes to the serial console with the
+  # other WINE_ lines; the program's log stays what the program wrote, which here is nothing.
+  echo "WINE_${wid}_NOLAUNCHER=1"
 fi
 sleep 60
 su orion -s /bin/sh -c "DISPLAY=:0 XAUTHORITY=\$XA wmctrl -l" 2>/dev/null | sed 's/^[^ ]* *[^ ]* *[^ ]* *//' | sort > /tmp/wine-post-$wid.txt
@@ -3039,13 +3070,13 @@ EOS
     if [ "${WDESK:-}" = "present" ] && [ "${WSLIST:-}" != "missing" ] && [ "${WLN:-}" = "present" ]; then
       claim "wine-entry-$wid" "an installed Windows program can be found again: $wid has a launcher entry (${WDESKN:-unnamed}, Exec=${WDESKE:-?}, Icon=${WDESKI:-?}), a row in the shell's own list (${WSLIST}), and the script that entry runs (/usr/local/bin/orion-$wid)" "install-38-$wid.png" "proven"
     else
-      claim "wine-entry-$wid" "an installed Windows program can be found again (it cannot: menu entry ${WDESK:-unread}${WDESKN:+, name ${WDESKN:-none}, exec ${WDESKE:-none}, icon ${WDESKI:-none}}, shell list ${WSLIST:-unread}, launcher script ${WLN:-unread}; the install itself said ${WINST:-nothing}; its own log: ${WINSTLOG:-nothing})" "install-38-$wid.png" "failed"
+      claim "wine-entry-$wid" "an installed Windows program can be found again (it cannot: menu entry ${WDESK:-unread}${WDESKN:+, name ${WDESKN:-none}, exec ${WDESKE:-none}, icon ${WDESKI:-none}}, shell list ${WSLIST:-unread}, launcher script ${WLN:-unread}; $(wine_evidence "${WINST:-}" "${WINSTLOG:-}" "${WLOG:-}"))" "install-38-$wid.png" "failed"
     fi
     if [ "${WLN:-}" = "missing" ]; then
       # Nothing was started: the launcher script is not on the installed system. The windows on
       # screen belong to the desktop, and a row that counts them as the program's is the false
       # pass run 51291555658 shipped four times.
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (nothing was started: /usr/local/bin/orion-$wid does not exist on the installed system, so the ${WALL:-0} window(s) on screen are the desktop's own - the log says: ${WLOG:-empty})" "install-38-$wid.png" "failed"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (nothing was started: /usr/local/bin/orion-$wid does not exist on the installed system, so the ${WALL:-0} window(s) on screen are the desktop's own; $(wine_evidence "${WINST:-}" "${WINSTLOG:-}" "${WLOG:-}"))" "install-38-$wid.png" "failed"
     elif [ -z "${WN:-}" ] || [ -z "${WALL:-}" ]; then
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: the window list could not be read)" "install-38-$wid.png" "unproven"
     elif [ "${WALL:-0}" -eq 0 ] && [ "${XD:-0}" -eq 0 ]; then
@@ -3053,7 +3084,7 @@ EOS
     elif [ "${WNEW:-0}" -ge 1 ]; then
       claim "wine-$wid" "the Windows build of $wid opens a window under Wine (photographed; a window that was not on screen before: ${WNEWT:-unnamed}, launcher ${WLN:-unknown}, ${WN:-0} window(s) on the desktop in total)" "install-38-$wid.png" "proven"
     else
-      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: no window appeared that was not already on screen, ${WN:-0} window(s) on the desktop in total, launcher ${WLN:-unknown}, its log: ${WLOG:-empty})" "install-38-$wid.png" "failed"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (it did not: no window appeared that was not already on screen, ${WN:-0} window(s) on the desktop in total, launcher ${WLN:-unknown}; $(wine_evidence "${WINST:-}" "${WINSTLOG:-}" "${WLOG:-}"))" "install-38-$wid.png" "failed"
     fi
     run_step "wine_kill_$wid" 120 <<EOS
 # The pattern used to be the bare program name, and this script's own command line is
