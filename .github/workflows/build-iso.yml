@@ -1806,7 +1806,14 @@ jobs:
       - name: The ISO this run built
         uses: actions/download-artifact@v4
         with:
-          pattern: orion-iso-${{ github.run_number }}-*
+          # THE PATTERN IS THE NAME THE BUILD ACTUALLY UPLOADED, and it stopped being that when the
+          # artifact took the product's own name. Run 52542612970, 2026-12-29: the build uploaded
+          # orbit-os-0.9-523-55bd50f248e297522f3c9d85efcf09a441506775 (2504296622 bytes, plus a -parts
+          # twin), the upload step names it ${{ env.ISO_STEM }}-<run>-<sha>, and this line still asked for
+          # orion-iso-523-*, so nothing arrived and the guard below said "the build job produced none" -
+          # a false sentence about a build that had produced a 2.5 GB image. No wildcard on the tail, so
+          # the -parts twin cannot be merged in beside the whole disc.
+          pattern: '*-${{ github.run_number }}-${{ github.sha }}'
           # AN EMPTY DOWNLOAD IS NOT AN IMAGE, and `if-no-files-found` cannot say so here: it is an
           # upload-artifact input, not a download-artifact one. Run 52534741190 was annotated "Unexpected
           # input(s) 'if-no-files-found'" and the step still went on to a later script's exit 3, so the guard
@@ -2075,7 +2082,14 @@ jobs:
       - name: The ISO this run built
         uses: actions/download-artifact@v4
         with:
-          pattern: orion-iso-${{ github.run_number }}-*
+          # THE PATTERN IS THE NAME THE BUILD ACTUALLY UPLOADED, and it stopped being that when the
+          # artifact took the product's own name. Run 52542612970, 2026-12-29: the build uploaded
+          # orbit-os-0.9-523-55bd50f248e297522f3c9d85efcf09a441506775 (2504296622 bytes, plus a -parts
+          # twin), the upload step names it ${{ env.ISO_STEM }}-<run>-<sha>, and this line still asked for
+          # orion-iso-523-*, so nothing arrived and the guard below said "the build job produced none" -
+          # a false sentence about a build that had produced a 2.5 GB image. No wildcard on the tail, so
+          # the -parts twin cannot be merged in beside the whole disc.
+          pattern: '*-${{ github.run_number }}-${{ github.sha }}'
           path: /tmp/iso
 
       - name: The ISO arrived, and this says how much of it
@@ -2173,7 +2187,14 @@ jobs:
       - name: The ISO this run built
         uses: actions/download-artifact@v4
         with:
-          pattern: orion-iso-${{ github.run_number }}-*
+          # THE PATTERN IS THE NAME THE BUILD ACTUALLY UPLOADED, and it stopped being that when the
+          # artifact took the product's own name. Run 52542612970, 2026-12-29: the build uploaded
+          # orbit-os-0.9-523-55bd50f248e297522f3c9d85efcf09a441506775 (2504296622 bytes, plus a -parts
+          # twin), the upload step names it ${{ env.ISO_STEM }}-<run>-<sha>, and this line still asked for
+          # orion-iso-523-*, so nothing arrived and the guard below said "the build job produced none" -
+          # a false sentence about a build that had produced a 2.5 GB image. No wildcard on the tail, so
+          # the -parts twin cannot be merged in beside the whole disc.
+          pattern: '*-${{ github.run_number }}-${{ github.sha }}'
           path: /tmp/iso
 
       - name: The ISO arrived, and this says how much of it
