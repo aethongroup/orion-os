@@ -1,7 +1,7 @@
 {
- "run_id": "52525047428",
- "head_sha": "ba34e14f53274b5ead7cefbaa2c1f6210e3a0d7a",
- "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52525047428",
+ "run_id": "52534741190",
+ "head_sha": "b6cf5abbc8b47d9d9475d6543b9ff75e5d800b9a",
+ "run_url": "https://github.com/aethongroup/orion-os/actions/runs/52534741190",
  "workflow": "build-iso.yml",
  "verdict": "failure",
  "note": "verdict is the build job's result. gate_exit and gate_last_line are the language gate's own refusal when it made one; last_completed_step and step_in_progress are where the build job stopped, which is how a runner that died reads differently from a gate that refused. failed_steps are steps that ran and failed, not_run_steps are steps that never executed and say nothing about the code they guard, and unmeasured_steps are steps with no conclusion; step_states counts every step before it was sorted. The stage rows and frames are in the run artifacts.",
@@ -11,11 +11,11 @@
  "gate_exit_step": "Every key the selected shell can show exists in its language packs",
  "gate_no_refusal": "PASS: every drawn key is in every pack, on the frozen list, or on the dated waiver above",
  "step_states": {
-  "steps_seen": 101,
-  "failed": 1,
+  "steps_seen": 104,
+  "failed": 3,
   "not_run": 23,
-  "unmeasured": 6,
-  "succeeded": 71
+  "unmeasured": 1,
+  "succeeded": 77
  },
  "step_states_is": "one entry per step, counted before it was classified: a step that ran and failed is under failed_steps, a step that never executed is under not_run_steps and says nothing about the code it guards, and a step with no conclusion is under unmeasured_steps. succeeded + failed + not_run + unmeasured = steps_seen The steps of \"Publish this run's own verdict\" are not counted: that job writes this file, and it reads the run's jobs while it is still running, so its own steps would be unmeasured in every verdict rather than a fact about this run.",
  "step_states_skipped_jobs": [
@@ -25,6 +25,10 @@
   {
    "job": "build",
    "step": "Build ISO"
+  },
+  {
+   "job": "build",
+   "step": "Every language the picker offers renders, not just English"
   }
  ],
  "not_run_steps": [
@@ -148,48 +152,76 @@
  "unmeasured_steps": [
   {
    "job": "split",
-   "step": "QEMU",
-   "status": "in_progress",
-   "conclusion": null
-  },
-  {
-   "job": "split",
-   "step": "Install onto a 64 GB disk, and prove the marker survives a reboot",
-   "status": "pending",
-   "conclusion": null
-  },
-  {
-   "job": "split",
-   "step": "Keep the frames and the serial logs, pass or fail",
-   "status": "pending",
-   "conclusion": null
-  },
-  {
-   "job": "split",
-   "step": "Keep the frame and the serial tail, pass or fail",
-   "status": "pending",
-   "conclusion": null
-  },
-  {
-   "job": "split",
-   "step": "What this job could not measure, kept where the verdict can read it",
-   "status": "pending",
-   "conclusion": null
-  },
-  {
-   "job": "split",
    "step": "Post Run actions/checkout@v4",
-   "status": "pending",
+   "status": "in_progress",
    "conclusion": null
   }
  ],
  "unmeasured_steps_is": "these steps carry no conclusion: the record was read while they were queued or running, or stopped before the machine answered - not a failure of what they were there to prove",
- "last_completed_step": "181 Complete job (success)",
+ "could_not_measure": [
+  {
+   "job": "split",
+   "step": "Install onto a 64 GB disk, and prove the marker survives a reboot",
+   "sentence": "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to install - the build job produced no artifact, or it was not downloaded here",
+   "exit": 3
+  }
+ ],
+ "could_not_measure_is": "these steps concluded \"failure\" and left a marker saying they did not measure what they were there to prove. They are out of failed_steps and their own sentence is printed here, because GitHub records exit 3 and exit 1 with the same word. step_states still counts them as failed: that is the conclusion the run recorded, and this list is the correction to it, not a recount",
+ "failed_step_words": [
+  {
+   "step": "Build ISO",
+   "outcome": "failure",
+   "lines": [
+    "  not shipped: davinci        Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed unattended.",
+    "  not shipped: jdk            Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing on the machine for 215 MB.",
+    "  not shipped: kiro-ide       Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.",
+    "  not shipped: driver-booster This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.",
+    "  not shipped: aio-runtimes   Not a program: it is the set of Windows libraries other Windows programs need. It belongs inside Wine, not in the system.",
+    "  not shipped: electron-45    This is a development runtime, not a program a person opens. Electron apps come with their own copy.",
+    "== the programs the image ships: registry and first-run state ==",
+    "PASS: 14 programs on the desktop, 5 tools beside them, every one installed by this image",
+    "wrote 14 entries to apps.d and 5 to tools.d, and 4 first-run seeds to etc/skel",
+    "== check the palettes and the shell seed ==",
+    "all 8 palettes legible in dark and light",
+    "seed carries all 8 of the shell's settings, and --ac/--acRGB agree with the accent the wallpaper engine reads",
+    "PASS: 3 command(s) (launcher, perfpanel, perfread); each presses a control the page has, or is written by the device harness (focus at boot-test.sh:151, launcher at boot-test.sh:1252, not-a-command at boot-test.sh:1454, perfpanel at boot-test.sh:1561, perfread at boot-test.sh:1564)",
+    "== fetch the web apps' own icons ==",
+    "  orion-whatsapp-web     /usr/share/orion/webapp-icons/whatsapp.png",
+    "  orion-teams-web        /usr/share/orion/webapp-icons/teams.ico",
+    "== lb config ==",
+    "[2026-12-29 13:55:48] lb config noauto --mode debian --distribution bookworm --architectures amd64 --binary-images iso-hybrid --archive-areas main --security false --memtest memtest86+ --bootappend-live boot=live components hostname=orion username=orion splash loglevel=4 console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles --iso-application ORBIT by DATUM --iso-publisher DATUM --iso-volume ORBIT --linux-flavours amd64 --linux-packages linux-image --debian-installer live --debian-installer-distribution bookworm --debian-installer-gui false --firmware-binary false --firmware-chroot false --mirror-bootstrap http://deb.debian.org/debian --mirror-chroot http://deb.debian.org/debian --mirror-chroot-security http://deb.debian.org/debian-security --mirror-binary http://deb.debian.org/debian --mirror-binary-security http://deb.debian.org/debian-security --parent-mirror-bootstrap http://deb.debian.org/debian --parent-mirror-chroot http://deb.debian.org/debian --parent-mirror-binary http://deb.debian.org/debian",
+    "P: Creating config tree for a debian/bookworm/amd64 system",
+    "P: Symlinking hooks...",
+    "== install orion config tree ==",
+    "wrote 98 languages into the stick page (2 hand-written, 96 injected), 22 strings each",
+    "listed 5 things at the stick's root; the page is 245729 bytes",
+    "  isolinux                      dir  2026-12-29  The boot files: what starts when this stick boots",
+    "  autorun.inf                   378  2026-12-29  The name and icon this drive shows",
+    "  ORBIT.html                 245729  2026-12-29  This menu",
+    "  ORBIT.ico                   81642  2026-12-29  The icon this drive shows",
+    "  Start ORBIT.cmd               954  2026-12-29  Opens this menu on Windows",
+    "menu languages: ORION_MENU_LANGS=1, the disc's menu will be written in six languages",
+    "== brand (one file names the product) ==",
+    "brand artifacts match brand.env: ORBIT",
+    "== the boot header (a stamp, from brand.env) ==",
+    "make-splash: the header carries both languages (NotoSansArabic-Regular.ttf)",
+    "make-splash: wrote /home/runner/work/orion-os/orion-os/build/live/includes.binary/isolinux/splash.png (Preview build 0.9 / Debian 12  \u00b7  Linux 6.1)",
+    "measured tree: b6cf5abbc",
+    "== packing the selected, preflight-checked shell pin ==",
+    "== shell provenance (the image ships the deployed shell byte for byte) ==",
+    "SHELL PROVENANCE FAILED: lang/ar.json is 7c9e6a7669ff4bbd, recorded c0dcbbec70824e6b",
+    "SHELL PROVENANCE FAILED:",
+    "  lang/ar.json is 7c9e6a7669ff4bbd, recorded c0dcbbec70824e6b"
+   ]
+  }
+ ],
+ "failed_step_words_is": "the failing steps own last lines, kept by a step that runs after them, so a red has a reason attached without a token",
+ "last_completed_step": "187 Complete job (success)",
  "build_job_status": "completed",
  "rows": {
-  "file": "proof/rows-52525047428.txt",
+  "file": "proof/rows-52534741190.txt",
   "state": "absent",
-  "why": "the rows file this run wrote says so itself: no rows: the heartbeat's own record names run 52247389390, not 52525047428, so the rows on that branch are run 52247389390's table. A borrowed table is not this run's table, so none was written: a missing row, not an empty run"
+  "why": "the rows file this run wrote says so itself: no rows: the heartbeat's own record names run 52247389390, not 52534741190, so the rows on that branch are run 52247389390's table. A borrowed table is not this run's table, so none was written: a missing row, not an empty run"
  },
  "branch": "main"
 }
