@@ -188,17 +188,9 @@
     "at": 752,
     "english": "Ask the browser"
    },
-   "s3_p_ceilline": {
-    "at": 758,
-    "english": "Clock ceiling"
-   },
    "s3_p_clip": {
     "at": 762,
     "english": "Clipboard read"
-   },
-   "s3_p_cpuline": {
-    "at": 765,
-    "english": "Processors online"
    },
    "s3_p_denied": {
     "at": 767,

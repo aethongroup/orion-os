@@ -292,6 +292,9 @@ jobs:
             fi
           done
           python3 build/fetch-shell.py --expect-index "$SERVED_SHA" --expect-stamp "$SERVED_STAMP"
+          # The record's upstream digests are measured against the site at the pin, so they are refreshed in
+          # the same run that moves the pin: one act, and the check above never has to guess.
+          python3 build/record-upstream.py --write
 
       # THE INDEX IS A DESCRIPTION OF THE PACKS, SO IT MOVES WITH THEM.
       #
@@ -481,6 +484,12 @@ jobs:
           printf '%s\n' "The tree is one generation, or say which check broke" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           set -euo pipefail
           python3 build/verify-shell.py
+          # EVERY FILE THE RECORD LISTS NAMES ITS UPSTREAM OR SAYS WHY IT HAS NONE. Measured 2026-12-29: of
+          # the 99 lang entries only three carried upstream_sha256, so the verifier could speak about 1,650
+          # files and not about the rest, and "no upstream" read like a gap rather than a fact. The check
+          # needs no network: the declaration is measured by --write where the site is fetched, and this
+          # refuses a file that carries neither field.
+          python3 build/record-upstream.py --check
           # The verifier reads the fills record and the fills revert consumes what it reads, so the second
           # run in one tree used to report be and ceb as broken provenance. The fixture is that sequence.
           sh build/tests/shell-provenance-repeat.sh
