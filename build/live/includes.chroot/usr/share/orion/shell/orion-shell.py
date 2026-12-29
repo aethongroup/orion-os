@@ -2371,6 +2371,20 @@ class Shell:
             "}catch(e){return 'err:'+((e&&e.message)||e)}"
             "})()"
         ),
+        # WHAT THE PANEL IS SHOWING, FROM THE PAGE'S OWN STATE. perfread returns the rendered rows,
+        # and the rows are localized: a marked copy of the boot reading says "read previously from the
+        # machine, not now" in whatever language the session is in, so a row that greps the text cannot
+        # tell a marked copy from a live reading in Arabic. PERF.cached is the flag the panel itself
+        # sets when it settles on the copy (index.html, perfFromHost and perfLoad), so the row reads that.
+        "perfstate": (
+            "(function(){"
+            "try{"
+            "if(typeof PERF==='undefined'){return 'no:perf';}"
+            "return JSON.stringify({loaded:!!PERF.loaded,cached:!!PERF.cached,"
+            "has:!!(PERF.data&&typeof PERF.data==='object'),why:String(PERF.why||'')});"
+            "}catch(e){return 'err:'+((e&&e.message)||e)}"
+            "})()"
+        ),
         "perfread": (
             "(function(){"
             "try{"

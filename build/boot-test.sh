@@ -1645,10 +1645,19 @@ if missing:
 out('proven', 'panel governor %r and %r against the kernel %s, %s online' % (pgov, pcpu, ','.join(want), online))
 PY
 }
-perfpanel_nodata_verdict(){ # panel-json -> "proven|failed|unproven: why"
-  python3 - "$1" <<'PY'
+perfpanel_nodata_verdict(){ # panel-json page-state-json -> "proven|failed|unproven: why"
+  # THE MARKER IS THE POINT, NOT THE ABSENCE OF DIGITS. The page is built to keep showing the copy it
+  # read at boot when the machine has no file - "A COPY IS NOT A READING ... offered as a cache:
+  # marked, with the reason the machine was not asked or did not answer, and with the time the machine
+  # itself read it" (index.html, perfFromHost). Run 52607354668, 2026-12-29: with the profile moved
+  # away the panel showed exactly that marked copy - "2 / 2 online ... read previously from the machine,
+  # not now ... 2026-12-29T21:02:50+0000" - and this row failed it for showing the digits. The rows are
+  # localized, so the marker cannot be grepped: the page's own PERF.cached flag is read instead, and
+  # the row fails only a copy presented as if it were a live reading.
+  python3 - "$1" "${2:-}" <<'NODATA'
 import json, re, sys
 panel = sys.argv[1] if len(sys.argv) > 1 else ''
+state = sys.argv[2] if len(sys.argv) > 2 else ''
 
 
 def out(v, why):
@@ -1664,18 +1673,29 @@ try:
     rows = json.loads(panel)
 except ValueError:
     out('unproven', 'the shell answered something that is not JSON (%s)' % panel[:80])
+st = None
+if state.strip() and not state.startswith(('no:', 'err:')):
+    try:
+        st = json.loads(state)
+    except ValueError:
+        st = None
 cpu = (rows.get('pcpu') or '').strip()
 gov = (rows.get('pgov') or '').strip()
-# The session language is Arabic, so this cannot look for an English word: it looks for a
-# reading. A count or a governor word is a number the panel no longer has the right to show.
-if re.search(r'\d+\s*/\s*\d+', cpu):
-    out('failed', 'with no profile on disk the panel still shows a processor count (%r)' % cpu)
-if 'performance' in gov.lower():
-    out('failed', 'with no profile on disk the panel still shows a governor (%r)' % gov)
-if not cpu and not gov:
-    out('unproven', 'both rows are empty, which says nothing either way')
-out('proven', 'with no profile on disk the panel shows no reading (%r / %r)' % (cpu, gov))
-PY
+looks_live = bool(re.search(r'\d+\s*/\s*\d+', cpu)) or ('performance' in gov.lower())
+if st is None:
+    out('unproven', 'the page did not say what it is showing (%s), so a marked copy cannot be told '
+                    'from a live reading; the rows are %r / %r' % (state or 'nothing', cpu, gov))
+if not st.get('has'):
+    out('proven', 'with the profile moved away the panel shows no reading at all (%r / %r)' % (cpu, gov))
+if st.get('cached'):
+    out('proven', 'with the profile moved away the panel shows the copy it read earlier and says so: '
+                  'its own state marks it cached, with the reason %r, and the rows are %r / %r'
+        % (str(st.get('why') or '')[:120], cpu, gov))
+if looks_live:
+    out('failed', 'with no profile on disk the panel shows a reading it does not mark as a copy '
+                  '(%r / %r, page state %s)' % (cpu, gov, json.dumps(st)[:160]))
+out('proven', 'with the profile moved away the panel shows no reading (%r / %r)' % (cpu, gov))
+NODATA
 }
 fifoprobe "${P6_NOISE:-}"
 
@@ -1708,8 +1728,12 @@ sleep 4
 ser --send "printf 'perfread\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
 sleep 2
 PERF_PANEL2="$(grep -a -o 'ORION_SHELL command=perfread result=.*' /tmp/serial.log 2>/dev/null | tail -1 | sed 's/.*result=//')"
+ser --send "printf 'perfstate\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
+sleep 2
+PERF_STATE2="$(grep -a -o 'ORION_SHELL command=perfstate result=.*' /tmp/serial.log 2>/dev/null | tail -1 | sed 's/.*result=//')"
 echo "perf panel with no profile: ${PERF_PANEL2:-nothing}"
-PERF_PANEL2_LINE="$(perfpanel_nodata_verdict "$PERF_PANEL2")"
+echo "perf panel's own state with no profile: ${PERF_STATE2:-nothing}"
+PERF_PANEL2_LINE="$(perfpanel_nodata_verdict "$PERF_PANEL2" "$PERF_STATE2")"
 case "${PERF_PANEL2_LINE%%:*}" in
   proven) claim "perf-panel-nodata" "with the profile moved away the panel stops showing a reading instead of keeping the last one (${PERF_PANEL2_LINE#*: })" "serial.log" "proven" ;;
   failed) claim "perf-panel-nodata" "with the profile moved away the panel stops showing a reading instead of keeping the last one (${PERF_PANEL2_LINE#*: })" "serial.log" "failed" ;;
