@@ -1,1 +1,1 @@
-{"at":"2026-12-29T18:55:55Z","run":"52542612970","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":10366}
+{"at":"2026-12-29T18:58:14Z","run":"52542612970","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose [still in step 74, the first boot of the installed system: 10505s of 5400s, last sign of life 139s ago]","stage":"none","elapsed":10505}
