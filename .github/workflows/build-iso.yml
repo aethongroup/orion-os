@@ -728,6 +728,14 @@ jobs:
         timeout-minutes: 10
         run: python3 build/check-step-bounds.py --selftest && python3 build/check-step-bounds.py
 
+      # "NO LOG" IS NOT ONE FACT. Run 52514160900's install keeper said the install step wrote no log while
+      # the install step had never run at all - its conclusion was "skipped" - so the sentence read as an
+      # install fault and pointed a reader at the wrong step. The keeper now asks the install step's own
+      # outcome, and this drives it with each one: skipped, failure, success, and a run that recorded none.
+      - name: A missing install log names why it is missing
+        timeout-minutes: 6
+        run: python3 build/check-install-log-keeper.py --self-test
+
       # ABSENT, NEVER-RAN AND FAILED ARE THREE FACTS, AND THE VERDICT FILE KEPT TWO. proof/iso-last-run.json
       # listed only steps whose conclusion was "failure" under a key that promised "every failed step", so a
       # step blocked by an earlier one and a step cancelled with the run both vanished - and the difference
@@ -1482,14 +1490,38 @@ jobs:
         # something upstream has already gone wrong, which is the last place to leave a step unbounded. It copies
         # three small files, so ten minutes is a ceiling and not a schedule.
         timeout-minutes: 10
+        # THE INSTALL STEP'S OWN CONCLUSION, SO "NO LOG" NAMES ITS CAUSE. Run 52514160900 printed "the install
+        # step wrote no install-logs/install-step.log, so its own words were not kept" while the install step
+        # had never run: its own conclusion was "skipped", because Build ISO was skipped after the
+        # vendored-shell gate refused. The sentence was true and it read as an install fault, and a reader
+        # following it opens the install code instead of the step that actually stopped the run.
+        env:
+          INSTALL_OUTCOME: ${{ steps.installtest.outcome }}
         run: |
           mkdir -p install-logs
           if [ -s install-logs/install-step.log ]; then
             tail -80 install-logs/install-step.log > install-logs/step-tail.txt
             echo "kept the last $(wc -l < install-logs/step-tail.txt) line(s) of the install step"
           else
-            echo "COULD-NOT-RUN: the install step wrote no install-logs/install-step.log, so its own words were not kept - the log is all that run has" > install-logs/step-tail.txt
+            # A MISSING LOG IS FOUR DIFFERENT FACTS. A skipped install step means nothing was measured and the
+            # run's verdict is the step above; a failed one that left no log is a defect in this keeper; a
+            # "success" with no log proved nothing. Each says which it is, in the file and on the run page.
+            case "${INSTALL_OUTCOME:-}" in
+              skipped)
+                echo "COULD-NOT-RUN: the install step never ran - its own conclusion was 'skipped', because the step it depends on above it did not succeed - so there is no install-logs/install-step.log to keep and nothing about the install was measured. The failing step above is this run's verdict, not the install." > install-logs/step-tail.txt ;;
+              failure)
+                echo "the install step ran and failed and left no install-logs/install-step.log: its own words were lost with the runner, which is a defect in this keeper, not in the install" > install-logs/step-tail.txt ;;
+              success)
+                echo "the install step reported success and left no install-logs/install-step.log: a step that cannot show what it did did not prove anything" > install-logs/step-tail.txt ;;
+              *)
+                echo "COULD-NOT-RUN: there is no install-logs/install-step.log and the install step's own conclusion is '${INSTALL_OUTCOME:-not recorded}', so whether it ran is not known from this run" > install-logs/step-tail.txt ;;
+            esac
             cat install-logs/step-tail.txt
+            {
+              echo "### the install step's own words were not kept"
+              echo ""
+              cat install-logs/step-tail.txt
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           fi
           {
             echo "== the last installer line =="
