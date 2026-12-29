@@ -1,20 +1,72 @@
 #!/bin/sh
-# The fail-safe entry promises the vesa driver by carrying xforcevesa on its command line, and
-# until now nothing ever wrote the config that word is supposed to produce. The hook's own record
-# says it: "there was no /etc/X11/xorg.conf on that boot, so live-config's xforcevesa wrote
-# nothing. The word stays on the entry because it is the driver we ask for, but no run has yet
-# proved that it produces one." This writes it, for the boots that carry the word and no others,
-# because a static xorg.conf would force vesa on every entry including the normal one.
+# THE FAIL-SAFE ENTRY'S GRAPHICS CONFIG, DECIDED BY WHAT THE KERNEL ALREADY BOUND.
+#
+# The fail-safe entry promises graphics by carrying xforcevesa on its command line, and this file writes the
+# X config that word stands for, for the boots that carry it and no others - a static xorg.conf would force a
+# driver on every entry including the normal one.
+#
+# WHAT WAS WRONG, in the machine's own words. Run 52542612970, 2026-12-29, the fail-safe entry: X loaded the
+# vesa driver and then said
+#   "vesa: Ignoring device with a bound kernel driver"
+#   "(EE) Screen 0 deleted because of no matching config section."
+#   "(EE) Device(s) detected, but none match those in the config file."
+#   "Fatal server error: (EE) no screens found(EE)"
+# and the same boot's report named the consequence: "orion-console-startx.service loaded failed failed ORION
+# fallback session: start X on vt1 when the boot asked for it". The frames from that boot are a 1280x800 text
+# console, 13% lit, for the whole 540 s window.
+#
+# The cause is a contradiction: vesa only works when nothing else owns the display, and the kernel binds its
+# own driver to /dev/dri/card0 - "Ignoring device with a bound kernel driver" is vesa saying so. The driver for
+# a device a kernel driver has bound is "modesetting", which is why the normal entry works. And nomodeset, the
+# other way to make vesa usable, is refused by the boot-entry hook on purpose: on run 50933423318 it left the
+# machine in 720x400 text for the whole window.
+#
+# So the driver is chosen from the machine, at boot: a /dev/dri/card* means a kernel driver owns the display
+# and X must use modesetting; no card means nothing is bound and vesa is the right last resort - and vesa is
+# only ever ignored when something IS bound, which is the case this now avoids.
 say(){ [ -w /dev/ttyS0 ] && printf 'ORION_VESA_CONF %s\n' "$1" > /dev/ttyS0 2>/dev/null; }
-if ! grep -qw 'xforcevesa' /proc/cmdline 2>/dev/null; then
+CMDLINE="${ORION_CMDLINE_FILE:-/proc/cmdline}"
+DRIDIR="${ORION_DRI_DIR:-/dev/dri}"
+CONFDIR="${ORION_XORG_CONFD:-/etc/X11/xorg.conf.d}"
+
+pick_driver(){ # pick_driver <dir> -> modesetting when a kernel driver owns a card, else vesa
+    if ls "${1:-/dev/dri}"/card* >/dev/null 2>&1; then printf 'modesetting\n'; else printf 'vesa\n'; fi
+}
+
+if [ "${1:-}" = "--self-test" ]; then
+    rc=0
+    t=$(mktemp -d); mkdir -p "$t/dri" "$t/nodri"
+    : > "$t/dri/card0"; : > "$t/nodri/nothing"
+    got=$(pick_driver "$t/dri")
+    [ "$got" = modesetting ] && echo "PASS self-test: a bound kernel driver (a /dev/dri card) selects modesetting, the driver vesa was refusing" || { echo "SELF-TEST FAIL: a card gave '$got'"; rc=1; }
+    got=$(pick_driver "$t/nodri")
+    [ "$got" = vesa ] && echo "PASS self-test: with no card nothing is bound, so vesa is the right last resort" || { echo "SELF-TEST FAIL: no card gave '$got'"; rc=1; }
+    printf 'xforcevesa orion.console-startx=1\n' > "$t/cmdline"
+    ORION_CMDLINE_FILE="$t/cmdline" ORION_DRI_DIR="$t/dri" ORION_XORG_CONFD="$t/conf" sh "$0" >/dev/null 2>&1
+    if grep -q 'Driver     "modesetting"' "$t/conf/10-orion-failsafe.conf" 2>/dev/null; then
+        echo "PASS self-test: the config it writes on this machine names modesetting"
+    else
+        echo "SELF-TEST FAIL: the config it wrote does not name modesetting: $(cat "$t/conf/10-orion-failsafe.conf" 2>/dev/null)"; rc=1
+    fi
+    printf 'boot=live components\n' > "$t/cmdline2"
+    ORION_CMDLINE_FILE="$t/cmdline2" ORION_DRI_DIR="$t/dri" ORION_XORG_CONFD="$t/conf2" sh "$0" >/dev/null 2>&1
+    if [ ! -e "$t/conf2/10-orion-failsafe.conf" ]; then echo "PASS self-test: a boot without xforcevesa writes no config, so the normal entry is untouched"; else echo "SELF-TEST FAIL: a boot without the word still wrote a config"; rc=1; fi
+    rm -rf "$t"
+    echo "orion-vesa-conf self-test: done"
+    exit $rc
+fi
+
+if ! grep -qw 'xforcevesa' "$CMDLINE" 2>/dev/null; then
     say "skipped: xforcevesa is not on the command line"
     exit 0
 fi
-mkdir -p /etc/X11/xorg.conf.d 2>/dev/null || true
-cat > /etc/X11/xorg.conf.d/10-orion-vesa.conf <<'EOV'
+DRIVER="$(pick_driver "$DRIDIR")"
+mkdir -p "$CONFDIR" 2>/dev/null || true
+rm -f "$CONFDIR/10-orion-vesa.conf" 2>/dev/null || true
+cat > "$CONFDIR/10-orion-failsafe.conf" <<EOV
 Section "Device"
-    Identifier "orion-vesa"
-    Driver     "vesa"
+    Identifier "orion-failsafe"
+    Driver     "$DRIVER"
 EndSection
 EOV
-say "wrote /etc/X11/xorg.conf.d/10-orion-vesa.conf (Driver vesa)"
+say "wrote $CONFDIR/10-orion-failsafe.conf (Driver $DRIVER; cards in $DRIDIR: $(ls "$DRIDIR"/card* 2>/dev/null | tr '\n' ' '))"

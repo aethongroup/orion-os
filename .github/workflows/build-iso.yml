@@ -855,7 +855,15 @@ jobs:
         timeout-minutes: 10
         env:
           ORION_STAGE_FILE: ${{ runner.temp }}/typing-selftest-stage.txt
-        run: bash tools/ci/long-step.sh --minutes 10 -- bash build/boot-test.sh --self-test
+        run: |
+          bash tools/ci/long-step.sh --minutes 10 -- bash build/boot-test.sh --self-test
+          # THE FAIL-SAFE ENTRY'S DRIVER RULE, PROVED WITHOUT A BOOT. On run 52542612970 the fail-safe
+          # entry drew a text console because its X config asked for vesa while the kernel had already
+          # bound a driver to /dev/dri/card0 ("vesa: Ignoring device with a bound kernel driver",
+          # "(EE) no screens found"). The rule that now picks the driver is in the image's own script,
+          # so it is proved here, on fixtures, and a self-test nobody runs would be a note rather than
+          # a gate.
+          sh build/live/includes.chroot/usr/local/bin/orion-vesa-conf --self-test
 
       # A stale-shell build is a refusal, and the only way past it is a named switch. This keeps
       # that switch a dispatch-time choice with a stated default in every workflow that sets it,
