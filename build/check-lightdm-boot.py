@@ -69,6 +69,17 @@ NEED_ANY = ("shell_pids", "visible_windows")
 def claim(code, output):
     (out / "verdict.txt").write_text(output + "\n")
     print(output)
+    # THREE PLACES, BECAUSE THE FIRST TWO CANNOT BE READ WITHOUT A TOKEN. The verdict.txt lives in an artifact and
+    # the log lives behind the run's API, and both answer 401 to anyone without one - measured 2026-12-28, when this
+    # lane could read neither and could only say "the proof did not pass". The step summary is part of the run page
+    # and needs nothing, so the sentence goes there as well, in the proof's own words.
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        try:
+            with open(summary, "a", encoding="utf-8") as fh:
+                fh.write("### desktop proof\n\n```\n%s\n```\n" % output)
+        except OSError:
+            pass
     return code
 
 

@@ -1013,19 +1013,20 @@ jobs:
 
       - name: The desktop proof's own verdict stands
         if: ${{ !cancelled() && steps.desktopproof.outcome != 'success' }}
-        # An echo and an exit 1. The bound exists because every step here carries one, and two minutes is
-        # the smallest that is still a bound rather than a formality.
+        # TWO OUTCOMES REACH THIS STEP AND THEY ARE NOT THE SAME FACT. `failure` is the proof's own verdict and it
+        # belongs on the run. `skipped` means the proof never ran because an earlier step stopped the job - and the
+        # run is already red for that reason. Measured 2026-12-28: runs 517 (52340336933) and 518 (52343589640) both
+        # list "The desktop proof's own verdict stands" among their failed steps, and in both the proof step itself
+        # was SKIPPED with 0s - so two builds were reported as desktop-proof failures that never booted anything,
+        # while the proof that did run (run 513, 52279375900) had PASSED in 315 seconds. A step that reports a
+        # failure it did not measure is the same fault as a row that overstates what it proved.
         timeout-minutes: 2
         run: |
-          # A SKIPPED STEP HAS NO EVIDENCE, AND SAYING SO IS THE POINT. Measured 2026-12-28 on run 518: this printed
-          # "the proof step ended skipped and its evidence is in the artifact " - with the name EMPTY - because an
-          # earlier step had failed and PROOF_NAME was never set. A sentence that sends a reader to look nowhere is
-          # worse than no sentence, so the skipped case says there is no artifact rather than naming a blank.
           if [ "${{ steps.desktopproof.outcome }}" = "skipped" ]; then
-            echo "::error title=the desktop proof did not run::run $GITHUB_RUN_ID: the proof step was skipped because an earlier step failed, so there is NO proof artifact to read - read the first failing step above, which is what stopped it"
-          else
-            echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${PROOF_NAME:-<no artifact name was set>}"
+            echo "::notice title=the desktop proof never ran::run $GITHUB_RUN_ID: the proof step was skipped because an earlier step failed, so nothing about the desktop was measured and there is no proof artifact to read. The failing step above is this run's verdict; this step is not."
+            exit 0
           fi
+          echo "::error title=the desktop proof did not pass::run $GITHUB_RUN_ID: the proof step ended ${{ steps.desktopproof.outcome }} and its evidence is in the artifact ${PROOF_NAME:-<no artifact name was set>}"
           exit 1
 
       # The contrast floor cannot see a desktop that drew no icons, and it cannot see a
