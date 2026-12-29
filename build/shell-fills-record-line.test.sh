@@ -10,6 +10,21 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # os.environ["ROOT"]; unexported, the fixture dies with KeyError: 'ROOT' before testing anything, which is a test
 # that has never run. Exported here so it runs for whoever finds it, not only for a caller who happens to set it.
 export ROOT="$root"
+
+# A FIXTURE THAT CANNOT RUN MUST SAY SO IN ITS OWN WORDS. Without this, a machine with no python3 - or a tree
+# without the writer - dies three lines into the first heredoc with a KeyError or a traceback, and to whoever
+# reads the log that looks exactly like a genuine assertion failure. One of those means nothing was tested.
+# So every thing the harness itself needs is checked here, and a missing one exits 3 with COULD-NOT-RUN and a
+# sentence naming what is absent, before any test is attempted.
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "COULD-NOT-RUN: python3 is not on PATH, so the writer could not be driven and nothing was tested"
+  exit 3
+fi
+if [ ! -f "$ROOT/build/shell-fills.py" ]; then
+  echo "COULD-NOT-RUN: $ROOT/build/shell-fills.py is not there, so there is no writer to drive and nothing was tested"
+  exit 3
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
