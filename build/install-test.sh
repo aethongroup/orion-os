@@ -2592,6 +2592,52 @@ su orion -s /bin/sh -c 'pkill -f orion-webapp; pkill -f "class=WhatsApp"' 2>/dev
 echo ORIONSTEP_webapps_kill
 EOS
 
+    # ---- ROW B: WHERE THE ADD WOULD FETCH FROM, AND HOW FAST ----
+    # Two questions were being answered by one row. "Did the add finish inside 1800s" measures GitHub's
+    # link to this runner as much as it measures ORBIT, and a row that can only pass on a fast runner is
+    # a row that fails for reasons nobody can fix. This one measures the SOURCE: the address apt would
+    # use, the version it would install, the bytes it would move, the rate over the first sixty seconds,
+    # and the time to 1 GB projected from that rate. A slow source is a true fact about the source and
+    # the row stays green with the projection in its own sentence. Whether the mechanism works - button,
+    # apt, wine, a program on screen, an entry afterwards - is Row A's question, measured against a local
+    # package set so it never reads the real download's progress.
+    run_step wine_source 240 <<'EOS'
+apt-get install -y --print-uris --no-install-recommends wine wine64 2>/dev/null \
+  | grep -o "^'[^']*'[[:space:]].*" | head -40 > /tmp/wine-uris.txt
+echo "WINE_URIS=$(wc -l < /tmp/wine-uris.txt)"
+echo "WINE_TOTAL=$(awk '{s+=$3} END{print s+0}' /tmp/wine-uris.txt)"
+echo "WINE_FIRST=$(head -1 /tmp/wine-uris.txt | cut -d"'" -f2)"
+echo "WINE_HOST=$(head -1 /tmp/wine-uris.txt | cut -d"'" -f2 | sed -E 's#^https?://([^/]+)/.*#\1#')"
+echo "WINE_VERSION=$(apt-cache policy wine 2>/dev/null | awk '/Candidate:/{print $2; exit}')"
+FIRST=$(head -1 /tmp/wine-uris.txt | cut -d"'" -f2)
+if [ -n "$FIRST" ]; then
+  echo "WINE_RATE=$(curl -sS -o /dev/null --max-time 60 -w '%{speed_download}' "$FIRST" 2>/dev/null || echo 0)"
+fi
+echo ORIONSTEP_wine_source
+EOS
+    WINE_URIS_N="$(grep -o 'WINE_URIS=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINE_TOTAL="$(grep -o 'WINE_TOTAL=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINE_HOST="$(grep -o 'WINE_HOST=.*' "$CURLOG" | tail -1 | cut -d= -f2- | tr -d '\r')"
+    WINE_VERSION="$(grep -o 'WINE_VERSION=.*' "$CURLOG" | tail -1 | cut -d= -f2- | tr -d '\r')"
+    WINE_RATE="$(grep -o 'WINE_RATE=[0-9]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+    WINE_PROJ="$(awk -v b="${WINE_TOTAL:-0}" -v r="${WINE_RATE:-0}" 'BEGIN{
+        if (b <= 0 || r <= 0) { print ""; exit }
+        s = b / r; g = 1073741824 / r;
+        printf "%d bytes at %d bytes/s is %d minute(s); 1 GB at that rate is %d minute(s)", b, r, (s+59)/60, (g+59)/60 }')"
+    echo "windows source: ${WINE_URIS_N:-?} package(s), ${WINE_TOTAL:-?} bytes from ${WINE_HOST:-?}, wine ${WINE_VERSION:-?}, rate ${WINE_RATE:-?} B/s"
+    if [ "${WINE_URIS_N:-0}" -ge 1 ] && [ "${WINE_TOTAL:-0}" -gt 0 ]; then
+      claim "windows-source" "the add would fetch ${WINE_URIS_N} package(s) totalling ${WINE_TOTAL} bytes from ${WINE_HOST:-an unnamed host}, and apt would install wine ${WINE_VERSION:-an unnamed version}" "-" "proven"
+    elif [ -n "${WINE_HOST:-}" ]; then
+      claim "windows-source" "the add names a source but no packages could be counted (${WINE_HOST}, wine ${WINE_VERSION:-unnamed}), so what the add would fetch is unmeasured" "-" "unproven"
+    else
+      claim "windows-source" "the add's source could not be read at all: apt-get --print-uris named no package for wine on this system, so where the add fetches from is unmeasured" "-" "unproven"
+    fi
+    if [ -n "${WINE_PROJ:-}" ]; then
+      claim "windows-source-rate" "the add's source moves data at ${WINE_RATE} bytes/s over sixty seconds, so ${WINE_PROJ}" "-" "proven"
+    else
+      claim "windows-source-rate" "the add's source rate was not measured (packages counted: ${WINE_URIS_N:-0}, bytes: ${WINE_TOTAL:-0}, rate: ${WINE_RATE:-none}), so how long the add would take is unknown" "-" "unproven"
+    fi
+
     # ---- Windows support, turned on the way a person would turn it on ----
     # The first boot now leaves this at not now, so the Windows programs are proved by
     # turning Windows support on from the desktop entry afterwards. The state file
