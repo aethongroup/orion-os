@@ -39,6 +39,12 @@ on:
     # has already replaced. Late is survivable; stale is not.
     - cron: "*/20 * * * *"
   workflow_dispatch:
+  inputs:
+    reissue_fallbacks_reason:
+      description: 'Written reason to re-issue the fallback record at the count this run measures. Empty (the default) keeps the refusal on any rise. Use it when a shell arrives from the live site drawing keys the packs do not carry: freezing the re-vendor would leave this tree describing a shell nobody serves, and the record must name the keys and why they are not filled.'
+      required: false
+      default: ''
+      type: string
 
 permissions:
   contents: write
@@ -375,7 +381,7 @@ jobs:
           python3 build/fetch-shell.py --self-test
           sh build/tests/revendor-shell-gate.sh
           bash build/check-selected-shell-keys.sh --self-test
-          bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
+          REISSUE_FALLBACKS_REASON='${{ inputs.reissue_fallbacks_reason }}' bash build/check-selected-shell-keys.sh --prepare "$RUNNER_TEMP/shell-key-inputs.sha256"
           echo "the drawn keys are in the packs this tree ships; the swap may be committed"
 
       - name: Commit it, if the shell moved

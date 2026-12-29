@@ -74,7 +74,22 @@ waiver_list(){
   if [ -f "$HERE/lang-keys-pending-person.json" ]; then list="$list,$HERE/lang-keys-pending-person.json"; fi
   printf '%s' "$list"
 }
-check_keys(){ python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --waiver "${2:-$(waiver_list)}"; }
+# THE FALLBACK RECORD CAN BE RE-ISSUED BY A DISPATCH THAT SAYS WHY, AND BY NOTHING ELSE. A rise is refused by
+# default - a named fallback that grows is a gap nobody is chasing. But a shell can arrive from the live site
+# drawing keys the packs do not carry, and freezing the re-vendor would leave this tree describing a shell nobody
+# serves: measured 2026-12-29, the v915 shell draws 16 keys across 96 packs, 1,346 cells, while the record said 2.
+# So a dispatch may pass a written reason, which the checker requires anyway before it will raise a count, and the
+# record then carries that reason and the measured cells in the commit the re-vendor makes. With no reason, the
+# refusal stands unchanged.
+check_keys(){
+  # An array, not a string: a written reason is a sentence with spaces in it, and splitting it on whitespace would
+  # hand the checker the first word and call the rest of the reason a stray argument.
+  local extra=()
+  if [ -n "${REISSUE_FALLBACKS_REASON:-}" ]; then
+    extra=(--write-fallbacks --fallback-reissue-reason "$REISSUE_FALLBACKS_REASON")
+  fi
+  python3 "$HERE/check-lang-keys.py" --require-index --dir "$1" --waiver "${2:-$(waiver_list)}" "${extra[@]}"
+}
 
 measured_tree(){ git -C "$HERE/.." rev-parse --short=9 HEAD 2>/dev/null || echo 'no git in this tree'; }
 
@@ -334,7 +349,28 @@ case "${1:-}" in
     # inputs change after the gate", and that question is answerable whether the gate passed or refused. Writing the lock
     # after check_keys meant a refusal left no fingerprint at all, and the build then reported a change that never happened.
     key_inputs "$SHELL_DIR" > "$LOCK"
-    check_keys "$SHELL_DIR" ;;
+    check_keys "$SHELL_DIR"
+    PREP_RC=$?
+    # WHEN A DISPATCH ASKED FOR A RE-ISSUE, THE RUN SHOWS THE RECORD IT WROTE. A run that reports success without
+    # showing the issued number, the reason and the due date has not shown that the record changed, and the whole
+    # point of the re-issue is that the record follows the measurement. Unchanged is a plain failure with both
+    # numbers, not a quiet pass.
+    if [ -n "${REISSUE_FALLBACKS_REASON:-}" ]; then
+      python3 - "$HERE/lang-fallbacks.json" "$PREP_RC" <<'PY'
+import json, sys
+path, rc = sys.argv[1], int(sys.argv[2])
+d = json.load(open(path, encoding="utf-8"))
+hist = d.get("issuance_history") or []
+last = hist[-1] if hist else {}
+print("record after this run: issued %s, due %s, cells %d" % (d.get("issued"), d.get("due"), len(d.get("cells") or [])))
+print("  last issuance: %s -> %s on %s: %s" % (last.get("from"), last.get("to"), last.get("date"), (last.get("reason") or "")[:200]))
+if rc != 0:
+    print("FAIL: the checker exited %d even though a re-issue reason was given, so the record may not have followed the measurement" % rc)
+    sys.exit(1)
+PY
+      PREP_RC=$?
+    fi
+    exit "$PREP_RC" ;;
   --verify)
     LOCK="${2:?lock file}"
     echo "measured tree: $(measured_tree)"
