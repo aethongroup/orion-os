@@ -2,18 +2,18 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "16b73024dbbf"
+   "value": "12aac4fca0ba"
   },
-  "bytes": 2034059,
+  "bytes": 2034064,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "ffc7898a93e78be1abf4b7d8b31160bbca089d15d788f3f09f0c27b101075237",
-  "pinned_at": "2026-12-29 04:35 UTC",
+  "payload_sha256": "4dfc50f06bbbd646998bc317ab36807f04f03d04fe1dfb5839af90047e791dd5",
+  "pinned_at": "2026-12-29 07:48 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
    "path": "",
-   "read": "unread on this pass: HTTP 404 - the head below is the last one read, at 2026-12-27T07:17:10Z",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the head below is the last one read, at 2026-12-27T07:17:10Z",
    "repo": "aethongroup/site-datum"
   }
  },
@@ -30,7 +30,7 @@
   "source": {
    "head": null,
    "path": "public",
-   "read": "unread: HTTP 404",
+   "read": "unread: no GITHUB_TOKEN in this build",
    "repo": "aethongroup/cortex"
   }
  },
@@ -48,7 +48,7 @@
    "head": "8d30a4d619c0f300fa4352f32aa5d52c0136129e",
    "head_at": "2026-12-27T20:44:49Z",
    "path": "web/public",
-   "read": "github api",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the head below is the last one read, at 2026-12-27T20:44:49Z",
    "repo": "aethongroup/eon"
   }
  },
@@ -66,16 +66,16 @@
    "head": "61e2be609a54753973c417117d79c3523c52375b",
    "head_at": "2026-12-27T15:22:29Z",
    "path": "public",
-   "read": "github api",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the head below is the last one read, at 2026-12-27T15:22:29Z",
    "repo": "aethongroup/forge"
   }
  },
  "ident": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "ident-console/4da6e44fc2af"
+   "value": "ident-console/e415b30e5ed8"
   },
-  "bytes": 446796,
+  "bytes": 447254,
   "deploy": {
    "compared_against": "declared_sha256",
    "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
@@ -84,20 +84,20 @@
    "matches_fetched_index": true,
    "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
-   "read": "recorded by the product itself",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the record below is the last one read, at 2026-12-29T02:06:52Z",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
    "runs_latest": "52430364052",
    "runs_recorded": 75
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
-  "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
-  "pinned_at": "2026-12-25 12:05 UTC",
+  "payload_sha256": "dc2380f731abf9104c144972a6a1f363fbd5ea0e50d74e0e57c376e12c63e5f7",
+  "pinned_at": "2026-12-29 07:48 UTC",
   "source": {
    "head": "f8a2336f1a387f03e8b28405a1673ad08ef5ed10",
    "head_at": "2026-12-29T02:06:52Z",
    "path": "ident-console",
-   "read": "github api",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the head below is the last one read, at 2026-12-29T02:06:52Z",
    "repo": "aethongroup/aethon-desktop"
   }
  },
@@ -114,7 +114,7 @@
   "source": {
    "head": null,
    "path": "lucid-web",
-   "read": "unread: HTTP 404",
+   "read": "unread: no GITHUB_TOKEN in this build",
    "repo": "aethongroup/lucid"
   }
  },
@@ -132,7 +132,7 @@
    "head": "70ae2adc20b31f76281cf7b4de70df2bc06e7ce5",
    "head_at": "2026-12-27T21:49:33Z",
    "path": "",
-   "read": "github api",
+   "read": "unread on this pass: no GITHUB_TOKEN in this build - the head below is the last one read, at 2026-12-27T21:49:33Z",
    "repo": "aethongroup/prism"
   }
  },
