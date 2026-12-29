@@ -1,1 +1,1 @@
-{"at":"2026-12-29T15:16:57Z","run":"52542612970","job":"build","phase":"performance: the panel with orion-performance.service stopped","stage":"performance: the panel with orion-performance.service stopped","elapsed":935}
+{"at":"2026-12-29T15:16:59Z","run":"52542612970","job":"build","phase":"boot test: performance: the panel with orion-performance.service stopped (937s elapsed)","stage":"boot","elapsed":937}
