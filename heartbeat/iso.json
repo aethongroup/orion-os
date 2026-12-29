@@ -1,1 +1,1 @@
-{"at":"2026-12-29T21:18:43Z","run":"52607354668","job":"build","phase":"dock and launcher at 1440x900 and at 640 high","stage":"dock and launcher at 1440x900 and at 640 high","elapsed":1042}
+{"at":"2026-12-29T21:18:45Z","run":"52607354668","job":"build","phase":"boot test: dock and launcher at 1440x900 and at 640 high (1044s elapsed)","stage":"boot","elapsed":1044}
