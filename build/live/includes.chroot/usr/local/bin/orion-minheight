@@ -7,8 +7,21 @@ the shell window, fullscreen and maximized windows, and anything that is not
 a normal window or dialog (docks, menus, tooltips, splash screens). It never
 shrinks a window, and when the screen itself is shorter than 640 it does
 nothing. Best effort: any error on one window is ignored.
+
+WHAT IT WALKS, AND WHY IT CHANGED. This used to enumerate with
+`xdotool search --onlyvisible --class ""`, which returns every window the
+display has - children included - and then ran three to four subprocess calls
+on each before it acted, once a second. On the ORION desktop the shell alone is
+a WebKit window tree of hundreds of windows, so one pass cost tens of seconds:
+run 52607354668, 2026-12-29 opened a 300 px window and it was still 300 px
+eight seconds later (frame p4-window-floor.png), because the watcher was still
+walking windows that are not windows a person can size. It reads the window
+manager's own list of managed toplevels instead - _NET_CLIENT_LIST, one
+`xprop -root` per pass - which is the list of the windows this watcher exists
+for. Same skip rules, same action, and the pass is a handful of calls rather
+than hundreds.
 """
-import os, subprocess, sys, time
+import os, re, subprocess, sys, time
 
 MIN_H = int(os.environ.get("ORION_MIN_H", "640"))
 SKIP_CLASSES = {"orion-shell"}
@@ -20,6 +33,20 @@ def run(*a):
         return subprocess.run(a, capture_output=True, text=True, timeout=5).stdout
     except Exception:
         return ""
+
+
+def client_list():
+    """The windows the window manager manages, in one call.
+
+    _NET_CLIENT_LIST is the list every EWMH window manager keeps: the toplevel
+    windows it has adopted, which is exactly what a person can resize. Without
+    a window manager there is nothing to manage and nothing to grow.
+    """
+    out = run("xprop", "-root", "_NET_CLIENT_LIST")
+    if not out.strip() or "not found" in out.lower():
+        return []
+    # The real line has no "=" in it: "_NET_CLIENT_LIST(WINDOW): window id # 0x1400003, 0x1600003".
+    return re.findall(r"0x[0-9a-fA-F]+", out)
 
 
 def screen_h():
@@ -61,7 +88,7 @@ def main():
     while True:
         sh = screen_h()
         if sh >= MIN_H:
-            for w in run("xdotool", "search", "--onlyvisible", "--class", "").split():
+            for w in client_list():
                 try:
                     check(w, sh)
                 except Exception:
