@@ -1936,5 +1936,5 @@
    ]
   }
  },
- "_dropped_note": "claims that the upstream pack at the pin already carried are not in this record: a fill that wrote a value the site already had did not change the file, and a revert that removed such a cell moved the pack off its own upstream. Dropped on 2026-12-29 by comparing every claim against the upstream pack at the pinned commit."
+ "_dropped_note": "claims the tree ALREADY MATCHED AT THE PIN are not in this record. That is what was measured - not who wrote the value. The pin is 2026-12-29 11:45Z and orion-web carried the plf_ family in on 28 December, so a cell identical to the pin may still be ours; what a fill claim can honestly say is that the fill changed the file, and a cell the tree already matched at the pin was not changed by it. Dropped on 2026-12-29 by comparing every claim against the committed bytes at the pinned commit."
 }

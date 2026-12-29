@@ -8791,5 +8791,7 @@
    "generator": "orion-web tools/lang_index.py at commit 1a45bf31741a",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
- ]
+ ],
+ "commit_date": null,
+ "commit_date_is": "when the pinned commit was made. A comparison against the pin answers only \"does the tree match the pin\"; it cannot say who wrote a cell, because a pin can be downstream of a carry that brought those cells in"
 }
