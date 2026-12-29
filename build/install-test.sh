@@ -1996,17 +1996,38 @@ EOS
     "down no-network False"*)
       # The seconds matter as much as the pixels: a card that appears a minute after the desktop
       # is a person watching a black screen after their first install. The number is the row's.
+      # TWO CLAIMS, NOT ONE, BECAUSE THE OLD ONE ARGUED WITH ITSELF. Measured 2026-12-29, run 52542612970:
+      # this row concluded "with no network the first boot says so plainly, but the card is not on the
+      # screen" while quoting, in the same sentence, xwininfo's "Map State: IsViewable" for a card at
+      # x=253 y=206 780x640 in a 1280x800 frame. Both were true and the sentence was wrong: the card was
+      # mapped, viewable and 46 pixels past the bottom edge (206+640 = 846 > 800). "The card is not on
+      # the screen" and "the card hangs 46 px off the bottom" are different defects with different fixes,
+      # and a reader given the first cannot find the second. So the two questions are two rows, and each
+      # one's sentence carries the numbers it measured.
+      claim "firstboot-says-no-network" "with no network the first boot says so plainly and offers to try again (its state says: ${NET_STATE})" "install-32-no-network.png" "proven"
+      # How far the card hangs off each edge, from the window manager's own geometry rather than from the
+      # pixels: a frame says something is drawn, this says what a person can read.
+      OVER="$(printf '%s' "$SETUPGEO" | tr '|' '\n' | awk -v sw="${SCR_W:-0}" -v sh="${SCR_H:-0}" '
+        /ORION setup|إعداد ORION/ {
+          x=$3; y=$4; w=$5; h=$6; o="";
+          if (x < 0) o = o sprintf("%d px past the left edge; ", -x);
+          if (y < 0) o = o sprintf("%d px above the top edge; ", -y);
+          if (x + w > sw) o = o sprintf("%d px past the right edge; ", x + w - sw);
+          if (y + h > sh) o = o sprintf("%d px below the bottom edge; ", y + h - sh);
+          printf "%s", o; exit }')"
+      case "${CARDMAP:-}" in *IsUnMapped*) CARD_STATE="the window exists and is not mapped, so nothing of it is drawn" ;; *) CARD_STATE="the window is mapped" ;; esac
       if [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ] && [ "${C32:-0}" -ge 500 ]; then
-        claim "firstboot-no-network" "with no network the first boot says so plainly, offers to try again, the card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen, it is the window on top, and it was painted ${PAINT_WAIT:-0}s after the desktop's first window appeared (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
+        claim "firstboot-no-network-card" "the no-network card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen, it is the window on top, and it was painted ${PAINT_WAIT:-0}s after the desktop's first window appeared (${SETUPGEO:-no geometry})${TOPLINE:+; ${TOPLINE}}" "install-32-no-network.png" "proven"
       elif [ "${ONSCREEN:-}" = "on" ] && [ "$ONTOP" = "yes" ]; then
-        :
         # The window list is a reading of the machine; the frame is what a person saw.
         # Run 48720017785 proved rows on a frame with two colours in it.
-        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is the window on top, but the frame it names has only ${C32:-0} colour(s) after ${PAINT_WAIT:-0}s of waiting for the screen to paint, so it shows no card" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network-card" "the no-network card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen and is the window on top, but the frame it names has only ${C32:-0} colour(s) after ${PAINT_WAIT:-0}s of waiting for the screen to paint, so it shows no card" "install-32-no-network.png" "failed"
       elif [ "${ONSCREEN:-}" = "on" ]; then
-        claim "firstboot-no-network" "with no network the first boot says so plainly and the card is on screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network-card" "the no-network card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
+      elif [ -n "${SETUPGEO:-}" ]; then
+        claim "firstboot-no-network-card" "the no-network card does not fit the ${SCR_W:-?}x${SCR_H:-?} screen: it sits at ${SETUPGEO} and ${OVER:-no edge is past the screen}; ${CARD_STATE} (xwininfo: ${CARDMAP:-not read}; the stack above it: ${STACK:-nothing})" "install-32-no-network.png" "failed"
       else
-        claim "firstboot-no-network" "with no network the first boot says so plainly, but the card is not on the screen (${ONSCREEN:-no ORION setup window}; ${SETUPGEO:-no geometry} in a ${SCR_W:-?}x${SCR_H:-?} frame; xwininfo says ${CARDMAP:-nothing - xwininfo is not on that image}; the stack above it: ${STACK:-nothing})" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network-card" "the no-network card is not on the screen at all: no ORION setup window in the window manager's list on a ${SCR_W:-?}x${SCR_H:-?} frame; xwininfo says ${CARDMAP:-nothing - xwininfo is not on that image}; the stack: ${STACK:-nothing}" "install-32-no-network.png" "failed"
       fi ;;
     *)
       # "the first boot had not written its state yet" is a measurement that did not
@@ -2014,9 +2035,11 @@ EOS
       # missing, and nothing here says what the card showed.
       case "$NET_STATE" in
         "the first boot"*)
-          claim "firstboot-no-network" "with no network the first boot says so plainly (not measured: ${NET_STATE})" "install-32-no-network.png" "unproven" ;;
+          claim "firstboot-says-no-network" "with no network the first boot says so plainly (not measured: ${NET_STATE})" "install-32-no-network.png" "unproven"
+          claim "firstboot-no-network-card" "the no-network card is on the ${SCR_W:-?}x${SCR_H:-?} screen (not measured: ${NET_STATE})" "install-32-no-network.png" "unproven" ;;
         *)
-          claim "firstboot-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed" ;;
+          claim "firstboot-says-no-network" "with no network the first boot says so plainly (it reports: ${NET_STATE:-nothing})" "install-32-no-network.png" "failed"
+          claim "firstboot-no-network-card" "the no-network card is on the ${SCR_W:-?}x${SCR_H:-?} screen (not measured: the first boot's state says ${NET_STATE:-nothing}, so which card to expect is not known)" "install-32-no-network.png" "unproven" ;;
       esac ;;
   esac ;;
   *)
@@ -2024,7 +2047,8 @@ EOS
     # boot's it reads as a status the machine never wrote: run 48720017785 read
     # "up complete True" out of a file the reset had deleted and the disk had not, and
     # the row went red on a value that came from a boot that had a network.
-    claim "firstboot-no-network" "with no network the first boot says so plainly (not measured: the state file on disk was written ${FB_WRITTEN:-at an unknown time} before this boot started, so [${NET_STATE:-?}] is an earlier boot's answer and not this one's; the reset said ${FB_RESET:-nothing})" "install-32-no-network.png" "unproven" ;;
+    claim "firstboot-says-no-network" "with no network the first boot says so plainly (not measured: the state file on disk was written ${FB_WRITTEN:-at an unknown time} before this boot started, so [${NET_STATE:-?}] is an earlier boot's answer and not this one's; the reset said ${FB_RESET:-nothing})" "install-32-no-network.png" "unproven"
+    claim "firstboot-no-network-card" "the no-network card is on the ${SCR_W:-?}x${SCR_H:-?} screen (not measured: the first boot's state on disk is an earlier boot's, so which card to expect is not known)" "install-32-no-network.png" "unproven" ;;
   esac
   if [ "${DESKTOP_WINS:-0}" -ge 1 ] && ! echo "${PRISM:-}" | grep -q "^Package: prism" && [ "${C32B:-0}" -ge 500 ]; then
     claim "firstboot-usable" "with no network the desktop is still there and nothing was installed behind the message (${DESKTOP_WINS} window(s) after ${DESK_AFTER:-?}, the frame has ${C32B} colours)" "install-32b-no-network.png" "proven"
@@ -2048,7 +2072,8 @@ EOS
   fi
 else
   echo "ERROR: the no-network boot never reached a shell"
-  claim "firstboot-no-network" "with no network the first boot says so plainly and offers to try again" "install-32-no-network.png" "unproven"
+  claim "firstboot-says-no-network" "with no network the first boot says so plainly and offers to try again (not measured: the first boot's state could not be read)" "install-32-no-network.png" "unproven"
+  claim "firstboot-no-network-card" "the no-network card is on the ${SCR_W:-?}x${SCR_H:-?} screen (not measured: the first boot's state could not be read, so which card to expect is not known)" "install-32-no-network.png" "unproven"
   claim "firstboot-usable" "with no network the desktop is still usable" "install-32b-no-network.png" "unproven"
 fi
 stopq
