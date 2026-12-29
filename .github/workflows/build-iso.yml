@@ -453,8 +453,7 @@ jobs:
           git clone --quiet --filter=blob:none --no-checkout "https://github.com/$REPO.git" "$SRC" || CLONERC=$?
           if [ "$CLONERC" -ne 0 ]; then
             printf '%s\n' "pin freshness: not measured (no network in this step - git clone of $REPO exited $CLONERC), so whether the vendored shell is behind the source was NOT measured" | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "::error title=pin freshness not measured::COULD-NOT-RUN: the vendored shell is pinned at ${PIN:0:9} and $REPO could not be cloned (git exit $CLONERC), so how far behind it is was not measured. The disc was not built."
-            exit 3
+            bash tools/ci/could-not-run.sh "The vendored shell is the shell orion-web has now" "COULD-NOT-RUN: the vendored shell is pinned at ${PIN:0:9} and $REPO could not be cloned (git exit $CLONERC), so how far behind it is was not measured. The disc was not built." "pin freshness not measured"
           fi
           python3 build/check-shell-drift.py --source "$SRC" --ref origin/main | tee "$RUNNER_TEMP/pin-freshness.txt"
           cat "$RUNNER_TEMP/pin-freshness.txt" >> "$GITHUB_STEP_SUMMARY"
@@ -486,14 +485,12 @@ jobs:
                      -o "$RUNNER_TEMP/lang_index.py" -w '%{http_code}' "$URL") || CURLRC=$?
           if [ "$CURLRC" -ne 0 ]; then
             printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT FETCHED (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
-            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL), so neither language gate could measure the tree the image builds. The disc was not built."
-            exit 3
+            bash tools/ci/could-not-run.sh "The generator the picker's numbers are counted with" "COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched (curl exit $CURLRC, HTTP ${STATUS:-no-response}, anonymous request, url $URL), so neither language gate could measure the tree the image builds. The disc was not built." "index generator unreachable"
           fi
           BYTES=$(wc -c < "$RUNNER_TEMP/lang_index.py" 2>/dev/null || echo 0)
           if ! python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$RUNNER_TEMP/lang_index.py" 2>/dev/null; then
             printf '%s\n' "index generator: orion-web $REF tools/lang_index.py - NOT PYTHON (HTTP $STATUS, $BYTES bytes, url $URL)" >> "$GITHUB_STEP_SUMMARY" || true   # the summary line is decoration: the ::error line and the exit 3 under it are the verdict, so a printf that fails hides a line and not a failure
-            echo "::error title=index generator is not python::COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $STATUS with $BYTES bytes that do not parse as python (url $URL), so neither language gate could measure the tree the image builds. The disc was not built."
-            exit 3
+            bash tools/ci/could-not-run.sh "The generator the picker's numbers are counted with" "COULD-NOT-RUN: orion-web $REF tools/lang_index.py answered HTTP $STATUS with $BYTES bytes that do not parse as python (url $URL), so neither language gate could measure the tree the image builds. The disc was not built." "index generator is not python"
           fi
           echo "ORION_LANG_INDEX=$RUNNER_TEMP/lang_index.py" >> "$GITHUB_ENV"
           printf '%s\n' "index generator: orion-web $REF tools/lang_index.py, HTTP $STATUS, $BYTES bytes, sha256 $(sha256sum "$RUNNER_TEMP/lang_index.py" | cut -d' ' -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -636,8 +633,7 @@ jobs:
           REF=$(python3 -c "import json;print(json.load(open('$PROV')).get('commit') or 'main')")
           URL="https://raw.githubusercontent.com/aethongroup/orion-web/$REF/tools/lang_index.py"
           if ! curl -fsS "$URL" -o "$ORION_LANG_INDEX"; then
-            echo "::error title=index generator unreachable::COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the picker index was not recomputed over the filled tree and no picker number was compared. The disc was not built."
-            exit 3
+            bash tools/ci/could-not-run.sh "Every number the language picker shows describes the pack it names" "COULD-NOT-RUN: orion-web $REF tools/lang_index.py could not be fetched, so the picker index was not recomputed over the filled tree and no picker number was compared. The disc was not built." "index generator unreachable"
           fi
           echo "index generator: orion-web $REF tools/lang_index.py, $(sha256sum "$ORION_LANG_INDEX" | cut -d' ' -f1)"
           python3 build/check-lang-index.py
@@ -741,6 +737,15 @@ jobs:
       - name: A step that never ran is not a step that failed
         timeout-minutes: 10
         run: python3 build/step-states.py --selftest
+
+      # THE SENTENCE A REFUSING STEP WROTE HAS NEVER REACHED THE FILE A READER GETS. GitHub records exit 3 as
+      # "failure", the verdict is built from conclusions, so every COULD-NOT-RUN this repository wrote this
+      # month was invisible. This plants a refusing step, runs the real helper, reads the marker it wrote and
+      # prints what the verdict would carry - and refuses a workflow where a job that can refuse uploads
+      # nothing, where the verdict job downloads nothing, or where a call site names a different step.
+      - name: A step that could not measure says so where the verdict can read it
+        timeout-minutes: 6
+        run: python3 build/could-not-measure.py --selftest
 
       # THE CLASSIFIER WAS RIGHT AND THE STEPS WERE WRONG. step-states.py has called a skipped step "not-run"
       # since 27 December, and run 52514160900's verdict still named four failed steps because three of them
@@ -1173,6 +1178,19 @@ jobs:
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
+
+      # EXIT 3 AND EXIT 1 ARE THE SAME WORD TO THE API, SO A REFUSAL NEEDS A FILE. Every COULD-NOT-RUN and
+      # COULD-NOT-MEASURE sentence this job's steps write goes to $RUNNER_TEMP/could-not-run through
+      # tools/ci/could-not-run.sh, and this keeps them where the verdict job can read them. Without it, run
+      # 52514160900's verdict named five failed steps and not one of them said which had measured anything.
+      - name: What this job could not measure, kept where the verdict can read it
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: could-not-run-build
+          path: ${{ runner.temp }}/could-not-run/
+          retention-days: 14
+          if-no-files-found: warn
 
       # A stylesheet is not a picture. Adwaita paints a button face with a background
       # image, which covers a background-color, so the first-boot card's buttons came
@@ -1735,7 +1753,7 @@ jobs:
             gh release delete "$DRAFT" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
             echo "removed the draft $DRAFT, its ISO is the one published below"
           elif [ "$rel" != 4 ]; then
-            echo "COULD-NOT-RUN: could not read whether the draft $DRAFT exists, so it was not removed and this run will not publish over an unknown draft"; exit 3
+            bash tools/ci/could-not-run.sh "Publish release" "COULD-NOT-RUN: could not read whether the draft $DRAFT exists, so it was not removed and this run will not publish over an unknown draft"
           fi
           # A release asset must be under 2 GiB - GitHub's own limit, and the reason this
           # step could never publish: the image is 2.59 GB. The release itself has no
@@ -1787,6 +1805,19 @@ jobs:
   # taken. This job boots the same ISO with a hard wall, waits for the shell's own
   # ORION_DESKTOP_READY line, photographs the frame, and requires the frame to carry content.
   # The frame is the artefact a person looks at, and it is published even when the smoke fails.
+      # EXIT 3 AND EXIT 1 ARE THE SAME WORD TO THE API, SO A REFUSAL NEEDS A FILE. Every COULD-NOT-RUN and
+      # COULD-NOT-MEASURE sentence this job's steps write goes to $RUNNER_TEMP/could-not-run through
+      # tools/ci/could-not-run.sh, and this keeps them where the verdict job can read them. Without it, run
+      # 52514160900's verdict named five failed steps and not one of them said which had measured anything.
+      - name: What this job could not measure, kept where the verdict can read it
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: could-not-run-publish
+          path: ${{ runner.temp }}/could-not-run/
+          retention-days: 14
+          if-no-files-found: warn
+
   smoke:
     needs: build
     if: always() && needs.build.result == 'success' && needs.build.outputs.stale != 'true'
@@ -1822,11 +1853,10 @@ jobs:
           # Measured 2026-12-24, run 51588320779, split job. The directory is asked for by name now, and the
           # find can no longer end the step.
           if [ ! -d /tmp/iso ]; then
-            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to boot - the build job produced no artifact, or it was not downloaded here"
-            exit 3
+            bash tools/ci/could-not-run.sh "Boot it and photograph the desktop" "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to boot - the build job produced no artifact, or it was not downloaded here"
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
-          test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"; exit 3; }
+          test -n "$ISO" || bash tools/ci/could-not-run.sh "Boot it and photograph the desktop" "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to boot"
           bash tools/ci/long-step.sh --minutes 20 -- bash build/smoke-boot.sh "$ISO" /tmp/smoke
 
   # The second disk size. The gate's install test runs on a 24 GB disk, and by the sizing
@@ -1840,6 +1870,19 @@ jobs:
   # this one finishes. So a failure here turns the run red but cannot stop a release that
   # has already been uploaded; making it a gate is a change to where publishing lives, and
   # that is a decision for the owner of this repository, not a side effect of adding a job.
+      # EXIT 3 AND EXIT 1 ARE THE SAME WORD TO THE API, SO A REFUSAL NEEDS A FILE. Every COULD-NOT-RUN and
+      # COULD-NOT-MEASURE sentence this job's steps write goes to $RUNNER_TEMP/could-not-run through
+      # tools/ci/could-not-run.sh, and this keeps them where the verdict job can read them. Without it, run
+      # 52514160900's verdict named five failed steps and not one of them said which had measured anything.
+      - name: What this job could not measure, kept where the verdict can read it
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: could-not-run-smoke
+          path: ${{ runner.temp }}/could-not-run/
+          retention-days: 14
+          if-no-files-found: warn
+
   split:
     needs: build
     # This proves a property of the image, not of the run, so a red build must not suppress
@@ -1900,11 +1943,10 @@ jobs:
           # split job died exactly there at 16:45:20Z, with "find: '/tmp/iso': No such file or directory" as its
           # last line - a missing artifact reported as a broken test.
           if [ ! -d /tmp/iso ]; then
-            echo "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to install - the build job produced no artifact, or it was not downloaded here"
-            exit 3
+            bash tools/ci/could-not-run.sh "Install onto a 64 GB disk, and prove the marker survives a reboot" "COULD-NOT-MEASURE: this run's ISO artifact is not on this job's disk (/tmp/iso does not exist), so there is nothing to install - the build job produced no artifact, or it was not downloaded here"
           fi
           ISO=$(find /tmp/iso -name '*.iso' -type f | head -1 || true)
-          test -n "$ISO" || { echo "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"; exit 3; }
+          test -n "$ISO" || bash tools/ci/could-not-run.sh "Install onto a 64 GB disk, and prove the marker survives a reboot" "COULD-NOT-MEASURE: the artifact carries no ISO, so there is nothing to install"
           bash tools/ci/long-step.sh --minutes 45 -- timeout --signal=TERM --kill-after=120 9900 bash build/install-test.sh "$ISO" /tmp/split-shots
 
       - name: Keep the frames and the serial logs, pass or fail
@@ -1935,6 +1977,19 @@ jobs:
   # run's id - a verdict that names another run is worse than no verdict, because it reads as an
   # answer. This job writes proof/iso-last-run.json for this run and nothing else, and
   # build/verdict-read.py refuses any file whose run_id is not the run it was asked about.
+      # EXIT 3 AND EXIT 1 ARE THE SAME WORD TO THE API, SO A REFUSAL NEEDS A FILE. Every COULD-NOT-RUN and
+      # COULD-NOT-MEASURE sentence this job's steps write goes to $RUNNER_TEMP/could-not-run through
+      # tools/ci/could-not-run.sh, and this keeps them where the verdict job can read them. Without it, run
+      # 52514160900's verdict named five failed steps and not one of them said which had measured anything.
+      - name: What this job could not measure, kept where the verdict can read it
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: could-not-run-split
+          path: ${{ runner.temp }}/could-not-run/
+          retention-days: 14
+          if-no-files-found: warn
+
   verdict:
     name: Publish this run's own verdict
     needs: [build]
@@ -1964,6 +2019,19 @@ jobs:
         with:
           name: orion-os-install-proof
           path: /tmp/install-proof
+
+      # WHAT A STEP COULD NOT MEASURE, OUT OF THE RUN AND INTO THE FILE. GitHub records exit 3 as
+      # "failure", so a step's own refusal sentence only reaches a reader if it is carried here. A job that
+      # refuses after this point in the run is still read from its steps as before - this makes visible what
+      # can be made visible, and build/could-not-measure.py names a marker it cannot match rather than
+      # dropping it.
+      - name: What the run's steps could not measure, if any said so
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: could-not-run-*
+          path: /tmp/could-not-run
+          merge-multiple: true
 
       - name: Write proof/iso-last-run.json and push it
         timeout-minutes: 15
@@ -2077,6 +2145,25 @@ jobs:
                                            '(%s) - so this file does not say which steps failed, which never ran '
                                            'and which were never reached'
                                            % ((_states.stderr or _states.stdout or 'no output').strip()[:200]))
+              # A STEP THAT COULD NOT MEASURE IS NOT A STEP THAT FAILED, AND THE API CANNOT SAY WHICH IT WAS.
+              # Every refusing step writes its own sentence to a marker file (tools/ci/could-not-run.sh), each
+              # job uploads them, and this job downloaded them above. Those steps come out of failed_steps and
+              # into could_not_measure carrying the sentence the step itself wrote. Measured 2026-12-29 on run
+              # 52514160900: five failed steps, not one of them saying which had measured anything.
+              try:
+                  with open('/tmp/verdict-states.json', 'w', encoding='utf-8') as f:
+                      f.write(_states.stdout or '{}')
+                  _cnm = _sp.run([sys.executable, 'build/could-not-measure.py',
+                                  '--states', '/tmp/verdict-states.json',
+                                  '--markers', '/tmp/could-not-run'],
+                                 capture_output=True, text=True)
+                  if _cnm.returncode != 0:
+                      raise ValueError((_cnm.stderr or _cnm.stdout or 'no output').strip()[:200])
+                  out.update(json.loads(_cnm.stdout))
+              except Exception as e:
+                  out['could_not_measure_is'] = ('not written: build/could-not-measure.py could not read this '
+                                                 'run\'s markers (%s), so a step that refused is still listed '
+                                                 'as a failure' % (str(e)[:200],))
               for job in jobs:
                   if job.get('name') != 'build':
                       continue
