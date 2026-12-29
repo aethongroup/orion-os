@@ -133,6 +133,13 @@ jobs:
           printf '%s\n' "The pack fills are cells, and they apply to any shell generation" >> "${RUNNER_TEMP:-/tmp}/revendor-reached.txt"
           python3 build/shell-fills.py --self-test
           sh build/tests/shell-fill-cells.sh
+
+          # A FILL MUST NOT MOVE BYTES IT DID NOT WRITE. Measured 2026-12-29: lang/ar.json is pretty-printed
+          # upstream and de/fr/ja/sw are one compact line, while the fill writer wrote every pack compact - so
+          # six filled cells in ar.json re-serialised all 1,329 and a revert that restored every cell still
+          # produced 5c9ad933 instead of 55ce3144. This drives the writer in both formats and refuses a third
+          # one it was not taught, so the next format change fails here instead of inside the provenance gate.
+          python3 build/check-pack-serialisation.py
       - name: A declared patch may add cells; it may not delete a key
         id: gate_patch_keys
         # A pack is one line of JSON, so a patch that replaces it is a whole-file snapshot. Cut by hand it

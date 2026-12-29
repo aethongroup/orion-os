@@ -101,12 +101,58 @@ def _pack_path(tree, code):
     return os.path.join(tree, "lang", code + ".json")
 
 
+# THE PACK'S OWN SERIALISATION, NOT THIS FILE'S HABIT.
+#
+# Measured 2026-12-29, orion-web 38027923d. lang/ar.json is 95,331 bytes and sha256 55ce3144..., and
+# json.dumps(doc, ensure_ascii=False, indent=1) + "\n" reproduces it byte for byte. lang/de.json, fr, ja and
+# sw are the other way round: one compact line, no trailing newline, and only separators=(",", ":") reproduces
+# them. THE PACKS DO NOT SHARE A FORMAT, and this function used to assume they did: it wrote every pack
+# compact, so a fill of six cells in ar.json re-serialised all 1,329 of them and moved 8,663 bytes that no
+# fill touched. revert() then restored every cell to the upstream value and still produced 5c9ad933 instead
+# of 55ce3144 - the file was right and the bytes were not, which is a provenance failure that names the
+# wrong thing. (The comment this replaces said the site's packs are one compact line, "checked 2026-12-25".
+# It was true of the packs checked that day and false of ar.json now, which is how a byte-exactness rule
+# goes stale: the format belongs to the file, not to a habit.)
+#
+# So the serialisation is read off the file being written, by reproducing its current bytes. A file whose
+# bytes no known serialisation reproduces is REFUSED rather than rewritten in this file's favourite shape:
+# a new format upstream must be measured and added here, not silently flattened.
+SERIALISATIONS = (
+    ("compact", lambda doc: json.dumps(doc, ensure_ascii=False, separators=(",", ":"))),
+    ("pretty", lambda doc: json.dumps(doc, ensure_ascii=False, indent=1) + "\n"),
+)
+
+
+def serialisation_of(raw):
+    """The serialisation this exact file is in, decided by reproducing it. None when none does."""
+    try:
+        doc = json.loads(raw)
+    except ValueError:
+        return None
+    for name, render in SERIALISATIONS:
+        if render(doc).encode("utf-8") == raw:
+            return name, render
+    return None
+
+
 def _write(path, data):
-    # The packs the site serves are one compact line with no trailing newline; re-serialising any other
-    # way would move bytes that no fill touched, and then a reverted file could not be proved against
-    # upstream. Checked on every fetched pack, 2026-12-25: round-trip is byte-identical.
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        raw = b""
+    if raw:
+        got = serialisation_of(raw)
+        if got is None:
+            raise SystemExit(
+                "REFUSED: %s is in a serialisation this writer cannot reproduce, so writing it back would "
+                "move bytes no fill touched and a revert could not be proved against upstream. Measure the "
+                "file's format against the site and add it to SERIALISATIONS in build/shell-fills.py." % path)
+        name, render = got
+    else:
+        name, render = SERIALISATIONS[0]
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        fh.write(render(data))
 
 
 def plan(tree, cells, english=None, enforce=False):
