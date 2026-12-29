@@ -22,3 +22,4 @@ firstboot-slow-network|on a link too slow to finish, the first boot shows what i
 firstboot-network|with a network the first boot installs the pinned list by itself and finishes after 2079s, answering the Windows support question without anyone at the screen (FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010)|install-35-ready.png|proven
 firstboot-card-close|closing the setup card leaves the first boot installing (not measured: the card was not closed - FBCLOSE=pid=1310 nowindow)|-|unproven
 firstboot-card-return|the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed)|-|unproven
+firstboot-wine-default|nobody answered the Windows support question, and the first boot left it at not now instead of downloading 1 GB by itself (wine=no, by=default)|install-35-ready.png|proven
