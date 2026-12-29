@@ -1400,6 +1400,13 @@ jobs:
       - name: Boot menu entry - install, the one that asks
         timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          # The entry asks its first question and waits for an answer, because a person answers it.
+          # Run 52542612970 photographed Debian's language question for 360 s with nobody pressing
+          # anything: the install never started, the entry's own serial word never landed, and a
+          # correct product read as a row that could not pass. The harness presses Return once on a
+          # dialog that has stopped drawing. If the word still does not land, the entry is the defect.
+          ORION_FRAME_RETURN_ON_DIALOG: '1'
         run: bash build/boot-entry-frame.sh install-asks "asks the questions" 120
 
       - name: Boot menu entry - fail-safe graphics
@@ -1417,9 +1424,17 @@ jobs:
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
         run: bash build/boot-entry-test.sh "boot-mode=fallback" fallback-announce "fail-safe graphics"
 
+      # Utilities is a menu of tools, and photographing the menu is not running one. Run 52542612970
+      # pressed Return on the highlighted "Back..." row because the wait before the second Return was
+      # six seconds: the submenu was drawn correctly and nothing was ever selected from it. One Down
+      # now lands on Hardware Detection Tool - a real tool that boots, prints its hardware table and
+      # sits there, which is measurable in under a minute under TCG, unlike memtest86+, which never
+      # finishes by design. If HDT draws nothing, the row says so as a finding rather than a timeout.
       - name: Boot menu entry - utilities
         timeout-minutes: 15
         if: always() && steps.iso.outcome == 'success' && (inputs.iso_run == '' || inputs.stages == 'boot')
+        env:
+          ORION_MENU_SECOND_DOWNS: '1'
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
 
       # The run says what it asked, in its own summary, beside the shape of the run. A boot-only

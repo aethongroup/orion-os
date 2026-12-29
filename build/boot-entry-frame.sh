@@ -115,6 +115,44 @@ qemu-system-x86_64 -accel "$ACCEL" -cpu "$CPU" -m 2048 -smp 2 -machine q35 -cdro
 QPID=$!
 shot(){ python3 "$HERE/qmon-shot.py" /tmp/qmon-$NAME "$1" >/dev/null 2>&1 || true; }
 
+# TWO DECISIONS THAT USED TO BE FIXED SLEEPS. "Wait six seconds and then press the key" is a
+# guess about how long a machine takes, and under TCG the same entry draws ten to thirty times
+# later than with KVM. Run 52542612970, 2026-12-29: the Utilities entry opened its submenu at
+# t005 and the harness pressed Return on the highlighted "Back..." row because the wait was a
+# number; and the asking installer put Debian's language question on screen at t015 and was
+# never answered at all, so the install never started and the entry's own serial word never
+# landed. Both are decided by the picture now: the screen has left the menu, and it has stopped
+# changing. The rule lives in frame-settled.py so it can be exercised without booting anything.
+left_menu(){ python3 "$HERE/frame-settled.py" left-menu "$D/menu-after.ppm" "$1" >/dev/null 2>&1; }
+settled(){ python3 "$HERE/frame-settled.py" settled "$1" "$2" >/dev/null 2>&1; }
+wait_for_paint(){ # wait_for_paint <label> <max-seconds>: 0 once the screen has left the menu
+  local label="$1" max="$2" i
+  for i in $(seq 1 "$max"); do
+    shot "$D/wait-$label.ppm"
+    if left_menu "$D/wait-$label.ppm"; then
+      echo "entry $NAME: $label drawn after ${i}s - the screen has left the menu"
+      return 0
+    fi
+    kill -0 $QPID 2>/dev/null || return 1
+    sleep 1
+  done
+  echo "entry $NAME: WARNING: the screen still shows the menu after ${max}s, so there was nothing to answer" >&2
+  return 1
+}
+wait_settled(){ # two probes a second apart are the same picture
+  local max="$1" i
+  for i in $(seq 1 "$max"); do
+    shot "$D/settle-a.ppm"; sleep 1; shot "$D/settle-b.ppm"
+    if settled "$D/settle-a.ppm" "$D/settle-b.ppm"; then
+      echo "entry $NAME: the screen stopped changing after ${i}s"
+      return 0
+    fi
+    kill -0 $QPID 2>/dev/null || return 1
+  done
+  echo "entry $NAME: WARNING: the screen was still changing after ${max}s; answering it anyway" >&2
+  return 1
+}
+
 # Wait for the selection bar, then stop the countdown with an arrow so the menu stays put.
 BAR=-1
 for i in $(seq 1 1800); do
@@ -158,13 +196,24 @@ if [ "$NEWBAR" -lt 0 ] || { [ "$DOWNS" -gt 0 ] && [ "$NEWBAR" -le "$BAR" ]; }; t
   echo "and every frame after this would be the default entry, not \"$NAME\". See entry-$NAME-menu-*.png" >&2
   exit 3
 fi
+# AN ENTRY THAT ASKS A QUESTION HAS TO BE ANSWERED, because that is what the person at the
+# machine does. Run 52542612970: the asking installer drew "Select a language" with English
+# highlighted and sat there for the whole 360 s window; nothing was ever pressed, the install
+# never started, and the entry's own serial word (ORION_INSTALL_ENTRY=guided, written by its
+# preseed early_command to /dev/ttyS0) never had a chance to land. One Return, on a dialog that
+# has finished drawing, is the difference between a row that measures the entry and a row that
+# measures the harness. If the word STILL does not land after this, the entry is the defect.
 python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
 # An optional second selection, for an entry that opens another menu instead of booting. The
 # Language row loads a submenu of languages, and the language a person wants there is a fixed number
 # of rows down - so the caller says how many. Off unless asked for: every other entry boots on the
 # first Return and nothing else must be pressed.
 if [ -n "${ORION_MENU_SECOND_DOWNS:-}" ]; then
-  sleep 6
+  # The submenu is waited for, not slept through: a Return sent to a submenu that has not drawn
+  # yet lands on the row the outer menu left highlighted, which is how the Utilities row came to
+  # press Return on "Back...".
+  wait_for_paint second 120 || sleep 6
+  wait_settled 20 || true
   shot "$D/second-before.ppm"
   if [ "${ORION_MENU_SECOND_DOWNS}" -gt 0 ]; then
     python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME burst down "$ORION_MENU_SECOND_DOWNS" >/dev/null 2>&1
@@ -182,6 +231,19 @@ if [ -n "${ORION_MENU_SECOND_DOWNS:-}" ]; then
   sleep 1
   shot "$D/second-stopped.ppm"
   echo "second selection: $ORION_MENU_SECOND_DOWNS Down then Return, countdown stopped with one Up"
+fi
+if [ "${ORION_FRAME_RETURN_ON_DIALOG:-}" = 1 ]; then
+  if wait_for_paint dialog 240; then
+    wait_settled 60 || true
+    shot "$D/dialog-before.ppm"
+    python3 "$HERE/qmon-sendkey.py" /tmp/qmon-$NAME ret 1 >/dev/null 2>&1
+    sleep 2
+    shot "$D/dialog-after.ppm"
+    echo "entry $NAME: pressed Return on the first question, as the person at the machine does;"
+    echo "entry $NAME: entry-$NAME-dialog-before.png and -dialog-after.png are the record of it"
+  else
+    echo "entry $NAME: no question was drawn to answer, so nothing was pressed" >&2
+  fi
 fi
 # Frames across the whole window, so what the entry does is visible even if it never settles.
 # The loop says where it has got to every minute: a window this long is silent otherwise, and a
@@ -212,7 +274,8 @@ for f in files:
 # stayed in /tmp until run 50953350886, where the only frames that could say which row the
 # second selection landed on were the ones that were never kept.
 for extra in ('menu-before.ppm', 'menu-after.ppm', 'menu-ups.ppm',
-              'second-before.ppm', 'second-after.ppm', 'second-stopped.ppm'):
+              'second-before.ppm', 'second-after.ppm', 'second-stopped.ppm',
+              'dialog-before.ppm', 'dialog-after.ppm'):
     p = os.path.join(d, extra)
     if os.path.exists(p):
         Image.open(p).convert('RGB').save(os.path.join(out, 'entry-%s-%s.png' % (name, extra[:-4])))
@@ -307,6 +370,18 @@ if [ "$FRAME_RC" -ne 0 ]; then
       echo "still on screen, so the Return never took and nothing about this entry was exercised."
       echo "That is a fact about the keypress, not about the entry: see entry-$NAME-menu-*.png." ;;
     *)
+      # THE SCREEN LEFT THE MENU AND THEN DREW NOTHING IS A FINDING, NOT A SKIP. The entry was
+      # selected, the machine took the Return, the menu went away, and the tool or the session
+      # that replaced it put nothing on the screen. A person who picks it sees a black screen,
+      # and a row that calls that "unmeasured" hides exactly that. Only a screen that never left
+      # the menu is unmeasured, because then the keypress is what is in doubt.
+      case "$VERDICT" in
+        *left_menu=yes*)
+          echo "FAIL: $NAME booted and drew nothing in ${SECS}s - the screen left the menu and"
+          echo "nothing was painted into it, so a person selecting this entry is looking at a dark"
+          echo "screen. See entry-$NAME-t*.png and the serial log this step keeps."
+          exit 1 ;;
+      esac
       echo "NOT MEASURED: $NAME drew nothing in ${SECS}s - every frame was below the lit-pixel floor."
       echo "That is a fact about this capture or this entry, not a pass: see entry-$NAME-t*.png." ;;
   esac
