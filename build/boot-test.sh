@@ -1249,6 +1249,38 @@ else
   claim "languages" "every language the picker offers is on the disc (the disc carries ${LANG_COUNT:-?} pack files and the tree has ${LANG_HOST_FILES:-?} for ${LANG_HOST_PICKER:-?} languages)" "serial.log" "unproven"
 fi
 
+window_floor_verdict(){ # watcher(none|notrunning|running|unread) pid first late scan_all scan_toplevels
+  # A SLOW PASS IS A NUMBER, NOT A RED, AND THE COUNT GOES IN THE ROW EITHER WAY. orion-minheight walks
+  # every window the display has (`xdotool search --onlyvisible --class ""`), children included, and
+  # runs three to four subprocess calls on each before it acts, once a second. Run 52607354668,
+  # 2026-12-29: the probe window was still 300 px when it was read 8 s after it opened, and the frame
+  # p4-window-floor.png shows it at 300 running off the bottom edge. Whether that is a watcher that
+  # never acts or one that has not got there yet was a question the row could not answer, because it
+  # looked once. This looks twice and says how much the watcher had to scan, on a pass and on a fail.
+  #
+  # A WINDOW THAT GROWS AT 35 s IS NOT A PASS. The product's rule then works and the watcher took half
+  # a minute to apply it, which is a person looking at a 300 px window for half a minute: the row says
+  # both facts and picks neither.
+  local watcher="${1:-unread}" pid="${2:-}" first="${3:-}" late="${4:-}" sa="${5:-?}" st="${6:-?}"
+  case "$watcher" in
+    unread)     printf 'unproven: the watcher state could not be read, so nothing is known about it (the display had %s visible windows, %s managed toplevels)\n' "$sa" "$st"; return 0 ;;
+    none)       printf 'failed: the image carries no orion-minheight watcher at all (the display had %s visible windows, %s managed toplevels)\n' "$sa" "$st"; return 0 ;;
+    notrunning) printf 'failed: orion-minheight is installed and is not running in the booted session (the display had %s visible windows, %s managed toplevels)\n' "$sa" "$st"; return 0 ;;
+  esac
+  if [ -z "${first:-}" ]; then
+    printf 'unproven: the watcher is running as pid %s, but the probe window height could not be read (it had %s visible windows to walk, %s of them managed toplevels)\n' "$pid" "$sa" "$st"; return 0
+  fi
+  if [ "$first" -ge 640 ] 2>/dev/null; then
+    printf 'proven: a 300 px window is grown to %s px by pid %s within the first 8 s (the watcher walked %s visible windows, %s of them managed toplevels)\n' "$first" "$pid" "$sa" "$st"
+    return 0
+  fi
+  if [ -n "${late:-}" ] && [ "$late" -ge 640 ] 2>/dev/null; then
+    printf 'failed: the window stayed %s px for the first 8 s and was %s px at 35 s - so the product rule works and the watcher is too slow to apply it (it walked %s visible windows, %s of them managed toplevels, on every pass)\n' "$first" "$late" "$sa" "$st"
+    return 0
+  fi
+  printf 'failed: a 300 px window is still %s px at 35 s with the watcher running as pid %s (it walked %s visible windows, %s of them managed toplevels, on every pass)\n' "${late:-$first}" "$pid" "$sa" "$st"
+}
+
 # No window under 640 px high. Openbox has no such rule; orion-minheight is the watcher.
 # Proved here under the real Openbox of the booted image, not in a bare X server: open a
 # 300 px window and read its height back, then a maximized and a fullscreen window, which
@@ -1271,27 +1303,36 @@ MHW=""
 echo "window floor: watcher binary=${MHW_BIN:-unread} pid=${MHW_PID:-none}"
 MH_SMALL="$(mhprobe small 'pass')"
 shot /tmp/shots/p4-window-floor.ppm
+# What the watcher has to walk, and a second look at the same window. The count is the difference
+# between a slow pass and a watcher that never acts: every pass walks this many windows, children
+# included, at three to four subprocess calls each - and it goes in the row whether the row passes or
+# fails, because a row that prints it only on failure says nothing about the day it went slow and
+# still passed.
+MHW_SCAN_ALL="$(ask MHWSCAN_ALL 'echo "MHWSCAN_ALL_${TAG}=$(DISPLAY=:0 xdotool search --onlyvisible --class "" 2>/dev/null | wc -l)"')"
+MHW_SCAN_TOP="$(ask MHWSCAN_TOP 'echo "MHWSCAN_TOP_${TAG}=$(DISPLAY=:0 xprop -root _NET_CLIENT_LIST 2>/dev/null | grep -o "0x[0-9a-f]*" | wc -l)"')"
+echo "window floor: the watcher walks ${MHW_SCAN_ALL:-?} visible windows, ${MHW_SCAN_TOP:-?} of them managed toplevels"
+sleep 24
+MH_SMALL_LATE="$(ask MH_SMALL_LATE 'echo "MH_SMALL_LATE_${TAG}=$(DISPLAY=:0 xdotool search --name mh-small | head -1 | xargs -r -I{} sh -c "DISPLAY=:0 xdotool getwindowgeometry --shell {} | grep HEIGHT | cut -d= -f2")"')"
 MH_MAX="$(mhprobe max 'w.maximize()')"
 MH_FULL="$(mhprobe full 'w.fullscreen()')"
 ser --send "pkill -f 'title=.mh-' ; true" --timeout 10 >/dev/null 2>&1
-echo "window floor: watcher=${MHW:-?} small=${MH_SMALL:-?} maximized=${MH_MAX:-?} fullscreen=${MH_FULL:-?} (opened at 300)"
-if [ -z "${MHW_BIN:-}" ]; then
-  claim "window-floor" "no window is shorter than 640 px (the watcher's own state could not be read, so nothing is known about it)" "serial.log" "unproven"
-elif [ "$MHW_BIN" = "none" ]; then
-  claim "window-floor" "no window is shorter than 640 px (the image carries no orion-minheight watcher at all)" "serial.log" "failed"
-elif [ -z "${MHW_PID:-}" ]; then
-  claim "window-floor" "no window is shorter than 640 px (orion-minheight is installed at $MHW_BIN and is not running in the booted session)" "serial.log" "failed"
-elif [ -z "${MH_SMALL:-}" ]; then
-  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID, but the probe window's height could not be read)" "p4-window-floor.png" "unproven"
-elif [ "${MH_SMALL:-0}" -ge 640 ] 2>/dev/null; then
-  if [ "${MH_MAX:-0}" -gt 0 ] && [ "${MH_FULL:-0}" -gt 0 ] 2>/dev/null; then
-    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px under the real window manager by pid $MHW_PID; maximized (${MH_MAX}) and fullscreen (${MH_FULL}) windows are left alone" "p4-window-floor.png" "proven"
-  else
-    claim "window-floor" "a 300 px window is grown to ${MH_SMALL} px, but the maximized (${MH_MAX:-?}) and fullscreen (${MH_FULL:-?}) windows could not be measured" "p4-window-floor.png" "unproven"
-  fi
-else
-  claim "window-floor" "a 300 px window is grown to at least 640 px (the watcher is running as pid $MHW_PID and it measured ${MH_SMALL} px)" "p4-window-floor.png" "failed"
-fi
+echo "window floor: watcher=${MHW:-?} small=${MH_SMALL:-?} small-at-35s=${MH_SMALL_LATE:-?} maximized=${MH_MAX:-?} fullscreen=${MH_FULL:-?} (opened at 300)"
+case "${MHW_BIN:-}" in
+  "")    WF_WATCHER=unread ;;
+  none)  WF_WATCHER=none ;;
+  *)     if [ -n "${MHW_PID:-}" ]; then WF_WATCHER=running; else WF_WATCHER=notrunning; fi ;;
+esac
+WF="$(window_floor_verdict "$WF_WATCHER" "${MHW_PID:-}" "${MH_SMALL:-}" "${MH_SMALL_LATE:-}" "${MHW_SCAN_ALL:-?}" "${MHW_SCAN_TOP:-?}")"
+case "${WF%%:*}" in
+  proven)
+    if [ "${MH_MAX:-0}" -gt 0 ] && [ "${MH_FULL:-0}" -gt 0 ] 2>/dev/null; then
+      claim "window-floor" "no window is shorter than 640 px (${WF#*: }; maximized ${MH_MAX} and fullscreen ${MH_FULL} windows are left alone)" "p4-window-floor.png" "proven"
+    else
+      claim "window-floor" "no window is shorter than 640 px (${WF#*: }; the maximized ${MH_MAX:-?} and fullscreen ${MH_FULL:-?} windows could not be measured)" "p4-window-floor.png" "unproven"
+    fi ;;
+  failed) claim "window-floor" "no window is shorter than 640 px (${WF#*: })" "p4-window-floor.png" "failed" ;;
+  *)      claim "window-floor" "no window is shorter than 640 px (${WF#*: })" "serial.log" "unproven" ;;
+esac
 
 # The dock and the launcher, at two sizes: the surface the shell's dock/glass change touches.
 # The size is set with xrandr in the guest; when the display refuses a mode the shot is
