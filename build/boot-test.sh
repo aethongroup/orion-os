@@ -629,6 +629,66 @@ SHOTPY
 # call answered 'same_shot: command not found' and the probe failed on an empty comparison
 # (run 50229970409, 'CLAIM failed palette-at-boot').
 
+palette_box_diff(){ # before.ppm after.ppm -> "changed <fraction>" / "same <fraction>"
+  # A CARD IS A PANEL IN ONE PLACE, AND THE WALLPAPER MOVES EVERYWHERE. same_shot compares the whole
+  # frame against a floor of six times the wallpaper's own two-second delta - on run 52607354668 that
+  # measured 2.47%, a floor of 14.8% - while the card this row looks for is 480x430, a fifth of the
+  # frame. So only a surface bigger than the wallpaper's noise could ever pass, and the row failed a
+  # palette that had opened. This compares the box the card must fill (the page's own geom('card'):
+  # min(W-16,480) wide, min(430,0.58H) tall, bottom-centre above the dock) and asks whether a quarter
+  # of THAT changed. The wallpaper moves a few per cent of it; a card fills it.
+  python3 - "$1" "$2" <<'BOXPY'
+import sys
+from PIL import Image, ImageChops
+a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
+if a.size != b.size:
+    print("uncomparable %s vs %s" % (a.size, b.size)); raise SystemExit
+W, H = a.size
+w = min(W - 16, 480); h = min(430, int(round(H * 0.58)))
+left = max(0, W // 2 - w // 2); right = min(W, left + w)
+bottom = H - (84 + 14); top = max(0, bottom - h)
+if right - left < 40 or bottom - top < 40:
+    print("uncomparable box %dx%d on a %dx%d frame" % (right - left, bottom - top, W, H)); raise SystemExit
+pa = a.crop((left, top, right, bottom)); pb = b.crop((left, top, right, bottom))
+px = list(ImageChops.difference(pa, pb).getdata())
+n = sum(1 for q in px if sum(q) > 24) / float(len(px))
+print("%s %.3f" % ("changed" if n >= 0.25 else "same", n))
+BOXPY
+}
+
+palette_verdict(){ # before.ppm first.ppm second.ppm-or-- page-opened(0/1) -> "<state> <frame 1|2>: <why>"
+  # THE WHOLE DECISION, IN ONE PLACE, SO A TEST CAN DRIVE IT WITHOUT A GUEST. The old row judged one
+  # frame 3 s after the press with the whole-frame rule and nothing else, so a palette that opened
+  # slowly read as a palette that never opened. This asks the page first (did the handler run), then
+  # the card's own box on the first frame, then on the second frame the row takes before deciding.
+  local before="$1" first="$2" second="$3" opened="${4:-0}" rb1 rb2 why
+  rb1="$(palette_box_diff "$before" "$first")"
+  case "$rb1" in
+    changed*) printf 'proven 1: the card'"'"'s box changed by %s on the first frame
+' "${rb1#* }"; return 0 ;;
+    uncomparable*) printf 'unproven 1: %s
+' "$rb1"; return 0 ;;
+  esac
+  if [ "${opened:-0}" != "1" ]; then
+    printf 'failed 1: the page never ran its palette handler, and the card'"'"'s box did not change (%s)
+' "${rb1#* }"; return 0
+  fi
+  if [ -n "${second:-}" ] && [ "${second:-}" != "-" ] && [ -s "$second" ]; then
+    rb2="$(palette_box_diff "$before" "$second")"
+    case "$rb2" in
+      changed*) printf 'proven 2: the card'"'"'s box was the wallpaper on the first frame (%s) and changed by %s on the second, so the card painted after the first shot
+' "${rb1#* }" "${rb2#* }"; return 0 ;;
+      uncomparable*) printf 'unproven 2: %s
+' "$rb2"; return 0 ;;
+      *) why="${rb2#* }" ;;
+    esac
+  else
+    why="${rb1#* }"
+  fi
+  printf 'failed 1: the page ran its palette handler and neither frame shows the card (the box moved %s, which is the wallpaper)
+' "$why"
+}
+
 ensure_shell(){
   local p i waited=0
   # The desktop has to be up before there is a shell to type into. Run 48810324273 asked at
@@ -723,7 +783,21 @@ bootfocus(){
   # and binds nothing at all to ctrl+space; ctrl+space exists only as an openbox keybinding, which
   # is a different path to a different surface. This row read "ctrl+space opens the search palette"
   # and pressed a key nothing binds, so it could only ever be red.
+  # THE PAGE'S OWN SIGNAL THAT THE PALETTE OPENED. openCmd('') writes kp=keyctrl:k:open as its first
+  # act, so that line says the handler ran even when the card has not painted - and on this guest it
+  # has not, three seconds later. Run 52607354668, 2026-12-29: the handler ran on every press (six
+  # such lines) and the frame taken 3 s after it showed the plain desktop, while the frame taken 2 s
+  # later showed the 480x430 card with its results drawn. So the press is gated on the page's line,
+  # the first frame is judged on the card's box, and a second frame is taken before deciding.
+  ko_before="$(grep -a -c 'kp=keyctrl%3Ak%3Aopen' /tmp/serial.log 2>/dev/null || true)"
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers ctrl+k" --timeout 15 >/dev/null 2>&1
+  ko_waited=0
+  while [ "$ko_waited" -lt 20 ]; do
+    ko_now="$(grep -a -c 'kp=keyctrl%3Ak%3Aopen' /tmp/serial.log 2>/dev/null || true)"
+    [ "${ko_now:-0}" -gt "${ko_before:-0}" ] && break
+    sleep 1; ko_waited=$((ko_waited+1))
+  done
+  if [ "${ko_now:-0}" -gt "${ko_before:-0}" ]; then KO_OPEN=1; else KO_OPEN=0; fi
   sleep 3; shot "$c"
   kd_after="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
   kd_new="$(grep -a -o 'kp=keydown[^ ]*' /tmp/serial.log 2>/dev/null | tail -n $(( ${kd_after:-0} - ${kd_before:-0} )) | sed 's/.*kp=keydown//' | sed 's/%3A/:/g; s/%20/space/g' | tr '\n' ' ')"
@@ -733,10 +807,24 @@ bootfocus(){
     KEYPAGE="no keydown reached the page at all"
   fi
   r="$(same_shot "$b" "$c" "$nz")"
-  echo "BOOT-FOCUS ctrl+k with no click before it: ${r#* } (${r%% *}); ${KEYPAGE} [p8-boot-c.png]"
-  case "$r" in
-    different*) claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (the screen changed by ${r#* }; ${KEYPAGE})" "p8-boot-c.png" "proven" ;;
-    *)          claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${r#* } of the screen changed; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-c.png" "failed" ;;
+  # A CARD THAT HAS NOT PAINTED YET IS NOT A CARD THAT DID NOT OPEN: if the box is still the wallpaper
+  # and the page says the handler ran, take a second frame before deciding. It is kept as evidence
+  # either way, so the row's own words say which frame showed the card.
+  C2="-"
+  if [ "${KO_OPEN:-0}" = "1" ]; then
+    case "$(palette_box_diff "$b" "$c")" in
+      changed*) ;;
+      *) sleep 5; shot /tmp/shots/p8-boot-c2.ppm; [ -s /tmp/shots/p8-boot-c2.ppm ] && C2=/tmp/shots/p8-boot-c2.ppm ;;
+    esac
+  fi
+  PV="$(palette_verdict "$b" "$c" "${C2:--}" "${KO_OPEN:-0}")"
+  PVSTATE="${PV%% *}"; PVREST="${PV#* }"; PVFRAME="${PVREST%%:*}"; PVWHY="${PVREST#*: }"
+  if [ "$PVFRAME" = "2" ]; then CFRAME="p8-boot-c2.png"; else CFRAME="p8-boot-c.png"; fi
+  echo "BOOT-FOCUS ctrl+k with no click before it: ${PV}; whole frame ${r#* } (${r%% *}); ${KEYPAGE} [$CFRAME]"
+  case "$PVSTATE" in
+    proven) claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${PVWHY}; ${KEYPAGE})" "$CFRAME" "proven" ;;
+    failed) claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${PVWHY}; the whole frame moved ${r#* }, which is the wallpaper; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "$CFRAME" "failed" ;;
+    *)      claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${PVWHY}; ${KEYPAGE})" "$CFRAME" "unproven" ;;
   esac
   ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
   sleep 2; shot /tmp/shots/p8-boot-d.ppm

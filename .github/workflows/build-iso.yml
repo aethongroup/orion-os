@@ -933,6 +933,25 @@ jobs:
         timeout-minutes: 5
         run: bash build/tests/install-beat.sh
 
+      # THE ROWS' OWN VERDICTS, TESTED BEFORE A BOOT IS SPENT ON THEM. A row whose rule cannot pass a
+      # machine that is working is not a measurement, and the only way to tell that from a row that
+      # was quietly weakened is a fixture that fails on the old rule and passes on the new one. Each
+      # build/tests/*-row.sh carries both halves.
+      - name: The rows' own verdicts are tested before they judge a boot
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          fails=0
+          seen=0
+          for t in build/tests/*-row.sh; do
+            [ -e "$t" ] || { echo "no row fixtures in build/tests - a step that tests nothing is worse than no step" >&2; exit 1; }
+            seen=$((seen + 1))
+            echo "== $t"
+            bash "$t" || fails=$((fails + 1))
+          done
+          echo "row fixtures run: $seen, failed: $fails"
+          [ "$fails" -eq 0 ] || exit 1
+
       - name: Build ISO
         timeout-minutes: 120
         id: iso
