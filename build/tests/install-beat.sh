@@ -63,7 +63,13 @@ cat > "$TMP/tools/ci/heartbeat-push.sh" <<'STUB'
 echo "would push: $*"
 STUB
 
-OUT=$(BEAT_BLOCK="$TMP/build/beat.sh" IDLE_SECS=3 bash "$TMP/build/driver.sh" 2>/dev/null)
+# THE BLOCK NEEDS HERE, BECAUSE THAT IS HOW IT FINDS beat-line.sh. The block computes its sentence with
+# `sh "$HERE/../tools/ci/beat-line.sh"`; the driver is handed only the extracted block, so without HERE
+# the call cannot resolve, the `||` fallback sentence is what these assertions then read, and three of
+# them fail on a beat that works. Run 52604652180, 2026-12-29: this test failed on the runner before
+# "Build ISO", so the run built no disc at all - a fixture that could not see the product.
+# HERE is the repository's own build/ directory, so the test reads the real beat-line.sh and not a copy.
+OUT=$(HERE="$ROOT/build" BEAT_BLOCK="$TMP/build/beat.sh" IDLE_SECS=3 bash "$TMP/build/driver.sh" 2>/dev/null)
 
 BEATS=$(printf '%s\n' "$OUT" | grep -c 'still in step 74, the disk install' || true)
 [ "${BEATS:-0}" -ge 2 ] && pass "the beat fired ${BEATS} time(s) in 3s while the foreground did nothing" \
