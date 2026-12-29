@@ -151,8 +151,57 @@ def _write(path, data):
         name, render = got
     else:
         name, render = SERIALISATIONS[0]
+    rendered = render(data)
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(render(data))
+        fh.write(rendered)
+    _say_record(path, raw, rendered.encode("utf-8"))
+
+
+def _say_record(path, before, after):
+    """One line saying what this write did to the record that names the file.
+
+    A WRITER THAT SAYS WHAT IT DID IS WORTH MORE THAN A CHECKER THAT SAYS WHAT IT FOUND, because the writer
+    knows why. On 2026-12-29 this writer re-serialised lang/ar.json - 1,329 keys, not one string changed,
+    86,668 bytes became 95,346 - and SHELL-PROVENANCE.json stayed where it was. Nothing in the commit that did
+    it said a word, and two workflows refused on it hours later. So every write that moves bytes now says so,
+    names the file, and says whether the record that pins that file moved with it.
+    """
+    if before == after:
+        return
+    import hashlib
+    here = os.path.dirname(os.path.abspath(path))
+    rec_path = None
+    for _ in range(4):
+        cand = os.path.join(here, "SHELL-PROVENANCE.json")
+        if os.path.isfile(cand):
+            rec_path = cand
+            break
+        parent = os.path.dirname(here)
+        if parent == here:
+            break
+        here = parent
+    got = hashlib.sha256(after).hexdigest()
+    if rec_path is None:
+        print("RECORD: %s is %s (%d bytes, was %d) and no record sits above it, so nothing pins it"
+              % (path, got[:16], len(after), len(before)))
+        return
+    try:
+        rec = (json.load(open(rec_path, encoding="utf-8")).get("files") or {})
+    except (OSError, ValueError) as exc:
+        print("RECORD: %s is %s (%d bytes) and %s could not be read (%s), so whether it moved is not known"
+              % (path, got[:16], len(after), rec_path, exc))
+        return
+    rel = os.path.relpath(path, os.path.dirname(rec_path)).replace(os.sep, "/")
+    entry = rec.get(rel) or {}
+    recorded = entry.get("sha256") or ""
+    if recorded == got:
+        print("RECORD: %s is %s (%d bytes, was %d) and its record already says so"
+              % (rel, got[:16], len(after), len(before)))
+    else:
+        print("RECORD: %s is %s (%d bytes, was %d) and %s records %s (%s bytes) - MOVE THE RECORD IN THIS COMMIT, "
+              "or the next build refuses on it"
+              % (rel, got[:16], len(after), len(before), os.path.basename(rec_path),
+                 (recorded[:16] or "<nothing>"), entry.get("bytes", "?")))
 
 
 def plan(tree, cells, english=None, enforce=False):
