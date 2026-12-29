@@ -6,10 +6,9 @@
 # nobody reads. This drives build/shell-fills.py's own _write, not a copy of its rules.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-# THE SCRIPT EXPORTS THE ROOT ITS OWN PYTHON READS. As shipped it computed `root` and never exported it, while
-# three heredocs below read os.environ["ROOT"]: run by hand it died with KeyError: 'ROOT' before testing anything,
-# and a test that cannot run is a test that has never run. Exported here so the fixture is runnable by whoever
-# finds it, not only by a caller who happens to set it.
+# THE SCRIPT EXPORTS THE ROOT ITS OWN PYTHON READS. It computes `root` and its four heredocs read
+# os.environ["ROOT"]; unexported, the fixture dies with KeyError: 'ROOT' before testing anything, which is a test
+# that has never run. Exported here so it runs for whoever finds it, not only for a caller who happens to set it.
 export ROOT="$root"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -33,7 +32,7 @@ m._write(os.path.join(tree, "lang", "xx.json"), {"a": "2"})
 PY
 )
 case "$out" in
-  *"RECORD: lang/xx.json"*"MOVE THE RECORD IN THIS COMMIT"*) : ;;
+  *"RECORD (fill): lang/xx.json"*"MOVE THE RECORD IN THIS COMMIT"*) : ;;
   *) echo "FAIL: a write that moved bytes did not say the record must move"; echo "$out"; exit 1 ;;
 esac
 
@@ -68,8 +67,23 @@ m._write(os.path.join(tree, "lang", "xx.json"), {"a": "3"})
 PY
 )
 case "$out3" in
-  *"RECORD: lang/xx.json"*"MOVE THE RECORD IN THIS COMMIT"*) : ;;
+  *"RECORD (fill): lang/xx.json"*"MOVE THE RECORD IN THIS COMMIT"*) : ;;
   *) echo "FAIL: a write after the record moved printed nothing"; echo "$out3"; exit 1 ;;
 esac
 
-echo "ok: the writer names what it changed, and stays quiet when it changed nothing"
+# 4. THE REVERT PATH NAMES ITSELF. A line that only says a file moved leaves the reader guessing which of the
+#    two writers touched it, and in a tree with both a fill and a revert in one run that guess matters.
+out4=$(python3 - "$tmp/tree" <<'PYREV'
+import importlib.util, os, sys
+tree = sys.argv[1]
+spec = importlib.util.spec_from_file_location("fills", os.path.join(os.environ["ROOT"], "build", "shell-fills.py"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m._write(os.path.join(tree, "lang", "xx.json"), {"a": "4"}, operation="revert")
+PYREV
+)
+case "$out4" in
+  *"RECORD (revert): lang/xx.json"*) : ;;
+  *) echo "FAIL: the revert path did not name itself in the line"; echo "$out4"; exit 1 ;;
+esac
+
+echo "ok: the writer names what it changed, which path did it, and stays quiet when it changed nothing"

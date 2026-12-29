@@ -135,7 +135,7 @@ def serialisation_of(raw):
     return None
 
 
-def _write(path, data):
+def _write(path, data, operation="fill"):
     try:
         with open(path, "rb") as fh:
             raw = fh.read()
@@ -154,10 +154,10 @@ def _write(path, data):
     rendered = render(data)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(rendered)
-    _say_record(path, raw, rendered.encode("utf-8"))
+    _say_record(path, raw, rendered.encode("utf-8"), operation)
 
 
-def _say_record(path, before, after):
+def _say_record(path, before, after, operation="fill"):
     """One line saying what this write did to the record that names the file.
 
     A WRITER THAT SAYS WHAT IT DID IS WORTH MORE THAN A CHECKER THAT SAYS WHAT IT FOUND, because the writer
@@ -181,26 +181,27 @@ def _say_record(path, before, after):
             break
         here = parent
     got = hashlib.sha256(after).hexdigest()
+    label = "RECORD (%s):" % operation
     if rec_path is None:
-        print("RECORD: %s is %s (%d bytes, was %d) and no record sits above it, so nothing pins it"
-              % (path, got[:16], len(after), len(before)))
+        print("%s %s is %s (%d bytes, was %d) and no record sits above it, so nothing pins it"
+              % (label, path, got[:16], len(after), len(before)))
         return
     try:
         rec = (json.load(open(rec_path, encoding="utf-8")).get("files") or {})
     except (OSError, ValueError) as exc:
-        print("RECORD: %s is %s (%d bytes) and %s could not be read (%s), so whether it moved is not known"
-              % (path, got[:16], len(after), rec_path, exc))
+        print("%s %s is %s (%d bytes) and %s could not be read (%s), so whether it moved is not known"
+              % (label, path, got[:16], len(after), rec_path, exc))
         return
     rel = os.path.relpath(path, os.path.dirname(rec_path)).replace(os.sep, "/")
     entry = rec.get(rel) or {}
     recorded = entry.get("sha256") or ""
     if recorded == got:
-        print("RECORD: %s is %s (%d bytes, was %d) and its record already says so"
-              % (rel, got[:16], len(after), len(before)))
+        print("%s %s is %s (%d bytes, was %d) and its record already says so"
+              % (label, rel, got[:16], len(after), len(before)))
     else:
-        print("RECORD: %s is %s (%d bytes, was %d) and %s records %s (%s bytes) - MOVE THE RECORD IN THIS COMMIT, "
+        print("%s %s is %s (%d bytes, was %d) and %s records %s (%s bytes) - MOVE THE RECORD IN THIS COMMIT, "
               "or the next build refuses on it"
-              % (rel, got[:16], len(after), len(before), os.path.basename(rec_path),
+              % (label, rel, got[:16], len(after), len(before), os.path.basename(rec_path),
                  (recorded[:16] or "<nothing>"), entry.get("bytes", "?")))
 
 
@@ -641,7 +642,7 @@ def revert(tree, cells, verbose=True, record_path=None, cells_path=None, actions
                 record.get(code, {}).pop(key, None)
             else:
                 rebuilt[key] = value
-        _write(path, rebuilt)
+        _write(path, rebuilt, operation="revert")
         removed += len(drop)
     if packs_read == 0:
         print("UNMEASURED: read 0 of %d pack(s) under %s" % (len(cells), tree), file=sys.stderr)
