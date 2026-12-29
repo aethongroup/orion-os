@@ -1,180 +1,124 @@
-yAtYyAiaW1wb3J0IGpzb247ZD1qc29uLmxvYWQob3BlbignL3Vzci9zaGFyZS9vcmlvbi9hcHBzLmQvc3RlYW0uanNv >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' bicpKTtwcmludCgnJXMgZXhlYz0lcycgJSAoZC5nZXQoJ2lkJyksIGQuZ2V0KCdleGVjJykpKSIgMj4vZGV2L251bGwgfHwgZWNobyBtaXNzaW5nKSIKZWNobyAiV0lORV9zdGVhbV9JTlNUTE9HPSQoZ3JlcCAtRSAnd2luZSBkb3dubG9hZCBzdGVhbXx3aW5lIGluc3RhbGxlciBzdGVhbXxpbnN0YWxsZWQgc3RlYW18 >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZmFpbGVkIHN0ZWFtJyAvdmFyL2xvZy9vcmlvbi1maXJzdGJvb3QubG9nIDI+L2Rldi9udWxsIHwgdGFpbCAtMyB8IHRyICdcbicgJyAnIHwgY3V0IC1jMS0zMjApIgplY2hvICJXSU5FX3N0ZWFtX0lOU1RBTEw9JChweXRob24zIC1jICJpbXBvcnQganNvbjtkPWpzb24ubG9hZChvcGVuKCcvdmFyL2xpYi9vcmlvbi9m >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' aXJzdGJvb3QuanNvbicpKTthPShkLmdldCgnYXBwcycpIG9yIHt9KS5nZXQoJ3N0ZWFtJykgb3Ige307cHJpbnQoJyVzICVzJyAlIChhLmdldCgnc3RhdGUnKSwgKGEuZ2V0KCd3aHknKSBvciAnJykpKSIgMj4vZGV2L251bGwgfCBjdXQgLWMxLTE1MCkiCmVjaG8gIldJTkVfc3RlYW1fTE9HPSQodGFpbCAtMyAvdG1w >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' L3N0ZWFtLmxvZyAyPi9kZXYvbnVsbCB8IHRyICdcbicgJyAnIHwgY3V0IC1jMS0yMDApIgplY2hvIE9SSU9OU1RFUF93aW5lX3N0ZWFt >> /tmp/wine_steam.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/wine_steam.b64 > /tmp/wine_steam.sh
-[?2004lsha256sum /tmp/wine_steam.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/wine_steam.sh
-[?2004ldad4d64cd5f6a549c7c44caadf10d8f25a97273c998ec1f2493ed40cce5952be  /tmp/wine_steam.sh
-[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/wine_steam.sh
-[?2004lWINE_steam_PRE=3
-WINE_steam_NEW=0
-WINE_steam_NEWTITLES=
-WINE_steam_XAUTH=/home/orion/.Xauthority
-WINE_steam_WINS=3
-WINE_steam_ALL=3
-WINE_steam_XDO=3
-WINE_steam_LAUNCHER=missing
-WINE_steam_DESKTOP=missing
-WINE_steam_DESKNAME=
-WINE_steam_DESKEXEC=
-WINE_steam_DESKICON=
-WINE_steam_SHELLLIST=missing
-WINE_steam_INSTLOG=
-WINE_steam_INSTALL=failed: the installer ran but Steam.exe was not found afterwards the installer ran but Steam.exe was not found afterwards
-WINE_steam_LOG=WINE_steam_NOLAUNCHER=1 
-ORIONSTEP_wine_steam
-[?2004horion@ip-10-0-2-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/wine_kill_steam.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IyBUaGUgcGF0dGVybiB1c2VkIHRvIGJlIHRoZSBiYXJlIHByb2dyYW0gbmFtZSwgYW5kIHRoaXMgc2NyaXB0J3Mgb3duIGNvbW1hbmQgbGluZSBpcwojICJzaCAvdG1wL3dpbmVfa2lsbF9zdGVhbS5zaCIgLSBzbyBwa2lsbCBtYXRjaGVkIHRoZSBzdGVwIGl0c2VsZiBhbmQga2lsbGVkIGl0IGJlZm9yZSBpdAojIGNv >> /tmp/wine_kill_steam.b664
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dWxkIHByaW50IGl0cyBtYXJrZXIuIEZvdXIgdGltZXMgYSBydW4sIDEyMCBzZWNvbmRzIGVhY2gsIHdhaXRpbmcgZm9yIGEgbWFya2VyIHRoYXQKIyB3YXMgbmV2ZX IgZ29pbmcgdG8gYmUgd3JpdHRlbi4gTWF0Y2ggdGhlIGxhdW5jaGVyIHRoaXMgc3RlcCBzdGFydGVkIGluc3RlYWQuCmVjaG8gIktJTExfc3RlYW1f >> /tmp/wine_kill_steam..b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' UlVOTklORz0kKHBncmVwIC1jIC1mICJvcmlvbi1zdGVhbS IgMj4vZGV2L251bGwgfHwgdHJ1ZSkiCnBraWxsIC1mICJvcmlvbi1zdGVhbSIgMj4vZGV2L251bGwgfHwgdHJ1ZQp3aW5lc2VydmVyIC1rIDI+L2Rldi9udWxsIHx8IHRydWUKZWNobyBPUklPTlNURVBfd2luZV9raWxsX3N0ZWFt >> /tmp/wine_kill_steam.b64
-[?2004l[?20004horion@ip-10-0-2-15:~$ base64 -d /tmp/wine_kill_steam.b64 > /tmp/wine_kill_steam.sh
-[?2004lsha256sum /tmp/wine_kill_steam.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/wine_kill_steam.sh
-[?2004ld25bd1783c44bef570f0a112485c86a33c9386bc9c62c97bfdbe35ef609d5c69  /tmp/wine_kill_steam.sh
-[?2004hhorion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/wine_kill_steam.sh
-[?2004lKILL_steam_RUNNING=0
-ORIONSTEP_wine_kill_steam
-[?2004horion@ip-10-0-2-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' WEE9JChscyAtMSAvaG9tZS9vcmlvbi8uWGF1dGhvcml0eSAvdmFyL3J1bi9saWdodGRtL3Jvb3QvOjAgL3J1bi9saWdodGRtL3Jvb3QvOjAgMj4vZGV2L251bGwgfCBoZWFkIC0xKQojIFRoZSB3aW5kb3dzIHRoYXQgYXJlIGFscmVhZHkgb24gc2NyZWVuLCBiZWZvcmUgYW55dGhpbmcgaXMgbGF1bmNoZWQuIE9uIHJ1 >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' biA1MTI5MTU1NTY1OCB0aGlzIHJvdwojIGNvdW50ZWQgZXZlcnkgd2luZG93IG9uIHRoZSBkZXNrdG9wIC0gdGhyZWUgb2YgdGhlbSwgdGhlIHNoZWxsJ3Mgb3duIC0gYW5kIGNhbGxlZCB0aGVtIHRoZQojIHByb2dyYW0ncywgc28gZm91ciBwcm9ncmFtcyB0aGF0IHdlcmUgbmV2ZXIgc3RhcnRlZCByZWFkIGFzIHBy >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' b3Zlbi4gT25seSBhIE5FVyB3aW5kb3cgY291bnRzIG5vdy4Kc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L2Rldi9udWxsIHwgc2VkICdzL15bXiBdKiAqW14gXSogKlteIF0qICovLycgfCBzb3J0ID4gL3RtcC93aW5lLXByZS13aW5yYXIudHh0CmVj >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' aG8gIldJTkVfd2lucmFyX1BSRT0kKHdjIC1sIDwgL3RtcC93aW5lLXByZS13aW5yYXIudHh0KSIKaWYgWyAteCAvdXNyL2xvY2FsL2Jpbi9vcmlvbi13aW5yYXIgXTsgdGhlbgogIHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgL3Vzci9sb2NhbC9iaW4vb3Jpb24td2lucmFy >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ID4vdG1wL3dpbnJhci5sb2cgMj4mMSAmIgplbHNlCiAgZWNobyAiV0lORV93aW5yYXJfTk9MQVVOQ0hFUj0xIiA+PiAvdG1wL3dpbnJhci5sb2cKZmkKc2xlZXAgNjAKc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L2Rldi9udWxsIHwgc2VkICdzL15b >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' XiBdKiAqW14gXSogKlteIF0qICovLycgfCBzb3J0ID4gL3RtcC93aW5lLXBvc3Qtd2lucmFyLnR4dAplY2hvICJXSU5FX3dpbnJhcl9ORVc9JChjb21tIC0xMyAvdG1wL3dpbmUtcHJlLXdpbnJhci50eHQgL3RtcC93aW5lLXBvc3Qtd2lucmFyLnR4dCB8IHdjIC1sKSIKZWNobyAiV0lORV93aW5yYXJfTkVXVElUTEVT >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' PSQoY29tbSAtMTMgL3RtcC93aW5lLXByZS13aW5yYXIudHh0IC90bXAvd2luZS1wb3N0LXdpbnJhci50eHQgfCB0ciAnXG4nICd8JyB8IGN1dCAtYzEtMTYwKSIKZWNobyAiV0lORV93aW5yYXJfWEFVVEg9JFhBIgplY2hvICJXSU5FX3dpbnJhcl9XSU5TPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06 >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L2Rldi9udWxsIHwgd2MgLWwpIgplY2hvICJXSU5FX3dpbnJhcl9BTEw9JChzdSBvcmlvbiAtcyAvYmluL3NoIC1jICJESVNQTEFZPTowIFhBVVRIT1JJVFk9JFhBIHdtY3RybCAtbCIgMj4vZGV2L251bGwgfCBzZWQgJ3MvIC4qLy8nIHwgd2MgLWwpIgojIEEgc2Vj >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' b25kIGluc3RydW1lbnQgZm9yIHRoZSBzYW1lIHF1ZXN0aW9uOiB3bWN0cmwgcmVhZHMgdGhlIHdpbmRvdyBtYW5hZ2VyJ3MgY2xpZW50IGxpc3QsIHhkb3Rvb2wKIyBhc2tzIHRoZSBYIHNlcnZlciBmb3IgdGhlIHZpc2libGUgd2luZG93cy4gVGhlIHJvdyB1c2VzIHdoaWNoZXZlciBzYXcgbW9yZSBhbmQgcHJpbnRz >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IGJvdGguCmVjaG8gIldJTkVfd2lucmFyX1hETz0kKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgeGRvdG9vbCBzZWFyY2ggLS1vbmx5dmlzaWJsZSAtLW5hbWUgLiAyPi9kZXYvbnVsbCIgfCB3YyAtbCkiCiMgVGhlIGVudHJ5IHRoZSBwZXJzb24gZmluZHMgdGhlIHByb2dy >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YW0gYnksIGluIGVhY2ggcGxhY2UgdGhlIHByb2R1Y3QgcHV0cyBvbmUsIHJlYWQgQUZURVIKIyB0aGUgaW5zdGFsbDogdGhlIGxhdW5jaGVyIG1lbnUgZW50cnksIHRoZSBzaGVsbCdzIG93biBsaXN0LCBhbmQgdGhlIHNjcmlwdCBpdHMgRXhlYyBwb2ludHMgYXQuCiMgImxhdW5jaGVyIG1pc3NpbmciIG9uIHJ1biA1 >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' MTI5MTU1NTY1OCB3YXMgdGhlIHdob2xlIG9mIHRoaXMgcm93J3Mga25vd2xlZGdlLCBhbmQgaXQgY291bGQgbm90CiMgc2F5IHdoaWNoIG9mIHRoZSB0aHJlZSB3YXMgYWJzZW50IG9yIHdoeSAtIGFuIGluc3RhbGxlZCBwcm9ncmFtIHdpdGggbm8gZW50cnkgaXMgYSBwcm9ncmFtCiMgdGhlIHBlcnNvbiBoYXMgbG9z >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' dCwgc28gdGhlIHJvdyBoYXMgdG8gbmFtZSB0aGUgbWlzc2luZyBwaWVjZSBhbmQgdGhlIGluc3RhbGwncyBvd24gcmVhc29uLgplY2hvICJXSU5FX3dpbnJhcl9MQVVOQ0hFUj0kKHRlc3QgLXggL3Vzci9sb2NhbC9iaW4vb3Jpb24td2lucmFyICYmIGVjaG8gcHJlc2VudCB8fCBlY2hvIG1pc3NpbmcpIgplY2hvICJX >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' SU5FX3dpbnJhcl9ERVNLVE9QPSQodGVzdCAtZiAvdXNyL3NoYXJlL2FwcGxpY2F0aW9ucy9vcmlvbi13aW5yYXIuZGVza3RvcCAmJiBlY2hvIHByZXNlbnQgfHwgZWNobyBtaXNzaW5nKSIKZWNobyAiV0lORV93aW5yYXJfREVTS05BTUU9JChzZWQgLW4gJ3MvXk5hbWU9Ly9wJyAvdXNyL3NoYXJlL2FwcGxpY2F0aW9u >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cy9vcmlvbi13aW5yYXIuZGVza3RvcCAyPi9kZXYvbnVsbCB8IGhlYWQgLTEpIgplY2hvICJXSU5FX3dpbnJhcl9ERVNLRVhFQz0kKHNlZCAtbiAncy9eRXhlYz0vL3AnIC91c3Ivc2hhcmUvYXBwbGljYXRpb25zL29yaW9uLXdpbnJhci5kZXNrdG9wIDI+L2Rldi9udWxsIHwgaGVhZCAtMSkiCmVjaG8gIldJTkVfd2lu >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cmFyX0RFU0tJQ09OPSQoc2VkIC1uICdzL15JY29uPS8vcCcgL3Vzci9zaGFyZS9hcHBsaWNhdGlvbnMvb3Jpb24td2lucmFyLmRlc2t0b3AgMj4vZGV2L251bGwgfCBoZWFkIC0xKSIKZWNobyAiV0lORV93aW5yYXJfU0hFTExMSVNUPSQocHl0aG9uMyAtYyAiaW1wb3J0IGpzb247ZD1qc29uLmxvYWQob3BlbignL3Vz >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ci9zaGFyZS9vcmlvbi9hcHBzLmQvd2lucmFyLmpzb24nKSk7cHJpbnQoJyVzIGV4ZWM9JXMnICUgKGQuZ2V0KCdpZCcpLCBkLmdldCgnZXhlYycpKSkiIDI+L2Rldi9udWxsIHx8IGVjaG8gbWlzc2luZykiCmVjaG8gIldJTkVfd2lucmFyX0lOU1RMT0c9JChncmVwIC1FICd3aW5lIGRvd25sb2FkIHdpbnJhcnx3aW5l >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IGluc3RhbGxlciB3aW5yYXJ8aW5zdGFsbGVkIHdpbnJhcnxmYWlsZWQgd2lucmFyJyAvdmFyL2xvZy9vcmlvbi1maXJzdGJvb3QubG9nIDI+L2Rldi9udWxsIHwgdGFpbCAtMyB8IHRyICdcbicgJyAnIHwgY3V0IC1jMS0zMjApIgplY2hvICJXSU5FX3dpbnJhcl9JTlNUQUxMPSQocHl0aG9uMyAtYyAiaW1wb3J0IGpz >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' b247ZD1qc29uLmxvYWQob3BlbignL3Zhci9saWIvb3Jpb24vZmlyc3Rib290Lmpzb24nKSk7YT0oZC5nZXQoJ2FwcHMnKSBvciB7fSkuZ2V0KCd3aW5yYXInKSBvciB7fTtwcmludCgnJXMgJXMnICUgKGEuZ2V0KCdzdGF0ZScpLCAoYS5nZXQoJ3doeScpIG9yICcnKSkpIiAyPi9kZXYvbnVsbCB8IGN1dCAtYzEtMTUw >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' KSIKZWNobyAiV0lORV93aW5yYXJfTE9HPSQodGFpbCAtMyAvdG1wL3dpbnJhci5sb2cgMj4vZGV2L251bGwgfCB0ciAnXG4nICcgJyB8IGN1dCAtYzEtMjAwKSIKZWNobyBPUklPTlNURVBfd2luZV93aW5yYXI= >> /tmp/wine_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/wine_winrar.b64 > /tmp/wine_winrar.sh
-[?2004lsha256sum /tmp/wine_winrar.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/wine_winrar.sh
-[?2004l5f332edfa0a1f8e9046c6297f004ccbc99fd108b9ad06a9f5efc5d2361e9e970  /tmp/wine_winrar.sh
-[?2004horion@ip-10-0-2-15:~~$ echo orion | sudo -S sh /tmp/wine_winrar.sh
-[?2004lWINE_winrar_PRE=3
-WINE_winrar_NEW=0
-WINE_winrar_NEWTITLES=
-WINE_winrar_XAUTH=/home/orion/.Xauthority
-WINE_winrar_WINS=3
-WINE_winrar_ALL=3
-WINE_winrar_XDO=3
-WINE_winrar_LAUNCHER=missing
-WINE_winrar_DESKTOP=missing
-WINE_winrar_DESKNAME=
-WINE_winrar_DESKEXEC=
-WINE_winrar_DESKICON=
-WINE_winrar_SHELLLIST=missing
-WINE_winrar_INSTLOG=
-WINE_winrar_INSTALL=failed: the installer ran but WinRAR.exe was not found afterwards the installer ran but WinRAR.exe was not found afterwards
-WINE_winrar_LOG=WINE_winrar_NOLAUNCHER=1 
-ORIONSTEP_wine_winrar
-[?2004horion@ip-10-0-2-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/wine_kill_winrar.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IyBUaGUgcGF0dGVybiB1c2VkIHRvIGJlIHRoZSBiYXJlIHByb2dyYW0gbmFtZSwgYW5kIHRoaXMgc2NyaXB0J3Mgb3duIGNvbW1hbmQgbGluZSBpcwojICJzaCAvdG1wL3dpbmVfa2lsbF93aW5yYXIuc2giIC0gc28gcGtpbGwgbWF0Y2hlZCB0aGUgc3RlcCBpdHNlbGYgYW5kIGtpbGxlZCBpdCBiZWZvcmUgaXQKIyBj >> /tmp/wine_kill_winrar.bb64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' b3VsZCBwcmludCBpdHMgbWFya2VyLiBGb3VyIHRpbWVzIGEgcnVuLCAxMjAgc2Vjb25kcyBlYWNoLCB3YWl0aW5nIGZvciBhIG1hcmtlciB0aGF0CiMgd2FzIG5ldmVyIGdvaW5nIHRvIGJlIHdyaXR0ZW4uIE1hdGNoIHRoZSBsYXVuY2hlciB0aGlzIHN0ZXAgc3RhcnRlZCBpbnN0ZWFkLgplY2hvICJLSUxMX3dpbnJh >> /tmp/wine_kill_winrar.bb64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cl9SVU5OSU5HPSQocGdyZXAgLWMgLWYgIm9yaW9uLXdpbnJhciIgMj4vZGV2L251bGwgfHwgdHJ1ZSkiCnBraWxsIC1mICJvcmlvbi13aW5yYXIiIDI+L2Rldi9udWxsIHx8IHRydWUKd2luZXNlcnZlciAtayAyPi9kZXYvbnVsbCB8fCB0cnVlCmVjaG8gT1JJT05TVEVQX3dpbmVfa2lsbF93aW5yYXI= >> /tmp/wine_kill_winrar.b64
-[?2004ll[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/wine_kill_winrar.b64 > /tmp/wine_kill_winrar.sh
-[?2004lsha256sum /tmp/wine_kill_winrar.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/wine_kill_winrar.sh
-[?2004l1cc52da62a9186b4d86b8f641dc28d159a76bbabd950c0fd7f8603f973aee4fd  /tmp/wine_kill_winrar.sh
-[??2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/wine_kill_winrar.sh
-[?2004lKILL_winrar_RUNNING=0
-ORIONSTEP_wine_kill_winrar
-[?2004horion@ip-10-0-2-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/holdblocks.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' c2V0IC14CmVjaG8gIktFUk5FTF9CRUZPUkU9JCh1bmFtZSAtcikiCmdyZXAgLXEgYm9va3dvcm0tYmFja3BvcnRzIC9ldGMvYXB0L3NvdXJjZXMubGlzdCB8fCBlY2hvICJkZWIgaHR0cDovL2RlYi5kZWJpYW4ub3JnL2RlYmlhbiBib29rd29ybS1iYWNrcG9ydHMgbWFpbiIgPj4gL2V0Yy9hcHQvc291cmNlcy5saXN0 >> /tmp/holdblocks.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' CmFwdC1nZXQgdXBkYXRlIC1xcSAyPiYxIHwgdGFpbCAtMwplY2hvICJORVdLX0NBTkRJREFURT0kKGFwdC1jYWNoZSAtdCBib29rd29ybS1iYWNrcG9ydHMgcG9saWN5IGxpbnV4LWltYWdlLWFtZDY0IDI+L2Rldi9udWxsIHwgYXdrICcvQ2FuZGlkYXRlOi97cHJpbnQgJDJ9JykiCmVjaG8gIk5FV0tfSU5TVEFMTEVE >> /tmp/holdblocks.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' PSQoYXB0LWNhY2hlIC10IGJvb2t3b3JtLWJhY2twb3J0cyBwb2xpY3kgbGludXgtaW1hZ2UtYW1kNjQgMj4vZGV2L251bGwgfCBhd2sgJy9JbnN0YWxsZWQ6L3twcmludCAkMn0nKSIKYXB0LWdldCBpbnN0YWxsIC15IC10IGJvb2t3b3JtLWJhY2twb3J0cyBsaW51eC1pbWFnZS1hbWQ2NCAyPiYxIHwgdGFpbCAtMjAK >> /tmp/holdblocks.b64
-[[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWNobyAiS0VSTkVMX0FGVEVSPSQodW5hbWUgLXIpIgpscyAtMSAvYm9vdC92bWxpbnV6LSogMj4vZGV2L251bGwKZWNobyBPUklPTlNURVBfaG9sZGJsb2Nrcw== >> /tmp/holdblocks.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/holdblocks.b64 > /tmp/holdblocks.sh
-[?2004l[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/holdblocks.sh
-[?2004lf04abd6d70be60f27c981f1a8db002498de3cb9a45f783b9795f537f69a87700  /tmp/holdblocks.sh
-[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/holdblocks.sh
-[?2004l+ uname -r
-+ echo KERNEL_BEFORE=6.1.0-50-amd64
-KERNEL_BEFORE=6.1.0-50-amd64
-+ grep -q bookworm-backports /etc/apt/sources.list
-+ echo deb http://deb.debian.org/debian bookworm-backports main
-+ tail -3
-+ apt-get update -qq
-+ + awk /Candidate:/{print $2}
-apt-cache -t bookworm-backports policy linux-image-amd64
-+ echo NEWK_CANDIDATE=6.12.95-1~bpo12+1
-NEWK_CANDIDATE=6.12.95-1~bpo12+1
-+ awk /Installed:/{print $2}
-+ apt-cache -t bookworm-backports policy linux-image-amd64
-+ echo NEWK_INSTALLED=6.1.176-1
-NEWK_INSTALLED=6.1.176-1
-+ tail -20
-+ apt-get install -y -t bookworm-backports linux-image-amd64
-Reading package lists...
-Building dependency tree...
-Reading state information...
-The following additional packages will be installed:
-  linux-image-6.12.95+deb12-amd64
-Suggested packages:
-  linux-doc-6.12 debian-kernel-handbook
-The following NEW packages will be iinstalled:
-  linux-image-6.12.95+deb12-amd64
-The following held packages will be changed:
-  linux-image-amd64
-The following packages will be upgraded:
-  linux-image-amd64
-1 upgraded, 1 newly installed, 0 to remove and 288 not upgraded.
-E: Held packages were changedd and -y was used without --allow-change-held-packages.
-+ uname -r
-+ echo KERNEL_AFTER=6.1.0-50-amd64
-KERNEL_AFTER=6.1.0-50-amd64
-+ ls -1 /boot/vmlinuz-6.1.0-50-amd64
-/boot/vmlinuz-6.1.0-50-amd64
-+ echo ORIONSTEP_holdblocks
-ORIONSTEP_holdblocks
-[?2004horion@ip-10-0-22-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/disk_free.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWNobyAiREZfQVZBSUxfTUI9JChkZiAtLW91dHB1dD1hdmFpbCAtbSAvIHwgdGFpbCAtMSB8IHRyIC1kICcgJykiCmVjaG8gT1JJT05TVEVQX2Rpc2tfZnJlZQ== >> /tmp/disk_free.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/disk_free.b64 > /tmp/disk_free.sh
-[?2004lsha256sum /tmp/disk_free.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/disk_free.sh
-[?2004l9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1  /tmp/disk_free.sh
-[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/disk_free.sh
-[?2004lDF_AVAIL_MB=4327
-ORIONSTEP_disk_free
-[?2004horion@ip-10-0-2-15:~$ 
-[?2004l[?2004horion@ip-10-0-2-15:~$ rm -f /tmp/newkernel.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' c2V0IC14CmVjaG8gIk5FV0tfQVZBSUxfQkVGT1JFPSQoZGYgLS1vdXRwdXQ9YXZhaWwgLW0gLyB8IHRhaWwgLTEgfCB0ciAtZCAnICcpIgojIFdoYXQgZHBrZyBhbHJlYWR5IHRob3VnaHQgYmVmb3JlIHRoaXMgc3RhZ2UgdG91Y2hlcyBpdC4gQSBwYWNrYWdlIHRoYXQgaXMgdW5wYWNrZWQKIyBoZXJlIHdhcyBsZWZ0 >> /tmp/newkernel.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' IHRoYXQgd2F5IGJ5IHRoZSBpbWFnZSBvciBieSBhbiBlYXJsaWVyIGJvb3QsIGFuZCB0aGF0IGlzIGEgZGlmZmVyZW50CiMgZmFjdCBmcm9tIGEgcGFja2FnZSB0aG lzIHVwZGF0ZSBmYWlsZWQgdG8gY29uZmlndXJlLgplY2hvICItLS0gcGFja2FnZXMgZHBrZyBoYWQgYWxyZWFkeSBsZWZ0IHVuY29uZmlndXJlZCBi >> /tmp/newkernel.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZWZvcmUgdGhpcyBzdGFnZSAtLS0iCmRwa2ctcXVlcnkgLVcgLWY9JyR7UGFja2FnZX0gJHtTdGF0dXN9XG4nICdsaW51eC1pbWFnZS0qJyAyPi9kZXYvbnVsbCB8IGF3ayAnJDQgPT0gInVucGFja2VkIiB8fCAkNCA9PSAiaGFsZi1jb25maWd1cmVkIiB8fCAkNCA9PSAidHJpZ2dlcnMtcGVuZGluZyIgfHwgJDQgPT0g >> /tmp/newkernel.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ImhhbGYtaW5zdGFsbGVkIiB7cHJpbnQgIk5FV0tCQURfQkVGT1JFICIgJDF9JwphcHQtZ2V0IGluc3RhbGwgLXkgLS1hbGxvdy1jaGFuZ2UtaGVsZC1wYWNrYWdlcy AtdCBib29rd29ybS1iYWNrcG9ydHMgbGludXgtaW1hZ2UtYW1kNjQgPiAvdG1wL25ld2tlcm5lbC5vdXQgMj4mMQplY2hvICJORVdLX1JDPSQ/Igp0 >> /tmp/newkernel.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YWlsIC0yNSAvdG1wL25ld2tlcm5lbC5vdXQKZWNobyAiTkVXS19BVkFJTF9BRlRFUj0kKGRmIC0tb3V0cHV0PWF2YWlsIC1tIC8gfCB0YWlsIC0xIHwgdHIgLWQgJyAnKSIKZWNobyAiLS0tIGtlcm5lbHMgb24gZGlzayAtLS0iCmxzIC0xIC9ib290L3ZtbGludXotKiAyPi9kZXYvbnVsbAplY2hvICItLS0gaW5pdHJk >> /tmp/newkernel.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' cyBvbiBkaXNrIC0tLSIKbHMgLTEgL2Jvb3QvaW5pdHJkLmltZy0qIDI+L2Rldi9udWxsCiMgJDQgaXMgdGhlIHN0YXRlLiAiY29uZmlnLWZpbGVzIiBtZWFucyBhIHBhY2thZ2UgZHBrZyBrbm93cyBhYm91dCBhbmQgdGhpcyBtYWNoaW5lCiMgbmV2ZXIgaGFkIC0gaXQgaXMgbm90IHVuY29uZmlndXJlZCwgaXQgaXMg >> /tmp/newkernel.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' YWJzZW50IC0gYW5kIGNvdW50aW5nIGl0IHR1cm5lZCBhIGNsZWFuCiMgdXBkYXRlIGludG8gImRwa2cgbGVmdCBsaW51eC1pbWFnZS02LjEuMC01MC1hbWQ2NCB1bmNvbmZpZ3VyZWQiLgplY2hvICItLS0gcGFja2FnZXMgZHBrZyBsZWZ0IHVuY29uZmlndXJlZCAtLS0iCmRwa2ctcXVlcnkgLVcgLWY9JyR7UGFja2Fn >> /tmp/newkernel.b64
-[??2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' ZX0gJHtTdGF0dXN9XG4nICdsaW51eC1pbWFnZS0qJyAyPi9kZXYvbnVsbCB8IGF3ayAnJDQgPT0gInVucGFja2VkIiB8fCAkNCA9PSAiaGFsZi1jb25maWd1cmVkIiB8fCAkNCA9PSAidHJpZ2dlcnMtcGVuZGluZyIgfHwgJDQgPT0gImhhbGYtaW5zdGFsbGVkIiB7cHJpbn QgIk5FV0tCQUQgIiAkMX0nCmVjaG8gIi0t >> /tmp/newkernel.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ printf '%s' LSBib290IG1lbnUgZW50cmllcyAtLS0iCmdyZXAgJ15tZW51ZW50cnknIC9ib290L2dydWIvZ3J1Yi5jZmcgfCBoZWFkIC0xMgplY2hvIE9SSU9OU1RFUF9uZXdrZXJuZWw= >> /tmp/newkernel.b64
-[?2004l[?2004horion@ip-10-0-2-15:~$ base64 -d /tmp/newkernel.b64 > /tmp/newkernel.sh
-[?2004lsha256sum /tmp/newkernel.sh
-[?2004horion@ip-10-0-2-15:~$ sha256sum /tmp/newkernel.sh
-[?2004l78c3a59392135be0d1e1a449833b1aa334bb439be2d4790316609e169a757b1e  /tmp/newkernel.sh
-[?2004horion@ip-10-0-2-15:~$ echo orion | sudo -S sh /tmp/newkernel.sh
-[?2004l+ + tail+ tr -d   -1
-df --output=avail -m /
-
-+ echo NEWK_AVAIL_BEFORE=4327
-NEWK_AVAIL_BEFORE=4327
-+ echo --- packages dpkg had already left unconfigured before this stage ---
---- packages dpkg had already left unconfigured before this stage ---
-+ dpkg-query -W -f=${Package} ${Status}\n linux-image-*
-+ awk $4 == ""unpacked" || $4 == "half-configured" || $4 == "triggers-pending" || $4 == "half-installed" {print "NEWKBAD_BEFORE " $1}
-+ apt-get install -y --allow-change-held-packages -t bookworm-backports linux-image-amd64
+[2J[3J[-1;-1f/dev/vda1: clean, 98538/1656480 files, 1462983/6622720 blocks
+ORION_BOOTMODE boot-mode=normal
+[[0;32m  OK  [0m] Finished [0;1;39mplymouth-read-wri…lymouth To Write Out Runtime Data.
+         Mounting [0;1;39mproc-sys-fs-binfm…utable File Formats File System...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-machine-i…it a transient machine-id on disk.
+[[0;32m  OK  [0m] Finished [0;1;39mconsole-setup.ser…[0m - Set console font and keymap.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-f…ush Journal to Persistent Storage.
+         Starting [0;1;39msystemd-tmpfiles-…te System Files and Directories...
+[[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt…ecutable File Formats File System.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.se… Set Up Additional Binary Formats.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trig…e[0m - Coldplug All udev Devices.
+         Starting [0;1;39mifupdown-pre.serv…ynchronize boot up for ifupdown...
+[[0;32m  OK  [0m] Finished [0;1;39mifupdown-pre.serv… synchronize boot up for ifupdown.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-…eate System Files and Directories.
+         Starting [0;1;39msystemd-update-ut…rd System Boot/Shutdown in UTMP...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.serv…nager for Device Events and Files.
+         Starting [0;1;39mplymouth-start.se…[0m - Show Plymouth Boot Screen...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-update-ut…cord System Boot/Shutdown in UTMP.
+[[0;32m  OK  [0m] Started [0;1;39mplymouth-start.ser…e[0m - Show Plymouth Boot Screen.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-ask-passwo…uests to Plymouth Directory Watch.
+[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.…get[0m - Local Encrypted Volumes.
+[[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x…0ec59-85c6-4c6c-88a4-40c70c5669da.
+         Activating swap [0;1;39mdev-disk-b…c59-85c6-4c6c-88a4-40c70c5669da...
+[[0;32m  OK  [0m] Activated swap [0;1;39mdev-disk-by…0ec59-85c6-4c6c-88a4-40c70c5669da.
+[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+[[0;32m  OK  [0m] Finished [0;1;39mapparmor.service[0m - Load AppArmor profiles.
+[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily.timer[0m - Daily apt download activities.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily-upgrade.… apt upgrade and clean activities.
+[[0;32m  OK  [0m] Started [0;1;39mdpkg-db-backup.tim… Daily dpkg database backup timer.
+[[0;32m  OK  [0m] Started [0;1;39me2scrub_all.timer…etadata Check for All Filesystems.
+[[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused blocks once a week.
+[[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+[[0;32m  OK  [0m] Started [0;1;39mman-db.timer[0m - Daily man-db regeneration.
+[[0;32m  OK  [0m] Started [0;1;39morion-update.timer…check for updates every six hours.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-c… Cleanup of Temporary Directories.
+[[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+[[0;32m  OK  [0m] Listening on [0;1;39mavahi-daemon.…NS/DNS-SD Stack Activation Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[…- D-Bus System Message Bus Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39muuidd.socket…m - UUID daemon activation socket.
+[[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+         Starting [0;1;39mnetworking.service[0m - Raise network interfaces...
+[[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+         Starting [0;1;39mavahi-daemon.serv…e[0m - Avahi mDNS/DNS-SD Stack...
+[[0;32m  OK  [0m] Started [0;1;39mcron.service[0m -…kground program processing daemon.
+         Starting [0;1;39mdbus.service[0m - D-Bus System Message Bus...
+         Starting [0;1;39me2scrub_reap.serv…e ext4 Metadata Check Snapshots...
+         Starting [0;1;39mkexec-load.servic…B: Load kernel image with kexec...
+         Starting [0;1;39mlive-tools.servic…-tools - System Support Scripts...
+         Starting [0;1;39mlxc-net.service[0m - LXC network bridge setup...
+[[0;32m  OK  [0m] Started [0;1;39mlxcfs.service[0m - FUSE filesystem for LXC.
+         Starting [0;1;39morion-base-check.… is the base that was installed...
+         Starting [0;1;39morion-performance…ION maximum performance profile...
+         Starting [0;1;39morion-security.se…ity facts for the Security page...
+         Starting [0;1;39morion-update-boot…pdate before the session starts...
+         Starting [0;1;39morion-update-heal…d, or put the previous one back...
+         Starting [0;1;39mpolkit.service[0m - Authorization Manager...
+         Starting [0;1;39msystemd-logind.se…ice[0m - User Login Management...
+         Starting [0;1;39mudisks2.service[0m - Disk Manager...
+[[0;32m  OK  [0m] Finished [0;1;39mlive-tools.servic…ve-tools - System Support Scripts.
+[[0;32m  OK  [0m] Started [0;1;39mdbus.service[0m - D-Bus System Message Bus.
+         Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+         Starting [0;1;39mwpa_supplicant.service[0m - WPA supplicant...
+[[0;32m  OK  [0m] Finished [0;1;39me2scrub_reap.serv…ine ext4 Metadata Check Snapshots.
+[[0;32m  OK  [0m] Started [0;1;39mavahi-daemon.service[0m - Avahi mDNS/DNS-SD Stack.
+[[0;32m  OK  [0m] Started [0;1;39mkexec-load.service…LSB: Load kernel image with kexec.
+[[0;32m  OK  [0m] Started [0;1;39mwpa_supplicant.service[0m - WPA supplicant.
+[[0;32m  OK  [0m] Started [0;1;39mpolkit.service[0m - Authorization Manager.
+         Starting [0;1;39mModemManager.service[0m - Modem Manager...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+[[0;32m  OK  [0m] Finished [0;1;39mlxc-net.service[0m - LXC network bridge setup.
+[[0;32m  OK  [0m] Finished [0;1;39morion-update-boot… update before the session starts.
+[[0;32m  OK  [0m] Started [0;1;39mModemManager.service[0m - Modem Manager.
+[[0;32m  OK  [0m] Started [0;1;39mudisks2.service[0m - Disk Manager.
+         Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+[[0;32m  OK  [0m] Finished [0;1;39mnetworking.service[0m - Raise network interfaces.
+[[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+[[0;32m  OK  [0m] Started [0;1;39mlxc-monitord.servi…- LXC Container Monitoring Daemon.
+         Starting [0;1;39mlxc.service[0m -…nitialization and Autoboot Code...
+         Starting [0;1;39msystemd-user-sess…vice[0m - Permit User Sessions...
+[[0;32m  OK  [0m] Finished [0;1;39morion-base-check.…se is the base that was installed.
+[[0;32m  OK  [0m] Finished [0;1;39morion-security.se…urity facts for the Security page.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sess…ervice[0m - Permit User Sessions.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+[[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
+         Starting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
+         Starting [0;1;39mplymouth-quit-wai… until boot process finishes up...
+[[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+[[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
+         Starting [0;1;39mlightdm.service[0m - Light Display Manager...
+ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
+ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-desktop
+ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
+ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
+ORION_SHELL seed host=ip-10-0-2-15 disk=vda 27GB user=orion lang=ar programs=40
+ORION_SHELL host-socket=/run/user/1000/orion-host.sock
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+ORION_SHELL program-issues=6 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_FOCUS reassert:ready-attempt-0 active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_DESKTOP_READY focused where=ready-attempt-0 attempt=0
+ORION_DESKTOP_READY
+ORION_FOCUS reassert:load-finished active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
+ORION_FOCUS reassert:2.5s-after-load active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL boot-mode=normal
