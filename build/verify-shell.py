@@ -24,9 +24,16 @@ for name, rec in prov["files"].items():
     if not os.path.isfile(path):
         bad.append("%s is missing" % name)
         continue
-    got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    data = open(path, "rb").read()
+    got = hashlib.sha256(data).hexdigest()
     if got != rec["sha256"]:
-        bad.append("%s is %s, recorded %s" % (name, got[:16], rec["sha256"][:16]))
+        # WHICH FILE, EXPECTED, GOT - on one line, with the full path. The record's keys are relative paths
+        # ("lang/ar.json"), and three files in this tree carry that basename: the vendored shell's copy, the
+        # site source's copy in another repository, and whatever a build repacks. A refusal that printed the
+        # bare key sent a reader to the wrong one for twenty minutes on 2026-12-29, so the line names the
+        # absolute path and both sizes, and the verdict is readable without a second command.
+        bad.append("%s is %s (%d bytes), recorded %s (%d bytes) - file: %s"
+                   % (name, got[:16], len(data), rec["sha256"][:16], rec.get("bytes", -1), os.path.abspath(path)))
 # A declared patch is part of the pin, not an exception to it. Each one is proved here, from local
 # bytes only: the shipped file, with the patch reversed, has to be the upstream file the record
 # names. That way "the shell in the ISO is the shell on the site" stays a checkable statement when
@@ -79,9 +86,11 @@ for rec in prov.get("patches") or []:
     if not names:
         bad.append("declared patch %s names no file to check" % patch_path)
         continue
-    got = hashlib.sha256(open(patch_file, "rb").read()).hexdigest()
+    pdata = open(patch_file, "rb").read()
+    got = hashlib.sha256(pdata).hexdigest()
     if got != rec.get("sha256"):
-        bad.append("%s is %s, recorded %s" % (patch_path, got[:16], (rec.get("sha256") or "")[:16]))
+        bad.append("%s is %s (%d bytes), recorded %s - file: %s"
+                   % (patch_path, got[:16], len(pdata), (rec.get("sha256") or "")[:16], os.path.abspath(patch_file)))
         continue
     recs.append((rec, patch_path, patch_file, names))
 

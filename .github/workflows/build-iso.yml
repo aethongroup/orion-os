@@ -1684,13 +1684,23 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
-          # AN EMPTY DOWNLOAD IS NOT AN IMAGE. Run 52525047428 built no disc - Build ISO failed in 88 seconds -
-          # and this step went GREEN on a pattern that matched nothing, carrying the split job into QEMU with
-          # an empty /tmp/iso. A thing that finds nothing reporting success is the sixth one of these today, so
-          # every step named "The ISO this run built" now fails when there is no such artifact.
-          if-no-files-found: error
+          # AN EMPTY DOWNLOAD IS NOT AN IMAGE, and `if-no-files-found` cannot say so here: it is an
+          # upload-artifact input, not a download-artifact one. Run 52534741190 was annotated "Unexpected
+          # input(s) 'if-no-files-found'" and the step still went on to a later script's exit 3, so the guard
+          # was inert for as long as it existed. The next step is the guard, and it counts what arrived.
           path: .
           merge-multiple: true
+
+      - name: The ISO arrived, and this says how much of it
+        run: |
+          set -u
+          n=$(find . -maxdepth 2 -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) | wc -l)
+          echo "downloaded $n ISO file(s) matching orion-iso-${{ github.run_number }}-*"
+          find . -maxdepth 2 -type f -name '*.iso*' -o -maxdepth 2 -type f -name '*.img' | head -10
+          if [ "$n" -eq 0 ]; then
+            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so there is nothing here to measure. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
+            exit 3
+          fi
 
       - name: The evidence the run left
         uses: actions/download-artifact@v4
@@ -1933,8 +1943,18 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
-          if-no-files-found: error
           path: /tmp/iso
+
+      - name: The ISO arrived, and this says how much of it
+        run: |
+          set -u
+          n=$(find /tmp/iso -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) 2>/dev/null | wc -l)
+          echo "downloaded $n ISO file(s) into /tmp/iso for run ${{ github.run_number }}"
+          find /tmp/iso -type f 2>/dev/null | head -10
+          if [ "$n" -eq 0 ]; then
+            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
+            exit 3
+          fi
 
       - name: QEMU
         timeout-minutes: 90
@@ -2011,8 +2031,18 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
-          if-no-files-found: error
           path: /tmp/iso
+
+      - name: The ISO arrived, and this says how much of it
+        run: |
+          set -u
+          n=$(find /tmp/iso -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) 2>/dev/null | wc -l)
+          echo "downloaded $n ISO file(s) into /tmp/iso for run ${{ github.run_number }}"
+          find /tmp/iso -type f 2>/dev/null | head -10
+          if [ "$n" -eq 0 ]; then
+            echo "COULD-NOT-MEASURE: no ISO artifact arrived for run ${{ github.run_number }}, so nothing here can be installed or booted. The build job produced none, or the download pattern matched nothing. This step is not the verdict; the build job's own failing step is." >&2
+            exit 3
+          fi
 
       - name: QEMU
         timeout-minutes: 90
