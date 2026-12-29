@@ -19,7 +19,8 @@ on nothing.
   1. the build step tees its own output to a file, first thing, before anything can fail;
   2. the keeper runs `if: always()`, is bounded, and passes the step's own outcome in;
   3. the job uploads the words and the verdict job downloads them;
-  4. every "The ISO this run built" download refuses an empty pattern;
+  4. every "The ISO this run built" download is followed by a step that counts what arrived and exits
+     non-zero when nothing did - the input that looks like a guard on a download does nothing at all;
   5. driven for real: a planted log through the keeper's own script, for a failing and a passing step.
 
 Exit codes: 0 every rule holds and the keeper was driven, 1 one does not (named), 3 nothing was measured.
@@ -88,15 +89,31 @@ def problems(doc):
     if not downloads:
         out.append("the verdict job does not download the step's words, so the file a reader gets has no "
                    "reason in it")
-    empty = [s for job in ((doc or {}).get("jobs") or {}).values() for s in ((job or {}).get("steps") or [])
-             if (s.get("name") or "").strip() == ISO_DOWNLOAD]
+    # AN EMPTY DOWNLOAD IS NOT AN IMAGE, AND `if-no-files-found` CANNOT SAY SO ON A DOWNLOAD. Measured
+    # 2026-12-29: that input belongs to upload-artifact, so on download-artifact GitHub annotates it as
+    # "Unexpected input(s) 'if-no-files-found'" and the step carries on - a guard that was inert for as long
+    # as it existed, and the duplicate one of them caused a zero-job run. The guard that works is the step
+    # AFTER the download, which counts what arrived and exits non-zero when nothing did.
+    empty = []
+    for job_name, job in ((doc or {}).get("jobs") or {}).items():
+        steps = (job or {}).get("steps") or []
+        for index, step in enumerate(steps):
+            if (step.get("name") or "").strip() != ISO_DOWNLOAD:
+                continue
+            empty.append(step)
+            if str((step.get("with") or {}).get("if-no-files-found") or ""):
+                out.append("job %r: %r carries if-no-files-found, which is an upload-artifact input and does "
+                           "nothing on a download - the guard would be inert" % (job_name, ISO_DOWNLOAD))
+            after = steps[index + 1] if index + 1 < len(steps) else None
+            body = str((after or {}).get("run") or "")
+            counts = "wc -l" in body or "wc -c" in body
+            refuses = "exit 1" in body or "exit 3" in body
+            if after is None or not (counts and refuses):
+                out.append("job %r: nothing after %r counts what arrived and exits non-zero when nothing did, "
+                           "so an empty download still looks like a job that got an image" % (job_name, ISO_DOWNLOAD))
     if len(empty) != 3:
         out.append("there are %d steps named %r, not the three the run has - this check is looking at a "
                    "workflow it does not understand" % (len(empty), ISO_DOWNLOAD))
-    for step in empty:
-        if str((step.get("with") or {}).get("if-no-files-found") or "") != "error":
-            out.append("a step named %r does not carry if-no-files-found: error, so an empty download looks "
-                       "like a job that got an image" % ISO_DOWNLOAD)
     return out
 
 
@@ -177,15 +194,16 @@ def selftest():
 
     def empty_ok(d):
         for job in d["jobs"].values():
-            for s in (job.get("steps") or []):
-                if (s.get("name") or "").strip() == ISO_DOWNLOAD:
-                    s["with"]["if-no-files-found"] = "warn"
+            steps = job.get("steps") or []
+            job["steps"] = [s for s in steps
+                            if (s.get("name") or "").strip() not in
+                            ("The ISO arrived, and this says how much of it",)]
 
     for label, fn in (("no tee in the build step", no_tee),
                       ("no outcome passed to the keeper", no_outcome),
                       ("no upload of the words", no_upload),
                       ("no download in the verdict job", no_download),
-                      ("an empty ISO download that warns instead of failing", empty_ok)):
+                      ("a download with nothing after it to count what arrived", empty_ok)):
         if not mutated(fn):
             failures.append("the check passed a workflow with %s" % label)
 

@@ -1692,6 +1692,7 @@ jobs:
           merge-multiple: true
 
       - name: The ISO arrived, and this says how much of it
+        timeout-minutes: 5
         run: |
           set -u
           n=$(find . -maxdepth 2 -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) | wc -l)
@@ -1946,6 +1947,7 @@ jobs:
           path: /tmp/iso
 
       - name: The ISO arrived, and this says how much of it
+        timeout-minutes: 5
         run: |
           set -u
           n=$(find /tmp/iso -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) 2>/dev/null | wc -l)
@@ -2034,6 +2036,7 @@ jobs:
           path: /tmp/iso
 
       - name: The ISO arrived, and this says how much of it
+        timeout-minutes: 5
         run: |
           set -u
           n=$(find /tmp/iso -type f \( -name '*.iso' -o -name '*.img' -o -name '*.iso.sha256' \) 2>/dev/null | wc -l)
