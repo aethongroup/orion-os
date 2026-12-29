@@ -1,0 +1,52 @@
+name: A record moves with the files it names
+
+# THE COMMIT IS WHERE THIS IS DECIDED, so this runs on the push rather than on a schedule. On the tree the pair
+# disagrees from the moment a file changes until its record moves - a legitimate state while a change is in
+# flight - so a tree check cannot tell a change in progress from one that was committed half-done. A commit can.
+#
+# Why it exists: on 2026-12-29 commit e7563f9 re-serialised lang/ar.json (1,329 keys, not one string changed,
+# 86,668 bytes -> 95,346) and left SHELL-PROVENANCE.json where it was. Two different workflows then refused on
+# it hours later, and the refusal printed a basename that three files share. Nothing at the commit said a word.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-moved-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  moved:
+    name: Every file a record names moved with its record
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The check diffs a commit against its parent, so it needs the parent. A shallow clone has no history
+          # to read, and a check that cannot look must say so rather than pass.
+          fetch-depth: 0
+
+      - name: The guard knows both of its colours
+        run: python3 build/check-record-moved-with-its-files.py --self-test
+
+      - name: The commit that was just pushed moved its records with its files
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          case "${BEFORE:-}" in
+            ''|0000000000000000000000000000000000000000)
+              echo "no parent to compare against (a new branch or a dispatch); comparing the head with its parent"
+              python3 build/check-record-moved-with-its-files.py --range HEAD^..HEAD
+              ;;
+            *)
+              python3 build/check-record-moved-with-its-files.py --range "$BEFORE..$AFTER"
+              ;;
+          esac
