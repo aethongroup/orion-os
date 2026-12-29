@@ -40,6 +40,8 @@ done
 cat > "$TMP/build/driver.sh" <<'DRIVER'
 set -uo pipefail
 START_TS=$(date +%s)
+# The block finds its sibling as $HERE/../tools/ci/beat-line.sh, so the driver says where the block is.
+HERE=$(cd "$(dirname "$BEAT_BLOCK")" && pwd)
 WORK=$(mktemp -d); STAGE_FILE="$WORK/stage.txt"; ROWS_TMP="$WORK/rows.txt"
 LAST_PHASE=""; LAST_STAGE="install"; ORION_HEARTBEAT=1; ORION_BEAT_SECS=1
 source "$BEAT_BLOCK"
@@ -58,6 +60,15 @@ beat_stop
 cat "$STAGE_FILE"
 DRIVER
 
+# THE BLOCK DELEGATES ITS SENTENCE TO tools/ci/beat-line.sh, and this test must give it the real one:
+# 1fec1649 moved the arithmetic there so the stage's age and the script's age could not be read as one
+# number, and this test went on extracting only the block - so the block took its "stage start not
+# recorded" fallback, the sentence lost "of 5400s" and "last sign of life", and every ISO run since
+# died here in six minutes. The tool is COPIED FROM THE TREE, like the block, so a test of a copy
+# cannot pass while the real one is broken.
+[ -f "$ROOT/tools/ci/beat-line.sh" ] || { echo "FAIL: $ROOT/tools/ci/beat-line.sh is not there, so the beat's sentence cannot be produced at all"; exit 1; }
+cp "$ROOT/tools/ci/beat-line.sh" "$TMP/tools/ci/beat-line.sh"
+
 cat > "$TMP/tools/ci/heartbeat-push.sh" <<'STUB'
 #!/usr/bin/env bash
 echo "would push: $*"
@@ -71,6 +82,9 @@ BEATS=$(printf '%s\n' "$OUT" | grep -c 'still in step 74, the disk install' || t
 
 printf '%s\n' "$OUT" | grep -q 'of 5400s' || fail "the beat's sentence does not carry the wait's bound (of 5400s)"
 printf '%s\n' "$OUT" | grep -q 'last sign of life' || fail "the beat's sentence does not carry a sign-of-life number"
+# The fallback says so in its own words; naming it here means a missing sibling is a finding about the
+# sibling and not a puzzle about the wording.
+printf '%s\n' "$OUT" | grep -q 'stage start not recorded' && fail "the beat took its fallback: tools/ci/beat-line.sh was not reached, so the sentence the run prints is not the one this test is reading" || true
 
 # The sign of life must be measured from the last real action, so it grows while the foreground is idle.
 first=$(printf '%s\n' "$OUT" | grep -o 'last sign of life [0-9]*s' | head -1 | grep -o '[0-9]*' | head -1)
