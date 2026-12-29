@@ -2,7 +2,7 @@
   "ident": {
     "version": "ident-v2.2.99",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-28T22:31:32.047Z",
+    "reachableCheckedAt": "2026-12-29T04:17:44.065Z",
     "downloadTags": {
       "android": "ident-android-v2.2.97",
       "windows": "ident-v2.2.99",
@@ -27,9 +27,9 @@
   "prism": {
     "version": "prism-desktop-v1.0.159",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-28T22:31:32.047Z",
+    "reachableCheckedAt": "2026-12-29T04:17:44.065Z",
     "downloadTags": {
-      "android": "prism-android-v1.0.158",
+      "android": "prism-android-v1.0.159",
       "windows": "prism-desktop-v1.0.159",
       "linux": "prism-desktop-v1.0.159",
       "linux-deb": "prism-desktop-v1.0.159",
@@ -47,21 +47,21 @@
       "mac-intel"
     ],
     "reachable": true,
-    "checkedAt": "2026-12-28T18:57:18.181Z"
+    "checkedAt": "2026-12-29T00:55:43.943Z"
   },
   "lucid": {
-    "version": "lucid-desktop-v1.10.179",
+    "version": "lucid-desktop-v1.10.184",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-28T22:31:32.047Z",
+    "reachableCheckedAt": "2026-12-29T04:17:44.065Z",
     "downloadTags": {
       "android": "lucid-android-v1.10.168",
-      "windows": "lucid-desktop-v1.10.179",
-      "linux": "lucid-desktop-v1.10.179",
-      "linux-deb": "lucid-desktop-v1.10.179",
-      "mac": "lucid-desktop-v1.10.168",
-      "mac-intel": "lucid-desktop-v1.10.168"
+      "windows": "lucid-desktop-v1.10.184",
+      "linux": "lucid-desktop-v1.10.184",
+      "linux-deb": "lucid-desktop-v1.10.184",
+      "mac": "lucid-desktop-v1.10.184",
+      "mac-intel": "lucid-desktop-v1.10.184"
     },
-    "buildStamp": "vdf3618f",
+    "buildStamp": "v78384f57851e",
     "pwa": true,
     "downloads": [
       "android",
@@ -72,12 +72,12 @@
       "mac-intel"
     ],
     "reachable": true,
-    "checkedAt": "2026-12-27T22:09:09.623Z"
+    "checkedAt": "2026-12-29T02:41:10.019Z"
   },
   "eon": {
     "version": "eon-desktop-v1.12.38",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-28T22:31:32.047Z",
+    "reachableCheckedAt": "2026-12-29T04:17:44.065Z",
     "downloadTags": {
       "android": "eon-android-v1.12.37",
       "windows": "eon-desktop-v1.12.38",
@@ -102,7 +102,7 @@
   "redline": {
     "version": "redline-desktop-v0.8.60",
     "versionPlatform": "windows",
-    "reachableCheckedAt": "2026-12-28T22:31:32.047Z",
+    "reachableCheckedAt": "2026-12-29T04:17:44.065Z",
     "downloadTags": {
       "android": "redline-android-v0.8.60",
       "windows": "redline-desktop-v0.8.60",

@@ -32,7 +32,8 @@
       planTitle: 'What LUCID will do',
       approve: 'Approve',
       deny: 'Cancel',
-      running: 'Reading the screen now.',
+      running: 'Working on the approved plan.',
+      approvalUnknown: 'The agent did not confirm how the plan ended.',
       refused: 'I cannot do that on the computer yet. What I can do here right now is read the screen or open a program.',
       deskOnly: 'That works in the LUCID desktop app only.',
       noBridge: 'This build of the app has no computer-control bridge, so nothing was started.',
@@ -47,7 +48,8 @@
       planTitle: 'ما سيفعله LUCID',
       approve: 'موافق',
       deny: 'إلغاء',
-      running: 'أقرأ الشاشة الآن.',
+      running: 'بنفّذ الخطة اللي وافقت عليها.',
+      approvalUnknown: 'الوكيل ما أكدش الخطة خلصت إزاي.',
       refused: 'لا أستطيع فعل هذا على الكمبيوتر بعد. اللي أقدر أعمله هنا دلوقتي إني أقرأ الشاشة أو أفتح برنامج.',
       deskOnly: 'هذا يعمل في تطبيق LUCID على الكمبيوتر فقط.',
       noBridge: 'هذه النسخة من التطبيق لا تحتوي على جسر التحكم بالكمبيوتر، لذلك لم يبدأ شيء.',
@@ -126,15 +128,12 @@
     if (screen && readVerb && !negation && !question) {
       return { kind: 'task', task: 'screen-read', steps: ['screenshot'], why: 'the sentence named the action and the thing' };
     }
-    /* AN OPEN ORDER IS FORWARDED, AND THE AGENT DECIDES. One to three words after the verb is a program
-       name; anything longer, or naming the app's own objects, is not this shape. */
+    /* The renderer recognizes the order, not installed program names. The planner's
+       scoped route matches the target against its single alias table. */
     var openVerb = has(OPEN_VERB, tokens, joined);
     if (openVerb && !negation && !question) {
-      var target = tokens.filter(function (w) { return OPEN_VERB.indexOf(w) < 0 && ['the', 'a', 'an', 'please', 'يا', 'من', 'فضلك', 'برنامج', 'تطبيق'].indexOf(w) < 0; });
-      var owned = target.some(function (w) { return APP_OWNED.indexOf(w) >= 0; });
-      if (!owned && target.length >= 1 && target.length <= 3) {
-        return { kind: 'task', task: 'open-app', steps: ['open_app'], app: target.join(' '), why: 'an open order, which the agent plans and shows before anything runs' };
-      }
+      var owned = tokens.some(function (w) { return APP_OWNED.indexOf(w) >= 0; });
+      if (!owned) return { kind: 'task', task: 'open-app', scope: 'open_app', why: 'open order candidate' };
     }
     if (machineVerb && !negation && !question) {
       return { kind: 'refuse', why: 'a computer order with no step behind it yet' };
@@ -190,7 +189,7 @@
      refusal. The client's own bookkeeping says connected before the pipe accepts a command. So the page asks,
      and asks again while the only answer is that refusal, for the same twenty seconds. It never retries a plan
      it got, and it never retries a refusal the agent meant about the request. */
-  function askUntilAnswered(b, text, trace) {
+  function askUntilAnswered(b, text, trace, scope) {
     var n = 0, last = null;
     function one() {
       /* THE FIELD IS `instruction`, WHICH IS THE ONE THE AGENT READS. Seven Windows runs typed the sentence,
@@ -198,14 +197,16 @@
          {text:...} and agent.js onTask reads msg.instruction: an empty instruction returns early and the
          reply is a success envelope carrying nothing. The harness in the same runs sent instruction and got
          a plan (pl89622a49). One wrong key name, seven builds. */
-      return Promise.resolve(b.request('task', { instruction: String(text == null ? '' : text) }, 20000)).then(function (plan) {
+      var payload = { instruction: String(text == null ? '' : text) };
+      if (scope) payload.scope = scope;
+      return Promise.resolve(b.request('task', payload, 20000)).then(function (plan) {
         last = plan;
         var notUp = !plan || plan.ok !== true || !plan.planId;
         /* RETRY ON ANY ANSWER THAT IS NOT A PLAN. Narrowing this to the error string 'agent_not_running'
            was a guess at a shape nobody had seen: run 51500790241 (1.10.149) still refused in 0.9 s, so the
            answer did not carry the field the guess looked for. A plan is the only success, so anything else
            is asked again for the same twenty seconds, and every distinct answer is kept in the trace. */
-        if (!notUp || ++n >= 40) return plan;
+        if (!notUp || (plan && plan.event === 'result' && plan.ok === false) || ++n >= 40) return plan;
         if (trace) { trace.retries = n; (trace.answers = trace.answers || []).push(String(JSON.stringify(plan)).slice(0, 200)); }
         if (trace) trace.retries = n;
         return new Promise(function (r) { setTimeout(r, 500); }).then(one);
@@ -264,9 +265,11 @@
              started" on run 51476892295 even though start() had been called - the shell starts the agent on
              app ready (main.js:560) and the pipe takes a moment. Asking once is asking too early. */
           .then(function () { return waitUp(b, 40, 500, trace); })
-          .then(function (u) { trace.up = u; return askUntilAnswered(b, String(text == null ? '' : text), trace); })
+          .then(function (u) { trace.up = u; return askUntilAnswered(b, String(text == null ? '' : text), trace, c.scope); })
           .then(function (plan) {
             trace.request = plan;
+            if (plan && plan.event === 'result' && plan.ok === false) return { ok: false, text: lang() === 'ar' && plan.message_ar ? plan.message_ar : s('refused'), raw: plan };
+            if (c.scope && plan && plan.planId && (!Array.isArray(plan.steps) || plan.steps.length !== 1 || plan.steps[0].kind !== c.scope)) return { ok: false, text: s('refused'), raw: plan };
             if (!plan || plan.ok !== true || !plan.planId) return { ok: false, text: s('notRunning') + ' [' + JSON.stringify(trace) + ']', raw: plan };
             return { ok: true, planId: plan.planId, steps: plan.steps || c.steps, raw: plan };
           })
@@ -303,7 +306,31 @@
     };
   }
 
-  var api = { classify: classify, run: run, available: available, strings: s };
+  var activeApproval = null;
+  function watchApproval(subscribe, planId, receive, expired, timeout) {
+    if (activeApproval) activeApproval();
+    var closed = false, detach, timer;
+    function close() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      if (activeApproval === close) activeApproval = null;
+      if (typeof detach === 'function') detach();
+    }
+    activeApproval = close;
+    timer = setTimeout(function () { close(); expired(); }, timeout == null ? 180000 : timeout);
+    try {
+      detach = subscribe(function (event) {
+        if (closed || !event || (event.planId && event.planId !== planId)) return;
+        if (event.event === 'result' || event.event === 'stopped' || event.event === 'error') close();
+        receive(event);
+      });
+      if (closed && typeof detach === 'function') detach();
+    } catch (e) { close(); throw e; }
+    return close;
+  }
+
+  var api = { classify: classify, run: run, available: available, strings: s, watchApproval: watchApproval };
   if (typeof window !== 'undefined') window.LucidDesk = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

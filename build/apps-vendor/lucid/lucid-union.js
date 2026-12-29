@@ -265,14 +265,14 @@
      2) SAVED CODE
      ============================================================ */
   var CODES = 'lucid.codes.v1';
-  function savedCodes() { return lsGet(CODES, []); }
+  function savedCodes() { var list = lsGet(CODES, []); return Array.isArray(list) ? list.filter((c) => c && typeof c === 'object') : []; }
   function saveCode(entry) {
     var list = savedCodes();
     entry.id = 'sc' + Date.now().toString(36);
     entry.at = Date.now();
     list.unshift(entry);
     if (list.length > 200) list.length = 200;
-    lsSet(CODES, list);
+    return lsSet(CODES, list);
   }
   function openCodes() {
     var m = modal(t('الأكواد المحفوظة', 'Saved code'));
@@ -511,7 +511,13 @@
       document.head.appendChild(sc);
     })();
   }
-  function open3D() {
+  function open3D(shapeIndex, settled) {
+    var loaded = false, loadTimer;
+    function answer(ok, shape) {
+      if (loaded) return;
+      loaded = true; clearTimeout(loadTimer);
+      if (typeof settled === 'function') settled(ok, shape);
+    }
     var m = modal(t('3D', '3D'));
     var status = document.createElement('p'); status.className = 'un-note';
     status.textContent = t('بنجهّز المشهد…', 'Preparing the scene…');
@@ -523,9 +529,17 @@
     stage.appendChild(cv);
     m.body.appendChild(tabs); m.body.appendChild(status); m.body.appendChild(stage);
 
+    var close = m.close;
+    loadTimer = setTimeout(function () {
+      status.textContent = t('عرض 3D مش متاح هنا.', '3D rendering is unavailable here.'); answer(false);
+    }, 12000);
+    m.close = function () { close(); answer(false); };
     loadThree(function (THREE) {
+      if (loaded || !m.root.isConnected) { answer(false); return; }
       status.textContent = t('اسحب بإصبعك تدوّر الشكل.', 'Drag to spin the shape.');
-      var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+      var renderer;
+      try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); }
+      catch (e) { status.textContent = t('عرض 3D مش متاح هنا.', '3D rendering is unavailable here.'); answer(false); return; }
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
       var scene = new THREE.Scene();
       var cam = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
@@ -534,8 +548,7 @@
       var l1 = new THREE.DirectionalLight(0xb79bff, 1.6); l1.position.set(3, 4, 5); scene.add(l1);
       var l2 = new THREE.DirectionalLight(0x7c5cff, 1.1); l2.position.set(-4, -2, -3); scene.add(l2);
       var mat = new THREE.MeshStandardMaterial({ color: 0x7c5cff, roughness: 0.32, metalness: 0.55, wireframe: false });
-      var geo = new THREE.TorusKnotGeometry(0.95, 0.3, 140, 20);
-      var mesh = new THREE.Mesh(geo, mat);
+      var mesh = new THREE.Mesh(undefined, mat);
       scene.add(mesh);
 
       function fit() {
@@ -551,7 +564,6 @@
         mesh.rotation.x = rx; mesh.rotation.y = ry;
         renderer.render(scene, cam);
       }
-      loop();
       function down(e) { var p = e.touches ? e.touches[0] : e; drag = { x: p.clientX, y: p.clientY, rx: rx, ry: ry }; }
       function move(e) {
         if (!drag) return;
@@ -571,10 +583,13 @@
         { ar: 'مكعب', en: 'Cube', g: function () { return new THREE.BoxGeometry(1.6, 1.6, 1.6, 3, 3, 3); } },
         { ar: 'موجة', en: 'Wave', g: function () { return new THREE.TorusGeometry(1.15, 0.34, 24, 90); } }
       ];
+      var selected = shapes[shapeIndex] ? shapeIndex : 0;
+      mesh.geometry.dispose();
+      mesh.geometry = shapes[selected].g();
       shapes.forEach(function (sh, i) {
         var b = document.createElement('button');
         b.textContent = isAr() ? sh.ar : sh.en;
-        if (i === 0) b.className = 'on';
+        if (i === selected) b.className = 'on';
         b.onclick = function () {
           Array.prototype.forEach.call(tabs.children, function (x) { x.classList.remove('on'); });
           b.classList.add('on');
@@ -592,12 +607,15 @@
         cancelAnimationFrame(raf);
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
         window.removeEventListener('resize', fit);
-        try { geo.dispose(); mat.dispose(); renderer.dispose(); } catch (e) {}
+        try { mesh.geometry.dispose(); mat.dispose(); renderer.dispose(); } catch (e) {}
         oldClose();
       };
       var xBtn = $('.un-x', m.root);
       if (xBtn) xBtn.onclick = function () { m.close(); };
+      try { renderer.render(scene, cam); loop(); answer(true, shapes[selected]); }
+      catch (e) { answer(false); m.close(); }
     }, function () {
+      answer(false);
       status.textContent = t('محتاج إنترنت أول مرة عشان نحمّل مكتبة 3D. بعد كده بتشتغل من الكاش.',
         'Needs internet once to fetch the 3D library. After that it runs from cache.');
     });
@@ -879,10 +897,90 @@
     var box = $('#messages'); if (box) new MutationObserver(function () { decorateIcons(); decorateAudio(); }).observe(box, { childList: true, subtree: true });
   });
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addTools);
-  else addTools();
+  // Tools are reached through a chat request, not a second sidebar menu.
+
+  function previewMarkup(html) {
+    var input = document.createElement('template');
+    input.innerHTML = html;
+    var output = document.createElement('div');
+    var tags = new Set('H1 H2 H3 P DIV SPAN B STRONG I EM UL OL LI BR HR PRE CODE BLOCKQUOTE'.split(' '));
+    function add(node, to, depth) {
+      if (depth > 24) return;
+      if (node.nodeType === 3) { to.appendChild(document.createTextNode(node.textContent)); return; }
+      if (node.nodeType !== 1 || !tags.has(node.tagName)) return;
+      var el = document.createElement(node.tagName.toLowerCase());
+      for (var child of node.childNodes) add(child, el, depth + 1);
+      to.appendChild(el);
+    }
+    for (var node of input.content.childNodes) add(node, output, 0);
+    return { markup: output.innerHTML, text: output.textContent.trim() };
+  }
+
+  function chatTool(text, say) {
+    var ar = /[\u0600-\u06FF]/.test(text);
+    var sayIn = (en, egyptian, code) => say(ar ? egyptian : en, code);
+    var shape = text.match(/^(?:(?:show|render) (?:me )?(?:a )?3d (knot|sphere|cube|wave)|(?:وريني|اعرض)(?: شكل)? (عقدة|كرة|مكعب|موجة) (?:3d|ثلاثي الأبعاد))[.!]?$/i);
+    if (shape) {
+      var index = ['knot', 'sphere', 'cube', 'wave', 'عقدة', 'كرة', 'مكعب', 'موجة'].indexOf((shape[1] || shape[2]).toLowerCase()) % 4;
+      sayIn('Loading the 3D scene.', 'بجهّز الشكل ثلاثي الأبعاد.');
+      open3D(index, function (ok, drawn) {
+        if (ok) sayIn('Rendered the ' + drawn.en.toLowerCase() + ' in 3D. Drag it to turn it.', 'عرضت الشكل ثلاثي الأبعاد: ' + drawn.ar + '. اسحبه عشان تلفّه.');
+        else sayIn('The 3D scene did not render.', 'الشكل ثلاثي الأبعاد ما اتعرضش.');
+      });
+      return true;
+    }
+    var preview = text.match(/^(?:preview html|معاينة html|جرّب html|جرب html)\s*:\s*```html[ \t]*\r?\n([\s\S]{1,12000})\r?\n```$/i);
+    if (preview) {
+      var sanitized = previewMarkup(preview[1]);
+      if (!sanitized.text) { sayIn('There is no supported HTML content to preview.', 'مفيش محتوى HTML مدعوم أقدر أعرضه.'); return true; }
+      var m = modal(ar ? 'معاينة HTML' : 'HTML preview');
+      var frame = document.createElement('iframe'); frame.className = 'un-frame'; frame.setAttribute('sandbox', '');
+      sayIn('Preparing the HTML preview.', 'بجهّز معاينة HTML.');
+      var pending = true;
+      var timer = setTimeout(function () {
+        if (!pending) return; pending = false;
+        sayIn('The HTML preview did not load.', 'معاينة HTML ما اتحمّلتش.');
+      }, 5000);
+      var closePreview = m.close;
+      m.close = function () { closePreview(); if (pending) { pending = false; clearTimeout(timer); sayIn('The HTML preview was closed before loading.', 'معاينة HTML اتقفلت قبل ما تتحمّل.'); } };
+      frame.onload = function () {
+        if (!pending) return; pending = false; clearTimeout(timer);
+        sayIn('The HTML preview is loaded. Scripts and external resources are disabled.', 'معاينة HTML اتحمّلت. السكريبتات والموارد الخارجية مقفولة.');
+      };
+      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><style>html{color-scheme:light dark}body{font:16px/1.55 system-ui,sans-serif;margin:20px;overflow-wrap:anywhere}h1{font-size:1.45rem;line-height:1.2}pre{white-space:pre-wrap}</style></head><body>' + sanitized.markup + '</body></html>';
+      m.body.appendChild(frame);
+      return true;
+    }
+    var save = text.match(/^(?:save (?:code|snippet)|احفظ (?:كود|الكود))\s+([\p{L}\p{N} _-]{1,48}):\s*```([a-z0-9+#-]{0,16})[ \t]*\r?\n([\s\S]{1,12000})\r?\n```$/iu);
+    var find = text.match(/^(?:show saved code|show snippet|وريني كود|هات الكود)\s+([\p{L}\p{N} _-]{1,48})$/iu);
+    var list = /^(?:list saved code|list saved snippets|اعرض الأكواد المحفوظة|وريني الأكواد المحفوظة)[.!]?$/i.test(text);
+    if (save) {
+      var title = save[1].trim();
+      if (!title || savedCodes().some((c) => String(c.title).toLowerCase() === title.toLowerCase())) {
+        sayIn('Pick a new snippet name. Nothing was overwritten.', 'اختار اسم جديد للكود. مفيش حاجة اتغيرت.'); return true;
+      }
+      if (savedCodes().length >= 200) { sayIn('The code library is full. Nothing was removed.', 'مكتبة الأكواد مليانة. مفيش حاجة اتمسحت.'); return true; }
+      if (saveCode({ title: title, lang: save[2], code: save[3] })) sayIn('Saved ' + title + ' in this browser.', 'حفظت ' + title + ' في المتصفح ده.');
+      else sayIn('The browser did not save the snippet.', 'المتصفح ما حفظش الكود.');
+      return true;
+    }
+    if (find) {
+      var hit = savedCodes().find((c) => String(c.title).toLowerCase() === find[1].trim().toLowerCase());
+      if (hit && typeof hit.code === 'string') sayIn('Found ' + hit.title + ' in your saved code.', 'لقيت ' + hit.title + ' في الأكواد المحفوظة.', hit.code);
+      else sayIn('There is no saved snippet by that name.', 'مفيش كود محفوظ بالاسم ده.');
+      return true;
+    }
+    if (list) {
+      var codes = savedCodes();
+      if (codes.length) sayIn('Saved code (' + codes.length + '): ' + codes.slice(0, 20).map((c) => c.title).join(', ') + '.', 'الأكواد المحفوظة (' + codes.length + '): ' + codes.slice(0, 20).map((c) => c.title).join('، ') + '.');
+      else sayIn('There are no saved snippets in this browser.', 'مفيش أكواد محفوظة في المتصفح ده.');
+      return true;
+    }
+    return false;
+  }
 
   window.LUCID_UNION = {
+    chatTool: chatTool,
     games: openGames, codes: openCodes, zip: downloadAttachmentsZip,
     backup: fullBackup, restore: importBackup, print: printChat,
     threeD: open3D, projects: openProjects, camera: shoot, audio: function(){ var m=document.querySelector('.msg:not(.user) .bubble'); var b=document.createElement('button'); downloadAudio(b, m); },

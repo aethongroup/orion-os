@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "1cb94405d4d6"
+   "value": "16b73024dbbf"
   },
-  "bytes": 2034046,
+  "bytes": 2034059,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "d9ea824b420a26fe6c35d78c88f8d757858ed8ae4b1d6f6d8bcfeb3b2ef1f1fe",
-  "pinned_at": "2026-12-28 22:34 UTC",
+  "payload_sha256": "ffc7898a93e78be1abf4b7d8b31160bbca089d15d788f3f09f0c27b101075237",
+  "pinned_at": "2026-12-29 04:35 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -80,22 +80,22 @@
    "compared_against": "declared_sha256",
    "declared_sha256": "b06edf74411e6cf3ae6d7be1aae9afffa21bfbd454652ab544dc136930077600",
    "last": "verified: the host serves the page the commit declared",
-   "last_at": "2026-12-27T22:59:18Z",
+   "last_at": "2026-12-29T02:06:52Z",
    "matches_fetched_index": true,
    "page_build": "ident-console/4da6e44fc2af",
    "page_sha256": null,
    "read": "recorded by the product itself",
    "record": "aethongroup/aethon-desktop:ident-console/provenance.json",
-   "runs_latest": "52184585613",
-   "runs_recorded": 73
+   "runs_latest": "52430364052",
+   "runs_recorded": 75
   },
   "files": 5,
   "live": "https://sentrix.aethongroup.workers.dev",
   "payload_sha256": "7ecb49ad48d2cc37b0da5a880ab7b51c09266a4e2b095f0cdbb2166288764232",
   "pinned_at": "2026-12-25 12:05 UTC",
   "source": {
-   "head": "e2f26ac8a7266e8564deb6a47e954f5e61f2eb89",
-   "head_at": "2026-12-27T22:59:18Z",
+   "head": "f8a2336f1a387f03e8b28405a1673ad08ef5ed10",
+   "head_at": "2026-12-29T02:06:52Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
@@ -104,13 +104,13 @@
  "lucid": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "vdf3618f"
+   "value": "v78384f57851e"
   },
-  "bytes": 1735231,
+  "bytes": 1743338,
   "files": 43,
   "live": "https://lucid-aethon.pages.dev",
-  "payload_sha256": "b1de21c62eedc1ff9b323ed7464c2988f94058268442fd99365dfb839198854e",
-  "pinned_at": "2026-12-27 22:00 UTC",
+  "payload_sha256": "86b3ece5ca5e8b758d22c47b7547c71b91de9ef7ce85b48c26d9b25579fdd518",
+  "pinned_at": "2026-12-29 04:35 UTC",
   "source": {
    "head": null,
    "path": "lucid-web",
