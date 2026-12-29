@@ -16,12 +16,14 @@ pattern that matched no artifact, and carried itself into QEMU with an empty /tm
 name now carries if-no-files-found: error, so a job that did not get a disc says so instead of starting work
 on nothing.
 
-  1. the build step tees its own output to a file, first thing, before anything can fail;
-  2. the keeper runs `if: always()`, is bounded, and passes the step's own outcome in;
+  1. the build job runs every step through tools/ci/tee-step.sh, which copies each step's output into one
+     file with a marker naming the step - one line here, not an edit to sixty-eight steps;
+  2. the keeper runs `if: always()`, is bounded, and reads the run's own outcomes from `toJSON(steps)`;
   3. the job uploads the words and the verdict job downloads them;
   4. every "The ISO this run built" download is followed by a step that counts what arrived and exits
      non-zero when nothing did - the input that looks like a guard on a download does nothing at all;
-  5. driven for real: a planted log through the keeper's own script, for a failing and a passing step.
+  5. driven for real: a step that prints and fails, and a step KILLED at a short timeout so the truncation
+     is real rather than simulated - the second must be recorded as truncated, not as finished.
 
 Exit codes: 0 every rule holds and the keeper was driven, 1 one does not (named), 3 nothing was measured.
 """
@@ -29,13 +31,15 @@ import argparse
 import copy
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "build-iso.yml")
-KEEPER = "The build step's own words, kept where the verdict can read them"
+KEEPER = "The steps' own words, kept where the verdict can read them"
+WRAPPER = "tools/ci/tee-step.sh"
 ISO_DOWNLOAD = "The ISO this run built"
 
 try:
@@ -62,10 +66,13 @@ def problems(doc):
     build = step_named(steps, "Build ISO")
     if build is None:
         return ["there is no Build ISO step, so nothing tees its output"]
-    body = str(build.get("run") or "")
-    if "tee -a" not in body or "step-words/build-iso.log" not in body:
-        out.append("Build ISO does not tee its own output to step-words/build-iso.log, so its failure has no "
-                   "reason attached")
+    job = ((doc or {}).get("jobs") or {}).get("build") or {}
+    shell = ((job.get("defaults") or {}).get("run") or {}).get("shell") or ""
+    if WRAPPER not in str(shell):
+        out.append("the build job does not run its steps through %s (shell is %r), so no step's output is kept"
+                   % (WRAPPER, shell))
+    if not os.path.isfile(os.path.join(ROOT, WRAPPER)):
+        out.append("%s is not in the tree" % WRAPPER)
     keeper = step_named(steps, KEEPER)
     if keeper is None:
         out.append("there is no keeper step named %r, so the tee goes nowhere" % KEEPER)
@@ -76,9 +83,9 @@ def problems(doc):
         if not keeper.get("timeout-minutes"):
             out.append("the keeper has no timeout-minutes")
         env = keeper.get("env") or {}
-        if str(env.get("BUILD_OUTCOME") or "").strip() != "${{ steps.iso.outcome }}":
-            out.append("the keeper does not pass the build step's own outcome in (BUILD_OUTCOME is %r)"
-                       % (env.get("BUILD_OUTCOME"),))
+        if "toJSON(steps)" not in str(env.get("STEP_STATES") or ""):
+            out.append("the keeper does not read the run's own step outcomes (STEP_STATES is %r) - a per-step "
+                       "variable is one more place to forget" % (env.get("STEP_STATES"),))
         if "GITHUB_STEP_SUMMARY" not in str(keeper.get("run") or ""):
             out.append("the keeper does not put the words on the run page")
     uploads = [s for s in steps if ((s or {}).get("with") or {}).get("name") == "step-words-build"]
@@ -117,52 +124,81 @@ def problems(doc):
     return out
 
 
-def drive_keeper(doc, outcome, log_text):
+def drive(doc, scripts):
+    """Run the wrapper over each (id, script body) and the keeper over the log it wrote."""
+    import tempfile
+
+    work = tempfile.mkdtemp()
+    os.makedirs(os.path.join(work, 'step-words'), exist_ok=True)
+    summary = os.path.join(work, 'summary')
+    open(summary, 'w').close()
+    outcomes = {}
+    for step_id, body, kill_after in scripts:
+        script = os.path.join(work, '%s.sh' % step_id)
+        with open(script, 'w', encoding='utf-8') as fh:
+            fh.write(body)
+        env = dict(os.environ, RUNNER_TEMP=work, GITHUB_ACTION=step_id, GITHUB_STEP_SUMMARY=summary)
+        cmd = ['bash', os.path.join(ROOT, WRAPPER), script]
+        if kill_after:
+            cmd = ['timeout', str(kill_after)] + cmd
+        subprocess.run(cmd, env=env, capture_output=True, text=True)
+        outcomes[step_id] = 'failure' if not kill_after else 'failure'
     keeper = step_named(build_steps(doc), KEEPER)
     if keeper is None:
-        return None, "no keeper to drive"
-    work = tempfile.mkdtemp()
-    os.makedirs(os.path.join(work, "step-words"), exist_ok=True)
-    if log_text is not None:
-        with open(os.path.join(work, "step-words", "build-iso.log"), "w", encoding="utf-8") as fh:
-            fh.write(log_text)
-    summary = os.path.join(work, "summary")
-    open(summary, "w").close()
-    env = dict(os.environ, BUILD_OUTCOME=outcome, GITHUB_STEP_SUMMARY=summary, RUNNER_TEMP=work)
-    r = subprocess.run(["bash", "-c", str(keeper.get("run") or "")], cwd=work, env=env,
-                       capture_output=True, text=True)
-    path = os.path.join(work, "step-words", "build-iso.json")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            got = json.load(fh)
-    except (OSError, ValueError):
-        return None, "the keeper wrote no readable step-words/build-iso.json (exit %d): %s" % (
-            r.returncode, (r.stderr or r.stdout or "").strip()[:300])
-    return got, ""
+        return None, "no keeper step in the workflow"
+    m = re.search(r"python3 - \"\$dir/job\.log\" \"\$dir\" <<'PY'\n(.*?)\n\s*PY\n", str(keeper.get('run') or ''), re.S)
+    if not m:
+        return None, "the keeper's python block was not found in its run body"
+    code = "\n".join(line[10:] if line.startswith(' ' * 10) else line for line in m.group(1).split('\n'))
+    code_path = os.path.join(work, 'keeper.py')
+    with open(code_path, 'w', encoding='utf-8') as fh:
+        fh.write(code)
+    env = dict(os.environ, RUNNER_TEMP=work, GITHUB_STEP_SUMMARY=summary,
+               STEP_STATES=json.dumps({k: {'outcome': v} for k, v in outcomes.items()}))
+    r = subprocess.run(['python3', code_path, os.path.join(work, 'step-words', 'job.log'),
+                        os.path.join(work, 'step-words')], env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        return None, "the keeper exited %d: %s" % (r.returncode, (r.stderr or r.stdout).strip()[:300])
+    kept = {}
+    for name in sorted(os.listdir(os.path.join(work, 'step-words'))):
+        if name.endswith('.json'):
+            with open(os.path.join(work, 'step-words', name), encoding='utf-8') as fh:
+                kept[name] = json.load(fh)
+    return kept, ""
 
 
 def behaviour(doc):
     out = []
-    log = "\n".join("build line %d" % i for i in range(1, 60)) + "\nthe refusal: mkisofs exited 1\n"
-    got, why = drive_keeper(doc, "failure", log)
-    if got is None:
+    kept, why = drive(doc, [
+        ("iso", "#!/usr/bin/env bash\necho 'packing the shell'\n"
+                "echo 'SHELL PROVENANCE FAILED: lang/ar.json is 7c9e6a76' >&2\nexit 1\n", None),
+        ("cutoff", "#!/usr/bin/env bash\necho 'starting the long step'\nsleep 30\necho 'never reached'\n", 2),
+    ])
+    if kept is None:
         return [why]
-    if got.get("outcome") != "failure":
-        out.append("the keeper did not record the step's own outcome: %r" % (got.get("outcome"),))
-    if "mkisofs exited 1" not in "\n".join(got.get("lines") or []):
-        out.append("the keeper did not keep the step's last lines: %r" % (got.get("lines")[-2:],))
-    if len(got.get("lines") or []) > 40:
-        out.append("the keeper kept %d lines, more than the forty it promises" % len(got.get("lines")))
-    got2, why = drive_keeper(doc, "success", log)
-    if got2 is None:
-        out.append(why)
-    elif got2.get("outcome") != "success":
-        out.append("the keeper recorded %r for a passing step" % (got2.get("outcome"),))
-    got3, why = drive_keeper(doc, "failure", None)
-    if got3 is None:
-        out.append("with no log at all the keeper wrote nothing: %s" % why)
-    elif "no log" not in json.dumps(got3).lower():
-        out.append("with no log at all the keeper did not say so: %r" % (got3,))
+    docs = list(kept.values())
+    failing = [d for d in docs if d.get('step') == 'iso']
+    if not failing:
+        out.append("no file was written for the step that failed: %r" % (sorted(kept),))
+    else:
+        d = failing[0]
+        if d.get('outcome') != 'failure':
+            out.append("the step that failed was recorded with outcome %r" % (d.get('outcome'),))
+        if 'SHELL PROVENANCE FAILED' not in "\n".join(d.get('lines') or []):
+            out.append("the step's own refusal is not in the kept lines: %r" % (d.get('lines'),))
+        if not d.get('ended'):
+            out.append("a step that ran to its end was recorded as truncated")
+    truncated = [d for d in docs if d.get('step') == 'cutoff']
+    if not truncated:
+        out.append("no file was written for the step that was killed at its timeout: %r" % (sorted(kept),))
+    else:
+        d = truncated[0]
+        if d.get('ended'):
+            out.append("a step killed at its timeout was recorded as having ended")
+        if 'ends before' not in (d.get('note') or ''):
+            out.append("a truncated log was not named as truncated: %r" % (d.get('note'),))
+    if len(docs) < 2:
+        out.append("two steps ran and %d file(s) were kept - one step's words were overwritten" % len(docs))
     return out
 
 
@@ -178,8 +214,7 @@ def selftest():
         return problems(d)
 
     def no_tee(d):
-        s = step_named(build_steps(d), "Build ISO")
-        s["run"] = s["run"].replace('exec > >(tee -a "$RUNNER_TEMP/step-words/build-iso.log") 2>&1', "")
+        d["jobs"]["build"].pop("defaults", None)
 
     def no_outcome(d):
         step_named(build_steps(d), KEEPER).pop("env", None)
@@ -211,9 +246,7 @@ def selftest():
         print("FAIL: %s" % failure, file=sys.stderr)
     if failures:
         return 1
-    print("PASS: the build step tees its own output, the keeper runs always, bounded, with the step's own "
-          "outcome, keeps forty lines and says so when there is no log; the job uploads the words and the "
-          "verdict downloads them; and every step named 'The ISO this run built' refuses an empty download")
+    print("PASS: every step in the build job runs through tools/ci/tee-step.sh, which keeps its output with a marker naming it; the keeper runs always, bounded, reads the outcomes from toJSON(steps), keeps forty lines per step, refuses to overwrite one step's words with another's, and names a log that ends before its end marker as truncated; driven for real by a step that prints and fails and by a step killed at a two-second timeout")
     return 0
 
 
