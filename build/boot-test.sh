@@ -1119,6 +1119,31 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
 
+perf_live_verdict(){ # file-state(gone|present|unread) panel-line -> "<state>: <why>"
+  # THE ROW MUST NOT TEST A CONDITION IT DID NOT CREATE. Its sentence says "with the file gone", and
+  # the stop alone does not take the file away: orion-performance.service is Type=oneshot with
+  # RemainAfterExit=yes and no ExecStop, so /run/orion/performance.json is still there after
+  # `systemctl stop` and /api/perf answers present:true from it. Run 52607354668, 2026-12-29 read the
+  # panel as "data":true with "stale":false - a live reading of a real file - and failed the panel for
+  # being honest. So the file's state is an argument here: if it is not gone, this row says it could
+  # not measure what it says it measures, and it is not allowed to call the panel wrong.
+  local file="${1:-unread}" line="${2:-}"
+  if [ "$file" != "gone" ]; then
+    printf 'unproven: the profile file is %s after the stop, so this row did not test what its sentence says and cannot call the panel wrong\n' "$file"
+    return 0
+  fi
+  case "$line" in
+    *'"data":false'*)
+      case "$line" in
+        *'"stale":true'*)   printf 'failed: it is showing the boot copy: %s\n' "$line" ;;
+        *'"nofile_rows":0'*) printf 'failed: the panel has no data but no row says so: %s\n' "$line" ;;
+        *)                  printf 'proven: it says it has no reading instead of showing the boot copy: %s\n' "$line" ;;
+      esac ;;
+    *'"data":true'*)  printf 'failed: it has a reading with the file gone: %s\n' "$line" ;;
+    *)                printf 'unproven: the panel did not report (%s)\n' "${line:-nothing}" ;;
+  esac
+}
+
 # ---- the panel with the service stopped: no reading, never the boot copy ----
 # perf.js is a copy, and a copy outlives the boot that wrote it. With orion-performance.service
 # stopped the file is gone (/run is tmpfs) while perf.js still sits beside the shell, so this is
@@ -1126,6 +1151,13 @@ esac
 # machine's route, asks the page what it settled on, and photographs the window.
 note "performance: the panel with orion-performance.service stopped"
 live "systemctl stop orion-performance.service" >/dev/null
+# THE FILE THE SENTENCE NAMES IS REMOVED, AND ITS ABSENCE IS READ BACK. The stop does not remove it (a
+# oneshot with RemainAfterExit writes it once and exits), so without this the row asks the panel about a
+# machine that still has the reading and calls an honest panel a failure - which is exactly what run
+# 52607354668 did. What the row is for is the fallback: with no file, does the panel show the perf.js
+# copy it read at boot as if it were a live reading?
+live "rm -f /run/orion/performance.json" >/dev/null
+PERF_FILE="$(ask ORIONPERFFILE 'echo "ORIONPERFFILE_${TAG}=$(test -e /run/orion/performance.json && echo present || echo gone)"')"
 PERF_STOP="$(ask ORIONPERFSTOP 'echo "ORIONPERFSTOP_${TAG}=$(systemctl is-active orion-performance.service 2>&1)"')"
 PERF_ROUTE="$(ask ORIONPERFROUTE 'echo "ORIONPERFROUTE_${TAG}=$(curl -s --max-time 8 http://127.0.0.1:8770/api/perf | head -c 180 | tr -d "\n")"')"
 live "rm -f /tmp/orion-perf-probe; touch /tmp/orion-perf-probe" >/dev/null
@@ -1136,21 +1168,12 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
   sleep 1
 done
 shot /tmp/shots/perf-panel.ppm
-echo "perf panel: service=${PERF_STOP:-?} route=${PERF_ROUTE:-nothing} panel=${PERF_LINE:-nothing}"
-case "${PERF_LINE:-}" in
-  *'"data":false'*)
-    case "$PERF_LINE" in
-      *'"stale":true'*)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading rather than the boot copy (it is showing the boot copy: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
-      *'"nofile_rows":0'*)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (the panel has no data but no row says so: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
-      *)
-        claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading instead of showing the boot copy (${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "proven" ;;
-    esac ;;
-  *'"data":true'*)
-    claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel shows no reading (it has a reading with the file gone: ${PERF_LINE}; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
-  *)
-    claim "perf-live" "with orion-performance.service stopped the Settings > Performance panel says it has no reading (the panel did not report: ${PERF_LINE:-nothing}, route ${PERF_ROUTE:-unread}, service ${PERF_STOP:-unread}, so nothing is known about it)" "perf-serial" "unproven" ;;
+echo "perf panel: service=${PERF_STOP:-?} file=${PERF_FILE:-unread} route=${PERF_ROUTE:-nothing} panel=${PERF_LINE:-nothing}"
+PERF_LIVE="$(perf_live_verdict "${PERF_FILE:-unread}" "${PERF_LINE:-}")"
+case "${PERF_LIVE%%:*}" in
+  proven)   claim "perf-live" "with orion-performance.service stopped and its file removed, the Settings > Performance panel says it has no reading instead of showing the boot copy (${PERF_LIVE#*: }; route ${PERF_ROUTE:-unread})" "perf-panel.png" "proven" ;;
+  failed)   claim "perf-live" "with orion-performance.service stopped and its file removed, the Settings > Performance panel shows no reading (${PERF_LIVE#*: }; route ${PERF_ROUTE:-unread})" "perf-panel.png" "failed" ;;
+  *)        claim "perf-live" "with orion-performance.service stopped and its file removed, the Settings > Performance panel says it has no reading (${PERF_LIVE#*: }; route ${PERF_ROUTE:-unread}, service ${PERF_STOP:-unread})" "perf-serial" "unproven" ;;
 esac
 
 # ---- a program the shell starts, in the language the person chose ----
