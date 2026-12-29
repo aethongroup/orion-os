@@ -91,6 +91,30 @@ if [ "$SELF" = 1 ]; then
   else
     echo "SELF-TEST FAIL: silent child gave exit $got after ${took}s"; printf '%s\n' "$out" | sed 's/^/    /'; rc=1
   fi
+  # A STOP IS FILED, NOT JUST PRINTED. The silence path must leave a marker naming the step, because a
+  # refusal the verdict cannot see is the fault this whole change exists to end.
+  printf '#!/usr/bin/env bash\nsleep 600\n' > "$tmp/silent2.sh"; chmod +x "$tmp/silent2.sh"
+  marks="$(mktemp -d)"
+  out=$(RUNNER_TEMP="$marks" ORION_STEP_NAME="A planted step the watchdog stopped" \
+        bash "$0" --minutes 0.2 -- "$tmp/silent2.sh" 2>&1); got=$?
+  marker="$marks/could-not-run/a-planted-step-the-watchdog-stopped.json"
+  if [ "$got" = 3 ] && [ -f "$marker" ] && grep -q '"step": "A planted step the watchdog stopped"' "$marker" \
+     && grep -q 'printed nothing for' "$marker"; then
+    echo "PASS self-test: a silence stop files the sentence it printed against the step, so the verdict can say could-not-measure"
+  else
+    echo "SELF-TEST FAIL: a silence stop wrote no marker for its step (exit $got, marker $marker)"; printf '%s\n' "$out" | sed 's/^/    /'; rc=1
+  fi
+  # And with no name it says so instead of filing against a guess.
+  marks2="$(mktemp -d)"
+  out=$(unset ORION_STEP_NAME; RUNNER_TEMP="$marks2" bash "$0" --minutes 0.2 -- "$tmp/silent2.sh" 2>&1); got=$?
+  if [ "$got" = 3 ] && [ -z "$(ls -A "$marks2/could-not-run" 2>/dev/null)" ] \
+     && printf '%s' "$out" | grep -q "COULD-NOT-RECORD: ORION_STEP_NAME is not set"; then
+    echo "PASS self-test: with no step name a silence stop says COULD-NOT-RECORD and files nothing"
+  else
+    echo "SELF-TEST FAIL: with no step name a silence stop did not say why it could not file (exit $got)"; rc=1
+  fi
+  rm -rf "$marks" "$marks2"
+
   # A child that talks and succeeds must pass its own exit code through untouched.
   printf '#!/usr/bin/env bash\nfor i in 1 2 3; do echo "tick $i"; sleep 1; done\n' > "$tmp/chatty.sh"; chmod +x "$tmp/chatty.sh"
   out=$(bash "$0" --minutes 1 -- "$tmp/chatty.sh" 2>&1); got=$?
@@ -135,6 +159,25 @@ if [ -n "$HB_MINUTES" ]; then
     exit 2
   fi
 fi
+# A STEP THIS FILE STOPS DID NOT MEASURE THE TREE, AND UNTIL NOW THE RECORD COULD NOT SAY SO. Exit 3 is the
+# same word to the API as exit 1, so every silence stop this file has ever made arrived in
+# proof/iso-last-run.json as a plain failure - which is exactly why run 52542612970's step 77 ("Boot the ISO in
+# QEMU and capture screenshots") cannot be attributed: its own harness wrote "ORION_BOOT_DRIVER result=pass
+# ... exit=0" eight seconds before the step concluded failure, and nothing in the artifact says whether this
+# file stopped it. The three stop paths below now file the same sentence they print through
+# tools/ci/could-not-run.sh, under the step name the workflow gives them in ORION_STEP_NAME.
+HELPER="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/could-not-run.sh"
+refuse(){ # refuse <sentence> - file it against this step and exit 3
+  local sentence="$1" step="${ORION_STEP_NAME:-}"
+  if [ -n "$step" ] && [ -f "$HELPER" ]; then
+    bash "$HELPER" "$step" "$sentence" "could not measure" 3
+  fi
+  if [ -z "$step" ]; then
+    printf 'COULD-NOT-RECORD: ORION_STEP_NAME is not set, so this stop cannot be filed against the step that hit it. The sentence, so it is not lost: %s\n' "$sentence" >&2
+  fi
+  exit 3
+}
+
 log="$(mktemp)"
 last=0; quiet=0
 
@@ -151,24 +194,22 @@ while kill -0 "$pid" 2>/dev/null; do
     # whether to kill a step went quiet in the direction of "keep going" - the same defect as an empty result
     # reading green. It stops the step instead: a watchdog that cannot see is not a watchdog that approves.
     if hb_unknown "$hb_age"; then
-      echo "COULD-NOT-RUN: the heartbeat age could not be read (no age came back from the branch), so whether this step is alive was not measured - and nothing cancels a step on silence when the watchdog cannot look. The step was stopped." >&2
       pkill -TERM -P "$pid" 2>/dev/null || true
       kill -TERM "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null
       rm -f "$log"
-      exit 3
+      refuse "COULD-NOT-RUN: the heartbeat age could not be read (no age came back from the branch), so whether this step is alive was not measured - and nothing cancels a step on silence when the watchdog cannot look. The step was stopped."
     fi
     if hb_stale "$hb_age" "$hb_bound"; then
       stage_note=""
       if [ -n "${ORION_STAGE_FILE:-}" ] && [ -s "${ORION_STAGE_FILE}" ]; then
         stage_note=" - last stage it named: $(tail -n 1 "$ORION_STAGE_FILE")"
       fi
-      echo "COULD-NOT-RUN: the heartbeat stopped ${hb_age}s ago and has not moved for the ${HB_MINUTES} minute(s) this step allows, so the step was stopped - the step may still be printing, but nothing is proving it is alive${stage_note}" >&2
       pkill -TERM -P "$pid" 2>/dev/null || true
       kill -TERM "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null
       rm -f "$log"
-      exit 3
+      refuse "COULD-NOT-RUN: the heartbeat stopped ${hb_age}s ago and has not moved for the ${HB_MINUTES} minute(s) this step allows, so the step was stopped - the step may still be printing, but nothing is proving it is alive${stage_note}"
     fi
   fi
   if [ "$quiet" -ge "$bound" ]; then
@@ -179,12 +220,11 @@ while kill -0 "$pid" 2>/dev/null; do
     if [ -n "${ORION_STAGE_FILE:-}" ] && [ -s "${ORION_STAGE_FILE}" ]; then
       stage_note=" - last stage it named: $(tail -n 1 "$ORION_STAGE_FILE")"
     fi
-    echo "COULD-NOT-RUN: ${CMD[*]} printed nothing for ${MINUTES} minute(s) (${bound}s), so it was stopped - a step silent that long is stuck, not slow, and this is not a finding about the tree${stage_note}" >&2
     pkill -TERM -P "$pid" 2>/dev/null || true
     kill -TERM "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null
     rm -f "$log"
-    exit 3
+    refuse "COULD-NOT-RUN: ${CMD[*]} printed nothing for ${MINUTES} minute(s) (${bound}s), so it was stopped - a step silent that long is stuck, not slow, and this is not a finding about the tree${stage_note}"
   fi
 done
 wait "$pid"; rc=$?

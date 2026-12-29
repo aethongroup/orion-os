@@ -319,6 +319,11 @@ jobs:
 
       - name: Install build tools
         timeout-minutes: 15
+        env:
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Install build tools"
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
@@ -947,6 +952,10 @@ jobs:
           # The disc's menu in six languages. Off unless a run asks for it, because the thing that
           # decides whether it works is a photograph of a booted menu, not a build log.
           ORION_MENU_LANGS: ${{ inputs.menu_langs == false && '0' || '1' }}
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Build ISO"
         run: |
           # THE STEP'S OWN WORDS GO TO A FILE AS WELL AS TO THE JOB LOG, BECAUSE THE LOG COSTS A TOKEN.
           # Run 52525047428's Build ISO failed in 88 seconds - long enough for nothing but a refusal - and no
@@ -1129,6 +1138,10 @@ jobs:
           # So the silence watchdog can name the phase instead of only the silence, and
           # so a heartbeat reaches the repository while the log is still unreadable.
           ORION_STAGE_FILE: ${{ runner.temp }}/desktop-stage.txt
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Boot the ISO and prove the desktop from the guest and its pixels"
         run: bash tools/ci/long-step.sh --minutes 20 -- python3 build/check-lightdm-boot.py output/$ISO_NAME desktop-proof
 
       # THE MANIFEST IS WHY THE ARTIFACT ALWAYS EXISTS. A proof that failed and wrote no file is a
@@ -1602,6 +1615,10 @@ jobs:
         # the job's log came back `<Code>BlobNotFound</Code>`: the installer's tail, the cap table and the last
         # disk-write line were gone, and two lanes spent an hour on a run whose own sentence nobody could read.
         # Everything this step prints now goes to a file as well as to the log, and the artifact below carries it.
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Install to a disk, boot the installed system, prove the kernel rules"
         run: |
           mkdir -p install-logs
           set -o pipefail
@@ -1623,6 +1640,10 @@ jobs:
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
           GH_TOKEN: ${{ github.token }}
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Prove the update path against a local channel"
         run: bash tools/ci/long-step.sh --minutes 15 -- bash build/update-test.sh
 
       - name: Install and update test logs
@@ -1720,6 +1741,11 @@ jobs:
         timeout-minutes: 60
         # It reads the built image's shell, so it follows the same rule as the tests.
         if: always() && inputs.iso_run == ''
+        env:
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Every language the picker offers renders, not just English"
         run: |
           set +e
           # The digits rule's own fixture first: a version stamp is exempt and a readout is still judged.
@@ -1867,6 +1893,11 @@ jobs:
 
       - name: Verify source provenance of the sealed ISO before release
         timeout-minutes: 30
+        env:
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Verify source provenance of the sealed ISO before release"
         run: |
           bash tools/ci/long-step.sh --minutes 10 -- python3 build/packed-shell-provenance.py output/$ISO_NAME output/SHELL-BUILD.txt --check --require-source
 
@@ -1890,6 +1921,10 @@ jobs:
         # release published under the wrong identity is not something a later step can undo.
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Publish release"
         run: |
           set -e
           # 0. Before anything else, and before the dry run: a named language exception may travel in a proof disc
@@ -2057,6 +2092,11 @@ jobs:
 
       - name: QEMU
         timeout-minutes: 90
+        env:
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "QEMU"
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
@@ -2067,6 +2107,10 @@ jobs:
           # 600 s is a KVM boot with room to spare. Under TCG the same boot takes 10 to 30 times as
           # long, and a wall clock that cuts it says nothing about whether the image boots.
           SMOKE_WALL: "2400"
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Boot it and photograph the desktop"
         run: |
           set -euo pipefail
           # THE GUARD BELOW CANNOT FIRE IF THE LINE ABOVE KILLS THE STEP FIRST. Under `set -euo pipefail` a
@@ -2146,6 +2190,11 @@ jobs:
 
       - name: QEMU
         timeout-minutes: 90
+        env:
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "QEMU"
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-system-x86 qemu-utils python3-pil
@@ -2164,6 +2213,10 @@ jobs:
           INSTALL_TIMEOUT: "8400"
           ORION_STAGE_FILE: ${{ runner.temp }}/iso-stage.txt
           ORION_HEARTBEAT: '1'
+          # A step this file can stop for silence files its refusal under this name, so the
+          # verdict can say could-not-measure instead of failure. build/could-not-measure.py
+          # refuses a workflow where a long step leaves this unset or names another step.
+          ORION_STEP_NAME: "Install onto a 64 GB disk, and prove the marker survives a reboot"
         run: |
           set -euo pipefail
           # Say out loud whose artifact this is. A green row here on a red build is a true

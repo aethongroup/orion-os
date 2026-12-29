@@ -46,6 +46,11 @@ CALL = re.compile(r'could-not-run\.sh\s+"([^"]+)"')
 # helper in the workflow. Each files its refusal under ORION_STEP_NAME, so every step that runs one has to
 # carry its own name.
 BOOT_SCRIPTS = ("build/boot-test.sh", "build/boot-entry-frame.sh", "build/boot-entry-test.sh")
+# And the wrapper that stops a step for silence files the same kind of refusal: it exits 3 with a
+# COULD-NOT-RUN sentence, so a long step needs its name too. Measured 2026-12-29, run 52542612970: step 77
+# wrote "ORION_BOOT_DRIVER result=pass ... exit=0" eight seconds before the step concluded failure, and
+# nothing in the artifact could say whether the wrapper had stopped it.
+LONG_SCRIPTS = ("tools/ci/long-step.sh", "tools/ci/no-silence.sh")
 
 try:
     import yaml
@@ -130,7 +135,7 @@ def workflow_problems(doc):
             # because a script cannot know which step's name the workflow gave it. Measured 2026-12-29, run
             # 52542612970: two boot steps concluded failure and neither script could say whether it had
             # refused or found something wrong. A step that runs a self-test boots nothing and is left alone.
-            booting = [script for script in BOOT_SCRIPTS if script in body]
+            booting = [script for script in BOOT_SCRIPTS + LONG_SCRIPTS if script in body]
             if booting and "--self-test" not in body:
                 named = str(((step or {}).get("env") or {}).get("ORION_STEP_NAME") or "").strip()
                 if not named:
@@ -259,6 +264,12 @@ def selftest():
                 s.pop("env", None)
                 return
 
+    def long_step_without_name(d):
+        for s in d["jobs"]["build"]["steps"]:
+            if "long-step.sh" in str(s.get("run") or "") and "boot-test.sh" not in str(s.get("run") or ""):
+                s.pop("env", None)
+                return
+
     def boot_step_wrong_name(d):
         for s in d["jobs"]["build"]["steps"]:
             if "build/boot-entry-frame.sh" in str(s.get("run") or ""):
@@ -279,6 +290,7 @@ def selftest():
         ("an upload that only runs on success", upload_without_always),
         ("a boot step that names no step for its refusals", boot_step_without_name),
         ("a boot step that names another step's name", boot_step_wrong_name),
+        ("a long step that names no step for a silence stop", long_step_without_name),
     ):
         if not mutated(fn):
             failures.append("the check passed a workflow with %s" % label)
@@ -291,7 +303,8 @@ def selftest():
           "printed in the verdict under could_not_measure with the step removed from failed_steps, a step "
           "that really broke keeps its failure, the counts are not rewritten, the workflow uploads the "
           "markers from every job that can refuse and downloads them in the verdict job, and every step "
-          "that runs a boot script carries its own ORION_STEP_NAME so the refusals inside it can be filed")
+          "that runs a boot script or a long-step wrapper carries its own ORION_STEP_NAME, so a refusal "
+          "inside it or a silence stop above it can be filed as could-not-measure")
     return 0
 
 
