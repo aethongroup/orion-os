@@ -45,3 +45,4 @@ wine-entry-winrar|an installed Windows program can be found again (it cannot: me
 wine-winrar|the Windows build of winrar opens a window under Wine (nothing was started: /usr/local/bin/orion-winrar does not exist on the installed system, so the 3 window(s) on screen are the desktop's own - the log says: WINE_winrar_NOLAUNCHER=1 )|install-38-winrar.png|failed
 holdblocks|apt refuses a kernel upgrade because of the hold (apt said: Held package)|install-logs/serial-boot2.log|proven
 newkernel|the newer kernel installs when the hold is overridden (6.12.95+deb12-amd64, was 6.1.0-50-amd64)|install-logs/serial-boot2.log|proven
+whichnew|the default boot runs the newer kernel (6.12.95+deb12-amd64)|install-41-newkernel-desktop.png|proven
