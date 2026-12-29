@@ -146,6 +146,50 @@
     "action": "found-equal"
    }
   },
+  "ar": {
+   "lng_builtin": {
+    "action": "found-equal"
+   },
+   "lng_filter_all": {
+    "action": "found-equal"
+   },
+   "lng_filter_installed": {
+    "action": "found-equal"
+   },
+   "lng_install": {
+    "action": "found-equal"
+   },
+   "lng_install_fail": {
+    "action": "override"
+   },
+   "lng_installed": {
+    "action": "found-equal"
+   },
+   "lng_installed_n": {
+    "action": "override"
+   },
+   "lng_installed_toast": {
+    "action": "override"
+   },
+   "lng_installing": {
+    "action": "found-equal"
+   },
+   "lng_needs_link": {
+    "action": "found-equal"
+   },
+   "lng_none_installed": {
+    "action": "override"
+   },
+   "lng_remove": {
+    "action": "found-equal"
+   },
+   "lng_remove_fail": {
+    "action": "override"
+   },
+   "s3_p_stale": {
+    "action": "override"
+   }
+  },
   "az": {
    "cat_sty": {
     "action": "found-equal"

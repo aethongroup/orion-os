@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "ve5c76a3098ce",
- "commit": "6368e32c1d1657ba9cf05c7fac4b849910f0e7f6",
+ "tag": "v9927f33f1f57",
+ "commit": "6902b0e4897987da1aac451cfbbdc437c2d4f70a",
  "deployment": null,
- "build": "e5c76a3098ce",
- "version": "0.6.89",
- "page_stamp": "orion-web-v914",
- "fetched_at": "2026-12-28T20:03:11+02:00",
+ "build": "9927f33f1f57",
+ "version": "0.6.90",
+ "page_stamp": "orion-web-v915",
+ "fetched_at": "2026-12-29T13:46:19+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -17,8 +17,8 @@
    ],
    "file": "index.html",
    "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
-   "upstream_sha256": "27048fe774b692cb4552f77218d50eb1091fab74086c2f69572013a555e136fd",
-   "sha256": "ba449fc0573c9c80a16d3b2104b234dc5e6de415fb2c66a794a3c42a3663405c"
+   "upstream_sha256": "c6d7dd3e18c11ef647cea6ad5d93571d5e0f7218612c5cf2920c3b8903c59712",
+   "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649"
   },
   {
    "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
@@ -5811,11 +5811,11 @@
    "bytes": 1257
   },
   "boot.html": {
-   "sha256": "21d82ee3dcacfef603257e23d53e88696c693c0b9f42bdc106fe62d5229a0547",
+   "sha256": "05d486876b7f1421c3226847b7cfd25e4b9fbbfa5944f8a334d4731c7d38df27",
    "bytes": 13180
   },
   "build.json": {
-   "sha256": "4ab2e32db6b348bf0efc51a77139595d5d6bb32ccc2e1127ea0dd8a3e806c1a3",
+   "sha256": "97430c1f8c648fc26d3009bdbe2504d58884ff2524040e24e731e9e457e7287f",
    "bytes": 171
   },
   "favicon-16.png": {
@@ -5887,9 +5887,9 @@
    "bytes": 5453
   },
   "index.html": {
-   "sha256": "32040999bdc8566ea14414c1e6e1633dfe3f91b8d8321f01a4667a3689491e9c",
-   "bytes": 1982004,
-   "upstream_sha256": "27048fe774b692cb4552f77218d50eb1091fab74086c2f69572013a555e136fd"
+   "sha256": "7bd10fe35b7afc3cbc8d094fffc2673fb2421854c07e79f17346f68a023ecacd",
+   "bytes": 1994915,
+   "upstream_sha256": "c6d7dd3e18c11ef647cea6ad5d93571d5e0f7218612c5cf2920c3b8903c59712"
   },
   "lang/af.json": {
    "sha256": "3fd0c5e665a0d466918631905030b14004fadac841c0a3143327f400200e1826",
@@ -5900,8 +5900,9 @@
    "bytes": 70395
   },
   "lang/ar.json": {
-   "sha256": "d5670d8ce04d3f18b20a2504b08bf1856feb08df476a9a8c6d4eb82c76893887",
-   "bytes": 94549
+   "sha256": "c0dcbbec70824e6bc26b8045331f0f475a9769541a09e94f47c93b31600c5b97",
+   "bytes": 86668,
+   "upstream_sha256": "55ce314499f4637077ad46ebd48f5b75daf571fa4ab224e23e4c916ae31d4451"
   },
   "lang/az.json": {
    "sha256": "ecee7d52e5f959935a2af19b28d087fdf1371c5e364237e4f9bfe1a78f8e8185",
@@ -5953,8 +5954,8 @@
    "bytes": 84516
   },
   "lang/en.json": {
-   "sha256": "d3c02ef2f408b04f6180b793e55653e9433de925834cf59b4354baacd793829e",
-   "bytes": 53662
+   "sha256": "711fa04bfa76d141aa4f470b3eb20a16464f45c0d0b83c45f6606ce008a0cf05",
+   "bytes": 54305
   },
   "lang/eo.json": {
    "sha256": "870ebfd98b059c6ad7e122f682740cd8066fc8a507bb74200dc339feefeae460",
@@ -6042,8 +6043,8 @@
    "bytes": 53453
   },
   "lang/index.json": {
-   "sha256": "fef8798969256c1f61400ab6ccbab3d484e235d30ab79297d8c8db776483b25c",
-   "bytes": 45947
+   "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
+   "bytes": 45981
   },
   "lang/is.json": {
    "sha256": "a8dfe09feaf5a3f0d718b8abd10b78491ee20606907eb621c6219e45734e290e",
@@ -6290,7 +6291,7 @@
    "bytes": 51125
   },
   "manifest-files.json": {
-   "sha256": "b5f488b3f0c0abd1b5a1482ea3deaacfc4646e6a70c0d94431d8528eb4d72c93",
+   "sha256": "f7d5256c96b85b3913781410a22924ba755c6dc64310fba414896095145c3b80",
    "bytes": 167155
   },
   "manifest.webmanifest": {
@@ -6298,7 +6299,7 @@
    "bytes": 769
   },
   "motion.html": {
-   "sha256": "5b45cc36e73b5edbfa1fbd098ce8ca1e46f87755c29e00a10e264e1711012e14",
+   "sha256": "247a988487ba76b66452d6eb2b1ec237caeece901bc5415938325d6d2e6fc500",
    "bytes": 5480
   },
   "og.png": {
@@ -6306,7 +6307,7 @@
    "bytes": 155980
   },
   "opening.html": {
-   "sha256": "3a7c807ee68a099f85f9489497faa326c3e93d0eda25281523eb0351cbd06b3b",
+   "sha256": "08d1f6259c2abd6079313fcea98f1c532202d24b69dcc8bc582278b56f520f66",
    "bytes": 11824
   },
   "orion-bar-glyph-192.png": {
@@ -6486,11 +6487,11 @@
    "bytes": 12303
   },
   "sw.js": {
-   "sha256": "5d96ad6232b352ee2a2837e3cefd7960f2629cf301bb85c9e1986abe5141391f",
+   "sha256": "040ae981abb187143a3e0feeb4dc46a243e6664a3e5d46ef62bd458f6feaa05a",
    "bytes": 10333
   },
   "version.json": {
-   "sha256": "0e5e4f9ec25a89d74a187223c07575459d7c3236ff9e5479efcd3ec9ab13c69e",
+   "sha256": "57641b21ca3b6a66fc50e4b99cf12dee2c6559f62958365fa3c3fcc0fd11790e",
    "bytes": 2349
   },
   "wall/201-fold-sweep-dark.jpg": {
@@ -7042,10 +7043,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-28T18:03:24+00:00",
-   "previous_sha256": "fef8798969256c1f61400ab6ccbab3d484e235d30ab79297d8c8db776483b25c",
-   "sha256": "fef8798969256c1f61400ab6ccbab3d484e235d30ab79297d8c8db776483b25c",
-   "generator": "orion-web tools/lang_index.py at commit e5c76a3098ce",
+   "rebaselined_at": "2026-12-29T11:46:28+00:00",
+   "previous_sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
+   "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
+   "generator": "orion-web tools/lang_index.py at commit 9927f33f1f57",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
