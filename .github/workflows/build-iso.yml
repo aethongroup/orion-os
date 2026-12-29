@@ -746,6 +746,14 @@ jobs:
         timeout-minutes: 10
         run: python3 build/step-states.py --selftest
 
+      # A RED WITH NO REASON IS A RED NOBODY CAN ACT ON. Run 52525047428's Build ISO failed in 88 seconds and
+      # no artifact said why; the answer was in a job log that refuses without a token. This drives the keeper
+      # that now keeps the failing step's own last lines, and refuses a workflow where the tee, the outcome,
+      # the upload, the download, or the empty-download refusal has been removed.
+      - name: A failing step keeps its own words, and an empty download is not an image
+        timeout-minutes: 6
+        run: python3 build/check-step-words.py --self-test
+
       # THE SENTENCE A REFUSING STEP WROTE HAS NEVER REACHED THE FILE A READER GETS. GitHub records exit 3 as
       # "failure", the verdict is built from conclusions, so every COULD-NOT-RUN this repository wrote this
       # month was invisible. This plants a refusing step, runs the real helper, reads the marker it wrote and
@@ -915,6 +923,14 @@ jobs:
           # decides whether it works is a photograph of a booted menu, not a build log.
           ORION_MENU_LANGS: ${{ inputs.menu_langs == false && '0' || '1' }}
         run: |
+          # THE STEP'S OWN WORDS GO TO A FILE AS WELL AS TO THE JOB LOG, BECAUSE THE LOG COSTS A TOKEN.
+          # Run 52525047428's Build ISO failed in 88 seconds - long enough for nothing but a refusal - and no
+          # artifact said why: the reason was in the job log, and the log answers "Must have admin rights"
+          # without one. That is the third red today whose cause sat behind that answer, so everything this
+          # step prints now goes to $RUNNER_TEMP/step-words/build-iso.log and the keeper below carries its
+          # tail into the verdict artifact, which is the one place a reader can get at without a token.
+          mkdir -p "$RUNNER_TEMP/step-words"
+          exec > >(tee -a "$RUNNER_TEMP/step-words/build-iso.log") 2>&1
           if [ -n "${{ inputs.iso_run }}" ]; then
             bash tools/ci/long-step.sh --minutes 30 -- python3 build/fetch-iso.py "${{ inputs.iso_run }}" output
           else
@@ -944,6 +960,47 @@ jobs:
               ORION_ANDROID_IMAGE="${ORION_ANDROID_IMAGE:-0}" \
               ORION_MENU_LANGS="${ORION_MENU_LANGS:-0}" bash build/build.sh
           fi
+
+      # A FAILED STEP MUST SAY WHY WHERE A READER CAN GET AT IT. 0034 gave a refusing step a way to write its
+      # sentence; this gives a step that fails in its own words the same thing. The build step tees everything
+      # to a file, and this keeps the last forty lines of it - with the step's own outcome - as a small JSON
+      # file the verdict job reads. Nothing here decides whether the build was right; it only makes sure that
+      # a red has a reason attached to it.
+      - name: The build step's own words, kept where the verdict can read them
+        if: always()
+        timeout-minutes: 5
+        env:
+          BUILD_OUTCOME: ${{ steps.iso.outcome }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/step-words"
+          LOG="$RUNNER_TEMP/step-words/build-iso.log"
+          if [ ! -s "$LOG" ]; then
+            printf '%s\n' "COULD-NOT-RUN: the build step left no step-words/build-iso.log, so a failure here has no reason attached - which is the fault this step exists to prevent" >&2
+            printf '%s\n' "{\"step\": \"Build ISO\", \"outcome\": \"${BUILD_OUTCOME:-unknown}\", \"lines\": [], \"note\": \"the build step left no log to keep\"}" > "$RUNNER_TEMP/step-words/build-iso.json"
+            exit 0
+          fi
+          python3 - "$LOG" "$RUNNER_TEMP/step-words/build-iso.json" "${BUILD_OUTCOME:-unknown}" <<'PY'
+          import json
+          import sys
+
+          log, out, outcome = sys.argv[1:4]
+          with open(log, encoding='utf-8', errors='replace') as fh:
+              lines = [line for line in fh.read().splitlines() if line.strip()]
+          keep = lines[-40:]
+          with open(out, 'w', encoding='utf-8') as fh:
+              json.dump({'step': 'Build ISO', 'outcome': outcome, 'lines': keep}, fh, indent=2)
+              fh.write('\n')
+          print("kept the last %d line(s) of the build step, outcome %s" % (len(keep), outcome))
+          for line in keep[-10:]:
+              print("  " + line)
+          PY
+          {
+            echo "### the build step's own words (outcome ${BUILD_OUTCOME:-unknown})"
+            echo '```'
+            tail -20 "$LOG"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
       - name: Inspect ISO
         timeout-minutes: 60
@@ -1191,6 +1248,15 @@ jobs:
       # COULD-NOT-MEASURE sentence this job's steps write goes to $RUNNER_TEMP/could-not-run through
       # tools/ci/could-not-run.sh, and this keeps them where the verdict job can read them. Without it, run
       # 52514160900's verdict named five failed steps and not one of them said which had measured anything.
+      - name: The build step's own words, kept with the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-words-build
+          path: ${{ runner.temp }}/step-words/
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: What this job could not measure, kept where the verdict can read it
         if: always()
         uses: actions/upload-artifact@v4
@@ -1618,6 +1684,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
+          if-no-files-found: error
+          # AN EMPTY DOWNLOAD IS NOT AN IMAGE. Run 52525047428 built no disc - Build ISO failed in 88 seconds -
+          # and this step went GREEN on a pattern that matched nothing, carrying the split job into QEMU with
+          # an empty /tmp/iso. A thing that finds nothing reporting success is the sixth one of these today, so
+          # every step named "The ISO this run built" now fails when there is no such artifact.
+          if-no-files-found: error
           path: .
           merge-multiple: true
 
@@ -1862,6 +1934,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
+          if-no-files-found: error
           path: /tmp/iso
 
       - name: QEMU
@@ -1939,6 +2012,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: orion-iso-${{ github.run_number }}-*
+          if-no-files-found: error
           path: /tmp/iso
 
       - name: QEMU
@@ -2057,6 +2131,16 @@ jobs:
       # refuses after this point in the run is still read from its steps as before - this makes visible what
       # can be made visible, and build/could-not-measure.py names a marker it cannot match rather than
       # dropping it.
+      # WHAT A FAILING STEP SAID, OUT OF THE RUN AND INTO THE FILE. Build ISO's failure in run 52525047428
+      # was in the job log and nowhere else, and the log needs a token. This reads the tail the keeper kept.
+      - name: What the failing steps said, if any failed
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: step-words-*
+          path: /tmp/step-words
+          merge-multiple: true
+
       - name: What the run's steps could not measure, if any said so
         continue-on-error: true
         uses: actions/download-artifact@v4
@@ -2196,6 +2280,30 @@ jobs:
                   out['could_not_measure_is'] = ('not written: build/could-not-measure.py could not read this '
                                                  'run\'s markers (%s), so a step that refused is still listed '
                                                  'as a failure' % (str(e)[:200],))
+              # THE REASON A RED IS RED, WITHOUT A TOKEN. Each failing step's keeper left a small JSON file
+              # with the step's own last lines and its own outcome; this puts the failures into the file a
+              # reader actually gets. A step whose outcome is not "failure" is not listed: its words are kept
+              # for the record, not as an accusation.
+              try:
+                  import glob as _glob
+                  _words = []
+                  for _p in sorted(_glob.glob('/tmp/step-words/*.json')):
+                      try:
+                          with open(_p, encoding='utf-8') as _f:
+                              _w = json.load(_f)
+                      except (OSError, ValueError):
+                          _words.append({'step': _p.rsplit('/', 1)[-1], 'lines': [], 'note': 'the file could not be read'})
+                          continue
+                      if str(_w.get('outcome') or '') != 'failure':
+                          continue
+                      _words.append(_w)
+                  if _words:
+                      out['failed_step_words'] = _words
+                      out['failed_step_words_is'] = ('the failing steps own last lines, kept by a step that runs '
+                                                     'after them, so a red has a reason attached without a token')
+              except Exception as e:
+                  out['failed_step_words_is'] = ('not written: the failing steps words could not be read (%s)'
+                                                 % (str(e)[:200],))
               for job in jobs:
                   if job.get('name') != 'build':
                       continue
