@@ -32,3 +32,8 @@ installing: 1320s of up to 5400s, stage installing (waiting for the installer to
 installing: 1380s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 107 KiB, last progress: a write to the disk, no failed step reported
 installing: 1440s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 108 KiB, last progress: a new line on the console, no failed step reported
 installing: 1500s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 108 KiB, last progress: a write to the disk, no failed step reported
+installing: 1560s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
+installing: 1620s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
+installing: 1680s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
+installing: 1740s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
+installing: 1800s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
