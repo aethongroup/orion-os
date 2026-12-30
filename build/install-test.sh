@@ -3076,6 +3076,45 @@ else
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?}${WINE_SRC:+; $WINE_SRC})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
 
+# WHO SAYS IT OPENS A WINDOWS PROGRAM, AND WHO ACTUALLY DID. The row above asks whether a window
+# appeared. A window can appear because Debian's wine package registered its own handler when it was
+# installed, and that is a behaviour ORION would inherit and could lose without noticing. So the
+# association is ours now (/etc/xdg/mimeapps.list -> orion-wine.desktop -> /usr/local/bin/orion-wine)
+# and this row asks the machine three things in order: what it calls this file, which handler it says
+# is the default for that type, and whether OUR launcher's own line is in the log. All three, or the
+# row does not say it worked - and the case that matters most is the one where the package's handler
+# still opens the file after ours is gone: the file opens, and the row must call that the wrong thing
+# doing the work rather than a pass.
+exe_handler_verdict(){ # filetype default-handler launch-log -> "<state>: <sentence>"
+  local ty="${1:-}" h="${2:-}" log="${3:-}"
+  case "$ty" in
+    application/x-ms-dos-executable|application/vnd.microsoft.portable-executable) ;;
+    "") printf 'unproven: the machine was not asked what this file is, so which handler answered cannot be said\n'; return 0 ;;
+    *) printf 'failed: the machine calls this file %s, which is not a Windows program type, so nothing here tested the Windows handler\n' "$ty"; return 0 ;;
+  esac
+  case "$h" in
+    orion-wine.desktop)
+      case "$log" in
+        *ORION_WINE_LAUNCH_NOWINE*) printf 'failed: the handler is ours and our launcher ran, and it found no wine on the machine (log: %s)\n' "$(printf '%s' "$log" | tail -c 200)" ;;
+        *ORION_WINE_LAUNCH*) printf 'proven: the machine types the sample as %s, the default handler for it is ours (orion-wine.desktop), and our own launcher wrote its line for this file\n' "$ty" ;;
+        *) printf 'failed: the default handler is ours but our launcher never ran for this file, so something else opened it (log: %s)\n' "$(printf '%s' "${log:-empty}" | tail -c 200)" ;;
+      esac ;;
+    "") printf 'failed: nothing on this machine claims a Windows program, so double-clicking one opens nothing\n' ;;
+    *) printf 'failed: the default handler for a Windows program is %s, which is not ours - the association that did the work came with a package and would go with it\n' "$h" ;;
+  esac
+}
+EXE_TYPE="$(xdg-mime query filetype "${EXE:-/nonexistent}" 2>/dev/null | head -1)"
+EXE_HANDLER=""
+[ -n "$EXE_TYPE" ] && EXE_HANDLER="$(xdg-mime query default "$EXE_TYPE" 2>/dev/null | head -1)"
+EXE_WINE_LOG="$(tail -c 400 /tmp/orion-wine-launch.log 2>/dev/null | tr '\n' '|')"
+echo "EXE_TYPE=${EXE_TYPE:-unread} EXE_HANDLER=${EXE_HANDLER:-unread} EXE_LOG=${EXE_WINE_LOG:-empty}"
+EXE_HV="$(exe_handler_verdict "$EXE_TYPE" "$EXE_HANDLER" "$EXE_WINE_LOG")"
+case "${EXE_HV%%:*}" in
+  proven) claim "files-exe-handler" "double-clicking a Windows program opens it through ORION's own association, not through whatever a package registered (${EXE_HV#*: })" "install-37-exe-open.png" "proven" ;;
+  failed) claim "files-exe-handler" "double-clicking a Windows program opens it through ORION's own association, not through whatever a package registered (${EXE_HV#*: })" "install-37-exe-open.png" "failed" ;;
+  *)      claim "files-exe-handler" "double-clicking a Windows program opens it through ORION's own association, not through whatever a package registered (${EXE_HV#*: })" "install-37-exe-open.png" "unproven" ;;
+esac
+
 # THE EVIDENCE CLAUSE, IN ONE PLACE. A row that fails must carry what the machine said, not its own
 # conclusion: run 52607354668's four wine rows all read "nothing was started: the launcher does not
 # exist ... the log says: WINE_<product>_NOLAUNCHER=1", which is this harness telling the row it set a

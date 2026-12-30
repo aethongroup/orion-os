@@ -1,3 +1,14 @@
 [Default Applications]
 # Opening an APK installs it: the association is the feature, not a convenience.
 application/vnd.android.package-archive=orion-android-installer.desktop
+# A Windows program is ORION's to open, not a Debian package's. The wine package registers a handler
+# of its own when it is installed, and that was the only thing on the machine claiming these types
+# until 2026-12-30: a behaviour ORION inherited and would have lost without noticing. Both names are
+# listed because shared-mime-info renamed the type - application/x-ms-dos-executable in older
+# releases, application/vnd.microsoft.portable-executable from 2.2 - and a disc that carries either
+# must find our handler rather than nothing. The launcher writes down that it ran, so the install
+# test can tell our association doing the work from the package's doing it.
+application/x-ms-dos-executable=orion-wine.desktop
+application/vnd.microsoft.portable-executable=orion-wine.desktop
+application/x-msdownload=orion-wine.desktop
+application/x-msi=orion-wine.desktop

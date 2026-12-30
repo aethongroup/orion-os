@@ -1,0 +1,44 @@
+#!/bin/bash
+# ORION's handler for a Windows program.
+#
+# WHY THIS FILE EXISTS. Double-clicking a .exe should open it, and until 2026-12-30 the only thing
+# on the machine that answered for a Windows program was whatever handler the Debian wine package
+# registered when it was installed. ORION's own mimeapps.list now claims the Windows types and
+# points them here, so the behaviour is ours: it does not appear because a package happened to be
+# installed, and it does not disappear because a package changed.
+#
+# WHAT IT RECORDS. One line, before anything else runs, naming the file it was asked to open and the
+# user who asked. That line is the difference between "a window opened" and "OUR handler opened it":
+# the install test reads it back (build/install-test.sh, row files-exe-handler), and with the
+# package's own association still in place, a machine where ours is missing still opens the file -
+# and would read as working. The log is what makes that visible instead of silent.
+#
+# WHAT IT DOES NOT DO. It does not install Wine, download anything, or guess a path. With no wine on
+# the machine it says so in the log and exits; the desktop is not left waiting on a program that
+# will never appear.
+set -u
+LOG=/tmp/orion-wine-launch.log
+DOC="${1:-}"
+stamp() { date -u +%FT%TZ; }
+
+printf 'ORION_WINE_LAUNCH at=%s user=%s doc=%s handler=%s\n' \
+  "$(stamp)" "$(id -un 2>/dev/null || echo '?')" "${DOC:-none}" "$0" >> "$LOG" 2>/dev/null || true
+
+WINE=""
+for c in /usr/bin/wine /usr/local/bin/wine /usr/bin/wine64 /usr/local/bin/wine64; do
+  [ -x "$c" ] && { WINE="$c"; break; }
+done
+if [ -z "$WINE" ]; then
+  printf 'ORION_WINE_LAUNCH_NOWINE at=%s doc=%s why=no wine on this machine\n' \
+    "$(stamp)" "${DOC:-none}" >> "$LOG" 2>/dev/null || true
+  # A person who double-clicked something deserves to be told, not left looking at nothing.
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --no-wrap --title "ORION" \
+      --text "Windows support is not installed on this machine, so this program cannot run. Turn it on from the desktop, then open the file again." >/dev/null 2>&1 || true
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "ORION" "Windows support is not installed, so this program cannot run." >/dev/null 2>&1 || true
+  fi
+  exit 127
+fi
+
+exec "$WINE" "$@"
