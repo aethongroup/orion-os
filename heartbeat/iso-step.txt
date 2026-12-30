@@ -7,3 +7,8 @@ boot menu: the automatic install entry is at index 4
 attempt 1: what the install VM started: auto
 CLAIM proven    install-start: the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto) [serial-install.log]
 PHASE 12:05:23 +58s :: installing (waiting for the installer to finish and reboot, up to 5400s)
+installing: 60s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 25 KiB, last progress: a new line on the console, no failed step reported
+installing: 120s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 35 KiB, last progress: a new line on the console, no failed step reported
+installing: 180s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 75 KiB, last progress: a new line on the console, no failed step reported
+installing: 240s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 90 KiB, last progress: a new line on the console, no failed step reported
+installing: 300s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 90 KiB, last progress: a write to the disk, no failed step reported
