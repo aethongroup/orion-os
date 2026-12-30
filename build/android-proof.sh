@@ -168,6 +168,10 @@ summary(){
   fi
   echo "== PROOF SUMMARY =="
   awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
+  if [ -s "${QEMU_ERR:-/nonexistent}" ]; then
+    echo "QEMU's own stderr (kept because a refused restore is diagnosed from it):"
+    tail -20 "$QEMU_ERR"
+  fi
   echo "== END PROOF SUMMARY =="
   write_verdict "$rc"
 }
@@ -251,12 +255,17 @@ echo "booting $ISO (accelerator flags: $KVM)"
 # machine it half-builds. So the arguments are the boot arguments plus the stream, nothing else.
 INCOMING=()
 if [ "$STAGE" = "measure" ]; then INCOMING=(-incoming "exec:gunzip -c $STATE_FILE"); fi
+# QEMU'S OWN WORDS ABOUT THE STREAM. A restore QEMU refuses ends with it exiting, and the sentence it
+# prints on the way out ("unknown savevm version", an incompatible incoming stream) is the diagnosis.
+# It went to this job's stderr and was never kept, so a row could say "QEMU exited 1" and nothing else.
+QEMU_ERR="${ORION_QEMU_ERR:-/tmp/qemu-incoming.err}"
+: > "$QEMU_ERR" 2>/dev/null || true
 qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d "${INCOMING[@]}" -vga std -display none \
   -monitor unix:$QMON,server,nowait \
   -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
   -serial chardev:ser0 -no-reboot \
-  -nic none &
+  -nic none 2>"$QEMU_ERR" &
 QPID=$!
 QSTART=$SECONDS
 trap 'rc=$?; orion_beat_stop 2>/dev/null || true; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
@@ -437,6 +446,10 @@ fi
 # a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
 CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state android-properties-selinux"
 CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-app-window android-window android-app-log android-app-running"
+# Claims a stage may write without intending to: rows that exist on one path only. The fallback row is
+# written when the restore fails and must not be REQUIRED of a run whose restore worked - but it must
+# still be declared, because a row nobody declared is the thing assert_declared exists to stop.
+CLAIMS_OPTIONAL="machine-state-fallback"
 case "$STAGE" in
   boot)    INTENDED_CLAIMS="$CLAIMS_BOOT" ;;
   measure) INTENDED_CLAIMS="$CLAIMS_MEASURE" ;;
@@ -463,7 +476,7 @@ assert_declared(){
   _extra=""
   while IFS='|' read -r _kind _name _rest; do
     case "${_name:-}" in ""|"*"*) continue ;; esac
-    case " $INTENDED_CLAIMS " in *" $_name "*) ;; *) _extra="$_extra $_name" ;; esac
+    case " $INTENDED_CLAIMS $CLAIMS_OPTIONAL " in *" $_name "*) ;; *) _extra="$_extra $_name" ;; esac
   done < "$CLAIMS_FILE"
   [ -z "$_extra" ] || proof_state assert-failed "assert=assert_declared undeclared=${_extra# }"
   [ -z "$_extra" ] || harness_stop "claims written that this stage never declared:${_extra}" "${BASH_LINENO[0]:-?}"
@@ -1066,12 +1079,17 @@ if [ "$STAGE" = "boot" ]; then
     # Run 51401533764 restored and 51416207086 did not answer in 905s, with no way to tell from the
     # record whether the second read a different file or the same file that failed to resume.
     _sha=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -d' ' -f1)
-    python3 - "$STATE_META" "$_bytes" "$_secs" "$STATE_FILE" "$_sha" <<'PYJ'
+    # THE MACHINE IT WAS SAVED ON, NOT ONLY THE RUN THAT SAVED IT. A restore needs the same machine,
+    # which is why the CPU model is pinned rather than taken from the host - so the model used for the
+    # save and the model used for the restore are two facts the restore row has to be able to compare.
+    python3 - "$STATE_META" "$_bytes" "$_secs" "$STATE_FILE" "$_sha" "$KVM" "${HOST_MODEL:-}" <<'PYJ'
 import json, os, sys
 meta, size, secs, path, sha = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+cpu, host_model = sys.argv[6], sys.argv[7]
 json.dump({"saved": True, "bytes": size, "seconds": secs, "sha256": sha, "file": os.path.basename(path),
            "run_id": os.environ.get("GITHUB_RUN_ID", ""), "head": os.environ.get("GITHUB_SHA", ""),
-           "head_short": os.environ.get("GITHUB_SHA", "")[:9]}, open(meta, "w"), indent=2)
+           "head_short": os.environ.get("GITHUB_SHA", "")[:9], "cpu": cpu, "host_model": host_model},
+          open(meta, "w"), indent=2)
 PYJ
     claim proven "machine-state" "state-saved: $(basename "$STATE_FILE") is ${_bytes} bytes and took ${_secs}s to save; the install job restores it by name" "state.json"
     echo "RESULT: the machine is saved (${_bytes} bytes in ${_secs}s). Nothing about the APK was measured in this job."
@@ -1147,9 +1165,22 @@ if [ "$STAGE" = "measure" ]; then
     _sha_now=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -d' ' -f1)
     if [ "${_sha_now:-unread}" = "${_arr_sha:-none}" ]; then _same="the file read is the file written (sha256 ${_sha_now})"; else _same="the file read is NOT the file written (wrote ${_arr_sha}, read ${_sha_now:-unread})"; fi
     _tail="$(tail -c 400 "$LOG" 2>/dev/null | tr '\n' ' ' | tr -s ' ')"
-    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s; ${_same}${_qdead:+; ${_qdead}}; the console's last bytes were: $(printf '%s' "$_tail" | cutd 200)"
+    # WHAT QEMU SAID, AND WHAT MACHINE EACH SIDE WAS. "QEMU exited 1" names no cause; the sentence
+    # QEMU prints when it refuses a stream does, and a CPU model that differs between the save and the
+    # restore is the classic refusal. Both are facts this row can have and did not.
+    _qerr="$(grep -m1 -aE 'error|Error|unknown|incompatible|refus|cannot|failed' "$QEMU_ERR" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+    _meta_cpu="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("cpu") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
+    _meta_host="$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("host_model") or "unrecorded")' "$STATE_META" 2>/dev/null || echo unrecorded)"
+    _cpu_same="the same machine model"
+    [ "${_meta_cpu:-unrecorded}" = "${KVM:-}" ] || _cpu_same="NOT the machine that was saved (this run started \"${KVM:-unread}\", the save was \"${_meta_cpu:-unrecorded}\" on host \"${_meta_host:-unrecorded}\")"
+    _why="the guest did not answer after restoring $(basename "$STATE_FILE") (${_bytes} bytes, saved by ${_meta_run}) within ${_secs}s; ${_same}; ${_cpu_same}${_qdead:+; ${_qdead}}${_qerr:+; QEMU said: ${_qerr}}; the console's last bytes were: $(printf '%s' "$_tail" | cutd 200)"
     echo "FINDING: ${_why}. This run boots from zero instead of measuring a machine that is not there."
     proof_state stage-fallback "restore-did-not-answer"
+    # THE ROWS BELOW ARE TRUE AND ARE ABOUT A DIFFERENT MACHINE. Without this claim, a from-zero
+    # boot's install and window rows land in the same file as a restored machine's, and a reader with
+    # the file alone cannot tell them apart - the reader who will conclude the restore path worked
+    # because android-install came back proven. It is the one conclusion this file must not permit.
+    claim failed "machine-state-fallback" "this job fell back to a boot from zero because the restore did not answer, so every row below was measured on a machine booted from scratch and this run proves nothing about the restore path, whatever the install and the window say ($(printf '%s' "$_why" | tr '|' '/' | cutd 300))" "serial-android.log"
     printf '%s\n' "$_why" > /tmp/android-state-pre.txt
     kill "$QPID" 2>/dev/null || true
     wait "$QPID" 2>/dev/null || true
