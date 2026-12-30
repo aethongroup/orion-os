@@ -34,3 +34,4 @@ updates-fire|the update timer is enabled, armed and fires inside the live sessio
 upd-feed|the machine reaches the update feed the shell asks, and it answers 200 ({   "product": "orion",   "os": "linux-deb",   "version": "0.6.42",   "tag": "orion-desktop-v0.6.42",   "file": "ORIONN-0)|serial.log|proven
 programs-wine|Wine is not in the live image by design (1.24 GB base, no Wine baked in); the .exe path is proven on the installed system|p1-wine.png|limit
 programs-deb-open|double-clicking a .deb opens a graphical installer (it did not open; the installer's own log says: LAUNCHER=/usr/sbin/runuser runuser: may not be used by non-root users )|p2-gdebi.png|unproven
+programs-deb-install|the package installs and is registered with the system (it did not: dpkg does not know orion-hello - dpkg answered nothing; the installer's own log says: LAUNCHER=/usr/sbin/runuser runuser: may not be used by non-root users )|p3-installed.png|unproven
