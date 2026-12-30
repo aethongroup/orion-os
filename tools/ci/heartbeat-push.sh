@@ -56,6 +56,17 @@ ROWS_PATH="${ORION_ROWS_PATH:-heartbeat/iso-rows.txt}"
 LOG_FILE=""
 LOG_PATH="${ORION_LOG_PATH:-heartbeat/iso-stage.log}"
 LOG_BYTES="${ORION_LOG_BYTES:-20000}"
+# THE STEP'S OWN WORDS, ON THE BRANCH, WHILE IT RUNS. Run 52645634462, 2026-12-30: the install step ran
+# three hours forty minutes and ended in failure, and its own log - the stdout of the step, not the
+# guest's serial - existed only in install-logs/install-step.log on a runner that was about to be torn
+# down. The step that keeps it is downstream of the step that failed, and on a cancelled run the runner
+# dies before the keeper runs: run 52096723858's job log came back BlobNotFound with the installer's tail
+# and the cap table gone. A file that only exists on the runner is a file that exists until the runner
+# does not. So the tail of the step's own log travels on every beat, on its own path, and a run that is
+# killed still says what it was doing.
+STEP_LOG=""
+STEP_LOG_PATH="${ORION_STEP_LOG_PATH:-heartbeat/iso-step.txt}"
+STEP_LOG_BYTES="${ORION_STEP_LOG_BYTES:-20000}"
 ASSUME_REF=""; ASSUME_FILE=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,6 +78,7 @@ while [ $# -gt 0 ]; do
     --log-file) LOG_FILE="${2:-}"; shift 2 ;;
     --log-bytes) LOG_BYTES="${2:-}"; shift 2 ;;
     --log-path) LOG_PATH="${2:-}"; shift 2 ;;
+    --step-log) STEP_LOG="${2:-}"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --assume-ref) ASSUME_REF="${2:-}"; shift 2 ;;
     --assume-file) ASSUME_FILE="${2:-}"; shift 2 ;;
@@ -132,6 +144,14 @@ push_heartbeat() {
     PAYLOAD_TEXT="$(tail -c "${LOG_BYTES:-20000}" "$LOG_FILE" 2>/dev/null)"
     [ -n "$PAYLOAD_TEXT" ] && put_current
   fi
+  # The step's own stdout, on its own path, for the same reason and with the same cap: a reader who
+  # wants the install's words during the run opens this file, and a run that is cancelled or whose
+  # runner dies still leaves them here.
+  if [ -n "${STEP_LOG:-}" ] && [ -f "${STEP_LOG:-}" ]; then
+    FILE="$STEP_LOG_PATH"
+    PAYLOAD_TEXT="$(tail -c "${STEP_LOG_BYTES:-20000}" "$STEP_LOG" 2>/dev/null)"
+    [ -n "$PAYLOAD_TEXT" ] && put_current
+  fi
   return 0
 }
 
@@ -187,6 +207,14 @@ if [ "$SELF" = "1" ]; then
   # and on 2026-12-27 that is how yesterday's table became run 52119780162's own.
   out=$(GITHUB_RUN_ID=777 GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "stage 5" --stage boot --elapsed 3400 2>&1)
   printf '%s\n' "$out" | grep -q 'would send # run 777' || { echo "SELF-TEST FAIL: the rows file on the branch does not name the run that wrote it"; rc=1; }
+  # The step's own words: its own path, its own tail, and nothing written when there is no file yet.
+  stepf=$(mktemp); printf 'install: stage 4f, row firstboot-no-network-card failed\n' > "$stepf"
+  out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --step-log "$stepf" --phase "stage 4f" --stage install --elapsed 900 2>&1)
+  printf '%s\n' "$out" | grep -q 'contents/heartbeat/iso-step.txt' || { echo "SELF-TEST FAIL: the step's own log does not reach the branch, so a cancelled run still loses its words"; rc=1; }
+  printf '%s\n' "$out" | grep -q 'row firstboot-no-network-card failed' || { echo "SELF-TEST FAIL: the step log's own words are not what was sent"; rc=1; }
+  out=$(GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --dry-run --assume-ref exists --assume-file exists --step-log /nonexistent/step.log --phase x --stage y --elapsed 1 2>&1)
+  printf '%s\n' "$out" | grep -q 'contents/heartbeat/iso-step.txt' && { echo "SELF-TEST FAIL: a step log that is not there was still written to the branch"; rc=1; }
+  rm -f "$stepf"
   # A record written by a notifier must name the run it is about, not itself: 2026-12-28, run 52241846326 wrote
   # the cancellation note for run 52227991756 and the record came to name the notifier.
   out=$(GITHUB_RUN_ID=777 GH_TOKEN=t GITHUB_REPOSITORY=o/r bash "$0" --run-id 555 --dry-run --assume-ref exists --assume-file exists --rows-file "$rowsf" --phase "cancelled (in run 555)" --stage cancelled --elapsed 0 2>&1)

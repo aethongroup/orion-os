@@ -1678,6 +1678,13 @@ jobs:
           # verdict can say could-not-measure instead of failure. build/could-not-measure.py
           # refuses a workflow where a long step leaves this unset or names another step.
           ORION_STEP_NAME: "Install to a disk, boot the installed system, prove the kernel rules"
+          # THE STEP'S OWN WORDS TRAVEL ON THE BRANCH WHILE IT RUNS. The keeper below carries `if: always()`
+          # and still cannot help a runner that is torn down or cancelled: run 52096723858's job log came
+          # back BlobNotFound with the installer's tail gone, and run 52645634462's install step ran 3h40m
+          # and failed with its words only on the runner. The heartbeat push carries the tail of this file
+          # to heartbeat/iso-step.txt every beat, so what the step said is readable during the run and
+          # survives the run, whichever way it ends.
+          ORION_STEP_LOG: install-logs/install-step.log
         run: |
           mkdir -p install-logs
           set -o pipefail
@@ -1703,7 +1710,11 @@ jobs:
           # verdict can say could-not-measure instead of failure. build/could-not-measure.py
           # refuses a workflow where a long step leaves this unset or names another step.
           ORION_STEP_NAME: "Prove the update path against a local channel"
-        run: bash tools/ci/long-step.sh --minutes 15 -- bash build/update-test.sh
+          ORION_STEP_LOG: install-logs/update-step.log
+        run: |
+          mkdir -p install-logs
+          set -o pipefail
+          bash tools/ci/long-step.sh --minutes 15 -- bash build/update-test.sh 2>&1 | tee -a install-logs/update-step.log
 
       - name: Install and update test logs
         timeout-minutes: 10
