@@ -1,139 +1,5 @@
-d,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 944s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
-OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
-NOTE: fb_why arrived (the guest printed its sha256) but /tmp/orion-install/serial-boot-net.log had not kept the line yet
-OK: ORIONSTEP_fb_why
-fb-log: 3 of 1123 record(s), 9000 bytes, 110 lines of the first boot's own log -> /tmp/orion-install/orion-firstboot-net.log (PARTIAL: record(s) 0,1,2,3,4,5,6,7,8,9,10,11 did not arrive; the rest of the log is whole)
-  FBAPP=adobe|done|
-  FBAPP=android-studio|installed|
-  FBAPP=capcut|done|
-  FBAPP=chrome|installed|
-  FBAPP=claude|installed|
-  FBAPP=copilot|installed|
-  FBAPP=discord|installed|
-  FBAPP=fiddle|installed|
-  FBAPP=figma|done|
-  FBAPP=firefox|installed|
-  FBAPP=flutter|installed|
-  FBAPP=github-desktop|installed|
-  FBAPP=ident|installed|
-  FBAPP=kiro-cli|done|
-  FBAPP=kirocrew|installed|
-  FBAPP=lovable|done|
-  FBAPP=netbeans|installed|
-  FBAPP=node26|installed|
-  FBAPP=notion-calendar|done|
-  FBAPP=office2010|done|
-  FBAPP=parsec|installed|
-  FBAPP=pdf|installled|
-  FBAPP=steam|skipped|
-  FBAPP=telegram|installed|
-  FBAPP=torrent|installed|
-  FBAPP=unar|installed|
-  FBAPP=vlc|installed|
-  FBAPP=winrar|skipped|
-  FBAPP=zoom|installed|
-first-boot failure reasons, most common first: none
-first boot copies running after the launch: 1
-CLAIM proven    firstboot-network: with a network the first boot installs the pinned list by itself and finishes after 2258s, answering the Windows support question without anyone at the screen (FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010) [install-35-ready.png]
-CLAIM unproven  firstboot-card-close: closing the setup card leaves the first boot installing (not measured: the card was not closed - FBCLOSE=pid=1258 nowindow) [-]
-CLAIM unproven  firstboot-card-return: the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed) [-]
-PHASE 14:16:39 +7934s :: stage 4e: the Windows support question answers itself with not now
-Windows support answer at first boot: wine=no by=default
-CLAIM proven    firstboot-wine-default: nobody answered the Windows support question, and the first boot left it at not now instead of downloading 1 GB by itself (wine=no, by=default) [install-35-ready.png]
-PHASE 14:16:45 +7940s :: stage 4f: every installed program has to open a window
-CLAIM unproven  programs-launch: the programs with a Linux build open a window on the installed system (not measured: the first boot's install list was still working when this row would have run (the install list stopped moving for 900s and the desktop was measured anyway (in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed at 944s) - the list's own stall, not a timeout; in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed), so the desktop it measured would have been moving (last state: FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010))
-CLAIM unproven  programs-launch-failed: the programs with a Linux build that did not open (not measured: the first boot's install list was still working when this row would have run (the install list stopped moving for 900s and the desktop was measured anyway (in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed at 944s) - the list's own stall, not a timeout; in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed), so the desktop it measured would have been moving (last state: FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010))
-CLAIM unproven  programs-launch-webapp: the products that are a web app rather than a program (not measured: the first boot's install list was still working when this row would have run (the install list stopped moving for 900s and the desktop was measured anyway (in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed at 944s) - the list's own stall, not a timeout; in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed), so the desktop it measured would have been moving (last state: FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010))
-CLAIM unproven  wine-choice-on-desktop: the Windows support choice is on the desktop afterwards (not measured: the first boot's install list was still working when this row would have run (the install list stopped moving for 900s and the desktop was measured anyway (in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed at 944s) - the list's own stall, not a timeout; in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed), so the desktop it measured would have been moving (last state: FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010))
-CLAIM unproven  wine-on-desktop: Windows support can be turned on from the desktop (not measured: the first boot's install list was still working when this row would have run (the install list stopped moving for 900s and the desktop was measured anyway (in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed at 944s) - the list's own stall, not a timeout; in flight android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed), so the desktop it measured would have been moving (last state: FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010))
-CLAIM n/a       whatsapp-web: WhatsApp is not offered as a web app, so there is nothing to measure here (the setup's own catalogue marks it unavailable) [-]
-qemu-system-x86_64: terminating on signal 15 from pid 205099 (bash)
-PHASE 14:18:10 +8025s :: stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine
-OK: 1b65c90fd045b84ced152c15aaa8fbba02bfe8cc5434e9de51ba8522cc7131a3
-OK: ORIONSTEP_filesopen
-ORION's Files: launch=[{"ok": true, "app": "files", "pid": 1650}] window=1
-CLAIM proven    files-window: ORION's own Files opens from the launcher and draws its window on the machine (window present; the listing is its own row; launch said {"ok": true, "app": "files", "pid": 1650}) [install-35-files-window.png]
-files scope: no token=403 outside-root=403 open-without-token=403
-files opens: deb=[{"ok": true, "app": "files", "pid": 1834}] exe=[{"ok": true, "app": "files", "pid": 2661}]
-files token: none answer=[{"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"}]
-files: list=[FS_LIST={"error": "outside this token's scope"}] deb window=0 exe window=0 wine=yes by=unattended
-CLAIM proven    files-scope: the filesystem API refuses a listing with no token (403) [-]
-CLAIM proven    files-outside: the filesystem API refuses a path outside the token's roots (/etc answered 403) [-]
-CLAIM unproven  files-real-tree: the shell's server lists a real directory of the real filesystem, for a token scoped to it (not measured: no token was minted on the host's socket - the host answered: {"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"}) [install-36-deb-open.png]
-CLAIM unproven  files-open-deb: a .deb opened through the shell's server lands in the graphical installer (not measured: Files had no token, and the launch answered {"ok": true, "app": "files", "pid": 1834}) [install-36-deb-open.png]
-EXE_STATE=none
-CLAIM unproven  files-open-exe: a .exe opened through the shell's server lands in Wine (not measured: the sample is none what Files may reach - no sample at all; the server's roots are /usr/share/orion/samples, so launching this would test the sandbox and not Files; the launch answered {"ok": true, "app": "files", "pid": 2661}) [install-37-exe-open.png]
-PHASE 14:23:16 +8331s :: stage 4h: the Windows programs under Wine, photographed
-OK: f44edf592cf51778c22178f47b63116ce730fb8e6b5c0f30bd549cd10a199b31
-OK: ORIONSTEP_wine_cat
-catalogue: cortex|unavailable|CORTEX has no Linux build
-davinci|unavailable|Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed  unattended.
-driver-booster|unavailable|This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.
-electron-45|unavailable|This is a development runtime, not a program a person opens. Electron apps come with their own copy.
-forge|unavailable|no Linux release has been published yet
-jdk|unavailable|Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing onn the machine for 215 MB.
-kiro-ide|unavailable|Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.
-steam|wine|
-whatsapp|unavailable|WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
-winrar|wine| (read=yes)
-whatsapp: the catalogue does not ship it - WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
-CLAIM n/a       wine-whatsapp: the Windows build of whatsapp opens a window under Wine (not applicable: the setup's own catalogue does not ship this program - WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.) [-]
-CLAIM n/a       wine-entry-whatsapp: an installed Windows program can be found again (not applicable: the setup's own catalogue does not ship whatsapp, so there is no install to find - WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.) [-]
-teams: the catalogue's answer could not be read
-CLAIM unproven  wine-teams: the Windows build of teams opens a window under Wine (not measured: the setup's own catalogue could not be read on this system, so whether this program is shipped at all is unknown - cortex|unavailable|CORTEX has no Linux build
-davinci|unavailable|Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed  unattended.
-driver-booster|unavailable|This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.
-electron-45|unavailable|This is a development runtime, not a program a person opens. Electron apps come with their own copy.
-forge|unavailable|no Linux release has been published yet
-jdk|unavailable|Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing onn the machine for 215 MB.
-kiro-ide|unavailable|Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.
-steam|wine|
-whatsapp|unavailable|WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
-winrar|wine|) [-]
-CLAIM unproven  wine-entry-teams: an installed Windows program can be found again (not measured: the setup's own catalogue could not be read on this system, so whether teams is shipped at all is unknown - cortex|unavailable|CORTEX has no Linux build
-davinci|unavailable|Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed  unattended.
-driver-booster|unavailable|This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.
-electron-45|unavailable|This is a development runtime, not a program a person opens. Electron apps come with their own copy.
-forge|unavailable|no Linux release has been published yet
-jdk|unavailable|Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing onn the machine for 215 MB.
-kiro-ide|unavailable|Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.
-steam|wine|
-whatsapp|unavailable|WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
-winrar|wine|) [-]
-OK: ae77a776400a9031e8fa8b8687e1ffe20dcb9922e742d905b9faac6536cb841a
-OK: ORIONSTEP_wine_steam
-steam under Wine: windows on screen 4 (wmctrl listed 4 in total), launcher missing, log: 
-CLAIM failed    wine-entry-steam: an installed Windows program can be found again (it cannot: menu entry missing, name , exec , icon , shell list missing, launcher script missing; the install said: failed: the installer ran but Steam.exe was not found afterwards the installer ran but Steam.exe was not found afterwards; the installer's own last lines: ; what the launcher wrote, if it ran: ) [install-38-steam.png]
-CLAIM failed    wine-steam: the Windows build of steam opens a window under Wine (nothing was started: /usr/local/bin/orion-steam does not exist on the installed system, so the 4 window(s) on screen are the desktop's own; the install said: failed: the installer ran but Steam.exe was not found afterwards the installer ran but Steam.exe was not found afterwards; the installer's own last lines: ; what the launcher wrote, if it ran: ) [install-38-steam.png]
-OK: d25bd1783c44bef570f0a112485c86a33c9386bc9c62c97bfdbe35ef609d5c69
-OK: ORIONSTEP_wine_kill_steam
-OK: 09c7c4607ce5d5c3114460a4f9740a1ec6d8b48d2c38eb487a8204ad69e0eb45
-OK: ORIONSTEP_wine_winrar
-winrar under Wine: windows on screen 4 (wmctrl listed 4 in total), launcher missing, log: 
-CLAIM failed    wine-entry-winrar: an installed Windows program can be found again (it cannot: menu entry missing, name , exec , icon , shell list missing, launcher script missing; the install said: failed: the installer ran but WinRAR.exe was not found afterwards the installer ran but WinRAR.exe was not found afterwards; the installer's own last lines: ; what the launcher wrote, if it ran: ) [install-38-winrar.png]
-CLAIM failed    wine-winrar: the Windows build of winrar opens a window under Wine (nothing was started: /usr/local/bin/orion-winrar does not exist on the installed system, so the 4 window(s) on screen are the desktop's own; the install said: failed: the installer ran but WinRAR.exe was not found afterwards the installer ran but WinRAR.exe was not found afterwards; the installer's own last lines: ; what the launcher wrote, if it ran: ) [install-38-winrar.png]
-OK: 1cc52da62a9186b4d86b8f641dc28d159a76bbabd950c0fd7f8603f973aee4fd
-OK: ORIONSTEP_wine_kill_winrar
-PHASE 14:29:21 +8696s :: windows support: is it on this system at all
-CLAIM proven    windows-support: this system has Windows support installed - put there by a command line rather than the card (wine_by=unattended; this harness ran orion-firstboot --accept-wine in stage 4g, to have an .exe to open) - so the rows above are about the programs rather than about a missing package (wine state: yes; 8 Windows program row(s) above this one) [-]
-PHASE 14:29:27 +8702s :: stage 5: a kernel update by hand, and the hold that stops it happening on its own
-OK: f04abd6d70be60f27c981f1a8db002498de3cb9a45f783b9795f537f69a87700
-OK: ORIONSTEP_holdblocks
-OK: apt refused the upgrade because of the hold (it said: Held package)
-CLAIM proven    holdblocks: apt refuses a kernel upgrade because of the hold (apt said: Held package) [install-logs/serial-boot2.log]
-PHASE 14:30:23 +8758s :: stage 6: install the newer kernel with the hold overridden on purpose
-OK: 9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1
-OK: ORIONSTEP_disk_free
-OK: 4226 MB free on the installed disk before the kernel update
-OK: 78c3a59392135be0d1e1a449833b1aa334bb439be2d4790316609e169a757b1e
-OK: ORIONSTEP_newkernel
-OK: installed the newer kernel (6.12.95+deb12-amd64, was 6.1.0-50-amd64, 3952 MB free)
-CLAIM proven    newkernel: the newer kernel installs when the hold is overridden (6.12.95+deb12-amd64, was 6.1.0-50-amd64) [install-logs/serial-boot2.log]
-kernel on disk after the update: 6.12.95+deb12-amd64
-PHASE 14:49:06 +9881s :: stage 7: reboot into the newer kernel (default entry), with the boot menu captured
-OK: 50446628270d65947ecb6e713018e9114b7803194038b3e3f4f1a2a89c73b15a
-OK: ORIONSTEP_whichnew
-OK: the default boot runs the newer kernel (6.12.95+deb12-amd64)
-CLAIM proven    whichnew: the default boot runs the newer kernel (6.12.95+deb12-amd64) [install-41-newkernel-desktop.png]
-running kernel after default boot: 6.12.95+deb12-amd64
-PHASE 14:51:19 +10014s :: stage 8: reboot and pick the previous kernel from the menu
+KVM could not create a test vCPU ([Errno 13] Permission denied: '/dev/kvm'); use TCG
+install test: /home/runner/work/orion-os/orion-os/build/../output/orbit-os-0.9-amd64.iso (accel: tcg, cpu: max, started 16:35:58Z)
+install test: TCG, so the installed-boot window is 3600s (it is 900s under KVM)
+install test: disk 27G
+PHASE 16:35:58 +0s :: stage 1: install to disk (automatic entry, typed confirmation)
