@@ -1,0 +1,5 @@
+KVM could not create a test vCPU ([Errno 13] Permission denied: '/dev/kvm'); use TCG
+install test: /home/runner/work/orion-os/orion-os/build/../output/orbit-os-0.9-amd64.iso (accel: tcg, cpu: max, started 12:04:25Z)
+install test: TCG, so the installed-boot window is 3600s (it is 900s under KVM)
+install test: disk 27G
+PHASE 12:04:25 +0s :: stage 1: install to disk (automatic entry, typed confirmation)
