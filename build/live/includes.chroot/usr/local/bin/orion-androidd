@@ -287,6 +287,33 @@ def initialized():
     return ""
 
 
+def images_where():
+    """The first directory that holds both images, in the order the runtime can use them.
+
+    The preinstalled path is not a lesser place to keep them: it is where waydroid 1.6.3 looks for
+    images to initialise FROM, and the disc carries them there on purpose so the base image stays
+    small. What is not true is that a directory the disc does not fill means the machine has no
+    images - /var/lib/waydroid/images is filled by `waydroid init`, not by the build.
+    """
+    seen = []
+    cfg = os.path.join(DATA, "waydroid.cfg")
+    try:
+        with open(cfg) as fh:
+            for line in fh:
+                if line.strip().startswith("system_images_path"):
+                    named = line.split("=", 1)[-1].strip()
+                    if named:
+                        seen.append(named)
+    except OSError:
+        pass
+    seen.extend([os.path.join(DATA, "images"), IMAGES,
+                 "/usr/share/waydroid-extra/images", "/etc/waydroid-extra/images"])
+    for path in seen:
+        if all(os.path.isfile(os.path.join(path, n)) for n in ("system.img", "vendor.img")):
+            return path
+    return ""
+
+
 SESSION_STAGE = os.environ.get("ORION_ANDROID_SESSION_STAGE", "/run/orion-android-session-stage")
 
 
@@ -1323,14 +1350,30 @@ def main(argv):
                 if name in line and "No such file" not in line and any(c.isdigit() for c in line):
                     return True
             return False
-        _has_images = _img_ok("system.img", _images) and _img_ok("vendor.img", _images)
+        # WHICH DIRECTORY WAS EMPTY IS NOT THE SAME FACT AS WHICH MACHINE HAS NO IMAGES. This row used
+        # to read /var/lib/waydroid/images and conclude "nothing to run" - a directory only `waydroid
+        # init` fills, and init has not run yet at this point in the session. Run 52247389390's row
+        # said exactly that while the disc carried both images at the preinstalled path, which is the
+        # shape this file keeps finding: a check that answered a narrower question than the one it
+        # was read as answering. It asks the runtime's question now, and names where the images are.
+        _init_at = initialized()
+        _imgs_at = images_where()
+        _has_images = bool(_imgs_at)
         if not _no_container:
             say("container", "facts", "remount skipped: a waydroid container is already there (%s)"
                 % (clip(" ".join(_lxc.splitlines()), 120) or "lxc-info said nothing"))
         elif not _has_images:
-            say("container", "facts", "remount skipped: no system.img and vendor.img under "
-                "/var/lib/waydroid/images, and mounting binderfs cannot create a container with nothing "
-                "to run (%s)" % (clip(" ".join(_images.splitlines()), 160) or "images said nothing"))
+            say("container", "facts", "remount skipped: no system.img and vendor.img anywhere this "
+                "machine looks (%s), so mounting binderfs would create a container with nothing to "
+                "run; looked in %s" % (clip(" ".join(_images.splitlines()), 160) or "images said nothing",
+                                        ", ".join([os.path.join(DATA, "images"), IMAGES])))
+        elif not _init_at:
+            # The honest pre-init row: the images are here, the runtime directory is not filled yet,
+            # and the session path below is what fills it by running `waydroid init`.
+            say("container", "facts", "remount skipped: waydroid is not initialized yet - both images "
+                "are at %s and `waydroid init` in the session path is what fills %s; this is the "
+                "state before init, not a machine with nothing to run"
+                % (_imgs_at, os.path.join(DATA, "images")))
         else:
             try:
                 proc = subprocess.run(["/bin/sh", "-c",
