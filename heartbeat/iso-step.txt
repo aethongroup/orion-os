@@ -1,16 +1,4 @@
-d:installed,fiddle:installed,firefox:installed,flutter:extracting370s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
-OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
-OK: ORIONSTEP_fb_close
-  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting370s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1258 nowindow
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-  [1636s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting460s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
-OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
-OK: ORIONSTEP_fb_close
-  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting460s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1258 nowindow
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-  [1724s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting550s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+P=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting550s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
 OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
 OK: ORIONSTEP_fb_close
   close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting550s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1258 nowindow
@@ -130,3 +118,18 @@ CLAIM unproven  wine-on-desktop: Windows support can be turned on from the deskt
 CLAIM n/a       whatsapp-web: WhatsApp is not offered as a web app, so there is nothing to measure here (the setup's own catalogue marks it unavailable) [-]
 qemu-system-x86_64: terminating on signal 15 from pid 205099 (bash)
 PHASE 14:18:10 +8025s :: stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine
+OK: 1b65c90fd045b84ced152c15aaa8fbba02bfe8cc5434e9de51ba8522cc7131a3
+OK: ORIONSTEP_filesopen
+ORION's Files: launch=[{"ok": true, "app": "files", "pid": 1650}] window=1
+CLAIM proven    files-window: ORION's own Files opens from the launcher and draws its window on the machine (window present; the listing is its own row; launch said {"ok": true, "app": "files", "pid": 1650}) [install-35-files-window.png]
+files scope: no token=403 outside-root=403 open-without-token=403
+files opens: deb=[{"ok": true, "app": "files", "pid": 1834}] exe=[{"ok": true, "app": "files", "pid": 2661}]
+files token: none answer=[{"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"}]
+files: list=[FS_LIST={"error": "outside this token's scope"}] deb window=0 exe window=0 wine=yes by=unattended
+CLAIM proven    files-scope: the filesystem API refuses a listing with no token (403) [-]
+CLAIM proven    files-outside: the filesystem API refuses a path outside the token's roots (/etc answered 403) [-]
+CLAIM unproven  files-real-tree: the shell's server lists a real directory of the real filesystem, for a token scoped to it (not measured: no token was minted on the host's socket - the host answered: {"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"}) [install-36-deb-open.png]
+CLAIM unproven  files-open-deb: a .deb opened through the shell's server lands in the graphical installer (not measured: Files had no token, and the launch answered {"ok": true, "app": "files", "pid": 1834}) [install-36-deb-open.png]
+EXE_STATE=none
+CLAIM unproven  files-open-exe: a .exe opened through the shell's server lands in Wine (not measured: the sample is none what Files may reach - no sample at all; the server's roots are /usr/share/orion/samples, so launching this would test the sandbox and not Files; the launch answered {"ok": true, "app": "files", "pid": 2661}) [install-37-exe-open.png]
+PHASE 14:23:16 +8331s :: stage 4h: the Windows programs under Wine, photographed
