@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:51:11Z","run":"52775210203","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine [still in step 74, the first boot of the installed system: 5796s of 5400s (script 8113s), last sign of life 182s ago - OVER ITS BOUND by 396s]","stage":"none","elapsed":8113}
+{"at":"2026-12-30T18:52:15Z","run":"52775210203","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-exe-handler","elapsed":8177}
