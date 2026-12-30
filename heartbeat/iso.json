@@ -1,1 +1,1 @@
-{"at":"2026-12-30T14:46:10Z","run":"52772813217","job":"note","phase":"cancelled (in run 52772813217 on main (head 00ffe71df3382706d0bf8ee27ddeed72222902aa))","stage":"cancelled","elapsed":0}
+{"at":"2026-12-30T14:46:58Z","run":"52731703515","job":"build","phase":"holdblocks: waiting for the guest step newkernel to finish, 600s of 2400s [still in step 74, the first boot of the installed system: 7140s of 5400s (script 9753s), last sign of life 340s ago - OVER ITS BOUND by 1740s]","stage":"none","elapsed":9753}
