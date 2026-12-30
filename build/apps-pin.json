@@ -2,13 +2,13 @@
  "aethon": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "dc6676244c8a"
+   "value": "8ecd00757ab7"
   },
   "bytes": 2039158,
   "files": 72,
   "live": "https://aethongroup.pages.dev",
-  "payload_sha256": "3b4e46f9af9c26d5a03d19f95eb3c531108b1c3962e938c80f0bf141883cf251",
-  "pinned_at": "2026-12-30 17:14 UTC",
+  "payload_sha256": "7c35b60d95065387c87f727e32bf33bbc627baea0789375ba7804211e4165b0d",
+  "pinned_at": "2026-12-30 22:53 UTC",
   "source": {
    "head": "f50f2a0d46af1ed7fd327b51730d1bf711fc8551",
    "head_at": "2026-12-27T07:17:10Z",
@@ -94,8 +94,8 @@
   "payload_sha256": "fdc2602e570af5e7542e42f737963abcb71d4dca54a369cf9758aa7126c3784c",
   "pinned_at": "2026-12-30 17:14 UTC",
   "source": {
-   "head": "9383192fbac8f76cdd85385de4a96c1361b6ab51",
-   "head_at": "2026-12-30T14:36:16Z",
+   "head": "d86541bf8cab69b21cfb3362a77b0e31cd2aa664",
+   "head_at": "2026-12-30T21:39:37Z",
    "path": "ident-console",
    "read": "github api",
    "repo": "aethongroup/aethon-desktop"
