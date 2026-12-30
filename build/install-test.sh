@@ -1986,6 +1986,14 @@ echo "STACK=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xwininfo -root -tree' 2>/dev/n
 echo "WINDOWS=[$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | tr '\n' '|')]"
 echo "ACTIVE=[$(su orion -s /bin/sh -c 'DISPLAY=:0 xdotool getactivewindow getwindowname' 2>/dev/null)]"
 echo "TOPLINE=[$(grep -o 'card held the top:.*' /var/log/orion-firstboot.log 2>/dev/null | tail -1 | tr '\n' ' ' | tail -c 300)]"
+# WHAT THE CARD'S OWN PLACEMENT CODE SAID, WHICH THE ROW CANNOT SEE FROM THE SCREEN. orion-firstboot logs
+# every clamp call - "card inside the screen (why): WxH at x,y in SWxSH" when it left the card alone and
+# "card moved inside the screen (why): ... frame +ft+fb" when it moved it - and on run 52731703515 the
+# card was read at 254,252 780x640 on a 1280x800 screen with the clamp never moving it. place_card() on
+# those numbers returns 152, so either the clamp never ran for that window or it ran believing a taller
+# screen. The window geometry alone cannot tell those apart; this line can, and it is the difference
+# between a placement bug and a screen-size bug.
+echo "CLAMPLINE=[$(grep -oE 'card (moved )?inside the screen \([^)]*\): .*' /var/log/orion-firstboot.log 2>/dev/null | tail -1 | tr '\n' ' ' | tail -c 300)]"
 # The frame and the window list disagreed on 2026-12-11: xdotool saw the shell and the
 # setup card, the saved picture was the boot splash. A screendump from the hypervisor shows
 # whichever virtual console is in front, so the machine itself settles it: the active
@@ -2007,6 +2015,7 @@ EOS
   WINLIST="$(grep -o 'WINDOWS=\[.*\]' "$CURLOG" | tail -1 | sed 's/^WINDOWS=\[//; s/\]$//')"
   ACTIVE_WIN="$(grep -o 'ACTIVE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^ACTIVE=\[//; s/\]$//')"
   TOPLINE="$(grep -o 'TOPLINE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^TOPLINE=\[//; s/\]$//')"
+  CLAMPLINE="$(grep -o 'CLAMPLINE=\[.*\]' "$CURLOG" | tail -1 | sed 's/^CLAMPLINE=\[//; s/\]$//')"
   CARDMAP="$(grep -o 'CARDMAP=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
   STACK="$(grep -o 'STACK=\[.*\]' "$CURLOG" | tail -1 | sed 's/^STACK=\[//; s/\]$//')"
   # the screen the frame was taken at, straight out of the frame itself
@@ -2064,7 +2073,7 @@ EOS
       elif [ "${ONSCREEN:-}" = "on" ]; then
         claim "firstboot-no-network-card" "the no-network card is wholly on the ${SCR_W:-?}x${SCR_H:-?} screen, but it is not the window on top: focus is on [${ACTIVE_WIN:-nothing}], windows are [${WINLIST:-none}], the card recorded [${TOPLINE:-nothing}]" "install-32-no-network.png" "failed"
       elif [ -n "${SETUPGEO:-}" ]; then
-        claim "firstboot-no-network-card" "the no-network card does not fit the ${SCR_W:-?}x${SCR_H:-?} screen: it sits at ${SETUPGEO} and ${OVER:-no edge is past the screen}; ${CARD_STATE} (xwininfo: ${CARDMAP:-not read}; the stack above it: ${STACK:-nothing})" "install-32-no-network.png" "failed"
+        claim "firstboot-no-network-card" "the no-network card does not fit the ${SCR_W:-?}x${SCR_H:-?} screen: it sits at ${SETUPGEO} and ${OVER:-no edge is past the screen}; ${CARD_STATE} (xwininfo: ${CARDMAP:-not read}; the stack above it: ${STACK:-nothing})${CLAMPLINE:+; the placement log from the card says: ${CLAMPLINE}}" "install-32-no-network.png" "failed"
       else
         claim "firstboot-no-network-card" "the no-network card is not on the screen at all: no ORION setup window in the window manager's list on a ${SCR_W:-?}x${SCR_H:-?} frame; xwininfo says ${CARDMAP:-nothing - xwininfo is not on that image}; the stack: ${STACK:-nothing}" "install-32-no-network.png" "failed"
       fi ;;
