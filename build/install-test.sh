@@ -2870,6 +2870,13 @@ echo "OPEN_DEB=$(curl -s --max-time 15 -X POST -d '{"cmd":"launch","app":"files"
 sleep 20
 echo "DEB_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci orion-hello || true)"
 su orion -s /bin/sh -c 'DISPLAY=:0 /usr/local/bin/orion-firstboot --accept-wine' >>/var/log/orion-firstboot.log 2>&1 || true
+# THE CAUSE, RECORDED WHERE IT HAPPENS. Run 52645634462 proved windows-support on "wine
+# state: yes" while the two rows that could have shown a person turning support on were
+# unproven, and the disc ships no wine package at all - so the only thing on that machine
+# that put Wine there was this line, three lines up, run by the harness to have an .exe to
+# open. A state the row cannot attribute is unproven, not a pass, so the harness says out
+# loud that it was the one who switched the support on.
+echo "WINE_OURCALL=this harness ran orion-firstboot --accept-wine in stage 4g, to have an .exe to open"
 # A Windows program where Files may actually reach it. This was /home/orion/notepad.exe, on the
 # belief that Files reaches the home directory and the samples; run 52607354668, 2026-12-29 answered
 # otherwise, in the launch's own words: {"error": "/home/orion/notepad.exe is outside what files may
@@ -2882,6 +2889,10 @@ if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orio
 [ -f "$EXE" ] || EXE=""
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
+# Who answered, in the setup's own record: "person" for the card, "default" for a question
+# nobody answered, "unattended" for a command line. Without this the row knows the state and
+# not its cause, which is how a harness-installed Wine came to be reported as the machine's.
+echo "WINE_BY=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine_by'))" 2>/dev/null)"
 # "files", not "orion-files": the host knows the app by the id the registry gives it, and an id it
 # does not know is a launch that never happened - which would read as "ORION cannot open a .exe".
 echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
@@ -2933,7 +2944,24 @@ OPEN_EXE="$(grep -o 'OPEN_EXE=.*' "$CURLOG" | tail -1 | cut -d= -f2-)"
 echo "files opens: deb=[$(echo "$OPEN_DEB" | head -c 120)] exe=[$(echo "$OPEN_EXE" | head -c 120)]"
 echo "files token: ${TOK_MINTED:-none} answer=[$(echo "$SESSION_ANSWER" | head -c 200)]"
 WINE_STATE="$(grep -o 'WINE_STATE=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
-echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?}"
+WINE_BY="$(grep -o 'WINE_BY=[a-z]*' "$CURLOG" | tail -1 | cut -d= -f2)"
+WINE_OURCALL="$(grep -o 'WINE_OURCALL=.*' "$CURLOG" | tail -1 | cut -d= -f2- | tr -d '\r')"
+# THE SOURCE OF THE WINE STATE, IN WORDS THE ROW CAN CARRY. A value is not a fact: on run
+# 52645634462 the system had Wine, no row said what put it there, and the answer was the
+# harness's own --accept-wine call. wine_by is the setup's record of who answered; the
+# harness's own call is named separately, because support this test switched on is not
+# support a person asked for. No answer at all means the row cannot claim the state.
+wine_source() {
+  case "${WINE_BY:-}" in
+    person) printf 'put there by a person answering the setup card (wine_by=person)' ;;
+    default) printf 'put there by the setup%s own default, with nobody answering (wine_by=default)' "'" ;;
+    unattended) printf 'put there by a command line rather than the card (wine_by=unattended; %s)' "${WINE_OURCALL:-the harness made no such call}" ;;
+    "") printf '' ;;
+    *) printf 'the setup records wine_by=%s' "$WINE_BY" ;;
+  esac
+}
+WINE_SRC="$(wine_source)"
+echo "files: list=[$(echo "$FS_LIST" | head -c 120)] deb window=${DEB_WIN:-?} exe window=${EXE_WIN:-?} wine=${WINE_STATE:-?} by=${WINE_BY:-unread}"
 # These rows used to call /api/fs/list and /api/open with no token. a55a9a9 removed the unscoped
 # routes and put a token from /api/session in front of the scoped ones, and the rows were left
 # behind: they read as product failures for four runs while the API was doing what it was built to
@@ -2996,7 +3024,7 @@ elif [ "${WINE_STATE:-}" != "yes" ]; then
   # left interrupted. The claim was never tested, so it is unproven and it says why.
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
 else
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?})${SAME_FRAME}" "install-37-exe-open.png" "failed"
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?}${WINE_SRC:+; $WINE_SRC})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
 
 # THE EVIDENCE CLAUSE, IN ONE PLACE. A row that fails must carry what the machine said, not its own
@@ -3027,7 +3055,57 @@ wine_evidence(){ # install-state install-log launcher-log -> "<the evidence, in 
 
   # ---- a photograph of each Windows program under Wine, not an exit code ----
   note "stage 4h: the Windows programs under Wine, photographed"
+  # ---- THE CATALOGUE'S OWN ANSWER ABOUT EACH PROGRAM ----
+  # A product the image deliberately does not ship is not a failed Wine install. Run
+  # 52645634462 tested whatsapp and teams, got "the install said: None" for both, and wrote
+  # two reds - while the catalogue the same disc ships marks both "unavailable" and gives the
+  # reason in its own sentence: "WhatsApp ships only through the Microsoft Store now, as an
+  # MSIX Wine cannot install. WhatsApp Web is in the menu." A generator that tests every
+  # product regardless is the harness asserting a capability the disc never claimed, and it
+  # turns the product's own decision into a red. So the catalogue is read first, and for a
+  # product it does not ship, its kind and its sentence are the row.
+  run_step wine_cat 120 <<'EOS'
+python3 - <<'PY'
+import json
+try:
+    d = json.load(open('/usr/share/orion/firstboot/apps.json'))
+except Exception as exc:
+    print("WINEKIND none|unreadable|catalogue unreadable: %s: %s" % (type(exc).__name__, exc))
+    raise SystemExit(0)
+for a in (d.get('apps') or []):
+    if a.get('kind') in ('wine', 'unavailable'):
+        why = (a.get('why') or '').replace('|', '/').replace('\n', ' ')
+        print("WINEKIND %s|%s|%s" % (a.get('id'), a.get('kind'), why))
+PY
+echo ORIONSTEP_wine_cat
+EOS
+  # The console echoes what it is typed, and the typed python carries the literal %s, so the
+  # pattern only takes a real id and a real kind: an echo of the script cannot pass for one.
+  WINE_CAT="$(grep -o 'WINEKIND [a-z0-9-]*|[a-z]*|[^|]*' "$CURLOG" 2>/dev/null | sed 's/^WINEKIND //' | sort -u)"
+  wine_kind() { printf '%s\n' "$WINE_CAT" | awk -F'|' -v id="$1" '$1 == id { print $2; exit }'; }
+  wine_why() { printf '%s\n' "$WINE_CAT" | awk -F'|' -v id="$1" '$1 == id { print $3; exit }'; }
+  case "$WINE_CAT" in
+    none\|unreadable\|*) CAT_READ=no ;;
+    *) CAT_READ=yes ;;
+  esac
+  echo "catalogue: ${WINE_CAT:-nothing read} (read=${CAT_READ})"
   for wid in whatsapp teams steam winrar; do
+    WID_KIND="$(wine_kind "$wid")"
+    WID_WHY="$(wine_why "$wid")"
+    if [ "$WID_KIND" = "unavailable" ]; then
+      echo "$wid: the catalogue does not ship it - ${WID_WHY:-no reason given}"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not applicable: the setup's own catalogue does not ship this program - ${WID_WHY:-no reason given})" "-" "na"
+      claim "wine-entry-$wid" "an installed Windows program can be found again (not applicable: the setup's own catalogue does not ship $wid, so there is no install to find - ${WID_WHY:-no reason given})" "-" "na"
+      continue
+    fi
+    if [ "$CAT_READ" = "no" ] || [ -z "$WID_KIND" ]; then
+      # Not a red: nothing about this program was measured, because the list that says whether
+      # it is shipped at all could not be read on this system.
+      echo "$wid: the catalogue's answer could not be read"
+      claim "wine-$wid" "the Windows build of $wid opens a window under Wine (not measured: the setup's own catalogue could not be read on this system, so whether this program is shipped at all is unknown - ${WINE_CAT:-nothing was printed})" "-" "unproven"
+      claim "wine-entry-$wid" "an installed Windows program can be found again (not measured: the setup's own catalogue could not be read on this system, so whether $wid is shipped at all is unknown - ${WINE_CAT:-nothing was printed})" "-" "unproven"
+      continue
+    fi
     # Each of these costs about three minutes of typing into the console. With no
     # Windows support installed they all fail the same way, so the honest answer is
     # one line per program and no typing: the precondition is what is missing.
@@ -3160,7 +3238,16 @@ WIN_ROWS="$(grep -o '^wine-[a-z0-9.-]*|' "$ROWS_TMP" 2>/dev/null | tr -d '|' | g
 WIN_NA_N="$(printf '%s' "$WIN_ROWS" | wc -w | tr -d ' ')"
 case "${WINE_STATE:-}" in
   yes)
-    claim "windows-support" "this system has Windows support installed, so the rows above are about the programs rather than about a missing package (wine state: yes; ${WIN_NA_N} Windows program row(s) above this one)" "-" "proven" ;;
+    if [ -n "${WINE_SRC:-}" ]; then
+      # The state, its cause, and the rows it judges, in one sentence. A system that has Wine
+      # because this harness switched it on is a system the product rows can be measured on -
+      # but it is not a system a person turned support on in, and the row says which one it is.
+      claim "windows-support" "this system has Windows support installed - ${WINE_SRC} - so the rows above are about the programs rather than about a missing package (wine state: yes; ${WIN_NA_N} Windows program row(s) above this one)" "-" "proven"
+    else
+      # Run 52645634462 proved this row on "wine state: yes" with nothing on the machine
+      # naming what put Wine there. A state without a source is unproven, not a pass.
+      claim "windows-support" "this system has Windows support installed and nothing on it says what put it there, so the state is real and unattributed (wine state: yes, wine_by ${WINE_BY:-unread}; ${WIN_NA_N} Windows program row(s) above this one). A state without a source is unproven, not a pass" "-" "unproven"
+    fi ;;
   "")
     claim "windows-support" "this system's Windows support could not be read, so whether ORBIT can run a Windows program here is unknown (not measured: /var/lib/orion/firstboot.json named no wine state; ${WIN_NA_N} Windows program row(s) above this one: ${WIN_ROWS:-none written})" "-" "unproven" ;;
   *)
