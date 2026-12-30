@@ -1,1 +1,1 @@
-{"at":"2026-12-30T11:16:34Z","run":"52731703515","job":"build","phase":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","stage":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","elapsed":981}
+{"at":"2026-12-30T11:16:35Z","run":"52731703515","job":"build","phase":"boot test: window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox (982s elapsed)","stage":"boot","elapsed":982}
