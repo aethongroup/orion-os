@@ -1,67 +1,104 @@
-OGP 249 cd17 H4sIACESNWsA/+2UQQrCMBBF955ilgoW0tiq9BjeYJpO22hMJJ1i8ffTGA7hQGrCS3SRhHvzHJ3gloInJ8gDKjaYB6xhqAk/YVKDQvs6jvaG6hCebaSaPtSE4kWK0XZhcfQ7zKi+rUlRFDq3HCFSFvgFtB90QcE8wKE9kYT3oB2VojFPItKngcBTTvhCADLKU27yUYQtyGa6PQsTiySipY1HfZcc27Gadd3fuP4g+M+4fTH7botTK5DK5XIbLX/gtd1Eyx6LO26L5ecllcrkMl08iP0ZGuAsAAA==
-FBLOGP 250 ac95 H4sIACESNWsA/+2UXwrCMAyH3z1FHhUUcdHNV6TG8QdZmf3S20mU4PL31AIJI64P0LUnJB7+PEgPWMTQEntAo0Ghf/WxvqC/hyRYDk8dmJDiRZrRdqFxzDvWqlEoKVe+g9XgloIXJ8gTazaOJQNXoDQx2GgwB9wST9kQW1tiG3aLz7s79RsHhKJZ9LQAZKlltS1mFJSirMD4KkQyXJvNvTU7DgwocR6eRKYLKb3nZZSxenSR1Kmrs7NllpPMWHfcPJvOvzC6zy3c8mSR1KmrU8xYd90nmJ+LY/Pi4CwAA
-FBLOGP 251 de116 H4sIACESNWsA/+2TQQrCQAxF957iLxUsTItjS4/hDdJp1GrNyDTF4umdKygtSJldCPwH/5GIV4zyJHeHeMk65UBNzzixU5JLnHxzi/Mmt7U19cHiHOjB4ElZdIDzY9/GqKJhBKa2hiORr6mOQotOhq5l6JUxuMAs2A7dmzPqe+9IeVejrMx0PBiQorDFPrdFTCEv4royZjneMq2Ty+QyuaRzzGaX4F96nUHlj7g1mPyPqzwu0nop6tzdk8uZXnJ23BpMpqtcm8vyp9Yf3FgaA7gLAAA=
-FBLOOGP 252 903c H4sIACESNWsA/+2UXQrCMAyA3z1FHhUcdGVzY8fwBlmb/ehspc1weHrrCQTpREbfkpR8kI+kTA7bieBMitH0IbLtJcS7vGxK0RQVdA5vBLQwGfag7DxpMJahJXCEugGF5p3P5o7qGp5MNvJHqkKnYTR+1AQ8EHjliAzs/fikDKfJKmQ6NFDVYjkVApBBlvKYlzJ0QS5DuRZiPd46U//WJXahN+udffAQQeWXuC2YTFuZXCaX23b5D79lvcrMa1HjblF8XnKZXEY4yb+88BeOOP+1juAsAAA==
-FBLOGP 253 7b6d H4sIACESNWsA/+2UQQrCMBBF957iLxUsJMVo7TG8wTQdbbUmkk6xeHrj1qU0UKS7TIZ58B/D+OrKVlbalEaVuwLnQHcGj8JOelg/dDWcF1SMwFSXsOQ+9eAeZG+x5bJWOFDVMU6RRO4SX/6LainUaF3f1gxpGL0NzA7rvn1xRl3nLQlvShwKNe53CiTITb7VJo9T0Hn8LpRKxTsmSZ2KOnX2xeXiMqVLOsfZ7BL8U5oJVP6I+weTs9hhKo1KkTkadOvvicnGZ0uUv52163D+YnMdW6iSpNd5FO77GuAsAAA==
-FBLOGP 254 f397 H4sIACESNWsA/+2VWwrCMBBF/13FfCpYSKNRyTLcwTSdPrQmkk6xuHrjAgQpiUjp3yRhDtzDhVQebwQ0MlnuwbihK8E6hoLAE5YaDNr3ebB3NNfwZLOWyWPREZzJMNo6TK64hHmVK62EVnlY8iW0tm9LAm4IeuOJLKz79kkZdp0zyLTRcDyJ8bAXgAxSyW2uZNiCXIbrkxDpeFFWS1Gmon7JjFXaz2rsHNxFUTsTNweR/tFImSZ2KGrVG0XFzMDm1RUsrF5eLy8Xl97xdktSpqFG/iui4X5l8AZkW3Ia4CwAA
-FBLOGP 255 bd31 H4sIACESNWsA/+2VWwrCMBBF/13FfCpYSGujJctwB9Nk+tCaSDrF4uqNWygNYsnfJOEeuIeBGLCOoSbwhEaBRvs9T/aJ+h6ebNYzeawHgitpRtuGydW3MO9yqaRQ8hRC3kBvx94QcEcwak9kYT/2b8pwGJxGpoOCSyXmcykAGQpZHHNZhBTTkRbiuhIjHazw+CGhmsjyCdtNgVmgdh5pcJpf/5BKbkM1a717craByIW4LJtNWbs1lGaV1LOra3ZPL5DKmy0Vfxeq4X5n8AKudwbC4CwAA
-FBLOGP 256 994e H4sIACESNWsA/+2USwrCMBBA955ilgoW0tJU6TG8wTSdfrROJJ1i8fTGtbvSgNTshsC88B4hyGwFJn6guQFbTnohh9VAcCEjyK2fbHX18y7VpValzsGgq6Hnsa8JpCMYjSNi2I/9ixIcBmtQ6FDC6azmIleAApnOjqnO//BakmT8+KxWO1zi8E9AsxDKCsdNQw8eyInCEdekvXGAdhhpb/ktLHcQ6FHVt99jy2x0bv5u0zj6lWyHlQtwWSsZXGVvGlttu+Qu/ZRHEeQn1Dao9OIu4CwAA
-FBLOGP 257 e41e H4sIACESNWsA/+2UXwrCMAyH3z1FHhUcdMNuY8fwBlmX/dHZSpvh8PTWC4iMFXT0LW3IV34focnAZLEeCc6kGHXnK1NffL1LZSVFJXNQaBsYtBsaAu4JnLJEGvZueFKC42gUMh0qKEox55ycByJDJ7JjKzE9BmvnrUohwvNbijYBmJs0OlJnGBrRhqAksYVP5B/X7POk7qqtv6eSL1GGo0WV0+U8usfWzSWfNg/sVVC7EbcHkb2xlESR1KOra2aPL6DKky0Xf2+q4LZiMW/mZ+gJ8ErQ2uAsAAA==
-FBLOGP 258 a8fd H4sIACESNWsA/+2UwQ6CMAyG7z5Fj5pIMogT5DF8gzIKTHEzo0Ti0zvP3MwWE7LjuvRvvi9N+5HANjdSvMtlLUUtS1DoWtBm0i0BDwSTckQG9pNN+U4bjaBUyHWooK7GcTwKQoZDFMZeF74K88OVKiFh5FXQOHwS0MBmeQNl5bMFYhobAEba1H2i+79k8Ud39l8k0k8PGs149KZp+RR0rNTR7crlmx873Zr2zLx4CqPwxbgsm01ZuzeUlCnWs1NDsyWWg8xY8bgsm01Yml/9y+QE78/KPuAsAAA==
-FBLOGP 259 a603 H4sIACESNWsA/+2VTQ7CIBBG955ilprYBBrRyjG8wZROf7SCgWlsPL24c6spSRfsBsg88r1MMlqdwaBvYLBhaaAi4JwjGE1nYhuFFBY6jM8i003CqxHw8CECGUpV7qcrYBbKM15UQG6m0EjoBr/V4J6CZyXIA46axAesYagJP2Oj4of2cJ/tAc4tPthiYPNYjwYUMo+1i5eprrFNTs8v0LrGNvUXn3ZP7BVT+jpNaiOUzJ6QuOEVJeNlldpldZpdrd/nnqsibZ6VTKZOkTkX9zv4GS8uS3LgLAAA=
-FBLOGP 260 863f H4sIACESNWsA/+2UTQrCMBBG955ilgoWkmi15BjeYJpOf7Qmkk6xeHrjWnBREpDS33STDfOE9hnBLMBhPZGE7dC/KsO+dQaadhnMhptNRADKoXO1lrqCzIFW4LoTYyFznUgsJBn0VOkNXEXCEvNrjnYAmJssDGDf2FVjHUBJ4wkqHB+3nPNoHmlto2axj8lj2BBcyjLYJlSuvoU6dGpt9dfnNjnWYzRrvntxGUDkzbgkm/2MrVRLqVKmx2VeXq8uULmd9b9HjlmBy3cqluTwkoU6V+ov9DXXx2gy4CwAA
-FBLOGP 261 c737 H4sIACESNWsA/+2UTQ7CIBBG955ilprYhNaiTYY/hDaYw/dEKBqax8fTiAdyQNlHDbmDCR+blQYbjaBUy7Wo4VWI+lgKQoZDFPpcFDAbyImxXQmxyWcu8FgdQ6HTo+EETcE/glSMysPXDk7KIvNbhjYBmJsMelJ1GDcYyNASOUNfhQvNeT+aO6hpaJhuYHDYjwZkUo+lCZZtLqNdO/TQ7tuFs1jn74H4BlJFx/0Ay1qJk5beyLFeZeq3URZ/k4nH/QDLWomRlYplY/gbL9Fuua+UL+3aB/bgLAAA=
-FBLOGP 262 120c H4sIACESNWsA/933UwU7DMAwG4DtP4SNIhKZlhdHH4A2c1N0CxZkSD6Y9PdmFG0Ig+8LNUeRPcvInHlBgGIfbfhwgMfTD1p+23l/14zT2k99AxDK3nZpmAtkT1FiIGK5rOpPDdc0RhW4meGyNDxv/syfrhZPW6gQLdO9YuohxT10uKXO3pFIl5CwdkwRCru6ruB9cSHx3TgdDcCn4RkAnIZYKMR/XGTgLBIJCOE/tSPiyPvIB42vbYpeECoaV4JmiIO9alcNLq61V9dtR9UaTqa3U72bHpfW6Xckfsv/FF6Krck8nMVqpuipS93ltMbaZqxkibM/nVzFTdFGl7Jr+amaoaI11uMHmJZqpqigy8/3CWf4yRKqf7Ej8BIgwobLgLAAA=
-FBLOGP 263 40c0 H4sIACESNWsA/92TMQ7CMAxFd07hESQqpYEA6jG4gZu6pVASlLoCcXrCwgEqm6GbE8tP8tfzqnSVKyvroE14J6AXU+ARfJyGBkJkqAkSYVOBx/B9T+GB/pZboeiZEtYDwZk8Y+hyFetrrlc/qsfUQB/GviHgC8HoE1GA9dii/qcBhiB6ZNhUcT+Z12BtABuvstnQ2T0Fp8/fJGD2eztb/zRLbPFt0KT75IhDlHNzOaOysRhW1SIG3hCxnaiSKU7lENaqsRfK8JWQ5UyNJ3F7lEtWoohYp8JaQ5UyNRHEql6hGlbVInqed5QfWCxpKuAsAAA==
-FBLOGP 264 4296 H4sIACESNWsA/+2UwWrDMAyG730KHTdYIEnjruS27TQYLZS9gOKoadbMDrbKyp5+6sgOO7QjxYZRenOcX5/5Zf027EHbXVeDsQwVgSOOsS9BoDt8706Peyi+TtEwOq45gRZrRNLKy1ZusJ5kqVVYWSopcDa3xbU3AGwKvHZGBG1xLbdI4+8Gb2xLu5+l+VqSADLnK7zKVSxFkuWzP0zQOTqWwdvhOQHsmE8pzNOox6779pAS7zmpkGuE9NO8SennmGIXBLVfPy8XT6wvY7QHGcgcJowNDXBEaP8mm3+cVoLkrj6vUoPqbN14pJwP2feKoab2YO08S41JjUcPGJDRPRXEdixo0dsFw0x/ckKqTw6t+hSWcdIgd1fAgHRUzC+LH00ZJLGIZzg3AN1n/t5SyK61jUoI9UcNwpz1+vvO+ZuAsAAA==
-FBLOGP 265 157b H4sIACESNWsA/+2TQWrDMBBF9z3FX7YQgyyixNUxeoOxPEncuqMgT2jo6auus4qRIATvhoF58D5/mAaPQCJRcZEzhS9IlGZUTtRPjA8OSnLMU+w/8/zSOu9a73Y4JPpm8FVZdEaIl2nAP6VnJF5MDZQGjDKPA0NPjDkkZsHrPP5yQ9MUAym/eew7c91tDUhhnd20zuYrtDavO2Nq8fZVrGttRS7uvWd660yHfNscUf/RUIMpFuK6Kcy1q2RaV5z1DlgtrtLbyQVv5XsW6FrW0+5ploZcsjnuGJB+gldYbc6f1H5zPgmK4CwAA
-FBLOGP 266 e1cf H4sIACESNWsA/+2T0YrCMBBF3/2K+6iwhTRuXeln7B9M01G7dieSjqz49cY/EJ0sIr5NAnPgXO5AolSDcqJuZHxzUJJtnmL3k+dZ3bSNb53DJtEvg0/KohNCPI49JCo6RmLqWwSS6/soBwp73EgNlHoMMg09Q3eMKSSRmwZw2ebfapvinu0WLr7U7rT4dSOEb/1E3Pi+h9vl77VwxXBnn/01yGs5c0TjGQMoGUd7Hq4tYl6Jau7+zNDpJc9wrJPkcrfRFrEtRrd3fWRqdpDnuFZJ8jlYui1iXoprWyBz3uPMFbGJrf7gLAAA=
-FBLOGP 267 c4f0 H4sIACESNWsA/+2TwarCMBBF937FXfrAQhqNlX6GfzBNx1qtiaQjyvv6l7fXhSUBKS4nwxy4l5NuYPjmxFYWpamNrtUah0AXBj+EnYyw/ja0cF7QMAJTW8OSS+59v7kr2HFeu6IUDNZG1jyRy3ROqpdCid2PfMuTIGG1gdliO/S8XNAzekvBPjWqnHtuNAgm00avS6HiFUsfnnVK5eJssqXNRX2WnQ7wtuuDvcnwjemLcHJqcalFansmSOhc1qUbJcXNocqpFXys/tcttltS5qEm/ZHLcHJqcatHXys+0ssqSucIftdvFLLgLAAA=
-FBLOGP 268 b330 H4sIACESNWsA/+2TUQ6CMAyG3z1FHzWRZCwiyDG8QRlFUNzMKJF4eucBfDGrIYS3bbk2/5PvTNh7vBDQxWR7AuLGvwTqGisAT1iUYtJ/3aB9obqFlk47JY9UTnMkw2kuoXHUN9SbNykyXKg9DvobODl1NwC3BYDyRhe3QvSjBvncGmXYl5IWajgcFyKAzvU8zHaYg1eG7UEqO14hYy1C/uWMTZpOLd09uI0T5I24JSc5jKwsRaylqbPc1y0gnGR23hCTnsZUnEWspamz3NctIJxkXlyoJZzFq1C0S4P0ryzds1d75uAsAAA==
-FBLOGP 269 4626 H4sIACESNWsA/++2TTQrCMBBG955ilgoWkmi19BjeYJpMf7Qmko4ont54ADdlAlLcTRLmwfv44sAHhoYgEroaLPrP+e5vaC/pyRcDU8RmJDiRZfRdmkJzTvNKl3Vpaq3SUnQw+GlwBNwTTDYSeVhjm3aLLoYH95sajpV6HvYKkMGUZqtLk5ZAm3RdKZUN10a8EtCTyfMENtxHJ+Cch/pNfRpeVOA4BotMAlHO4+ks1rmo0u7/LIW+pDhuCUn+RitNFutcVNEaieOWkOTcFsnydlmsc1FFaySOW0KSc1u0pFa+AYY4UWw+4CwAA
-FBLOGP 270 66f7 H4sIACESNWsA/+2TQQrCMBBF955ilgoW2tjY0mN4g2k6arUmkk6xeHrjAVwoMyDibhKYF97nh2HyV3Rn8MFnPVPEdiDYkWP0hzSF9pTmRWEba5piAw5jB70f+46AjwSji0QelrhPu9khhhsfVw1UdT5vyxyQwVizLqxJS1CYdF3nuRpuH/FCQDOT5xFcmIYuiTG0BJGwa9J7/nl+z1mH+kp97O+U4TAEh0wCUX7GK1WstajS7v8shb6kMMM6qOGtRZVskz/uFLD+s0b+VX9rKrYq1FlW0RsK4SsVZiyrbInnet2X5AC1hoz24CwAA
-FBLOGP 271 82ca H4sIACESNWsA/+2TMQ7CMAxFd07hESQqJRGFkmNwAzc1UCgJSl1RcXrCAViQvXVLYvlF78smOFFgjJeBILW3cl7Z2tfO2wMEzB30cew7Ar4SjCETRViP/ZsqHIYUkGnj4dCYeb8zgAyudltbu9IF1pXnxhg93jnjg4BmpsgjhDQNHcTE0BJkws6XD+P3PsUnhhnspxapnytgW19/WOtRf7nguvdUlpxdfBaL8C9eoOGtRZadInrdkuWQpsJKiuKOKsxZVdorkeUuWS5YCKymJc0bDWY0qOkXiPKtiLUv9AEd78Lm4CwAA
-FBLOGP 272 6003 H4sIACESNWsA/+2TTQrCMBBG9z3FLBUsJNFq7TG8wTQdbbUmkk5RPL3xAC6UCah0lx/yhu/jJdNFVZjKaLAYGujc0DUE3BIMNhA5mOGeKeSH4K/czivYlOq2XilABlOYhS5MfATaxONSqSwNbgv7gGcCujE55HsD6sW/AeYaaIBA2VZznnvvRXdCe4pXLuzgI655gR5bRHeLK18e4Tk19FX3o7pRj33uLTG9kl+ZNXQrxlipF6mRUyS8pj/uHJj+1SJank6RORRXVSBz3D01+atFk5XdaaZJkTkWVtUie95tdPgBATZFvuAsAAA==
-FBLOGP 273 0415 H4sIACESNWsA/+2SUQrCMAyG3z1FHhUcbHVV2TG8QdZlOp2tdBmKp7ceQISRgAzf0ga+8P98BHwiGFwk8rDElilmxxjufFpVsNvnj22ZAzIYa99aFNdB5KEz63uf5orCVNdXGgMPYpM3QNSSBayNeCejB5HkAF8a+AR8YaoJI2FTpnn+/R39Dd0krn3XpENY9wYEcoz+mKdTnNGtTP0Ufuidl2PfBIZNAldN4G5XUWlRRjcRxc2hyqkWyvFIltRZVVCNx3ByanGqRLM+qpNaiimokjptDk1Mt+lv5m1ZuVTJrUb9Z9AKovz1tuAsAAA==
-FBLOGP 274 a695 H4sIACESNWsA/+2TQQ6CMBBF955ilppIAlUEOYY3GMqAKLamDJF4eusBXECCmiSHs2k76mvfzazUy7QrI8ng8HWNABpWqfZIqaA0kyh/ncbxJ0iJVxeEEGl3lJ31bEfCVoNeOyMC2b98UYdfZibza4YOARibDPWg7dBUYy1ASOMKq8A+a734wT9R3PzJRy+Sw7AgupBlN41e2vPl1aOovd6z93ahx9sVXgShn4paQ5NwWyfKyINahqNLua5ZCX1Ict4Qk/6OVeRDrUFTRGonjlpDk3BbJ8s5BrENRpd3XLKe4fwDaP1aGuAsAAA==
-FBLOGP 275 d9d6 H4ssIACESNWsA/+2TXQrCQAyE3z1FHhUstFvrT4/hDdJtqtW6K9sUi6d3PYCCkoBI37IM+ZYZJmAKs8wKA62DzGzTcZums6woC1PmO7AY6qj0bU3AR4LeBiIH8769U4Jd5y0yLUrYxMX1KgVkeMtrAl4IaGRy3IP1Q1eD8wwVQSCsy/ihe74Hd0V7jpJLWqaAVUewJ8voDnHy1SnO2tRX3rGJu8kh+BsfP7AuiYu6gmc1qmiLFHhTllOWAicpistUPGtRZVskzTMqrrWoojUSx/1Dkt++2aGrlr2aZq7jWokqc5AMSpDZsuAsAAA==
-FBLOGP 276 94cc H4sIACESNWsA/+2TPQ7CMAyFd07hESQqpaEpVY/BDdzU/YGSoNQVFacnTJ0YQMlSdbMd5bPe07PYpapUssxOoNHV0Juxrwm4Ixi1IzKwx4bJJa2zT+4OJZwLMeeZAGSQSh5TJf0nSKUfF0IsuMbhnYBmJsMjaDsNNRjLUBE4wrr0+8ynn8wD9c0/maT3i7AaCC6kGU3rK1tdfR2b+k362L8owWGwGpl+0BB6Wl0VRHYsaNEbBcWtw8t8UbancvFz7hasommNRw6YoPG/zcvMywEkGxeVRNMeihk3RwnsDqYwTRLgLAAA=
-FBLOGP 277 9f0d H4sIACISNWsA/+2TQQrCMBBF955ilgoW0tBo7TG8wTSdarQmko4ont64dSPKBKS4m2TIg/f5cR0B7wlGG4k8zEd3pwKHIVhkWjSwrtVtVSlABm30sjQanIdSp+taqVlpGqObag19xBMB3Zg8j2DDZejAB4aWIBJ2DVj0z/PFn9Ee08oXjiliOxxBsyTL6XZpCe0hzbqrF2CWL0b24Y5/eFrsYrrz/QF0YN4Ukv22RNG8KWf5CK+sszrmosi2S500hyy9rJIrbZHHORZVtkTzvn+U/S4EvKYkzKodzNqpoi97wHmtLC/m4CwAA
-FBLOGP 278 a9b8 H4sIACISNWsA/+2TTQrCMBBG955ilgoW0mhUcgxvME2nP1oTSadYPL3xCJbJRrqbJOTB9/imwGEIDpl2Fs4XNZ+OCpBBG70vjYbeQ6nT9UWpTWms0dYoaCI+CGhm8jyCC9NQgw8MFUEEkrC049N/z5J/o7unJFz1TxGoguJJj9G2aQnVLc26qw1inFGNfE3BHMLpI5GE79m8qFmSX5v2DS2zS36KN4cWdgMpFuDJL5lxU2RbJ81aXq0uBlRTF6SyZc1FlWyTPW12uLgVWUhR3yJI5F1W2Rb/yPoJwLkG4CwAA
-FBLOGP 279 9b48 H4sIACISNWsA/+2SQQrCMBBF955ilgoW0tBU6TG8wTSd1mpNJJ1i8fTGEwhlAqW4Swh58D5PATJoo4+50dA7yPVZzWeldrmpjK5MAW3ABwHNNTI5HsH4aGnCeoSYIhE0FFt33Prkn2nt8clnPFLAeCC5kGV0XT76+xXNqqsXQRIuxbwj4SjDaQORgj238m3XBv/h6qOAUHctC/VQXxm1hybF/U4bD4C0yCUy5lLeFLddQpUninIoqW5E8bwtbLszoX+VKqyyTWKeiimYkjtvCkksrkuWdklinoopmJIL7AAFb5gm4CwAA
-FBLOGP 280 c3b4 H4sIACISNWsA/+2TUQrCMAyG3z1FHhUcdNW62WN4g6yLbjpb6TIcnt6KN5D0RfaWNuSD/yNRaalUaa7Q1FZwj3gloZvI8ggvT0IIPDA1BJGwtOPSf9+Qf6G6p5YueKWIzEJzIMfpLqkJzTXVuqsPYQu/HviXgjmB0kcjDeuxfVOAwBIdMGwtVrebDXgEyaKO3pdFpCkqdvmul8vH+wSWe02xxieHJnYDKn3B1lsy5qLJbJM9bXC4uBU5SFHfMkjkXVXaL5HmLy8WlwEnK4XZWKfnMGamCW5SF9039BgOTMZq4CwAA
-FBLOGP 281 06fd H4sIACISNWsA/+2SWwrCMBBF/13FffCpYSNNWS5fhDqbp9KE1kXSKxdUbF6BgSaCU/k0yzIF7OTQxaR5AmbGvQBuGksASVgUo1J/3qB+obm6lo47JYtkTXEgx6sZNpry6eRdnRZYUQkBt8U5AnqkKbQWdHrqKgFuCQVkiDfuhe1GEfW8UMh0KOOdiOqUCkEFm8hhn0l1BLN13LkQoXhwkdSjqt+xYu9uosebJ7R/RPePW0ORci/zyZJDUoaheNfKOW0OTcy3arFymlUmQzKGofi3yz1tDlzM12qxcqJXpj9Rv02z/NbgLAAA=
-FBLOGP  282 67ce H4sIACISNWsA/+2SUW7CMBBE/znFfILUSE7AgHIMbrBxlpA2XSNnIyJOX/cKwW4R4m+00j5pRg+Bqa3hSMQrJrmS+4J4KXrlQM3AOLFTki4m33zGvCptbbe12eEc6JvBs7LoCOenocUvpWE8QHUUWvQy9i1DL4zRBWbBms7xt+iCv+llU+NwNPN+Z0CKylYfpa3iE8oqno/GZMPl6fy3S479nQsaBu9IOcGUy3g2S+tc1KQaJce9wpJLLXpb+ZxW7rN0zkVNa1F633itsuVCjt5VPauUhS+tc1NTd/3fLH9r3+oe4CwAA
-FBLOGP 283 8e11 H4sIACISNWsA/+2SUWrDMAyG33eK/3GFBexsWbMcYzdQHLXNlsnDcVnp6eceoNAGCUbYm2zQB5/4IFGqMXOifmK8c8gk+zLF/qPMD77pmufObbFL9MXgU2bJM0I8TgMkZvSMxDR0CCSX91G+KXziRmqgNGCUeRwY+cCYQ2IWPNKu7Fb7FH/yYdNh27rT64sDZdRN/eSbuizB1+W7dc4I15o4W1Gvvqc/jmSuaphgo8x3u2rw13HJhRqq4NxNnK6puRfq8NdxyYUb/Vf7NKr2zsDajamakj1vDJZdWpMvzJtZWVNWM1HEazr8w4r/IuAsAAA==
-FBLOGP 284 6127 H4sIACISNWsA/+2TQQrCMBBF957iLxUsNGmj0mN4g2k6arUmko4ont641Z0kIMVdkmEevM8Pw7dHtjJTpjFVoxR2gc4Mvgs7GWH9dejgvKBlBKaugSX3ul/dhewpjlzRCwdqB8Y2ksjt4+mdail06N3Ydww5MEYbmB3mY//gggobBWxJeNFhvyvuqLkECbfRSGR23oHR83pRlLp7OYp2Lmtr9n+WnO+3ibrEP/iaHBFF+iZtCkr/RyiqLdS5q0holx00hyW9blJZXZ7HORU3t/s8y0ZdMjptCkr/RSpPF2uAJWKMGH7gLAAA=
-FBLOGP 285 e118 H4sIACISNWsA/+2UTU7EMAyF95zCS5DI9I8Oox6DG7iJ2wmEBCUuVHN6MlskNmCzYhcnel/0rKe3ZHwloJ0pcgGbtuAgJoaZIBO6CSzG67zFN7Qv9Skaz5RxDgRPZBBnjWk9pfq7nm26cxmHqxirKDnws3hHwmaDYTBThFpeqNWtOH3y+m+Dx1O7HhxaQoR/7+27sqwi6vl6f2lYNt6h41qF+Z734CxkMIVlkEljlj3kcrjiuUsOYoXnH3Fi0Z2pS9ik2i8+F55S4wehy8s4U3pxP5stYFzF7HkzwcdsPFXVYL3/+zX8ypHhHFddaVNGCkcX1rYZnNapoisR5nYprLapojIRxKq2mRpVNkTRPpdXUqKIxksUNKq2mRv1Nij4Baz52v7gLAAA=
-FBLOGP 286 df511 H4sIACISNWsA/7XUwWrDMAwG4PueQscNFnDSuSt5jL2B4qhttkwejspKn77aeeww0H+zMfqM4OdX6odDuh5SeujzmHfjLlHhNtOi2zIL2VloK01E6XFbbtLxutbCJk8jvfrg/iURGw15eO7z4FO/vJ6OjT+F5GqitlGpl3UmrUaTUBOeR/9Qf+4X/eLy4U/aLSaNp1XoTYqxnvxUp3c/o9W/duejz3anVr/t/I/VQ7kM2RmlxqYo2ttDtkapoTGK5fwdsDNMDU1RuAdpNZgaGqNgDtJqMDUU2RdEepNVgamiMYrkMaTWYGpqicA/SajA1NEbO3QFOcID1uAsAAA==
-FBLOGP 287 b940 H4sIACISNWsA/7XUQW7CMBAF0D2nmCWVGslOMSAfozeYOAMEgl05ExX19HX3ZdFq/m4SKy/60vdwHWnKyzQK6UVoSVUk05ZPKrU71/Kpl5dIh6N77HeOWKkP/asPffuIfN9eH53b+BDDWwyBTpXvQvJQybpQKus8Ui5Kg1AVHiMlzj/Pa/7gdGtHuZvaj3iYhd4lKedzm8pwbTNaTfx79GX66ko7nuSRW+UN2W28PSY1Sn2X/V40suV10zj4zUDVsEcDzkNQo1bRGxhxgqwFV2xZZe4CtBlRNa2TLechWg6mmLTL3IFsNpprWyJiD3ESYatuiZ943muqx2bgLAAA=
-FBLOGP 288 66f9 H4sIACISNWsA/93UQW7CMBAF0H1P8ZdUaiTbYIpyjN5g4gwQmtqVM6iI02MO0AVoZsNuEitP+tbPYLVMV+5onksi4fcenzt32W4cSBBi+PAxYMrwob3eOffmYx83vd9iX+mHwRfhLAtSSOc8jchEMjMo09kiU78/n/Evpux3lbhKuNMyML05C+dCmMpzabK0mqmNLsUwjQ46MJVXmjBXt27fdoZY/OT4QXZMLziKzmfpf9KdapO55k9RWqmqNlLloktlK1W2Rtmey1cxU1RrpcmuTrWamqrZI3TPZamaqao2UOZM/0UzVbZG+9wp3+WSNHuBu2Us3YrgLAAA=
-FBLOGP 289 0311 H4sIACISNWsA/92TUQrCMAyG3z1FHhUcdGOd0mN4g6yL23S20mUont56AxnJy95SSSj74f740tQFkqGx1LG0FY4CyOpv32ZhdaZ2tXV3CNeGDgN5MgWfwcZk6CJGhJUiEnQOP4fdewhP9PX+FYmRK2E4EF/KMoc9TbG951qZ6TF1OMY8dAQ8Es09EAfbz+KECpyl6ZDo4OOWQzR/ZpXlb6BKvebfoU3zxIFDlKlyjklmLKmuRPG8LXa7USBJnVS5RjSpqkQJvC12u1EgUp3KJalRZi+R5W+hypUZyOOuMwiUqUgUtEuF9AfFX8ku4CwAA
-FBLOGP 290 d0b7 H4sIACISNWssA/92TQYrDMAxF93MKLafQgG3qTsgxegPFUZO0Gbs4Kg09/XgW3QzMokHaZCdj9OCL92uz1MZ8WN943xgL54zfBLQwRZ4hpPvUQUwMLUEm7BoIGH/f93jDcC1fsRqZMrYTwYkCY+zLlNpLmbWpAXMHY5zHjoAHgjlkogifeC67VZ/Tg4ddA1+1WY4HA8jgvNtb78oSWFf/iS6KO6pk1qL+F30en1ThNKWATG9kl+Zt4ZYrNZLEWZUmqlFFLVLgbeGWKzUSxak0UY0qa5E8bwu3XKmRRJM6pNFGNKmqRAm8Lt1ypkSju1cQf8BxnMLgLAAA=
-FBLOGP 291 5610 H4sIACISNWsA/92TwQ6CMAyG7z5Fj5pIAtMB4TF8gzKqoLiZUaLx6Z0P4IW0Hrh1a/ol/fOVXkyeJ3BhHjvwgaEliIRdAw799z37B7pbavlsYIrYjgQncoz+kqrQXlO9KWxjbWNKOEe8E5Aw1WHsYPDT0BFwTzC5SORhOw1vynAcg0OmXQNVnb/KYw7IYKzZF9akKShM+q7zXI+ns/V/s8Rzms0uMTy5F4hyCe5QaOyssRhW1SIG3hiwXaiSKU7lENaqsRfK8NWS5UCNJ3FHlEtWoohYp8NaQ5UKNRHEql6hErYQtkuf93voDNQO417gLAAA=
-FBLOGP 292 cc3a H4sIACISNWsA/93TQY7CMAwF0P2cwssZiUpJRQrKMbiBmxoo03FQagSa00/mACwo9qY7K1Ke9K1vKIRDhITMWeDGV0zfwJmbUahgPxEcKAnyqU65v9T5w4cYQtzu4Fjwh4AeQiwzpHybBvhXeoI31IRlgJHncSCQM8GcChHDJx7r3+ZU8l3OXXxF2e/fotg5QoA3txoe2fgLf1ue9czZc8BaZzdRn0efxlxqcppxQ6IXs2t4adrmwRqpcZ5LZStVtkb63hl0urJEe10VncImGqmKLTLw17HJhjVQ5g0s0VHVbpO+tYZcLa6TJ+dcv8Q8Ck7b3uAsAAA==
-FBLOGP 293 fd6a H4sIACISNWsA/93WQQ6CMBAF0L2nmKUmktAqYDiGNxjKCCi2pgzReHrrAUzUzCx0V9r0Jb/5JQ0+G5giNiPBnhyj79IoNMc0XpiiLsraGDhEPBPQjcnzBCC7MYws+MDQEkbCtwaF/fs/+gu6Ult5SHcYWBj8NLQH3BJOLRB6W03CnDMcxOGRa1VDt8lu5zQEZbGHXprBpFxibpnd5ruVZldRa6qvseEh7sy6GK/cfRBflSpXMWqpsi+S93znLSrZGspxV+aupqaItUvD+4Sy/rJEop3IT1VTZFkl7lUpqLVW0RrLcRuUmqqmiLRL3ZF6AD2j4I3G4CwAA
-FBLOGP 294 6a5d H4sIACISNWsA/7XUQWrDMBAF0H1OMcsEarBVywk+Rm4wlsseJW1cK8oSEnD4qZBXoojB/J8vowYfPF0rDlwTdNL73Xf/paMr8IyR3lagrhXRdRopJaRDKwmNPgePv9zVeOHyXX7GaVTIPi9CxSBxP5fSuBs4jzXGdRyE9C60hi0Ta8lTeVqecbnre9bQ/1PeurYmVnHcfjXflETWuXB/qGsR1kMwo9a/o6/yQipclBVb5R3Zbbw9JjVJNa2TLtQ0iM0w1bZG5B1k1mGpaI2MOsmow1bZF1h5k1WCqaY1sOQ9ZNZhq2iJzD7JqMNW0RsYcZNVe6hMM3G6zbuAsAAA==
-FBLOGP 295 234e H4sIACISNWsA/7XUQWrDMBAF0H1OMcsEapBEbQcfIzcYy5PEjSMFeUxCTl/1AC0U5oMWks08+PAZIXmpJF0p5m2ZKGWlUagITwNFTj/vLT043uqv1MwqhcdF6CRROV3qLY9f9b7z7dB29dShMtGc1nkS0qvQGotIov06v6XhZcmRVQ4D9Uf36j4dsVJow4dvQ50iH+rno3Mor6dz4bsYp0apv2Xnc51tLiU/9fqP6HZcPzhvnxmoGrYI4AVIapRRqWiNjroNkRqm2LbL2AFsNqJrWyJbzkK0GU01bZO5BthpMNa2RMQfZajDVtkXWHmSr/aF+A89uWfa4CwAA
-FBLOGP 296 c250 H4sIACISNWsA/7XUQWrDMBAF0H1PMcsWYrCUOA4+Rm8wlieJU3dU5AkNOX2UA3SRMn8nBPPgw+ePQkV4Giixaja66g+nL9KszWxSeFyEPiUZ66m+8nip77fQDV0/hL4elYlmXedJyM5CayoiSu98rLfNqeRfO38M1B/a237XEhvFLm5CF+sRhVi/D22L44WKgY+FvIbmZqK2U8nWZ6Jlx/H9mmPpX9HW+S8PLkhObvJDd14uQ1CjVtUbO3B6SGaX6tsjb6yGpUaprjXy5LWTVYKpri9w9yKrBVNcaOXOQVYOpvi3y9iCrBlNda+TL7SCr9rL6ADj5lR24CwAA
-FBLOGP 297 b813 H4sIACISNWsA/7XUUWrDMBAE0P+eYj4bqEESUWx0jN5gLW8St65U5A0NPX3UAxRa2P2TDHpmYBiUWoZVuNG8MV45C5VLP9X5rZ+ffExxTEePTG3BWvZ1YciVseefGXPC8r9880LbVTMKHhHFy99PRgQQhhhcfQ38FH/rnyTkrL+Dc6IPBd+EiO3K9bQtKFcyMxrSk/sPyc7+VT8rv+FNqK/W37HTub4dLq19y/Ud0Ve5kktlK1W2RtjeapLZSVWuky0VvkdlMVW2Rumeyamaqao2UOZNVM1N1W6TtmayamapaI01uSs5g1QxVxRYZeAarpqQ+AMigaFe4CwAA
-FBLOGP 298 ca0f H4sIACISNWsA/+2VzU7DMBCE732KPYJEpCRt2jQ9ASckoFLhBbb2JjUUNdmRv1Yqnx4VyQAjRH/uCekwy+yWe2VGalsDMX0hwLyuqoqzSHARaCUo7JQl4QeCEJdJwgTWTTRpr1ry4rGBUppvhIAVkyIv8KityPwRZ7m+XaRoaN53dTR9vn+/BLLcwxrZNGC2gltYomTheSWV6Wf/jrUMQ3FZ/aYuddl/2sXr/LYBdl1hqlPOHPl1YW3wloA2TZgfCrFoJ2jDMCSyhrLzpenu90h2KpX+kE+V5OPdxz3zYqJsfwcei/pa/U2+UeOuMQKa99yk0bxTl1LGoQasZDNf/wu006t8cKj76VKM7Arpok4fpTAU8HKzprGp+kg1pp5RYkJ7BWmkA5n5wjnsBgPO7Dw40PnOjUuTLK2sSihi1ieN7Zy7OXZy/jeHnUDyc47j84edwWvQNUD1houAsAAA==
-FBLOGP 299 9186 H4sIACISNWsA/92SMQ7CMAxFd07hESQqJYFC6TG4gZsaKJQEpUYgTk/YYaCyl25OIr/of70KPKYWujB0LQGfCAafiALMh+5FBfZ99Mi0qGFbmedmbQAZXOmWtnR5C6zL15UxM11vWZVWbHRwSXgnoyRR4AB/vfQshMjQEibCt84fhc76HG/pLfgpFx5Sw6Qn25BnDMU+xOedZm/orOx7ybnFM8cGnP6IL46bQ5FiLRHnWaKRWo0pqJI+bQpNjLZLlWZXUWlRRjcRxU2hyrEWyPKeSWosqqpE4bgpNjrVIlrdSSa1FFdXoK+4NN1xt8rgLAAA=
-FBLOGP 300 ecb7 H4sIACISNWsA/92SUQrCMAxA/z1FPhUcbHPVsWN4g6zLdDpb6TIUT289gKAl+dlf2sIrLLzwiB2vsmUJ2Cv7B500Dhzp/7qsckKE05bYwJQwOijJe13m+Kkxj6qbYQR/wRkBPJscTWD+PHTjP0BIEwq4Bi+5znt0d7TU+uWyIH2E7EhzJMrpTnHx7ibM21WLoosU0dAR8JphsoI/6NLwow3H0Fpn+cJflVSrWWtRv7kkZieOWsMnUimR5RsVaiyqakThuCZtMrUiWt1ex1qKKZiSOW8ImUyuS5R1UrLWoohmJ45awydSKfuW9AfgDCcG4CwAA
-FBLOGP 301 a0d6 H4sIIACISNWsA/93SQQ6CMBAF0L2nmKUmkrSNKHIMbzCUAVFsTRmj8fTWGxic2bBrS3jJ//mHyrz2OwPI4Eq3taWDIYB1+bkyZmXLuqxqW0GX8EZAL6bAE/j4GFsIkaEhSIRtDR7D9/4Id/TX/CkUA1PCZiQ4kWcMfT7F5pLP2qrH1OYU09AS8Jlg8okowBq7/G/Rp/jk86aGw4/RhbklNDkNbypwHKNHJoEq53lHldRaquiMxLklNDl3RaKeMxqp1VTJGclzS2hy7opkPauSWksVnZE4t4Qm5665I1nMqqbVU0Rn9yX0A9CSNBLgLAAA=
-FBLOGP 302 f32f H4sIACISNWsA/92SwQrCMAxA735FjgoOtrrq2Gf4B1kX53S20mUofr31LB4cyWW3lJIHL7zCVPmzyvNVYWtb1cbAKeKNgJ5MnkdwYRpa8IGhIYiEbQ0O/ec9+Tu6a/ryWc8UsRkIjuQYfZem0FzSrE11GFvo/di3BHwmGF0k8rAe+xdlOAzBIdOmhkOS3Jc5IIOxZltYk7ag+HKX5e1UrLWov9zxlHazLoYHn/9QF8Yt4ZZJzK5LllSrWWlTRjMRxS7jk3IpkeVbFWosqmpE4bgmXnFuRLG+vYq1FFc1IHLeES86tSJZ3SNZvOLH50LgLAAA=
-FBLOGP 303 0d4e H4sIACISNWsA/92SQQ6CQAxF956iS00kGUZR5BjeoAxFUZwxQ4nE0zsewA1pXbDrTNOX/J+HDwKamDwP4MLYN+ADQ00QCZsKHPrve/RPdPe08lnHFLHuCc7kGP0lTaG+pXmVF1VRVvYIbUQFqsPYQOeHriHgK8HgIpGHNbbpNrvE8OLLrpoJjaabD3gAy2MJu88KmI8ht+i6NUcPpZP5vk0P3pgz7PjhkEqhyHq9USa1FFdVIHLeEJudaJMs7qaTWoopqJI5bQpNzLRLl7YxGajWqpEbyuCU0OdciWV6uklqLKqqROO5X5g+tcCq6uAsAAA==
-FBLOGP 304 cc89 H4sIACISNWsA/93SQa7CMAwE0P0/hZcfiUptIFD1GNzATQ0UioNSIxCnJxyABcXedGdFypNmNC1BIuwaCMgcBW58xXAGjlz0QgnbgWBHQZAP+YrtKKd9/lW983awq2Ce8ENBDiGWEEG9DB2+l/UkNmDroeew7AjkSjCERMfyP/ZMKHIYYUGjRwLYuH5t1CSjgvFtW3uVfULn8XJelledMUlupn7LjPv8tDine5fhFdGVuDk1OXZGutzJJbaWqzkidm0OTU1ek661NUlupqjNS5+bQ5NQV6XreJLWVqjojdW4OTU5dka63+Sr1C3C/Ice4CwAA
-FBLOGP 305 ff40 H4sIACISNWsA/+2UwU7DMAyG7zyFjyCtUlvoVuUxduHsJl4b66OIqdtXB05PtwIETYukkpN2cOP/n+I8V+w6BQ+GVInYjwZ6sYuhTxN1bih+qxjSted7CIeKRgE5KQQUsz6NLUoWOIBI6AxbDeT2HCe2vqRajAx/EOwIdCMRGogCPeEjaoo+86PBkYNeWp+1LCahQN/WmauokgqpO221ZroZbp+fbOin+kwocR7aolMHKv/F2q3S9FjXrGGXHCamO5ECU8Gjg1QfHi4DM08RRYUG5WIDOkduAcKrpBabIfTLrO53uo+kZyd0QvPgQMf4PciKSScmO3QQfYgYUuJ5XPrJ91rpS1q8zxWtS8P0N+3t3Lu5dXf7O5cF9RyDdhYQkAAA==
-FBLOG_END
-ORIONSTEP_fb_why
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE feetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=hb HTTP/1.1" 200 -
+[2J[3J[-1;-1f/dev/vda1: recovering journal
+/dev/vda1: clean, 189142/1656480 files, 5009241/6622720 blocks
+ORION_BOOTMODE boot-mode=normal
+[[0;32m  OK  [0m] Finished [0;1;39mplymouth-read-wri…lymouth To Write Out Runtime Data.
+[[0;32m  OK  [0m] Finished [0;1;39mconsole-setup.ser…[0m - Set console font and keymap.
+[[0;32m  OK  [0m] Started [0;1;39mplymouth-start.ser…e[0m - Show Plymouth Boot Screen.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-ask-passwo…uests to Plymouth Directory WWatch.
+[[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.…get[0m - Local Encrypted Volumes.
+[[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+         Mounting [0;1;39mproc-sys-fs-binfm…utable File Formats File System...
+[[0;32m  OK  [00m] Mounted [0;1;39mproc-sys-fs-binfmt…ecutable File Formats File System.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.se… Set Up Additional Binary Formats.
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-…eate System Files and Directories.
+         Starrting [0;1;39msystemd-update-ut…rd System Boot/Shutdown in UTMP...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-update-ut…cord System Boot/Shutdown in UTMP.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0.
+[[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x…8ad41-21e1-46e1-955e-6cee4551ddd9.
+         Activating swap [0;1;39mdev-disk-b…d41-21e1-46e1-955e-6cee4551ddd9...
+[[0;32m  OK  [0m] Activated swap [0;1;39mdev-disk-by…8ad41-21e1-46e1-955e-6cee4551ddd9.
+[[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+[[0;1;31mFAILED[0m] Failed to start [0;1;39mapparmor.s…vice[0m - Load AppArmor profiles.
+See 'systemctl status apparmor.service' for details.
+[[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily.timer[0m - Daily apt download activities.
+[[0;32m  OK  [0m] Started [0;1;39mapt-daily-upgrade.… apt upgrade and clean activities.
+[[0;32m  OK  [0m] Started [0;1;39mdpkg-db-backup.tim… Daily dpkg database backup timer.
+[[0;32m  OK  [0m] Started [0;1;39me2scrub_all.timer…etadata Check for All Filesystems.
+[[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused blocks once a week.
+[[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+[[0;32m  OK  [0m] Started [0;1;39mman-db.timer[0m - Daily man-db regeneration.
+[[0;32m  OK  [0m] Started [0;1;39morion-update.timer…check for updates every six hours.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-c… Cleanup of Temporary Directories.
+[[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+[[0;32m  OK  [0m] Listening on [0;1;39mavahi-daemon.…NS/DNS-SD Stack Activation Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[…- D-Bus System Message Bus Socket.
+[[0;32m  OK  [0m] Listening on [0;1;39muuidd.socket…m - UUID daemon activation socket.
+[[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+         Starting [0;1;39mnetworking.service[0m - Raise network interfaces...
+[[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+         Starting [0;1;39mavahi-daemon.serv…e[0m - Avahi mDNS/DNS-SD Stack...
+[[0;32m  OK  [0m] Started [0;1;39mcron.service[0m -…kground program processing daemon.
+         Starting [0;1;39mdbus.service[0m - D-Bus System Message Bus...
+         Starting [0;1;39me2scrub_reap.serv…e ext4 Metadata Check Snapshots...
+         Starting [0;1;39mkexec-load.servic…B: Load kernel image with kexec...
+         Starting [0;1;39mlive-tools.servic…-tools - System Support Scripts...
+         Starting [0;1;39mlxc-net.service[0m - LXC network bridge setup...
+[[0;32m  OK  [0m] Started [0;1;39mlxcfs.service[0m - FUSE filesystem for LXC.
+         Starting [0;1;39morion-base-check.… is the base that was installed...
+         Starting [0;1;39morion-performance…ION maximum performance profile...
+         Starting [0;1;39morion-security.se…ity facts for the Security page...
+         Starting [0;1;39morion-update-boot…pdate before the session starts...
+         Starting [0;1;39morion-update-heal…d, or put the previous one back...
+         Starting [0;1;39mpolkit.service[0m - Authorization Manager...
+         Starting [0;1;39msystemd-logind.se…ice[0m - User Login Management...
+         Starting [0;1;39mudisks2.service[0m - Disk Manager...
+[[0;32m  OK  [0m] Finished [0;1;39mlive-tools.servic…ve-tools - System Support Scripts.
+[[0;32m  OK  [0m] Started [0;1;39mdbus.service[0m - D-Bus System Message Bus.
+         Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+         Starting [0;1;39mwpa_supplicant.service[0m - WPA supplicant...
+[[0;32m  OK  [0m] Finished [0;1;39me2scrub_reap.serv…ine ext4 Metadata Check Snapshots.
+[[0;32m  OK  [0m] Started [0;1;39mavahi-daemon.service[0m - Avahi mDNS/DNS-SD Stack.
+[[0;32m  OK  [0m] Started [0;1;39mkexec-load.service…LSB: Load kernel image with kexec.
+[[0;32m  OK  [0m] Started [0;1;39mwpa_supplicant.service[0m - WPA supplicant.
+[[0;32m  OK  [0m] Started [0;1;39mpolkit.service[0m - Authorization Manager.
+         Starting [0;1;39mModemManager.service[0m - Modem Manager...
+[[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+         Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+[[0;32m  OK  [0m] Finished [0;1;39morion-update-boot… update before the session starts.
+[[0;32m  OK  [0m] Started [0;1;39mModemManager.service[0m - Modem Manager.
+[[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+[[0;32m  OK  [0m] Finished [0;1;39morion-security.se…urity facts for the Security page.
+[[0;32m  OK  [0m] Started [0;1;39mudisks2.service[0m - Disk Manager.
+[[0;32m  OK  [0m] Finished [0;1;39mlxc-net.service[0m - LXC network bridge setup.
+[[0;32m  OK  [0m] Finished [0;1;39morion-base-check.…se is the base that was installed.
+[[0;32m  OK  [0m] Finished [0;1;39mnetworking.service[0m - Raise network interfaces.
+[[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+[[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
+         Startting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
+[[0;32m  OK  [0m] Started [0;1;39mlxc-monitord.servi…- LXC Container Monitoring Daemon.
+         Starting [0;1;39mlxc.service[0m -…nitialization and Autoboot Code...
+         Starting [0;1;39mmsystemd-user-sess…vice[0m - Permit User Sessions...
+[[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sess…ervice[0m - Permit User Sessions.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+         Starting [0;1;39mplymouth-quit-wai… until boot process finishes up...
+[[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
+[[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
+         Starting [0;1;39mlightdm.service[0m - Light Display Manager...
+
+ORBIT Preview  orion  ttyS0
+
+orion login: orion (automatic login)
+
+Linux orion 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64
+
+  ORBIT Preview  -  by DATUM
+
+  This system boots without a login screen, as the live system does.
+  Kernel and driver packages are held: they are never updated by themselves.
+  A newerr kernel, once installed by hand, leaves the previous one in the boot menu.
+
+Last login: Wed Dec 30 15:20:25 EET 2026 on ttyS0
+ORION_CONSOLE_STARTX declined: tty is /dev/ttyS0, not /dev/tty1
 [?2004horion@orion:~$ 
