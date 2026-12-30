@@ -2108,8 +2108,14 @@ fi
 # /usr/sbin on Debian, which a console shell whose PATH stops at /bin does not search. Resolve it
 # by path, fall back to su, and write the choice into the log the row already quotes: a launch
 # mechanism that cannot be read is a launch nobody can check.
-DEB_LAUNCHER='R=/usr/sbin/runuser; [ -x $R ] || R=/usr/bin/runuser; [ -x $R ] || R=su'
-ser --send "$DEB_LAUNCHER; echo LAUNCHER=\$R > /tmp/gdebi.log; \$R -l orion -c 'DISPLAY=:0 xdg-open /usr/share/orion/samples/orion-hello.deb' >>/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+# ROOT, OR IT IS THE WRONG TOOL. Run 52731703515, 2026-12-30: the resolver picked runuser because
+# it was on the disc, and the console shell that ran it was not root, so runuser answered
+# "runuser: may not be used by non-root users" and nothing was handed to the installer at all.
+# Which tool is right depends on who is asking, not on what is installed: root gets runuser,
+# anyone else gets su. The identity goes into the log beside the choice, so the next run can check
+# the choice rather than the symptom it produced.
+DEB_LAUNCHER='R=/usr/sbin/runuser; [ -x $R ] || R=/usr/bin/runuser; if [ "$(id -u)" != 0 ]; then R=su; fi; echo "UID=$(id -u) USER=$(id -un)" > /tmp/gdebi.log'
+ser --send "$DEB_LAUNCHER; echo LAUNCHER=\$R >> /tmp/gdebi.log; \$R -l orion -c 'DISPLAY=:0 xdg-open /usr/share/orion/samples/orion-hello.deb' >>/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 sleep 30
 shot /tmp/shots/p2-gdebi.ppm
 WINS_DEB="$(ask WINSDEB "$(winprobe WINSDEB)")"
