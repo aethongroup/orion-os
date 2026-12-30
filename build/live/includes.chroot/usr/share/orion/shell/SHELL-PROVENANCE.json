@@ -1,29 +1,15 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v5a93f2890034",
- "commit": "e5c50e0fc07c6f79559e5f9c10a48064a2f9d407",
+ "tag": "vfb0849ba0e3c",
+ "commit": "288c289b0488f81e16b86be60c8faaf24d800ddd",
  "deployment": null,
- "build": "5a93f2890034",
- "version": "0.6.92",
- "page_stamp": "orion-web-v917",
- "fetched_at": "2026-12-30T11:27:30+02:00",
+ "build": "fb0849ba0e3c",
+ "version": "0.6.94",
+ "page_stamp": "orion-web-v919",
+ "fetched_at": "2026-12-30T16:55:19+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
-  {
-   "path": "build/shell-patches/0003-the-ctrl-k-handler-says-which-branch-it-took.patch",
-   "files": [
-    "index.html"
-   ],
-   "file": "index.html",
-   "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
-   "upstream_sha256": "844e10500fc137dd5a3bee37bf231a421347e47fc65bdb4ce56be333f3fe4024",
-   "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649",
-   "retired": {
-    "date": "2026-12-30",
-    "reason": "orion-web-v917 carries it. The page the site served on 2026-12-30 09:27Z already has the handler posting keyctrl:k:notloggedin / :open / :threw: forward-applying this patch to the fetched index.html answers \"Reversed (or previously applied) patch detected! Skipping patch\", and reversing it from the shipped file succeeds at line 6864 with an offset of 13 - so the change is upstream and the hunk has nothing left to do. The instrument it added is what the ctrl+k row needs and the page now carries it, so the row is retired rather than re-cut against a base that already has it. Its two hashes stay: they are the v915 chain this was cut and shipped against, and a retired row is still a record."
-   }
-  },
   {
    "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
    "files": [
@@ -50,6 +36,20 @@
    "retired": {
     "date": "2026-12-28",
     "reason": "The page the site serves carries the rule. orion-web-v912 perfFromHost marks the boot copy cached, gives it the host's own sentence and the machine's read_at, and build/perf-from-host.mjs answers 3 of 3 right against that page with no patch applied (measured 2026-12-28). Its hunks reverse rather than apply for the same reason - it was cut against orion-web-v896 and the page rewrote the block. 0004, which carried the same rule onto the v908 page, is retired on the branch for the same reason; the instrument stays and keeps measuring it."
+   }
+  },
+  {
+   "path": "build/shell-patches/0003-the-ctrl-k-handler-says-which-branch-it-took.patch",
+   "files": [
+    "index.html"
+   ],
+   "file": "index.html",
+   "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
+   "upstream_sha256": "844e10500fc137dd5a3bee37bf231a421347e47fc65bdb4ce56be333f3fe4024",
+   "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649",
+   "retired": {
+    "date": "2026-12-30",
+    "reason": "orion-web-v917 carries it. The page the site served on 2026-12-30 09:27Z already has the handler posting keyctrl:k:notloggedin / :open / :threw: forward-applying this patch to the fetched index.html answers \"Reversed (or previously applied) patch detected! Skipping patch\", and reversing it from the shipped file succeeds at line 6864 with an offset of 13 - so the change is upstream and the hunk has nothing left to do. The instrument it added is what the ctrl+k row needs and the page now carries it, so the row is retired rather than re-cut against a base that already has it. Its two hashes stay: they are the v915 chain this was cut and shipped against, and a retired row is still a record."
    }
   }
  ],
@@ -7255,14 +7255,14 @@
    "upstream_sha256": "abce3bc70cb72a67a83a7dfc6fa77393e7753321f8dc3b792e683ee2005ebc35"
   },
   "boot.html": {
-   "sha256": "508eb2fbb14cd2eb260c1a2f95e9c4c8dd5e60ba55b47562740474d5e53a177d",
+   "sha256": "e2147818bd76850e98bc264970b574869fc8205a7e671d20374c22bfe93322d1",
    "bytes": 13180,
-   "upstream_sha256": "508eb2fbb14cd2eb260c1a2f95e9c4c8dd5e60ba55b47562740474d5e53a177d"
+   "upstream_sha256": "e2147818bd76850e98bc264970b574869fc8205a7e671d20374c22bfe93322d1"
   },
   "build.json": {
-   "sha256": "f5125c183c653c56baba9e574537ea48c1bf65d7af6192326586f8ce890529c6",
+   "sha256": "a744f93dd3ba485275def53ed763c29942d666690eaccc5f03749aa12c453af2",
    "bytes": 171,
-   "no_upstream_reason": "differs from upstream in 2 cell(s) at the pin: the declared fills and any hand-authored edit are the difference, and build/shell-fill-cells.json is the record of the fills"
+   "upstream_sha256": "a744f93dd3ba485275def53ed763c29942d666690eaccc5f03749aa12c453af2"
   },
   "favicon-16.png": {
    "sha256": "9518d9e7ad2ce8f983db03cb3ab5f777c505d077bfedeebb0657ea773535a5d9",
@@ -7350,9 +7350,9 @@
    "no_upstream_reason": "no upstream at the pin: the site serves no file at this path on the pin"
   },
   "index.html": {
-   "sha256": "73696cb1db359ff0b7e730e8a69b66e1b29d87877326bedbc5a14345ad3ab039",
-   "bytes": 1995907,
-   "no_upstream_reason": "differs from the site's bytes and is not JSON, so the difference is not countable here"
+   "sha256": "037070e7874bb0ac0eb76985b026e00b3c1afbafd33a9d889f815b67ac33ef85",
+   "bytes": 1997454,
+   "upstream_sha256": "037070e7874bb0ac0eb76985b026e00b3c1afbafd33a9d889f815b67ac33ef85"
   },
   "lang/af.json": {
    "sha256": "3fd0c5e665a0d466918631905030b14004fadac841c0a3143327f400200e1826",
@@ -7849,9 +7849,9 @@
    "upstream_sha256": "87e6d2f83aecb05072f3bb059015d67ede7340cf00f186c225b88a8af03b3831"
   },
   "manifest-files.json": {
-   "sha256": "844e9b46253764475e1702d971afdee7531ee9211f71a6cd400d6fb112fc45fb",
+   "sha256": "c30653583a68987390324faa9f525cabedc44e9f05d2d1964cf402494f9318bf",
    "bytes": 165644,
-   "upstream_sha256": "844e9b46253764475e1702d971afdee7531ee9211f71a6cd400d6fb112fc45fb"
+   "upstream_sha256": "c30653583a68987390324faa9f525cabedc44e9f05d2d1964cf402494f9318bf"
   },
   "manifest.webmanifest": {
    "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
@@ -7859,9 +7859,9 @@
    "upstream_sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427"
   },
   "motion.html": {
-   "sha256": "263e3076b1cbd960e157edda0d8682e672c0cf0874897239ab42fbbb1423e46d",
+   "sha256": "795dd2190c8fcacd6cd2fc384316f4be39b7a3b3c56f5afae94568bb904c4ccf",
    "bytes": 5480,
-   "upstream_sha256": "263e3076b1cbd960e157edda0d8682e672c0cf0874897239ab42fbbb1423e46d"
+   "upstream_sha256": "795dd2190c8fcacd6cd2fc384316f4be39b7a3b3c56f5afae94568bb904c4ccf"
   },
   "og.png": {
    "sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9",
@@ -7869,9 +7869,9 @@
    "upstream_sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9"
   },
   "opening.html": {
-   "sha256": "44765993580f6517bd19a0b5d8922cca2139947f12a84df4c85d0a3bca1270cb",
+   "sha256": "e6db38c55d1408efab11d0e020c859d4e9f40d5fb773ec884b6521b738893162",
    "bytes": 11824,
-   "upstream_sha256": "44765993580f6517bd19a0b5d8922cca2139947f12a84df4c85d0a3bca1270cb"
+   "upstream_sha256": "e6db38c55d1408efab11d0e020c859d4e9f40d5fb773ec884b6521b738893162"
   },
   "orion-bar-glyph-192.png": {
    "sha256": "3bc9168c18bd43b56c0c42bca9ced2b701622217fdb63305ea123c98e7376da9",
@@ -8094,14 +8094,14 @@
    "upstream_sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55"
   },
   "sw.js": {
-   "sha256": "278b242740ea04612288dbcf16ad62eca90a6adf798ee01655c02aee75ccab6f",
+   "sha256": "efde4e938502ff67eb5554d30a69f4ab49dc3d8c0c2d9d2ca152314a414878d2",
    "bytes": 10333,
-   "upstream_sha256": "278b242740ea04612288dbcf16ad62eca90a6adf798ee01655c02aee75ccab6f"
+   "upstream_sha256": "efde4e938502ff67eb5554d30a69f4ab49dc3d8c0c2d9d2ca152314a414878d2"
   },
   "version.json": {
-   "sha256": "62a809b7efb31bcd3f7d776d3d27c9d8f27cd34cce2f18f55b767ed5024d1e17",
+   "sha256": "d96aa987a52cd8fe4170f8839f99030112d881f15550296b977d51db5ca2ac11",
    "bytes": 2349,
-   "upstream_sha256": "62a809b7efb31bcd3f7d776d3d27c9d8f27cd34cce2f18f55b767ed5024d1e17"
+   "upstream_sha256": "d96aa987a52cd8fe4170f8839f99030112d881f15550296b977d51db5ca2ac11"
   },
   "wall/201-fold-sweep-dark.jpg": {
    "sha256": "e30d3e52029cfe7c07d15cc42ba18fb850895d90dda69f18e66db2a19e1dbb6f",
@@ -8788,10 +8788,10 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-30T09:28:05+00:00",
+   "rebaselined_at": "2026-12-30T14:55:44+00:00",
    "previous_sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
    "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
-   "generator": "orion-web tools/lang_index.py at commit 5a93f2890034",
+   "generator": "orion-web tools/lang_index.py at commit fb0849ba0e3c",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
  ]
