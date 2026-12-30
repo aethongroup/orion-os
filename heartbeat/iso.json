@@ -1,1 +1,1 @@
-{"at":"2026-12-30T03:15:55Z","run":"52645634462","job":"build","phase":"stage 2b: waiting for the live console's shell, 120s of 480s","stage":"serial-gate","elapsed":4363}
+{"at":"2026-12-30T03:16:26Z","run":"52645634462","job":"build","phase":"stage 2b: add orion.serial=1 to the installed boot configuration (from the live system) [still in step 74, the first boot of the installed system: 682s of 5400s (script 4394s), last sign of life 13s ago]","stage":"none","elapsed":4394}
