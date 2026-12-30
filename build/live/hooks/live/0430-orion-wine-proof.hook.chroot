@@ -39,10 +39,14 @@ apt-get update || { echo "0430-orion-wine-proof: apt-get update failed, so nothi
 apt-get install -y --no-install-recommends wine wine64 wine32:i386 fonts-wine \
   || { echo "0430-orion-wine-proof: installing wine/wine64/wine32 failed; see the apt output above"; exit 1; }
 
-V="$(HOME=/root wine --version 2>&1 || true)"
+# STDOUT ONLY, AND THE FIRST LINE. Wine prints its version on stdout and, when it is run as root,
+# a warning on stderr - and in the chroot it is root. Reading both together put "wine: warning: ..."
+# first and this check would have stopped the build for a Wine that was working perfectly. The check
+# is for the version line, so it reads the version line.
+V="$(HOME=/root wine --version 2>/dev/null | head -1 || true)"
 case "$V" in
   wine-*) ;;
-  *) echo "0430-orion-wine-proof: wine is installed but does not run: ${V:-no answer}"; exit 1 ;;
+  *) echo "0430-orion-wine-proof: wine is installed but does not answer --version on stdout: ${V:-no answer}"; exit 1 ;;
 esac
 # The marker is how anything downstream can tell this image from the disc without guessing: the file
 # exists only here, and it carries the version that was actually installed.
