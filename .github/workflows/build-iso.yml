@@ -168,6 +168,19 @@ jobs:
       # machine that is working is not a measurement, and the only way to tell that from a row that
       # was quietly weakened is a fixture that fails on the old rule and passes on the new one. Each
       # build/tests/*-row.sh carries both halves.
+      # PILLOW, PINNED, BEFORE THE ROWS THAT READ PIXELS. Measured 2026-12-30 on run 52644021349, the first run
+      # that reached the row fixtures at all: build/tests/palette-row.sh and the first-boot button row read
+      # frames, and on a runner without Pillow they died with ModuleNotFoundError and reported it as five failed
+      # assertions - a fixture that could not look, reding the build as if the page were wrong. The same pinned
+      # install the hygiene sweep uses, for the same reason: the version is fixed so a frame threshold does not
+      # move because a runner image changed.
+      - name: Pillow, pinned, so the rows that read frames measure instead of failing to
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check 'pillow==12.3.0'
+          python3 -c "import PIL, sys; print('Pillow', PIL.__version__); sys.exit(0 if PIL.__version__ == '12.3.0' else 1)"
+
       - name: The rows' own verdicts are tested before they judge a boot
         timeout-minutes: 5
         run: |
