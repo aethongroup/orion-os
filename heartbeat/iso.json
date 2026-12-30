@@ -1,1 +1,1 @@
-{"at":"2026-12-30T06:21:54Z","run":"52645634462","job":"note","phase":"cancelled (in run 52645634462 on main (head 64038f52a335bbad204a84fa20b9f68c10d758c0))","stage":"cancelled","elapsed":0}
+{"at":"2026-12-30T11:00:14Z","run":"52731703515","job":"build","phase":"boot test: shell-pin","stage":"boot","elapsed":1}
