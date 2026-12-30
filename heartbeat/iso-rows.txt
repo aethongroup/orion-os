@@ -68,3 +68,4 @@ wine-winrar|the Windows build of winrar opens a window under Wine (nothing was s
 windows-support|this system has Windows support installed - put there by a command line rather than the card (wine_by=unattended; this harness ran orion-firstboot --accept-wine in stage 4g, to have an .exe to open) - so the rows above are about the programs rather than about a missing package (wine state: yes; 8 Windows program row(s) above this one)|-|proven
 holdblocks|apt refuses a kernel upgrade because of the hold (apt said: Held package)|install-logs/serial-boot2.log|proven
 newkernel|the newer kernel installs when the hold is overridden (not attempted: only 1560 MB free on the installed disk, and the update needs about 2500 MB)|install-logs/serial-boot2.log|failed
+whichnew|the default boot runs the newer kernel (it ran 6.1.0-50-amd64, newer on disk is unknown)|install-41-newkernel-desktop.png|failed
