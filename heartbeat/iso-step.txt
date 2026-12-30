@@ -1,7 +1,4 @@
-lled,zoom:installed
-OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
-OK: ORIONSTEP_fb_close
-  close the setup card at done=7, in flight claude:installed,copilot:installed,discord:installed,fiddle:downloading47%,firefox:installed,github-desktop:installed,ident:installed,kirocrew:iinstalled,node26:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1258 nowindow
+elegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1258 nowindow
 OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
   [1013s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installing,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,github-desktop:installed,ident:installled,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
@@ -161,3 +158,6 @@ CLAIM proven    firstboot-network: with a network the first boot installs the pi
 CLAIM unproven  firstboot-card-close: closing the setup card leaves the first boot installing (not measured: the card was not closed - FBCLOSE=pid=1258 nowindow) [-]
 CLAIM unproven  firstboot-card-return: the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed) [-]
 PHASE 14:16:39 +7934s :: stage 4e: the Windows support question answers itself with not now
+Windows support answer at first boot: wine=no by=default
+CLAIM proven    firstboot-wine-default: nobody answered the Windows support question, and the first boot left it at not now instead of downloading 1 GB by itself (wine=no, by=default) [install-35-ready.png]
+PHASE 14:16:45 +7940s :: stage 4f: every installed program has to open a window
