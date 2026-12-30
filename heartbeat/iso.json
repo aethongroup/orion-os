@@ -1,1 +1,1 @@
-{"at":"2026-12-30T05:41:28Z","run":"52645634462","job":"build","phase":"holdblocks: waiting for the guest step newkernel to finish, 600s of 2400s","stage":"holdblocks","elapsed":13096}
+{"at":"2026-12-30T05:49:49Z","run":"52645634462","job":"build","phase":"guest step setup, up to 120s","stage":"guest step setup, up to 120s","elapsed":396}
