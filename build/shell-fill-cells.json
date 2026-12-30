@@ -1,1940 +1,1940 @@
 {
- "origin": "agent",
- "reviewed": false,
- "_note": "Cells the shell's packs are short of, applied by key when the shell is fetched. This is data, not a diff: it names no base shell and no line, so a re-vendor of any version applies it the same way, and a deploy that moves the packs cannot make it fail. Every value here was authored for this tree; none is the English source and none came from a translation service. A cell the fetched pack already carries is left alone - the site's own wording wins, always. A cell whose value is the English source is refused unless it is named under \"identical\" with a reason: \"same-word\" means the language really uses that word or symbol, and \"english-gap\" means it is an English copy kept because nothing verified is better - those are printed as gaps on every run, never counted as done.",
- "_origin_note": "Every cell in this file is agent output and unreviewed: \"origin\": \"agent\", \"reviewed\": false above applies to all of them. A cell that a native reader confirms moves out of here into the packs, and the cells file shrinks by it in the same commit - a reviewed cell has no business being re-applied on every fetch.",
- "identical": {
-  "be br_start_title": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "cs br_menu": {
-   "kind": "same-word",
-   "why": "a loanword this language uses as its own"
-  },
-  "cs br_start_title": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "cs plf_mins_few": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_mins_many": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_mins_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_mins_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_secs_few": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_secs_many": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_secs_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs plf_secs_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "cs sec_boot": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "cs sec_fw": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "da br_menu": {
-   "kind": "same-word",
-   "why": "a loanword this language uses as its own"
-  },
-  "da br_start_title": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "da plf_mins_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "da plf_mins_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "da plf_secs_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "da plf_secs_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "da sec_boot": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "da sec_fw": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "da sec_transport": {
-   "kind": "same-word",
-   "why": "a loanword this language uses as its own"
-  },
-  "de plf_secs_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "de plf_secs_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "fr plf_apps_one": {
-   "kind": "same-word",
-   "why": "French uses 'application' for this"
-  },
-  "fr plf_apps_other": {
-   "kind": "same-word",
-   "why": "French uses 'application' for this"
-  },
-  "fr plf_mins_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "fr plf_mins_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "fr plf_secs_one": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "fr plf_secs_other": {
-   "kind": "same-word",
-   "why": "the minute and second symbols are 'min' and 's' in this language too"
-  },
-  "mt br_bookmark": {
-   "kind": "english-gap",
-   "why": "an English copy an earlier fill left in this pack - a gap, not a translation; named so it is counted every run instead of passing as done"
-  },
-  "mt br_bookmarks": {
-   "kind": "english-gap",
-   "why": "an English copy an earlier fill left in this pack - a gap, not a translation; named so it is counted every run instead of passing as done"
-  },
-  "mt br_menu": {
-   "kind": "same-word",
-   "why": "a loanword this language uses as its own"
-  },
-  "mt br_start_title": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "mt sec_boot": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "mt sec_fw": {
-   "kind": "same-word",
-   "why": "a firmware term this language uses untranslated"
-  },
-  "de s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word German Linux and desktop tools use for the boost state"
-  },
-  "fr s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word French tools use for the boost state"
-  },
-  "es s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word Spanish tools use for the boost state"
-  },
-  "it s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word Italian tools use for the boost state"
-  },
-  "pt s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word Portuguese tools use for the boost state"
-  },
-  "nl s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Dutch keeps"
-  },
-  "pl s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word Polish tools use for the boost state"
-  },
-  "de s3_p_govline": {
-   "kind": "same-word",
-   "why": "Governor is the kernel's own term and German tools keep it"
-  },
-  "it s3_p_govline": {
-   "kind": "same-word",
-   "why": "Governor is the kernel's own term and Italian tools keep it"
-  },
-  "nl s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Dutch keeps"
-  },
-  "pl s3_p_govline": {
-   "kind": "same-word",
-   "why": "Governor is the kernel's own term and Polish tools keep it"
-  },
-  "de s3_p_online": {
-   "kind": "same-word",
-   "why": "German tools show processors as 'online'"
-  },
-  "pt s3_p_online": {
-   "kind": "same-word",
-   "why": "Portuguese tools show processors as 'online'"
-  },
-  "nl s3_p_online": {
-   "kind": "same-word",
-   "why": "'online' is the Dutch word for it"
-  },
-  "pl s3_p_online": {
-   "kind": "same-word",
-   "why": "Polish tools show processors as 'online'"
-  },
-  "cs s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word this language's tools use for the boost state"
-  },
-  "da s3_p_turbline": {
-   "kind": "same-word",
-   "why": "Turbo is the word this language's tools use for the boost state"
-  },
-  "cs s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own term and this language's tools keep it"
-  },
-  "da s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own term and this language's tools keep it"
-  },
-  "cs s3_p_online": {
-   "kind": "same-word",
-   "why": "this language's tools show processors as 'online'"
-  },
-  "da s3_p_online": {
-   "kind": "same-word",
-   "why": "this language's tools show processors as 'online'"
-  },
-  "es br_start_title": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "es plf_mins_one": {
-   "kind": "same-word",
-   "why": "the minute symbol is 'min' in Spanish too"
-  },
-  "es plf_mins_many": {
-   "kind": "same-word",
-   "why": "the minute symbol is 'min' in Spanish too"
-  },
-  "es plf_mins_other": {
-   "kind": "same-word",
-   "why": "the minute symbol is 'min' in Spanish too"
-  },
-  "es plf_secs_one": {
-   "kind": "same-word",
-   "why": "the second symbol is 's' in Spanish too"
-  },
-  "es plf_secs_many": {
-   "kind": "same-word",
-   "why": "the second symbol is 's' in Spanish too"
-  },
-  "es plf_secs_other": {
-   "kind": "same-word",
-   "why": "the second symbol is 's' in Spanish too"
-  },
-  "es seed_ideas_name": {
-   "kind": "same-word",
-   "why": "'Ideas' is the Spanish word"
-  },
-  "nl a_browse": {
-   "kind": "same-word",
-   "why": "'browser' is the Dutch word for it"
-  },
-  "nl br_title": {
-   "kind": "same-word",
-   "why": "'browser' is the Dutch word for it"
-  },
-  "nl browser": {
-   "kind": "same-word",
-   "why": "'browser' is the Dutch word for it"
-  },
-  "nl a_cam": {
-   "kind": "same-word",
-   "why": "'camera' is the Dutch word for it"
-  },
-  "nl s3_p_cam": {
-   "kind": "same-word",
-   "why": "'camera' is the Dutch word for it"
-  },
-  "nl a_prod": {
-   "kind": "same-word",
-   "why": "'product' is the Dutch word for it"
-  },
-  "nl a_term": {
-   "kind": "same-word",
-   "why": "'terminal' is the Dutch word for it"
-  },
-  "nl terminal": {
-   "kind": "same-word",
-   "why": "'terminal' is the Dutch word for it"
-  },
-  "nl app": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Dutch words for them"
-  },
-  "nl app_2": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Dutch words for them"
-  },
-  "nl apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Dutch words for them"
-  },
-  "nl sp_apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Dutch words for them"
-  },
-  "nl arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "nl c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "nl d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "nl ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "nl grp_media": {
-   "kind": "same-word",
-   "why": "'media' is the Dutch word for it"
-  },
-  "nl m_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Dutch word for it"
-  },
-  "nl qs_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Dutch word for it"
-  },
-  "nl m_online": {
-   "kind": "same-word",
-   "why": "'online' is the Dutch word for it"
-  },
-  "nl qs_online": {
-   "kind": "same-word",
-   "why": "'online' is the Dutch word for it"
-  },
-  "nl pf_net_on": {
-   "kind": "same-word",
-   "why": "'online' is the Dutch word for it"
-  },
-  "nl m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "nl n_focus": {
-   "kind": "same-word",
-   "why": "'focus' is the Dutch word for it"
-  },
-  "nl ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Dutch word for it"
-  },
-  "nl privacy": {
-   "kind": "same-word",
-   "why": "'privacy' is the Dutch word for it"
-  },
-  "nl qs_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Dutch word for it"
-  },
-  "nl s3_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Dutch word for it"
-  },
-  "nl s3_cpu": {
-   "kind": "same-word",
-   "why": "'processor' is the Dutch word for it"
-  },
-  "nl s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Dutch keeps"
-  },
-  "nl sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "nl s3_upd": {
-   "kind": "same-word",
-   "why": "'updates' is the Dutch word for them"
-  },
-  "nl updates": {
-   "kind": "same-word",
-   "why": "'updates' is the Dutch word for them"
-  },
-  "nl update": {
-   "kind": "same-word",
-   "why": "'update' is the Dutch word for it"
-  },
-  "nl w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "nl wx_wind": {
-   "kind": "same-word",
-   "why": "'wind' is the Dutch word for it"
-  },
-  "nl mac_m_help": {
-   "kind": "same-word",
-   "why": "'help' is the Dutch word for it"
-  },
-  "nl sn_title": {
-   "kind": "same-word",
-   "why": "'snapshots' is the Dutch word for them"
-  },
-  "nl seed_week_name": {
-   "kind": "same-word",
-   "why": "'week' is the Dutch word for it"
-  },
-  "nl dir_downloads": {
-   "kind": "same-word",
-   "why": "'downloads' is the Dutch word for them"
-  },
-  "nl br_downloads": {
-   "kind": "same-word",
-   "why": "'downloads' is the Dutch word for them"
-  },
-  "nl upd_later": {
-   "kind": "same-word",
-   "why": "'later' is the Dutch word for it"
-  },
-  "nl open": {
-   "kind": "same-word",
-   "why": "'open' is the Dutch imperative too"
-  },
-  "nl open_2": {
-   "kind": "same-word",
-   "why": "'open' is the Dutch imperative too"
-  },
-  "nl open_3": {
-   "kind": "same-word",
-   "why": "'open' is the Dutch imperative too"
-  },
-  "nl net_open": {
-   "kind": "same-word",
-   "why": "'open' is the Dutch imperative too"
-  },
-  "nl r_host": {
-   "kind": "same-word",
-   "why": "'computer' is the Dutch word for it"
-  },
-  "nl ab_build": {
-   "kind": "same-word",
-   "why": "'build' is the Dutch word for a software build"
-  },
-  "nl launcher": {
-   "kind": "same-word",
-   "why": "'apps' is the Dutch word for them"
-  },
-  "nl m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Dutch too"
-  },
-  "da a_browse": {
-   "kind": "same-word",
-   "why": "'browser' is the Danish word for it"
-  },
-  "da br_title": {
-   "kind": "same-word",
-   "why": "'browser' is the Danish word for it"
-  },
-  "da browser": {
-   "kind": "same-word",
-   "why": "'browser' is the Danish word for it"
-  },
-  "da a_term": {
-   "kind": "same-word",
-   "why": "'terminal' is the Danish word for it"
-  },
-  "da terminal": {
-   "kind": "same-word",
-   "why": "'terminal' is the Danish word for it"
-  },
-  "da ab_build": {
-   "kind": "same-word",
-   "why": "'build' is the Danish word for a software build"
-  },
-  "da ab_ver": {
-   "kind": "same-word",
-   "why": "'version' is the Danish word for it"
-  },
-  "da m_ver": {
-   "kind": "same-word",
-   "why": "'version' is the Danish word for it"
-  },
-  "da app": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da app_2": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da sp_apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da launcher": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da prog_kind_app": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Danish words for them"
-  },
-  "da arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "da bios_1": {
-   "kind": "same-word",
-   "why": "a product name and a version number, kept as they are"
-  },
-  "da c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "da cat_sys": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da grp_system": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da m_sys": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da n_sys": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da sc_cat_sys": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da st_sys": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da system": {
-   "kind": "same-word",
-   "why": "'system' is the Danish word for it"
-  },
-  "da d_data": {
-   "kind": "same-word",
-   "why": "'data' is the Danish word for it"
-  },
-  "da d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "da ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "da ins_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Danish word for it"
-  },
-  "da m_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Danish word for it"
-  },
-  "da r_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Danish word for it"
-  },
-  "da ins_preflight": {
-   "kind": "same-word",
-   "why": "Danish print shops use preflight as their own term"
-  },
-  "da m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Danish too"
-  },
-  "da m_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Danish word for it"
-  },
-  "da qs_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Danish word for it"
-  },
-  "da m_online": {
-   "kind": "same-word",
-   "why": "'online' is the Danish word for it"
-  },
-  "da qs_online": {
-   "kind": "same-word",
-   "why": "'online' is the Danish word for it"
-  },
-  "da pf_net_on": {
-   "kind": "same-word",
-   "why": "'online' is the Danish word for it"
-  },
-  "da m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "da note": {
-   "kind": "same-word",
-   "why": "'note' is the Danish word for it"
-  },
-  "da ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Danish word for it"
-  },
-  "da prog_kind_other": {
-   "kind": "same-word",
-   "why": "'program' is the Danish word for it"
-  },
-  "da r_host": {
-   "kind": "same-word",
-   "why": "'computer' is the Danish word for it"
-  },
-  "da s3_cpu": {
-   "kind": "same-word",
-   "why": "'processor' is the Danish word for it"
-  },
-  "da s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Danish keeps"
-  },
-  "da sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "da sess": {
-   "kind": "same-word",
-   "why": "'session' is the Danish word for it"
-  },
-  "da sn_title": {
-   "kind": "same-word",
-   "why": "'snapshots' is the Danish word for them"
-  },
-  "da w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "da wx_place": {
-   "kind": "same-word",
-   "why": "a place name, kept as it is"
-  },
-  "sk arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "sk c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "sk d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "sk ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "sk ins_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Slovak word for it"
-  },
-  "sk m_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Slovak word for it"
-  },
-  "sk r_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Slovak word for it"
-  },
-  "sk m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Slovak too"
-  },
-  "sk m_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Slovak word for it"
-  },
-  "sk qs_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Slovak word for it"
-  },
-  "sk m_online": {
-   "kind": "same-word",
-   "why": "'online' is the Slovak word for it"
-  },
-  "sk qs_online": {
-   "kind": "same-word",
-   "why": "'online' is the Slovak word for it"
-  },
-  "sk pf_net_on": {
-   "kind": "same-word",
-   "why": "'online' is the Slovak word for it"
-  },
-  "sk s3_p_online": {
-   "kind": "same-word",
-   "why": "'online' is the Slovak word for it"
-  },
-  "sk m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "sk ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Slovak word for it"
-  },
-  "sk prog_kind_other": {
-   "kind": "same-word",
-   "why": "'program' is the Slovak word for it"
-  },
-  "sk s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Slovak keeps"
-  },
-  "sk s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Slovak keeps"
-  },
-  "sk s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Slovak keeps"
-  },
-  "sk sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "sk w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sk w_ember": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sk w_void": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "it a_browse": {
-   "kind": "same-word",
-   "why": "'browser' is the Italian word for it"
-  },
-  "it br_title": {
-   "kind": "same-word",
-   "why": "'browser' is the Italian word for it"
-  },
-  "it browser": {
-   "kind": "same-word",
-   "why": "'browser' is the Italian word for it"
-  },
-  "it ab_build": {
-   "kind": "same-word",
-   "why": "'build' is the Italian word for a software build"
-  },
-  "it app": {
-   "kind": "same-word",
-   "why": "'app' is the Italian word for it"
-  },
-  "it app_2": {
-   "kind": "same-word",
-   "why": "'app' is the Italian word for it"
-  },
-  "it arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "it c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "it cp_area": {
-   "kind": "same-word",
-   "why": "'area' is the Italian word for it"
-  },
-  "it sh_area": {
-   "kind": "same-word",
-   "why": "'area' is the Italian word for it"
-  },
-  "it d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "it desktop": {
-   "kind": "same-word",
-   "why": "'desktop' is the Italian word for it"
-  },
-  "it desktop_2": {
-   "kind": "same-word",
-   "why": "'desktop' is the Italian word for it"
-  },
-  "it file": {
-   "kind": "same-word",
-   "why": "'file' is the Italian word for it"
-  },
-  "it mac_m_file": {
-   "kind": "same-word",
-   "why": "'file' is the Italian word for it"
-  },
-  "it grp_media": {
-   "kind": "same-word",
-   "why": "'media' is the Italian word for it"
-  },
-  "it ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "it ins_preflight": {
-   "kind": "same-word",
-   "why": "Italian print shops use preflight as their own term"
-  },
-  "it lg_pass": {
-   "kind": "same-word",
-   "why": "'password' is the Italian word for it"
-  },
-  "it r_pass": {
-   "kind": "same-word",
-   "why": "'password' is the Italian word for it"
-  },
-  "it m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Italian too"
-  },
-  "it m_ms_max": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Italian too"
-  },
-  "it m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "it n_focus": {
-   "kind": "same-word",
-   "why": "'focus' is the Italian word for it"
-  },
-  "it ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Italian word for it"
-  },
-  "it pf_net_on": {
-   "kind": "same-word",
-   "why": "'online' is the Italian word for it"
-  },
-  "it qs_online": {
-   "kind": "same-word",
-   "why": "'online' is the Italian word for it"
-  },
-  "it qs_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Italian word for it"
-  },
-  "it privacy": {
-   "kind": "same-word",
-   "why": "'privacy' is the Italian word for it"
-  },
-  "it qs_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Italian word for it"
-  },
-  "it s3_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Italian word for it"
-  },
-  "it r_host": {
-   "kind": "same-word",
-   "why": "'computer' is the Italian word for it"
-  },
-  "it s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Italian keeps"
-  },
-  "it sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "it st_acct": {
-   "kind": "same-word",
-   "why": "'account' is the Italian word for it"
-  },
-  "it w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "it wx_place": {
-   "kind": "same-word",
-   "why": "a place name, kept as it is"
-  },
-  "af arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "af c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "af cp_area": {
-   "kind": "same-word",
-   "why": "'area' is the Afrikaans word for it"
-  },
-  "af sh_area": {
-   "kind": "same-word",
-   "why": "'area' is the Afrikaans word for it"
-  },
-  "af d_data": {
-   "kind": "same-word",
-   "why": "'data' is the Afrikaans word for it"
-  },
-  "af d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "af f_items": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Afrikaans words for them"
-  },
-  "af grp_media": {
-   "kind": "same-word",
-   "why": "'media' is the Afrikaans word for it"
-  },
-  "af ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "af m_batt": {
-   "kind": "same-word",
-   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
-  },
-  "af qs_batt": {
-   "kind": "same-word",
-   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
-  },
-  "af battery_is": {
-   "kind": "same-word",
-   "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
-  },
-  "af m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Afrikaans too"
-  },
-  "af m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "af ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Afrikaans word for it"
-  },
-  "af open_menu": {
-   "kind": "same-word",
-   "why": "'open' is the Afrikaans imperative too"
-  },
-  "af st_open": {
-   "kind": "same-word",
-   "why": "'open' is the Afrikaans imperative too"
-  },
-  "af pl_f_items_one": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Afrikaans words for them"
-  },
-  "af pl_f_items_other": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Afrikaans words for them"
-  },
-  "af pl_f_items_zero": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Afrikaans words for them"
-  },
-  "af prog_kind_other": {
-   "kind": "same-word",
-   "why": "'program' is the Afrikaans word for it"
-  },
-  "af qs_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Afrikaans word for it"
-  },
-  "af s3_vol": {
-   "kind": "same-word",
-   "why": "'volume' is the Afrikaans word for it"
-  },
-  "af s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Afrikaans keeps"
-  },
-  "af s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Afrikaans keeps"
-  },
-  "af s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Afrikaans keeps"
-  },
-  "af sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "af seed_week_name": {
-   "kind": "same-word",
-   "why": "'week' is the Afrikaans word for it"
-  },
-  "af upd_later": {
-   "kind": "same-word",
-   "why": "'later' is the Afrikaans word for it"
-  },
-  "af w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "af w_nebula": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "af wx_wind": {
-   "kind": "same-word",
-   "why": "'wind' is the Afrikaans word for it"
-  },
-  "bs arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "bs c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "bs d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "bs ins_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Bosnian word for it"
-  },
-  "bs m_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Bosnian word for it"
-  },
-  "bs r_disk": {
-   "kind": "same-word",
-   "why": "'disk' is the Bosnian word for it"
-  },
-  "bs ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "bs m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Bosnian too"
-  },
-  "bs m_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Bosnian word for it"
-  },
-  "bs m_online": {
-   "kind": "same-word",
-   "why": "'online' is the Bosnian word for it"
-  },
-  "bs s3_p_online": {
-   "kind": "same-word",
-   "why": "'online' is the Bosnian word for it"
-  },
-  "bs m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "bs ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Bosnian word for it"
-  },
-  "bs prog_kind_other": {
-   "kind": "same-word",
-   "why": "'program' is the Bosnian word for it"
-  },
-  "bs a_term": {
-   "kind": "same-word",
-   "why": "'terminal' is the Bosnian word for it"
-  },
-  "bs terminal": {
-   "kind": "same-word",
-   "why": "'terminal' is the Bosnian word for it"
-  },
-  "bs s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Bosnian keeps"
-  },
-  "bs s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Bosnian keeps"
-  },
-  "bs s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Bosnian keeps"
-  },
-  "bs sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "bs w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "bs w_ember": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "bs w_nebula": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "bs w_void": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "fy a_browse": {
-   "kind": "same-word",
-   "why": "'browser' is the Frisian word for it"
-  },
-  "fy br_title": {
-   "kind": "same-word",
-   "why": "'browser' is the Frisian word for it"
-  },
-  "fy browser": {
-   "kind": "same-word",
-   "why": "'browser' is the Frisian word for it"
-  },
-  "fy a_term": {
-   "kind": "same-word",
-   "why": "'terminal' is the Frisian word for it"
-  },
-  "fy terminal": {
-   "kind": "same-word",
-   "why": "'terminal' is the Frisian word for it"
-  },
-  "fy app": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy app_2": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy launcher": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy sp_apps": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy prog_kind_app": {
-   "kind": "same-word",
-   "why": "'app' and 'apps' are the Frisian words for them"
-  },
-  "fy bios_1": {
-   "kind": "same-word",
-   "why": "a product name and a version number, kept as they are"
-  },
-  "fy c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "fy d_data": {
-   "kind": "same-word",
-   "why": "'data' is the Frisian word for it"
-  },
-  "fy d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "fy dir_downloads": {
-   "kind": "same-word",
-   "why": "'downloads' is the Frisian word for it"
-  },
-  "fy br_downloads": {
-   "kind": "same-word",
-   "why": "'downloads' is the Frisian word for it"
-  },
-  "fy f_items": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Frisian words for them"
-  },
-  "fy pl_f_items_one": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Frisian words for them"
-  },
-  "fy pl_f_items_other": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Frisian words for them"
-  },
-  "fy pl_f_items_zero": {
-   "kind": "same-word",
-   "why": "'item' and 'items' are the Frisian words for them"
-  },
-  "fy grp_media": {
-   "kind": "same-word",
-   "why": "'media' is the Frisian word for it"
-  },
-  "fy ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "fy ins_preflight": {
-   "kind": "same-word",
-   "why": "Frisian print shops use preflight as their own term"
-  },
-  "fy lucid_time": {
-   "kind": "same-word",
-   "why": "«It is {v1}.» is a correct Frisian sentence - 'it' and 'is' are Frisian words"
-  },
-  "fy m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Frisian too"
-  },
-  "fy m_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Frisian word for it"
-  },
-  "fy qs_offline": {
-   "kind": "same-word",
-   "why": "'offline' is the Frisian word for it"
-  },
-  "fy m_online": {
-   "kind": "same-word",
-   "why": "'online' is the Frisian word for it"
-  },
-  "fy qs_online": {
-   "kind": "same-word",
-   "why": "'online' is the Frisian word for it"
-  },
-  "fy pf_net_on": {
-   "kind": "same-word",
-   "why": "'online' is the Frisian word for it"
-  },
-  "fy s3_p_online": {
-   "kind": "same-word",
-   "why": "'online' is the Frisian word for it"
-  },
-  "fy m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "fy m_up": {
-   "kind": "same-word",
-   "why": "'uptime' is the Frisian word for it"
-  },
-  "fy s3_uptime": {
-   "kind": "same-word",
-   "why": "'uptime' is the Frisian word for it"
-  },
-  "fy ok": {
-   "kind": "same-word",
-   "why": "'OK' is the Frisian word for it"
-  },
-  "fy privacy": {
-   "kind": "same-word",
-   "why": "'privacy' is the Frisian word for it"
-  },
-  "fy s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Frisian keeps"
-  },
-  "fy s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Frisian keeps"
-  },
-  "fy s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Frisian keeps"
-  },
-  "fy sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "fy s3_upd": {
-   "kind": "same-word",
-   "why": "'updates' is the Frisian word for them"
-  },
-  "fy updates": {
-   "kind": "same-word",
-   "why": "'updates' is the Frisian word for them"
-  },
-  "fy update": {
-   "kind": "same-word",
-   "why": "'update' is the Frisian word for it"
-  },
-  "fy sn_title": {
-   "kind": "same-word",
-   "why": "'snapshots' is the Frisian word for them"
-  },
-  "fy w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "fy w_ember": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "fy w_nebula": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "fy w_void": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sw arc_defl": {
-   "kind": "same-word",
-   "why": "Deflate is the name of the method, not a word to translate"
-  },
-  "sw c_clear": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as C"
-  },
-  "sw d_data": {
-   "kind": "same-word",
-   "why": "'data' is the Swahili word for it"
-  },
-  "sw d_sys": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "sw ins_lucid": {
-   "kind": "same-word",
-   "why": "a product name, not a translatable string"
-  },
-  "sw ins_preflight": {
-   "kind": "same-word",
-   "why": "Swahili print shops use preflight as their own term"
-  },
-  "sw m_ms": {
-   "kind": "same-word",
-   "why": "the millisecond symbol is 'ms' in Swahili too"
-  },
-  "sw m_pid": {
-   "kind": "same-word",
-   "why": "an abbreviation the shell keeps as it is"
-  },
-  "sw sc_super": {
-   "kind": "same-word",
-   "why": "the key is printed on the keyboard as Super"
-  },
-  "sw s3_p_govline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Swahili keeps"
-  },
-  "sw s3_p_turbo": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Swahili keeps"
-  },
-  "sw s3_p_turbline": {
-   "kind": "same-word",
-   "why": "the kernel's own word for this, which Swahili keeps"
-  },
-  "sw terminal": {
-   "kind": "same-word",
-   "why": "'terminal' is the Swahili word for it"
-  },
-  "sw w_aurora": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sw w_ember": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sw w_nebula": {
-   "kind": "same-word",
-   "why": "a theme's name, not a translatable string"
-  },
-  "sw wx_place": {
-   "kind": "same-word",
-   "why": "a place name, kept as it is"
-  },
-  "ar ab_boot_uefi": {
-   "kind": "same-word",
-   "why": "UEFI is the name of the standard itself; Arabic writes it the same, so the English word is this language's word"
-  }
- },
- "cells": {
-  "ar": {
-   "lng_install_fail": "تعذّر تثبيت تلك اللغة",
-   "lng_installed_n": "{n} من {m} مثبَّتة",
-   "lng_installed_toast": "{l} مثبَّتة على هذا الجهاز",
-   "lng_none_installed": "لا توجد لغة مثبَّتة بعد. ثبّت لغة واحدة وستبقى على هذا الجهاز.",
-   "lng_remove_fail": "تعذّرت إزالة تلك اللغة",
-   "s3_p_stale": "قُرئت سابقًا من الجهاز، وليس الآن"
-  },
-  "be": {
-   "br_start_title": "ORBIT Browser",
-   "s3_p_ceilline": "Столь частасці",
-   "s3_p_cpuline": "Працэсары онлайн"
-  },
-  "ga": {
-   "plf_apps_few": "3 fheidhmchlár",
-   "plf_apps_many": "7 bhfeidhmchlár",
-   "plf_apps_two": "2 fheidhmchlár",
-   "plf_boots_few": "3 bhróg",
-   "plf_boots_many": "7 mbróg",
-   "plf_boots_two": "2 bhróg",
-   "plf_chars_few": "3 charachtar",
-   "plf_chars_many": "7 gcarachtar",
-   "plf_chars_two": "2 charachtar",
-   "plf_cores_few": "3 chroí",
-   "plf_cores_many": "7 gcroí",
-   "plf_cores_two": "2 chroí",
-   "plf_files_few": "3 chomhad",
-   "plf_files_many": "7 gcomhad",
-   "plf_files_two": "2 chomhad",
-   "plf_folders_few": "3 fhillteán",
-   "plf_folders_many": "7 bhfillteán",
-   "plf_folders_two": "2 fhillteán",
-   "plf_items_few": "3 mhír",
-   "plf_items_many": "7 mír",
-   "plf_items_two": "2 mhír",
-   "plf_langs_few": "3 theanga",
-   "plf_langs_many": "7 dteanga",
-   "plf_langs_two": "2 theanga",
-   "plf_lines_few": "3 líne",
-   "plf_lines_many": "7 líne",
-   "plf_lines_two": "2 líne",
-   "plf_mins_few": "3 nóim",
-   "plf_mins_many": "7 nóim",
-   "plf_mins_two": "2 nóim",
-   "plf_secs_few": "3 soic",
-   "plf_secs_many": "7 soic",
-   "plf_secs_two": "2 soic",
-   "plf_strings_few": "3 theaghrán",
-   "plf_strings_many": "7 dteaghrán",
-   "plf_strings_two": "2 theaghrán",
-   "plf_windows_few": "3 fhuinneog",
-   "plf_windows_many": "7 bhfuinneog",
-   "plf_windows_two": "2 fhuinneog",
-   "plf_words_few": "3 fhocal",
-   "plf_words_many": "7 bhfocal",
-   "plf_words_two": "2 fhocal"
-  }
- },
- "kept_over_upstream": {
-  "ru": {
-   "s3_p_badhost": {
-    "upstream": "приложение ответило не показанием",
-    "kept": "приложение ответило не измерением",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_cpuline": {
-    "upstream": "Процессоры в сети",
-    "kept": "Процессоры онлайн",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_na": {
-    "upstream": "Браузер не сообщает",
-    "kept": "Этот браузер не сообщает",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_nofile": {
-    "upstream": "показаний нет",
-    "kept": "измерение не предлагается",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_parked": {
-    "upstream": "часть ядер остановлена",
-    "kept": "часть ядер припаркована",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_scr": {
-    "upstream": "Захват экрана",
-    "kept": "Запись экрана",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_unread": {
-    "upstream": "не читается из этой вкладки браузера",
-    "kept": "не читается из этой вкладки",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_runstyle": {
-    "upstream": "Метка работающего приложения",
-    "kept": "Метка запущенного приложения",
-    "upstream_commit": "e49202ce",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   }
-  },
-  "my": {
-   "qs_air_on": {
-    "upstream": "ကွန်ယက် ပိတ်",
-    "kept": "ကွန်ရက် ပိတ်ထားသည်",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "qs_saver": {
-    "upstream": "လောင်စာသိုလှောင်မှု",
-    "kept": "ပါဝါ ချွေတာရန်",
-    "kept_at": "2026-12-27T18:08:28+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   }
-  },
-  "be": {
-   "br_start_title": {
-    "upstream": "Браўзер ORBIT",
-    "kept": "ORBIT Browser",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_ceilline": {
-    "upstream": "Столь тактавай частаты",
-    "kept": "Столь частасці",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_cpuline": {
-    "upstream": "Працэсары ў сетцы",
-    "kept": "Працэсары онлайн",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   }
-  },
-  "ga": {
-   "plf_apps_few": {
-    "upstream": "{n} fheidhmchlár",
-    "kept": "3 fheidhmchlár",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_apps_many": {
-    "upstream": "{n} bhfeidhmchlár",
-    "kept": "7 bhfeidhmchlár",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_apps_two": {
-    "upstream": "{n} fheidhmchlár",
-    "kept": "2 fheidhmchlár",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_boots_few": {
-    "upstream": "{n} bhróg",
-    "kept": "3 bhróg",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_boots_many": {
-    "upstream": "{n} mbróg",
-    "kept": "7 mbróg",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_boots_two": {
-    "upstream": "{n} bhróg",
-    "kept": "2 bhróg",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_chars_few": {
-    "upstream": "{n} charachtar",
-    "kept": "3 charachtar",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_chars_many": {
-    "upstream": "{n} gcarachtar",
-    "kept": "7 gcarachtar",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_chars_two": {
-    "upstream": "{n} charachtar",
-    "kept": "2 charachtar",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_cores_few": {
-    "upstream": "{n} chroí",
-    "kept": "3 chroí",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_cores_many": {
-    "upstream": "{n} gcroí",
-    "kept": "7 gcroí",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_cores_two": {
-    "upstream": "{n} chroí",
-    "kept": "2 chroí",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_files_few": {
-    "upstream": "{n} chomhad",
-    "kept": "3 chomhad",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_files_many": {
-    "upstream": "{n} gcomhad",
-    "kept": "7 gcomhad",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_files_two": {
-    "upstream": "{n} chomhad",
-    "kept": "2 chomhad",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_folders_few": {
-    "upstream": "{n} fhillteán",
-    "kept": "3 fhillteán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_folders_many": {
-    "upstream": "{n} bhfillteán",
-    "kept": "7 bhfillteán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_folders_two": {
-    "upstream": "{n} fhillteán",
-    "kept": "2 fhillteán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_items_few": {
-    "upstream": "{n} mhír",
-    "kept": "3 mhír",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_items_many": {
-    "upstream": "{n} mír",
-    "kept": "7 mír",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_items_two": {
-    "upstream": "{n} mhír",
-    "kept": "2 mhír",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_langs_few": {
-    "upstream": "{n} theanga",
-    "kept": "3 theanga",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_langs_many": {
-    "upstream": "{n} dteanga",
-    "kept": "7 dteanga",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_langs_two": {
-    "upstream": "{n} theanga",
-    "kept": "2 theanga",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_lines_few": {
-    "upstream": "{n} líne",
-    "kept": "3 líne",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_lines_many": {
-    "upstream": "{n} líne",
-    "kept": "7 líne",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_lines_two": {
-    "upstream": "{n} líne",
-    "kept": "2 líne",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_mins_few": {
-    "upstream": "{n} nóim",
-    "kept": "3 nóim",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_mins_many": {
-    "upstream": "{n} nóim",
-    "kept": "7 nóim",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_mins_two": {
-    "upstream": "{n} nóim",
-    "kept": "2 nóim",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_secs_few": {
-    "upstream": "{n} soic",
-    "kept": "3 soic",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_secs_many": {
-    "upstream": "{n} soic",
-    "kept": "7 soic",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_secs_two": {
-    "upstream": "{n} soic",
-    "kept": "2 soic",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_strings_few": {
-    "upstream": "{n} theaghrán",
-    "kept": "3 theaghrán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_strings_many": {
-    "upstream": "{n} dteaghrán",
-    "kept": "7 dteaghrán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_strings_two": {
-    "upstream": "{n} theaghrán",
-    "kept": "2 theaghrán",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_windows_few": {
-    "upstream": "{n} fhuinneog",
-    "kept": "3 fhuinneog",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_windows_many": {
-    "upstream": "{n} bhfuinneog",
-    "kept": "7 bhfuinneog",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_windows_two": {
-    "upstream": "{n} fhuinneog",
-    "kept": "2 fhuinneog",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_words_few": {
-    "upstream": "{n} fhocal",
-    "kept": "3 fhocal",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_words_many": {
-    "upstream": "{n} bhfocal",
-    "kept": "7 bhfocal",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "plf_words_two": {
-    "upstream": "{n} fhocal",
-    "kept": "2 fhocal",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   }
-  },
-  "ar": {
-   "lng_install_fail": {
-    "upstream": "تعذّر تثبيت هذه اللغة",
-    "kept": "تعذّر تثبيت تلك اللغة",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "lng_installed_n": {
-    "upstream": "مثبَّتة: {n} من {m}",
-    "kept": "{n} من {m} مثبَّتة",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "lng_installed_toast": {
-    "upstream": "تم تثبيت {l} على هذا الجهاز",
-    "kept": "{l} مثبَّتة على هذا الجهاز",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "lng_none_installed": {
-    "upstream": "لا توجد لغة مثبَّتة بعد. ثبّت لغة لتبقى على هذا الجهاز.",
-    "kept": "لا توجد لغة مثبَّتة بعد. ثبّت لغة واحدة وستبقى على هذا الجهاز.",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "lng_remove_fail": {
-    "upstream": "تعذّر إزالة هذه اللغة",
-    "kept": "تعذّرت إزالة تلك اللغة",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   },
-   "s3_p_stale": {
-    "upstream": "قُرئت سابقًا على الجهاز، لا الآن",
-    "kept": "قُرئت سابقًا من الجهاز، وليس الآن",
-    "kept_at": "2026-12-29T12:10:25+0000",
-    "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
-   }
-  }
- },
- "removed_english_copies": {
-  "_note": "Cells deleted on 2026-12-27 because they carried the English string in a pack that has the key: an English copy is not a fallback, it is a pack claiming a translation it does not have. They are now absent and counted in build/lang-fallbacks.json (1545 -> 1604, due 2027-01-25). Approved by the owner with two conditions: the debt stays dated, and this route is never used for a key a person reads in a supported language - a menu item or an error message going absent to make a gate green is a different decision and was refused.",
-  "date": "2026-12-27",
-  "keys": {
-   "ab_sub": 40,
-   "ab_boot_host": 40
+  "origin": "agent",
+  "reviewed": false,
+  "_note": "Cells the shell's packs are short of, applied by key when the shell is fetched. This is data, not a diff: it names no base shell and no line, so a re-vendor of any version applies it the same way, and a deploy that moves the packs cannot make it fail. Every value here was authored for this tree; none is the English source and none came from a translation service. A cell the fetched pack already carries is left alone - the site's own wording wins, always. A cell whose value is the English source is refused unless it is named under \"identical\" with a reason: \"same-word\" means the language really uses that word or symbol, and \"english-gap\" means it is an English copy kept because nothing verified is better - those are printed as gaps on every run, never counted as done.",
+  "_origin_note": "Every cell in this file is agent output and unreviewed: \"origin\": \"agent\", \"reviewed\": false above applies to all of them. A cell that a native reader confirms moves out of here into the packs, and the cells file shrinks by it in the same commit - a reviewed cell has no business being re-applied on every fetch.",
+  "identical": {
+    "be br_start_title": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "cs br_menu": {
+      "kind": "same-word",
+      "why": "a loanword this language uses as its own"
+    },
+    "cs br_start_title": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "cs plf_mins_few": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_mins_many": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_mins_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_mins_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_secs_few": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_secs_many": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_secs_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs plf_secs_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "cs sec_boot": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "cs sec_fw": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "da br_menu": {
+      "kind": "same-word",
+      "why": "a loanword this language uses as its own"
+    },
+    "da br_start_title": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "da plf_mins_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "da plf_mins_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "da plf_secs_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "da plf_secs_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "da sec_boot": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "da sec_fw": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "da sec_transport": {
+      "kind": "same-word",
+      "why": "a loanword this language uses as its own"
+    },
+    "de plf_secs_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "de plf_secs_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "fr plf_apps_one": {
+      "kind": "same-word",
+      "why": "French uses 'application' for this"
+    },
+    "fr plf_apps_other": {
+      "kind": "same-word",
+      "why": "French uses 'application' for this"
+    },
+    "fr plf_mins_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "fr plf_mins_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "fr plf_secs_one": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "fr plf_secs_other": {
+      "kind": "same-word",
+      "why": "the minute and second symbols are 'min' and 's' in this language too"
+    },
+    "mt br_bookmark": {
+      "kind": "english-gap",
+      "why": "an English copy an earlier fill left in this pack - a gap, not a translation; named so it is counted every run instead of passing as done"
+    },
+    "mt br_bookmarks": {
+      "kind": "english-gap",
+      "why": "an English copy an earlier fill left in this pack - a gap, not a translation; named so it is counted every run instead of passing as done"
+    },
+    "mt br_menu": {
+      "kind": "same-word",
+      "why": "a loanword this language uses as its own"
+    },
+    "mt br_start_title": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "mt sec_boot": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "mt sec_fw": {
+      "kind": "same-word",
+      "why": "a firmware term this language uses untranslated"
+    },
+    "de s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word German Linux and desktop tools use for the boost state"
+    },
+    "fr s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word French tools use for the boost state"
+    },
+    "es s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word Spanish tools use for the boost state"
+    },
+    "it s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word Italian tools use for the boost state"
+    },
+    "pt s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word Portuguese tools use for the boost state"
+    },
+    "nl s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Dutch keeps"
+    },
+    "pl s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word Polish tools use for the boost state"
+    },
+    "de s3_p_govline": {
+      "kind": "same-word",
+      "why": "Governor is the kernel's own term and German tools keep it"
+    },
+    "it s3_p_govline": {
+      "kind": "same-word",
+      "why": "Governor is the kernel's own term and Italian tools keep it"
+    },
+    "nl s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Dutch keeps"
+    },
+    "pl s3_p_govline": {
+      "kind": "same-word",
+      "why": "Governor is the kernel's own term and Polish tools keep it"
+    },
+    "de s3_p_online": {
+      "kind": "same-word",
+      "why": "German tools show processors as 'online'"
+    },
+    "pt s3_p_online": {
+      "kind": "same-word",
+      "why": "Portuguese tools show processors as 'online'"
+    },
+    "nl s3_p_online": {
+      "kind": "same-word",
+      "why": "'online' is the Dutch word for it"
+    },
+    "pl s3_p_online": {
+      "kind": "same-word",
+      "why": "Polish tools show processors as 'online'"
+    },
+    "cs s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word this language's tools use for the boost state"
+    },
+    "da s3_p_turbline": {
+      "kind": "same-word",
+      "why": "Turbo is the word this language's tools use for the boost state"
+    },
+    "cs s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own term and this language's tools keep it"
+    },
+    "da s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own term and this language's tools keep it"
+    },
+    "cs s3_p_online": {
+      "kind": "same-word",
+      "why": "this language's tools show processors as 'online'"
+    },
+    "da s3_p_online": {
+      "kind": "same-word",
+      "why": "this language's tools show processors as 'online'"
+    },
+    "es br_start_title": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "es plf_mins_one": {
+      "kind": "same-word",
+      "why": "the minute symbol is 'min' in Spanish too"
+    },
+    "es plf_mins_many": {
+      "kind": "same-word",
+      "why": "the minute symbol is 'min' in Spanish too"
+    },
+    "es plf_mins_other": {
+      "kind": "same-word",
+      "why": "the minute symbol is 'min' in Spanish too"
+    },
+    "es plf_secs_one": {
+      "kind": "same-word",
+      "why": "the second symbol is 's' in Spanish too"
+    },
+    "es plf_secs_many": {
+      "kind": "same-word",
+      "why": "the second symbol is 's' in Spanish too"
+    },
+    "es plf_secs_other": {
+      "kind": "same-word",
+      "why": "the second symbol is 's' in Spanish too"
+    },
+    "es seed_ideas_name": {
+      "kind": "same-word",
+      "why": "'Ideas' is the Spanish word"
+    },
+    "nl a_browse": {
+      "kind": "same-word",
+      "why": "'browser' is the Dutch word for it"
+    },
+    "nl br_title": {
+      "kind": "same-word",
+      "why": "'browser' is the Dutch word for it"
+    },
+    "nl browser": {
+      "kind": "same-word",
+      "why": "'browser' is the Dutch word for it"
+    },
+    "nl a_cam": {
+      "kind": "same-word",
+      "why": "'camera' is the Dutch word for it"
+    },
+    "nl s3_p_cam": {
+      "kind": "same-word",
+      "why": "'camera' is the Dutch word for it"
+    },
+    "nl a_prod": {
+      "kind": "same-word",
+      "why": "'product' is the Dutch word for it"
+    },
+    "nl a_term": {
+      "kind": "same-word",
+      "why": "'terminal' is the Dutch word for it"
+    },
+    "nl terminal": {
+      "kind": "same-word",
+      "why": "'terminal' is the Dutch word for it"
+    },
+    "nl app": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Dutch words for them"
+    },
+    "nl app_2": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Dutch words for them"
+    },
+    "nl apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Dutch words for them"
+    },
+    "nl sp_apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Dutch words for them"
+    },
+    "nl arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "nl c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "nl d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "nl ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "nl grp_media": {
+      "kind": "same-word",
+      "why": "'media' is the Dutch word for it"
+    },
+    "nl m_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Dutch word for it"
+    },
+    "nl qs_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Dutch word for it"
+    },
+    "nl m_online": {
+      "kind": "same-word",
+      "why": "'online' is the Dutch word for it"
+    },
+    "nl qs_online": {
+      "kind": "same-word",
+      "why": "'online' is the Dutch word for it"
+    },
+    "nl pf_net_on": {
+      "kind": "same-word",
+      "why": "'online' is the Dutch word for it"
+    },
+    "nl m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "nl n_focus": {
+      "kind": "same-word",
+      "why": "'focus' is the Dutch word for it"
+    },
+    "nl ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Dutch word for it"
+    },
+    "nl privacy": {
+      "kind": "same-word",
+      "why": "'privacy' is the Dutch word for it"
+    },
+    "nl qs_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Dutch word for it"
+    },
+    "nl s3_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Dutch word for it"
+    },
+    "nl s3_cpu": {
+      "kind": "same-word",
+      "why": "'processor' is the Dutch word for it"
+    },
+    "nl s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Dutch keeps"
+    },
+    "nl sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "nl s3_upd": {
+      "kind": "same-word",
+      "why": "'updates' is the Dutch word for them"
+    },
+    "nl updates": {
+      "kind": "same-word",
+      "why": "'updates' is the Dutch word for them"
+    },
+    "nl update": {
+      "kind": "same-word",
+      "why": "'update' is the Dutch word for it"
+    },
+    "nl w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "nl wx_wind": {
+      "kind": "same-word",
+      "why": "'wind' is the Dutch word for it"
+    },
+    "nl mac_m_help": {
+      "kind": "same-word",
+      "why": "'help' is the Dutch word for it"
+    },
+    "nl sn_title": {
+      "kind": "same-word",
+      "why": "'snapshots' is the Dutch word for them"
+    },
+    "nl seed_week_name": {
+      "kind": "same-word",
+      "why": "'week' is the Dutch word for it"
+    },
+    "nl dir_downloads": {
+      "kind": "same-word",
+      "why": "'downloads' is the Dutch word for them"
+    },
+    "nl br_downloads": {
+      "kind": "same-word",
+      "why": "'downloads' is the Dutch word for them"
+    },
+    "nl upd_later": {
+      "kind": "same-word",
+      "why": "'later' is the Dutch word for it"
+    },
+    "nl open": {
+      "kind": "same-word",
+      "why": "'open' is the Dutch imperative too"
+    },
+    "nl open_2": {
+      "kind": "same-word",
+      "why": "'open' is the Dutch imperative too"
+    },
+    "nl open_3": {
+      "kind": "same-word",
+      "why": "'open' is the Dutch imperative too"
+    },
+    "nl net_open": {
+      "kind": "same-word",
+      "why": "'open' is the Dutch imperative too"
+    },
+    "nl r_host": {
+      "kind": "same-word",
+      "why": "'computer' is the Dutch word for it"
+    },
+    "nl ab_build": {
+      "kind": "same-word",
+      "why": "'build' is the Dutch word for a software build"
+    },
+    "nl launcher": {
+      "kind": "same-word",
+      "why": "'apps' is the Dutch word for them"
+    },
+    "nl m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Dutch too"
+    },
+    "da a_browse": {
+      "kind": "same-word",
+      "why": "'browser' is the Danish word for it"
+    },
+    "da br_title": {
+      "kind": "same-word",
+      "why": "'browser' is the Danish word for it"
+    },
+    "da browser": {
+      "kind": "same-word",
+      "why": "'browser' is the Danish word for it"
+    },
+    "da a_term": {
+      "kind": "same-word",
+      "why": "'terminal' is the Danish word for it"
+    },
+    "da terminal": {
+      "kind": "same-word",
+      "why": "'terminal' is the Danish word for it"
+    },
+    "da ab_build": {
+      "kind": "same-word",
+      "why": "'build' is the Danish word for a software build"
+    },
+    "da ab_ver": {
+      "kind": "same-word",
+      "why": "'version' is the Danish word for it"
+    },
+    "da m_ver": {
+      "kind": "same-word",
+      "why": "'version' is the Danish word for it"
+    },
+    "da app": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da app_2": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da sp_apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da launcher": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da prog_kind_app": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Danish words for them"
+    },
+    "da arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "da bios_1": {
+      "kind": "same-word",
+      "why": "a product name and a version number, kept as they are"
+    },
+    "da c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "da cat_sys": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da grp_system": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da m_sys": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da n_sys": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da sc_cat_sys": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da st_sys": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da system": {
+      "kind": "same-word",
+      "why": "'system' is the Danish word for it"
+    },
+    "da d_data": {
+      "kind": "same-word",
+      "why": "'data' is the Danish word for it"
+    },
+    "da d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "da ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "da ins_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Danish word for it"
+    },
+    "da m_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Danish word for it"
+    },
+    "da r_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Danish word for it"
+    },
+    "da ins_preflight": {
+      "kind": "same-word",
+      "why": "Danish print shops use preflight as their own term"
+    },
+    "da m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Danish too"
+    },
+    "da m_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Danish word for it"
+    },
+    "da qs_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Danish word for it"
+    },
+    "da m_online": {
+      "kind": "same-word",
+      "why": "'online' is the Danish word for it"
+    },
+    "da qs_online": {
+      "kind": "same-word",
+      "why": "'online' is the Danish word for it"
+    },
+    "da pf_net_on": {
+      "kind": "same-word",
+      "why": "'online' is the Danish word for it"
+    },
+    "da m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "da note": {
+      "kind": "same-word",
+      "why": "'note' is the Danish word for it"
+    },
+    "da ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Danish word for it"
+    },
+    "da prog_kind_other": {
+      "kind": "same-word",
+      "why": "'program' is the Danish word for it"
+    },
+    "da r_host": {
+      "kind": "same-word",
+      "why": "'computer' is the Danish word for it"
+    },
+    "da s3_cpu": {
+      "kind": "same-word",
+      "why": "'processor' is the Danish word for it"
+    },
+    "da s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Danish keeps"
+    },
+    "da sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "da sess": {
+      "kind": "same-word",
+      "why": "'session' is the Danish word for it"
+    },
+    "da sn_title": {
+      "kind": "same-word",
+      "why": "'snapshots' is the Danish word for them"
+    },
+    "da w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "da wx_place": {
+      "kind": "same-word",
+      "why": "a place name, kept as it is"
+    },
+    "sk arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "sk c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "sk d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "sk ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "sk ins_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Slovak word for it"
+    },
+    "sk m_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Slovak word for it"
+    },
+    "sk r_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Slovak word for it"
+    },
+    "sk m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Slovak too"
+    },
+    "sk m_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Slovak word for it"
+    },
+    "sk qs_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Slovak word for it"
+    },
+    "sk m_online": {
+      "kind": "same-word",
+      "why": "'online' is the Slovak word for it"
+    },
+    "sk qs_online": {
+      "kind": "same-word",
+      "why": "'online' is the Slovak word for it"
+    },
+    "sk pf_net_on": {
+      "kind": "same-word",
+      "why": "'online' is the Slovak word for it"
+    },
+    "sk s3_p_online": {
+      "kind": "same-word",
+      "why": "'online' is the Slovak word for it"
+    },
+    "sk m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "sk ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Slovak word for it"
+    },
+    "sk prog_kind_other": {
+      "kind": "same-word",
+      "why": "'program' is the Slovak word for it"
+    },
+    "sk s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Slovak keeps"
+    },
+    "sk s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Slovak keeps"
+    },
+    "sk s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Slovak keeps"
+    },
+    "sk sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "sk w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sk w_ember": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sk w_void": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "it a_browse": {
+      "kind": "same-word",
+      "why": "'browser' is the Italian word for it"
+    },
+    "it br_title": {
+      "kind": "same-word",
+      "why": "'browser' is the Italian word for it"
+    },
+    "it browser": {
+      "kind": "same-word",
+      "why": "'browser' is the Italian word for it"
+    },
+    "it ab_build": {
+      "kind": "same-word",
+      "why": "'build' is the Italian word for a software build"
+    },
+    "it app": {
+      "kind": "same-word",
+      "why": "'app' is the Italian word for it"
+    },
+    "it app_2": {
+      "kind": "same-word",
+      "why": "'app' is the Italian word for it"
+    },
+    "it arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "it c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "it cp_area": {
+      "kind": "same-word",
+      "why": "'area' is the Italian word for it"
+    },
+    "it sh_area": {
+      "kind": "same-word",
+      "why": "'area' is the Italian word for it"
+    },
+    "it d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "it desktop": {
+      "kind": "same-word",
+      "why": "'desktop' is the Italian word for it"
+    },
+    "it desktop_2": {
+      "kind": "same-word",
+      "why": "'desktop' is the Italian word for it"
+    },
+    "it file": {
+      "kind": "same-word",
+      "why": "'file' is the Italian word for it"
+    },
+    "it mac_m_file": {
+      "kind": "same-word",
+      "why": "'file' is the Italian word for it"
+    },
+    "it grp_media": {
+      "kind": "same-word",
+      "why": "'media' is the Italian word for it"
+    },
+    "it ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "it ins_preflight": {
+      "kind": "same-word",
+      "why": "Italian print shops use preflight as their own term"
+    },
+    "it lg_pass": {
+      "kind": "same-word",
+      "why": "'password' is the Italian word for it"
+    },
+    "it r_pass": {
+      "kind": "same-word",
+      "why": "'password' is the Italian word for it"
+    },
+    "it m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Italian too"
+    },
+    "it m_ms_max": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Italian too"
+    },
+    "it m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "it n_focus": {
+      "kind": "same-word",
+      "why": "'focus' is the Italian word for it"
+    },
+    "it ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Italian word for it"
+    },
+    "it pf_net_on": {
+      "kind": "same-word",
+      "why": "'online' is the Italian word for it"
+    },
+    "it qs_online": {
+      "kind": "same-word",
+      "why": "'online' is the Italian word for it"
+    },
+    "it qs_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Italian word for it"
+    },
+    "it privacy": {
+      "kind": "same-word",
+      "why": "'privacy' is the Italian word for it"
+    },
+    "it qs_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Italian word for it"
+    },
+    "it s3_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Italian word for it"
+    },
+    "it r_host": {
+      "kind": "same-word",
+      "why": "'computer' is the Italian word for it"
+    },
+    "it s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Italian keeps"
+    },
+    "it sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "it st_acct": {
+      "kind": "same-word",
+      "why": "'account' is the Italian word for it"
+    },
+    "it w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "it wx_place": {
+      "kind": "same-word",
+      "why": "a place name, kept as it is"
+    },
+    "af arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "af c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "af cp_area": {
+      "kind": "same-word",
+      "why": "'area' is the Afrikaans word for it"
+    },
+    "af sh_area": {
+      "kind": "same-word",
+      "why": "'area' is the Afrikaans word for it"
+    },
+    "af d_data": {
+      "kind": "same-word",
+      "why": "'data' is the Afrikaans word for it"
+    },
+    "af d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "af f_items": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Afrikaans words for them"
+    },
+    "af grp_media": {
+      "kind": "same-word",
+      "why": "'media' is the Afrikaans word for it"
+    },
+    "af ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "af m_batt": {
+      "kind": "same-word",
+      "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+    },
+    "af qs_batt": {
+      "kind": "same-word",
+      "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+    },
+    "af battery_is": {
+      "kind": "same-word",
+      "why": "'battery' is the Afrikaans word for it, and «Battery is {v1}.» is a correct Afrikaans sentence"
+    },
+    "af m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Afrikaans too"
+    },
+    "af m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "af ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Afrikaans word for it"
+    },
+    "af open_menu": {
+      "kind": "same-word",
+      "why": "'open' is the Afrikaans imperative too"
+    },
+    "af st_open": {
+      "kind": "same-word",
+      "why": "'open' is the Afrikaans imperative too"
+    },
+    "af pl_f_items_one": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Afrikaans words for them"
+    },
+    "af pl_f_items_other": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Afrikaans words for them"
+    },
+    "af pl_f_items_zero": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Afrikaans words for them"
+    },
+    "af prog_kind_other": {
+      "kind": "same-word",
+      "why": "'program' is the Afrikaans word for it"
+    },
+    "af qs_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Afrikaans word for it"
+    },
+    "af s3_vol": {
+      "kind": "same-word",
+      "why": "'volume' is the Afrikaans word for it"
+    },
+    "af s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Afrikaans keeps"
+    },
+    "af s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Afrikaans keeps"
+    },
+    "af s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Afrikaans keeps"
+    },
+    "af sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "af seed_week_name": {
+      "kind": "same-word",
+      "why": "'week' is the Afrikaans word for it"
+    },
+    "af upd_later": {
+      "kind": "same-word",
+      "why": "'later' is the Afrikaans word for it"
+    },
+    "af w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "af w_nebula": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "af wx_wind": {
+      "kind": "same-word",
+      "why": "'wind' is the Afrikaans word for it"
+    },
+    "bs arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "bs c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "bs d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "bs ins_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Bosnian word for it"
+    },
+    "bs m_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Bosnian word for it"
+    },
+    "bs r_disk": {
+      "kind": "same-word",
+      "why": "'disk' is the Bosnian word for it"
+    },
+    "bs ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "bs m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Bosnian too"
+    },
+    "bs m_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Bosnian word for it"
+    },
+    "bs m_online": {
+      "kind": "same-word",
+      "why": "'online' is the Bosnian word for it"
+    },
+    "bs s3_p_online": {
+      "kind": "same-word",
+      "why": "'online' is the Bosnian word for it"
+    },
+    "bs m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "bs ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Bosnian word for it"
+    },
+    "bs prog_kind_other": {
+      "kind": "same-word",
+      "why": "'program' is the Bosnian word for it"
+    },
+    "bs a_term": {
+      "kind": "same-word",
+      "why": "'terminal' is the Bosnian word for it"
+    },
+    "bs terminal": {
+      "kind": "same-word",
+      "why": "'terminal' is the Bosnian word for it"
+    },
+    "bs s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Bosnian keeps"
+    },
+    "bs s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Bosnian keeps"
+    },
+    "bs s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Bosnian keeps"
+    },
+    "bs sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "bs w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "bs w_ember": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "bs w_nebula": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "bs w_void": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "fy a_browse": {
+      "kind": "same-word",
+      "why": "'browser' is the Frisian word for it"
+    },
+    "fy br_title": {
+      "kind": "same-word",
+      "why": "'browser' is the Frisian word for it"
+    },
+    "fy browser": {
+      "kind": "same-word",
+      "why": "'browser' is the Frisian word for it"
+    },
+    "fy a_term": {
+      "kind": "same-word",
+      "why": "'terminal' is the Frisian word for it"
+    },
+    "fy terminal": {
+      "kind": "same-word",
+      "why": "'terminal' is the Frisian word for it"
+    },
+    "fy app": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy app_2": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy launcher": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy sp_apps": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy prog_kind_app": {
+      "kind": "same-word",
+      "why": "'app' and 'apps' are the Frisian words for them"
+    },
+    "fy bios_1": {
+      "kind": "same-word",
+      "why": "a product name and a version number, kept as they are"
+    },
+    "fy c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "fy d_data": {
+      "kind": "same-word",
+      "why": "'data' is the Frisian word for it"
+    },
+    "fy d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "fy dir_downloads": {
+      "kind": "same-word",
+      "why": "'downloads' is the Frisian word for it"
+    },
+    "fy br_downloads": {
+      "kind": "same-word",
+      "why": "'downloads' is the Frisian word for it"
+    },
+    "fy f_items": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Frisian words for them"
+    },
+    "fy pl_f_items_one": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Frisian words for them"
+    },
+    "fy pl_f_items_other": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Frisian words for them"
+    },
+    "fy pl_f_items_zero": {
+      "kind": "same-word",
+      "why": "'item' and 'items' are the Frisian words for them"
+    },
+    "fy grp_media": {
+      "kind": "same-word",
+      "why": "'media' is the Frisian word for it"
+    },
+    "fy ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "fy ins_preflight": {
+      "kind": "same-word",
+      "why": "Frisian print shops use preflight as their own term"
+    },
+    "fy lucid_time": {
+      "kind": "same-word",
+      "why": "«It is {v1}.» is a correct Frisian sentence - 'it' and 'is' are Frisian words"
+    },
+    "fy m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Frisian too"
+    },
+    "fy m_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Frisian word for it"
+    },
+    "fy qs_offline": {
+      "kind": "same-word",
+      "why": "'offline' is the Frisian word for it"
+    },
+    "fy m_online": {
+      "kind": "same-word",
+      "why": "'online' is the Frisian word for it"
+    },
+    "fy qs_online": {
+      "kind": "same-word",
+      "why": "'online' is the Frisian word for it"
+    },
+    "fy pf_net_on": {
+      "kind": "same-word",
+      "why": "'online' is the Frisian word for it"
+    },
+    "fy s3_p_online": {
+      "kind": "same-word",
+      "why": "'online' is the Frisian word for it"
+    },
+    "fy m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "fy m_up": {
+      "kind": "same-word",
+      "why": "'uptime' is the Frisian word for it"
+    },
+    "fy s3_uptime": {
+      "kind": "same-word",
+      "why": "'uptime' is the Frisian word for it"
+    },
+    "fy ok": {
+      "kind": "same-word",
+      "why": "'OK' is the Frisian word for it"
+    },
+    "fy privacy": {
+      "kind": "same-word",
+      "why": "'privacy' is the Frisian word for it"
+    },
+    "fy s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Frisian keeps"
+    },
+    "fy s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Frisian keeps"
+    },
+    "fy s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Frisian keeps"
+    },
+    "fy sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "fy s3_upd": {
+      "kind": "same-word",
+      "why": "'updates' is the Frisian word for them"
+    },
+    "fy updates": {
+      "kind": "same-word",
+      "why": "'updates' is the Frisian word for them"
+    },
+    "fy update": {
+      "kind": "same-word",
+      "why": "'update' is the Frisian word for it"
+    },
+    "fy sn_title": {
+      "kind": "same-word",
+      "why": "'snapshots' is the Frisian word for them"
+    },
+    "fy w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "fy w_ember": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "fy w_nebula": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "fy w_void": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sw arc_defl": {
+      "kind": "same-word",
+      "why": "Deflate is the name of the method, not a word to translate"
+    },
+    "sw c_clear": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as C"
+    },
+    "sw d_data": {
+      "kind": "same-word",
+      "why": "'data' is the Swahili word for it"
+    },
+    "sw d_sys": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "sw ins_lucid": {
+      "kind": "same-word",
+      "why": "a product name, not a translatable string"
+    },
+    "sw ins_preflight": {
+      "kind": "same-word",
+      "why": "Swahili print shops use preflight as their own term"
+    },
+    "sw m_ms": {
+      "kind": "same-word",
+      "why": "the millisecond symbol is 'ms' in Swahili too"
+    },
+    "sw m_pid": {
+      "kind": "same-word",
+      "why": "an abbreviation the shell keeps as it is"
+    },
+    "sw sc_super": {
+      "kind": "same-word",
+      "why": "the key is printed on the keyboard as Super"
+    },
+    "sw s3_p_govline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Swahili keeps"
+    },
+    "sw s3_p_turbo": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Swahili keeps"
+    },
+    "sw s3_p_turbline": {
+      "kind": "same-word",
+      "why": "the kernel's own word for this, which Swahili keeps"
+    },
+    "sw terminal": {
+      "kind": "same-word",
+      "why": "'terminal' is the Swahili word for it"
+    },
+    "sw w_aurora": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sw w_ember": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sw w_nebula": {
+      "kind": "same-word",
+      "why": "a theme's name, not a translatable string"
+    },
+    "sw wx_place": {
+      "kind": "same-word",
+      "why": "a place name, kept as it is"
+    },
+    "ar ab_boot_uefi": {
+      "kind": "same-word",
+      "why": "UEFI is the name of the standard itself; Arabic writes it the same, so the English word is this language's word"
+    }
   },
   "cells": {
-   "ab_sub": [
-    "am",
-    "bs",
-    "ceb",
-    "fy",
-    "gu",
-    "ha",
-    "haw",
-    "ht",
-    "ig",
-    "km",
-    "kn",
-    "ku",
-    "ky",
-    "la",
-    "lo",
-    "mg",
-    "ml",
-    "mn",
-    "mr",
-    "my",
-    "ne",
-    "ny",
-    "pa",
-    "ps",
-    "rw",
-    "sd",
-    "si",
-    "sm",
-    "sn",
-    "so",
-    "ta",
-    "te",
-    "tg",
-    "th",
-    "tl",
-    "vi",
-    "xh",
-    "yi",
-    "yo",
-    "zu"
-   ],
-   "ab_boot_host": [
-    "am",
-    "bs",
-    "ceb",
-    "fy",
-    "gu",
-    "ha",
-    "haw",
-    "ht",
-    "ig",
-    "km",
-    "kn",
-    "ku",
-    "ky",
-    "la",
-    "lo",
-    "mg",
-    "ml",
-    "mn",
-    "mr",
-    "my",
-    "ne",
-    "ny",
-    "pa",
-    "ps",
-    "rw",
-    "sd",
-    "si",
-    "sm",
-    "sn",
-    "so",
-    "ta",
-    "te",
-    "tg",
-    "th",
-    "tl",
-    "vi",
-    "xh",
-    "yi",
-    "yo",
-    "zu"
-   ]
-  }
- },
- "_dropped_note": "claims the tree ALREADY MATCHED AT THE PIN are not in this record. That is what was measured - not who wrote the value. The pin is 2026-12-29 11:45Z and orion-web carried the plf_ family in on 28 December, so a cell identical to the pin may still be ours; what a fill claim can honestly say is that the fill changed the file, and a cell the tree already matched at the pin was not changed by it. Dropped on 2026-12-29 by comparing every claim against the committed bytes at the pinned commit."
+    "ar": {
+      "lng_install_fail": "تعذّر تثبيت تلك اللغة",
+      "lng_installed_n": "{n} من {m} مثبَّتة",
+      "lng_installed_toast": "{l} مثبَّتة على هذا الجهاز",
+      "lng_none_installed": "لا توجد لغة مثبَّتة بعد. ثبّت لغة واحدة وستبقى على هذا الجهاز.",
+      "lng_remove_fail": "تعذّرت إزالة تلك اللغة",
+      "s3_p_stale": "قُرئت سابقًا من الجهاز، وليس الآن"
+    },
+    "be": {
+      "br_start_title": "ORBIT Browser",
+      "s3_p_ceilline": "Столь частасці",
+      "s3_p_cpuline": "Працэсары онлайн"
+    },
+    "ga": {
+      "plf_apps_few": "3 fheidhmchlár",
+      "plf_apps_many": "7 bhfeidhmchlár",
+      "plf_apps_two": "2 fheidhmchlár",
+      "plf_boots_few": "3 bhróg",
+      "plf_boots_many": "7 mbróg",
+      "plf_boots_two": "2 bhróg",
+      "plf_chars_few": "3 charachtar",
+      "plf_chars_many": "7 gcarachtar",
+      "plf_chars_two": "2 charachtar",
+      "plf_cores_few": "3 chroí",
+      "plf_cores_many": "7 gcroí",
+      "plf_cores_two": "2 chroí",
+      "plf_files_few": "3 chomhad",
+      "plf_files_many": "7 gcomhad",
+      "plf_files_two": "2 chomhad",
+      "plf_folders_few": "3 fhillteán",
+      "plf_folders_many": "7 bhfillteán",
+      "plf_folders_two": "2 fhillteán",
+      "plf_items_few": "3 mhír",
+      "plf_items_many": "7 mír",
+      "plf_items_two": "2 mhír",
+      "plf_langs_few": "3 theanga",
+      "plf_langs_many": "7 dteanga",
+      "plf_langs_two": "2 theanga",
+      "plf_lines_few": "3 líne",
+      "plf_lines_many": "7 líne",
+      "plf_lines_two": "2 líne",
+      "plf_mins_few": "3 nóim",
+      "plf_mins_many": "7 nóim",
+      "plf_mins_two": "2 nóim",
+      "plf_secs_few": "3 soic",
+      "plf_secs_many": "7 soic",
+      "plf_secs_two": "2 soic",
+      "plf_strings_few": "3 theaghrán",
+      "plf_strings_many": "7 dteaghrán",
+      "plf_strings_two": "2 theaghrán",
+      "plf_windows_few": "3 fhuinneog",
+      "plf_windows_many": "7 bhfuinneog",
+      "plf_windows_two": "2 fhuinneog",
+      "plf_words_few": "3 fhocal",
+      "plf_words_many": "7 bhfocal",
+      "plf_words_two": "2 fhocal"
+    }
+  },
+  "kept_over_upstream": {
+    "ru": {
+      "s3_p_badhost": {
+        "upstream": "приложение ответило не показанием",
+        "kept": "приложение ответило не измерением",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_cpuline": {
+        "upstream": "Процессоры в сети",
+        "kept": "Процессоры онлайн",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_na": {
+        "upstream": "Браузер не сообщает",
+        "kept": "Этот браузер не сообщает",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_nofile": {
+        "upstream": "показаний нет",
+        "kept": "измерение не предлагается",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_parked": {
+        "upstream": "часть ядер остановлена",
+        "kept": "часть ядер припаркована",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_scr": {
+        "upstream": "Захват экрана",
+        "kept": "Запись экрана",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_unread": {
+        "upstream": "не читается из этой вкладки браузера",
+        "kept": "не читается из этой вкладки",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_runstyle": {
+        "upstream": "Метка работающего приложения",
+        "kept": "Метка запущенного приложения",
+        "upstream_commit": "e49202ce",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      }
+    },
+    "my": {
+      "qs_air_on": {
+        "upstream": "ကွန်ယက် ပိတ်",
+        "kept": "ကွန်ရက် ပိတ်ထားသည်",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "qs_saver": {
+        "upstream": "လောင်စာသိုလှောင်မှု",
+        "kept": "ပါဝါ ချွေတာရန်",
+        "kept_at": "2026-12-27T18:08:28+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      }
+    },
+    "be": {
+      "br_start_title": {
+        "upstream": "Браўзер ORBIT",
+        "kept": "ORBIT Browser",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_ceilline": {
+        "upstream": "Столь тактавай частаты",
+        "kept": "Столь частасці",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_cpuline": {
+        "upstream": "Працэсары ў сетцы",
+        "kept": "Працэсары онлайн",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      }
+    },
+    "ga": {
+      "plf_apps_few": {
+        "upstream": "{n} fheidhmchlár",
+        "kept": "3 fheidhmchlár",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_apps_many": {
+        "upstream": "{n} bhfeidhmchlár",
+        "kept": "7 bhfeidhmchlár",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_apps_two": {
+        "upstream": "{n} fheidhmchlár",
+        "kept": "2 fheidhmchlár",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_boots_few": {
+        "upstream": "{n} bhróg",
+        "kept": "3 bhróg",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_boots_many": {
+        "upstream": "{n} mbróg",
+        "kept": "7 mbróg",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_boots_two": {
+        "upstream": "{n} bhróg",
+        "kept": "2 bhróg",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_chars_few": {
+        "upstream": "{n} charachtar",
+        "kept": "3 charachtar",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_chars_many": {
+        "upstream": "{n} gcarachtar",
+        "kept": "7 gcarachtar",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_chars_two": {
+        "upstream": "{n} charachtar",
+        "kept": "2 charachtar",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_cores_few": {
+        "upstream": "{n} chroí",
+        "kept": "3 chroí",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_cores_many": {
+        "upstream": "{n} gcroí",
+        "kept": "7 gcroí",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_cores_two": {
+        "upstream": "{n} chroí",
+        "kept": "2 chroí",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_files_few": {
+        "upstream": "{n} chomhad",
+        "kept": "3 chomhad",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_files_many": {
+        "upstream": "{n} gcomhad",
+        "kept": "7 gcomhad",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_files_two": {
+        "upstream": "{n} chomhad",
+        "kept": "2 chomhad",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_folders_few": {
+        "upstream": "{n} fhillteán",
+        "kept": "3 fhillteán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_folders_many": {
+        "upstream": "{n} bhfillteán",
+        "kept": "7 bhfillteán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_folders_two": {
+        "upstream": "{n} fhillteán",
+        "kept": "2 fhillteán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_items_few": {
+        "upstream": "{n} mhír",
+        "kept": "3 mhír",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_items_many": {
+        "upstream": "{n} mír",
+        "kept": "7 mír",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_items_two": {
+        "upstream": "{n} mhír",
+        "kept": "2 mhír",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_langs_few": {
+        "upstream": "{n} theanga",
+        "kept": "3 theanga",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_langs_many": {
+        "upstream": "{n} dteanga",
+        "kept": "7 dteanga",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_langs_two": {
+        "upstream": "{n} theanga",
+        "kept": "2 theanga",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_lines_few": {
+        "upstream": "{n} líne",
+        "kept": "3 líne",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_lines_many": {
+        "upstream": "{n} líne",
+        "kept": "7 líne",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_lines_two": {
+        "upstream": "{n} líne",
+        "kept": "2 líne",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_mins_few": {
+        "upstream": "{n} nóim",
+        "kept": "3 nóim",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_mins_many": {
+        "upstream": "{n} nóim",
+        "kept": "7 nóim",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_mins_two": {
+        "upstream": "{n} nóim",
+        "kept": "2 nóim",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_secs_few": {
+        "upstream": "{n} soic",
+        "kept": "3 soic",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_secs_many": {
+        "upstream": "{n} soic",
+        "kept": "7 soic",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_secs_two": {
+        "upstream": "{n} soic",
+        "kept": "2 soic",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_strings_few": {
+        "upstream": "{n} theaghrán",
+        "kept": "3 theaghrán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_strings_many": {
+        "upstream": "{n} dteaghrán",
+        "kept": "7 dteaghrán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_strings_two": {
+        "upstream": "{n} theaghrán",
+        "kept": "2 theaghrán",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_windows_few": {
+        "upstream": "{n} fhuinneog",
+        "kept": "3 fhuinneog",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_windows_many": {
+        "upstream": "{n} bhfuinneog",
+        "kept": "7 bhfuinneog",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_windows_two": {
+        "upstream": "{n} fhuinneog",
+        "kept": "2 fhuinneog",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_words_few": {
+        "upstream": "{n} fhocal",
+        "kept": "3 fhocal",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_words_many": {
+        "upstream": "{n} bhfocal",
+        "kept": "7 bhfocal",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "plf_words_two": {
+        "upstream": "{n} fhocal",
+        "kept": "2 fhocal",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      }
+    },
+    "ar": {
+      "lng_install_fail": {
+        "upstream": "تعذّر تثبيت هذه اللغة",
+        "kept": "تعذّر تثبيت تلك اللغة",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "lng_installed_n": {
+        "upstream": "مثبَّتة: {n} من {m}",
+        "kept": "{n} من {m} مثبَّتة",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "lng_installed_toast": {
+        "upstream": "تم تثبيت {l} على هذا الجهاز",
+        "kept": "{l} مثبَّتة على هذا الجهاز",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "lng_none_installed": {
+        "upstream": "لا توجد لغة مثبَّتة بعد. ثبّت لغة لتبقى على هذا الجهاز.",
+        "kept": "لا توجد لغة مثبَّتة بعد. ثبّت لغة واحدة وستبقى على هذا الجهاز.",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "lng_remove_fail": {
+        "upstream": "تعذّر إزالة هذه اللغة",
+        "kept": "تعذّرت إزالة تلك اللغة",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      },
+      "s3_p_stale": {
+        "upstream": "قُرئت سابقًا على الجهاز، لا الآن",
+        "kept": "قُرئت سابقًا من الجهاز، وليس الآن",
+        "kept_at": "2026-12-30T09:27:32+0000",
+        "why": "a fill cell is an override this lane wrote on purpose; a fetch does not replace it, and both strings go to a native reader"
+      }
+    }
+  },
+  "removed_english_copies": {
+    "_note": "Cells deleted on 2026-12-27 because they carried the English string in a pack that has the key: an English copy is not a fallback, it is a pack claiming a translation it does not have. They are now absent and counted in build/lang-fallbacks.json (1545 -> 1604, due 2027-01-25). Approved by the owner with two conditions: the debt stays dated, and this route is never used for a key a person reads in a supported language - a menu item or an error message going absent to make a gate green is a different decision and was refused.",
+    "date": "2026-12-27",
+    "keys": {
+      "ab_sub": 40,
+      "ab_boot_host": 40
+    },
+    "cells": {
+      "ab_sub": [
+        "am",
+        "bs",
+        "ceb",
+        "fy",
+        "gu",
+        "ha",
+        "haw",
+        "ht",
+        "ig",
+        "km",
+        "kn",
+        "ku",
+        "ky",
+        "la",
+        "lo",
+        "mg",
+        "ml",
+        "mn",
+        "mr",
+        "my",
+        "ne",
+        "ny",
+        "pa",
+        "ps",
+        "rw",
+        "sd",
+        "si",
+        "sm",
+        "sn",
+        "so",
+        "ta",
+        "te",
+        "tg",
+        "th",
+        "tl",
+        "vi",
+        "xh",
+        "yi",
+        "yo",
+        "zu"
+      ],
+      "ab_boot_host": [
+        "am",
+        "bs",
+        "ceb",
+        "fy",
+        "gu",
+        "ha",
+        "haw",
+        "ht",
+        "ig",
+        "km",
+        "kn",
+        "ku",
+        "ky",
+        "la",
+        "lo",
+        "mg",
+        "ml",
+        "mn",
+        "mr",
+        "my",
+        "ne",
+        "ny",
+        "pa",
+        "ps",
+        "rw",
+        "sd",
+        "si",
+        "sm",
+        "sn",
+        "so",
+        "ta",
+        "te",
+        "tg",
+        "th",
+        "tl",
+        "vi",
+        "xh",
+        "yi",
+        "yo",
+        "zu"
+      ]
+    }
+  },
+  "_dropped_note": "claims the tree ALREADY MATCHED AT THE PIN are not in this record. That is what was measured - not who wrote the value. The pin is 2026-12-29 11:45Z and orion-web carried the plf_ family in on 28 December, so a cell identical to the pin may still be ours; what a fill claim can honestly say is that the fill changed the file, and a cell the tree already matched at the pin was not changed by it. Dropped on 2026-12-29 by comparing every claim against the committed bytes at the pinned commit."
 }

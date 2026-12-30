@@ -1,13 +1,13 @@
 {
  "source": "https://orion-2t5.pages.dev/",
  "repo": "aethongroup/orion-web",
- "tag": "v1a45bf31741a",
- "commit": "38027923de5a287f2b44708c68977333479a403c",
+ "tag": "v5a93f2890034",
+ "commit": "e5c50e0fc07c6f79559e5f9c10a48064a2f9d407",
  "deployment": null,
- "build": "1a45bf31741a",
- "version": "0.6.91",
- "page_stamp": "orion-web-v916",
- "fetched_at": "2026-12-29T14:10:23+02:00",
+ "build": "5a93f2890034",
+ "version": "0.6.92",
+ "page_stamp": "orion-web-v917",
+ "fetched_at": "2026-12-30T11:27:30+02:00",
  "note": "byte for byte copy of the deployed public tree. Do not hand-edit: a change here must come from the site source, then re-fetch and update this file.",
  "patches": [
   {
@@ -17,7 +17,7 @@
    ],
    "file": "index.html",
    "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
-   "upstream_sha256": "c779aeea5a9bd4b4c3672766a422a30569a0eccf4a9762e4eff7fde07f05bb28",
+   "upstream_sha256": "844e10500fc137dd5a3bee37bf231a421347e47fc65bdb4ce56be333f3fe4024",
    "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649"
   },
   {
@@ -7251,12 +7251,12 @@
    "upstream_sha256": "abce3bc70cb72a67a83a7dfc6fa77393e7753321f8dc3b792e683ee2005ebc35"
   },
   "boot.html": {
-   "sha256": "1bd6fe4660a55f68658206d40cd7e60c111035cd3c6ace586b64e5ac1b6e5518",
+   "sha256": "508eb2fbb14cd2eb260c1a2f95e9c4c8dd5e60ba55b47562740474d5e53a177d",
    "bytes": 13180,
-   "upstream_sha256": "1bd6fe4660a55f68658206d40cd7e60c111035cd3c6ace586b64e5ac1b6e5518"
+   "upstream_sha256": "508eb2fbb14cd2eb260c1a2f95e9c4c8dd5e60ba55b47562740474d5e53a177d"
   },
   "build.json": {
-   "sha256": "44d18744ccfeb7f3ed07aacd802461e48e3755ecdc6c2851893f8f06a8d79290",
+   "sha256": "f5125c183c653c56baba9e574537ea48c1bf65d7af6192326586f8ce890529c6",
    "bytes": 171,
    "no_upstream_reason": "differs from upstream in 2 cell(s) at the pin: the declared fills and any hand-authored edit are the difference, and build/shell-fill-cells.json is the record of the fills"
   },
@@ -7346,8 +7346,8 @@
    "no_upstream_reason": "no upstream at the pin: the site serves no file at this path on the pin"
   },
   "index.html": {
-   "sha256": "cb1aa6d06f00040ed69c50bb8e9fd0ea7224195057a22b3937b875403b41ece2",
-   "bytes": 1994915,
+   "sha256": "73696cb1db359ff0b7e730e8a69b66e1b29d87877326bedbc5a14345ad3ab039",
+   "bytes": 1995907,
    "no_upstream_reason": "differs from the site's bytes and is not JSON, so the difference is not countable here"
   },
   "lang/af.json": {
@@ -7537,8 +7537,7 @@
   },
   "lang/index.json": {
    "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
-   "bytes": 45981,
-   "no_upstream_reason": "differs from upstream in 96 cell(s) at the pin: the declared fills and any hand-authored edit are the difference, and build/shell-fill-cells.json is the record of the fills"
+   "bytes": 45981
   },
   "lang/is.json": {
    "sha256": "a8dfe09feaf5a3f0d718b8abd10b78491ee20606907eb621c6219e45734e290e",
@@ -7846,9 +7845,9 @@
    "upstream_sha256": "87e6d2f83aecb05072f3bb059015d67ede7340cf00f186c225b88a8af03b3831"
   },
   "manifest-files.json": {
-   "sha256": "f5a5a85f5d75168d80c1328082ff3cd8304d443d38726ce7adc63f23f119971d",
+   "sha256": "844e9b46253764475e1702d971afdee7531ee9211f71a6cd400d6fb112fc45fb",
    "bytes": 165644,
-   "upstream_sha256": "f5a5a85f5d75168d80c1328082ff3cd8304d443d38726ce7adc63f23f119971d"
+   "upstream_sha256": "844e9b46253764475e1702d971afdee7531ee9211f71a6cd400d6fb112fc45fb"
   },
   "manifest.webmanifest": {
    "sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427",
@@ -7856,9 +7855,9 @@
    "upstream_sha256": "394d24a7bb151d56bc83e2fea18412bfa89dda71e73a758115635da10e602427"
   },
   "motion.html": {
-   "sha256": "7d67407077320139eb7343f7842bfb22658ff2a21be23933097b6a19b9b5e0f7",
+   "sha256": "263e3076b1cbd960e157edda0d8682e672c0cf0874897239ab42fbbb1423e46d",
    "bytes": 5480,
-   "upstream_sha256": "7d67407077320139eb7343f7842bfb22658ff2a21be23933097b6a19b9b5e0f7"
+   "upstream_sha256": "263e3076b1cbd960e157edda0d8682e672c0cf0874897239ab42fbbb1423e46d"
   },
   "og.png": {
    "sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9",
@@ -7866,9 +7865,9 @@
    "upstream_sha256": "6b56e364acff2789e3d5a866d8c7a4569f094f7b317ed40d0151d061376256b9"
   },
   "opening.html": {
-   "sha256": "9f14ec704728f07ac4d64a4e2bf0bbfca8c3e9c918c82dc72dc3748ddae46a8c",
+   "sha256": "44765993580f6517bd19a0b5d8922cca2139947f12a84df4c85d0a3bca1270cb",
    "bytes": 11824,
-   "upstream_sha256": "9f14ec704728f07ac4d64a4e2bf0bbfca8c3e9c918c82dc72dc3748ddae46a8c"
+   "upstream_sha256": "44765993580f6517bd19a0b5d8922cca2139947f12a84df4c85d0a3bca1270cb"
   },
   "orion-bar-glyph-192.png": {
    "sha256": "3bc9168c18bd43b56c0c42bca9ced2b701622217fdb63305ea123c98e7376da9",
@@ -8091,14 +8090,14 @@
    "upstream_sha256": "afe86294272a97c3a807b5ed9d15363bacbe559628793635fef9690c5cdefb55"
   },
   "sw.js": {
-   "sha256": "25fbed860baec6b480f3b2ea298e38eae2acb4bd2e422e2d419431dd061124eb",
+   "sha256": "278b242740ea04612288dbcf16ad62eca90a6adf798ee01655c02aee75ccab6f",
    "bytes": 10333,
-   "upstream_sha256": "25fbed860baec6b480f3b2ea298e38eae2acb4bd2e422e2d419431dd061124eb"
+   "upstream_sha256": "278b242740ea04612288dbcf16ad62eca90a6adf798ee01655c02aee75ccab6f"
   },
   "version.json": {
-   "sha256": "81462ebaf1aef37a36981e9c536627419502bfb381452ebf47d0cc820d42424b",
+   "sha256": "62a809b7efb31bcd3f7d776d3d27c9d8f27cd34cce2f18f55b767ed5024d1e17",
    "bytes": 2349,
-   "upstream_sha256": "81462ebaf1aef37a36981e9c536627419502bfb381452ebf47d0cc820d42424b"
+   "upstream_sha256": "62a809b7efb31bcd3f7d776d3d27c9d8f27cd34cce2f18f55b767ed5024d1e17"
   },
   "wall/201-fold-sweep-dark.jpg": {
    "sha256": "e30d3e52029cfe7c07d15cc42ba18fb850895d90dda69f18e66db2a19e1dbb6f",
@@ -8785,13 +8784,11 @@
   {
    "file": "lang/index.json",
    "why": "the language index describes the packs, so the re-vendor that writes the packs regenerates it",
-   "rebaselined_at": "2026-12-29T12:10:31+00:00",
+   "rebaselined_at": "2026-12-30T09:28:05+00:00",
    "previous_sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
    "sha256": "d2a8956d50aee8ab083d46cf9ff573df5124b17ec6664a0374163b8df0c16160",
-   "generator": "orion-web tools/lang_index.py at commit 1a45bf31741a",
+   "generator": "orion-web tools/lang_index.py at commit 5a93f2890034",
    "generator_sha256": "4de94baa715ed54cd17493ad9a372473a0cb1a4fbbd64d900df95a35fd0b1ebf"
   }
- ],
- "commit_date": null,
- "commit_date_is": "when the pinned commit was made. A comparison against the pin answers only \"does the tree match the pin\"; it cannot say who wrote a cell, because a pin can be downstream of a carry that brought those cells in"
+ ]
 }
