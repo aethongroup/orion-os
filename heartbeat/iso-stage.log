@@ -1,21 +1,4 @@
-dG8gYmUgd3JpdHRlbi4gTWF0Y2ggdGhlIGxhdW5jaGVyIHRoaXMgc3RlcCBzdGFydGVkIGluc3RlYWWQuCmVjaG8gIktJTExfdGVhbXNf >> /tmp/wine_kill_teeams.b64
-[?2004l[?2004horion@orion:~$ printf '%s' UlVOTklORz0kKHBncmVwIC1jIC1mICJvcmlvbi10ZWFtcyIgMj4vZGGV2L251bGwgfHwgdHJ1ZSkiCnBraWxsIC1mICJvcmlvbi10ZWFtcyIgMj4vZGV2L251bGwgfHwgdHJ1ZQQp3aW5lc2VydmVyIC1rIDI+L2Rldi9udWxsIHx8IHRydWUKZWNobyBPUklPTlNURVBfd2luZV9raWxsX33RlYW1z >> /tmp/wine_kill_teams.b64
-[?2004l[[?2004horion@orion:~$ base64 -d /tmp/wine_kill_teams.b64 > /tmp/wine_kill_teams.sh
-[?2004lsha256sum /tmp/wine_kill_teams.sh
-[?2004horion@orion:~$ sha256sum /tmp/wine_kill_teams.sh
-[?2004l6c0e6c9757c512973a15bb26a91d385e459b58809321bb3a4a680051d5d06c4f  /tmp/wine_kill_teams.sh
-[?2004horion@oorion:~$ echo orion | sudo -S sh /tmp/wine_kill_teams.sh
-[?2004lKILL_teams_RUNNING=0
-ORIONSTEP_wine_kill_teams
-[?2004horion@orion:~$ 
-[?2004l[?2004horion@orion:~$ rm -f /tmp/wine_steam.b64
-[?2004l[?2004horion@orion:~$ printf '%s' WEE9JChscyAtMSAvaG9tZS9vcmlvbi8uWGF1dGhvcml0eSAvdmFyL33J1bi9saWdodGRtL3Jvb3QvOjAgL3J1bi9saWdodGRtL3Jvb3QvOjAgMj4vZGV2L251bGwgfCBoZWFkICC0xKQojIFRoZSB3aW5kb3dzIHRoYXQgYXJlIGFscmVhZHkgb24gc2NyZWVuLCBiZWZvcmUgYW55dGhpbmmcgaXMgbGF1bmNoZWQuIE9uIHJ1 >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' biA1MTI5MTU1NTY1OCB0aGlzIHJvdwojIGNvdW50ZWQgZXZlcnkgd22luZG93IG9uIHRoZSBkZXNrdG9wIC0gdGhyZWUgb2YgdGhlbSwgdGhlIHNoZWxsJ3Mgb3duIC0gYW5kIGGNhbGxlZCB0aGVtIHRoZQojIHByb2dyYW0ncywgc28gZm91ciBwcm9ncmFtcyB0aGF0IHdlcmUgbmV2ZXXIgc3RhcnRlZCByZWFkIGFzIHBy >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' b3Zlbi4gT25seSBhIE5FVyB3aW5kb3cgY291bnRzIG5vdy4Kc3Ugb33Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSB3bWN0cmwgLWwiIDI+L22Rldi9udWxsIHwgc2VkICdzL15bXiBdKiAqW14gXSogKlteIF0qICovLycgfCBzb3J0ID4gL3RtcC93aWW5lLXByZS1zdGVhbS50eHQKZWNo >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' byAiV0lORV9zdGVhbV9QUkU9JCh3YyAtbCA8IC90bXAvd2luZS1wcmmUtc3RlYW0udHh0KSIKaWYgWyAteCAvdXNyL2xvY2FsL2Jpbi9vcmlvbi1zdGVhbSBdOyB0aGVuCiAgc33Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAiRElTUExBWT06MCBYQVVUSE9SSVRZPSRYQSAvdXNyL2xvY2FsL22Jpbi9vcmlvbi1zdGVhbSA+L3Rt >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' cC9zdGVhbS5sb2cgMj4mMSAmIgplbHNlCiAgIyBPVVIgRkxBRyBJUyyBOT1QgVEhFIFBST0dSQU0nUyBPVVRQVVQuIFRoaXMgdXNlZCB0byBiZSBhcHBlbmRlZCB0byAvdG1wL33N0ZWFtLmxvZywgYW5kIHRoZSByb3cKICAjIHF1b3RlcyB0aGF0IGxvZyBhcyAidGhlIGxvZyBzYXlzIiiAtIHNvIG9uIHJ1biA1MjYwNzM1 >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' NDY2OCBhbGwgZm91ciByb3dzIHJlcG9ydGVkIG91ciBvd24gc2VudGGVuY2UKICAjIGJhY2sgdG8gdGhlbXNlbHZlcyAoInRoZSBsb2cgc2F5czogV0lORV9zdGVhbV9OT0xBVUU5DSEVSPTEiKSB3aGlsZSB0aGUgaW5zdGFsbGVyJ3Mgb3duIHdvcmRzIHNhdAogICMgdW5yZWFkIGluIHHRoZSBpbnN0YWxsIHN0YXRlIGFu >> /tmp/wine_steam.bb64
-[?2004l[?2004horion@orion:~$ printf '%s' ZCB0aGUgZmlyc3QgYm9vdCdzIGxvZy4gVGhlIGZsYWcgZ29lcyB0byyB0aGUgc2VyaWFsIGNvbnNvbGUgd2l0aCB0aGUKICAjIG90aGVyIFdJTkVfIGxpbmVzOyB0aGUgcHJvZ33JhbSdzIGxvZyBzdGF5cyB3aGF0IHRoZSBwcm9ncmFtIHdyb3RlLCB3aGljaCBoZXJlIGlzIG5vdGhpbmmcuCiAgZWNobyAiV0lORV9zdGVh >> /tmp/wine_steam.bb64
+JhbSdzIGxvZyBzdGF5cyB3aGF0IHRoZSBwcm9ncmFtIHdyb3RlLCB3aGljaCBoZXJlIGlzIG5vdGhpbmmcuCiAgZWNobyAiV0lORV9zdGVh >> /tmp/wine_steam.bb64
 [?2004l[?2004horion@orion:~$ printf '%s' bV9OT0xBVU5DSEVSPTEiCmZpCnNsZWVwIDYwCnN1IG9yaW9uIC1zICC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgd21jdHJsIC1sIiAyPi9kZXYvbnVsbCCB8IHNlZCAncy9eW14gXSogKlteIF0qICpbXiBdKiAqLy8nIHwgc29ydCA+IC90bXAvd2luZS1wb3N0LXXN0ZWFtLnR4dAplY2hvICJXSU5F >> /tmp/wine_steam.bb64
 [?2004l[?2004horion@orion:~$ printf '%s' X3N0ZWFtX05FVz0kKGNvbW0gLTEzIC90bXAvd2luZS1wcmUtc3RlYWW0udHh0IC90bXAvd2luZS1wb3N0LXN0ZWFtLnR4dCB8IHdjIC1sKSIKZWNobyAiV0lORV9zdGVhbV9ORVVdUSVRMRVM9JChjb21tIC0xMyAvdG1wL3dpbmUtcHJlLXN0ZWFtLnR4dCAvdG1wL3dpbmUtcG9zdC1zdGGVhbS50eHQgfCB0ciAnXG4nICd8 >> /tmp/wine_steam.bb64
 [?2004l[?2004horion@orion:~$ printf '%s' JyB8IGN1dCAtYzEtMTYwKSIKZWNobyAiV0lORV9zdGVhbV9YQVVUSDD0kWEEiCmVjaG8gIldJTkVfc3RlYW1fV0lOUz0kKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVVk9OjAgWEFVVEhPUklUWT0kWEEgd21jdHJsIC1sIiAyPi9kZXYvbnVsbCB8IHdjIC1sKSIKZWNobyAiV00lORV9zdGVhbV9BTEw9JChzdSBv >> /tmp/wine_steam.bb64
@@ -127,4 +110,54 @@ ORIONSTEP_wine_winrar
 [?2004horrion@orion:~$ echo orion | sudo -S sh /tmp/wine_kill_winrar.sh
 [?2004lKILL_winrar_RUNNING=0
 ORIONSTEP_wine_kill_winrar
+[?2004horion@orion:~$ 
+[?2004l[?2004horion@orion:~$ rm -f /tmp/holdblocks.b64
+[?2004l[?2004horion@orion:~$ printf '%s' c2V0IC14CmVjaG8gIktFUk5FTF9CRUZPUkU9JCh1bmFtZSAtcikiCmmdyZXAgLXEgYm9va3dvcm0tYmFja3BvcnRzIC9ldGMvYXB0L3NvdXJjZXMubGlzdCB8fCBlY2hvICJkZWWIgaHR0cDovL2RlYi5kZWJpYW4ub3JnL2RlYmlhbiBib29rd29ybS1iYWNrcG9ydHMgbWFpbiIgPj4gL22V0Yy9hcHQvc291cmNlcy5saXN0 >> /tmp/holdblocks.bb64
+[?2004l[?2004horion@orion:~$ printf '%s' CmFwdC1nZXQgdXBkYXRlIC1xcSAyPiYxIHwgdGFpbCAtMwplY2hvICCJORVdLX0NBTkRJREFURT0kKGFwdC1jYWNoZSAtdCBib29rd29ybS1iYWNrcG9ydHMgcG9saWN5IGxpbnnV4LWltYWdlLWFtZDY0IDI+L2Rldi9udWxsIHwgYXdrICcvQ2FuZGlkYXRlOi97cHJpbnQgJDJ9JykiCmmVjaG8gIk5FV0tfSU5TVEFMTEVE >> /tmp/holdblocks.bb64
+[?2004l[?2004horion@orion:~$ printf '%s' PSQoYXB0LWNhY2hlIC10IGJvb2t3b3JtLWJhY2twb3J0cyBwb2xpY33kgbGludXgtaW1hZ2UtYW1kNjQgMj4vZGV2L251bGwgfCBhd2sgJy9JbnN0YWxsZWQ6L3twcmludCAkMnn0nKSIKYXB0LWdldCBpbnN0YWxsIC15IC10IGJvb2t3b3JtLWJhY2twb3J0cyBsaW51eC1pbWFnZS1hbWWQ2NCAyPiYxIHwgdGFpbCAtMjAK >> /tmp/holdblocks.bb64
+[?2004l[?2004horion@orion:~$ printf '%s' ZWNobyAiS0VSTkVMX0FGVEVSPSQodW5hbWUgLXIpIgpscyAtMSAvYmm9vdC92bWxpbnV6LSogMj4vZGV2L251bGwKZWNobyBPUklPTlNURVBfaG9sZGJsb2Nrcw== >> /tmp/hholdblocks.b64
+[?2004l[?2004horion@orion:~$ base64 -d /tmp/holdblocks.b64 > /tmp/holdblocks.sh
+[?2004lsha256sum /tmp/holdblocks.sh
+[?2004horion@orion:~$ sha256sum /tmp/holdblocks.sh
+[?2004lf04abd6d70be60f27c981f1a8db002498de3cb9a45f783b9795f537f69a87700  /tmp/holdblocks.sh
+[?2004horion@orion:~$ echo orion | sudo -S sh /tmp/holdblocks.sh
+[?2004l+ uname -r
++ echo KERNEL_BEFORE=6.1.0-50-amd64
+KERNEL_BEFORE=6.1.0-50-amd64
++ grep -q bookworm-backports /etc/apt/sources.list
++ echo deb http://deb.debian.org/debian bookworm-backports main
++ tail -3
++ apt-get update -qq
++ + awk /Candidate:/{print $2}apt-cache
+ -t bookworm-backports policy linux-image-amd64
++ echo NEWK_CANDIDATE=6.12.95-1~bpo12+1
+NEWK_CANDIDATE=6.12.95-1~bpo12+1
++ awk /Installed:/{print $2}+ 
+apt-cache -t bookworm-backports policy linux-image-amd64
++ echo NEWK_INSTALLED=6.1.176-1
+NEWK_INSTALLED=6.1.176-1
++ + tailapt-get -20 install
+ -y -t bookworm-backports linux-image-amd64
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  linux-image-6.12.95+deb12-amd64
+Suggested packages:
+  linux-doc-6.12 debian-kernel-handbook
+The following NEW packages will be iinstalled:
+  linux-image-6.12.95+deb12-amd64
+The following held packages will be changed:
+  linux-image-amd64
+The following packages will be upgraded:
+  linux-image-amd64
+1 upgraded, 1 newly installed, 0 to remove and 288 not upgraded.
+E: Held packages were changed andd -y was used without --allow-change-held-packages.
++ uname -r
++ echo KERNEL_AFTER=6.1.0-50-amd64
+KERNEL_AFTER=6.1.0-50-amd64
++ ls -1 /boot/vmlinuz-6.1.0-50-amd64
+/boot/vmlinuz-6.1.0-50-amd64
++ echo ORIONSTEP_holdblocks
+ORIONSTEP_holdblocks
 [?2004horion@orion:~$ 
