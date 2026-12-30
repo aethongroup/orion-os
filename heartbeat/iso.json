@@ -1,1 +1,1 @@
-{"at":"2026-12-30T11:10:07Z","run":"52731703515","job":"build","phase":"none","stage":"none","elapsed":594}
+{"at":"2026-12-30T11:10:31Z","run":"52731703515","job":"build","phase":"boot test: starting (618s elapsed)","stage":"boot","elapsed":618}
