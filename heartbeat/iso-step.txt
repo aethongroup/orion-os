@@ -1,128 +1,162 @@
-[13;3H                                                                            [14;3H                                                                            [15;3H                                                                            [16;3H                                                                            [17;3H                                                                            [18;4H                                                                            [6B[0m[37m[40m[0m                                                                               [22A[37m[40m[J[1m[44m                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                [24;79H [4h [4l[2;1H[9;3H[0m(0[30m[47mlqqqqqqqqqqqqqqqqqqqqqu[0m(B[30m[47m [31mFinishing the installation[30m (0tqqqqqqqqqqqqqqqqqqqqqqk[10;3Hx[0m(B[30m[47m                                                                         (0x[0m(B[1m[37m[40m [11;3H[0m(0[30m[47mx[0m(B[30m[47m [35C[1m[37m[44m0%[34C[0m[30m[47m (0x[0m(B[1m[37m[40m [12;3H[0m(0[30m[47mx[0m(B[30m[47m                                                                         (0x[0m(B[1m[37m[40m [13;3H[0m(0[30m[47mx[0m(B[30m[47m                                                                         (0x[0m(B[1m[37m[40m [14;3H[0m(0[30m[47mx[0m(B[30m[47m                                                                         (0x[0m(B[1m[37m[40m [15;3H[0m(0[30m[47mmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj[0m(B[1m[37m[40m [16;4H                                                                           [13;5H[0m[30m[47mRunning kickseed...[19D[2A[1m[37m[41m  [33C[44m3[13;5H[0m[30m[47mStoring language[16DSt[2A[1m[37m[41m  [31C[44m6[13;5H[C[0m[30m[47metting users and passwords...[30D[11;9H[1m[37m[41m   [27C[44m10[13;5H[0m[30m[47mRunning brltty...             [30D[11;12H[1m[37m[41m  [26C[44m3[13;5H[8C[0m[30m[47mpreseed...[18D[H[7m[0m[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:00 [32m][13;5H[0m[11;14H[1m[30m[47m[37m[41m  [24C[44m6[13;5H[8C[0m[30m[47mrootskel...[19D[11;16H[1m[37m[41m   [20C[44m20[13;5H[8C[0m[30m[47mspeakup... [19D[11;19H[1m[37m[41m  [19C[44m3[13;5H[8C[0m[30m[47mhw-detect...[20DRetrieving file 1 of 1[22DRunning dpkg          [22DPreparing qemu-guest-agent (amd64)[34DUnpack[6DInstalling qemu-guest-agent (amd64)[35DRunning dpkg                       [35DPreparing to configure qemu-guest-agent (amd64)[47DConfiguring qemu-guest-agent (amd64)           [47DInstalled qemu-guest-agent (amd64)  [36D[11;21H[1m[37m[41m  [17C[44m6[13;5H[0m[30m[47mDisabling netinst CD in sources.list...[39D[H[7m[0m[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:01 [32m][13;5H[0m[11;23H[1m[30m[47m[37m[41m   [13C[44m30[13;5H[0m[30m[47mConfiguring clock settings...          [39D[11;26H[1m[37m[41m  [12C[44m3[13;5H[0m[30m[47mRunning open-iscsi...        [29D[11;28H[1m[37m[41m   [9C[44m6[13;5H[8C[0m[30m[47mupdate-initramfs...[27D[H[7m[0m[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:02 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:03 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:04 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:05 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:06 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:07 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:08 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:09 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:10 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:11 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:12 [32m][13;5H[0m[H[7m[m[32m[40m[           [37m[31m ([37m1*installer[31m)[37m  2 shell  3 shell  4- log           [32m][[34m Dec 30 [37m17:13 [32m][13;5H[0m[11;31H[1m[30m[47m[37m[41m  [6C[44m40[13;5H[8C[0m[30m[47mremove-live-packages...[31D[11;33H[1m[37m[41m  [5C[44m3[13;5H[0m[30m[47mUnmounting/ejecting installation media...[41D[11;35H[1m[37m[41m   [44m 46[13;5H[0m[30m[47mRunning final-message...                 [41D[11;38H[1m[37m[41m 5[44m0[13;5H[8C[0m[30m[47mhw-detect...    [24D[11;40H[1m[37m[41m3%[13;5H[0m[30m[47mConfiguring network...[22D[11;40H[1m[37m[41m6%   [13;5H[0m[30m[47mRunning netcfg-copy-config...[29D[11;39H[1m[37m[41m60%     [13;5H[8C[0m[30m[47mcleanup...           [29D[11;40H[1m[37m[41m3[6C  [13;5H[8C[0m[30m[47mpartman-md...[21D[11;40H[1m[37m[41m6[8C   [13;5H[8C[0m[30m[47mmtab...      [21D[11;39H[1m[37m[41m70[11C  [13;5H[8C[0m[30m[47mhvcgetty...[19D[11;40H[1m[37m[41m3[13C   [13;5H[8C[0m[30m[47mbase-installer...[25D[11;40H[1m[37m[41m6[16C  [13;5H[8C[0m[30m[47mconsole...       [25D[11;39H[1m[37m[41m80[18C  [13;5H[8C[0m[30m[47mrandom-seed...[22D[11;40H[1m[37m[41m3[20C   [13;5H[0m[30m[47mGathering information for installation report...[48D[11;40H[1m[37m[41m6[23C  [13;5H[0m[30m[47mUnmounting file systems...                      [48D[11;39H[1m[37m[41m90[25C  [13;5H[0m[30m[47mRunning release-dhcp-lease...[29D[11;40H[1m[37m[41m3[27C   [13;5H[8C[0m[30m[47mexit-installer...    [29D[11;40H[1m[37m[41m6[30C  [13;5H[C[0m[30m[47mebooting into your new system...[33DThe system is going down NOW!
-Sent SIGTERM to all processes
-Sent SIGKILL to all processes
-Requesting system reboot
-[ 2275.389036] reboot: Restarting system
-OK: the installer ran to the end
-CLAIM proven    install-finish: the installer ran to the end, with d-i's own GRUB step skipped by the preseed and the loader installed by our late_command [install-logs/serial-install.log]
-image: /tmp/orion-install/disk.qcow2
-file format: qcow2
-virtual size: 27 GiB (28991029248 bytes)
-disk size: 9.29 GiB
-cluster_size: 65536
-Format specific information:
-bytes written to the disk: 9980362752
-OK: the installer wrote the system (log says: partitioning; 9980362752 bytes on the disk)
-CLAIM proven    install-write: the installer partitions the disk and writes the system (log: partitioning, 9980362752 bytes on the disk) [install-logs/serial-install.log]
-PHASE 17:14:35 +2317s :: stage 2: first boot of the installed system, as a user gets it
-CLAIM unproven  installed-boot-wait: the installed disk is booting and being waited on for up to 3600s for ORION_DESKTOP_READY, in /tmp/orion-install/serial-boot1.log [install-logs/serial-boot1.log]
-waiting for the installed desktop: 60s of 3600s, last line: [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
-waiting for the installed desktop: 120s of 3600s, last line:          Starting [0;1;39mlightdm.service[0m - Light Display Manager...
-waiting for the installed desktop: 180s of 3600s, last line: ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
-waiting for the installed desktop: 240s of 3600s, last line: ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
-OK: the installed system booted to the ORION desktop on its own
-CLAIM proven    installed-boot: the installed disk boots to the ORION desktop on its own [install-30-installed-desktop.png]
-OK: no serial login on a normal boot (the gate holds)
-CLAIM proven    serial-gate: no serial login prompt on a normal boot [install-logs/serial-boot1.log]
-qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
-PHASE 17:19:11 +2593s :: stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)
-the edit VM is up: qemu pid 215494, serial socket /tmp/orion-install/ser3.sock after 2s
-the live console logged itself in (autologin), no password needed
-the live console has a shell; typing the edit script, waiting up to 300s for EDIT_DONE
-OK: EDIT_DONE
-OK: the installed boot configuration now asks for the serial console
-CLAIM proven    serial-enable: the installed boot configuration can be given the serial console [install-logs/serial-boot1b.log]
-PHASE 17:22:48 +2810s :: stage 3: boot the installed system with the serial console enabled
-CLAIM proven    serial-shell: a shell on the installed system's serial console [install-31-serial-desktop.png]
-PHASE 17:24:16 +2898s :: stage 3b: the installed user's password is the one the installer declares
-OK: 6c6d7e7982439bc58807464fc9ea996274541d45f82666084fcb32dbc57c5f5f
-OK: ORIONSTEP_pwcheck
-password check: ran as root, wrong=refused, declared=accepted, passwd -S=P
-OK: as root, a wrong password is refused and the declared one is accepted (passwd -S says P)
-CLAIM proven    installed-password: the installed user's password is the one the preseed declares (a wrong password refused, the declared one accepted, passwd -S P) [install-logs/serial-boot2.log]
-PHASE 17:24:53 +2935s :: stage 3c: the base and the changes are on separate partitions
-OK: 68b0834c92cc0c83fc23f8e6f8c83031c01c2469346c9f196370d392c366f90f
-OK: ORIONSTEP_split
-split: /boot holds config-6.1.0-50-amd64 grub initrd.img-6.1.0-50-amd64 memtest86+ia32.bin memtest86+ia32.efi memtest86+x64.bin memtest86+x64.efi System.map-6.1.0-50-amd64 vmlinuz-6.1.0-50-amd64 
-split: root=/dev/vda1 (dev 65025), data=unread (dev unread)
-split: home dev 65025, share 65025, etc 65025, lib 65025, partitions 2, fstab binds 0
-split check: ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from b326109f to 54a66ad2, whhich is part two being installed, not a different base)|
-OK: one partition by the sizing rule - there is no /var/orion/data, and root, home, share, etc, lib, apt cache and apt lists are all device 65025 (2 partitions)
-CLAIM proven    split-layout: the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition: 2 partitions, root /dev/vda1 25292 MB with 15372 MB free, and home, share, etc, lib, apt cache and apt lists all device 65025, no /var/orion/data; a disk under 28 GB has no data partition, so a base written over / would reach the changes here) [install-logs/serial-boot2.log]
-OK: the base check agrees with the recorded base
-CLAIM proven    split-base-version: the installed system records which base it is and the boot check agrees with the record (ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from b326109f to 54a66ad2, whhich is part two being installed, not a different base)|) [install-logs/serial-boot2.log]
-PHASE 17:25:39 +2981s :: stage 4: what the installed system says about its own kernel
-OK: 64b4390c0df1c4916d0d031fbf74a40f4d36f5b6b1e3fcdd3bfc716af34e9dbf
-OK: ORIONSTEP_state
-OK: read the installed system's state
-CLAIM proven    state: the installed system reports its own kernel, holds and menu [install-logs/serial-boot2.log]
-PHASE 17:26:22 +3024s :: stage 4b: performance state, read back from the booted installed system
-OK: 36ef1b23758bd0d90aa49f08c34f82e2f4e56c82bef1485e07a994b8ee57f5af
-OK: ORIONSTEP_perf
-performance read-back: orion-perf exit 3, cmdline clean, power daemons active 0, perf.js present
-NOTE: cores, cmdline, power daemons and perf.js confirmed; governor/turbo/EPP cannot be read in a VM (no cpufreq)
-CLAIM limited   performance: cores/cmdline/daemons/perf.js read back; governor, turbo, EPP unverifiable in a VM [install-logs/serial-boot2.log]
-PHASE 17:27:20 +3082s :: stage 4b2: whether this machine can host Android at all
-OK: 4da2edf69bb95d764e94318622dccbab5f35582b4ff81da468ece4c6c8a1abaf
-OK: ORIONSTEP_android
-android probe: modprobe rc 0, binder device nodes 3, binderfs mount rc 32, /proc/filesystems says []
-android probe: dmesg tail at the mount [7146] SVM: kvm: Nested Paging enabled|[   33.447408] SVM: Virtual GIF supported|[   33.447432] SVM: PMU virtualization is disabled|[   41.656674] systemd-journald[253]: File /var/log/journal/080e624f28ded46974d8e8776b351ecc/user-1000.journal corrupted or uncleanly  shut down, renaming and replacing
-android probe: modprobe rc 0, binder device nodes 3, binderfs mount rc 32
-android probe: ANDROID_KO=[/lib/modules/6.1.0-50-amd64/kernel/drivers/android/binder_linux.ko ] ANDROID_WAYLAND=[waydroid ]
-CLAIM proven    android-binder: the installed kernel loads the Android binder driver and exposes /dev/binder [install-logs/serial-boot2.log]
-android probe: reload with three device names rc loaded, nodes present 3 of 3, missing: none named (the module was still loaded, so the deviice names we)
-android probe: unload rc 1
-CLAIM unproven  android-binder-nodes: binder, hwbinder and vndbinder all exist, which is what Waydroid asks for (not measured: the probe could not reload the module to apply the device names - unload rc 1, reload rc loaded (the module was still loaded, so the deviice names we), 3 of 3 present before it) [install-logs/serial-boot2.log]
-CLAIM limited   android-binderfs: binderfs mounts, so Waydroid can make its own binder nodes (mount rc 32; /proc/filesystems says []; dmesg tail [7146] SVM: kvm: Nested Paging enabled|[   33.447408] SVM: Virtual GIF supported|[   33.447432] SVM: PMU virtualization is disabled|[   41.656674] systemd-journald[253]: File /var/log/journal/080e624f28ded46974d8e8776b351ecc/user-1000.journal corrupted or uncleanly  shut down, renaming and replacing; the image says [unavailable: binder_linux.ko did not compile against 6.1.0-50-amd64: make: Leaving directory '/usr/src/linux-headers-6.1.0-50-amd64'/]) [install-logs/serial-boot2.log]
-shell read-back: verdict yes (index.html 037070e7874bb0ac) assets 5 shell-api-hits 23
-CLAIM proven    shell: the installed system carries the deployed ORION shell (fb0849ba0e3c), index.html matches the recorded hash [install-logs/serial-boot2.log]
-PHASE 17:28:15 +3137s :: stage 4c: the first boot with no network at all
-OK: e484886204c8d2f1fe6dbea8c7a906676851313b4c6bc35d34e9b087514e5abf
-OK: ORIONSTEP_fb_reset
-reset: the state file is gone
-qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
-OK: 714753857bd3d170a38e58d4e7081732978ad87b84cab9d84ed6aad16e4eb71a
-OK: ORIONSTEP_fb_desk
-no network: a window was there after 70s
-no network: the screen was painted after 0s more (6360 colours)
-OK: 20223a84abc51491a71ebb16c51057b24fc0fae7b11ed838082a80490892a19d
-OK: ORIONSTEP_fb_root
-guest screen: ROOTSHOT=nowindow
-OK: 63606ad0cc9694e4d0914433d2b3296194aa71d7d0b85bafcf80b7c9f332063d
-OK: ORIONSTEP_fb_nonet
-no network: state=[down no-network False] prism=[] desktop windows=2 top=[إعداد ORION]
-CLAIM proven    firstboot-says-no-network: with no network the first boot says so plainly and offers to try again (its state says: down no-network False) [install-32-no-network.png]
-CLAIM failed    firstboot-no-network-card: the no-network card does not fit the 1280x800 screen: it sits at 0x00a00002  0 254  252  780  640  orion إعداد ORION| and 92 px below the bottom edge; ; the window is mapped (xwininfo:  Absolute upper-left X: 253| Absolute upper-left Y: 206| Width: 780| Height: 640| Map State: IsViewable|; the stack above it: 0xa00007 (has no name): ()  1x1+-1+-1  +-1+-1|0xa00001 "orion-firstboot": ("orion-firstboot" "")  10x10+10+10  +10+10|0x600007 (has no name): ()  1x1+-1+-1  +-1+-1|0x800001 "WebKitWebProcess": ("WebKitWebProcess" "WebKitWebProcess")  10x10+10+10  +10+10|0x600001 "orion-shhell.py": ("orion-shell.py" "")  10x10+10+10  +10+10|0x40020b "Openbox": ("" (none))  1x1+-100+-100  +-100+-100|0x40025f (has no name): ()  1x1+0+0  +0+0|0x400260 (has no name): ()  1x1+0+0  +1+1|); the placement log from the card says: card inside the screen (after-growth): 780x640 at 250,100 in 1280x800  [install-32-no-network.png]
-CLAIM proven    firstboot-usable: with no network the desktop is still there and nothing was installed behind the message (2 window(s) after 70s, the frame has 6816 colours) [install-32b-no-network.png]
-qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
-PHASE 17:33:46 +3468s :: stage 4d: the same disk on a link so slow it makes no progress
-OK: 0522d61d349277bccec1d870c016ba7509d503e9ea120ccd5d7a5f69067323e2
-OK: ORIONSTEP_fb_slow
-OK: 2dd525ddc1cae8fc5f9b60b01513084bc3b6dd5c08118e93969b53727b19385e
-OK: ORIONSTEP_fb_slowstate
-slow network: state=[up installing done=False]
-CLAIM proven    firstboot-slow-network: on a link too slow to finish, the first boot shows what it is installing and how far it has got, and the machine stays usable [install-33-slow.png]
-qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
-PHASE 17:37:57 +3719s :: stage 4e: the same disk on a normal link, to the end
+talled,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installing,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,github-desktop:installed,ident:installled,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [1657s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:downloading27%,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:downloading27%,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [1745s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting30s,github-desktop:innstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting30s,github-desktop:innstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [1834s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting120s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting120s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [1923s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting205s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting205s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2011s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting295s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting295s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2104s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting385s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting385s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2193s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting475s,github-desktop:installed,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unnar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting475s,github-desktop:installed,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unnar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2282s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting565s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:extracting565s,github-desktop:iinstalled,ident:installed,kirocrew:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2371s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:installed,github-desktop:installled,ident:installed,kirocrew:installed,netbeans:downloading29%,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:installed,github-desktop:installled,ident:installed,kirocrew:installed,netbeans:downloading29%,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2460s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:downloading8%,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:innstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight android-studio:downloading8%,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:innstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2548s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:extracting10s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:innstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight android-studio:extracting10s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:innstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2637s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:extracting100s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight android-studio:extracting100s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2726s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:extracting190s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight android-studio:extracting190s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2816s] FB=installing wine=unset by=None wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:extracting280s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: cacfcdacbd0a9ebbccfc3592ad3b87d0cc4494ee71523b235b8eb8f3b637ef4e
+OK: ORIONSTEP_fb_close
+  close the setup card at done=7, in flight android-studio:extracting280s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed: FBCLOSE=pid=1191 nowindow
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  [2904s] FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010 FBAPP=android-studio:installed,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:installeed,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+OK: ORIONSTEP_fb_poll
+  the install list after the first boot said complete: android-studio:extracting280s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 948s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
+OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
+OK: ORIONSTEP_fb_why
+fb-log: /tmp/orion-install/serial-boot-net.log has FBLOG_BEGIN but no base64 lines under it
+  FBAPP=adobe|done|
+  FBAPP=android-studio|installed|
+  FBAPP=capcut|done|
+  FBAPP=chrome|installed|
+  FBAPP=claude|installed|
+  FBAPP=copilot|installed|
+  FBAPP=discord|installed|
+  FBAPP=fiddle|installed|
+  FBAPP=figma|done|
+  FBAPP=firefox|installed|
+  FBAPP=flutter|installed|
+  FBAPP=github-desktop|installed|
+  FBAPP=ident|installed|
+  FBAPP=kiro-cli|done|
+  FBAPP=kirocrew|installed|
+  FBAPP=lovable|done|
+  FBAPP=netbeans|installed|
+  FBAPP=node26|installed|
+  FBAPP=notion-calendar|done|
+  FBAPP=office2010|done|
+  FBAPP=parsec|installed|
+  FBAPP=pdff|installed|
+  FBAPP=steam|skipped|
+  FBAPP=telegram|installed|
+  FBAPP=torrent|installed|
+  FBAPP=unar|installed|
+  FBAPP=vlc|installed|
+  FBAPP=winrar|skipped|
+  FBAPP=zoom|installed|
+first-boot failure reasons, most common first: none
+first boot copies running after the launch: 1
+CLAIM proven    firstboot-network: with a network the first boot installs the pinned list by itself and finishes after 2904s, answering the Windows support question without anyone at the screen (FB=complete wine=no by=default wsec=None done=7 failed=0 list=adobe,capcut,figma,kiro-cli,lovable,notion-calendar,office2010) [install-35-ready.png]
+CLAIM unproven  firstboot-card-close: closing the setup card leaves the first boot installing (not measured: the card was not closed - FBCLOSE=pid=1191 nowindow) [-]
+CLAIM unproven  firstboot-card-return: the setup card comes back by itself when the first boot needs an answer (not measured: no question appeared after the card was closed) [-]
+PHASE 18:46:22 +7824s :: stage 4e: the Windows support question answers itself with not now
