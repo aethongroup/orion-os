@@ -1,1 +1,1 @@
-{"at":"2026-12-30T11:16:16Z","run":"52731703515","job":"build","phase":"boot test: language: a terminal and a text editor started by the shell (963s elapsed)","stage":"boot","elapsed":963}
+{"at":"2026-12-30T11:16:24Z","run":"52731703515","job":"build","phase":"boot test: lang-child","stage":"boot","elapsed":971}
