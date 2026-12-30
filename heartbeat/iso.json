@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:46:29Z","run":"52775210203","job":"build","phase":"stage 4f: every installed program has to open a window","stage":"firstboot-wine-default","elapsed":7831}
+{"at":"2026-12-30T18:48:06Z","run":"52775210203","job":"build","phase":"stage 4f: every installed program has to open a window [still in step 74, the first boot of the installed system: 5611s of 5400s (script 7928s), last sign of life 91s ago - OVER ITS BOUND by 211s]","stage":"none","elapsed":7928}
