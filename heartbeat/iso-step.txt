@@ -1,9 +1,4 @@
-P_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+2ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
 OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
@@ -139,3 +134,7 @@ OK: ORIONSTEP_holdblocks
 OK: apt refused the upgrade because of the hold (it said: Held package)
 CLAIM proven    holdblocks: apt refuses a kernel upgrade because of the hold (apt said: Held package) [install-logs/serial-boot2.log]
 PHASE 14:30:23 +8758s :: stage 6: install the newer kernel with the hold overridden on purpose
+OK: 9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1
+OK: ORIONSTEP_disk_free
+OK: 4226 MB free on the installed disk before the kernel update
+OK: 78c3a59392135be0d1e1a449833b1aa334bb439be2d4790316609e169a757b1e
