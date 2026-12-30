@@ -1,12 +1,4 @@
-led,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 948s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
-OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
-OK: ORIONSTEP_fb_why
-fb-log: /tmp/orion-install/serial-boot-net.log has FBLOG_BEGIN but no base64 lines under it
-  FBAPP=adobe|done|
-  FBAPP=android-studio|installed|
-  FBAPP=capcut|done|
-  FBAPP=chrome|installed|
-  FBAPP=claude|installed|
+talled|
   FBAPP=copilot|installed|
   FBAPP=discord|installed|
   FBAPP=fiddle|installed|
@@ -132,3 +124,9 @@ ERROR: only 1560 MB free on the installed disk; a kernel update needs about 2500
 CLAIM failed    newkernel: the newer kernel installs when the hold is overridden (not attempted: only 1560 MB free on the installed disk, and the update needs about 2500 MB) [install-logs/serial-boot2.log]
 kernel on disk after the update: unknown
 PHASE 18:59:54 +8636s :: stage 7: reboot into the newer kernel (default entry), with the boot menu captured
+OK: 50446628270d65947ecb6e713018e9114b7803194038b3e3f4f1a2a89c73b15a
+OK: ORIONSTEP_whichnew
+ERROR: the default boot ran 6.1.0-50-amd64, and the newer kernel on disk is unknown
+CLAIM failed    whichnew: the default boot runs the newer kernel (it ran 6.1.0-50-amd64, newer on disk is unknown) [install-41-newkernel-desktop.png]
+running kernel after default boot: 6.1.0-50-amd64
+PHASE 19:01:49 +8751s :: stage 8: reboot and pick the previous kernel from the menu
