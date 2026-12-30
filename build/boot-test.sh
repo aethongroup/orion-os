@@ -1642,12 +1642,31 @@ focusprobe(){
 # openbox keybindings did nothing. The fix makes each command press a control by id and return a
 # verdict. This proves it from outside, three ways at once: the launcher visibly opens, the shell says
 # what it did in its own log, and a name nobody implemented is refused by name rather than swallowed.
+# Wait for the shell to say what it did with a command, and say how long that took. A fixed sleep
+# here was the whole of the shell-command row's evidence: on run 52645634462, 2026-12-30 the log read
+# "dispatched=yes", then the shell's own "no-answer=3s dispatched=yes page-alive=12s", and THEN
+# "command=launcher result=opened" - the page answered, more than three seconds after dispatch, and
+# the row had already taken its one reading and called the page silent. A row that asks whether the
+# page answered must wait for the answer it is asking about, and name how long it waited.
+wait_for_result(){ # log pattern [seconds] -> "<waited>:<line>"
+  local log="$1" pat="$2" secs="${3:-15}" w=0 line=""
+  while [ "$w" -lt "$secs" ]; do
+    line="$(grep -a -o "$pat" "$log" 2>/dev/null | tail -1)"
+    [ -n "$line" ] && break
+    sleep 1; w=$((w+1))
+  done
+  printf '%s:%s\n' "$w" "${line:-}"
+}
 fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
   local noise="${1:-}" a=/tmp/shots/p7-fifo-a.ppm b=/tmp/shots/p7-fifo-b.ppm c=/tmp/shots/p7-fifo-c.ppm r out1 out2
   shot "$a"
   ser --send "printf 'launcher\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
-  sleep 3; shot "$b"
-  out1="$(grep -a -o 'ORION_SHELL command=launcher result=[a-z:#]*' /tmp/serial.log 2>/dev/null | tail -1)"
+  # The answer, waited for, and the frame taken after it: a picture of the launcher that was shot
+  # before the page opened it proves nothing either way.
+  local WAIT WAITED
+  WAIT="$(wait_for_result /tmp/serial.log 'ORION_SHELL command=launcher result=[a-z:#]*' 15)"
+  WAITED="${WAIT%%:*}"; out1="${WAIT#*:}"
+  sleep 1; shot "$b"
   # Whether the page was still answering when the command arrived, and whether its own process
   # died before it. Run 50587216733 recorded "dispatched=yes" and then nothing at all, and the log
   # had no way to say that the page had stopped minutes earlier.
@@ -1661,7 +1680,7 @@ fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
   gate="$(grep -a -o 'ORION_SHELL command=launcher page-dead[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
   dispatched="$(grep -a -o 'ORION_SHELL command=launcher dispatched=yes' /tmp/serial.log 2>/dev/null | tail -1)"
   r="$(same_shot "$a" "$b" "$noise")"
-  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) log=[${out1:-nothing}] alive=[${alive:-nothing}] gate=[${gate:-none}] dead=[${dead:-nothing}] [p7-fifo-b.png]"
+  echo "FIFO-PROBE launcher: ${r#* } (${r%% *}) waited=[${WAITED}s] log=[${out1:-nothing}] alive=[${alive:-nothing}] gate=[${gate:-none}] dead=[${dead:-nothing}] [p7-fifo-b.png]"
   ser --send "printf 'not-a-command\\n' > /tmp/orion-shell.fifo" --timeout 10 >/dev/null 2>&1
   sleep 2; shot "$c"
   out2="$(grep -a -o 'ORION_SHELL command=not-a-command refused=unknown[^|]*' /tmp/serial.log 2>/dev/null | tail -1)"
@@ -1674,7 +1693,7 @@ fifoprobe(){ # noise floor -> prints two FIFO-PROBE lines
         # The host's liveness gate, not the launcher, is what this run measured.
         claim "shell-command" "a line in the control fifo presses the launcher (the shell's own liveness reading was stale, so it refused to dispatch and the launcher was never asked: ${gate}${alive:+; ${alive}})" "p7-fifo-b.png" "could-not-measure"
       elif [ -n "$dispatched" ]; then
-        claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (it was dispatched to the page and the page answered nothing, which is the defect this row exists for: ${dispatched}${alive:+; ${alive}})" "p7-fifo-b.png" "failed"
+        claim "shell-command" "a line in the control fifo presses the launcher and the shell says so (it was dispatched to the page and the page answered nothing in ${WAITED}s, which is the defect this row exists for: ${dispatched}${alive:+; ${alive}})" "p7-fifo-b.png" "failed"
       else
         claim "shell-command" "a line in the control fifo presses the launcher (the shell wrote nothing at all about it: not received, not dispatched, not refused)" "p7-fifo-b.png" "failed"
       fi ;;
