@@ -1,4 +1,4 @@
-ile 1 of 2[15;10H[13;21H3 of 3[15;10H[13;21H8 of 8[15;10H[11;40H[1m[37m[41m8[25C  [15;10H[13;5H[0m[30m[47mScanning the backports repository...[15;10H[11;39H[1m[37m[41m94[27C    [15;10H[11;38H100[31C    [15;10H[9;3H[44m                                                                           [10;3H                                                                            [11;3H                                                                            [12;3H                                                                            [13;3H                                                                            [14;3H                                                                            [15;3H                                                                            [16;3H                                                                            [17;3H                                                                            [18;4H                                                                            [6B[0m[37m[40m[0m                                                                               [22A[37m[40m[J[1m[44m                                                                                
+[13;3H                                                                            [14;3H                                                                            [15;3H                                                                            [16;3H                                                                            [17;3H                                                                            [18;4H                                                                            [6B[0m[37m[40m[0m                                                                               [22A[37m[40m[J[1m[44m                                                                                
                                                                                 
                                                                                 
                                                                                 
@@ -118,3 +118,11 @@ CLAIM failed    firstboot-no-network-card: the no-network card does not fit the 
 CLAIM proven    firstboot-usable: with no network the desktop is still there and nothing was installed behind the message (2 window(s) after 70s, the frame has 6816 colours) [install-32b-no-network.png]
 qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
 PHASE 17:33:46 +3468s :: stage 4d: the same disk on a link so slow it makes no progress
+OK: 0522d61d349277bccec1d870c016ba7509d503e9ea120ccd5d7a5f69067323e2
+OK: ORIONSTEP_fb_slow
+OK: 2dd525ddc1cae8fc5f9b60b01513084bc3b6dd5c08118e93969b53727b19385e
+OK: ORIONSTEP_fb_slowstate
+slow network: state=[up installing done=False]
+CLAIM proven    firstboot-slow-network: on a link too slow to finish, the first boot shows what it is installing and how far it has got, and the machine stays usable [install-33-slow.png]
+qemu-system-x86_64: terminating on signal 15 from pid 209529 (bash)
+PHASE 17:37:57 +3719s :: stage 4e: the same disk on a normal link, to the end
