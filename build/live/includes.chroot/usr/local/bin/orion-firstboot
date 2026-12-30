@@ -66,6 +66,24 @@ def t(en, ar):
     return ar if AR else en
 
 
+def place_card(sw, sh, w, h, x, y, ft, fr, fb, margin=8):
+    """Where a card of w x h has to sit to be wholly on an sw x sh screen.
+
+    Pure arithmetic, because the placement is the thing that was wrong and a rule that
+    can only be checked by looking at a screen is a rule nobody can test. ft/fr/fb are
+    the frame extents the window manager adds around the client: the titlebar is part of
+    what hangs over the edge.
+
+    Run 52645634462's no-network card read 780x640 at 254,252 on a 1280x800 screen - its
+    bottom edge 92 px below the screen, with the sentence that explains the state and the
+    Try again button inside the part nobody can reach. This returns the corner that puts
+    it back: 254,152.
+    """
+    nx = min(max(0, x), max(0, sw - w - fr - margin))
+    ny = min(max(ft, y), max(0, sh - h - fb - margin))
+    return nx, ny
+
+
 # What a product is missing, in Arabic. The English reason comes from the resolver
 # and names the real state; these say the same thing without a person having to read
 # English on an Arabic screen. A product not listed here keeps the resolver's words,
@@ -1286,6 +1304,77 @@ def build_ui(apps, state, installer_ref):
         if need > (win.get_size()[1] or 0) or width != (win.get_size()[0] or 0):
             win.resize(width, need)
             win.move(max(0, (sw - width) // 2), max(0, (sh - need) // 2))
+            # ...and then the clamp every other placement goes through, because a resize the
+            # window manager answers with its own idea of the frame is how the card ended up
+            # 92 px past the bottom edge on run 52645634462.
+            GLib.idle_add(lambda: (clamp_inside("grow"), False)[1])
+
+    def _screen():
+        """The monitor the card is placed on, in pixels."""
+        try:
+            display = Gdk.Display.get_default()
+            mon = display.get_primary_monitor() or display.get_monitor(0)
+            geo = mon.get_geometry()
+            return geo.width, geo.height
+        except Exception:
+            return 1280, 800
+
+    def _frame_extents():
+        """How much the window manager adds around the client, in pixels.
+
+        The two instruments disagree about where this card is, and the difference is the
+        titlebar: on run 52645634462 wmctrl read the card at y=252 while xwininfo read the
+        client's absolute corner at y=206. A clamp that counts only the client leaves the
+        frame hanging over the bottom edge, and the row - which reads wmctrl - still calls
+        it off screen. Ask the window for its extents instead of assuming there are none.
+        """
+        try:
+            gdkwin = win.get_window()
+            if gdkwin is not None:
+                left, right, top, bottom = gdkwin.get_frame_extents()
+                return int(left), int(right), int(top), int(bottom)
+        except Exception as exc:
+            log("frame extents could not be read: %s" % exc)
+        return 0, 0, 0, 0
+
+    _clamp_timer = {"id": 0}
+
+    def clamp_inside(why="size"):
+        """Put the card wholly on the screen, and say what it did.
+
+        Run 52645634462's no-network stage read the card at 254,252 780x640 on a 1280x800
+        screen: its bottom edge 92 px below the screen, with the Try again button and the
+        sentence that explains the state inside the part nobody can reach. The window is
+        shown at 780x600 with a CENTER position hint, so the window manager owns its
+        placement; a move from here is a request it may drop, and a growth that lands after
+        the last placement is never corrected at all.
+
+        So: clear the hint once, move only when the reading is outside the screen, and count
+        the frame. Every call logs its numbers, inside or moved, because a placement nobody
+        can read is a placement nobody can check.
+        """
+        try:
+            sw, sh = _screen()
+            w, h = win.get_size()
+            x, y = win.get_position()
+            fl, fr, ft, fb = _frame_extents()
+            nx, ny = place_card(sw, sh, w, h, x, y, ft, fr, fb)
+        except Exception as exc:
+            # A signal handler that raises is a placement nobody hears about again.
+            log("card placement could not be corrected: %s" % exc)
+            return False
+        if (nx, ny) != (x, y):
+            try:
+                win.set_position(Gtk.WindowPosition.NONE)
+            except Exception as exc:
+                log("the card's position hint could not be cleared: %s" % exc)
+            win.move(nx, ny)
+            log("card moved inside the screen (%s): %dx%d at %d,%d in %dx%d, frame +%d+%d"
+                % (why, w, h, nx, ny, sw, sh, ft, fb))
+        else:
+            log("card inside the screen (%s): %dx%d at %d,%d in %dx%d"
+                % (why, w, h, x, y, sw, sh))
+        return False
 
     def keep_inside(_w, alloc):
         """A card that grows after it was placed must not grow off the screen.
@@ -1297,22 +1386,18 @@ def build_ui(apps, state, installer_ref):
         1280x800 screen, so the card's bottom edge sat 46 px below the screen. It was placed for
         a 388-high window ((800-388)//2 = 206) and then grew to 640 without being moved again.
 
-        So the position is corrected whenever the size changes, and only when it has to be: the
-        inequality is what stops a move and a configure from chasing each other.
+        Run 52645634462 shows the same thing again with this watch connected, which is the part
+        that matters: a correction that runs only on this signal misses a growth that arrives
+        after the last one. So the clamp runs here, and once more 600 ms later - a second
+        reading is what tells a late growth from a placed card.
         """
-        try:
-            display = Gdk.Display.get_default()
-            mon = display.get_primary_monitor() or display.get_monitor(0)
-            geo = mon.get_geometry()
-            sw, sh = geo.width, geo.height
-            x, y = win.get_position()
-            nx = min(max(0, x), max(0, sw - alloc.width - 8))
-            ny = min(max(0, y), max(0, sh - alloc.height - 8))
-            if (nx, ny) != (x, y):
-                win.move(nx, ny)
-                log("card moved inside the screen: %dx%d at %d,%d in %dx%d" % (alloc.width, alloc.height, nx, ny, sw, sh))
-        except Exception as exc:
-            log("card placement could not be corrected: %s" % exc)
+        clamp_inside("size-allocate")
+        if not _clamp_timer["id"]:
+            def again():
+                _clamp_timer["id"] = 0
+                clamp_inside("after-growth")
+                return False
+            _clamp_timer["id"] = GLib.timeout_add(600, again)
         return False
 
     try:
