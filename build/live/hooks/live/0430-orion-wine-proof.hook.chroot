@@ -41,8 +41,9 @@ apt-get install -y --no-install-recommends wine wine64 wine32:i386 fonts-wine \
 
 # STDOUT ONLY, AND THE FIRST LINE. Wine prints its version on stdout and, when it is run as root,
 # a warning on stderr - and in the chroot it is root. Reading both together put "wine: warning: ..."
-# first and this check would have stopped the build for a Wine that was working perfectly. The check
-# is for the version line, so it reads the version line.
+# first and this check would have stopped the build for a Wine that was working perfectly. A gate
+# that fails a working Wine is worse than no gate: it sends the next person to the wrong place with
+# confidence. So the check reads the version line, and the refusal says what it actually checked.
 V="$(HOME=/root wine --version 2>/dev/null | head -1 || true)"
 case "$V" in
   wine-*) ;;
