@@ -2046,7 +2046,16 @@ fi
 # display connection" and the row proved the test's own route rather than the product's. The
 # next boot is this change's verification: until a run opens the window this way, the row keeps
 # saying what it measured.
-ser --send "runuser -l orion -c 'DISPLAY=:0 xdg-open /usr/share/orion/samples/orion-hello.deb' >/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+# THE MECHANISM IS LOOKED UP, NOT ASSUMED. Run 52645634462, 2026-12-30: this line was
+# `runuser -l orion -c ...`, the serial log's last line was "-bash: runuser: command not found",
+# and nothing was handed to the installer at all. So programs-deb-open and programs-deb-install
+# came back unproven for a binary the harness assumed rather than for anything the product did -
+# and the same 15 s line is very likely part of the 3h40m step that followed it. runuser ships in
+# /usr/sbin on Debian, which a console shell whose PATH stops at /bin does not search. Resolve it
+# by path, fall back to su, and write the choice into the log the row already quotes: a launch
+# mechanism that cannot be read is a launch nobody can check.
+DEB_LAUNCHER='R=/usr/sbin/runuser; [ -x $R ] || R=/usr/bin/runuser; [ -x $R ] || R=su'
+ser --send "$DEB_LAUNCHER; echo LAUNCHER=\$R > /tmp/gdebi.log; \$R -l orion -c 'DISPLAY=:0 xdg-open /usr/share/orion/samples/orion-hello.deb' >>/tmp/gdebi.log 2>&1 &" --timeout 15 >/dev/null 2>&1
 sleep 30
 shot /tmp/shots/p2-gdebi.ppm
 WINS_DEB="$(ask WINSDEB "$(winprobe WINSDEB)")"
@@ -2062,7 +2071,13 @@ else
   # run 51121525607's row could say "unproven" and nothing else. Read it into the evidence.
   GDEBI_LOG="$(ask GDEBILOG 'printf "GDEBILOG_${TAG}=%s\n" "$(tail -c 300 /tmp/gdebi.log 2>/dev/null | tr "\n" " ")"')"
   echo "gdebi log: ${GDEBI_LOG:-nothing written}"
-  claim "programs-deb-open" "double-clicking a .deb opens a graphical installer (it did not open; the installer's own log says: ${GDEBI_LOG:-it wrote nothing, so it died before it could})" "p2-gdebi.png" "unproven"
+  if printf '%s' "${GDEBI_LOG:-}" | grep -q 'command not found'; then
+    # THE HARNESS'S OWN MISSING BINARY IS NOT THE PRODUCT'S FAILURE. Run 52645634462's log held
+    # "-bash: runuser: command not found" and this row read as a fact about the installer.
+    claim "programs-deb-open" "double-clicking a .deb opens a graphical installer (unmeasured: the test could not start it - the machine answered \"${GDEBI_LOG}\", which is the harness's own missing binary and says nothing about the installer)" "p2-gdebi.png" "unproven"
+  else
+    claim "programs-deb-open" "double-clicking a .deb opens a graphical installer (it did not open; the installer's own log says: ${GDEBI_LOG:-it wrote nothing, so it died before it could})" "p2-gdebi.png" "unproven"
+  fi
 fi
 # 3. and the install completes when the installer is told to go ahead
 ser --send "DISPLAY=:0 xdotool key Return" --timeout 15 >/dev/null 2>&1
@@ -2071,8 +2086,12 @@ PKGINFO="$(ask ORIONPKG 'echo "ORIONPKG_${TAG}=$(dpkg -s orion-hello 2>/dev/null
 shot /tmp/shots/p3-installed.ppm
 if printf '%s' "${PKGINFO:-}" | grep -aq "Package: orion-hello"; then
   claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "proven"
+elif printf '%s' "${GDEBI_LOG:-}" | grep -q 'command not found'; then
+  # Nothing was ever handed to the installer, so dpkg not knowing the package is not a fact
+  # about the package: it is the harness's launch that never happened.
+  claim "programs-deb-install" "the package installs and is registered with the system (not measured: the installer was never started - ${GDEBI_LOG})" "p3-installed.png" "unproven"
 else
-  claim "programs-deb-install" "the package installs and is registered with the system" "p3-installed.png" "unproven"
+  claim "programs-deb-install" "the package installs and is registered with the system (it did not: dpkg does not know orion-hello - ${PKGINFO:-dpkg answered nothing}; the installer's own log says: ${GDEBI_LOG:-nothing written})" "p3-installed.png" "unproven"
 fi
 
 # 4. sound and codecs. The claim is that a file plays, not that a package installed. QEMU is given
