@@ -1339,6 +1339,49 @@ def build_ui(apps, state, installer_ref):
 
     _clamp_timer = {"id": 0}
 
+    def _client_geometry():
+        """Where the X server says the card is, in root pixels - not where GTK remembers it.
+
+        Run 52775210203 had the clamp connected and logging its numbers on every call, and the
+        card still came back at 254,252 780x640 on a 1280x800 screen: 92 px past the bottom, with
+        the sentence that explains the state and the Try again button in the part nobody can
+        reach. The clamp's own line said "card inside the screen (after-growth): 780x640 at
+        250,100" - it read win.get_position(), which is GTK's cached idea of where the window is,
+        and the window manager had put the window somewhere else. Both numbers were true at once.
+
+        So the reading comes from the server: the client's origin in root coordinates and the
+        client's own width and height. When the two instruments disagree the log says both,
+        because that disagreement is the fact the row needs and it must not be averaged away.
+        Falls back to the window's own numbers when the server cannot be asked, and says so.
+        """
+        gtk = None
+        try:
+            gtk = win.get_position()
+        except Exception as exc:
+            log("the card's own position could not be read: %s" % exc)
+        try:
+            gdkwin = win.get_window()
+            if gdkwin is not None:
+                geo = gdkwin.get_geometry()
+                coords = gdkwin.get_root_coords(0, 0)
+                if isinstance(coords, tuple) and len(coords) == 3:
+                    coords = (coords[1], coords[2])
+                rx, ry = int(coords[0]), int(coords[1])
+                if gtk is not None and (rx, ry) != (int(gtk[0]), int(gtk[1])):
+                    log("the card's corner reads %d,%d from the X server and %d,%d from the "
+                        "window itself; the server is what the screen shows"
+                        % (rx, ry, int(gtk[0]), int(gtk[1])))
+                return int(geo.width), int(geo.height), rx, ry
+        except Exception as exc:
+            log("the card's geometry could not be read from the X server: %s" % exc)
+        try:
+            w, h = win.get_size()
+        except Exception:
+            w, h = 780, 640
+        if gtk is None:
+            gtk = (0, 0)
+        return int(w), int(h), int(gtk[0]), int(gtk[1])
+
     def clamp_inside(why="size"):
         """Put the card wholly on the screen, and say what it did.
 
@@ -1355,8 +1398,7 @@ def build_ui(apps, state, installer_ref):
         """
         try:
             sw, sh = _screen()
-            w, h = win.get_size()
-            x, y = win.get_position()
+            w, h, x, y = _client_geometry()
             fl, fr, ft, fb = _frame_extents()
             nx, ny = place_card(sw, sh, w, h, x, y, ft, fr, fb)
         except Exception as exc:

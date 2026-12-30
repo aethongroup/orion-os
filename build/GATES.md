@@ -105,6 +105,20 @@ the stall bound, which must then still be running when the check gives up waitin
 whose reason loses the prefix, which must then trip. A good transfer and a wrong sha256 are
 measured in the same run so the check cannot pass by breaking the working path.
 
+`check-firstboot-placement.py` covers where the card sits, which is the one thing about the first
+boot a person notices before reading a word of it. Run 52775210203 measured the no-network card at
+254,252 780x640 on a 1280x800 screen - 92 px past the bottom edge - with the clamp connected and
+logging "card inside the screen (after-growth): 780x640 at 250,100" on the same call. The clamp was
+reading the window's own cached position and the window manager had placed the window somewhere
+else, so both numbers were true and only the one on the screen mattered. The check lifts
+`_client_geometry()` and `place_card()` out of `orion-firstboot` and runs them against fake windows:
+a server that disagrees with the window, which must win and be logged as a disagreement; a card both
+instruments agree is inside, which must not be moved; a server that cannot be asked, which must fall
+back and say so. Its planted defect is the reader this change replaces - one that asks only the
+window - which must clamp the card back to where it already was and fail by name. On a tree without
+`_client_geometry()` the check reports COULD-NOT-MEASURE rather than passing, because a clamp whose
+reading cannot be found is a clamp nobody checked.
+
 ## What a green does not cover
 
 `check-stack-ghost.py` is green when a window in front does not let the window behind it be read
