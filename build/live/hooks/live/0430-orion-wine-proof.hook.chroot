@@ -1,0 +1,50 @@
+#!/bin/bash
+# WINE, IN A PROOF IMAGE ONLY.
+#
+# WHY THIS EXISTS. ORION's promise is that it runs Windows programs. Until 2026-12-30 that promise
+# was carried by a row that could only ever say "no sample" - the sample was copied out of Wine's own
+# tree, so a disc without Wine had nothing to open - and by a handler (orion-wine, 0077) whose last
+# line, the one that starts Wine, had never run on any machine this project has built. A claim that
+# nothing has ever exercised is a claim, not a fact.
+#
+# WHY IT IS A FLAG AND NOT A LINE IN THE IMAGE. Whether the disc that ships carries Wine is a size
+# and a promise, and it is the owner's call, not a build detail and not an agent's. So this hook does
+# nothing unless a run asks for it by name: the shipped image is unchanged by this file existing, and
+# an image that does carry Wine is one a person asked for, for a proof.
+#
+# WHY THE i386 ARCHITECTURE. Most Windows programs in the world, and the sample this repository
+# builds, are 32-bit PE files. wine64 alone answers "Bad EXE format" to every one of them, which
+# would leave the row unproven a third time for a reason that looks like a product defect. The real
+# thing needs wine32, and wine32 needs the i386 architecture enabled before apt can see it.
+#
+# WHY IT FAILS THE BUILD. A proof image that quietly lacks Wine is worse than no proof image: the
+# rows would come back unproven and nobody would know whether the disc, the row or the handler was
+# at fault. Every step here either works or stops the build with its own words.
+set -u
+FLAGS=/etc/orion/build-flags
+wine=0
+[ -r "$FLAGS" ] && . "$FLAGS"
+if [ "${wine:-0}" != "1" ]; then
+  echo "0430-orion-wine-proof: wine=0, so this image carries no Wine. The disc's promise and its size are unchanged."
+  exit 0
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+echo "0430-orion-wine-proof: this run asked for Wine, so this image carries it. It is a proof image, not the disc."
+
+dpkg --add-architecture i386 || { echo "0430-orion-wine-proof: could not enable i386, so 32-bit Windows programs cannot run"; exit 1; }
+apt-get update || { echo "0430-orion-wine-proof: apt-get update failed, so nothing could be installed"; exit 1; }
+# --no-install-recommends keeps this to Wine and what it needs. fonts-wine is in because a Windows
+# program that draws text with no fonts draws boxes, and a screenshot of boxes proves nothing.
+apt-get install -y --no-install-recommends wine wine64 wine32:i386 fonts-wine \
+  || { echo "0430-orion-wine-proof: installing wine/wine64/wine32 failed; see the apt output above"; exit 1; }
+
+V="$(HOME=/root wine --version 2>&1 || true)"
+case "$V" in
+  wine-*) ;;
+  *) echo "0430-orion-wine-proof: wine is installed but does not run: ${V:-no answer}"; exit 1 ;;
+esac
+# The marker is how anything downstream can tell this image from the disc without guessing: the file
+# exists only here, and it carries the version that was actually installed.
+printf '%s\n' "$V" > /etc/orion/wine-proof
+echo "0430-orion-wine-proof: ${V} is in this image, and /etc/orion/wine-proof records it"

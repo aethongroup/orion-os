@@ -357,6 +357,9 @@ bash "$HERE/make-sample-exe.sh" config/includes.chroot/usr/share/orion/samples
 mkdir -p config/includes.chroot/etc/orion
 {
   echo "android_image=${ORION_ANDROID_IMAGE:-0}"
+  # Wine, for a proof image only. Default 0, so the disc that ships is unchanged by this line
+  # existing: a hook that finds wine=0 says so and does nothing (0430-orion-wine-proof.hook.chroot).
+  echo "wine=${ORION_WINE:-0}"
 } > config/includes.chroot/etc/orion/build-flags
 echo "chroot flags: $(tr '\n' ' ' < config/includes.chroot/etc/orion/build-flags)"
 SHELL_EXPECTED_INDEX="$(sha256sum config/includes.chroot/usr/share/orion/shell/index.html | cut -d' ' -f1)"
