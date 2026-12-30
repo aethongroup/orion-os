@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:59:54Z","run":"52775210203","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured","stage":"newkernel","elapsed":8636}
+{"at":"2026-12-30T19:00:27Z","run":"52775210203","job":"build","phase":"stage 7: reboot into the newer kernel (default entry), with the boot menu captured [still in step 74, the first boot of the installed system: 6352s of 5400s (script 8669s), last sign of life 33s ago - OVER ITS BOUND by 952s]","stage":"none","elapsed":8669}
