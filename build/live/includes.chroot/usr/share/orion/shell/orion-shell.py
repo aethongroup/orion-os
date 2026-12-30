@@ -1889,12 +1889,25 @@ class Shell:
                 "catch(e){return 'err:'+e.message}})()", None)
 
         def report(_=None):
+            # THE ROW THAT NEEDS THE FILE, COUNTED. "has" and "data" below ask whether the page holds
+            # an ANSWER object, and the host's answer object exists precisely when the file is gone -
+            # it is the object full of "no ..." strings. So those two keys cannot tell an honest panel
+            # with no file from a panel showing a live reading, and on 2026-12-30 run 52645634462 they
+            # called an honest panel a failure. filereading is the count that can: the rows that read
+            # /run/orion/performance.json and are showing something other than "no file".
             self.js("(()=>{try{var w=WINS.find(x=>x.app==='set'&&x.el&&x.el.isConnected);"
                     "var txt=w?w.body.innerText:'';var none=t('s3_p_nofile');var n=0,at=0;"
                     "while((at=txt.indexOf(none,at))>=0){n++;at+=none.length}"
+                    "var FK=['pstate','pcpu','pgov','pgova','pceil','ptur'];var show=0,said=0;"
+                    "var rows=document.querySelectorAll('#st3rows .st3row[data-row^=\"p\"]');"
+                    "for(var i=0;i<rows.length;i++){var k=rows[i].getAttribute('data-row');"
+                    "if(FK.indexOf(k)<0)continue;var v=rows[i].querySelector('.st3v');"
+                    "var s=v?v.textContent.trim():'';"
+                    "var nofile=(s.indexOf('/run/orion/performance.json')>=0)||(none&&s.indexOf(none)>=0);"
+                    "if(nofile||!s)said++;else show++;}"
                     "return JSON.stringify({loaded:!!PERF.loaded,data:!!PERF.data,"
                     "stale:!!(window.ORION_PERF&&PERF.data===window.ORION_PERF),"
-                    "nofile_rows:n,host:!!window.__orionShell})}"
+                    "nofile_rows:n,filereading:show,file_said:said,host:!!window.__orionShell})}"
                     "catch(e){return 'err:'+e.message}})()",
                     lambda out: self.emit("ORION_PERF %s" % (out or "empty")))
             return False

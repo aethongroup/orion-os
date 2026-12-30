@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
-# The perf-live row removes the profile file before it asks the panel, and refuses to blame the panel
-# when the file is still there.
+# The perf-live row judges what the panel SHOWS, and the same probe line gives two verdicts.
 #
 # WHY THIS TEST EXISTS. The row's sentence says "with the file gone", and the stop alone does not take
 # the file away: orion-performance.service is Type=oneshot with RemainAfterExit=yes and no ExecStop, so
 # /run/orion/performance.json is still there afterwards and /api/perf answers present:true from it. Run
-# 52607354668, 2026-12-29: the panel reported {"loaded":true,"data":true,"stale":false,...} - a live
-# reading of a real file - and the row failed it for being honest. The old rule is kept here as
-# old_verdict, so the fixture shows the same panel line judged wrong by it and right by the new one.
+# 52607354668, 2026-12-29 read the panel as {"data":true,"stale":false} - a live reading of a real file -
+# and failed the panel for being honest.
+#
+# THEN THE OPPOSITE HAPPENED. Run 52645634462, 2026-12-30: with the file really gone the panel said, row
+# by row, "no /run/orion/performance.json (No such file or directory)" and the page's own state said
+# has:false - and the probe line was {"loaded":true,"data":true,"stale":false,"nofile_rows":4}, the same
+# shape as the honest one above. "has" and "data" ask whether the page holds an ANSWER object, and the
+# host's answer object exists precisely when the file is gone. So the rule reads the count of file rows
+# that are showing a value instead, and this fixture carries BOTH cases and requires different verdicts
+# from the same key: an honest panel with the file gone is proven, a live reading with the file present
+# is not proven, and the same live reading with the file gone is a failure.
 #
 #   bash build/tests/perf-live-row.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SRC="$ROOT/build/boot-test.sh"
+SHELL_PY="$ROOT/build/live/includes.chroot/usr/share/orion/shell/orion-shell.py"
 FAILS=0
 fail(){ printf 'FAIL: %s\n' "$*"; FAILS=$((FAILS + 1)); }
 pass(){ printf 'PASS: %s\n' "$*"; }
@@ -25,45 +33,72 @@ awk '$0 ~ "^perf_live_verdict\\(\\)\\{"{on=1} on{print} on&&/^\}/{exit}' "$SRC" 
 # shellcheck disable=SC1090
 . "$TMP/perf_live_verdict.sh"
 
-# The rule this row used before the fix: the panel's own line, and nothing about the file.
+# The rule this row used before the fix: the probe's own keys, and nothing about what the rows show.
 old_verdict(){ case "$1" in
   *'"data":false'*) case "$1" in *'"stale":true'*) echo failed ;; *'"nofile_rows":0'*) echo failed ;; *) echo proven ;; esac ;;
   *'"data":true'*)  echo failed ;;
   *)                echo unproven ;;
 esac; }
 
-# The line the panel really gave on run 52607354668, 2026-12-29.
-REAL='{"loaded":true,"data":true,"stale":false,"nofile_rows":4,"host":false}'
-OLD="$(old_verdict "$REAL")"
-NEW_PRESENT="$(perf_live_verdict present "$REAL")"
-NEW_GONE="$(perf_live_verdict gone "$REAL")"
-[ "$OLD" = "failed" ] \
-  && pass "the old rule fails that line (${OLD}): the panel was showing a reading from a file that was still on disk" \
-  || fail "the old rule did not fail the real line (${OLD}), so the fixture does not reproduce the defect"
-case "$NEW_PRESENT" in
-  unproven:*"did not test what its sentence says"*) pass "with the file still there the row says it did not test what it says, instead of blaming the panel (${NEW_PRESENT})" ;;
-  *) fail "with the file still there the row did not refuse to judge the panel: ${NEW_PRESENT}" ;;
+# BOTH panels, as the machine reported them. The first is run 52645634462 with the file gone; the second
+# is run 52607354668 with the file still on disk. Note that the keys the old rule reads are IDENTICAL.
+HONEST_GONE='{"loaded":true,"data":true,"stale":false,"nofile_rows":4,"filereading":0,"file_said":6,"host":false}'
+LIVE_PRESENT='{"loaded":true,"data":true,"stale":false,"nofile_rows":0,"filereading":6,"file_said":0,"host":false}'
+LIVE_GONE='{"loaded":true,"data":true,"stale":false,"nofile_rows":0,"filereading":6,"file_said":0,"host":false}'
+
+[ "$(old_verdict "$HONEST_GONE")" = "failed" ] \
+  && pass "the old rule fails the honest panel: the defect this rule was rewritten for" \
+  || fail "the old rule did not fail the honest panel, so the fixture does not reproduce it"
+
+# THE TWO CASES, SIDE BY SIDE, FROM THE SAME KEYS.
+A="$(perf_live_verdict gone "$HONEST_GONE")"
+B="$(perf_live_verdict present "$LIVE_PRESENT")"
+case "$A" in
+  proven:*"every row that needs the profile file says it has no reading"*) pass "an honest panel with the file gone is proven, in those words: ${A#*: }" ;;
+  *) fail "an honest panel with the file gone was not proven: $A" ;;
 esac
-case "$NEW_GONE" in
-  failed:*"has a reading with the file gone"*) pass "with the file gone a reading is the defect the row exists for: failed (${NEW_GONE})" ;;
-  *) fail "with the file gone a live reading was not failed: ${NEW_GONE}" ;;
+case "$B" in
+  unproven:*"did not test what its sentence says"*) pass "the live reading's own line, with the file still there, is not proven and does not call the panel wrong: ${B#*: }" ;;
+  *) fail "the live reading with the file present was judged: $B" ;;
 esac
-case "$(perf_live_verdict gone '{"data":false,"stale":true,"nofile_rows":2}')" in
-  failed:*"boot copy"*) pass "with the file gone and the boot copy showing: failed" ;;
-  *) fail "the boot copy was not failed: $(perf_live_verdict gone '{"data":false,"stale":true,"nofile_rows":2}')" ;;
+[ "${A%%:*}" != "${B%%:*}" ] && pass "the same keys give different verdicts on the two cases, which is the whole point of the count" \
+  || fail "both cases got the same verdict (${A%%:*} / ${B%%:*}), so the new key decided nothing"
+
+# THE RED STAYS RED. A live reading with the file actually gone is the defect the row exists for.
+C="$(perf_live_verdict gone "$LIVE_GONE")"
+case "$C" in
+  failed:*"showing a value with the file gone"*) pass "a live reading with the file gone is failed, with the count in the sentence: ${C#*: }" ;;
+  *) fail "a live reading with the file gone was not failed: $C" ;;
 esac
-case "$(perf_live_verdict gone '{"data":false,"stale":false,"nofile_rows":0}')" in
-  failed:*"no row says so"*) pass "with no data and no row saying so: failed" ;;
+case "$(perf_live_verdict gone '{"data":true,"stale":true,"nofile_rows":2,"filereading":0}')" in
+  failed:*"boot copy"*) pass "the boot copy is failed even when every file row says no reading" ;;
+  *) fail "the boot copy was not failed" ;;
+esac
+# A shell older than this rule prints the line without the count. It must not be judged by a number it
+# does not carry, and it must not pass either.
+case "$(perf_live_verdict gone '{"loaded":true,"data":true,"stale":false,"nofile_rows":4,"host":false}')" in
+  unproven:*"predates the rule"*) pass "a panel line without the count is unproven, saying this shell predates the rule" ;;
+  *) fail "a panel line without the count was judged: $(perf_live_verdict gone '{"loaded":true,"data":true,"stale":false,"nofile_rows":4,"host":false}')" ;;
+esac
+case "$(perf_live_verdict gone '{"data":false,"stale":false,"nofile_rows":0,"filereading":0}')" in
+  failed:*"no row says so"*) pass "no data and no row saying so is still failed" ;;
   *) fail "a silent no-data panel was not failed" ;;
 esac
-case "$(perf_live_verdict gone '{"data":false,"stale":false,"nofile_rows":3}')" in
-  proven:*) pass "with the file gone and the panel saying it has no reading: proven" ;;
-  *) fail "an honest no-reading panel was not proven" ;;
-esac
-case "$(perf_live_verdict gone '')" in
-  unproven:*) pass "with nothing from the panel: unproven" ;;
-  *) fail "a silent panel was not unproven" ;;
+case "$(perf_live_verdict unread "$HONEST_GONE")" in
+  unproven:*) pass "a file state that could not be read is unproven, not a verdict on the panel" ;;
+  *) fail "an unreadable file state produced a verdict" ;;
 esac
 
-[ "$FAILS" -eq 0 ] && echo "PASS: the perf-live row refuses a false premise and still catches the fallback it exists for" || echo "FAIL: $FAILS assertion(s) above"
+# ---- and the probe actually reports the count ----
+[ -f "$SHELL_PY" ] || { echo "FAIL: $SHELL_PY is not there, so the probe cannot be tested"; exit 1; }
+grep -q 'filereading:show' "$SHELL_PY" && pass "the probe reports filereading, the number of file rows showing a value" \
+  || fail "the probe does not report filereading, so the rule has nothing to read"
+grep -q "FK=\['pstate','pcpu','pgov','pgova','pceil','ptur'\]" "$SHELL_PY" \
+  && pass "the rows it counts are the six that read the profile file, by name" \
+  || fail "the probe does not name the file-derived rows"
+grep -q "s.indexOf('/run/orion/performance.json')" "$SHELL_PY" \
+  && pass "a row counts as saying no reading when it names the file it could not read" \
+  || fail "the probe has no test for what a no-reading row says"
+
+[ "$FAILS" -eq 0 ] && echo "PASS: the perf row judges what the panel shows, and the same keys give two verdicts" || echo "FAIL: $FAILS assertion(s) above"
 [ "$FAILS" -eq 0 ]

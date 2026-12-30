@@ -1157,13 +1157,32 @@ perf_live_verdict(){ # file-state(gone|present|unread) panel-line -> "<state>: <
     return 0
   fi
   case "$line" in
+    # WHAT THE PANEL SHOWS, NOT WHETHER THE PAGE HOLDS AN OBJECT. "has" and "data" in this line ask
+    # whether the page holds an ANSWER object, and the host's answer object exists precisely when
+    # the file is gone - it is the object full of "no ..." strings. So the same line,
+    # {"data":true,"stale":false,"nofile_rows":4}, came from an honest panel with the file gone
+    # (run 52645634462, 2026-12-30) and from a panel showing a live reading with the file present
+    # (run 52607354668). The number that can tell them apart is how many of the rows that need the
+    # file are showing a value: with the file gone, every one of them must say it has no reading.
+    *'"filereading":0'*)
+      case "$line" in
+        *'"stale":true'*)  printf 'failed: it is showing the boot copy: %s\n' "$line" ;;
+        *'"nofile_rows":0'*) printf 'failed: the panel has no data but no row says so: %s\n' "$line" ;;
+        *)                  printf 'proven: every row that needs the profile file says it has no reading, and none of them is the boot copy: %s\n' "$line" ;;
+      esac ;;
+    *'"filereading":'*)
+      printf 'failed: rows that need the profile file are showing a value with the file gone: %s\n' "$line" ;;
+    # A SHELL OLDER THAN THIS RULE CANNOT BE JUDGED BY IT. The line without the count is the line the
+    # previous shell prints, and reading its old keys is how this row called an honest panel a failure.
+    # One thing it can still settle without the count: no data and no row saying why is a failure
+    # whatever shell printed it.
+    *'"stale":true'*)  printf 'failed: it is showing the boot copy: %s\n' "$line" ;;
     *'"data":false'*)
       case "$line" in
-        *'"stale":true'*)   printf 'failed: it is showing the boot copy: %s\n' "$line" ;;
         *'"nofile_rows":0'*) printf 'failed: the panel has no data but no row says so: %s\n' "$line" ;;
-        *)                  printf 'proven: it says it has no reading instead of showing the boot copy: %s\n' "$line" ;;
+        *)                  printf 'unproven: the panel line carries no count of the rows that need the file, so this shell predates the rule and the panel cannot be judged from it (%s)\n' "$line" ;;
       esac ;;
-    *'"data":true'*)  printf 'failed: it has a reading with the file gone: %s\n' "$line" ;;
+    *'"data":true'*)  printf 'unproven: the panel line carries no count of the rows that need the file, so this shell predates the rule and a panel holding an answer object cannot be told from one holding a reading (%s)\n' "$line" ;;
     *)                printf 'unproven: the panel did not report (%s)\n' "${line:-nothing}" ;;
   esac
 }
