@@ -1,14 +1,4 @@
-K: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
 OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
@@ -143,3 +133,5 @@ CLAIM failed    wine-winrar: the Windows build of winrar opens a window under Wi
 OK: 1cc52da62a9186b4d86b8f641dc28d159a76bbabd950c0fd7f8603f973aee4fd
 OK: ORIONSTEP_wine_kill_winrar
 PHASE 18:58:22 +8544s :: windows support: is it on this system at all
+CLAIM proven    windows-support: this system has Windows support installed - put there by a command line rather than the card (wine_by=unattended; this harness ran orion-firstboot --accept-wine in stage 4g, to have an .exe to open) - so the rows above are about the programs rather than about a missing package (wine state: yes; 8 Windows program row(s) above this one) [-]
+PHASE 18:58:28 +8550s :: stage 5: a kernel update by hand, and the hold that stops it happening on its own
