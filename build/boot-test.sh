@@ -245,6 +245,25 @@ PLAN=( shell-pin live-console live-no-disk live-overlay live-writable live-insta
        stages-summary )
 PLANNED=${#PLAN[@]}
 EMITTED=(); MEASURED=0; UNMEASURED=0; UNPROVEN=(); LAST_ROW="none"; MACHINE_LOST_AFTER=""
+# THE CLAIMS GO ON THE BRANCH, NOT ONLY INTO THE JOB LOG. Measured 2026-12-30, run 52645634462: the boot
+# step that carries palette-at-boot, perf-live, perf-panel-nodata and window-floor failed after 33 minutes,
+# and every one of those sentences existed only inside the job log and the step-words artifact. The log is
+# not readable without a token and the artifact was unreadable for an hour because the public proxy that
+# serves it was down, so a red step hid what it had measured until someone else's server came back. The
+# rows have travelled on heartbeat/iso all night through the same push; the claims are the same kind of
+# text, so they travel beside them, in their own file, readable the moment they are written.
+BOOT_CLAIMS_FILE="${ORION_BOOT_CLAIMS:-${RUNNER_TEMP:-/tmp}/orion-boot-claims.txt}"
+: > "$BOOT_CLAIMS_FILE" 2>/dev/null || true
+boot_claims_push(){
+  # Best effort, like the beat: a missing token or a refused push leaves the log as the record and
+  # never fails a measurement.
+  [ -n "${ORION_HEARTBEAT:-}" ] || return 0
+  [ -s "$BOOT_CLAIMS_FILE" ] || return 0
+  ORION_ROWS_PATH="${ORION_BOOT_CLAIMS_PATH:-heartbeat/iso-claims.txt}" \
+    bash "$HERE/../tools/ci/heartbeat-push.sh" \
+      --phase "boot test: ${LAST_ROW:-starting}" --stage boot --elapsed "${SECONDS:-0}" \
+      --rows-file "$BOOT_CLAIMS_FILE" >/dev/null 2>&1 || true
+}
 claim(){
   local stage="$1" what="$2" artifact="$3" state="$4" in_plan=0 p
   for p in "${PLAN[@]}"; do [ "$p" = "$stage" ] && in_plan=1; done
@@ -261,6 +280,11 @@ claim(){
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
     *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
   esac
+  # The row, in the shape the install rows already use, so a reader of the branch gets the sentence
+  # and not only the step's conclusion.
+  printf '%s|%s|%s|%s\n' "$stage" "$(printf '%s' "$what" | tr '\n' ' ')" "${artifact:--}" "$state" \
+    >> "$BOOT_CLAIMS_FILE" 2>/dev/null || true
+  boot_claims_push
 }
 # One line, printed to the log and to the run's step summary, which is the part of a run page a
 # person sees first. It answers "did this run measure what it set out to measure", which nothing
