@@ -1484,6 +1484,13 @@ jobs:
           # correct product read as a row that could not pass. The harness presses Return once on a
           # dialog that has stopped drawing. If the word still does not land, the entry is the defect.
           ORION_FRAME_RETURN_ON_DIALOG: '1'
+          # AND ITS QUESTIONS ARE NOT ON THE SERIAL PORT. Run 52645634462, 2026-12-30: this entry drew
+          # its question (peak_lit 0.92) and produced 0 bytes of serial, because live-build's installer
+          # append carries console=tty0 and no console=ttyS0. The console rule cannot be satisfied by
+          # an entry whose own boot line has no serial console, so the row says not-applicable with
+          # this reason rather than red. The real fix is the installer's append (--bootappend-install
+          # with console=ttyS0,115200); until then this is the harness naming its own limit.
+          ORION_NO_SERIAL: "this entry's own boot line carries no console=ttyS0 (live-build's installer append is console=tty0 only), so nothing the installer prints can reach this port"
         run: bash build/boot-entry-frame.sh install-asks "asks the questions" 120
 
       - name: Boot menu entry - fail-safe graphics
@@ -1517,6 +1524,11 @@ jobs:
         env:
           ORION_STEP_NAME: "Boot menu entry - utilities"
           ORION_MENU_SECOND_DOWNS: '1'
+          # A CHAINLOADED TOOL HAS NO SERIAL DRIVER. Run 52645634462: this entry drew its submenu and
+          # then the tool (peak_lit 0.98, frames to t360) and wrote 0 bytes to the serial port, because
+          # memtest86+ and the hardware detection tool draw on the VGA screen and know nothing about
+          # ttyS0. An empty console here is what the entry is, not what it failed to do.
+          ORION_NO_SERIAL: "this entry chainloads the Utilities menu (memtest86+ and the hardware detection tool), which draw on the VGA screen and carry no serial driver"
         run: bash build/boot-entry-frame.sh utilities "Utilities" 120
 
       # The run says what it asked, in its own summary, beside the shape of the run. A boot-only

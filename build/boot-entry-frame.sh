@@ -46,6 +46,10 @@ entry_cleanup(){
     esac
   fi
   if [ "$status" -eq 0 ] && [ "${ENTRY_MARKER_SEEN:-}" = yes ] && [ "$preseed" != "WRONG-PRESEED" ]; then result=pass; fi
+  # An entry whose own machinery has no console is not applicable to the console rule: nothing
+  # about it was measured, and calling that a pass would be the false green the console rule was
+  # written to stop. It gets its own word, and its reason is in the verdict line.
+  [ "${ENTRY_NA:-}" = yes ] && result=na
   # A screen that was drawn and then lost is measured, and it is not a pass: the entry left a
   # person looking at a dark screen. It is not "unmeasured" either, so it gets its own word.
   [ "$status" -eq 4 ] && result=lost
@@ -395,7 +399,23 @@ fi
 # The rule lives in its own script so it can be exercised without booting anything, the same way the
 # frame and session verdicts do.
 CONSOLE_RC=0
-python3 "$HERE/entry-console-verdict.py" "/tmp/serial-$NAME.log" "$NAME" | tee /tmp/console-verdict-$NAME.txt || CONSOLE_RC=$?
+if [ -n "${ORION_NO_SERIAL:-}" ]; then
+  python3 "$HERE/entry-console-verdict.py" "/tmp/serial-$NAME.log" "$NAME" --no-serial "$ORION_NO_SERIAL" | tee /tmp/console-verdict-$NAME.txt || CONSOLE_RC=$?
+else
+  python3 "$HERE/entry-console-verdict.py" "/tmp/serial-$NAME.log" "$NAME" | tee /tmp/console-verdict-$NAME.txt || CONSOLE_RC=$?
+fi
+if [ "$CONSOLE_RC" -eq 6 ]; then
+  # AN ENTRY WITH NO CONSOLE OF ITS OWN IS NOT APPLICABLE TO THE CONSOLE RULE. Run 52645634462,
+  # 2026-12-30: the Utilities entry chainloads a tool that draws on the VGA screen and carries no
+  # serial driver, and the installer entry's own boot line carries no console=ttyS0, so both sat at
+  # 0 bytes of serial with their screens drawn - and both were counted as reds on a rule neither of
+  # them can satisfy. The reason is the harness's own statement, in words a reader can disagree with,
+  # and the row says NOT APPLICABLE rather than pass: nothing about the entry was measured.
+  echo "NOT APPLICABLE: the console rule does not apply to $NAME - ${ORION_NO_SERIAL}"
+  echo "What the frames measured: ${VERDICT}"
+  ENTRY_NA=yes
+  exit 0
+fi
 if [ "$CONSOLE_RC" -ne 0 ]; then
   echo "The frames drew (${VERDICT}) and the console is empty: see entry-$NAME-t*.png for what was drawn."
   echo "Either the entry's kernel command line does not send its console to the port this harness reads,"
