@@ -1,1 +1,1 @@
-{"at":"2026-12-30T01:14:21Z","run":"52645634462","job":"build","phase":"boot test: languages: does the booted image carry every pack the picker offers (1071s elapsed)","stage":"boot","elapsed":1071}
+{"at":"2026-12-30T01:14:24Z","run":"52645634462","job":"build","phase":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","stage":"window floor: a 300 px window, a maximized one and a fullscreen one, under real Openbox","elapsed":1074}
