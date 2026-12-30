@@ -1,1 +1,1 @@
-{"at":"2026-12-30T05:28:37Z","run":"52645634462","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed [still in step 74, the first boot of the installed system: 8613s of 5400s (script 12325s), last sign of life 146s ago - OVER ITS BOUND by 3213s]","stage":"none","elapsed":12325}
+{"at":"2026-12-30T05:29:23Z","run":"52645634462","job":"build","phase":"windows support: is it on this system at all","stage":"wine-winrar","elapsed":12371}
