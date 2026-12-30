@@ -1,1 +1,1 @@
-{"at":"2026-12-30T13:04:48Z","run":"52731703515","job":"build","phase":"stage 3: boot the installed system with the serial console enabled","stage":"serial-enable","elapsed":3623}
+{"at":"2026-12-30T13:05:28Z","run":"52731703515","job":"build","phase":"stage 3: boot the installed system with the serial console enabled [still in step 74, the first boot of the installed system: 1050s of 5400s (script 3663s), last sign of life 40s ago]","stage":"none","elapsed":3663}
