@@ -158,6 +158,40 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      # THE ROWS' OWN VERDICTS, TESTED BEFORE A BOOT IS SPENT ON THEM - AND BEFORE THE CHECKS THEY WOULD
+      # HAVE CAUGHT. Measured 2026-12-30, run 52630232068: 0056 changed perfpanel_nodata_verdict to take the
+      # page state as a second argument and left build/check-perf-panel.py calling it with one, so step 55
+      # failed four minutes in and no disc was built. The row fixtures below would have caught that signature
+      # break; they ran after every check-*.py step, so they never got to run. A suite that runs after the
+      # thing it would have caught arrives too late.
+      # THE ROWS' OWN VERDICTS, TESTED BEFORE A BOOT IS SPENT ON THEM. A row whose rule cannot pass a
+      # machine that is working is not a measurement, and the only way to tell that from a row that
+      # was quietly weakened is a fixture that fails on the old rule and passes on the new one. Each
+      # build/tests/*-row.sh carries both halves.
+      - name: The rows' own verdicts are tested before they judge a boot
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          fails=0
+          seen=0
+          for t in build/tests/*-row.sh; do
+            [ -e "$t" ] || { echo "no row fixtures in build/tests - a step that tests nothing is worse than no step" >&2; exit 1; }
+            seen=$((seen + 1))
+            echo "== $t"
+            bash "$t" || fails=$((fails + 1))
+          done
+          # A FIXTURE NOBODY RUNS IS NOT A FIXTURE. Measured 2026-12-30: the minheight watcher's proof landed as
+          # build/tests/minheight-walk.sh, and this step's glob was *-row.sh, so the one fixture that proves the
+          # watcher walks the managed list instead of every visible window was never executed by anything.
+          for t in build/tests/*-walk.sh; do
+            [ -e "$t" ] || continue
+            seen=$((seen + 1))
+            echo "== $t"
+            bash "$t" || fails=$((fails + 1))
+          done
+          echo "row fixtures run: $seen, failed: $fails"
+          [ "$fails" -eq 0 ] || exit 1
+
       # A committed file must never carry a conflict marker. On 2026-12-23 main was pushed from a
       # merge whose conflicts were still in the files - nine blocks in four, one of them a Python
       # program that ships on the disc - and the proof then spent forty minutes failing eight rows
@@ -932,34 +966,6 @@ jobs:
       - name: The beat fires on its own clock, and a push that fails says so
         timeout-minutes: 5
         run: bash build/tests/install-beat.sh
-
-      # THE ROWS' OWN VERDICTS, TESTED BEFORE A BOOT IS SPENT ON THEM. A row whose rule cannot pass a
-      # machine that is working is not a measurement, and the only way to tell that from a row that
-      # was quietly weakened is a fixture that fails on the old rule and passes on the new one. Each
-      # build/tests/*-row.sh carries both halves.
-      - name: The rows' own verdicts are tested before they judge a boot
-        timeout-minutes: 5
-        run: |
-          set -uo pipefail
-          fails=0
-          seen=0
-          for t in build/tests/*-row.sh; do
-            [ -e "$t" ] || { echo "no row fixtures in build/tests - a step that tests nothing is worse than no step" >&2; exit 1; }
-            seen=$((seen + 1))
-            echo "== $t"
-            bash "$t" || fails=$((fails + 1))
-          done
-          # A FIXTURE NOBODY RUNS IS NOT A FIXTURE. Measured 2026-12-30: the minheight watcher's proof landed as
-          # build/tests/minheight-walk.sh, and this step's glob was *-row.sh, so the one fixture that proves the
-          # watcher walks the managed list instead of every visible window was never executed by anything.
-          for t in build/tests/*-walk.sh; do
-            [ -e "$t" ] || continue
-            seen=$((seen + 1))
-            echo "== $t"
-            bash "$t" || fails=$((fails + 1))
-          done
-          echo "row fixtures run: $seen, failed: $fails"
-          [ "$fails" -eq 0 ] || exit 1
 
       - name: Build ISO
         timeout-minutes: 120

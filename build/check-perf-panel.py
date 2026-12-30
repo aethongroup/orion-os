@@ -163,9 +163,22 @@ def main(argv):
             ]
         else:
             cases = [
-                ('stale count', ['{"pcpu":"8 / 8 online","pgov":"performance"}'], 'failed'),
-                ('honest absent', ['{"pcpu":"unavailable: no file","pgov":"unavailable: no file"}'],
+                # The row reads the page's own state now, because the marker it looks for is
+                # localized and cannot be grepped: PERF.cached says the panel is showing the copy it
+                # read earlier. So each case carries the state the page would report with those rows.
+                # Measured 2026-12-30, run 52630232068: this file still called the row with one
+                # argument, the row answered "the page did not say what it is showing", and the step
+                # failed before the ISO was built - a signature change with a caller left behind.
+                ('stale count', ['{"pcpu":"8 / 8 online","pgov":"performance"}',
+                                 '{"loaded":true,"cached":false,"has":true,"why":""}'], 'failed'),
+                ('honest absent', ['{"pcpu":"unavailable: no file","pgov":"unavailable: no file"}',
+                                   '{"loaded":true,"cached":false,"has":false,"why":"no /run/orion/performance.json"}'],
                  'proven'),
+                ('marked copy', ['{"pcpu":"8 / 8 online","pgov":"performance"}',
+                                 '{"loaded":true,"cached":true,"has":true,"why":"read previously from the machine, not now"}'],
+                 'proven'),
+                ('no state from the page', ['{"pcpu":"8 / 8 online","pgov":"performance"}', ''],
+                 'unproven'),
                 ('nothing answered', [''], 'unproven'),
             ]
         for label, args_in, want in cases:
