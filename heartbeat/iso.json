@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:58:28Z","run":"52775210203","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"windows-support","elapsed":8550}
+{"at":"2026-12-30T18:59:34Z","run":"52775210203","job":"build","phase":"stage 6: install the newer kernel with the hold overridden on purpose","stage":"holdblocks","elapsed":8616}
