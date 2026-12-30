@@ -1,1 +1,1 @@
-{"at":"2026-12-30T14:18:10Z","run":"52731703515","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine","stage":"whatsapp-web","elapsed":8025}
+{"at":"2026-12-30T14:19:17Z","run":"52731703515","job":"build","phase":"stage 4g: a file opened from Files lands in gdebi, and a .exe in Wine [still in step 74, the first boot of the installed system: 5479s of 5400s (script 8092s), last sign of life 67s ago - OVER ITS BOUND by 79s]","stage":"none","elapsed":8092}
