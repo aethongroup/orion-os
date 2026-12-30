@@ -427,6 +427,26 @@ jobs:
         if: always()
         run: bash build/check-firstboot-stall.sh
 
+      # Where the card sits is the first thing a person notices, and run 52775210203 measured the
+      # no-network card 92 px past the bottom of a 1280x800 screen while the clamp logged "inside"
+      # on the same call: it read the window's own cached position and the window manager had put
+      # the window somewhere else. This lifts the reading and the arithmetic out of orion-firstboot
+      # and runs them against fake windows, including the reader this change replaced, which must
+      # clamp the card back to where it already was and fail by name.
+      - name: The card's clamp reads the screen, not the window's own memory
+        timeout-minutes: 10
+        if: always()
+        run: python3 build/check-firstboot-placement.py
+
+      # The other thing a first boot can do is wait forever. This lifts download() and
+      # fetch_budget() out of orion-firstboot and runs them against local servers that stall,
+      # trickle, refuse and serve, so a bound that stopped bounding fails this step instead of a
+      # person's first boot.
+      - name: A first boot's download gives up inside its bound, and says why
+        timeout-minutes: 15
+        if: always()
+        run: python3 build/check-firstboot-bounds.py
+
       # The one screen in ORION that can damage a disk, checked without a machine: fakes
       # for lsblk, findmnt and e2fsck, and the real screen run against them. It has to
       # refuse mounted filesystems, name the device the session booted from, ask when there
