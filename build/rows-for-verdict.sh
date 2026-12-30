@@ -35,6 +35,7 @@
 set -uo pipefail
 
 RUN_ID=""; PROOF_DIR=""; OUT=""; BRANCH_ROWS=""; HEARTBEAT_JSON=""; SELF=0
+RUN_DATE=""; VERDICT=""; FRESH_HOURS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --run-id) RUN_ID="${2:-}"; shift 2 ;;
@@ -42,6 +43,9 @@ while [ $# -gt 0 ]; do
     --out) OUT="${2:-}"; shift 2 ;;
     --branch-rows) BRANCH_ROWS="${2:-}"; shift 2 ;;
     --heartbeat-json) HEARTBEAT_JSON="${2:-}"; shift 2 ;;
+    --run-date) RUN_DATE="${2:-}"; shift 2 ;;
+    --verdict) VERDICT="${2:-}"; shift 2 ;;
+    --freshness-hours) FRESH_HOURS="${2:-}"; shift 2 ;;
     --self-test) SELF=1; shift ;;
     *) echo "rows-for-verdict: unknown argument $1" >&2; exit 2 ;;
   esac
@@ -77,6 +81,43 @@ if isinstance(v, (str, int)) and str(v).strip() and str(v) != "0":
 PY
 }
 
+# THE TABLE SAYS HOW OLD IT IS, IN WORDS, BEFORE IT SAYS ANYTHING ELSE.
+#
+# Measured 2026-12-30: proof/rows-52645634462.txt names run 52645634462 on its first line, was published by
+# a verdict job that morning, and every row in it came from a run whose defects had already been fixed - so
+# a reader took six-day-old rows for the state of the tree, and the file's own header could not have stopped
+# them, because a run id is not a date and "cancelled" was written nowhere at all.
+#
+# So every table now opens with "# run <id>" (which claimed_run() reads and must keep reading) followed by a
+# sentence: the run, the date, the verdict, and the plain statement that it records that run and not today.
+# When a caller gives a freshness bound, the table also says how old it is against that bound and whether it
+# is inside it - a bound a consumer applies silently is a bound nobody can see it applying.
+age_header() {
+  local date_word verdict_word fresh_word=""
+  date_word="${RUN_DATE:-date not given}"
+  verdict_word="${VERDICT:-verdict not given}"
+  if [ -n "$FRESH_HOURS" ] && [ -n "$RUN_DATE" ]; then
+    local then_s now_s hours
+    then_s=$(date -u -d "${RUN_DATE}T00:00:00Z" +%s 2>/dev/null || echo "")
+    now_s=$(date -u +%s)
+    if [ -n "$then_s" ]; then
+      hours=$(( (now_s - then_s) / 3600 ))
+      if [ "$hours" -le "$FRESH_HOURS" ]; then
+        fresh_word="; freshness: ${hours} hour(s) old against a bound of ${FRESH_HOURS}, so it is INSIDE the bound"
+      else
+        fresh_word="; freshness: ${hours} hour(s) old against a bound of ${FRESH_HOURS}, so it is OUTSIDE the bound and is not the state of the tree today"
+      fi
+    else
+      fresh_word="; freshness: the date given (${RUN_DATE}) could not be read, so its age is not known"
+    fi
+  elif [ -n "$FRESH_HOURS" ]; then
+    fresh_word="; freshness: no date was given with the table, so its age is not known"
+  fi
+  printf '# run %s\n' "$RUN_ID"
+  printf '# this table is from run %s, %s, %s: it records that run, not the state of the tree today%s\n' \
+    "$RUN_ID" "$date_word" "$verdict_word" "$fresh_word"
+}
+
 # No table, and the reason written where the table would have been.
 no_rows() {
   printf '# no rows: %s\n' "$1" > "$OUT"
@@ -86,7 +127,8 @@ no_rows() {
 decide() {
   local own="$PROOF_DIR/install-logs/rows.txt" claimed="" subject="" at="" rows_n=0
   if [ -s "$own" ]; then
-    cp "$own" "$OUT"
+    if [ -z "$RUN_DATE" ]; then RUN_DATE=$(date -u +%F); fi
+    { age_header; cat "$own"; } > "$OUT"
     echo "rows: $(wc -l < "$OUT" | tr -d ' ') row(s) written to $OUT from this run's own install proof"
     return 0
   fi
@@ -113,7 +155,10 @@ decide() {
     fi
 
     {
-      printf '# run %s\n' "$RUN_ID"
+      # THE DATE IS THE RUN'S, NOT THE COPY'S. A table copied this morning from a run that beat six days
+      # ago must say six days ago, or the header repeats the lie it exists to stop.
+      if [ -z "$RUN_DATE" ] && [ -n "$at" ]; then RUN_DATE="${at%%T*}"; fi
+      age_header
       if [ -n "$subject" ]; then
         printf '# source: heartbeat branch heartbeat/iso-rows.txt, copied because this run''s install proof carried no table; the heartbeat record heartbeat/iso.json names run %s at %s\n' \
           "$subject" "${at:-an unrecorded time}"
@@ -123,7 +168,7 @@ decide() {
       fi
       rows_without_header "$BRANCH_ROWS"
     } > "$OUT"
-    rows_n=$(($(wc -l < "$OUT" | tr -d ' ') - 2))
+    rows_n=$(rows_without_header "$BRANCH_ROWS" | wc -l | tr -d ' ')
     echo "rows: $rows_n row(s) written to $OUT from the heartbeat branch, whose record names this run ($RUN_ID); the copy is stamped with its source"
     return 0
   fi
@@ -144,8 +189,12 @@ selftest() {
   mkdir -p "$tmp/a/install-logs"; printf 'r1|proven\nr2|failed\n' > "$tmp/a/install-logs/rows.txt"
   PROOF_DIR="$tmp/a"; OUT="$tmp/a/out.txt"; BRANCH_ROWS=""; HEARTBEAT_JSON=""; RUN_ID=100
   decide >/dev/null
-  want=$(printf 'r1|proven\nr2|failed'); got=$(cat "$OUT" 2>/dev/null)
+  # the table now opens with two header lines (see age_header), so the rows are everything after them -
+  # and the header itself is asserted rather than skipped silently
+  want=$(printf 'r1|proven\nr2|failed'); got=$(tail -n +3 "$OUT" 2>/dev/null)
   [ "$got" = "$want" ] || { echo "SELF-TEST FAIL: the run's own rows are not the table written ($got)"; rc=1; }
+  head -1 "$OUT" | grep -q '^# run 100$' || { echo "SELF-TEST FAIL: the run's own table does not open with its run id"; rc=1; }
+  sed -n '2p' "$OUT" | grep -q '^# this table is from run 100, ' || { echo "SELF-TEST FAIL: the run's own table does not say in words which run it is"; rc=1; }
 
   # 2. no rows anywhere: a file that says so, and names the reason
   mkdir -p "$tmp/b/install-logs"; : > "$tmp/b/install-logs/rows.txt"
@@ -220,6 +269,18 @@ selftest() {
   OUT="$tmp/c/out8.txt"
   got=$(decide)
   head -1 "$OUT" | grep -q '^# no rows: ' || { echo "SELF-TEST FAIL: a garbage record let an unattributed table through"; rc=1; }
+
+  # 7. the age line: run, date, verdict, and the freshness bound when one is given
+  printf 'install-start|proven\n' > "$tmp/c/branch-rows.txt"
+  printf '{"at":"2026-12-28T07:10:00Z","run":"100"}\n' > "$tmp/c/iso.json"; HEARTBEAT_JSON="$tmp/c/iso.json"
+  OUT="$tmp/c/out9.txt"; RUN_DATE="2026-12-26"; VERDICT="cancelled"; FRESH_HOURS="24"
+  got=$(decide)
+  head -1 "$OUT" | grep -q '^# run 100$' || { echo "SELF-TEST FAIL: the age header broke the run line claimed_run reads"; rc=1; }
+  grep -q '^# this table is from run 100, 2026-12-26, cancelled: it records that run, not the state of the tree today' "$OUT" \
+    || { echo "SELF-TEST FAIL: the table does not say in words which run it is from and when"; rc=1; }
+  grep -q 'OUTSIDE the bound' "$OUT" || { echo "SELF-TEST FAIL: a table older than the given bound does not say so"; rc=1; }
+  grep -q 'install-start|proven' "$OUT" || { echo "SELF-TEST FAIL: the age header ate the rows"; rc=1; }
+  RUN_DATE=""; VERDICT=""; FRESH_HOURS=""
 
   if [ "$rc" = "0" ]; then
     echo "PASS self-test: this run's own rows are the table; a run with no rows writes a line that says why; a table from another run is refused by the run the heartbeat names, even when it carries this run's header; this run's own beat is used and stamped with its source; and a record that cannot be read attributes nothing"

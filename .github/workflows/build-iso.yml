@@ -2640,8 +2640,13 @@ jobs:
             ISO_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/heartbeat/iso/heartbeat/iso.json"
             curl -fsS --max-time 30 "$ISO_URL" -o /tmp/branch-iso.json 2>/dev/null && HEARTBEAT_JSON=/tmp/branch-iso.json
           fi
+          # THE VERDICT IS THIS JOB'S OWN, NOT A WORD SOMEONE TYPES. BUILD_RESULT is already in this step's
+          # env and already written into proof/iso-last-run.json two hundred lines up, so the rows file gets
+          # the same fact rather than "verdict not given": a table that knows its verdict and says nothing is
+          # the empty field this whole file spent a day removing.
           bash build/rows-for-verdict.sh --run-id "$GITHUB_RUN_ID" --proof-dir /tmp/install-proof \
-               --out "proof/rows-$GITHUB_RUN_ID.txt" ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"} \
+               --out "proof/rows-$GITHUB_RUN_ID.txt" --verdict "${BUILD_RESULT:-not recorded}" \
+               ${BRANCH_ROWS:+--branch-rows "$BRANCH_ROWS"} \
                ${HEARTBEAT_JSON:+--heartbeat-json "$HEARTBEAT_JSON"}
           # MAIN IS THE FILE THAT MUST NAME THE NEWEST RUN, WHICHEVER BRANCH THE RUN CAME FROM. This job
           # used to push the verdict back to the ref it was dispatched from, so a run from a head branch
