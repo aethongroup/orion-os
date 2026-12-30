@@ -3,3 +3,7 @@ install test: /home/runner/work/orion-os/orion-os/build/../output/orbit-os-0.9-a
 install test: TCG, so the installed-boot window is 3600s (it is 900s under KVM)
 install test: disk 27G
 PHASE 12:04:25 +0s :: stage 1: install to disk (automatic entry, typed confirmation)
+boot menu: the automatic install entry is at index 4
+attempt 1: what the install VM started: auto
+CLAIM proven    install-start: the automatic install entry starts the Debian installer and names itself on the serial console (ORION_INSTALL_ENTRY=auto) [serial-install.log]
+PHASE 12:05:23 +58s :: installing (waiting for the installer to finish and reboot, up to 5400s)
