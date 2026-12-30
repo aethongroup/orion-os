@@ -1,19 +1,4 @@
-t progress: a write to the disk, no failed step reported
-installing: 1620s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1680s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1740s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1800s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1860s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1920s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1980s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2040s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2100s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2160s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2220s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2280s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 111 KiB, last progress: a write to the disk, no failed step reported
-installing: 2340s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 111 KiB, last progress: a write to the disk, no failed step reported
-installing: 2400s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 111 KiB, last progress: a write to the disk, no failed step reported
-installing: 2460s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 111 KiB, last progress: a new line on the console, no failed step reported
+o 5400s), console 111 KiB, last progress: a new line on the console, no failed step reported
 installer finished after ~2490s
 --- installer serial tail ---
                                                                                 
@@ -68,3 +53,23 @@ bytes written to the disk: 8599363584
 OK: the installer wrote the system (log says: partitioning; 8599363584 bytes on the disk)
 CLAIM proven    install-write: the installer partitions the disk and writes the system (log: partitioning, 8599363584 bytes on the disk) [install-logs/serial-install.log]
 PHASE 12:47:58 +2613s :: stage 2: first boot of the installed system, as a user gets it
+CLAIM unproven  installed-boot-wait: the installed disk is booting and being waited on for up to 3600s for ORION_DESKTOP_READY, in /tmp/orion-install/serial-boot1.log [install-logs/serial-boot1.log]
+waiting for the installed desktop: 60s of 3600s, last line: [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+waiting for the installed desktop: 120s of 3600s, last line: ORION_SHELL notice-delivered=none
+waiting for the installed desktop: 180s of 3600s, last line: ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+waiting for the installed desktop: 240s of 3600s, last line: ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+waiting for the installed desktop: 300s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 360s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 420s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 480s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 540s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 600s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 660s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 720s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+waiting for the installed desktop: 780s of 3600s, last line: ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_foc
+OK: the installed system booted to the ORION desktop on its own
+CLAIM proven    installed-boot: the installed disk boots to the ORION desktop on its own [install-30-installed-desktop.png]
+OK: no serial login on a normal boot (the gate holds)
+CLAIM proven    serial-gate: no serial login prompt on a normal boot [install-logs/serial-boot1.log]
+qemu-system-x86_64: terminating on signal 15 from pid 205099 (bash)
+PHASE 13:01:26 +3421s :: stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)
