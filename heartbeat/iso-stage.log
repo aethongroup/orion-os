@@ -148,4 +148,8 @@ ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_SHELL notice-delivered=none
 ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
-ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
