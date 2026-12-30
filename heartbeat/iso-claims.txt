@@ -18,3 +18,4 @@ languages|every language the picker offers is on the disc: 99 pack files on the 
 window-floor|no window is shorter than 640 px (a 300 px window is grown to 640 px by pid 1491 within the first 8 s (the watcher walked 91 visible windows, 4 of them managed toplevels); maximized 855 and fullscreen 900 windows are left alone)|p4-window-floor.png|proven
 shell-command|a line in the control fifo presses the launcher and the shell says so (ORION_SHELL command=launcher result=opened; the screen changed by 0.002)|p7-fifo-b.png|proven
 shell-command-refused|a command nobody implemented is refused by name in the shell's log (ORION_SHELL command=not-a-command refused=unknown known=launcher,perfpanel,perfread,perfstate)|p7-fifo-c.png|proven
+perf-panel|the Settings > Performance panel shows the machine's own numbers (the shell answered nothing when asked for the panel rows)|serial.log|unproven
