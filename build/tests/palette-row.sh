@@ -35,6 +35,17 @@ done
 # shellcheck disable=SC1090
 . "$TMP/same_shot.sh"; . "$TMP/palette_box_diff.sh"; . "$TMP/palette_verdict.sh"
 
+# A FIXTURE THAT CANNOT LOOK MUST SAY SO BY NAME, NOT SKIP AND NOT FAIL AS IF THE PAGE WERE WRONG.
+# Measured 2026-12-30, run 52644021349: this file ran on a runner without Pillow, died with
+# ModuleNotFoundError inside the drawing step, and reported it as failed assertions - a red that read
+# as "the palette row is broken" when the truth was "this fixture could not draw its frames". Pillow is
+# installed by the step "Pillow, pinned, so the rows that read frames measure instead of failing to" in
+# .github/workflows/build-iso.yml, which runs immediately before the step that runs this file.
+if ! python3 -c 'import PIL' >/dev/null 2>&1; then
+  echo "FAIL: build/tests/palette-row.sh draws its frames with Pillow and Pillow is not importable here (python3 -c 'import PIL' failed). It is installed by the step 'Pillow, pinned, so the rows that read frames measure instead of failing to' in .github/workflows/build-iso.yml, immediately before the step that runs this file. Without it no frame is written and the comparisons below would measure nothing, so this is a failure with a name, not a skip."
+  exit 1
+fi
+
 python3 - "$TMP" <<'PY'
 import sys, random
 from PIL import Image, ImageDraw
@@ -62,6 +73,12 @@ wallpaper(1).save(tmp + '/before.ppm')
 wallpaper(2).save(tmp + '/wall.ppm')
 with_card(wallpaper(2)).save(tmp + '/card.ppm')
 PY
+
+# THE FRAMES HAVE TO BE THERE. A drawing step that failed silently would leave three absent files and
+# every comparison below would be an uncomparable that reads as a finding.
+for _f in before.ppm wall.ppm card.ppm; do
+  [ -s "$TMP/$_f" ] || { echo "FAIL: the frames were not written ($_f is missing or empty), so the comparisons below would measure nothing"; exit 1; }
+done
 
 NZ="$(same_shot "$TMP/before.ppm" "$TMP/wall.ppm" | cut -d' ' -f2)"
 FLOOR="$(python3 -c "print(max(0.02, 6*$NZ))")"
