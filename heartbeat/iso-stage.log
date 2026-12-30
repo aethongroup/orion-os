@@ -178,3 +178,38 @@ SPLIT_BOOT=config-6.1.0-50-amd64 grub initrd.img-6.1.0-50-amd64 memtest86+ia32.b
 SPLIT_FREE_MB=18435
 ORIONSTEP_split
 [?2004horion@orion:~$ 
+[?2004l[?2004horion@orion:~$ rm -f /tmp/state.b64
+[?2004l[?2004horion@orion:~$ printf '%s' c2V0IC14CmNhdCAvZXRjL29yaW9uLWluc3RhbGxlZAp1bmFtZSAtcgphcHQtbWFyayBzaG93aG9sZAphcHQtZ2V0IC1zIHVwZ3JhZGUgMj4mMSB8IGdyZXAgLWkgJ15JbnN0IGxpbnV4JyB8fCBlY2hvICJzaW11bGF0ZWQgdXBncmFkZTogbm8ga2VybmVsIGNoYW5nZSIKZ3JlcCAnXm1lbnVlbnRyeScgL2Jvb3QvZ3J1 >> /tmp/state.b64
+[?20044l[?2004horion@orion:~$ printf '%s' Yi9ncnViLmNmZyB8IGhlYWQgLTEyCnN5c3RlbWN0bCBpcy1lbmFibGVkIHVuYXR0ZW5kZWQtdXBncmFkZXMgMj4mMSB8fCB0cnVlCnN5c3RlbWN0bCBpcy1lbmFibGVkIHNlcmlhbC1nZXR0eUB0dHlTMCAyPiYxIHx8IHRydWUKZ3JlcCAtYyAnb3Jpb24uc2VyaWFsPTEnIC9wcm9jL2NtZGxpbmUgfHwgdHJ1ZQplY2hv >> /tmp/state.b64
+[?20044l[?2004horion@orion:~$ printf '%s' IE9SSU9OU1RFUF9zdGF0ZQ== >> /tmp/state.b64
+[?2004l[?2004horion@orion:~$ base64 -d /tmp/state.b64 > /tmp/state.sh
+[?2004lsha256sum /tmp/state.sh
+[?2004horion@orion:~$ sha256sum /tmp/state.sh
+[?2004l64b4390c0df1c4916d0d031fbf74a40f4d36f5b6b1e3fcdd3bfc716af34e9dbf  /tmp/state.sh
+[?2004horion@orion:~$ echo orion | sudo -S sh /tmp/state.sh
+[?2004l+ cat /etc/orion-installed
+ORBIT Preview, installed 2026-12-30 02:30 UTC
++ uname -r
+6.1.0-50-amd64
++ apt-mark showhold
+linux-image-amd64
++ apt-get -s upgrade
++ grep -i ^Inst linux
++ echo simulated upgrade: no kernel change
+simulated upgrade: no kernel change
++ grep ^menuentry /boot/grub/grub.cfg
++ head -12
+menuentry 'n/a GNU/Linux, with Linux 6.1.0-50-amd64' --class n_a --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.1.0-50-amd64-advanced-ab1340a6-4416-4610-8423-b7c1f08303bd' {
+menuentry 'n/a GNU/Linux, with Linux 6.1.0-50-amd64 (recovery mode)' --classs n_a --class gnu-linux --class gnu --class os $menuentry_id_option 'gnulinux-6.1.0-50-amd64-recovery-ab1340a6-4416-4610-8423-b7c1f08303bd' {
+menuentry "Memory test (memtest86+x64.bin)" {
+menuentry 'Memory test (memtest86+x64.bin, serial console)' {
++ systemctl is-enabled unatttended-upgrades
+masked
++ true
++ systemctl is-enabled serial-getty@ttyS0
+enabled
++ grep -c orion.serial=1 /proc/cmdline
+1
++ echo ORIONSTEP_state
+ORIONSTEP_state
+[?2004horion@orion:~$ 
