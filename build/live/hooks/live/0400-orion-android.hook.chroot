@@ -171,21 +171,32 @@ SRCDIR="$(dirname "$(find /tmp/orion-ksrc -path '*drivers/android/binder.c' | he
 # build. The files it needs are named below, so a missing one is named in the failure instead
 # of surfacing as "./binder_trace.h: No such file or directory" from deep inside define_trace.h.
 cp -a "$SRCDIR"/. "$WORK"/ || soft_fail "the driver sources could not be copied out of $SRCDIR"
-rm -f "$WORK/binderfs.c"          # binderfs is a second way to expose binder; the device way is used
-for need in binder.c binder_alloc.c binder_alloc.h binder_internal.h binder_trace.h; do
+# BINDERFS IS KEPT, BECAUSE WAYDROID CANNOT WORK WITHOUT IT. This line used to delete binderfs.c with
+# the note "binderfs is a second way to expose binder; the device way is used". The note was wrong:
+# the three device nodes are enough to load the driver and not enough to host a container, because
+# Waydroid allocates its own per-container binder nodes from a binderfs mount. Measured 2026-12-28,
+# run 52247389390: android-binder proven (module loads, /dev/binder exists), android-binderfs limit
+# with "mount rc 32" - the mount failing because this file removed the filesystem from the module we
+# build. Debian's kernel does not carry binderfs; this hook builds its own module, so keeping it here
+# costs one object file and no new kernel.
+for need in binder.c binder_alloc.c binderfs.c binder_alloc.h binder_internal.h binder_trace.h; do
   [ -f "$WORK/$need" ] || soft_fail "the driver source in $SRCTAR has no $need, which the module needs to compile"
 done
 say "driver sources: $(ls "$WORK" | tr '\n' ' ')"
 
 cat > "$WORK/Makefile" <<'EOM'
 obj-m := binder_linux.o
-binder_linux-y := binder.o binder_alloc.o
+binder_linux-y := binder.o binder_alloc.o binderfs.o
 # The driver is written to be built inside the kernel tree, where these come from Kconfig.
 # Out of tree they are set here, and the device names are the three Android uses. -I$(src) is
 # what makes binder_trace.h resolvable from binder.c's trace include.
 ccflags-y += -I$(src)
 ccflags-y += -DCONFIG_ANDROID_BINDER_IPC=1
 ccflags-y += -DCONFIG_ANDROID_BINDER_DEVICES='"binder,hwbinder,vndbinder"'
+# The filesystem Waydroid mounts to make its own nodes. In tree this comes from Kconfig; out of tree
+# it has to be set here, and without it binderfs.c compiles to nothing and the module registers no
+# filesystem - which is the state the android-binderfs row was reporting as "mount rc 32".
+ccflags-y += -DCONFIG_ANDROID_BINDERFS=1
 EOM
 
 say "== building binder_linux.ko against $KREL =="
