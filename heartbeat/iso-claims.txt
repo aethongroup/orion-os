@@ -20,3 +20,4 @@ shell-command|a line in the control fifo presses the launcher and the shell says
 shell-command-refused|a command nobody implemented is refused by name in the shell's log (ORION_SHELL command=not-a-command refused=unknown known=launcher,perfpanel,perfread,perfstate)|p7-fifo-c.png|proven
 perf-panel|the Settings > Performance panel shows the machine's own numbers (the shell answered nothing when asked for the panel rows)|serial.log|unproven
 perf-panel-nodata|with the profile moved away the panel stops showing a reading instead of keeping the last one (with the profile moved away the panel shows no reading at all ('no /run/orion/performance.json (No such file or directory)' / 'no /run/orion/performance.json (No such file or directory)'))|serial.log|proven
+dock-1440x900|the dock captured at 1440x900 (the display gave mode: already 1440x900, not re-applied DOCK-FOCUS big: Untitled 1 - Mousepad 1440x900)|p5-dock-big.png|limit
