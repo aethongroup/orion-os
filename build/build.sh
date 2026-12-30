@@ -343,6 +343,11 @@ cp -a "$ROOT/build/live/includes.chroot/." config/includes.chroot/
 # breakpoint trap", the claim unproven). Built here from text, so the image carries a real package.
 mkdir -p config/includes.chroot/usr/share/orion/samples
 bash "$HERE/make-sample-deb.sh" config/includes.chroot/usr/share/orion/samples
+# The Windows program the .exe row opens, on the same rule: built here from text, so the image
+# carries a real Windows program and the row that proves the Windows path has something to open on
+# a machine with no network. Inert until Wine is turned on from the desktop; nothing on the disc
+# runs it by itself.
+bash "$HERE/make-sample-exe.sh" config/includes.chroot/usr/share/orion/samples
 # A chroot hook cannot see this script's environment. live-build runs it inside the chroot, where
 # only what is on disk exists, and ORION_ANDROID_IMAGE was read by exactly such a hook
 # (0400-orion-android.hook.chroot). So the flag never arrived, the staging branch never ran, and

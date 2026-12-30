@@ -2922,9 +2922,15 @@ echo "WINE_OURCALL=this harness ran orion-firstboot --accept-wine in stage 4g, t
 # read as a product failure. The sample goes inside the roots the server itself names, and the path is
 # checked against them before the launch rather than assumed.
 EXE_SRC="$(ls /usr/lib/x86_64-linux-gnu/wine/x86_64-windows/notepad.exe 2>/dev/null | head -1)"
-EXE=/usr/share/orion/samples/notepad.exe
-if [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orion "$EXE" 2>/dev/null; fi
-[ -f "$EXE" ] || EXE=""
+# THE SAMPLE IS ON THE DISC NOW. It used to be copied out of Wine's own tree, so a machine without
+# Wine had no sample at all and the row could only ever say "no sample" - a fixture that was never
+# there, not a fact about the product (run 52731703515, 2026-12-30). build/make-sample-exe.sh puts a
+# real Windows program beside orion-hello.deb, so the file a person could open exists whether or not
+# Wine does. What changes with Wine is whether anything runs it, and the two claims are kept apart
+# in the sentences below: reachable is not the same claim as run.
+EXE=/usr/share/orion/samples/orion-hello.exe
+if [ ! -f "$EXE" ] && [ -n "$EXE_SRC" ]; then cp -f "$EXE_SRC" "$EXE" 2>/dev/null; chown orion:orion "$EXE" 2>/dev/null; fi
+[ -f "$EXE" ] || EXE="$(ls /usr/share/orion/samples/*.exe 2>/dev/null | head -1)"
 echo "EXE=${EXE:-none}"
 echo "WINE_STATE=$(python3 -c "import json;print(json.load(open('/var/lib/orion/firstboot.json')).get('wine'))" 2>/dev/null)"
 # Who answered, in the setup's own record: "person" for the card, "default" for a question
@@ -3050,7 +3056,9 @@ exe_sample_state(){ # path -> inside | outside | none
 EXE_STATE="$(exe_sample_state "${EXE:-}")"
 echo "EXE_STATE=${EXE_STATE}"
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine" "install-37-exe-open.png" "proven"
+  # WHICH OF THE TWO CLAIMS THIS IS. The sample being on the disc proves a file is reachable; only a
+  # window proves Wine ran it. This sentence says the second one, and names the file that was opened.
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (the sample is ${EXE} inside what Files may reach, and Wine ran it - wine state ${WINE_STATE:-?}${WINE_SRC:+; $WINE_SRC} - the window it opened is in this frame)" "install-37-exe-open.png" "proven"
 elif [ "${EXE_STATE}" != "inside" ]; then
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: the sample is ${EXE_STATE} what Files may reach - ${EXE:-no sample at all}; the server's roots are /usr/share/orion/samples, so launching this would test the sandbox and not Files; the launch answered $(echo "${OPEN_EXE:-nothing}" | head -c 140))" "install-37-exe-open.png" "unproven"
 elif [ -z "${TOK_MINTED:-}" ]; then
@@ -3060,7 +3068,10 @@ elif [ "${WINE_STATE:-}" != "yes" ]; then
   # open a Windows program" when what happened is that the first boot never installed
   # Windows support: it was still installing programs when its stage ended, and dpkg was
   # left interrupted. The claim was never tested, so it is unproven and it says why.
-  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: Windows support was never installed - wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read})" "install-37-exe-open.png" "unproven"
+  # AND IT SAYS WHICH CLAIM IT DID MEASURE. The file is on the disc and Files can reach it; nothing
+  # on this machine can run it. Those are two different facts and the sentence carries both, so a
+  # reader cannot take "reachable" for "ran".
+  claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (not measured: the sample ${EXE:-no sample at all} is inside what Files may reach, so the file is reachable - and nothing on this machine can run it, wine state ${WINE_STATE:-unknown}, first boot ${FB_LINE:-no state read}; reachable is not the same claim as run)" "install-37-exe-open.png" "unproven"
 else
   claim "files-open-exe" "a .exe opened through the shell's server lands in Wine (wine state: ${WINE_STATE:-?}${WINE_SRC:+; $WINE_SRC})${SAME_FRAME}" "install-37-exe-open.png" "failed"
 fi
