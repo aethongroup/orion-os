@@ -152,4 +152,13 @@ ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
 ORION_SHELL window-reactivated where=window-focus-in active=False
 ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
 ORION_SHELL window-reactivated where=window-focus-in active=False
-ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+ORION_FOCUS reassert:ready-attempt-0 active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_DESKTOP_READY focused where=ready-attempt-0 attempt=0
+ORION_DESKTOP_READY
+ORION_FOCUS reassert:load-finished active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL selftest=off looked=/etc/orion/selftest,/home/orion/.config/orion/selftest home=/home/orion user=orion
+ORION_FOCUS reassert:2.5s-after-load active=True toplevel=True win_focus=WebKitWebView view_is_focus=True view_has_focus=True
+ORION_SHELL boot-mode=normal
+ORION_SHELL sent result=undefined script=(function(){try{if(window.__orionHb&&Dat
+ORION_KEYPAGE 4s {"alive":1,"at":1798600079882,"seen":["idle-3s","idle-6s"],"count":2,"last":{"ev":"idle-6s","key":"","at":1798600127685,"active":"BODY","hasFocus":0},"posted":2,"postErr":"","fetchErr":"","hasFocus":0,"active":"BODY","now":1798600416439,"orion":true,"desktopClass":"screen","deskBuilt":true,"keys":[]}
