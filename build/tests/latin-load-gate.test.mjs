@@ -79,20 +79,25 @@ if (!only || only === "b") {
     const en = JSON.parse(readFileSync(join(dir, "lang/en.json"), "utf8"));
     const arPath = join(dir, "lang/ar.json");
     const ar = JSON.parse(readFileSync(arPath, "utf8"));
-    // The word a reader meets first on the desktop panel, and one the identical-word record does
-    // not cover, so it has to be a finding. If the shell stops shipping it, the fixture says so
-    // rather than passing on a string nobody prints.
-    const key = Object.keys(en).find((k) => en[k] === "Disk" && ar[k] && ar[k] !== "Disk");
-    if (!key) { ok("a key whose English is \"Disk\" is in the pack", false, "not found - the fixture needs a new string"); }
+    /* THE CELL HAS TO BE ONE THE BOOT SURFACE ACTUALLY DRAWS. The first version flipped the Settings
+       row "Disk" (ins_disk), which --surface=boot never opens - so the pack landed, the screen held no
+       English at all, and the fixture failed on its own choice of string rather than on the gate.
+       Measured 2026-12-30 by dumping the English boot surface: "Search apps and files" (tb_search) is
+       drawn in the top bar, exactly one key carries it, and the identical-word record does not cover
+       it - so it has to be a finding. If the shell stops shipping it, the fixture says so rather than
+       passing on a string nobody prints. */
+    const KEY_EN = "Search apps and files";
+    const key = Object.keys(en).find((k) => en[k] === KEY_EN && ar[k] && ar[k] !== KEY_EN);
+    if (!key) { ok(`a key whose English is "${KEY_EN}" is in the pack`, false, "not found - the fixture needs a new string"); }
     else {
-      ar[key] = "Disk";                       // landed, translated everywhere but here
+      ar[key] = KEY_EN;                       // landed, translated everywhere but here
       writeFileSync(arPath, JSON.stringify(ar, null, 1));
       const { code, out } = run(dir);
       ok("the run is red", code === 1, `exit ${code}`);
       ok("the pack is reported as landed", /pack: the ar pack landed before the first read/.test(out), "no pack-landed line");
       ok("no load failure is blamed", !/LOAD FAILURE/.test(out), "it blamed the load for a string");
-      ok("the string is named", /- "Disk"/.test(out) && /reach this screen in English, \d+ of them new/.test(out),
-        "the finding does not name \"Disk\"", out);
+      ok("the string is named", /- "Search apps and files"/.test(out) && /reach this screen in English, [1-9]\d* of them new/.test(out),
+        "the finding does not name the string the fixture left English", out);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
