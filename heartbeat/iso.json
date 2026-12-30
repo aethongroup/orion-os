@@ -1,1 +1,1 @@
-{"at":"2026-12-30T15:47:40Z","run":"52775210203","job":"build","phase":"languages: does the booted image carry every pack the picker offers","stage":"languages: does the booted image carry every pack the picker offers","elapsed":1068}
+{"at":"2026-12-30T15:47:42Z","run":"52775210203","job":"build","phase":"boot test: languages: does the booted image carry every pack the picker offers (1070s elapsed)","stage":"boot","elapsed":1070}
