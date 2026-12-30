@@ -1,5 +1,4 @@
-tage installing (waiting for the installer to finish and reboot, up to 5400s), console 107 KiB, last progress: a write to the disk, no failed step reported
-installing: 1440s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 108 KiB, last progress: a new line on the console, no failed step reported
+iting for the installer to finish and reboot, up to 5400s), console 108 KiB, last progress: a new line on the console, no failed step reported
 installing: 1500s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 108 KiB, last progress: a write to the disk, no failed step reported
 installing: 1560s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
 installing: 1620s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
@@ -84,3 +83,5 @@ OK: EDIT_DONE
 OK: the installed boot configuration now asks for the serial console
 CLAIM proven    serial-enable: the installed boot configuration can be given the serial console [install-logs/serial-boot1b.log]
 PHASE 17:22:48 +2810s :: stage 3: boot the installed system with the serial console enabled
+CLAIM proven    serial-shell: a shell on the installed system's serial console [install-31-serial-desktop.png]
+PHASE 17:24:16 +2898s :: stage 3b: the installed user's password is the one the installer declares
