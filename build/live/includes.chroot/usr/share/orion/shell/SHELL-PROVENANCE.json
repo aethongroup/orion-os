@@ -18,7 +18,11 @@
    "file": "index.html",
    "why": "# THE CTRL+K HANDLER SAYS WHICH BRANCH IT TOOK, SO THE NEXT BOOT ANSWERS THE QUESTION INSTEAD OF THE READER.\n#\n# Run 52247389390 (2026-12-28) pressed ctrl+k at the boot desktop: the serial log showed the page received\n# Control and k, the frame three seconds later showed no palette, and nothing on the machine could say whether\n# the handler returned early on !loggedIn or openCmd ran and did not paint. \"The page received 2 keydown(s)\" was\n# never evidence about this listener - the keydown that posts to /api/health?kp= is a different one - so the\n# proof could only name a cause it had not measured.\n#\n# This is an instrument, not a fix. The handler posts keyctrl:k:notloggedin, keyctrl:k:open or keyctrl:k:threw,\n# so the next boot's serial log names the branch and the fix follows the measurement. Nothing else changes:\n# ctrl+k still opens the command palette and ctrl+l still opens LUCID, on the same conditions as before.\n#\n# base-shell: orion-web-v912\n# base-sha256: c36f9e1eef06ea6f089de30a950464e5a0eb75c1bb436f09bb6b08224dad13d8",
    "upstream_sha256": "844e10500fc137dd5a3bee37bf231a421347e47fc65bdb4ce56be333f3fe4024",
-   "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649"
+   "sha256": "afd88f4c2f170f2b45233f0ff34548684c0272a7a83c98ed11d806fe46944649",
+   "retired": {
+    "date": "2026-12-30",
+    "reason": "orion-web-v917 carries it. The page the site served on 2026-12-30 09:27Z already has the handler posting keyctrl:k:notloggedin / :open / :threw: forward-applying this patch to the fetched index.html answers \"Reversed (or previously applied) patch detected! Skipping patch\", and reversing it from the shipped file succeeds at line 6864 with an offset of 13 - so the change is upstream and the hunk has nothing left to do. The instrument it added is what the ctrl+k row needs and the page now carries it, so the row is retired rather than re-cut against a base that already has it. Its two hashes stay: they are the v915 chain this was cut and shipped against, and a retired row is still a record."
+   }
   },
   {
    "path": "build/shell-patches/0001-drop-the-builtin-files-app.patch",
