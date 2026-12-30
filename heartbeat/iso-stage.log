@@ -127,4 +127,25 @@ ORION_BOOTMODE boot-mode=normal
 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkil…l Switch Status /dev/rfkill Watch.
          Starting [0;1;39mNetworkManager-di…nager Script Dispatcher Service...
 [[0;32m  OK  [0m] Finished [0;1;39mlxc.service[0m -… Initialization and Autoboot Code.
-[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+[[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dis…Manager Script Dispatcher Service.
+[[0;32m  OK  [0m] Finished [0;1;39morion-performance…ORION maximum performance profile.
+         Starting [0;1;39mlightdm.service[0m - Light Display Manager...
+ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
+ORION_SHELL registry-skip=prism exec=/opt/PRISM/prism-desktop
+ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
+ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
+ORION_SHELL seed host=orion disk=vda 27GB user=orion lang=ar programs=40
+ORION_SHELL host-socket=/run/user/1000/orion-host.sock
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+ORION_LIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+ORION_SHELL program-issues=6 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-3s HTTP/1.1" 200 -
+ORION_KEYPAGE fetch "GET /api/health?kp=idle-6s HTTP/1.1" 200 -
