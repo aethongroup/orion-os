@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:58:22Z","run":"52775210203","job":"build","phase":"windows support: is it on this system at all","stage":"wine-winrar","elapsed":8544}
+{"at":"2026-12-30T18:58:28Z","run":"52775210203","job":"build","phase":"stage 5: a kernel update by hand, and the hold that stops it happening on its own","stage":"windows-support","elapsed":8550}
