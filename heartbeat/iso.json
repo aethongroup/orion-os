@@ -1,1 +1,1 @@
-{"at":"2026-12-30T17:25:39Z","run":"52775210203","job":"build","phase":"stage 4: what the installed system says about its own kernel","stage":"split-base-version","elapsed":2981}
+{"at":"2026-12-30T17:26:22Z","run":"52775210203","job":"build","phase":"stage 4b: performance state, read back from the booted installed system","stage":"state","elapsed":3024}
