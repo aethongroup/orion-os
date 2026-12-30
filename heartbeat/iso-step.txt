@@ -1,11 +1,4 @@
-o 5400s), console 111 KiB, last progress: a new line on the console, no failed step reported
-installer finished after ~2490s
---- installer serial tail ---
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+                  
                                                                                 
                                                                                 
                                                                                 
@@ -73,3 +66,10 @@ OK: no serial login on a normal boot (the gate holds)
 CLAIM proven    serial-gate: no serial login prompt on a normal boot [install-logs/serial-boot1.log]
 qemu-system-x86_64: terminating on signal 15 from pid 205099 (bash)
 PHASE 13:01:26 +3421s :: stage 2b: add orion.serial=1 to the installed boot configuration (from the live system)
+the edit VM is up: qemu pid 212507, serial socket /tmp/orion-install/ser3.sock after 2s
+the live console logged itself in (autologin), no password needed
+the live console has a shell; typing the edit script, waiting up to 300s for EDIT_DONE
+OK: EDIT_DONE
+OK: the installed boot configuration now asks for the serial console
+CLAIM proven    serial-enable: the installed boot configuration can be given the serial console [install-logs/serial-boot1b.log]
+PHASE 13:04:48 +3623s :: stage 3: boot the installed system with the serial console enabled
