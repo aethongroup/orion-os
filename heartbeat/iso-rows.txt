@@ -36,3 +36,25 @@ files-outside|the filesystem API refuses a path outside the token's roots (/etc 
 files-real-tree|the shell's server lists a real directory of the real filesystem, for a token scoped to it (not measured: no token was minted on the host's socket - the host answered: {"ok": false, "error": "FileNotFoundError: [Errno 2] No such file or directory"})|install-36-deb-open.png|unproven
 files-open-deb|a .deb opened through the shell's server lands in the graphical installer (not measured: Files had no token, and the launch answered {"ok": true, "app": "files", "pid": 1834})|install-36-deb-open.png|unproven
 files-open-exe|a .exe opened through the shell's server lands in Wine (not measured: the sample is none what Files may reach - no sample at all; the server's roots are /usr/share/orion/samples, so launching this would test the sandbox and not Files; the launch answered {"ok": true, "app": "files", "pid": 2661})|install-37-exe-open.png|unproven
+wine-whatsapp|the Windows build of whatsapp opens a window under Wine (not applicable: the setup's own catalogue does not ship this program - WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.)|-|not-applicable
+wine-entry-whatsapp|an installed Windows program can be found again (not applicable: the setup's own catalogue does not ship whatsapp, so there is no install to find - WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.)|-|not-applicable
+wine-teams|the Windows build of teams opens a window under Wine (not measured: the setup's own catalogue could not be read on this system, so whether this program is shipped at all is unknown - cortex|unavailable|CORTEX has no Linux build
+davinci|unavailable|Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed  unattended.
+driver-booster|unavailable|This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.
+electron-45|unavailable|This is a development runtime, not a program a person opens. Electron apps come with their own copy.
+forge|unavailable|no Linux release has been published yet
+jdk|unavailable|Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing onn the machine for 215 MB.
+kiro-ide|unavailable|Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.
+steam|wine|
+whatsapp|unavailable|WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
+winrar|wine|)|-|unproven
+wine-entry-teams|an installed Windows program can be found again (not measured: the setup's own catalogue could not be read on this system, so whether teams is shipped at all is unknown - cortex|unavailable|CORTEX has no Linux build
+davinci|unavailable|Blackmagic ships it only behind a licence form, and it needs an OpenCL GPU; it cannot be installed  unattended.
+driver-booster|unavailable|This one fixes Windows drivers. Linux carries its drivers in the kernel and updates them with the system.
+electron-45|unavailable|This is a development runtime, not a program a person opens. Electron apps come with their own copy.
+forge|unavailable|no Linux release has been published yet
+jdk|unavailable|Java is already on the machine: the image ships OpenJDK 17 from Debian, and it is the Java the desktop and NetBeans run on. Downloading a second JDK (25) at first boot would put two of the same thing onn the machine for 215 MB.
+kiro-ide|unavailable|Kiro's Linux build asks for Debian 13 or newer; ORION is built on Debian 12.
+steam|wine|
+whatsapp|unavailable|WhatsApp ships only through the Microsoft Store now, as an MSIX Wine cannot install. WhatsApp Web is in the menu.
+winrar|wine|)|-|unproven
