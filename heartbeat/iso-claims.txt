@@ -10,3 +10,4 @@ live-writable|a write outside /tmp succeeds, in memory, with no disk involved|se
 live-no-disk|the session runs on a machine with no internal disk at all, and reaches the desktop|serial.log|proven
 live-installer|the installer can be started from inside the live session (payload on /run/live/medium)|serial.log|proven
 live-console|the live session also accepts a login on the serial console (it does not; the session itself is unaffected)|serial.log|limit
+live-shutdown-schedule|nothing in the live session is scheduled to power the machine off while the test runs|serial.log|proven
