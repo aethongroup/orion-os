@@ -1,14 +1,4 @@
-2ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
+d64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
   the install list after the first boot said complete: android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 944s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
 OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
@@ -138,3 +128,8 @@ OK: 9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1
 OK: ORIONSTEP_disk_free
 OK: 4226 MB free on the installed disk before the kernel update
 OK: 78c3a59392135be0d1e1a449833b1aa334bb439be2d4790316609e169a757b1e
+OK: ORIONSTEP_newkernel
+OK: installed the newer kernel (6.12.95+deb12-amd64, was 6.1.0-50-amd64, 3952 MB free)
+CLAIM proven    newkernel: the newer kernel installs when the hold is overridden (6.12.95+deb12-amd64, was 6.1.0-50-amd64) [install-logs/serial-boot2.log]
+kernel on disk after the update: 6.12.95+deb12-amd64
+PHASE 14:49:06 +9881s :: stage 7: reboot into the newer kernel (default entry), with the boot menu captured
