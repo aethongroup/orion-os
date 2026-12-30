@@ -1,6 +1,4 @@
-d64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-  the install list after the first boot said complete: android-studio:extracting230s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 944s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
+d,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 944s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
 OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
 NOTE: fb_why arrived (the guest printed its sha256) but /tmp/orion-install/serial-boot-net.log had not kept the line yet
 OK: ORIONSTEP_fb_why
@@ -133,3 +131,9 @@ OK: installed the newer kernel (6.12.95+deb12-amd64, was 6.1.0-50-amd64, 3952 MB
 CLAIM proven    newkernel: the newer kernel installs when the hold is overridden (6.12.95+deb12-amd64, was 6.1.0-50-amd64) [install-logs/serial-boot2.log]
 kernel on disk after the update: 6.12.95+deb12-amd64
 PHASE 14:49:06 +9881s :: stage 7: reboot into the newer kernel (default entry), with the boot menu captured
+OK: 50446628270d65947ecb6e713018e9114b7803194038b3e3f4f1a2a89c73b15a
+OK: ORIONSTEP_whichnew
+OK: the default boot runs the newer kernel (6.12.95+deb12-amd64)
+CLAIM proven    whichnew: the default boot runs the newer kernel (6.12.95+deb12-amd64) [install-41-newkernel-desktop.png]
+running kernel after default boot: 6.12.95+deb12-amd64
+PHASE 14:51:19 +10014s :: stage 8: reboot and pick the previous kernel from the menu
