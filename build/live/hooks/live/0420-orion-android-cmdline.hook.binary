@@ -26,8 +26,14 @@
 # with, and the first version of this used a placeholder token that would have shipped inside
 # a boot entry if any substitution had failed.
 set -e
-LOG=/tmp/orion-android-cmdline.log
-: > "$LOG"
+# A log of its own: a fixed /tmp name can be a file another user left behind, and `: >` on a
+# file this cannot write kills the build instead of the log (run 52724793225: hook line 30,
+# "cannot create /tmp/orion-android-cmdline.log: Permission denied", 18 minutes in). A unique
+# name cannot collide, and if /tmp still refuses the words go beside the build rather than the
+# build dying - what must not happen is a hook that cannot say what it did and says nothing.
+LOG="${TMPDIR:-/tmp}/orion-android-cmdline.$$.log"
+: > "$LOG" 2>/dev/null || { LOG="$PWD/.orion-android-cmdline.$$.log"; : > "$LOG"; }
+trap 'rm -f "$LOG"' EXIT
 B=""
 for c in binary . ../binary "$(pwd)/binary"; do
   if [ -d "$c/isolinux" ] || [ -d "$c/boot/grub" ]; then B="$c"; break; fi
