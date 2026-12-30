@@ -1,8 +1,4 @@
-                                                                               
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+                                                                    
                                                                                 
                                                                                 
                                                                                 
@@ -87,3 +83,8 @@ CLAIM proven    split-layout: the installer laid this disk out by the sizing rul
 OK: the base check agrees with the recorded base
 CLAIM proven    split-base-version: the installed system records which base it is and the boot check agrees with the record (ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from b326109f to 54a66ad2, whhich is part two being installed, not a different base)|) [install-logs/serial-boot2.log]
 PHASE 17:25:39 +2981s :: stage 4: what the installed system says about its own kernel
+OK: 64b4390c0df1c4916d0d031fbf74a40f4d36f5b6b1e3fcdd3bfc716af34e9dbf
+OK: ORIONSTEP_state
+OK: read the installed system's state
+CLAIM proven    state: the installed system reports its own kernel, holds and menu [install-logs/serial-boot2.log]
+PHASE 17:26:22 +3024s :: stage 4b: performance state, read back from the booted installed system
