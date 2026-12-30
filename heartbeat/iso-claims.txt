@@ -7,3 +7,4 @@ typing-at-boot|characters typed at the desktop land in the shell and change the 
 harness-switch|the gate asked the shell for its self-test and the shell turned it on (the console was a shell at shell after waiting 0s for ORION_DESKTOP_READY, so the switch went into a finished desktop rather than into a boot)|serial.log|proven
 live-overlay|the root filesystem is a writable overlay in RAM (overlay), so the session is usable|serial.log|proven
 live-writable|a write outside /tmp succeeds, in memory, with no disk involved|serial.log|proven
+live-no-disk|the session runs on a machine with no internal disk at all, and reaches the desktop|serial.log|proven
