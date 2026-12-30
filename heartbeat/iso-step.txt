@@ -1,13 +1,4 @@
-eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
+P_fb_poll
 OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
 OK: ORIONSTEP_fb_poll
 OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
@@ -143,3 +134,8 @@ OK: ORIONSTEP_wine_kill_winrar
 PHASE 14:29:21 +8696s :: windows support: is it on this system at all
 CLAIM proven    windows-support: this system has Windows support installed - put there by a command line rather than the card (wine_by=unattended; this harness ran orion-firstboot --accept-wine in stage 4g, to have an .exe to open) - so the rows above are about the programs rather than about a missing package (wine state: yes; 8 Windows program row(s) above this one) [-]
 PHASE 14:29:27 +8702s :: stage 5: a kernel update by hand, and the hold that stops it happening on its own
+OK: f04abd6d70be60f27c981f1a8db002498de3cb9a45f783b9795f537f69a87700
+OK: ORIONSTEP_holdblocks
+OK: apt refused the upgrade because of the hold (it said: Held package)
+CLAIM proven    holdblocks: apt refuses a kernel upgrade because of the hold (apt said: Held package) [install-logs/serial-boot2.log]
+PHASE 14:30:23 +8758s :: stage 6: install the newer kernel with the hold overridden on purpose
