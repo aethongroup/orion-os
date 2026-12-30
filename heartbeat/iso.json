@@ -1,1 +1,1 @@
-{"at":"2026-12-30T18:52:15Z","run":"52775210203","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed","stage":"files-exe-handler","elapsed":8177}
+{"at":"2026-12-30T18:54:17Z","run":"52775210203","job":"build","phase":"stage 4h: the Windows programs under Wine, photographed [still in step 74, the first boot of the installed system: 5982s of 5400s (script 8299s), last sign of life 94s ago - OVER ITS BOUND by 582s]","stage":"none","elapsed":8299}
