@@ -1,6 +1,4 @@
-W5zdGFsbGVyJ3Mgb3duIHdvcmRzIHNhdAogICMgdW5yZWFkIGluIHRoZSBpbnN0YWxsIHN0YXRlIGFu >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@orion:~$ printf '%s' ZCB0aGUgZmlyc3QgYm9vdCdzIGxvZy4gVGhlIGZsYWcgZ29lcyB0byB0aGUgc2VyaWFsIGNvbnNvbGUgd2l0aCB0aGUKICAjIG90aGVyIFdJTkVfIGxpbmVzOyB0aGUgcHJvZ3JhbSdzIGxvZyBzdGF5cyB3aGF0IHRoZSBwcm9ncmFtIHdyb3RlLCB3aGljaCBoZXJlIGlzIG5vdGhpbmcuCiAgZWNobyAiV0lORV9zdGVh >> /tmp/wine_steam.b64
-[[?2004l[?2004horion@orion:~$ printf '%s' bV9OT0xBVU5DSEVSPTEiCmZpCnNsZWVwIDYwCnN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgd21jdHJsIC1sIiAyPi9kZXYvbnVsbCB8IHNlZCAncy9eW14gXSogKlteIF0qICpbXiBdKiAqLy8nIHwgc29ydCA+IC90bXAvd2luZS1wb3N0LXN0ZWFtLnR4dAplY2hvICJXSU5F >> /tmp/wine_steam.b64
+Avd2luZS1wb3N0LXN0ZWFtLnR4dAplY2hvICJXSU5F >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' X3N0ZWFtX05FVz0kKGNvbW0gLTEzIC90bXAvd2luZS1wcmUtc3RlYW0udHh0IC90bXAvd2luZS1wb3N0LXN0ZWFtLnR4dCB8IHdjIC1sKSIKZWNobyAiV0lORV9zdGVhbV9ORVdUSVRMRVM9JChjb21tIC0xMyAvdG1wL3dpbmUtcHJlLXN0ZWFtLnR4dCAvdG1wL3dpbmUtcG9zdC1zdGVhbS50eHQgfCB0ciAnXG4nICd8 >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' JyB8IGN1dCAtYzEtMTYwKSIKZWNobyAiV0lORV9zdGVhbV9YQVVUSD0kWEEiCmVjaG8gIldJTkVfc3RlYW1fV0lOUz0kKHN1IG9yaW9uIC1zIC9iaW4vc2ggLWMgIkRJU1BMQVk9OjAgWEFVVEhPUklUWT0kWEEgd21jdHJsIC1sIiAyPi9kZXYvbnVsbCB8IHdjIC1sKSIKZWNobyAiV0lORV9zdGVhbV9BTEw9JChzdSBv >> /tmp/wine_steam.b64
 [[?2004l[?2004horion@orion:~$ printf '%s' cmlvbiAtcyAvYmluL3NoIC1jICJESVNQTEFZPTowIFhBVVRIT1JJVFk9JFhBIHdtY3RybCAtbCIgMj4vZGV2L251bGwgfCBzZWQgJ3MvIC4qLy8nIHwgd2MgLWwpIgojIEEgc2Vjb25kIGluc3RydW1lbnQgZm9yIHRoZSBzYW1lIHF1ZXN0aW9uOiB3bWN0cmwgcmVhZHMgdGhlIHdpbmRvdyBtYW5hZ2VyJ3MgY2xpZW50 >> /tmp/wine_steam.b64
@@ -162,3 +160,13 @@ KERNEL_AFTER=6.1.0-50-amd64
 + echo ORIONSTEP_holdblocks
 ORIONSTEP_holdblocks
 [?2004horion@orion:~$$ 
+[?2004l[?2004horion@orion:~$ rm -f /tmp/disk_free.b64
+[?2004l[?2004horion@orion:~$ printf '%s' ZWNobyAiREZfQVZBSUxfTUI9JChkZiAtLW91dHB1dD1hdmFpbCAtbSAvIHwgdGFpbCAtMSB8IHRyIC1kICcgJykiCmVjaG8gT1JJT05TVEVQX2Rpc2tfZnJlZQ== >> /tmp/disk_free.b64
+[?2004l[?2004horion@orion:~$ base64 -d /tmp/disk_free.b64 > /tmp/disk_free.sh
+[?2004lsha256sum /tmp/disk_free.sh
+[?2004horion@orion:~$ sha256sum /tmp/disk_free.sh
+[?2004l9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1  /tmp/disk_free.sh
+[?2004horion@orion:~$ echo orion | sudo -S sh /tmp/disk_free.sh
+[?2004lDF_AVAIL_MB=1560
+ORIONSTEP_disk_free
+[?2004horion@orion:~$ 
