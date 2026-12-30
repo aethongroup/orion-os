@@ -1,1 +1,1 @@
-{"at":"2026-12-30T14:41:18Z","run":"52731703515","job":"build","phase":"holdblocks: waiting for the guest step newkernel to finish, 600s of 2400s","stage":"holdblocks","elapsed":9413}
+{"at":"2026-12-30T14:43:54Z","run":"52731703515","job":"build","phase":"holdblocks: waiting for the guest step newkernel to finish, 600s of 2400s [still in step 74, the first boot of the installed system: 6956s of 5400s (script 9569s), last sign of life 156s ago - OVER ITS BOUND by 1556s]","stage":"none","elapsed":9569}
