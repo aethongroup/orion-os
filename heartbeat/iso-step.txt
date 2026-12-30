@@ -1,10 +1,4 @@
-300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-OK: 5bd64df8e4e3f12c2dbe2b9876e3392ba949441c774683eac0ecef300edf29e6
-OK: ORIONSTEP_fb_poll
-  the install list after the first boot said complete: android-studio:extracting280s,chrome:installed,claude:installed,copilot:installed,discord:installed,fiddle:installed,firefox:installed,flutter:iinstalled,github-desktop:installed,ident:installed,kirocrew:installed,netbeans:installed,node26:installed,parsec:installed,pdf:installed,telegram:installed,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 948s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
+led,torrent:installed,unar:installed,vlc:installed,zoom:installed (waited 948s, last movement at 0s, list ceiling 5400s, stall 900s, ended: stalled)
 OK: 903b104324b0b5986a4e4e30c8aeb831df258611f49947cf55ec26a3927ece9e
 OK: ORIONSTEP_fb_why
 fb-log: /tmp/orion-install/serial-boot-net.log has FBLOG_BEGIN but no base64 lines under it
@@ -132,3 +126,9 @@ OK: ORIONSTEP_holdblocks
 OK: apt refused the upgrade because of the hold (it said: Held package)
 CLAIM proven    holdblocks: apt refuses a kernel upgrade because of the hold (apt said: Held package) [install-logs/serial-boot2.log]
 PHASE 18:59:34 +8616s :: stage 6: install the newer kernel with the hold overridden on purpose
+OK: 9e376e250048be3865209118b35f6898723974e2b5813e7e65e250140a550ac1
+OK: ORIONSTEP_disk_free
+ERROR: only 1560 MB free on the installed disk; a kernel update needs about 2500 MB and this one is not being started
+CLAIM failed    newkernel: the newer kernel installs when the hold is overridden (not attempted: only 1560 MB free on the installed disk, and the update needs about 2500 MB) [install-logs/serial-boot2.log]
+kernel on disk after the update: unknown
+PHASE 18:59:54 +8636s :: stage 7: reboot into the newer kernel (default entry), with the boot menu captured
