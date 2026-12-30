@@ -105,6 +105,15 @@ the stall bound, which must then still be running when the check gives up waitin
 whose reason loses the prefix, which must then trip. A good transfer and a wrong sha256 are
 measured in the same run so the check cannot pass by breaking the working path.
 
+The `typing-at-boot` row counts what the typing produced, not what the key that opened the palette produced.
+Run 52775210203 printed "the page received 2 keydown(s) since the press (:Control :k)" beside a claim about characters
+typed at the desktop; those two keydowns were the palette key, captured before a character was typed, and the row
+never read the counter again. So a row that could not tell whether the characters arrived reported that they did not.
+It now reads the count from the typing window, prints the state it typed into (the palette's own state, the focus
+owner, the count from the typed characters), and separates three worlds by name: no keydown from the characters, they
+arrived and changed nothing, or they arrived and the screen changed with the page holding focus. Its self-test feeds
+each of those, and the rule it replaces fails three of the cases by name.
+
 `check-firstboot-placement.py` covers where the card sits, which is the one thing about the first
 boot a person notices before reading a word of it. Run 52775210203 measured the no-network card at
 254,252 780x640 on a 1280x800 screen - 92 px past the bottom edge - with the clamp connected and

@@ -21,6 +21,29 @@ typing_verdict(){ # typing_verdict <same_shot result> <gtk focus text>
   esac
 }
 
+# THE TYPED CHARACTERS ARE NOT THE PALETTE KEY. Run 52775210203's typing-at-boot row printed "the page received 2
+# keydown(s) since the press (:Control :k)" - a count taken at the ctrl+k press, before a character was typed - and then
+# reported the screen as unchanged, so the sentence attributed the palette's own two keydowns to the typing. The row had
+# no measurement of whether the characters arrived at all. This rule takes the count from the typing window and says
+# which of the three worlds it is in: the characters never reached the page, they reached it and changed nothing, or
+# they reached it and the screen changed with the page holding focus.
+typed_verdict(){ # typed_verdict <keydowns since the typing began> <same_shot result> <gtk focus text>
+  local n="${1:-}" r="${2:-}" kf="${3:-}"
+  case "$n" in ''|*[!0-9]*) printf 'failed:how many keydowns the typed characters produced was not read'; return ;; esac
+  if [ "$n" -eq 0 ]; then
+    printf 'failed:no keydown from the typed characters reached the page'
+    return
+  fi
+  case "$r" in
+    different*)
+      case "$kf" in
+        *view_has_focus=False*) printf 'failed:%s keydown(s) from the typed characters reached the page and the screen changed, but the page did not hold focus while they did (%s)' "$n" "$kf" ;;
+        *) printf 'proven' ;;
+      esac ;;
+    *) printf 'failed:%s keydown(s) from the typed characters reached the page and the screen did not change' "$n" ;;
+  esac
+}
+
 # WHICH SIDE THE BAR PUTS ITS LAUNCHER BUTTON ON, read from the session's own language. The bar mirrors
 # with the language, so the button has no single address: this row pressed 1390,34 in every session and
 # then wrote, in its own failure sentence, that the button is at 50,34 when the session is English. Run
@@ -52,6 +75,26 @@ if [ "${1:-}" = "--self-test" ]; then
   case "$got" in
     failed:the\ screen\ did\ not\ change) echo "PASS self-test: an unchanged screen is a failed typing claim even with focus" ;;
     *) echo "SELF-TEST FAIL: an unchanged screen gave '$got'"; rc=1 ;;
+  esac
+  got="$(typed_verdict 0 same 'view_is_focus=True view_has_focus=True')"
+  case "$got" in
+    failed:*no\ keydown\ from\ the\ typed\ characters*) echo "PASS self-test: a typing row whose characters produced no keydown says so, instead of blaming the screen" ;;
+    *) echo "FAIL self-test: zero typed keydowns gave '$got'"; rc=1 ;;
+  esac
+  got="$(typed_verdict 5 same 'view_is_focus=True view_has_focus=True')"
+  case "$got" in
+    failed:*5\ keydown\(s\)\ from\ the\ typed\ characters\ reached\ the\ page\ and\ the\ screen\ did\ not\ change*) echo "PASS self-test: characters that reached the page and changed nothing are a failed claim, and it names the count" ;;
+    *) echo "FAIL self-test: five typed keydowns with an unchanged screen gave '$got'"; rc=1 ;;
+  esac
+  got="$(typed_verdict 5 different 'view_is_focus=True view_has_focus=True')"
+  case "$got" in
+    proven) echo "PASS self-test: characters that reached the page and changed the screen with focus held are proven" ;;
+    *) echo "FAIL self-test: five typed keydowns, a changed screen and held focus gave '$got'"; rc=1 ;;
+  esac
+  got="$(typed_verdict '' same '')"
+  case "$got" in
+    failed:*was\ not\ read*) echo "PASS self-test: an unread count is reported as unread, never as a product failure" ;;
+    *) echo "FAIL self-test: an empty count gave '$got'"; rc=1 ;;
   esac
   # The launcher button's side, on fixtures: the reading that failed on 52194079668 was a session pressed
   # at the right-hand address, and the rule has to answer for a language it knows, a language with a
@@ -850,9 +893,21 @@ bootfocus(){
     failed) claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${PVWHY}; the whole frame moved ${r#* }, which is the wallpaper; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "$CFRAME" "failed" ;;
     *)      claim "palette-at-boot" "ctrl+k, the page's own binding, opens its command palette before anything has been clicked (${PVWHY}; ${KEYPAGE})" "$CFRAME" "unproven" ;;
   esac
+  # The counter starts here, at the moment the characters are typed, so the row can say how many of them the page
+  # received. The palette's own keydowns were counted above and are not this number.
+  kd_before_type="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
   ser --send "DISPLAY=:0 xdotool type --delay 60 orion" --timeout 20 >/dev/null 2>&1
   sleep 2; shot /tmp/shots/p8-boot-d.ppm
   r="$(same_shot "$c" "/tmp/shots/p8-boot-d.ppm" "$nz")"
+  kd_after_type="$(grep -a -c 'kp=keydown' /tmp/serial.log 2>/dev/null || true)"
+  if [ -n "${kd_after_type:-}" ] && [ -n "${kd_before_type:-}" ]; then
+    TYPED_KEYS=$(( ${kd_after_type:-0} - ${kd_before_type:-0} ))
+    TYPED_NEW="$(grep -a -o 'kp=keydown[^ ]*' /tmp/serial.log 2>/dev/null | tail -n "$TYPED_KEYS" | sed 's/.*kp=keydown//' | sed 's/%3A/:/g; s/%20/space/g' | tr '\n' ' ')"
+    TYPEKEYS="the page received ${TYPED_KEYS} keydown(s) from the typed characters (${TYPED_NEW% })"
+  else
+    TYPED_KEYS=""
+    TYPEKEYS="how many keydowns the typed characters produced was not read"
+  fi
   echo "BOOT-FOCUS typing after the palette opened: ${r#* } (${r%% *}) [p8-boot-d.png]"
   # The two sides of the keyboard question, from the shell's own log. focus-at-boot reads
   # the window manager; these lines read GTK (is the toplevel active, which widget has
@@ -870,10 +925,14 @@ bootfocus(){
   echo "BOOT-KEYS gtk=${KF:-none}"
   echo "BOOT-KEYS page=${KP:-none}"
   echo "BOOT-KEYS probe=${KPR:-none}"
-  TV="$(typing_verdict "$r" "${KF:-}")"
+  TV="$(typed_verdict "${TYPED_KEYS:-}" "$r" "${KF:-}")"
+  # WHAT THE ROW WAS LOOKING AT WHEN IT TYPED, named rather than assumed: the palette's own state, the focus owner and
+  # the count from the typing window. A sentence about typing that does not say which screen it typed into is a claim
+  # about a state nobody recorded.
+  TYPED_INTO="typed with the palette ${KO_OPEN:+$([ "${KO_OPEN:-0}" = "1" ] && echo open || echo closed)}"
   case "$TV" in
-    proven) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen, and the page held focus while they did (${r#* }; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
-    *)      claim "typing-at-boot" "characters typed at the desktop land in the shell (${r#* } of the screen changed; ${TV#failed:}; ${KEYPAGE}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
+    proven) claim "typing-at-boot" "characters typed at the desktop land in the shell and change the screen, and the page held focus while they did (${TYPED_INTO}; ${r#* }; ${TYPEKEYS}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "proven" ;;
+    *)      claim "typing-at-boot" "characters typed at the desktop land in the shell (${TYPED_INTO}; ${r#* } of the screen changed; ${TV#failed:}; ${TYPEKEYS}; gtk ${KF:-unread}; page ${KP:-unread})" "p8-boot-d.png" "failed" ;;
   esac
   ser --send "DISPLAY=:0 xdotool key --clearmodifiers Escape" --timeout 10 >/dev/null 2>&1
 }
