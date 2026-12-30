@@ -10,7 +10,19 @@
 //
 //   node build/check-latin-chrome.mjs              # Arabic, the language the machine starts in
 //   node build/check-latin-chrome.mjs ar fr        # and any other locale the shell carries
+//   node build/check-latin-chrome.mjs ar --surface=boot   # the desktop only, one session: a minute
 //   ORION_CHROME=/usr/bin/chromium node build/check-latin-chrome.mjs
+//
+// BEFORE 2026-12-30 THIS CHECK'S VERDICTS ARE UNMEASURED, NOT RED. It seeded the session by writing
+// localStorage after the first load and then reloading, and the shell saves its state on a 150ms
+// debounce (index.html:4459), so the outgoing page could write its fresh state over the seed between
+// the write and the reload. The next boot then read no valid state, built its default state, and
+// painted ENGLISH - and every string on an English screen reads as an untranslated string. That is
+// how the same commit came back with 183 findings on one run and 2 on the next, and how ORBIT run
+// 52724793225's step 96 went red for a disc whose Arabic was never the problem. The seed is now
+// installed with Page.addScriptToEvaluateOnNewDocument, before any page script, so the state the
+// harness seeds is the state the page finds. Any step-96 verdict produced before this date is
+// discounted rather than believed, including the ones nobody can re-read: job logs are not public.
 import { BrowserDown, browserVersion, launchChrome } from "./lib/headless-chrome.mjs";
 import { digitDeviants } from "./lib/digits-rule.mjs";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -41,6 +53,14 @@ const writeBaseline = process.argv.includes("--write-baseline");
 const chromeBin = process.env.ORION_CHROME || "google-chrome";
 const args = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const langs = args.length ? args : ["ar"];
+/* SCOPE, SO THE GATE CAN BE RUN IN THE TIME A GATE GETS. The full sweep opens two browser sessions per
+   locale - the fresh read, then the boot-in-English-and-switch read - and reads four surfaces, which is
+   three to four minutes for ar and fr together. A checker that cannot be run three times in a row is a
+   checker nobody runs, and a red that costs four minutes gets scoped out of CI instead of fixed. So
+   --surface=boot reads the desktop only and skips the switch session: one session, one surface, a run
+   that fits in a minute. NO SCOPE IS STILL THE FULL SWEEP - nothing is quietly narrowed. */
+const surfaceScope = (process.argv.find((a) => a.startsWith("--surface=")) || "").split("=")[1] || "all";
+const bootOnly = surfaceScope === "boot";
 
 /* WHICH TREE THIS MEASURED. On 2026-12-24 this gate read a shell that was not on main - a stray
    worktree carried an unparseable page - and reported "html lang=en, dock=false, 0 strings, PASS"
@@ -208,15 +228,86 @@ async function readShell(url, lang, switchTo) {
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + " " + (r.exceptionDetails.exception || {}).description);
       return r.result.value;
     };
+    /* A PACK THAT DID NOT LAND IS NOT AN UNTRANSLATED STRING. The shell merges the pack over English
+       in one step (index.html langLoad) and marks it in LANGLOADED; until that flag is set the screen
+       is English whatever the pack says. This check used to read the DOM after a fixed sleep, so the
+       same commit came back with 183 findings on one run and 2 on the next: it measured whichever
+       state the machine had reached by then. So every read now waits on the flag the page itself
+       keeps, and a pack that never lands is a LOAD FAILURE - named, counted against the pack's own
+       key count, and never turned into findings. */
+    const PACK_WAIT_STEPS = Math.max(1, Math.round(Number(process.env.ORION_LATIN_PACK_WAIT_MS || 20000) / 100));
+    /* THE CONDITION IS THE COUNT, NOT THE FLAG. The flag is one symptom of a half-loaded pack: a page
+       that merges 905 of the pack's 1328 keys can still report itself loaded, and a fixture that plants
+       a short pack then behaves as variably as the real one did. So the load verdict is the comparison a
+       reader can make in any state - which of the pack's own keys the page's dictionary holds - and
+       LANGLOADED is corroboration, printed beside it. Measured 2026-12-30: a healthy ar run holds 1333
+       of 1328 and drops 0; the half-loaded run held 905 and dropped 428. */
+    const PACK_KEY_LIST = (() => {
+      try { return Object.keys(JSON.parse(readFileSync(join(shell, "lang", lang + ".json"), "utf8")))
+        .filter((k) => !k.startsWith("_")); } catch { return null; }
+    })();
+    const PACK_KEYS = PACK_KEY_LIST ? PACK_KEY_LIST.length : null;
+    const packCountText = (n) => (n === null || n === undefined
+      ? `lang/${lang}.json could not be parsed, so the pack's own count is unmeasured and the flag alone decided`
+      : `lang/${lang}.json carries ${n} key(s)`);
+    const loadFailures = [];
+    const waitPack = async (where) => {
+      /* ENGLISH IS NOT A PACK: langLoad returns before it fetches anything and never sets the flag
+         for 'en' (index.html:4106 says so), so waiting for it there would burn the whole budget on
+         every run and fail a locale that needs no pack at all. */
+      if (lang === "en") return { lang: "en", loaded: 1, dict: 0 };
+      const probe = `(() => { const s=(typeof S!=='undefined'&&S&&S.lang)||'en';
+        const D2=(typeof L!=='undefined'&&L&&L[s])||{};
+        return JSON.stringify({lang:s, loaded:(typeof LANGLOADED!=='undefined'&&LANGLOADED[s])?1:0,
+          keys:Object.keys(D2)}); })()`;
+      const t0 = Date.now();
+      /* A PACK FILE THAT WILL NOT PARSE IS NOT A PACK THAT LANDED. The page's own catch sets the
+         dictionary to English and can still report itself loaded, so with no key list to compare
+         against the flag has nothing to corroborate and the file itself is the finding. */
+      if (PACK_KEY_LIST === null) {
+        loadFailures.push({ where, lang, loaded: 0, dict: 0, packKeys: null, missing: 0,
+          missingSample: [], waited: 0, unparsable: true });
+        return { lang, loaded: 0, keys: [], missing: 0 };
+      }
+      let last = { lang, loaded: 0, keys: [] };
+      let missing = PACK_KEY_LIST ? PACK_KEY_LIST.slice() : [];
+      const judge = (st) => {
+        const held = new Set(st.keys || []);
+        return PACK_KEY_LIST ? PACK_KEY_LIST.filter((k) => !held.has(k)) : [];
+      };
+      for (let i = 0; i < PACK_WAIT_STEPS; i++) {   // 20s by default: a slow machine is not a broken pack
+        try { last = JSON.parse(await evaluate(probe)); missing = judge(last); } catch { /* the page is still building */ }
+        // Landed means the page holds every key the pack carries. The flag alone is not enough - a
+        // half-merged page can report itself loaded - so both are read and the count decides.
+        if (last.loaded && missing.length === 0) {
+          if (process.env.ORION_LATIN_DEBUG) console.log(`   [pack] ${where}: landed after ${Date.now() - t0}ms, ${(last.keys || []).length} key(s), 0 missing`);
+          return { ...last, missing: 0 };
+        }
+        await sleep(100);
+      }
+      loadFailures.push({ where, lang: last.lang || lang, loaded: last.loaded || 0,
+        dict: (last.keys || []).length, packKeys: PACK_KEYS, missing: missing.length,
+        missingSample: missing.slice(0, 6), waited: Date.now() - t0 });
+      return { ...last, missing: missing.length };
+    };
     await send("Page.enable");
     await send("Runtime.enable");
+    /* THE SEED IS WRITTEN BEFORE THE SHELL'S OWN SCRIPTS RUN, NOT AFTER THE FIRST LOAD.
+       The old order - load, write localStorage, reload - races the page's own debounced save (150ms):
+       the outgoing page can write its fresh state over the seed between the write and the reload, and
+       the next boot then reads "not installed, lang en" and paints English. That is what made this
+       check come back with 183 findings on one run and 2 on the next, and what made a fixture with one
+       English cell look like the page refusing a language: measured 2026-12-30, the same planted copy
+       boots ar every time once the seed is installed this way, and boots English roughly half the time
+       with the write-then-reload order. addScriptToEvaluateOnNewDocument runs before any page script on
+       every navigation in this session, including the panel reloads below, so the state the harness
+       seeds is the state the page finds. */
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `try{localStorage.setItem('orion.v1', ${JSON.stringify(JSON.stringify(seedFor(lang)))});}catch(e){}`,
+    });
     await send("Page.navigate", { url });
     for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
-    // the host seeds state before the shell reads it; do the same, then reload
-    await evaluate(`localStorage.setItem('orion.v1', ${JSON.stringify(JSON.stringify(seedFor(lang)))}); 1`);
-    seen.delete("Page.loadEventFired");
-    await send("Page.reload", { ignoreCache: true });
-    for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
+    const bootPack = await waitPack("boot");
     // The scan reads what a person can see: visible text nodes and the attributes that
     // draw words. Latin text outside product names is the finding.
     const SCAN = `(() => {
@@ -348,12 +439,22 @@ async function readShell(url, lang, switchTo) {
       return JSON.parse(raw);
     };
     let got = null;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 40; i++) {          // 12s: a desktop that has not built by then is a fact
       got = await scan();
       // L is built once the shell's scripts run, which is after the first paint, so the scan
       // that counts keys has to be a scan where the dictionary exists.
       if (got.texts.length > 8 && got.enKeys && got.enKeys.length) break;
       await sleep(300);
+    }
+    /* A DESKTOP THAT NEVER BUILT IS SAID OUT LOUD AND NOT SLEPT OUT. This loop used to run 30s per
+       read, and a page whose pack failed to land never satisfies the condition, so a planted run cost
+       two and a half minutes and the run that was supposed to prove the load gate timed out instead.
+       The count below is the honest reading: nothing was drawn, and the load failure printed after
+       this is the finding. */
+    const built = !!(got && got.texts.length > 8 && got.enKeys && got.enKeys.length);
+    if (!built) {
+      console.log(`   the desktop did not build within 12s of the load event`
+        + ` (${(got && got.texts ? got.texts.length : 0)} text node(s) read) - a load fact, not a quiet screen`);
     }
     // The panels are where the strings Main named actually live, and a fresh desktop does
     // not show them: open each one, read it, close it. A panel that will not open is said
@@ -373,13 +474,14 @@ async function readShell(url, lang, switchTo) {
       // desktop twice and call the second reading "files".
     ];
     const panels = [];
-    for (const [name, code] of surfaces) {
+    for (const [name, code] of (bootOnly ? [] : surfaces)) {
       // a clean desktop for each surface: two windows open at once would read the same
       // strings twice and make "43 identical" a number nobody can act on
       seen.delete("Page.loadEventFired");
       await send("Page.reload", { ignoreCache: true });
       for (let i = 0; i < 150 && !seen.has("Page.loadEventFired"); i++) await sleep(200);
       await sleep(1200);
+      await waitPack(name);
       let how = "";
       try { how = String(await evaluate(code)); } catch (exc) { how = "threw: " + exc.message; }
       await sleep(1200);
@@ -412,7 +514,7 @@ async function readShell(url, lang, switchTo) {
             if(typeof langSet2==='function'){
               try{ langSet2(l) }catch(e){ S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
             } else { S.lang=l; applyLang(); if(typeof relangAll==='function')relangAll(); if(typeof buildBar==='function')buildBar(); }
-            for(let i=0;i<60;i++){
+            for(let i=0;i<300;i++){
               if(l==='en')break;
               if(typeof LANGLOADED!=='undefined'&&LANGLOADED[l])break;
               await nap(50);
@@ -474,9 +576,16 @@ async function readShell(url, lang, switchTo) {
                   how:(typeof langSet2==='function'?"langSet2 (the picker path)":"raw set - langSet2 is not in this build")};
         })()`);
       } catch (exc) { got.switched = { error: String((exc && exc.message) || exc) }; }
+      /* The switch waits for the same flag the loads do, in the page, for up to 15s. If it still
+         reports 0 the pack did not land on this path either, and that is the load failure again. */
+      if (got.switched && !got.switched.error && got.switched.langLoaded !== 1) {
+        loadFailures.push({ where: "switch", lang: got.switched.now || lang, loaded: 0,
+          dict: got.switched.dictSize || 0, packKeys: PACK_KEYS, waited: 0 });
+      }
     }
     ws.close();
-    return { ...got, panels };
+    return { ...got, built, panels, loadFailures, packKeys: PACK_KEYS,
+      langLoaded: bootPack.loaded, langLoadedLang: bootPack.lang, bootDict: bootPack.dict };
   } finally {
     await stop();
   }
@@ -498,8 +607,11 @@ async function surfacesIn(lang, switchTo) {
 }
 
 let baselineRows = [];
+let prevRecorded = {};
 try {
-  baselineRows = JSON.parse(readFileSync(baselinePath, "utf8")).rows || [];
+  const doc = JSON.parse(readFileSync(baselinePath, "utf8"));
+  baselineRows = doc.rows || [];
+  prevRecorded = doc._recorded || {};
 } catch {
   console.log(`no frozen list at ${baselinePath}: every finding counts as new`);
 }
@@ -573,6 +685,10 @@ function normalizeDigits(text) {
 }
 
 let bad = 0;
+/* How many locales were red for a pack that never landed, kept apart from the string findings so the
+   closing line can say which of the two it is. A run that reds because the page did not finish
+   loading is not a statement about any translation, and must not be read as one. */
+let loadFailCount = 0;
 // A surface's status is not a boolean, and an exact-string test for "opened" is a coverage
 // trap: ORION's gate dropped a surface that answered "opened with a query" and its coverage
 // line still read complete, so 49 strings had never been counted on any run. A status that
@@ -583,6 +699,7 @@ const KNOWN_REFUSALS = [/^no launcher button$/, /^openApp is not global$/, /^thr
 const wasRead = (how) => /^opened\b/.test(String(how == null ? "" : how));
 const knownRefusal = (how) => KNOWN_REFUSALS.some((re) => re.test(String(how == null ? "" : how)));
 console.log(`language browser: ${chromeBin} (${browserVersion(chromeBin)}); Node ${process.version}`);
+if (bootOnly) console.log("scope: --surface=boot - the desktop only, and no switch session. A green here covers the boot surface and nothing else.");
 let baseline;
 try {
   baseline = await surfacesIn("en");
@@ -639,6 +756,31 @@ for (const lang of langs) {
     console.log(`   ${p.name}: read, and its status was ${JSON.stringify(p.how)} - counted, and said out loud`);
   }
   console.log(`\n== ${lang}: html lang=${got.html || "(none)"} dir=${got.dir || "(none)"} dock=${got.dock} login=${got.login}`);
+  /* THE LOAD GATE, SAID OUT LOUD, BEFORE ANY STRING IS COUNTED. A locale whose pack never landed is
+     red for that reason and for no other: its English strings are not findings, because the page
+     never had the translations to show. A half-loaded pack and an untranslated string are different
+     facts, and the check must never report the first as the second again. */
+  const packLanded = !(got.loadFailures || []).length;
+  // defined here, not in readShell: the message is printed by the locale loop, and a helper scoped to
+  // the browser session threw a ReferenceError the moment a load failure was printed at all.
+  const packCountText = (n) => (n === null || n === undefined
+    ? `lang/${lang}.json could not be parsed, so the pack's own count is unmeasured`
+    : `lang/${lang}.json carries ${n} key(s)`);
+  for (const f of got.loadFailures || []) {
+    console.log(`   LOAD FAILURE (${f.where}): the ${lang} pack did not land. After ${(f.waited / 1000).toFixed(1)}s`
+      + ` the page held ${f.dict} key(s) in L[${f.lang}] and ${f.missing} key(s) the pack carries were absent from it`
+      + ` (${(f.missingSample || []).slice(0, 4).join(", ")}${f.missing > 4 ? ", +" + (f.missing - 4) + " more" : ""});`
+      + ` LANGLOADED[${f.lang}] ${f.loaded ? "was set, so the page called itself loaded with those keys missing" : "was never set"};`
+      + ` ${f.unparsable ? "The pack file is not JSON, so no pack could land at all." : ""}`
+      + ` ${packCountText(f.packKeys)}. A half-loaded pack is a load fact, not a translation gap:`
+      + ` this locale's English strings are NOT counted as findings, and this run is red for the load.`);
+    bad++;
+    loadFailCount++;
+  }
+  if (packLanded) {
+    console.log(`   pack: the ${lang} pack landed before the first read (LANGLOADED[${got.langLoadedLang || lang}],`
+      + ` ${got.packKeys} key(s) in lang/${lang}.json)`);
+  }
   // The switch assertion. A label that stayed English across a language change with no reload is the defect
   // this exists for: it is invisible in a fresh load, so a check that only loads each locale cannot see it.
   if (got.switched && got.switched.offenders) {
@@ -657,7 +799,8 @@ for (const lang of langs) {
         console.log(`       declared key: ${o.dataKey || "(none - the element names no key, so only a lookup by text can find one)"}`);
         console.log(`       pack values: ` + Object.entries(o.pack || {}).map(([k, v]) => k + '="' + v.pack + '" (en "' + v.en + '")').join(', '));
       }
-      bad++;
+      if (!packLanded) console.log(`   NOT COUNTED: those labels are the English fallback of a pack that never landed - a load fact, not a string finding`);
+      if (packLanded) bad++;
     } else {
       console.log(`   switch with no reload (${got.switched.was} -> ${got.switched.now}): no label stayed English`);
     }
@@ -670,7 +813,7 @@ for (const lang of langs) {
   // cannot see that, and neither can a switch that starts from the locale under test - which is what the
   // block above did before this existed, and why it named the window dots and never the notification bell.
   // So this run boots in English and switches to the locale, and asks the same question of every label.
-  if (lang !== "en") {
+  if (lang !== "en" && !bootOnly) {
     try {
       const boot = await surfacesIn("en", lang);
       const s2 = boot.switched;
@@ -691,7 +834,9 @@ for (const lang of langs) {
             console.log(`       dictionary at that moment: ${s2.dictSize} key(s), English table ${s2.enSize},`
               + ` the language's pack loaded: ${s2.langLoaded ? 'yes' : 'NO'}, has sc_close: ${s2.hasSc ? 'yes' : 'no'}, has s3_dnd: ${s2.hasS3 ? 'yes' : 'no'}`);
           }
-          bad++;
+          if (!s2.langLoaded) console.log(`   NOT COUNTED: the pack had not landed in that session (LANGLOADED[${lang}] unset),`
+            + ` so these labels are the English fallback - a load fact, not a string finding`);
+          if (s2.langLoaded) bad++;
         } else {
           console.log(`   booted in English, switched to ${lang}: no label stayed English`);
         }
@@ -739,7 +884,7 @@ for (const lang of langs) {
     for (const t of surface.texts) {
       const key = normalize(t);
       if (!/[A-Za-z]/.test(key) || allowed(key) || isFileName(key)) continue;
-      if (lang !== "en" && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
+      if (lang !== "en" && packLanded && english.has(key)) same.set(key, (same.get(key) || 0) + 1);
     }
     if (lang !== "en") untranslated += same.size;
     // The split, per surface, so nobody reads "41 visible strings" as "the settings app was
@@ -802,7 +947,7 @@ for (const lang of langs) {
     writeFileSync(process.env.ORION_DUMP_TEXTS, JSON.stringify({ locale: lang, surfaces: all.map((x) => ({ name: x.name, texts: x.texts })) }, null, 1));
   }
   for (const surface of all) {
-    if (lang === "en") continue;
+    if (lang === "en" || !packLanded) continue;
     const english = englishOf.get(surface.name) || new Set();
     for (const t of surface.texts) {
       const key = normalize(t);
@@ -845,8 +990,9 @@ for (const lang of langs) {
   }
   if (lang !== "en" && untranslated) {
     const fresh = findings.filter((f) => f.locale === lang && f.isNew);
-    console.log(`   ${untranslated} string(s) reach this screen in English, ${fresh.length} of them new`);
-    if (fresh.length) bad++;
+    console.log(`   ${untranslated} string(s) reach this screen in English, ${fresh.length} of them new`
+      + (packLanded ? "" : " - NOT COUNTED: the pack did not land, so these are the page's English fallback, not untranslated copy"));
+    if (fresh.length && packLanded) bad++;
   }
 }
 // A named gap, reported rather than left out. The workspace card's figures are read from
@@ -897,6 +1043,22 @@ if (writeBaseline) {
     _note: ("This list only shrinks: green means no new defect, never that the work is finished. Strings that reach a non-English screen in English, "
             + "measured by build/check-latin-chrome.mjs on the locales named on its command "
             + "line. Regenerate with --write-baseline after a pack or shell fix lands."),
+    /* WHERE THESE NUMBERS CAME FROM. A frozen list with no provenance is a list nobody can check:
+       it cannot say which commit recorded it, or whether the packs had landed when it did. This one
+       carries all three, and the rows below are the only ones the run saw after the load gate. */
+    _recorded: {
+      at: new Date().toISOString(),
+      commit: TREE.head || "(no HEAD)",
+      index_html_sha256: TREE.blob,
+      planted_shell: !!TREE.planted,
+      locales: [...new Set([...(prevRecorded.locales || "").split(",").map((x) => x.trim()).filter(Boolean), ...langs])].join(", "),
+      packs_landed: loadFailCount === 0,
+      load_failures: loadFailCount,
+      rows: rows.length,
+      note: (loadFailCount
+        ? "RECORDED WHILE " + loadFailCount + " LOCALE(S) FAILED TO LOAD THEIR PACK - this list is incomplete and must be re-recorded on a run where every pack landed."
+        : "Every locale named above landed its pack (LANGLOADED set) before the first read; every row here is an English string a non-English screen printed with its pack in effect."),
+    },
     rows,
   }, null, 1) + "\n");
   console.log(`\nbaseline: ${baselinePath} (${rows.length} rows)`);
@@ -978,6 +1140,11 @@ const cov = coverageByLocale.length
         + "; the inside of an application is NOT covered by this line";
     })()
   : "";
-console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule` + cov
+console.log(`\npacks: ${langs.length - loadFailCount} of ${langs.length} locale(s) landed their pack before the read`
+  + (loadFailCount ? `; ${loadFailCount} did not - a load failure, not an untranslated string` : "; 0 failed to load"));
+const loadNote = loadFailCount
+  ? `; ${loadFailCount} of them a pack that never landed - a load failure, not an untranslated string`
+  : "";
+console.log(bad ? `\nFAIL: ${bad} check(s) are red - text the map does not cover, or a number on the wrong side of the digits rule${loadNote}` + cov
                 : "\nPASS: every English string on a non-English screen is on the frozen list, and every number is on its own side of the digits rule" + cov);
 process.exit(bad ? 1 : 0);
