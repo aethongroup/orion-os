@@ -1,11 +1,22 @@
 #!/bin/sh
-# Two kernel parameters the Android runtime needs, on every entry this disc boots with.
+# Kernel parameters every entry this disc boots with needs, and the serial console the entries
+# that have none were missing.
 #
 #   psi=1    binder registers pressure-stall information, and Waydroid's session manager fails
 #            with "Service manager /dev/binder has died" on a kernel where PSI is compiled in
 #            but not enabled on the command line.
 #   ibt=off  on kernels 5.18 and newer the binder driver oopses with Indirect Branch Tracking
 #            enabled. ORBIT ships Debian's 6.1, so it applies.
+#   console= the installer entries are live-build's own and carry vga=788 with no console= at
+#            all, so nothing they print reaches the serial port: run 52645634462, 2026-12-30,
+#            booted the entry that asks the questions, photographed its first question
+#            (peak_lit 0.92 for the whole window) and read 0 bytes of serial from it. That row
+#            cannot say which entry ran, and a question nobody can read off the machine is a
+#            question nobody can answer on a headless one. So an entry with no console= of its
+#            own gets console=ttyS0,115200 and then console=tty0 - tty0 LAST, because the last
+#            console= is the one that becomes /dev/console, and the person sitting at the
+#            machine keeps the installer's own screen. An entry that already names a console=
+#            is left exactly as it is: the live entries carry both and this must not touch them.
 #
 # It runs after the menu is written (0210 writes the entries; hooks run in order) and sweeps
 # every append/linux line in the binary tree, so an entry the menu lane adds later still gets
@@ -27,7 +38,7 @@ files=0
 for f in "$B"/isolinux/*.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
   [ -f "$f" ] || continue
   before=$(md5sum "$f" | cut -d' ' -f1)
-  awk -v params="psi=1 ibt=off" '
+  awk -v params="psi=1 ibt=off" -v consoles="console=ttyS0,115200 console=tty0" '
     /^[[:space:]]*(append|linux)[[:space:]]/ {
       line = $0
       n = split(params, p, " ")
@@ -37,6 +48,13 @@ for f in "$B"/isolinux/*.cfg "$B"/boot/grub/grub.cfg "$B"/EFI/boot/grub.cfg; do
         for (j = 1; j <= m; j++) if (w[j] == p[i]) found = 1
         if (!found) line = line " " p[i]
       }
+      # An entry with no console= of its own gets one, tty0 last so /dev/console stays the
+      # screen. An entry that already has one is untouched: adding a second console= to the
+      # live entries would move /dev/console on a boot that works today.
+      m = split(line, w, /[[:space:]]+/)
+      hasconsole = 0
+      for (j = 1; j <= m; j++) if (w[j] ~ /^console=/) hasconsole = 1
+      if (!hasconsole) line = line " " consoles
       print line
       next
     }
