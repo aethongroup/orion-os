@@ -1,16 +1,4 @@
-of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1680s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1740s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1800s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1860s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1920s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 109 KiB, last progress: a write to the disk, no failed step reported
-installing: 1980s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2040s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2100s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 110 KiB, last progress: a write to the disk, no failed step reported
-installing: 2160s of up to 5400s, stage installing (waiting for the installer to finish and reboot, up to 5400s), console 111 KiB, last progress: a new line on the console, no failed step reported
-installer finished after ~2190s
---- installer serial tail ---
-                                                                                
+                                                                               
                                                                                 
                                                                                 
                                                                                 
@@ -88,3 +76,14 @@ password check: ran as root, wrong=refused, declared=accepted, passwd -S=P
 OK: as root, a wrong password is refused and the declared one is accepted (passwd -S says P)
 CLAIM proven    installed-password: the installed user's password is the one the preseed declares (a wrong password refused, the declared one accepted, passwd -S P) [install-logs/serial-boot2.log]
 PHASE 17:24:53 +2935s :: stage 3c: the base and the changes are on separate partitions
+OK: 68b0834c92cc0c83fc23f8e6f8c83031c01c2469346c9f196370d392c366f90f
+OK: ORIONSTEP_split
+split: /boot holds config-6.1.0-50-amd64 grub initrd.img-6.1.0-50-amd64 memtest86+ia32.bin memtest86+ia32.efi memtest86+x64.bin memtest86+x64.efi System.map-6.1.0-50-amd64 vmlinuz-6.1.0-50-amd64 
+split: root=/dev/vda1 (dev 65025), data=unread (dev unread)
+split: home dev 65025, share 65025, etc 65025, lib 65025, partitions 2, fstab binds 0
+split check: ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from b326109f to 54a66ad2, whhich is part two being installed, not a different base)|
+OK: one partition by the sizing rule - there is no /var/orion/data, and root, home, share, etc, lib, apt cache and apt lists are all device 65025 (2 partitions)
+CLAIM proven    split-layout: the installer laid this disk out by the sizing rule and every path is where the rule puts it (one partition: 2 partitions, root /dev/vda1 25292 MB with 15372 MB free, and home, share, etc, lib, apt cache and apt lists all device 65025, no /var/orion/data; a disk under 28 GB has no data partition, so a base written over / would reach the changes here) [install-logs/serial-boot2.log]
+OK: the base check agrees with the recorded base
+CLAIM proven    split-base-version: the installed system records which base it is and the boot check agrees with the record (ORION base: one partition by design - this disk has no ext4 partition besides the root, so there is no /var/orion/data and this session's files are on the base|ORION base: matches its record (boot d8808aa4; the package database has moved from b326109f to 54a66ad2, whhich is part two being installed, not a different base)|) [install-logs/serial-boot2.log]
+PHASE 17:25:39 +2981s :: stage 4: what the installed system says about its own kernel
