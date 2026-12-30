@@ -35,3 +35,4 @@ upd-feed|the machine reaches the update feed the shell asks, and it answers 200 
 programs-wine|Wine is not in the live image by design (1.24 GB base, no Wine baked in); the .exe path is proven on the installed system|p1-wine.png|limit
 programs-deb-open|double-clicking a .deb opens a graphical installer (it did not open; the installer's own log says: LAUNCHER=/usr/sbin/runuser runuser: may not be used by non-root users )|p2-gdebi.png|unproven
 programs-deb-install|the package installs and is registered with the system (it did not: dpkg does not know orion-hello - dpkg answered nothing; the installer's own log says: LAUNCHER=/usr/sbin/runuser runuser: may not be used by non-root users )|p3-installed.png|unproven
+stages-summary|this run printed its planned/measured/unmeasured line, so a short test cannot read as a complete one|-|proven
