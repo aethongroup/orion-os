@@ -1143,6 +1143,22 @@ case "${PERF_JS}:${PERF_EN}" in
     claim "perf-js" "the booted image writes perf.js from the kernel's own values (it is ${PERF_JS:-missing}, service ${PERF_EN:-?}/${PERF_ACT:-?})" "serial.log" "failed" ;;
 esac
 
+perf_bridge_note(){ # panel line -> "bridge answer: ..."
+  # WHICH WRAPPER ANSWERED, DECODED. The probe reports the page's own cached flag and the shape of the
+  # bridge's answer, so a reader does not have to infer the wrapper from data and stale. This is the
+  # line that turns "the panel is wrong" into "this branch of perfLoad ran".
+  case "$1" in
+    *'"bridge_host":'*)
+      local bh bp ca be
+      bh="$(printf '%s' "$1" | sed -n 's/.*"bridge_host":\([01]\).*/\1/p')"
+      bp="$(printf '%s' "$1" | sed -n 's/.*"bridge_present":\([01]\).*/\1/p')"
+      ca="$(printf '%s' "$1" | sed -n 's/.*"cached":\([a-z]*\).*/\1/p')"
+      be="$(printf '%s' "$1" | sed -n 's/.*"bridge_err":"\([^"]*\)".*/\1/p')"
+      printf 'bridge answer: orion_host=%s present=%s%s; the page marked its copy cached=%s' \
+        "${bh:-?}" "${bp:-?}" "${be:+ (${be})}" "${ca:-?}" ;;
+    *) printf 'the panel line carries no bridge shape, so this shell predates the probe' ;;
+  esac
+}
 perf_live_verdict(){ # file-state(gone|present|unread) panel-line -> "<state>: <why>"
   # THE ROW MUST NOT TEST A CONDITION IT DID NOT CREATE. Its sentence says "with the file gone", and
   # the stop alone does not take the file away: orion-performance.service is Type=oneshot with
@@ -1168,10 +1184,10 @@ perf_live_verdict(){ # file-state(gone|present|unread) panel-line -> "<state>: <
       case "$line" in
         *'"stale":true'*)  printf 'failed: it is showing the boot copy: %s\n' "$line" ;;
         *'"nofile_rows":0'*) printf 'failed: the panel has no data but no row says so: %s\n' "$line" ;;
-        *)                  printf 'proven: every row that needs the profile file says it has no reading, and none of them is the boot copy: %s\n' "$line" ;;
+        *)                  printf 'proven: every row that needs the profile file says it has no reading, and none of them is the boot copy (%s): %s\n' "$(perf_bridge_note "$line")" "$line" ;;
       esac ;;
     *'"filereading":'*)
-      printf 'failed: rows that need the profile file are showing a value with the file gone: %s\n' "$line" ;;
+      printf 'failed: rows that need the profile file are showing a value with the file gone (%s): %s\n' "$(perf_bridge_note "$line")" "$line" ;;
     # A SHELL OLDER THAN THIS RULE CANNOT BE JUDGED BY IT. The line without the count is the line the
     # previous shell prints, and reading its old keys is how this row called an honest panel a failure.
     # One thing it can still settle without the count: no data and no row saying why is a failure

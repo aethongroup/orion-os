@@ -1895,6 +1895,19 @@ class Shell:
             # with no file from a panel showing a live reading, and on 2026-12-30 run 52645634462 they
             # called an honest panel a failure. filereading is the count that can: the rows that read
             # /run/orion/performance.json and are showing something other than "no file".
+            #
+            # WHICH WRAPPER ANSWERED, ON THE RECORD. The shipped shell (orion-web-v916, the stamp the
+            # 2026-12-30 disc carried) has a fixed perfLoad with three exits: the bridge's answer with
+            # orion_host and present:false keeps the boot copy MARKED (cached=true, data=window.ORION_PERF);
+            # the same answer with no boot copy sets data=null; and "an older wrapper that injected the
+            # reading itself" sets data=j with cached=false. That disc reported data:true with
+            # stale:false - and stale is data===window.ORION_PERF - so (a) can only have given stale:true
+            # and (b) can only have given data:false. Only the branch the fix was written to make
+            # unreachable produces that line, while both ends of the bridge are written to avoid it: the
+            # shell builds the answer as JSON.stringify(j) of the whole /api/perf response, and the host
+            # returns orion_host:1 with present:false. So it is a bridge-shape defect, not a missing fix -
+            # the shell wrong in a way its own code does not explain. cached and bridge_host put which
+            # wrapper answered on the record instead of leaving it to be inferred from data and stale.
             self.js("(()=>{try{var w=WINS.find(x=>x.app==='set'&&x.el&&x.el.isConnected);"
                     "var txt=w?w.body.innerText:'';var none=t('s3_p_nofile');var n=0,at=0;"
                     "while((at=txt.indexOf(none,at))>=0){n++;at+=none.length}"
@@ -1905,8 +1918,16 @@ class Shell:
                     "var s=v?v.textContent.trim():'';"
                     "var nofile=(s.indexOf('/run/orion/performance.json')>=0)||(none&&s.indexOf(none)>=0);"
                     "if(nofile||!s)said++;else show++;}"
+                    # Ask the bridge the same question the page asks, and report the shape of its answer.
+                    "var bh=0,bp=0,berr='';"
+                    "try{var H=window.ORBIT_HOST||{};"
+                    "if(typeof H.perfJson==='function'){var raw=String(H.perfJson()||'');"
+                    "var j=null;try{j=JSON.parse(raw)}catch(e){berr='not-json'}"
+                    "if(j&&typeof j==='object'){bh=j.orion_host?1:0;bp=('present' in j)?1:0}}}"
+                    "catch(e){berr=String((e&&e.message)||e)}"
                     "return JSON.stringify({loaded:!!PERF.loaded,data:!!PERF.data,"
                     "stale:!!(window.ORION_PERF&&PERF.data===window.ORION_PERF),"
+                    "cached:!!PERF.cached,bridge_host:bh,bridge_present:bp,bridge_err:berr,"
                     "nofile_rows:n,filereading:show,file_said:said,host:!!window.__orionShell})}"
                     "catch(e){return 'err:'+e.message}})()",
                     lambda out: self.emit("ORION_PERF %s" % (out or "empty")))

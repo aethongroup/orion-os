@@ -28,7 +28,10 @@ pass(){ printf 'PASS: %s\n' "$*"; }
 
 [ -f "$SRC" ] || { echo "FAIL: $SRC is not there, so the row cannot be tested"; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-awk '$0 ~ "^perf_live_verdict\\(\\)\\{"{on=1} on{print} on&&/^\}/{exit}' "$SRC" > "$TMP/perf_live_verdict.sh"
+# BOTH functions: perf_live_verdict now calls perf_bridge_note, and a fixture that lifts only the caller
+# tests a copy that cannot run - the first version of this extraction printed "perf_bridge_note: command
+# not found" and still passed, which is the signature break this file exists to catch in the tree.
+awk '$0 ~ "^perf_bridge_note\\(\\)\\{"{on=1} on{print} on&&/^\}/{seen++} on&&seen==2{exit}' "$SRC" > "$TMP/perf_live_verdict.sh"
 [ -s "$TMP/perf_live_verdict.sh" ] || { echo "FAIL: perf_live_verdict() could not be taken out of $SRC (the markers moved); a test that silently tests nothing is worse than no test"; exit 1; }
 # shellcheck disable=SC1090
 . "$TMP/perf_live_verdict.sh"
@@ -99,6 +102,24 @@ grep -q "FK=\['pstate','pcpu','pgov','pgova','pceil','ptur'\]" "$SHELL_PY" \
 grep -q "s.indexOf('/run/orion/performance.json')" "$SHELL_PY" \
   && pass "a row counts as saying no reading when it names the file it could not read" \
   || fail "the probe has no test for what a no-reading row says"
+
+# ---- which wrapper answered, decoded from the line ----------------
+NOTE="$(perf_bridge_note '{"cached":true,"bridge_host":1,"bridge_present":0,"filereading":0}')"
+case "$NOTE" in
+  *"orion_host=1 present=0"*"cached=true"*) pass "the bridge's own shape is decoded from the line: ${NOTE}" ;;
+  *) fail "perf_bridge_note did not decode the bridge shape: ${NOTE}" ;;
+esac
+# The line the 2026-12-30 disc produced, with the shape added: orion_host absent is the smoking gun -
+# the page can only have taken its "older wrapper" branch, which is the one the fix made unreachable.
+NOTE="$(perf_bridge_note '{"data":true,"stale":false,"cached":false,"bridge_host":0,"bridge_present":0,"filereading":0}')"
+case "$NOTE" in
+  *"orion_host=0"*) pass "a bridge answer with no orion_host is reported as such, which is the branch the fix was written to close: ${NOTE}" ;;
+  *) fail "a bridge answer without orion_host was not reported: ${NOTE}" ;;
+esac
+# ---- and the probe reports the three keys that make that decodable ----
+for k in 'cached:!!PERF.cached' 'bridge_host:bh' 'bridge_present:bp'; do
+  grep -q "$k" "$SHELL_PY" && pass "the probe reports ${k%%:*}" || fail "the probe does not report ${k%%:*}"
+done
 
 [ "$FAILS" -eq 0 ] && echo "PASS: the perf row judges what the panel shows, and the same keys give two verdicts" || echo "FAIL: $FAILS assertion(s) above"
 [ "$FAILS" -eq 0 ]
