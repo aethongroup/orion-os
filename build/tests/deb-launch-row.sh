@@ -43,9 +43,17 @@ OUT="$(PATH=/usr/local/bin:/usr/bin:/bin sh -c "$NORES; echo RESOLVED=\$R")"
   || fail "with no runuser the resolver answered [${OUT#RESOLVED=}] instead of su"
 
 # ---- the choice is written where the row already reads ----
-grep -q 'echo LAUNCHER=\\\$R > /tmp/gdebi.log' "$SRC" \
-  && pass "the mechanism used is written into the installer's own log, so the row can name it" \
+grep -q 'echo LAUNCHER=\\\$R >> /tmp/gdebi.log' "$SRC" \
+  && pass "the mechanism used is appended to the installer's own log, so the row can name it" \
   || fail "the mechanism is not recorded, so a launch that never happened still reads as an installer that did nothing"
+# APPENDED, NOT WRITTEN. The resolver's own line truncates the log (`> /tmp/gdebi.log`) to start it, and this line
+# runs in the same command as the resolver; a `>` here would erase the UID/USER line the resolver had just written,
+# and the row would then read a log with no resolver line and blame the installer for it. Measured 2026-12-30: run
+# 52772913885 went red on this fixture demanding exactly that `>` while the harness appends - the test was wrong
+# and the harness was right.
+grep -q 'echo LAUNCHER=\\\$R > /tmp/gdebi.log' "$SRC" \
+  && fail "the LAUNCHER line truncates the installer's log, which erases the UID line the resolver wrote in the same command" \
+  || pass "the LAUNCHER line appends, so the resolver's own UID line survives it"
 grep -q 'ser --send "runuser' "$SRC" \
   && fail "the harness still sends the bare word runuser to a shell that has no PATH for it" \
   || pass "the bare runuser call is gone from the sent line"
