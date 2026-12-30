@@ -1,0 +1,103 @@
+name: job summary evidence fixture
+
+# WHAT THIS PROVES, AND WHY IT HAS TO BE A RUN RATHER THAN A TEST.
+#
+# tools/ci/failed-step-tails.py puts the words of a run's failed steps onto the job summary, where anyone who can see
+# the run can read them without a token or a download. A unit test of that writer proves the writer prints; it does not
+# prove the summary a reader sees carries the words, and the whole reason this exists is that a surface which looks
+# green while saying nothing is the failure mode. So this workflow is the fixture: one step fails on purpose, the
+# appender runs under if: always(), and a SECOND JOB reads the summary back from the run's own record through the
+# Actions API and goes red if the failed step's tail is not there, or if a passing step's words leaked in.
+#
+# The second job is what makes it a gate: it needs the first, it runs under if: always(), and it exits non-zero on a
+# missing tail. A run of this workflow that is green is a run in which the summary was read back and carried the words.
+# The writer's own step is in the log with a begin marker and no end yet, so the read-back also asserts its id is
+# absent: a summary that reports the step which wrote it as a failure would be inventing a failure on a green run.
+#
+# If the read-back itself cannot run - the API does not expose a job summary, or the token lacks checks: read - the
+# read-back says COULD-NOT-RUN and exits 3, which is red, and names what the API answered. That is deliberate: a
+# fixture that cannot look must not pass.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/job-summary-evidence-fixture.yml'
+      - 'tools/ci/failed-step-tails.py'
+      - 'tools/ci/check-summary-carried.py'
+      - 'tools/ci/tee-step.sh'
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  write:
+    name: write
+    runs-on: ubuntu-24.04
+    # The same shell template the build job uses, because the markers the appender reads are the ones this writes.
+    defaults:
+      run:
+        shell: bash tools/ci/tee-step.sh {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The writer and the reader say what they do before either is trusted
+        run: |
+          python3 tools/ci/failed-step-tails.py --selftest
+          python3 tools/ci/check-summary-carried.py --selftest
+
+      - name: A step that passes, and says a line only it prints
+        run: |
+          echo "FIXTURE-PASSED-STEP-WORDS this line belongs to a step that passed and must never reach the summary"
+
+      - name: A step that fails on purpose, and says why
+        id: deliberate
+        # continue-on-error so the job reaches the appender; the outcome below is still failure, which is what the
+        # appender reads, and the second job is what puts the red back on the run.
+        continue-on-error: true
+        run: |
+          echo "FIXTURE-FAILED-STEP-WORDS the disc was not built in this fixture"
+          echo "FIXTURE-FAILED-STEP-LAST-LINE this is the last line before the failure"
+          exit 7
+
+      - name: The failed steps' words go where anyone who can see the run can read them
+        id: summarywriter
+        if: always()
+        env:
+          STEP_STATES: ${{ toJSON(steps) }}
+        run: python3 tools/ci/failed-step-tails.py
+
+  readback:
+    name: readback
+    needs: write
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the summary back from the run's own record, and go red if the words are not there
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          rc=0
+          python3 tools/ci/check-summary-carried.py \
+            --repo "$REPO" --run-id "$RUN_ID" --job write \
+            --must-contain "FIXTURE-FAILED-STEP-LAST-LINE" \
+            --must-contain "FIXTURE-FAILED-STEP-WORDS" \
+            --must-contain "### deliberate" \
+            --must-not-contain "FIXTURE-PASSED-STEP-WORDS" \
+            --must-not-contain "### summarywriter" || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "### the summary did not carry the failed step's words"
+              echo ""
+              echo "exit $rc from the read-back: 1 means the summary was read and lacked the words, 3 means the"
+              echo "summary could not be read at all (the message above says what the API answered)."
+            } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          fi
+          exit "$rc"

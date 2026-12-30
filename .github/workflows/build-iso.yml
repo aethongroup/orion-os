@@ -1853,6 +1853,20 @@ jobs:
           bash tools/ci/long-step.sh --minutes 10 -- python3 build/latin-report.py /tmp/latin.json --csv latin-findings.csv
           exit $rc
 
+      # A RED RUN'S REASON, WHERE A STRANGER CAN READ IT. The keeper above puts forty lines per step into the verdict
+      # artifact, and an artifact needs a token and a download: run 52534741190 is the run that taught this file what
+      # that costs. The job summary needs neither - anyone who can see the run can read it - and until now it carried
+      # the step ids and their exit codes and nothing a person could act on. This writes the words of the steps that
+      # FAILED, and only those, onto the summary. It runs last, under if: always(), so a run that died early still
+      # gets it, and it changes nothing above it: the marker list, the artifact and the verdict are as they were.
+      # A step that passed is left out on purpose - a summary that lists everything is a summary nobody reads.
+      - name: The steps that failed say why, on the run page itself
+        if: always()
+        timeout-minutes: 5
+        env:
+          STEP_STATES: ${{ toJSON(steps) }}
+        run: python3 tools/ci/failed-step-tails.py
+
   # Publishing is its own job, and it needs the split job as well as the build.
   #
   # It used to be a step at the end of the build job, which meant a check that ran after it
