@@ -2,3 +2,4 @@
 shell-pin|this image carries orion-web-v919 (build fb0849ba0e3c); the deployed shell was not read when it was built (not), so how far behind it is cannot be said from here|-|could-not-measure
 menu-photographed|the boot menu is drawn, is readable, and offers the live session first|00-menu.png|proven
 focus-at-boot|the shell holds the keyboard as soon as the desktop is up, read back from the window manager by name (ORBIT Shell)|p8-boot-a.png|proven
+palette-at-boot|ctrl+k, the page's own binding, opens its command palette before anything has been clicked (the card's box changed by 0.946 on the first frame; the page received 2 keydown(s) since the press (:Control :k))|p8-boot-c.png|proven
