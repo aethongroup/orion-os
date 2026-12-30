@@ -106,3 +106,39 @@ Linux orion 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) 
 ORION_CONSOLE_STARTX declined: tty is /dev/ttyS0, not /dev/tty1
 [?2004horion@orion:~$ 
 [?2004l[?2004horion@orion:~$ 
+[?2004l[?2004horion@orion:~$ rm -f /tmp/pwcheck.b64
+[?2004l[?2004horion@orion:~$ ORION_SHELL registry-skip=eon exec=/opt/EON/eon
+ORION_SHELL registry-skip=forge exec=/opt/FORGE/forge-desktop
+ORION_SHELL registry-skip=lucid exec=/opt/LUCID/lucid-desktop
+ORION_SHELL registry-skip=prism exec=/opt/PRISM//prism-desktop
+ORION_SHELL registry-skip=redline exec=/opt/REDLINE/redline
+ORION_SHELL registry-skip=vscodium exec=/usr/bin/codium
+ORION_SHELL seed host=orion disk=vda 27GB user=orion lang=ar programs=52
+ORION_SHELL host-socket=/run/user/1000/orion-host.sock
+ORION_SHELL served http://127.0.0.1:8770/ from /usr/share/orion/shell (host bridge: real filesystem behind /api)
+printf '%s' ZWNobyAiUFdfV0hPQU1JPSQoaWQgLXVuKSBVSUQ9JChpZCAtdSkiCiMgc3VkbyBzdWNjZWVkaW5nIHByb3ZlcyBzdWRvIHdvcmtzLCB3aGljaCBhIHBhc3N3b3JkbGVzcyBydWxlIHdvdWxkIGFsc28gZG8uIFRoZSBjbGFpbQojIGlzIHRoYXQgdGhlIHBhc3N3b3JkIGlzIHRoZSBvbmUgdGhlIHByZXNlZWQgZGVjbGFy >> /tmp/pwcheck.b64ORION_LLIVE rootfs=ext4 writable=yes disks=3 installer=partial medium=none
+
+[?2004lORION_SHELL window-reactivated where=window-focus-in active=False
+ORION_FOCUS reassert:window-focus-in active=False toplevel=False win_focus=WebKitWebView view_is_focus=True view_has_focus=False
+[?2004horion@orion:~$ printf '%s' ZXMsIHNvIHR3byB0aGluZ3MgZ2V0IG1lYXN1cmVkOiBhCiMgd3JvbmcgcGFzc3dvcmQgaXMgcmVmdXNlZCBBTkQgdGhlIGRlY2xhcmVkIG9uZSBpcyBhY2NlcHRlZC4gQm90aCBhcmUgbWVhc3VyZWQgYXMgdGhlCiMgdW5wcml2aWxlZ2VkIHVzZXIsIGJlY2F1c2UgYSByb290IHNoZWxsIGF1dGhlbnRpY2F0ZXMgd2l0 >> /tmp/pwcheck.b64
+[?20004l[?2004horion@orion:~$ ORION_SHELL program-issues=6 eon runs from /opt/EON/eon, which is not on disk; forge runs from /opt/FORGE/forge-desktop, which is not on disk; lucid runs from /opt/LUCID/lucid-desktop, which is not on disk; prism runs from /opt/PRISM/prism-desktop, which is not on disk; redline runs from /opt/REDLINE/redline, which is not on disk; vscodium runs from /usr/bin/codium, which is not on disk
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+ORION_SHELL notice-delivered=none
+printf '%s' aG91dCBhc2tpbmcgYW55Ym9keSBhbmQgdGhlbgojIHRoZSBhbnN3ZXIgc2F5cyBub3RoaW5nIGFib3V0IHRoZSB1c2VyJ3MgcGFzc3dvcmQuCmVjaG8gIlBXX1dST05HPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnZWNobyBkZWZpbml0ZWx5LW5vdC10aGUtZGVjbGFyZWQtcGFzc3dvcmQgfCBzdWRvIC1TIC1rIHRy >> /tmp/pwcheck.b64
+[?20004l[?2004horion@orion:~$ printf '%s' dWUgPi9kZXYvbnVsbCAyPiYxICYmIGVjaG8gYWNjZXB0ZWQgfHwgZWNobyByZWZ1c2VkJykiCmVjaG8gIlBXX1JJR0hUPSQoc3Ugb3Jpb24gLXMgL2Jpbi9zaCAtYyAnZWNobyBvcmlvbiB8IHN1ZG8gLVMgLWsgdHJ1ZSA+L2Rldi9udWxsIDI+JjEgJiYgZWNobyBhY2NlcHRlZCB8fCBlY2hvIHJlZnVzZWQnKSIKZWNo >> /tmp/pwcheck.b64
+[?20004l[?2004horion@orion:~$ printf '%s' byAiUFdfU0hBRE9XPSQocGFzc3dkIC1TIG9yaW9uIDI+L2Rldi9udWxsIHwgYXdrICd7cHJpbnQgJDJ9JykiCmVjaG8gT1JJT05TVEVQX3B3Y2hlY2s= >> /tmp/pwcheck.b64
+[?2004l[?2004horion@orion:~$ base64 -d /tmp/pwcheck.b64 > /tmp/pwcheck.sh
+[?2004lsha256sum /tmp/pwcheck.sh
+[?2004horion@orion:~$ sha256sum /tmp/pwcheck.sh
+[?2004l6c6d7e7982439bc58807464fc9ea996274541d45f82666084fcb32dbc57c5f5f  /tmp/pwcheck.sh
+[?2004horion@orion:~$ echo orion | sudo -S sh /tmp/pwcheck.sh
+[?2004l[sudo] password for orion: PW_WHOAMI=root UID=0
+PW_WRONG=refused
+PW_RIGHT=accepted
+PW_SHADOW=P
+ORIONSTEP_pwcheck
+[?2004horion@orion:~$ 
