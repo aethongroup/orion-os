@@ -168,8 +168,8 @@ summary(){
   fi
   echo "== PROOF SUMMARY =="
   awk -F'|' '{printf "SUMMARY %-10s %-8s %s\n", $1, $2, $3}' "$CLAIMS_FILE" 2>/dev/null || true
+  echo "QEMU's own stderr went to ${QEMU_ERR_HOW}"
   if [ -s "${QEMU_ERR:-/nonexistent}" ]; then
-    echo "QEMU's own stderr (kept because a refused restore is diagnosed from it):"
     tail -20 "$QEMU_ERR"
   fi
   echo "== END PROOF SUMMARY =="
@@ -258,14 +258,26 @@ if [ "$STAGE" = "measure" ]; then INCOMING=(-incoming "exec:gunzip -c $STATE_FIL
 # QEMU'S OWN WORDS ABOUT THE STREAM. A restore QEMU refuses ends with it exiting, and the sentence it
 # prints on the way out ("unknown savevm version", an incompatible incoming stream) is the diagnosis.
 # It went to this job's stderr and was never kept, so a row could say "QEMU exited 1" and nothing else.
-QEMU_ERR="${ORION_QEMU_ERR:-/tmp/qemu-incoming.err}"
-: > "$QEMU_ERR" 2>/dev/null || true
+# AN INSTRUMENT THAT CAN STOP THE BOOT IS NOT AN INSTRUMENT. The redirect below is the only change on
+# this path that could stop QEMU starting, and a redirect that cannot open its target kills the command
+# it belongs to - which reads from outside as "the machine or its console never came up", the exact
+# sentence that cost run 53008073926 its measurement. So the target is probed first and the launch
+# writes to a descriptor that is already open: fd 9 is the file when it can be opened, and this job's
+# own stderr when it cannot. Neither can fail the launch, and the summary says which was used.
+QEMU_ERR_WANT="${ORION_QEMU_ERR:-/tmp/qemu-incoming.err}"
+QEMU_ERR=""
+QEMU_ERR_HOW="this job's own stderr (no file could be opened at ${QEMU_ERR_WANT})"
+if ( : >"$QEMU_ERR_WANT" ) 2>/dev/null; then
+  QEMU_ERR="$QEMU_ERR_WANT"
+  QEMU_ERR_HOW="a file at ${QEMU_ERR_WANT}"
+fi
+if [ -n "$QEMU_ERR" ]; then exec 9>"$QEMU_ERR"; else exec 9>&2; fi
 qemu-system-x86_64 $KVM -m 4096 -smp 2 -machine q35 \
   -cdrom "$ISO" -boot d "${INCOMING[@]}" -vga std -display none \
   -monitor unix:$QMON,server,nowait \
   -chardev "socket,id=ser0,path=$SERSOCK,server=on,wait=off,logfile=$LOG" \
   -serial chardev:ser0 -no-reboot \
-  -nic none 2>"$QEMU_ERR" &
+  -nic none 2>&9 &
 QPID=$!
 QSTART=$SECONDS
 trap 'rc=$?; orion_beat_stop 2>/dev/null || true; harness_guard "$rc"; kill $QPID 2>/dev/null; exit "$HARNESS_RC"' EXIT
@@ -668,6 +680,14 @@ echo "VERSION: ${VER:-unread}"
 # whose own VERSION line names the module and whose /dev/binder existed - a red that said the
 # module was missing when what was missing was its index entry (run 50493119929). Both facts are
 # now read, and the index is reported without deciding the claim on its own.
+# WHY THERE IS NO MODULE, IN THE ROW. The image hook writes its own refusal to
+# /usr/share/orion/android/STATE ("unavailable: binder_linux.ko did not compile against 6.1.0-x:
+# <error>") and carries on, and this row used to say only "no module file at the path its VERSION
+# names" - a sentence that cannot tell a module that is missing from a module that is in the wrong
+# place. Run 53008073926: the path was EMPTY, which means VERSION had no binder_module line at all,
+# which means the hook never got as far as writing it. The reason was in the image the whole time.
+ASTATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /usr/share/orion/android/STATE 2>/dev/null)"' | cutd 300)"
+echo "android STATE: ${ASTATE:-none}"
 KOPATH="$(ask AKP 'echo "AKP_${TAG}=$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
 KOFILE="$(ask AKF 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKF_${TAG}=$([ -n "$p" ] && [ -f "$p" ] && echo present || echo missing)"')"
 KO="$(ask AKO 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKO_${TAG}=$([ -n "$p" ] && modinfo -F vermagic "$p" 2>/dev/null || echo none)"')"
@@ -681,7 +701,7 @@ KOFILE_SQ="$(printf '%s' "${KOFILE:-missing}" | tr -s 'a-z')"
 case "${KOFILE_SQ}" in
   *present*) : ;;
   *)
-    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names})" "serial-android.log"
+    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names}; the image says ${ASTATE:-nothing about why})" "serial-android.log"
     exit 1 ;;
 esac
 # The build writes the vermagic it measured into the image's own VERSION file, and the guest's
