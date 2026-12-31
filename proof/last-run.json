@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-31T18:04:38Z",
-  "head_sha": "e6e117251f1ff62906bc4f1fe06283032ddda150",
-  "run_id": "53008073926",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53008073926",
+  "generated_at": "2026-12-31T19:49:01Z",
+  "head_sha": "1f2aefbdce3d4cc9437a52569304513806e4410e",
+  "run_id": "53023782832",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53023782832",
   "exit_code": 3,
   "verdict": "unmeasured",
   "green_exit_over_a_failed_claim": false,
@@ -13,7 +13,7 @@
   "host": {
     "kvm": "yes",
     "cores": "4",
-    "model": "Intel(R) Xeon(R) 6975P-C",
+    "model": "AMD EPYC 7763 64-Core Processor",
     "boot_seconds": "90",
     "timing_trustworthy": true,
     "timing_note": "this run measured on a host with KVM"
@@ -32,34 +32,34 @@
     {
       "name": "host-speed",
       "verdict": "proven",
-      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, Intel(R) Xeon(R) 6975P-C)"
+      "detail": "the machine runs the guest fast enough for the timing-sensitive paths (kvm=yes, 4 cores, AMD EPYC 7763 64-Core Processor)"
     },
     {
       "name": "android-iso-identity",
       "verdict": "proven",
-      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 2657157120 bytes, sha256 f9c18322d5c0a8c2a1b757c5c47361bfd10d34b62f1f8816c098b9168bf7fc64, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 2657157120 bytes, sha256 c44c0d3e301906d95375ba45cfde68695c1d25f903a0b991f2e83d2520db54bf, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
     },
     {
       "name": "android-iso-origin",
       "verdict": "proven",
-      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on e6e1172 of main)"
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on 1f2aefb of main)"
     },
     {
       "name": "android-binder",
       "verdict": "failed",
-      "detail": "the image carries a binder module for its own kernel (no module file at the path its VERSION names)"
+      "detail": "the image carries a binder module for its own kernel (no module file at the path its VERSION names; the image says unavailable: binder_linux.ko did not compile against 6.1.0-50-amd64: make: Leaving directory '/usr/src/linux-headers-6.1.0-50-amd64'"
     },
     {
       "name": "harness",
       "verdict": "unmeasured",
-      "detail": "the harness could not measure this run (stopped at line 685)"
+      "detail": "the harness could not measure this run (stopped at line 705)"
     }
   ],
   "frames": [
     "a0-boot.png",
     "a1-desktop.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-53008073926",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-53023782832",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
   "known_gap_lines": {}
