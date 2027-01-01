@@ -687,6 +687,20 @@ echo "VERSION: ${VER:-unread}"
 # place. Run 53008073926: the path was EMPTY, which means VERSION had no binder_module line at all,
 # which means the hook never got as far as writing it. The reason was in the image the whole time.
 ASTATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /usr/share/orion/android/STATE 2>/dev/null)"' | cutd 300)"
+# WHICH OF THE THREE STATES THIS IMAGE IS IN, IN THE ROW. A module that is present without binderfs
+# is a third thing, not a pass: the driver loads, /dev/binder exists, and Waydroid has no filesystem
+# to make its per-container nodes from - which is the "mount rc 32" this lane started with. The hook
+# now records that loss in VERSION with the compiler's own words (run 53023782832 cost the image the
+# driver entirely, because the hook gave up instead of falling back), so the row can say which of
+# the three it is instead of only whether a file exists.
+BFS="$(ask BFS 'echo "BFS_${TAG}=$(sed -n "s/^binderfs=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
+BFY="$(ask BFY 'echo "BFY_${TAG}=$(sed -n "s/^binderfs_why=//p" /usr/share/orion/android/VERSION 2>/dev/null)"' | cutd 800)"
+echo "binderfs in the module: ${BFS:-unread}${BFY:+ (why: $BFY)}"
+case "${BFS:-}" in
+  built) BFS_NOTE="" ;;
+  "") BFS_NOTE="; VERSION says nothing about binderfs, so this image was built by a hook that predates the record" ;;
+  *) BFS_NOTE="; THE MODULE IS BUILT WITHOUT BINDERFS, so Waydroid has no filesystem to make its nodes from: ${BFY:-VERSION records no reason} (VERSION keeps that line to 800 characters, and this is all of it)" ;;
+esac
 echo "android STATE: ${ASTATE:-none}"
 KOPATH="$(ask AKP 'echo "AKP_${TAG}=$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
 KOFILE="$(ask AKF 'p="$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"; echo "AKF_${TAG}=$([ -n "$p" ] && [ -f "$p" ] && echo present || echo missing)"')"
@@ -701,7 +715,7 @@ KOFILE_SQ="$(printf '%s' "${KOFILE:-missing}" | tr -s 'a-z')"
 case "${KOFILE_SQ}" in
   *present*) : ;;
   *)
-    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names}; the image says ${ASTATE:-nothing about why})" "serial-android.log"
+    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names}; the image says ${ASTATE:-nothing about why}; the build's own record of the module: binderfs '${BFS:-not recorded}', ${BFY:-no reason recorded})" "serial-android.log"
     exit 1 ;;
 esac
 # The build writes the vermagic it measured into the image's own VERSION file, and the guest's
@@ -718,7 +732,7 @@ case "${KOV:-}" in
 esac
 case "$KOV" in
   "${KRELG:-$KOV}"*|"${KRELG:-$KOV}")
-    claim proven "android-binder" "binder_linux is on the disc at ${KOPATH}, built for ${KOV}, and this kernel is ${KRELG:-unread} (modinfo reads it as: ${KO:-none}; depmod index: ${KOIDX:-unread})" "serial-android.log" ;;
+    claim proven "android-binder" "binder_linux is on the disc at ${KOPATH}, built for ${KOV}, and this kernel is ${KRELG:-unread} (modinfo reads it as: ${KO:-none}; depmod index: ${KOIDX:-unread})${BFS_NOTE}" "serial-android.log" ;;
   *)
     claim failed "android-binder" "the module was built for ${KOV} and this kernel is ${KRELG:-unread}" "serial-android.log"
     exit 1 ;;
