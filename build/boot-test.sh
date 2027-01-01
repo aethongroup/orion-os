@@ -2136,9 +2136,17 @@ winprobe(){ # tag -> the guest command that prints <tag>_${TAG}=<window list>|NO
 # window be a fact about Wine.
 wine_row_verdict(){ # display(ok|none|unread) prefix(ready|waiting|unread) window(yes|no|unread) log -> "<state>: <sentence>"
   local d="${1:-}" p="${2:-}" w="${3:-}" log="${4:-}" prog="${PROG:-notepad}"
+  # THREE WORLDS THAT LOOK ALIKE FROM A DISTANCE, AND MUST NOT. A probe that is not on the image fails
+  # every run and would say "could-not-measure" for ever, which reads as scrupulous honesty and tells
+  # nobody the instrument is missing. A machine with no X is not a broken probe. A probe that answers
+  # something unreadable is not a machine with no X. Each gets its own sentence, and the tool and its
+  # version go in all of them, so a later argument about a missing window can be settled by asking
+  # whether the instrument was there at all.
   case "$d" in
     ok) ;;
-    none) printf 'could-not-measure: there was no display to open a window on (%s), so an empty window list says nothing about Wine\n' "${DISPLAYPROBE_OUT:-no answer from the display probe}"; return 0 ;;
+    probe-missing) printf 'failed: the image carries no window probe (%s), which is the tool this row needs to prove a display and to see a window; the row cannot judge Wine without it\n' "${PROBE_NEEDS:-wmctrl}"; return 0 ;;
+    no-x) printf 'could not run: %s is on the image and DISPLAY=:0 has no X server, so there is no desktop to open a window on - that is the machine, not Wine\n' "${PROBE_VER:-wmctrl}"; return 0 ;;
+    unreadable) printf 'could-not-measure: the window probe (%s) answered something this row could not read (%s), so nothing here is a fact about Wine\n' "${PROBE_VER:-wmctrl}" "${DISPLAYPROBE_OUT:-no answer}"; return 0 ;;
     *)    printf 'could-not-measure: whether the machine had a display could not be read, so this row has nothing to judge\n'; return 0 ;;
   esac
   case "$p" in
@@ -2166,14 +2174,24 @@ if [ "${WINE_CMD:-none}" = "none" ]; then
   claim "programs-wine" "Wine is not in the live image by design (no wine on PATH); the .exe path is proven on the installed system" "p1-wine.png" "limit"
 else
   # (1) A DISPLAY, PROVED WITH THE SAME INSTRUMENT THAT WILL JUDGE THE WINDOW.
-  DISPLAY_STATE=unread; DISPLAYPROBE_OUT=""
-  for _ in 1 2 3 4 5 6; do
-    DISPLAYPROBE_OUT="$(ask DISPLAYPROBE "$(winprobe DISPLAYPROBE)")"
-    case "$DISPLAYPROBE_OUT" in
-      ""|NO-DISPLAY) DISPLAY_STATE=none; sleep 5 ;;
-      *) DISPLAY_STATE=ok; break ;;
-    esac
-  done
+  # THE INSTRUMENT IS CHECKED BEFORE IT IS USED. wmctrl is the probe: if it is not on the image the
+  # row can neither prove a display nor see a window, and that is a fact about the image, not a quiet
+  # could-not-measure on every disc for ever.
+  PROBE_TOOL="$(ask WINEPROBE 'echo "WINEPROBE_${TAG}=$(command -v wmctrl 2>/dev/null || echo none)|$(wmctrl --version 2>/dev/null | head -1)"')"
+  PROBE_BIN="${PROBE_TOOL%%|*}"; PROBE_VER="${PROBE_TOOL#*|}"
+  DISPLAY_STATE=unreadable; DISPLAYPROBE_OUT=""
+  if [ "${PROBE_BIN:-none}" = "none" ]; then
+    DISPLAY_STATE=probe-missing
+  else
+    for _ in 1 2 3 4 5 6; do
+      DISPLAYPROBE_OUT="$(ask DISPLAYPROBE "$(winprobe DISPLAYPROBE)")"
+      case "$DISPLAYPROBE_OUT" in
+        NO-DISPLAY) DISPLAY_STATE=no-x; sleep 5 ;;
+        "") DISPLAY_STATE=unreadable ;;
+        *) DISPLAY_STATE=ok; break ;;
+      esac
+    done
+  fi
   # (2) THE PREFIX, BUILT AND WAITED FOR, BEFORE THE CLOCK ON THE PROGRAM STARTS. A cold VM creates
   # ~/.wine with 32-bit support and that can take minutes; a 180 s window that includes it measures
   # the machine, not Wine.
@@ -2207,9 +2225,9 @@ else
   [ "$WINOK" = 1 ] && WINE_WIN_STATE=yes
   WINE_VERDICT="$(wine_row_verdict "$DISPLAY_STATE" "${PFX_STATE:-unread}" "$WINE_WIN_STATE" "$WINE_LOG")"
   case "${WINE_VERDICT%%:*}" in
-    proven)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "proven" ;;
-    failed)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "failed" ;;
-    could-not-measure) claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "could-not-measure" ;;
+    proven)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "proven" ;;
+    failed)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "failed" ;;
+    could-not-measure) claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "could-not-measure" ;;
     *)       claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: })" "p1-wine.png" "unproven" ;;
   esac
 fi
