@@ -287,11 +287,22 @@ def check_tree(root):
     # Main's client says the deadline in its own words now - "no window within %ds (this row does
     # not judge ..." - so the check names that sentence instead of the older phrasing it used to
     # carry. A check anchored on the old wording reports the refactor, not the defect.
-    check('ORION_ANDROID_BOOT_WAIT", "1800"' in client
-          and "no window within %ds (this row does not judge" in client
+    # ANCHORED ON THE PROPERTY, NOT ON A SENTENCE. This check used to require one exact phrase
+    # ("no window within %ds (this row does not judge"), so a rewording of the row reported a refactor
+    # as a defect and the check could not see the property at all. What it is for: the deadline names
+    # the number it measured, the bound is longer than a boot this machine takes, and the row says
+    # whose fact boot is. Those are four testable things and none of them is a phrase.
+    import re as _re
+    _bound = _re.search(r'ORION_ANDROID_BOOT_WAIT",\s*"(\d+)"', client)
+    _bound_s = int(_bound.group(1)) if _bound else 0
+    check(_bound_s >= 1200
+          and "waited = int(time.time() - started)" in client
+          and "%ds it was allowed" in client
+          and "probe's boot row" in client
+          and "says whether Android booted" in client
           and "did not finish booting within %ds" not in client,
-          "a screen deadline that expires says the deadline expired, and the bound is longer than a "
-          "boot this machine actually takes",
+          "a screen deadline that expires says the deadline expired, in the number it measured, and the "
+          "bound is longer than a boot this machine actually takes (it is %ds)" % _bound_s,
           "run 50991680279: failed on 240s at 07:12 while boot_completed=1 arrived at 07:17:03")
     check("entries.append(current)" in daemon and '" || ".join' in daemon
           and "clip(rendered, 1200)" in daemon,
@@ -337,12 +348,32 @@ def check_tree(root):
           "a logcat capture is checked for logcat's own shape before it can be proven, so a tool's "
           "usage message cannot count as Android's log",
           "run 51138948050: 'usage: waydroid [-h] ...' was claimed as three lines of Android's log")
-    check("this row does not judge" in client
-          and '"boot: %s;' not in client,
-          "the screen row no longer judges the boot state, so one fact has one source: the probe's "
-          "boot row",
+    # THE SAME LESSON, ONE LEVEL DEEPER. The old anchor was the phrase "this row does not judge", and
+    # while the check hunted for it the row grew a new way to state the boot fact: "Android never
+    # reported boot_completed=1 or waydroidplatform". The property is not a phrase either - it is that
+    # the screen row states what it saw, and names the probe as the owner of the boot fact.
+    def asserts_boot_fact(text):
+        bad = []
+        for line in text.splitlines():
+            if line.strip().startswith("#"):
+                continue
+            for lit in _re.findall(r'"([^"]*)"', line):
+                if "boot_completed" not in lit and "waydroidplatform" not in lit:
+                    continue
+                # The defect is the row saying what Android REPORTED - a fact about the machine. A
+                # literal that mentions the word while relaying a log line, or while saying what this
+                # row itself never saw, is not that.
+                if "never reported" in lit or "did not report" in lit or "never did report" in lit:
+                    bad.append(lit.strip()[:120])
+        return bad
+    _boot_lies = asserts_boot_fact(client)
+    check(not _boot_lies
+          and "the probe's boot row is the single source" in client,
+          "the screen row states what it saw rather than what the machine did, and names the probe as "
+          "the single source of the boot fact",
           "run 51138948050: android-boot proven on boot_completed=1 while android-screen failed "
-          "with 'boot: unread', two readers of one fact disagreeing in one verdict")
+          "with 'boot: unread', two readers of one fact disagreeing in one verdict"
+          + (" (now: %s)" % _boot_lies[0] if _boot_lies else ""))
     # A probe's answer must never be thrown away. Run 51174837832 lost the logcat row and then the
     # vendorhal row to the same ">/dev/null 2>&1" on the call itself, the second time on the very
     # line written to replace the first. The guard is a lint over the proof scripts, and its
