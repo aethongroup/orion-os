@@ -21,6 +21,16 @@ import tempfile
 
 FAIL = []
 
+# A CHECK MUST NOT CHANGE THE TREE IT CHECKS. This file execs the Android helper through
+# SourceFileLoader to see what load_binder() does, and that writes __pycache__ beside the file - in
+# build/live/includes.chroot/usr/local/bin, which live-build copies into the image as it stands and
+# which build/check-android-runtime.py refuses as a file that must not ship. Measured 2027-01-01, one
+# gate at a time on a clean checkout: this was the only one of seven that left anything behind, and
+# the directory appeared after it and after nothing else. So the bytecode is never written, rather
+# than deleted afterwards: a cleanup leaves the window open for an interrupted run.
+sys.dont_write_bytecode = True
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+
 
 def check(ok, name, detail=""):
     if ok:
@@ -968,7 +978,7 @@ print("exit:", module.load_binder())
         env = dict(os.environ, BT=run_dir, ORION_ANDROID_MODPROBE=stub,
                    ORION_ANDROID_MODULES=os.path.join(run_dir, "modules"),
                    ORION_ANDROID_BINDER_DEV=os.path.join(run_dir, "binder"))
-        done = subprocess.run([sys.executable, probe, program], capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-B", probe, program], capture_output=True, text=True,
                               timeout=120, env=env)
         calls = open(log, encoding="utf-8").read()
         unload = calls.find("modprobe -r binder_linux")
