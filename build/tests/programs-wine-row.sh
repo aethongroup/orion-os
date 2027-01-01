@@ -44,7 +44,7 @@ esac
 # The probe is there and the machine has no X: the machine, not Wine, and it says so in those words.
 A2="$(PROBE_VER="wmctrl 1.07" wine_row_verdict no-x unread unread "")"
 case "$A2" in
-  *"could not run:"*"no X server"*) pass "no X is a could-not-run in its own words, with the probe's version: ${A2#*: }" ;;
+  could-not-run:*"no X server"*) pass "no X is the could-not-run state itself, with the probe's version: ${A2#*: }" ;;
   *) fail "no X produced: $A2" ;;
 esac
 # The probe answered something unreadable: could-not-measure, carrying what it said.
@@ -114,9 +114,11 @@ grep -q 'command -v wmctrl' "$SRC" \
 grep -q 'DISPLAY_STATE=probe-missing' "$SRC" \
   && pass "a missing probe sets a state the verdict reads as a failure" \
   || fail "the row has no probe-missing state"
-grep -c 'window probe ${PROBE_VER' "$SRC" | grep -qx 3 \
-  && pass "all three judged sentences name the probe and its version" \
-  || fail "the claim sentences do not carry the probe version"
+# proven, failed, could-not-measure and could-not-run: every sentence that reaches a claim names the
+# instrument, so a later argument about a missing window can be settled by asking whether it was there.
+grep -c 'window probe ${PROBE_VER' "$SRC" | grep -qx 4 \
+  && pass "all four judged sentences name the probe and its version" \
+  || fail "the claim sentences do not all carry the probe version ($(grep -c 'window probe ${PROBE_VER' "$SRC") of 4)"
 
 echo
 [ "$FAILS" -eq 0 ] && echo "all checks passed" || echo "$FAILS check(s) failed"
