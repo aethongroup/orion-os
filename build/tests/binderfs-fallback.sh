@@ -102,9 +102,27 @@ esac
 run_case() {
   local mode="$1" d="$TMPROOT/case-$1"
   mkdir -p "$d/src" "$d/work"
-  for f in binder.c binder_alloc.c binderfs.c binder_alloc.h binder_internal.h binder_trace.h; do
+  for f in binder.c binder_alloc.c binder_alloc.h binder_internal.h binder_trace.h; do
     printf '/* %s */\n' "$f" > "$d/src/$f"
   done
+  # binderfs.c with the three lines this kernel does not export, in the shape the hook's edit expects.
+  cat > "$d/src/binderfs.c" <<'EOC'
+static int binderfs_binder_device_create(struct inode *inode, void __user *argp)
+{
+	bool use_reserve = (info->ipc_ns == &init_ipc_ns);
+	return use_reserve;
+}
+static int binderfs_fill_super(struct super_block *sb, struct fs_context *fc)
+{
+	info->ipc_ns = get_ipc_ns(current->nsproxy->ipc_ns);
+	return 0;
+}
+static void binderfs_put_super(struct super_block *sb)
+{
+	if (info && info->ipc_ns)
+		put_ipc_ns(info->ipc_ns);
+}
+EOC
   : > "$d/build-log.txt"
   (
     set -u
@@ -141,6 +159,7 @@ run_case() {
     . "$REGION"
     {
       binderfs_version_lines
+      printf 'binderfs_source=%s\n' "$BINDERFS_SOURCE"
       printf -- '--state--\n'
       binderfs_state_line
       printf -- '--module--\n'
@@ -155,6 +174,12 @@ run_case none
 want "$TMPROOT/case-none/record" "binderfs=built" "a module that builds with binderfs records binderfs=built"
 wantnt "$TMPROOT/case-none/record" "binderfs_why=error" "and records no reason"
 want "$TMPROOT/case-none/record" "present" "and the module is installed"
+want "$TMPROOT/case-none/record" "binderfs_source=patched" "and the source edit is recorded, not hidden"
+if grep -q -e 'get_ipc_ns(' -e 'put_ipc_ns(' -e '&init_ipc_ns' "$TMPROOT/case-none/src/binderfs.c"; then
+  bad "binderfs.c still references a symbol this kernel does not export, so the module cannot link"
+else
+  ok "the three in-tree-only symbols are gone from binderfs.c"
+fi
 
 run_case broken
 echo "---- the row a broken binderfs build writes ----"
