@@ -2942,6 +2942,16 @@ echo "WINE_BY=$(python3 -c "import json;print(json.load(open('/var/lib/orion/fir
 echo "OPEN_EXE=$(curl -s --max-time 15 -X POST -d "{\"cmd\":\"launch\",\"app\":\"files\",\"doc\":\"$EXE\"}" http://127.0.0.1:8770/api/apps)"
 sleep 35
 echo "EXE_WIN=$(su orion -s /bin/sh -c 'DISPLAY=:0 wmctrl -l' 2>/dev/null | grep -ci notepad || true)"
+# WHAT THE MACHINE SAYS ABOUT THE FILE, ASKED ON THE MACHINE. These three lines used to be run by the
+# HARNESS, on the runner, against a variable that only exists inside this guest - so on run
+# 52775210203 (2026-12-30) the row read an empty path, found no file type, and reported "the sample is
+# none what Files may reach - no sample at all" while this very block had just printed EXE= with the
+# sample's path and Files had opened it. The host cannot answer a question about the guest's files;
+# the guest answers it here and the host reads the answer out of the log, the way it reads every other
+# guest fact on this row.
+echo "EXE_TYPE=$(xdg-mime query filetype "$EXE" 2>/dev/null | head -1)"
+echo "EXE_HANDLER=$(xdg-mime query default "$(xdg-mime query filetype "$EXE" 2>/dev/null | head -1)" 2>/dev/null | head -1)"
+echo "EXE_LAUNCH_LOG=$(tail -c 400 /tmp/orion-wine-launch.log 2>/dev/null | tr '\n' '|')"
 echo ORIONSTEP_filesopen
 EOS
 shot2 "$SHOTS/35-files-window.ppm"
@@ -3053,8 +3063,12 @@ exe_sample_state(){ # path -> inside | outside | none
     *) printf 'outside' ;;
   esac
 }
+# THE GUEST'S OWN ANSWER, READ OUT OF THE LOG. EXE is set inside the guest script, so on the host it
+# was empty and every branch below judged a path nobody had asked about.
+EXE="$(grep -o '^EXE=[^ ]*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-)"
+[ "${EXE:-none}" = "none" ] && EXE=""
 EXE_STATE="$(exe_sample_state "${EXE:-}")"
-echo "EXE_STATE=${EXE_STATE}"
+echo "EXE_STATE=${EXE_STATE} sample=${EXE:-none}"
 if [ "${EXE_WIN:-0}" -ge 1 ]; then
   # WHICH OF THE TWO CLAIMS THIS IS. The sample being on the disc proves a file is reachable; only a
   # window proves Wine ran it. This sentence says the second one, and names the file that was opened.
@@ -3103,10 +3117,12 @@ exe_handler_verdict(){ # filetype default-handler launch-log -> "<state>: <sente
     *) printf 'failed: the default handler for a Windows program is %s, which is not ours - the association that did the work came with a package and would go with it\n' "$h" ;;
   esac
 }
-EXE_TYPE="$(xdg-mime query filetype "${EXE:-/nonexistent}" 2>/dev/null | head -1)"
-EXE_HANDLER=""
-[ -n "$EXE_TYPE" ] && EXE_HANDLER="$(xdg-mime query default "$EXE_TYPE" 2>/dev/null | head -1)"
-EXE_WINE_LOG="$(tail -c 400 /tmp/orion-wine-launch.log 2>/dev/null | tr '\n' '|')"
+# AND THE SAME THREE FACTS, FROM THE SAME PLACE. xdg-mime is not on the runner either, so asking it
+# here was asking the wrong machine twice: the type came back empty and the row said "the machine was
+# not asked what this file is" about a machine that had never been asked anything.
+EXE_TYPE="$(grep -o '^EXE_TYPE=.*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-)"
+EXE_HANDLER="$(grep -o '^EXE_HANDLER=.*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-)"
+EXE_WINE_LOG="$(grep -o '^EXE_LAUNCH_LOG=.*' "$CURLOG" 2>/dev/null | tail -1 | cut -d= -f2-)"
 echo "EXE_TYPE=${EXE_TYPE:-unread} EXE_HANDLER=${EXE_HANDLER:-unread} EXE_LOG=${EXE_WINE_LOG:-empty}"
 EXE_HV="$(exe_handler_verdict "$EXE_TYPE" "$EXE_HANDLER" "$EXE_WINE_LOG")"
 case "${EXE_HV%%:*}" in
