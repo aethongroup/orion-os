@@ -61,6 +61,12 @@ def main():
         ok("a claim text carrying the delimiter is refused, and the row is named")
     else:
         bad("a claim text carrying the delimiter was not refused (exit %d)" % got.returncode)
+    # A REFUSAL MUST SHOW WHAT IT REFUSED, or the next attempt buys the same information again
+    # (run 53156830951 refused a harness row and published nothing of it).
+    if "REFUSED ROW" in got.stderr and "the rest of the sentence" in got.stderr:
+        ok("and the raw row it refused is printed, marked as a row and not as a claim")
+    else:
+        bad("the refusal did not print the row it refused, so its text is lost again")
     if body is None:
         ok("and nothing was published for it")
     else:

@@ -224,7 +224,7 @@ doc = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
        "proof_exit": rc,
        "claims": [],
        "frames": [],
-       "note": "the proof could not write its own verdict: " + (said.strip().splitlines() or [""])[0][:300]}
+       "note": "the proof could not write its own verdict: " + " | ".join(said.strip().splitlines())[:1500]}
 os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
 open(out, "w").write(json.dumps(doc, indent=2) + "\n")
 PYVERDICT

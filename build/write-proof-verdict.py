@@ -47,8 +47,8 @@ def read_claims(path, broken=None):
         for line in handle:
             parts = line.rstrip("\n").split("|")
             if len(parts) > 3:
-                broken.append("%s: %d fields, so a claim text carried the format's own delimiter"
-                              % (parts[1] if len(parts) > 1 else line[:40], len(parts)))
+                broken.append((parts[1] if len(parts) > 1 else line[:40], len(parts),
+                               line.rstrip("\n")))
                 continue
             if len(parts) >= 3:
                 # claim() writes verdict|name|detail. The first version of this reader had the two
@@ -97,9 +97,25 @@ def main():
     broken = []
     claims = read_claims(args.claims, broken)
     if broken:
-        for b in broken:
-            print("REFUSED: %s - a claim whose text was cut before it was written cannot be published "
-                  "as a shorter claim" % b, file=sys.stderr)
+        # A REFUSAL MUST SHOW WHAT IT REFUSED. Run 53156830951 refused a malformed harness row,
+        # correctly, and in doing so destroyed the one fact the run existed to produce: the row's own
+        # text. The next attempt then buys the same information again. So the raw row goes out here,
+        # marked as refused and not as a claim, and beside the verdict in a file - it never enters the
+        # verdict, and it is always readable afterwards.
+        for name, count, raw in broken:
+            print("REFUSED: %s: %d fields, so a claim text carried the format's own delimiter - a claim "
+                  "whose text was cut before it was written cannot be published as a shorter claim"
+                  % (name, count), file=sys.stderr)
+            print("REFUSED ROW (not a claim, published nowhere): %s" % raw, file=sys.stderr)
+        if args.out:
+            try:
+                with open(args.out + ".refused.txt", "w", encoding="utf-8") as fh:
+                    fh.write("rows the claims format could not hold, kept so the next attempt does not "
+                             "buy the same information again\n")
+                    for name, count, raw in broken:
+                        fh.write("REFUSED (%s, %d fields): %s\n" % (name, count, raw))
+            except OSError as exc:
+                print("could not keep the refused rows beside the verdict: %s" % exc, file=sys.stderr)
         sys.exit(3)
     # A green exit over a red claim is the defect this lane exists to stop: run 50493119929 went
     # green with a claim line reading "CLAIM failed android-binder" underneath it. If the exit
