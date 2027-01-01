@@ -178,7 +178,7 @@
     "a4-opened.png",
     "a5-running.png"
   ],
-  "frames_url_why": "not published when this file was written: the frames publish in a later step of the same job, which writes either frames_url or the reason there is none",
+  "frames_url_why": "the frames were not published: this step exited 3 because secrets.RELEASE_TOKEN is empty in orion-os, so there was no release identity to publish them with; they exist only as the android-proof artifact of this run",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
   "known_gap_lines": {}
