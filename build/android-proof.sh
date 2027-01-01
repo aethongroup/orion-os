@@ -703,9 +703,16 @@ BFY="$(ask BFY 'echo "BFY_${TAG}=$(sed -n "s/^binderfs_why=//p" /usr/share/orion
 # VERSION's line is a summary capped at 800 characters, and the symbol a modpost failure names sits at
 # the end of a long line. The cap here is the serial console's, not the file's.
 BFY_FULL="$(ask BFYF 'echo "BFYF_${TAG}=$(tr "\n" "|" < /usr/share/orion/android/BINDERFS-ERROR.txt 2>/dev/null)"' | cutd 2000)"
+# What the module was built FROM. A module that carries binderfs because a source edit removed three
+# in-tree-only symbols is not the same artifact as an upstream build, and the row has to say which.
+BFSRC="$(ask BFSRC 'echo "BFSRC_${TAG}=$(sed -n "s/^binderfs_source=//p" /usr/share/orion/android/VERSION 2>/dev/null)"' | cutd 300)"
 echo "binderfs in the module: ${BFS:-unread}${BFY:+ (why: $BFY)}"
 case "${BFS:-}" in
-  built) BFS_NOTE="" ;;
+  built) BFS_NOTE=""
+         case "${BFSRC:-}" in
+           ""|upstream) BFS_NOTE="" ;;
+           *) BFS_NOTE="; ${BFSRC}" ;;
+         esac ;;
   "") BFS_NOTE="; VERSION says nothing about binderfs, so this image was built by a hook that predates the record" ;;
   *) BFS_WHY="${BFY_FULL:-${BFY:-VERSION records no reason}}"
      BFS_CUT=""
