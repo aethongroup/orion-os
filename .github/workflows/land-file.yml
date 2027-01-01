@@ -1,0 +1,65 @@
+name: Land a file (patch, proved both ways)
+# WHY THIS EXISTS. A 78 KB file cannot be edited through GitHub's web editor from a browser automation:
+# the editor renders only the visible window, so a select-all or a bulk fill replaces a few thousand
+# characters and leaves the rest. Two attempts on tools/release/products.json did exactly that and neither
+# could be read back, so neither was committed - and a mangled products.json breaks every lane that reads
+# it, which is worse than the change not landing. This workflow is the landing route instead: the caller
+# sends a patch, the run applies it, proves the resulting bytes against a sha256 the caller supplies,
+# commits, and then proves the commit against the host's own record of the blob.
+#
+# It cannot commit anything the caller could not have committed by hand, and it refuses in both
+# directions: a patch that does not apply stops before the commit, and a sha that does not match the
+# patched file stops before the commit. What it adds is the one thing the editor could not give - a
+# readable answer about what was written.
+on:
+  workflow_dispatch:
+    inputs:
+      patch_b64:
+        description: 'base64 of a unified diff against main (git apply -p1)'
+        required: true
+        type: string
+      path:
+        description: 'repository path the patch changes, e.g. tools/release/products.json'
+        required: true
+        type: string
+      want_sha256:
+        description: 'sha256 the file must have AFTER the patch, before anything is committed'
+        required: true
+        type: string
+      message:
+        description: 'commit message (no double quotes)'
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Apply the patch, prove the bytes, commit, prove the commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ inputs.patch_b64 }}" | base64 -d > /tmp/land.patch
+          echo "the patch this run was given:"; sed -n '1,12p' /tmp/land.patch
+          git apply --check /tmp/land.patch || { echo "FAIL: the patch does not apply to main, so nothing was changed and nothing is committed"; exit 1; }
+          git apply /tmp/land.patch
+          GOT=$(sha256sum "${{ inputs.path }}" | cut -d' ' -f1)
+          echo "after the patch ${{ inputs.path }} hashes to $GOT"
+          [ "$GOT" = "${{ inputs.want_sha256 }}" ] || { echo "FAIL: the patched file hashes to $GOT and this run was told to expect ${{ inputs.want_sha256 }}, so the bytes are not the bytes the caller proved"; exit 1; }
+          git config user.name aethon-ci-agent
+          git config user.email aethontechgroup@gmail.com
+          git add "${{ inputs.path }}"
+          git commit -q -m "${{ inputs.message }}"
+          git push origin HEAD:main
+          WANT=$(git rev-parse HEAD:"${{ inputs.path }}")
+          echo "this run committed blob $WANT"
+          GOTB=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/contents/${{ inputs.path }}?ref=main" | python3 -c 'import sys,json;print(json.load(sys.stdin)["sha"])')
+          [ "$GOTB" = "$WANT" ] || { echo "FAIL: the host records blob $GOTB for ${{ inputs.path }} and this run committed $WANT"; exit 1; }
+          echo "the host's own record of ${{ inputs.path }} is the blob this run committed: $GOTB"
