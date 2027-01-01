@@ -184,6 +184,46 @@ for need in binder.c binder_alloc.c binderfs.c binder_alloc.h binder_internal.h 
 done
 say "driver sources: $(ls "$WORK" | tr '\n' ' ')"
 
+# >>> binderfs-fallback
+# THE FALLBACK IS THE SHAPE OF THIS SECTION, NOT A SPECIAL CASE. Run 53023782832: this hook added
+# binderfs.c to the module so Waydroid could make its own per-container nodes, the module stopped
+# compiling, the soft_fail below exited the hook - and the disc that had carried a working binder
+# driver went out with no driver at all. A broken experiment cost the image something that worked.
+# So the richer build is attempted first and ANY failure of it falls back to the plain module,
+# which is installed, and what was lost is written into VERSION and STATE in the compiler's own
+# words. The one thing this section must never do again is leave the image with no module when a
+# module without binderfs was available.
+BINDERFS=built
+BINDERFS_WHY=""
+MKLOG=/tmp/binder-make.log
+
+# The compiler's own words, not a summary of them. The extractor used to be
+# `grep -m1 -E 'error:|fatal error:' || tail -1`, and on run 53023782832 it matched nothing - the
+# failure was a make-level or linker-level line, not a gcc one - so it fell through to tail -1,
+# which is "make[1]: Leaving directory ...". That one line is why the run's row said nothing about
+# the cause. The patterns below are ordered by how specific they are, and when none of them match
+# the record says so and carries the last twenty lines instead of the last one.
+make_error_words() {
+  local log="${1:-$MKLOG}" hit=""
+  hit="$(grep -m1 -E 'error:|fatal error:' "$log" 2>/dev/null)"
+  if [ -z "$hit" ]; then
+    hit="$(grep -m1 -E 'undefined reference|ld: |No rule to make target|cannot find|No such file' "$log" 2>/dev/null)"
+  fi
+  if [ -z "$hit" ]; then
+    hit="$(grep -m1 -E '(^|[^[:alpha:]])Error [0-9]+$' "$log" 2>/dev/null)"
+  fi
+  if [ -n "$hit" ]; then
+    printf '%s' "$hit"
+    return 0
+  fi
+  printf 'the extractor caught nothing in %s; the last 20 lines of the make log follow: ' "$log"
+  tail -20 "$log" 2>/dev/null | tr '\n' '|'
+}
+
+# The module's own Makefile, in one place. The "without" variant is this file with binderfs.o out
+# of binder_linux-y and its define out of ccflags: the same sources, one object not built. It is
+# derived here rather than written twice so the two builds cannot drift apart.
+write_makefile() {
 cat > "$WORK/Makefile" <<'EOM'
 obj-m := binder_linux.o
 binder_linux-y := binder.o binder_alloc.o binderfs.o
@@ -198,16 +238,60 @@ ccflags-y += -DCONFIG_ANDROID_BINDER_DEVICES='"binder,hwbinder,vndbinder"'
 # filesystem - which is the state the android-binderfs row was reporting as "mount rc 32".
 ccflags-y += -DCONFIG_ANDROID_BINDERFS=1
 EOM
+  if [ "${1:-with}" = without ]; then
+    # binderfs.c stays in the source tree (the required-source list above names it, and it is the
+    # file that has to be there before anyone can put the filesystem back); it simply is not built.
+    sed -i -e '/^binder_linux-y :=/s/ binderfs\.o//' \
+           -e '/ccflags-y += -DCONFIG_ANDROID_BINDERFS=[01]$/d' "$WORK/Makefile"
+  fi
+}
 
-say "== building binder_linux.ko against $KREL =="
-# No pipeline: the compiler's status is read directly, and its output goes to a file that is
-# printed on failure. `make ... | tee` is what hid the error the first time.
-if ! make -C "/lib/modules/$KREL/build" M="$WORK" modules > /tmp/binder-make.log 2>&1; then
-  grep -E 'error:|fatal error:|No such file' /tmp/binder-make.log | head -5 | tee -a "$LOG"
-  soft_fail "binder_linux.ko did not compile against $KREL: $(grep -m1 -E 'error:|fatal error:' /tmp/binder-make.log || tail -1 /tmp/binder-make.log)"
+# $1 = with|without. A clean copy of the sources each time: a failed attempt leaves object files
+# behind, and the second attempt must not be decided by the first one's debris.
+build_binder() {
+  local mode="${1:-with}"
+  cp -a "$SRCDIR"/. "$WORK"/ || return 1
+  write_makefile "$mode"
+  # No pipeline: the compiler's status is read directly, and its output goes to a file that is
+  # kept and quoted on failure. `make ... | tee` is what hid the error the first time.
+  make -C "/lib/modules/$KREL/build" M="$WORK" modules > "$MKLOG" 2>&1 || return 1
+  [ -f "$WORK/binder_linux.ko" ]
+}
+
+# The two lines VERSION carries about the filesystem, and the line STATE carries when it is missing.
+binderfs_version_lines() {
+  printf 'binderfs=%s\n' "$BINDERFS"
+  printf 'binderfs_why=%s\n' "$(printf '%s' "$BINDERFS_WHY" | tr '\n' '|' | cut -c1-800)"
+}
+binderfs_state_line() {
+  [ -n "$BINDERFS_WHY" ] || return 0
+  printf 'binderfs unavailable: %s\n' "$(printf '%s' "$BINDERFS_WHY" | tr '\n' '|' | cut -c1-800)"
+}
+
+say "== building binder_linux.ko against $KREL (with binderfs) =="
+if build_binder with; then
+  BINDERFS=built
+  say "binder_linux.ko built with binderfs"
+else
+  BINDERFS_WHY="$(make_error_words "$MKLOG")"
+  say "the binderfs build failed, and this is what the compiler said: $BINDERFS_WHY"
+  grep -E 'error:|fatal error:' "$MKLOG" | head -5 | tee -a "$LOG"
+  say "== rebuilding the same module without binderfs, so a broken experiment cannot cost the image its driver =="
+  if build_binder without; then
+    BINDERFS="not built"
+    say "binder_linux.ko built WITHOUT binderfs: the driver is in the image, Waydroid's filesystem is not, and VERSION and STATE carry the compiler's words for why"
+  else
+    BINDERFS="not built"
+    # Both builds' words, in the order they happened: with no module at all, the record has to say
+    # which build failed and what each one said, or the next person is guessing from a disc.
+    WITHOUT_WHY="$(make_error_words "$MKLOG")"
+    BINDERFS_WHY="with binderfs: $BINDERFS_WHY || without binderfs: $WITHOUT_WHY"
+    soft_fail "binder_linux.ko did not compile against $KREL, with binderfs or without it: $BINDERFS_WHY"
+  fi
 fi
-cat /tmp/binder-make.log >> "$LOG"
+cat "$MKLOG" >> "$LOG"
 [ -f "$WORK/binder_linux.ko" ] || soft_fail "the compiler reported success and produced no binder_linux.ko in $WORK"
+# <<< binderfs-fallback
 
 install -d "/lib/modules/$KREL/extra"
 install -m 0644 "$WORK/binder_linux.ko" "/lib/modules/$KREL/extra/binder_linux.ko"
@@ -230,6 +314,7 @@ python3-gbinder=$GBVER
 binder_module=/lib/modules/$KREL/extra/binder_linux.ko
 binder_sha256=$(sha256sum "/lib/modules/$KREL/extra/binder_linux.ko" | cut -d' ' -f1)
 binder_vermagic=$VERMAGIC
+$(binderfs_version_lines)
 built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOV
 cat "$ANDROID/VERSION" | tee -a "$LOG"
@@ -362,5 +447,7 @@ for p in waydroid python3-gbinder libgbinder; do
   fi
 done
 
-printf 'ready\n' > "$STATE"
+# The state line, then what was lost if anything was: a row that reads "ready" alone cannot tell a
+# module with binderfs from one without, and both from none at all.
+{ printf 'ready\n'; binderfs_state_line; } > "$STATE"
 say "ready: the image carries binder, waydroid and the runtime's entry points"
