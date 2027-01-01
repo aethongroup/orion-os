@@ -547,3 +547,21 @@ html[data-theme="light"]{
   .composer .nb-open{ min-height:34px !important; box-sizing:border-box !important }
 }
 .ota-x{ min-height:36.63px !important; box-sizing:border-box !important }
+
+/* ---------- the bubble follows the interface, the words follow themselves ----------
+   dir="auto" sat on the bubble itself, so a Latin message in an Arabic interface flipped
+   margin-inline-start and text-align:end with its own script: the note jumped to the right edge,
+   its text ran into the boundary and its timestamp mirrored underneath it. The bubble now inherits
+   the interface's direction, and the text inside keeps its own (dir="auto" on .btxt and on .md), so
+   an English sentence inside an Arabic thread still reads left to right and still sits where every
+   other question sits. */
+.msg .bubble{direction:inherit}
+.msg .bubble .btxt{display:inline}
+/* The paragraph keeps its own direction (dir="auto", so bidi is right for the words) while its
+   alignment follows the interface: an English reply inside an Arabic thread reads left to right and
+   still sits on the right margin with the rest of the thread. */
+html[dir="rtl"] .msg .bubble .md{text-align:right}
+html[dir="ltr"] .msg .bubble .md{text-align:left}
+.msg .bubble .md > *{max-width:100%}
+.msg.user .bubble{overflow-wrap:anywhere;word-break:break-word}
+.msg .bubble pre{max-width:100%;overflow-x:auto}

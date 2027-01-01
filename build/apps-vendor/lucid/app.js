@@ -796,7 +796,47 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const nowTime = () => (() => { const lc = isAr() ? 'ar-EG' : S.lang === 'en' ? 'en-GB' : S.lang; try { return new Date().toLocaleTimeString(lc, { hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } })();
+/* One clock, one rule, everywhere the interface prints a time: the message list, the thread, the
+   receipt rows and the export. It is built from the instant and the interface language, never from
+   the browser's locale, because two formatters used to disagree inside one thread: nowTime() used
+   'ar-EG' for Arabic and 'en-GB' otherwise, chatClock() passed S.lang raw with a 2-digit hour, and
+   the string was frozen onto the message when it was written - so a thread could show ٥:٢٥ م next to
+   ٠٦:٢٦ م next to 05:25 PM for the same morning, each one the truth of a different build.
+   Arabic is Arabic-Indic digits with م/ص and no leading zero. Every other interface language is a
+   24-hour clock, zero-padded, which is the one shape no locale argues about. Nothing here calls Intl,
+   so no ICU build and no browser locale can change what a person reads. */
+const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function arNum(n) { return String(n).replace(/[0-9]/g, d => AR_DIGITS[+d]); }
+function fmtClock(ts) {
+  const d = ts instanceof Date ? ts : new Date(ts);
+  if (!d || isNaN(d.getTime())) return '';
+  const h = d.getHours(), m = d.getMinutes();
+  if (isAr()) return arNum(h % 12 || 12) + ':' + arNum(String(m).padStart(2, '0')) + ' ' + (h < 12 ? 'ص' : 'م');
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+/* A message written before ts was stored carries only the frozen string. Its clock part is still the
+   truth about that message's minute, so it is read back and printed by the same rule: Arabic-Indic or
+   Latin digits, and either meridiem, all become the one format. A stored value that is not a clock (a
+   date, a word) is returned untouched rather than guessed at. */
+function normDigits(s) {
+  return String(s)
+    .replace(/[٠-٩]/g, c => String(AR_DIGITS.indexOf(c)))
+    .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0));
+}
+function storedClock(s) {
+  if (!s) return '';
+  const m = normDigits(s).trim().match(/^(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm|a\.m\.|p\.m\.|م|ص)?/i);
+  if (!m) return String(s);
+  let h = +m[1]; const mi = +m[2];
+  const ap = (m[3] || '').toLowerCase();
+  if (ap === 'pm' || ap === 'م' || ap === 'p.m.') { if (h < 12) h += 12; }
+  else if (ap === 'am' || ap === 'ص' || ap === 'a.m.') { if (h === 12) h = 0; }
+  return fmtClock(new Date(2000, 0, 1, h, mi));
+}
+/* The one accessor every surface calls: the instant when the message has one, the frozen string read
+   back through the same rule when it does not. */
+function clockOf(m) { return m && m.ts ? fmtClock(m.ts) : storedClock(m && m.time); }
+const nowTime = () => fmtClock(Date.now());
 const estTokens = (s) => Math.max(1, Math.round((s || '').length / 4));
 
 /* The last-five line. Numbers plus the already-translated "Today" label: adding a new English string
@@ -1028,10 +1068,17 @@ function renderChats() {
   /* "+ Folder", built from two things every pack already has: a plus sign and the translated word for
      Folder. A new string would have meant waiting on 102 packs to catch up; this reads as "new folder" in
      any language the moment the row ships. */
-  folders.appendChild(Object.assign(el('button', 'folder-chip folder-add', '+ ' + esc(trText(t('Folder')))), {
-    title: t('Folder'), 'aria-label': t('Folder'),
-    onclick: () => openFolderSheet()
-  }));
+  /* Filters are filters. The add control used to be a chip at the end of this row, so "new folder"
+     read as one more filter, and a count sitting in the same row read as a third kind of thing again.
+     Three kinds now have three shapes: a chip filters, a quiet button acts, a badge counts. The button
+     lives on its own line under the chips; nothing that counts may be drawn inside #folders. */
+  const oldAdd = folders.parentNode.querySelector('.folder-add-row');
+  if (oldAdd) oldAdd.remove();
+  const addRow = el('button', 'folder-add-row', '<span class="fa-plus" aria-hidden="true">+</span><span>' + esc(trText(t('Folder'))) + '</span>');
+  addRow.type = 'button';
+  addRow.title = t('Folder'); addRow.setAttribute('aria-label', t('Folder'));
+  addRow.onclick = () => openFolderSheet();
+  folders.parentNode.insertBefore(addRow, folders.nextSibling);
 
   let chats = S.chats.slice();
   if (filterFolder) chats = chats.filter(c => c.folder === filterFolder);
@@ -1072,15 +1119,20 @@ function chatDuration(c) {
   catch (e) { return mins + 'm'; }
 }
 function chatClock(c) {
-  const ms = (c.messages || []).map(m => m.ts).filter(Boolean);
-  if (!ms.length) return '';
-  const d = new Date(Math.max(...ms));
-  try {
-    /* A bare clock is only honest for today. Anything older shows its date in the reader's own
-       format, so "09:54" can never mean a time on an unknown day. */
-    if (d.getTime() >= startOfDay(Date.now())) return d.toLocaleTimeString(S.lang || 'en', { hour: '2-digit', minute: '2-digit' });
-    return d.toLocaleDateString(S.lang || 'en', { day: 'numeric', month: 'short' });
-  } catch (e) { return ''; }
+  const ms = ((c && c.messages) || []).map(m => m.ts).filter(Boolean);
+  if (ms.length) {
+    const d = new Date(Math.max(...ms));
+    if (!isNaN(d.getTime())) {
+      /* A bare clock is only honest for today. Anything older shows its date in the interface's own
+         language, so "09:54" can never mean a time on an unknown day. */
+      if (d.getTime() >= startOfDay(Date.now())) return fmtClock(d);
+      try { return d.toLocaleDateString(isAr() ? 'ar-EG' : (S.lang || 'en'), { day: 'numeric', month: 'short' }); }
+      catch (e) { return ''; }
+    }
+  }
+  /* A thread written before ts was stored: the newest frozen clock, read back through the same rule. */
+  const frozen = ((c && c.messages) || []).map(m => m.time).filter(Boolean);
+  return frozen.length ? storedClock(frozen[frozen.length - 1]) : '';
 }
 
 function chatRow(c) {
@@ -1323,14 +1375,14 @@ function renderMessages() {
 function msgNode(m, c) {
   const wrap = el('div', 'msg ' + (m.role === 'user' ? 'user' : 'ai'));
   if (m.role === 'user') {
-    wrap.innerHTML = `<div class="avatar"></div><div class="bubble" dir="auto">${esc(isolateLtr(m.content)).replace(/\n/g, '<br>')}
+    wrap.innerHTML = `<div class="avatar"></div><div class="bubble"><span class="btxt" dir="auto">${esc(isolateLtr(m.content)).replace(/\n/g, '<br>')}</span>
       ${m.attachments && m.attachments.length ? `<div class="msg-meta">${m.attachments.map(a => a.thumb ? `<img class="thumb" src="${a.thumb}" alt="">` : `<span class="att-sent">${esc(a.name)}</span>`).join(' ')}</div>` : ''}
-      <div class="msg-meta"><span>${esc(m.time || '')}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('Edit')}</button></span></div></div>`;
+      <div class="msg-meta"><span>${esc(clockOf(m))}</span><span class="msg-tools"><button class="tool-btn" data-edit="${m.id}">${t('Edit')}</button></span></div></div>`;
   } else {
-    wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble" dir="auto">
+    wrap.innerHTML = `<div class="avatar"><span class="orb orb-sm"></span></div><div class="bubble">
       <div class="reply-head"><span class="orb orb-xs" aria-hidden="true"></span><span class="reply-name">LUCID</span></div>
-      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md">${isolateHtml(mdToHtml(m.content))}</div>
-      <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(m.time || '')}</span>
+      ${m.image ? `<div class="gen"><img class="gen-img" src="${m.image}" alt=""><a class="dl" download="lucid-image.jpg" href="${m.image}"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v9.5"/><path d="M8 10l4 4 4-4"/><path d="M5 19.5h14"/></svg> Save</a></div>` : ''}<div class="md" dir="auto">${isolateHtml(mdToHtml(m.content))}</div>
+      <div class="msg-meta"><span>${m.provider && m.provider !== 'lucid' ? esc(PROVIDERS[m.provider]?.name || m.provider) + (m.model ? ' · ' + esc(m.model) : '') : 'Lucid'}</span><span>${esc(clockOf(m))}</span>
       <span class="msg-tools"><button class="tool-btn pill" data-copy-msg="${m.id}">${t('Copy')}</button><button class="tool-btn pill" data-regen="${m.id}">${t('regen')}</button></span></div></div>${m.stalled ? `<div class="stall-retry"><button type="button" class="retry-btn" data-retry="${m.id}">${t('Try again')}</button></div>` : ''}`;
   }
   if (m.role !== 'user') {
@@ -1597,8 +1649,7 @@ async function* callProvider(provider, model, messages, signal) {
                  own sentence is the answer - it says the allowance is used up and does not promise a time. */
               if (at > 0) {
                 const d = new Date(at);
-                const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-                return t("I can't answer right now. I'll be back at {time}.", { time: hh + ':' + mm });
+                return t("I can't answer right now. I'll be back at {time}.", { time: fmtClock(d) });
               }
               const own = (c.choices && c.choices[0] && c.choices[0].message && c.choices[0].message.content) || '';
               if (own) return own;
@@ -2174,7 +2225,7 @@ function openChatMenu(id) {
 }
 
 function exportChat(c) {
-  const md = `# ${c.title}\n\n` + c.messages.map(m => `**${m.role === 'user' ? t('You') : 'Lucid'}** (${m.time || ''})\n\n${m.content}\n`).join('\n---\n\n');
+  const md = `# ${c.title}\n\n` + c.messages.map(m => `**${m.role === 'user' ? t('You') : 'Lucid'}** (${clockOf(m)})\n\n${m.content}\n`).join('\n---\n\n');
   download(`${c.title.replace(/[^\w\u0600-\u06FF -]/g, '') || 'lucid-chat'}.md`, md, 'text/markdown');
 }
 function download(name, text, type) {
@@ -3391,10 +3442,16 @@ function toolIntent(text) {
 const CVLS = 'lucid.canvas.v1';
 let cvState = null, cvFile = 'html', cvMode = 'split', cvTimer = null;
 
+function cvName(p) {
+  /* A canvas keeps the number it was made with, not the word: the name used to be written into the
+     saved project as t('Canvas {n}') at creation, so a canvas made in an Arabic interface stayed
+     "لوحة ١" after the interface was switched to English. A person's own rename still wins. */
+  return (p && p.name) || t('Canvas {n}', { n: (p && p.nameN) || 1 });
+}
 function cvBlank(n) {
   return {
     id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99),
-    name: t('Canvas {n}', { n: n || 1 }),
+    name: '', nameN: n || 1,
     updated: Date.now(),
     files: {
       html: '<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1">\n  <title>My page</title>\n</head>\n<body>\n  <h1>Hello from Lucid</h1>\n  <p>Edit the code, then tap Run.</p>\n  <button id="b">Tap me</button>\n</body>\n</html>\n',
@@ -3469,7 +3526,7 @@ function cvStat() {
 }
 function cvSync() {
   const p = cvCur();
-  const sel = $('#cvProj'); if (sel) { sel.innerHTML = cvLoad().projects.map(x => '<option value="' + esc(x.id) + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join(''); }
+  const sel = $('#cvProj'); if (sel) { sel.innerHTML = cvLoad().projects.map(x => '<option value="' + esc(x.id) + '"' + (x.id === p.id ? ' selected' : '') + '>' + esc(cvName(x)) + '</option>').join(''); }
   const ta = $('#cvCode'); if (ta) ta.value = p.files[cvFile] || '';
   document.querySelectorAll('#canvas [data-cvfile]').forEach(b => b.classList.toggle('active', b.dataset.cvfile === cvFile));
   document.querySelectorAll('#canvas [data-cvmode]').forEach(b => b.classList.toggle('active', b.dataset.cvmode === cvMode));
