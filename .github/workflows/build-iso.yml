@@ -822,7 +822,7 @@ jobs:
       # on a copy of the tree and requiring the check to refuse it.
       - name: The proof's own checks pass, and each one is shown able to fail
         timeout-minutes: 5
-        run: python3 build/check-proof-publication.py && python3 build/tests/proof-gate-can-fail.py
+        run: python3 build/check-proof-publication.py && python3 build/tests/proof-gate-can-fail.py && python3 build/tests/executable-bits.py --self-test && python3 build/tests/executable-bits.py
       # Three boot-menu steps used to end "unmeasured" whatever their frames showed, so
       # nobody read them. Their verdict is a real one now, and this is what keeps it
       # honest: black frames are unmeasured, one lit frame is found and named.
