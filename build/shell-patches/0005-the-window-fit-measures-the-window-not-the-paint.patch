@@ -1,0 +1,61 @@
+--- a/index.html	2027-01-01 09:50:51.216891049 +0200
++++ b/index.html	2027-01-01 09:50:51.217710480 +0200
+@@ -5865,7 +5865,23 @@
+ function fitWin(w){try{
+  const el=w&&w.el;if(!el)return;
+  const b=el.querySelector('.wb');if(!b)return;
++ /* A TRANSFORMED WINDOW IS NOT A MEASURABLE WINDOW, AND A PAINTED BOX IS NOT A LAYOUT BOX.
++    getBoundingClientRect returns the PAINTED box; a window mid-animation carries a transform that shrinks
++    it, while style.width sets the LAYOUT box. Measuring the paint and writing it back as layout made the
++    window 2px bigger on every pass of the sweep below, for ever, on a window doing nothing wrong: measured
++    2026-12-30, the fit loop grew every window by 2px per pass and could not converge, because each write
++    moved the layout box the next measurement was compared against. So the fit measures the layout box
++    (offsetWidth/offsetHeight, clientWidth/clientHeight - none of which see a transform) and leaves a
++    window alone while its transform is not 'none', because until the animation ends there is nothing here
++    it can measure honestly.
++    An inline !important width or height is a deliberate override from another layer, and overwriting it is
++    the same fault one step up: the fit would be arguing with the code that set it. It declines, and the
++    window keeps what it was given. */
++ const cs=getComputedStyle(el);
++ if(cs&&cs.transform&&cs.transform!=='none')return;
+  const r=el.getBoundingClientRect(),br=b.getBoundingClientRect();
++ const rw=el.offsetWidth||r.width, rh=el.offsetHeight||r.height;
++ const bw=b.clientWidth||br.width, bh=b.clientHeight||br.height;
+  /* A WINDOW TOO NARROW FOR ITS BODY IS THE SAME DEFECT AS ONE TOO SHORT, AND ONLY THE HEIGHT WAS EVER FITTED.
+     Measured by the boot proof at step 77 (2026-12-30): a window opened at 300 px whose body needed 640 px was
+     still 300 px afterwards, so its content was cut horizontally and nothing in the shell said so - the early
+@@ -5873,27 +5889,27 @@
+     converges for the same reason it does in height: a body whose child is width:100% grows with the window, so
+     the residual is added rather than the absolute content width chased. The right edge stops at the work area,
+     the same rule the height uses at the bottom, so a window cannot be widened under the edge of the screen. */
+- const overX=b.scrollWidth-br.width;
++ const overX=b.scrollWidth-bw;
+  if(overX>=1){
+   const availX=innerWidth-r.left-10;
+-  const targetW=Math.min(r.width+overX+2,availX);
+-  if(Math.abs(targetW-r.width)>=1)el.style.width=Math.round(targetW)+'px';
++  const targetW=Math.min(rw+overX+2,availX);
++  if(Math.abs(targetW-rw)>=1&&el.style.getPropertyPriority('width')!=='important')el.style.width=Math.round(targetW)+'px';
+  }
+  /* a 1px residual is still a scroll: the clipping gate allows the window 2px more room than the body needs,
+     so a body that overflows by one pixel while the window could be taller is a sizing defect, and the
+     <=1 here is what let About report exactly that. Grow on any residual. */
+- if(b.scrollHeight-br.height<1)return;
++ if(b.scrollHeight-bh<1)return;
+  /* grow by the residual, not to the absolute content height: a body whose child is height:100% grows with
+     the window, so "content + chrome" moves every time it is measured and the two never meet - measured on
+     pdf at 1440x900, the window sat at 567px with 6px of overflow and a target of 575px that moved to 583 the
+     moment it was applied. The residual converges; the absolute target chases. */
+- const over=b.scrollHeight-br.height;
++ const over=b.scrollHeight-bh;
+  const wa=workArea(),avail=wa.bottom-r.top-10;
+  /* the window may grow into the desktop but never under the dock, and a window that was grown and then had its
+     content tightened comes back down: measured 2026-12-20, About was 12px past the dock's top because the fit
+     ran before the tightening landed and nothing pulled it back. */
+- const target=Math.min(r.height+over+2, avail);
+- if(Math.abs(target-r.height)>=1)el.style.height=Math.round(target)+'px';
++ const target=Math.min(rh+over+2, avail);
++ if(Math.abs(target-rh)>=1&&el.style.getPropertyPriority('height')!=='important')el.style.height=Math.round(target)+'px';
+ }catch(e){}}
+ /* Some windows are not opened through openApp at all - pdf is registered by its own module - so the fit
+    cannot live only on that path. This sweep is cheap because fitWin returns at the first line unless the
