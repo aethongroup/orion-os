@@ -114,7 +114,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A GATE THAT RUNS NOWHERE IS A COMMENT, AND THIS ONE WAS RED ON MAIN. Measured 2027-01-01:
+  # build/check-workflow-hygiene.py refuses a "|| true" that does not say what the failure would
+  # otherwise be taken for, and no workflow called it - so it sat failing on main (android-proof.yml:909,
+  # from 5af18f1e) while every run looked fine. It is its own job so a lint does not wait behind a
+  # 350-minute ISO build, and it has no continue-on-error and no custom shell, so a failure here fails
+  # the run and build never starts.
+  hygiene:
+    name: The workflow lints, before anything is built
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Every "|| true" says what the failure would otherwise be taken for
+        run: python3 build/check-workflow-hygiene.py
+
   build:
+    needs: [hygiene]
     runs-on: ubuntu-24.04
     # EVERY STEP'S WORDS, KEPT WITHOUT TOUCHING SIXTY-EIGHT STEPS. A run step's output goes to the job log,
     # and the job log answers "Must have admin rights" to anyone without one - which is where Build ISO's
