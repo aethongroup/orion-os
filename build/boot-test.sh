@@ -2118,39 +2118,100 @@ if ser --send "orion" --wait "assword" --timeout 20 >/dev/null 2>&1; then
   ser --send "live" --wait "orion@" --timeout 30 >/dev/null 2>&1 || true
 fi
 # 1. a real Windows program, through Wine, launched the way a person would
-ser --send "DISPLAY=:0 wine notepad >/tmp/wine.log 2>&1 &" --timeout 15 >/dev/null 2>&1
-# The window list comes back inside the answer, not by grepping the log afterwards:
-# "wmctrl -l" with a wait for a marker nothing printed was a 30 s timeout on every
-# pass, twelve times over in run 48417774327, and it read the whole log for a word
-# rather than the answer to the question it asked.
-# A window list is a fact about a display. With no DISPLAY, wmctrl prints nothing and exits
-# non-zero, and an empty list then reads as "no desktop" - which is exactly how step 45 of run
-# 51702169927 was read as a machine with no session when the probe had no display at all. Only the
-# gdebi line in that step set DISPLAY=:0; every wmctrl call ran without it. build/probe/files-open.sh
-# has always done it right, with DISPLAY on every call: the probes below had drifted.
-# The token cannot be mistaken for a count, and a row that sees it says "unmeasured".
+#
+# FOUR THINGS IN ORDER, AND NONE OF THEM MAY BE SKIPPED. Run 52775210203 (2026-12-30) was the first
+# image this project ever built with Wine in it. The row ran `wine notepad`, waited 180 s for a
+# window, saw none, and came back "unproven: a Windows program runs under Wine" - while
+# /tmp/wine.log, the one file that says why, was written and never read. A row that runs a command
+# and throws its answer away is judging on nothing, and this is the row that judges. So: prove a
+# display, build the prefix and wait for it, run the program, quote what it said, and only then
+# decide. A "no window" verdict without the program's own sentence is a refusal to answer, not an
+# answer.
 winprobe(){ # tag -> the guest command that prints <tag>_${TAG}=<window list>|NO-DISPLAY
   printf 'if DISPLAY=:0 wmctrl -l >/tmp/wins.$$ 2>/dev/null; then echo "%s_${TAG}=$(tr "\\n" "|" < /tmp/wins.$$)"; else echo "%s_${TAG}=NO-DISPLAY"; fi; rm -f /tmp/wins.$$' "$1" "$1"
 }
-w=0; WINOK=0; WINS=""
-while [ "$w" -lt 180 ]; do
-  WINS="$(ask WINS "$(winprobe WINS)")"
-  case "$WINS" in *notepad*) WINOK=1; break ;; esac
-  w=$((w+15)); sleep 15
-done
-shot /tmp/shots/p1-wine.ppm
-if [ "$WINOK" = 1 ]; then
-  claim "programs-wine" "a Windows program (notepad) runs under Wine in a window of its own" "p1-wine.png" "proven"
-elif printf '%s' "${WINS:-}" | grep -q "NO-DISPLAY"; then
-  # The probe could not reach a display, so its empty list is not a fact about the desktop. The row
-  # says what happened instead of turning a blind instrument into a verdict.
-  claim "programs-wine" "a Windows program runs under Wine in a window of its own (unmeasured: the window probe had no display, so its empty list says nothing about the desktop)" "p1-wine.png" "unproven"
-elif ! command -v wine >/dev/null 2>&1 && [ "$(ask WINEPATH 'echo "WINEPATH_${TAG}=$(command -v wine || echo none)"')" = none ]; then
-  # the ISO ships without Wine on purpose: it arrives on the first boot of an
-  # installed machine, where the .exe path is proven instead
-  claim "programs-wine" "Wine is not in the live image by design (1.24 GB base, no Wine baked in); the .exe path is proven on the installed system" "p1-wine.png" "limit"
+# The verdict, in one place, so it can be tested against both cases without a machine
+# (build/tests/programs-wine-row.sh): a missing display or a prefix that never finished is a
+# could-not-measure, and only a display that works with a prefix that is ready lets a missing
+# window be a fact about Wine.
+wine_row_verdict(){ # display(ok|none|unread) prefix(ready|waiting|unread) window(yes|no|unread) log -> "<state>: <sentence>"
+  local d="${1:-}" p="${2:-}" w="${3:-}" log="${4:-}" prog="${PROG:-notepad}"
+  case "$d" in
+    ok) ;;
+    none) printf 'could-not-measure: there was no display to open a window on (%s), so an empty window list says nothing about Wine\n' "${DISPLAYPROBE_OUT:-no answer from the display probe}"; return 0 ;;
+    *)    printf 'could-not-measure: whether the machine had a display could not be read, so this row has nothing to judge\n'; return 0 ;;
+  esac
+  case "$p" in
+    ready) ;;
+    waiting) printf 'could-not-measure: Wine'"'"'s prefix was still being created after %ss (%s), so the program was never started and nothing here is a fact about Wine\n' "${PFX_WAIT:-300}" "${WINEBOOT_LOG:-wineboot wrote nothing}"; return 0 ;;
+    *) printf 'could-not-measure: whether Wine'"'"'s prefix exists could not be read, so the program was not started\n'; return 0 ;;
+  esac
+  case "$w" in
+    yes) printf 'proven: with a display (%s) and a prefix in place, wine %s ran a Windows program in a window of its own\n' "${DISPLAYPROBE_OUT:-display read}" "$prog" ;;
+    no)
+      if [ -n "$log" ]; then
+        printf 'failed: the display was there (%s), the prefix was ready, and wine %s opened no window in %ss; wine'"'"'s own last lines were: %s\n' "${DISPLAYPROBE_OUT:-display read}" "$prog" "${WIN_WAIT:-180}" "$log"
+      else
+        printf 'failed: the display was there (%s), the prefix was ready, and wine %s opened no window in %ss and printed nothing at all\n' "${DISPLAYPROBE_OUT:-display read}" "$prog" "${WIN_WAIT:-180}"
+      fi ;;
+    *) printf 'could-not-measure: the window list could not be read, so nothing here is a fact about Wine\n' ;;
+  esac
+}
+PROG=notepad
+WINEPATH="$(ask WINEPATH 'echo "WINEPATH_${TAG}=$(command -v wine 2>/dev/null || echo none)|$(HOME=/home/orion wine --version 2>/dev/null | head -1)"')"
+WINE_CMD="${WINEPATH%%|*}"; WINE_VER="${WINEPATH#*|}"
+if [ "${WINE_CMD:-none}" = "none" ]; then
+  # the shipped image carries no Wine on purpose: it arrives on the first boot of an installed
+  # machine, where the .exe path is proven instead. A proof image asks for Wine and never lands here.
+  claim "programs-wine" "Wine is not in the live image by design (no wine on PATH); the .exe path is proven on the installed system" "p1-wine.png" "limit"
 else
-  claim "programs-wine" "a Windows program runs under Wine" "p1-wine.png" "unproven"
+  # (1) A DISPLAY, PROVED WITH THE SAME INSTRUMENT THAT WILL JUDGE THE WINDOW.
+  DISPLAY_STATE=unread; DISPLAYPROBE_OUT=""
+  for _ in 1 2 3 4 5 6; do
+    DISPLAYPROBE_OUT="$(ask DISPLAYPROBE "$(winprobe DISPLAYPROBE)")"
+    case "$DISPLAYPROBE_OUT" in
+      ""|NO-DISPLAY) DISPLAY_STATE=none; sleep 5 ;;
+      *) DISPLAY_STATE=ok; break ;;
+    esac
+  done
+  # (2) THE PREFIX, BUILT AND WAITED FOR, BEFORE THE CLOCK ON THE PROGRAM STARTS. A cold VM creates
+  # ~/.wine with 32-bit support and that can take minutes; a 180 s window that includes it measures
+  # the machine, not Wine.
+  # wineboot STARTS IN THE BACKGROUND AND IS NOT WAITED ON BY THE CONSOLE CALL. ask() gives a guest
+  # command 60 s to answer, and creating a 32-bit prefix on a cold VM takes longer than that - so
+  # waiting for wineboot to return would have timed out on a machine that was working perfectly, and
+  # the row would have called it unread. It is started, the prefix is polled for, and the log is read
+  # at the end whatever happened.
+  ser --send "DISPLAY=:0 HOME=/home/orion wineboot -i >/tmp/wineboot.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+  PFX_WAIT="${PFX_WAIT:-300}"
+  PFX_STATE=waiting
+  p=0
+  while [ "$p" -lt "$PFX_WAIT" ]; do
+    PFX_NOW="$(ask PFXNOW 'echo "PFXNOW_${TAG}=$(test -d /home/orion/.wine/drive_c && echo ready || echo waiting)"')"
+    [ "$PFX_NOW" = "ready" ] && { PFX_STATE=ready; break; }
+    p=$((p+30)); sleep 30
+  done
+  WINEBOOT_LOG="$(ask WINEBOOTLOG 'echo "WINEBOOTLOG_${TAG}=$(tail -c 300 /tmp/wineboot.log 2>/dev/null | tr "\n" "|")"')"
+  # (3) THE PROGRAM, AND ITS OWN WORDS KEPT.
+  WIN_WAIT="${WIN_WAIT:-180}"
+  ser --send "DISPLAY=:0 HOME=/home/orion wine $PROG >/tmp/wine.log 2>&1 &" --timeout 15 >/dev/null 2>&1
+  w=0; WINOK=0; WINS=""
+  while [ "$w" -lt "$WIN_WAIT" ]; do
+    WINS="$(ask WINS "$(winprobe WINS)")"
+    case "$WINS" in *"$PROG"*) WINOK=1; break ;; esac
+    w=$((w+15)); sleep 15
+  done
+  shot /tmp/shots/p1-wine.ppm
+  WINE_LOG="$(ask WINELOG 'echo "WINELOG_${TAG}=$(tail -c 400 /tmp/wine.log 2>/dev/null | tr "\n" "|")"')"
+  WINE_WIN_STATE=no
+  [ "$WINOK" = 1 ] && WINE_WIN_STATE=yes
+  WINE_VERDICT="$(wine_row_verdict "$DISPLAY_STATE" "${PFX_STATE:-unread}" "$WINE_WIN_STATE" "$WINE_LOG")"
+  case "${WINE_VERDICT%%:*}" in
+    proven)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "proven" ;;
+    failed)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "failed" ;;
+    could-not-measure) claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown})" "p1-wine.png" "could-not-measure" ;;
+    *)       claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: })" "p1-wine.png" "unproven" ;;
+  esac
 fi
 # 2. a .deb opened the way a person would: through its default handler
 # The route a person takes, which is the route orion_host.py takes: the session user runs
