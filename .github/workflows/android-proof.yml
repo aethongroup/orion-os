@@ -906,7 +906,10 @@ jobs:
             # a second rejection is a warning, not a red: the release and the artifact still carry the
             # frames, and a verdict that names no URL is not a lie even when it could not be updated.
             if git fetch origin "$GITHUB_REF_NAME" 2>/tmp/frames-fetch.err; then
-              git rebase FETCH_HEAD 2>/tmp/frames-rebase.err || { git rebase --abort || true; echo "::warning title=the frames result could not be rebased::$(tr '\n' ' ' < /tmp/frames-rebase.err | cut -c1-600)"; }
+              if ! git rebase FETCH_HEAD 2>/tmp/frames-rebase.err; then
+                git rebase --abort || true  # a failed rebase can leave the worktree mid-way and the abort is what puts it back; the warning below names the rebase that failed, and the push after it still reports what happened to the commit
+                echo "::warning title=the frames result could not be rebased::$(tr '\n' ' ' < /tmp/frames-rebase.err | cut -c1-600)"
+              fi
             fi
             if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/frames-push.err; then
               echo "verdict updated: $(jq -c '{frames_url, frames_url_why}' proof/last-run.json)"
