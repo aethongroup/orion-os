@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="va74e51cd643a">
+<meta name="build" content="v43f833b97d80">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -7479,6 +7479,17 @@ function capWords(){
     '#pmStart{border-radius:0;border:1px dashed var(--line)!important}',
     /* render desk */
     '#xbox{width:min(94vw,460px);text-align:start}',
+    /* Above 640px the sheet had no height limit and no scroll. At 1366x657 (a 1366x768 laptop with
+       browser chrome) it stood 717px tall, so its title was cut off above the window edge and the bottom
+       of its action row was cut off below it; at 1024x600 the action row was left as a 4px sliver at the
+       foot of the screen. The page cannot scroll (html and body are overflow:hidden). It now stops at the
+       viewport minus a margin and scrolls; below the height where it would overflow, the action footer
+       takes the same treatment the phone footer already has at the 640px breakpoint, opaque panel behind
+       it and a border across its top, so options scrolling under it read as content under a bar rather
+       than as a cut strip. Above that height nothing changes: the footer keeps the sheet's own surface,
+       so no band appears where the sheet already fits. */
+    '@media (min-width:641px){#xbox{max-height:calc(100dvh - 24px);overflow-y:auto}}',
+    '@media (min-width:641px) and (max-height:740px){#xbox .desk-acts{position:sticky;bottom:0;z-index:3;margin-top:10px;padding:10px 0 2px;background:var(--panel2);border-top:1px solid var(--line)}}',
     '#desk{display:flex;flex-direction:column;gap:10px}',
     '.desk-file{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line);padding-bottom:7px}',
     /* A monospace stack breaks the Arabic joins, so the Arabic face takes the file name instead. This is

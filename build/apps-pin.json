@@ -20,13 +20,13 @@
  "cortex": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "v4f1961160402"
+   "value": "20270101183819"
   },
-  "bytes": 2489113,
-  "files": 34,
+  "bytes": 2021732,
+  "files": 23,
   "live": "https://cortex-datum.pages.dev",
-  "payload_sha256": "5ffd69666afc7e380a219c112fad42db9c353eb9c838c5548d4519885a2a6891",
-  "pinned_at": "2027-01-01 15:59 UTC",
+  "payload_sha256": "0e7b6ecb6d26cb7f6b4a8c8c767a405eda0a8edafbffdc41bad1fc717bc5874e",
+  "pinned_at": "2027-01-01 22:07 UTC",
   "source": {
    "head": null,
    "path": "public",
@@ -121,13 +121,13 @@
  "prism": {
   "build_identity": {
    "kind": "meta-build",
-   "value": "va74e51cd643a"
+   "value": "v43f833b97d80"
   },
-  "bytes": 2840354,
+  "bytes": 2841540,
   "files": 77,
   "live": "https://prism-axd.pages.dev",
-  "payload_sha256": "3ab1ce8d0a7b0ad8f0b45e1e4055e86f9485a08e0e76e2707ae72a07b2dba9a6",
-  "pinned_at": "2027-01-01 15:59 UTC",
+  "payload_sha256": "f754fe7542eddaf4c7376e788c2acf614398ab12b3108cc070a16c532b2505d6",
+  "pinned_at": "2027-01-01 22:07 UTC",
   "source": {
    "head": "00908e960ea7a139f0ccf58b43bac8bbbddb51c5",
    "head_at": "2026-12-30T01:31:05Z",
