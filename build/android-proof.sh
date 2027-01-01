@@ -87,9 +87,19 @@ ASSERTED=0
 # of the line that actually failed with "1". Line 1 is the shebang and is never a command, so
 # skipping it costs nothing and the record keeps the failing line.
 trap 'if [ "$LINENO" != "1" ]; then HARNESS_LINE=$LINENO; fi' DEBUG
+# THE ONE PLACE THE CLAIMS FILE'S FORMAT IS WRITTEN. It is pipe-separated and three fields wide,
+# and both of those are the writer's job, not the caller's: a text that carries a pipe is a
+# truncation nobody can see (run 53132614855's session row), and a fourth field is a row the reader
+# cannot use. This function used to be two printf calls in two places, and both of them appended a
+# fourth field - one a trailing pipe, one "|harness" - which nothing noticed while the reader
+# silently took fields[2]. Run 53156830951 noticed: the reader now refuses a row it cannot hold, and
+# the harness row stopped the boot job with "harness: 4 fields".
+claim_row(){  # kind name text
+  printf '%s|%s|%s\n' "$1" "$2" "$(printf '%s' "${3:-}" | tr '|' '/')" >> "$CLAIMS_FILE"
+}
 harness_stop(){
   printf 'COULD NOT MEASURE: %s (line %s)\n' "$1" "$2" >&2
-  printf 'unmeasured|harness|the harness could not measure this run (%s, line %s)|\n' "$1" "$2" >> "$CLAIMS_FILE"
+  claim_row unmeasured harness "the harness could not measure this run ($1, line $2)"
   exit 3
 }
 need(){  # need VAR... : the variables a claim is about to quote
@@ -111,7 +121,7 @@ harness_guard(){
   HARNESS_RC="${1:-0}"
   if [ "${ASSERTED:-0}" != "1" ] && [ "$HARNESS_RC" != "3" ]; then
     printf 'COULD NOT MEASURE: the harness stopped at line %s before every claim this run intends to write was written\n' "${HARNESS_LINE:-?}" >&2
-    printf 'unmeasured|harness|the harness could not measure this run (stopped at line %s)|harness\n' "${HARNESS_LINE:-?}" >> "$CLAIMS_FILE"
+    claim_row unmeasured harness "the harness could not measure this run (stopped at line ${HARNESS_LINE:-?})"
     HARNESS_RC=3
   fi
   return 0
@@ -157,7 +167,7 @@ claim(){
   # twenty. The words are the row; a delimiter inside them is a truncation nobody can see.
   text="$(printf '%s' "$text" | tr '|' '/')"
   printf 'CLAIM %-10s %s: %s%s\n' "$kind" "$name" "$text" "${ev:+ [$ev]}"
-  printf '%s|%s|%s\n' "$kind" "$name" "$text" >> "$CLAIMS_FILE"
+  claim_row "$kind" "$name" "$text"
 }
 # Every claim, in order, at the end of the log, and the verdict written into the tree as JSON. A
 # run whose answer lives only inside an artifact is a run nobody without repository rights can

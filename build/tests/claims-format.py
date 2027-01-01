@@ -83,6 +83,14 @@ def main():
     else:
         bad("claim() does not sanitise its text, so one pipe in a claim shortens it silently")
 
+    # 3b. one writer, so no second place can invent a fourth field or an unsanitised text
+    writers = [l for l in proof.splitlines() if '>> "$CLAIMS_FILE"' in l]
+    if len(writers) == 1 and "claim_row()" in proof:
+        ok("the claims file is written in exactly one place, so the format cannot be re-invented")
+    else:
+        bad("the claims file is written in %d place(s); a second writer is how the harness row grew a "
+            "fourth field" % len(writers))
+
     # 4. the images probe asks where the images are, not where `waydroid init` would put them
     with open(DAEMON, encoding="utf-8") as fh:
         daemon = fh.read()
