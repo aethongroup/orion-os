@@ -266,6 +266,7 @@ wait_quiet(){
   return 1
 }
 FAILED=()
+CANNOT_RUN=()
 # The failure NAMES answer "which row", not "what it measured". Run 51913154277's boot verdict
 # read "failed=palette-at-boot palette-big launcher-btn-big" and the reading behind each one - the
 # delta the claim had in its hand - was printed to the step log and nowhere a reader could get it:
@@ -319,9 +320,20 @@ claim(){
     # update host answer HTTP 429 and the row could only have been written as a red that blamed
     # the image for the runner's egress.
     could-not-measure) echo "CLAIM could-not-measure $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
+    # A MACHINE THAT COULD NOT RUN THE ROW IS NOT A HARNESS THAT COULD NOT READ IT. "There is no X
+    # server on :0" is a fact about the image; "the probe answered something unreadable" is a fact
+    # about the harness. Both are unmeasured, both are named, and until 2026-12-31 they were the same
+    # word - so anything that grouped or gated on states treated them as one thing, and a reader had
+    # to parse a sentence to tell them apart. It counts as unmeasured, it is listed by name in the
+    # summary, and it is never a pass.
+    could-not-run) echo "CLAIM could-not-run $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage"); CANNOT_RUN+=("$stage") ;;
     failed) echo "CLAIM failed    $stage: $what${artifact:+ [$artifact]}"; FAILED+=("$stage"); FAILED_WHY+=("$stage: $(printf '%s' "$what" | tr '\n' ' ' | cut -c1-240)"); MEASURED=$((MEASURED + 1)) ;;
     limit)  echo "CLAIM limited   $stage: $what${artifact:+ [$artifact]}"; MEASURED=$((MEASURED + 1)) ;;
-    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
+    unproven) echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNMEASURED=$((UNMEASURED + 1)); UNPROVEN+=("$stage") ;;
+    # A STATE NOBODY DEFINED IS A ROW THAT WAS NEVER WRITTEN CORRECTLY. This used to fall through to
+    # unproven, so a typo read as an honest could-not-measure for ever. It is a failure now, and it
+    # says which word it did not know.
+    *) echo "CLAIM REFUSED   $stage: the state '${state}' is not one this harness knows, so the row is not recorded as measured: $what"; MEASURED=$((MEASURED + 1)); FAILED+=("$stage"); FAILED_WHY+=("$stage: unknown state '${state}'") ;;
   esac
   # The row, in the shape the install rows already use, so a reader of the branch gets the sentence
   # and not only the step's conclusion.
@@ -345,7 +357,7 @@ stages_summary(){
     for e in "${EMITTED[@]:-}"; do [ "$e" = "$p" ] && found=1; done
     [ "$found" = 1 ] || missing+=("$p")
   done
-  local line="STAGES planned=${PLANNED} emitted=${#EMITTED[@]} measured=${MEASURED} unmeasured=${UNMEASURED} never-ran=${#missing[@]}"
+  local line="STAGES planned=${PLANNED} emitted=${#EMITTED[@]} measured=${MEASURED} unmeasured=${UNMEASURED} could-not-run=${#CANNOT_RUN[@]} never-ran=${#missing[@]}"
   [ "${#missing[@]}" -gt 0 ] && line="$line (first never reached: ${missing[0]})"
   [ -n "${MACHINE_LOST_AFTER:-}" ] && line="$line; the machine stopped answering after ${MACHINE_LOST_AFTER} at ${SECONDS}s"
   echo "$line"
@@ -2145,7 +2157,7 @@ wine_row_verdict(){ # display(ok|none|unread) prefix(ready|waiting|unread) windo
   case "$d" in
     ok) ;;
     probe-missing) printf 'failed: the image carries no window probe (%s), which is the tool this row needs to prove a display and to see a window; the row cannot judge Wine without it\n' "${PROBE_NEEDS:-wmctrl}"; return 0 ;;
-    no-x) printf 'could not run: %s is on the image and DISPLAY=:0 has no X server, so there is no desktop to open a window on - that is the machine, not Wine\n' "${PROBE_VER:-wmctrl}"; return 0 ;;
+    no-x) printf 'could-not-run: %s is on the image and DISPLAY=:0 has no X server, so there is no desktop to open a window on - that is the machine, not Wine\n' "${PROBE_VER:-wmctrl}"; return 0 ;;
     unreadable) printf 'could-not-measure: the window probe (%s) answered something this row could not read (%s), so nothing here is a fact about Wine\n' "${PROBE_VER:-wmctrl}" "${DISPLAYPROBE_OUT:-no answer}"; return 0 ;;
     *)    printf 'could-not-measure: whether the machine had a display could not be read, so this row has nothing to judge\n'; return 0 ;;
   esac
@@ -2228,6 +2240,9 @@ else
     proven)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "proven" ;;
     failed)  claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "failed" ;;
     could-not-measure) claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "could-not-measure" ;;
+    # THE MACHINE COULD NOT RUN THE ROW, which is its own state now: no X on :0 is a fact about the
+    # image, and the sentence no longer has to open by saying so.
+    could-not-run) claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: }; wine ${WINE_VER:-unknown}, window probe ${PROBE_VER:-none})" "p1-wine.png" "could-not-run" ;;
     *)       claim "programs-wine" "a Windows program (${PROG}) runs under Wine in a window of its own (${WINE_VERDICT#*: })" "p1-wine.png" "unproven" ;;
   esac
 fi
