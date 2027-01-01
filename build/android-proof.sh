@@ -457,7 +457,11 @@ fi
 # the boot stage writes the rows about booting and the install stage writes the rows about the APK;
 # a stage asserting a row it cannot write stops every run with a harness_stop about the harness.
 CLAIMS_BOOT="android-desktop host-speed android-iso-identity android-iso-origin android-binder android-binder-device android-runtime-in-image android-waydroid-session android-compositor-window android-screen android-logcat-boot android-vendor-audio-hal android-boot android-properties android-platform-service machine-state android-properties-selinux"
-CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-app-window android-window android-app-log android-app-running"
+# The two frame rows belong here. frame_changed writes a row every time it is called, unconditionally,
+# and both calls are on the measure path (a3-before -> a4-opened -> a5-running), so a stage that reaches
+# this assertion has written them. Run 53106075618 proved both and the harness then disowned them
+# ("claims written that this stage never declared"), which is a check failing on its own bookkeeping.
+CLAIMS_MEASURE="state-arrival machine-state android-apk-in-image android-install android-frame-a4-opened android-app-window android-window android-frame-a5-running android-app-log android-app-running"
 # Claims a stage may write without intending to: rows that exist on one path only. The fallback row is
 # written when the restore fails and must not be REQUIRED of a run whose restore worked - but it must
 # still be declared, because a row nobody declared is the thing assert_declared exists to stop.
@@ -695,11 +699,18 @@ ASTATE="$(ask ASTATE 'echo "ASTATE_${TAG}=$(tr "\n" "|" < /usr/share/orion/andro
 # the three it is instead of only whether a file exists.
 BFS="$(ask BFS 'echo "BFS_${TAG}=$(sed -n "s/^binderfs=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
 BFY="$(ask BFY 'echo "BFY_${TAG}=$(sed -n "s/^binderfs_why=//p" /usr/share/orion/android/VERSION 2>/dev/null)"' | cutd 800)"
+# The hook also writes the extractor's words uncut to BINDERFS-ERROR.txt, and this reads that first:
+# VERSION's line is a summary capped at 800 characters, and the symbol a modpost failure names sits at
+# the end of a long line. The cap here is the serial console's, not the file's.
+BFY_FULL="$(ask BFYF 'echo "BFYF_${TAG}=$(tr "\n" "|" < /usr/share/orion/android/BINDERFS-ERROR.txt 2>/dev/null)"' | cutd 2000)"
 echo "binderfs in the module: ${BFS:-unread}${BFY:+ (why: $BFY)}"
 case "${BFS:-}" in
   built) BFS_NOTE="" ;;
   "") BFS_NOTE="; VERSION says nothing about binderfs, so this image was built by a hook that predates the record" ;;
-  *) BFS_NOTE="; THE MODULE IS BUILT WITHOUT BINDERFS, so Waydroid has no filesystem to make its nodes from: ${BFY:-VERSION records no reason} (VERSION keeps that line to 800 characters, and this is all of it)" ;;
+  *) BFS_WHY="${BFY_FULL:-${BFY:-VERSION records no reason}}"
+     BFS_CUT=""
+     [ -n "${BFY_FULL:-}" ] || BFS_CUT=" (VERSION keeps that line to 800 characters, and this is all of it)"
+     BFS_NOTE="; THE MODULE IS BUILT WITHOUT BINDERFS, so Waydroid has no filesystem to make its nodes from: ${BFS_WHY}${BFS_CUT}" ;;
 esac
 echo "android STATE: ${ASTATE:-none}"
 KOPATH="$(ask AKP 'echo "AKP_${TAG}=$(sed -n "s/^binder_module=//p" /usr/share/orion/android/VERSION 2>/dev/null)"')"
@@ -715,7 +726,7 @@ KOFILE_SQ="$(printf '%s' "${KOFILE:-missing}" | tr -s 'a-z')"
 case "${KOFILE_SQ}" in
   *present*) : ;;
   *)
-    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names}; the image says ${ASTATE:-nothing about why}; the build's own record of the module: binderfs '${BFS:-not recorded}', ${BFY:-no reason recorded})" "serial-android.log"
+    claim failed "android-binder" "the image carries a binder module for its own kernel (no module file at ${KOPATH:-the path its VERSION names}; the image says ${ASTATE:-nothing about why}; the build's own record of the module: binderfs '${BFS:-not recorded}', ${BFY_FULL:-${BFY:-no reason recorded}})" "serial-android.log"
     exit 1 ;;
 esac
 # The build writes the vermagic it measured into the image's own VERSION file, and the guest's
