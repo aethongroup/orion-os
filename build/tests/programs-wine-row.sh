@@ -33,17 +33,31 @@ awk 'index($0,"wine_row_verdict(){")==1{on=1} on{print} on&&/^\}/{exit}' "$SRC" 
 
 LOG='wine: created the configuration directory /home/orion/.wine|wine: Bad EXE format for notepad|'
 
-# ---- 1. NO DISPLAY. An empty window list proves nothing, and the row must not judge. ----
-A="$(DISPLAYPROBE_OUT="NO-DISPLAY" wine_row_verdict none unread unread "")"
+# ---- 1. THE THREE WORLDS THAT LOOK ALIKE. Each gets its own state and its own words. ----
+# The probe is not on the image: a defect in the image, named, with the tool it needs - not a quiet
+# could-not-measure that would repeat for ever and read as honesty.
+A="$(wine_row_verdict probe-missing unread unread "")"
 case "$A" in
-  could-not-measure:*"no display"*) pass "no display is a could-not-measure, not a verdict: ${A#*: }" ;;
-  *) fail "no display produced: $A" ;;
+  failed:*"no window probe (wmctrl)"*) pass "a missing probe is a failure that names the tool: ${A#*: }" ;;
+  *) fail "a missing probe produced: $A" ;;
 esac
-# An unreadable display is the same: nothing to judge.
-case "$(wine_row_verdict unread ready no "")" in
-  could-not-measure:*) pass "a display that could not be read is a could-not-measure" ;;
-  *) fail "an unreadable display produced: $(wine_row_verdict unread ready no "")" ;;
+# The probe is there and the machine has no X: the machine, not Wine, and it says so in those words.
+A2="$(PROBE_VER="wmctrl 1.07" wine_row_verdict no-x unread unread "")"
+case "$A2" in
+  *"could not run:"*"no X server"*) pass "no X is a could-not-run in its own words, with the probe's version: ${A2#*: }" ;;
+  *) fail "no X produced: $A2" ;;
 esac
+# The probe answered something unreadable: could-not-measure, carrying what it said.
+A3="$(PROBE_VER="wmctrl 1.07" DISPLAYPROBE_OUT="???" wine_row_verdict unreadable ready no "")"
+case "$A3" in
+  could-not-measure:*"could not read (???)"*) pass "an unreadable probe answer is a could-not-measure carrying it: ${A3#*: }" ;;
+  *) fail "an unreadable probe answer produced: $A3" ;;
+esac
+# The three must not share a state: a rule that collapsed them would be the defect this split exists
+# for.
+states="$(printf '%s\n%s\n%s\n' "${A%%:*}" "${A2%%:*}" "${A3%%:*}" | sort -u | wc -l | tr -d ' ')"
+[ "$states" = "3" ] && pass "a missing probe, no X and an unreadable answer are three different states" \
+  || fail "the three worlds collapsed into $states state(s): ${A%%:*} / ${A2%%:*} / ${A3%%:*}"
 
 # ---- 2. THE PREFIX WAS STILL BEING CREATED. The program was never started. ----
 B="$(WINEBOOT_LOG='fixme: ...|' PFX_WAIT=300 wine_row_verdict ok waiting no "")"
@@ -94,9 +108,15 @@ grep -q 'wine_row_verdict "\$DISPLAY_STATE"' "$SRC" \
   && pass "the row's verdict comes from the three inputs, not from the window list alone" \
   || fail "the row does not pass the display, the prefix and the window to the verdict"
 # A display probe that cannot reach a display must not be able to reach the unproven branch.
-grep -q 'DISPLAY_STATE=none' "$SRC" \
-  && pass "a probe with no display sets a state the verdict reads" \
-  || fail "the row has no display state, so a blind probe still reaches a verdict"
+grep -q 'command -v wmctrl' "$SRC" \
+  && pass "the row checks that the probe itself is on the image" \
+  || fail "the row never checks for the probe, so a missing instrument would read as an honest could-not-measure for ever"
+grep -q 'DISPLAY_STATE=probe-missing' "$SRC" \
+  && pass "a missing probe sets a state the verdict reads as a failure" \
+  || fail "the row has no probe-missing state"
+grep -c 'window probe ${PROBE_VER' "$SRC" | grep -qx 3 \
+  && pass "all three judged sentences name the probe and its version" \
+  || fail "the claim sentences do not carry the probe version"
 
 echo
 [ "$FAILS" -eq 0 ] && echo "all checks passed" || echo "$FAILS check(s) failed"
