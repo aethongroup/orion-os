@@ -566,6 +566,42 @@ def session_running(env):
             out.strip().replace("\n", " | ")[:200])
 
 
+def session_owner():
+    """Which process is the session, how long it has been up, and what started it."""
+    try:
+        pids = [p for p in os.listdir("/proc") if p.isdigit()]
+    except OSError:
+        return "no /proc, so the session's owner is not named"
+    for pid in pids:
+        try:
+            with open("/proc/%s/cmdline" % pid, "rb") as fh:
+                cmd = fh.read().replace(b"\0", b" ").decode("utf-8", "replace").strip()
+        except OSError:
+            continue
+        if "waydroid" not in cmd or "session" not in cmd or " start" not in (" " + cmd):
+            continue
+        age = "unknown age"
+        try:
+            with open("/proc/%s/stat" % pid) as fh:
+                fields = fh.read().rsplit(")", 1)[-1].split()
+            with open("/proc/uptime") as fh:
+                uptime = float(fh.read().split()[0])
+            age = "%ds" % max(0, int(uptime - float(fields[19]) / 100.0))
+        except (OSError, IndexError, ValueError):
+            pass
+        parent = "unknown parent"
+        try:
+            with open("/proc/%s/stat" % pid) as fh:
+                ppid = fh.read().rsplit(")", 1)[-1].split()[1]
+            with open("/proc/%s/cmdline" % ppid, "rb") as fh:
+                parent = "pid %s (%s)" % (ppid, fh.read().replace(b"\0", b" ").decode(
+                    "utf-8", "replace").strip()[:80])
+        except (OSError, IndexError):
+            pass
+        return "pid %s, up %s, started by %s" % (pid, age, parent)
+    return "no waydroid session process found, so what answered is not this machine's session"
+
+
 def ensure_session():
     """The compositor, the container and the Android session, started if they are not up."""
     rc = start_compositor()
@@ -605,7 +641,12 @@ def ensure_session():
         return rc
     running, detail = session_running(env)
     if running:
-        say("session", "ok", "already running")
+        # NAMED, NOT ASSERTED. "already running" is a claim about this machine that a reader cannot
+        # check and that, on a cold boot, should be impossible: nothing here started a session, so
+        # something else did. The row says which process it is, since when, and who its parent is -
+        # so a session left behind by an earlier step, a hook, or a person is named rather than
+        # inferred, and the next run can say whether it was the same one.
+        say("session", "ok", "already running: %s (%s)" % (detail, session_owner()))
         return 0
     # The session is the person's, not root's. Waydroid's own documentation says not to start it
     # with sudo, and run 50646661644 measured why: started as root the session manager has neither

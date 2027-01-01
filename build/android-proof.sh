@@ -149,6 +149,13 @@ claim(){
       esac ;;
     esac
   fi
+  # A CLAIM TEXT CANNOT CARRY THE FORMAT'S OWN DELIMITER. The claims file is pipe-separated, and
+  # write-proof-verdict reads three fields - so a text containing a pipe was silently cut at the
+  # first one. Run 53132614855's session row is the case: it read "start exit 3: ORIONANDROID
+  # compositor ok ... (pixman, runtime dir /run/user/1000" and stopped mid-parenthesis, because the
+  # client's output had been joined with pipes and the rest of the sentence was in fields four to
+  # twenty. The words are the row; a delimiter inside them is a truncation nobody can see.
+  text="$(printf '%s' "$text" | tr '|' '/')"
   printf 'CLAIM %-10s %s: %s%s\n' "$kind" "$name" "$text" "${ev:+ [$ev]}"
   printf '%s|%s|%s\n' "$kind" "$name" "$text" >> "$CLAIMS_FILE"
 }

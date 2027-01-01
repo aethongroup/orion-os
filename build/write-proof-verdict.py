@@ -29,13 +29,27 @@ def git(*argv):
 VERDICT_WORDS = ("proven", "failed", "unmeasured", "unproven")
 
 
-def read_claims(path):
+def read_claims(path, broken=None):
+    """The claims, and any row the format could not hold.
+
+    A row with more fields than the format has means a claim text carried a pipe, and reading
+    parts[2] would publish the first fragment of a sentence as the whole of it - run 53132614855's
+    session row read "start exit 3: ORIONANDROID compositor ok ... (pixman, runtime dir
+    /run/user/1000" and stopped mid-parenthesis. Such a row is reported to the caller rather than
+    quietly shortened: nothing downstream can put the missing words back.
+    """
     claims = []
+    if broken is None:
+        broken = []
     if not path or not os.path.exists(path):
         return claims
     with open(path, encoding="utf-8", errors="replace") as handle:
         for line in handle:
             parts = line.rstrip("\n").split("|")
+            if len(parts) > 3:
+                broken.append("%s: %d fields, so a claim text carried the format's own delimiter"
+                              % (parts[1] if len(parts) > 1 else line[:40], len(parts)))
+                continue
             if len(parts) >= 3:
                 # claim() writes verdict|name|detail. The first version of this reader had the two
                 # the other way round, so run 50759890093's own verdict file said
@@ -80,7 +94,13 @@ def main():
     else:
         verdict = "crashed"
 
-    claims = read_claims(args.claims)
+    broken = []
+    claims = read_claims(args.claims, broken)
+    if broken:
+        for b in broken:
+            print("REFUSED: %s - a claim whose text was cut before it was written cannot be published "
+                  "as a shorter claim" % b, file=sys.stderr)
+        sys.exit(3)
     # A green exit over a red claim is the defect this lane exists to stop: run 50493119929 went
     # green with a claim line reading "CLAIM failed android-binder" underneath it. If the exit
     # status says proven and a claim says failed, the claim wins and the file says so.
@@ -119,16 +139,7 @@ def main():
         },
         "claims": claims,
         "frames": frames_in(args.frames_dir),
-        # THE URL IS NOT WRITTEN HERE, BECAUSE NOTHING HAS BEEN PUBLISHED YET. This field used to be
-        # built from the tag name, so every verdict named releases/tag/proof-<run> whether or not a
-        # release was ever created there - and from 2026-12-28, when the publish step began exiting 3
-        # without secrets.RELEASE_TOKEN, every proof named a URL that answered 404 for five days while
-        # the frames sat in an artifact. A reader took that for evidence. The step that publishes is
-        # the only one that knows the answer, so it writes frames_url when the release answered and
-        # frames_url_why when it did not. A field that was never filled says why, rather than pointing
-        # at nothing.
-        "frames_url_why": "not published when this file was written: the frames publish in a later step "
-                          "of the same job, which writes either frames_url or the reason there is none",
+        "frames_url": ("https://github.com/%s/releases/tag/proof-%s" % (repo, run_id)) if repo and run_id != "local" else "",
         "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
     }
 

@@ -287,6 +287,19 @@ def initialized():
     return ""
 
 
+def _images_probe():
+    """The images row's command: the directory waydroid will use, named, then what is in it."""
+    where = images_where()
+    if where:
+        return ("echo 'images at %s, where waydroid will look'; "
+                "ls -ld %s 2>&1; stat -c '%%n %%s' %s/system.img %s/vendor.img 2>&1"
+                % (where, where, where, where))
+    looked = ", ".join([os.path.join(DATA, "images"), IMAGES,
+                        "/usr/share/waydroid-extra/images", "/etc/waydroid-extra/images"])
+    return ("echo 'no directory holds both system.img and vendor.img; looked at: %s'; "
+            "ls -ld %s 2>&1" % (looked, looked))
+
+
 def images_where():
     """The first directory that holds both images, in the order the runtime can use them.
 
@@ -1322,7 +1335,14 @@ def main(argv):
             # container" and stopped there. These two ask the question underneath it: are the images
             # the container is made of on the machine at all, and is binderfs a mount or only a
             # kernel feature.
-            ("images", "ls -ld /var/lib/waydroid /var/lib/waydroid/images 2>&1; stat -c '%n %s' /var/lib/waydroid/images/system.img /var/lib/waydroid/images/vendor.img 2>&1"),
+            # THE PROBE ASKS THE PLACE THE IMAGES ARE, NOT THE PLACE `waydroid init` WOULD FILL.
+            # Run 53132614855 read "ls: cannot access '/var/lib/waydroid/images'" while
+            # android-runtime-in-image was proven in the same run: the hook stages the images at
+            # /usr/share/waydroid-extra/images and the disc points /usr/share/orion/android/images
+            # at it, so the probe was reporting a missing runtime that was on the disc. It asks
+            # images_where() now - the same function the rest of this program uses - and prints the
+            # directory it looked in, so a row that finds nothing says where it looked.
+            ("images", _images_probe()),
             ("binderfs", "grep -c binderfs /proc/filesystems 2>&1; mount 2>/dev/null | grep -e binder -e waydroid || echo 'binder not mounted'"),
         ):
             try:
