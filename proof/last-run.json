@@ -1,10 +1,10 @@
 {
-  "generated_at": "2027-01-01T09:03:00Z",
-  "head_sha": "aa1fc00de24bc3745ffc80c67cf4901b4e5d61b5",
-  "run_id": "53106075618",
-  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53106075618",
-  "exit_code": 3,
-  "verdict": "unmeasured",
+  "generated_at": "2027-01-01T11:07:55Z",
+  "head_sha": "598110aa418c2bfdd8d107bc548a8642208520b5",
+  "run_id": "53118327297",
+  "run_url": "https://github.com/aethongroup/orion-os/actions/runs/53118327297",
+  "exit_code": 1,
+  "verdict": "failed",
   "green_exit_over_a_failed_claim": false,
   "iso": {
     "name": "orbit-os-0.9-amd64.iso",
@@ -22,12 +22,12 @@
     {
       "name": "state-arrival",
       "verdict": "proven",
-      "detail": "the machine arrived: vm-state.gz is 23218060473 bytes, saved by unknown"
+      "detail": "the machine arrived: vm-state.gz is 25880895816 bytes, saved by unknown"
     },
     {
       "name": "machine-state-fallback",
       "verdict": "failed",
-      "detail": "this job fell back to a boot from zero because the restore did not answer, so every row below was measured on a machine booted from scratch and this run proves nothing about the restore path, whatever the install and the window say (the guest did not answer after restoring vm-state.gz (23218060473 bytes, saved by unknown) within 685s; the file read is NOT the file written (wrote unrecorded, read 2ceedecdf2a3bc19368f3c047726ef80ae69bfc297fc3f915ce46328f50fcdcd); NOT the machine that was saved (this run started \"-accel kvm -cpu H ...[cut at 300, 313 more])"
+      "detail": "this job fell back to a boot from zero because the restore did not answer, so every row below was measured on a machine booted from scratch and this run proves nothing about the restore path, whatever the install and the window say (the guest did not answer after restoring vm-state.gz (25880895816 bytes, saved by unknown) within 766s; the file read is NOT the file written (wrote unrecorded, read 42e87ab123bdb36e3035d485c24a43e1fefbe97031232821b988857c7c5881b6); NOT the machine that was saved (this run started \"-accel kvm -cpu H ...[cut at 300, 313 more])"
     },
     {
       "name": "android-desktop",
@@ -37,7 +37,7 @@
     {
       "name": "machine-state",
       "verdict": "unmeasured",
-      "detail": "state-not-restored: the guest did not answer after restoring vm-state.gz (23218060473 bytes, saved by unknown) within 685s; the file read is NOT the file written (wrote unrecorded, read 2ceedecdf2a3bc19368f3c047726ef80ae69bfc297fc3f915ce46328f50fcdcd); NOT the machine that was saved (this run started \"-accel kvm -cpu Haswell\", the save was \"unrecorded\" on host \"unrecorded\"); QEMU exited 1 after 685s, so the guest never got the chance to answer: this is a machine that refused the restore, not a guest that stayed silent; QEMU said: qemu-system-x86_64: error while loading state section id 2(ram) ; the console's last bytes were: ; this run boots from zero and pays the whole boot inside its own budget"
+      "detail": "state-not-restored: the guest did not answer after restoring vm-state.gz (25880895816 bytes, saved by unknown) within 766s; the file read is NOT the file written (wrote unrecorded, read 42e87ab123bdb36e3035d485c24a43e1fefbe97031232821b988857c7c5881b6); NOT the machine that was saved (this run started \"-accel kvm -cpu Haswell\", the save was \"unrecorded\" on host \"unrecorded\"); QEMU exited 1 after 766s, so the guest never got the chance to answer: this is a machine that refused the restore, not a guest that stayed silent; QEMU said: qemu-system-x86_64: error while loading state section id 2(ram) ; the console's last bytes were: ; this run boots from zero and pays the whole boot inside its own budget"
     },
     {
       "name": "host-speed",
@@ -47,22 +47,22 @@
     {
       "name": "android-iso-identity",
       "verdict": "proven",
-      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4330174464 bytes, sha256 93f49d7814fc4cf820a5756e6c5711468eaab347b016f0e4138415d267151f22, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
+      "detail": "which disc this run booted (orbit-os-0.9-amd64.iso, 4330174464 bytes, sha256 d4a4f65fd789bd3c61fe4e571f0462ca25f05bf4c6b84ad524553d72e39af9dc, the hash that travelled with the build, from SHA256SUMS.txt beside it)"
     },
     {
       "name": "android-iso-origin",
       "verdict": "proven",
-      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on aa1fc00 of main)"
+      "detail": "this disc was built by this run, with the runtime staged (android_image=1) (built here by build/build.sh on 598110a of main)"
     },
     {
       "name": "android-binder",
       "verdict": "proven",
-      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed); THE MODULE IS BUILT WITHOUT BINDERFS, so Waydroid has no filesystem to make its nodes from: make[1]: *** [/usr/src/linux-headers-6.1.0-50-common/scripts/Makefile.modpost:127: /usr/src/orion-binder/Module.symvers] Error 1 (VERSION keeps that line to 800 characters, and this is all of it)"
+      "detail": "binder_linux is on the disc at /lib/modules/6.1.0-50-amd64/extra/binder_linux.ko, built for 6.1.0-50-amd64 SMP preempt mod_unload modversions , and this kernel is 6.1.0-50-amd64 (modinfo reads it as: none; depmod index: not-indexed); THE MODULE IS BUILT WITHOUT BINDERFS, so Waydroid has no filesystem to make its nodes from: ERROR: modpost: \"put_ipc_ns\" [/usr/src/orion-binder/binder_linux.ko] undefined!"
     },
     {
       "name": "android-binder-device",
       "verdict": "proven",
-      "detail": "the driver loads and Android's device node appears (crw------- 1 08:37 /dev/binder)"
+      "detail": "the driver loads and Android's device node appears (crw------- 1 10:42 /dev/binder)"
     },
     {
       "name": "android-runtime-in-image",
@@ -72,7 +72,7 @@
     {
       "name": "android-logcat-boot",
       "verdict": "failed",
-      "detail": "Android's own log from boot was not captured: the capture holds text that is not logcat ([08:444:51] WayDroid container is STOPPED), so the tool that was asked for the log did not give it"
+      "detail": "Android's own log from boot was not captured: the capture holds text that is not logcat ([10:449:43] WayDroid container is STOPPED), so the tool that was asked for the log did not give it"
     },
     {
       "name": "android-vendor-audio-hal",
@@ -85,14 +85,14 @@
       "detail": "waydroid's session is running on this machine (start exit 3: ORIONANDROID compositor ok weston on /run/user/1000/wayland-orion-android (pixman, runtime dir /run/user/1000)"
     },
     {
-      "name": "container facts dmesg rc=0 [ 9.841617] audit: type=1400 audit(1798792675.584:2): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"/usr/bin/lxc-start\" pid=1330 comm=\"apparmor_parser\" ",
+      "name": "container facts dmesg rc=0 [ 9.512308] audit: type=1400 audit(1798800166.368:2): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"/usr/bin/lxc-start\" pid=1301 comm=\"apparmor_parser\" ",
       "verdict": "unmeasured",
-      "detail": " [ 10.2058817] audit: type=1400 audit(1798792675.952:3): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"lxc-container-default\" pid=1371 comm=\"apparmor_parser\" "
+      "detail": " [ 9.9827336] audit: type=1400 audit(1798800166.840:3): apparmor=\"STATUS\" operation=\"profile_load\" profile=\"unconfined\" name=\"lxc-container-default\" pid=1305 comm=\"apparmor_parser\" "
     },
     {
-      "name": "container facts images rc==1 ls: cannot access '/var/lib/waydroid/images': No such file or directory ",
+      "name": "container facts images rrc=1 ls: cannot access '/var/lib/waydroid/images': No such file or directory ",
       "verdict": "unmeasured",
-      "detail": " drwxr-xr-x 1 root root 180 Jan 1 08:41 /var/lib/waydroid "
+      "detail": " drwxr-xr-x 1 root root 180 Jan 1 10:46 /var/lib/waydroid "
     },
     {
       "name": "container facts binderfs rc=0 0 ",
@@ -107,12 +107,12 @@
     {
       "name": "android-boot",
       "verdict": "unmeasured",
-      "detail": "Android finished booting inside the container (boot_completed=unread via no reader answered (getprop exit 1: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60, 50 more]; waydroid shell exit 0: [08:45:40] WayDroid container is STOPPED; pproperty area: lxc-attach: waydroid ...[cut at 20, 89 more]); probe ran at 2027-01-01T08:45:40Z)"
+      "detail": "Android finished booting inside the container (no boot row: the probe did not get that far; the probe ran at 2027-01-01T10:50:32Z)"
     },
     {
       "name": "android-properties",
       "verdict": "unmeasured",
-      "detail": "Android's properties can be read inside the container (the probe could not reach the container: rc=1 lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at 60,  162 more])"
+      "detail": "Android's properties can be read inside the container (the probe could not reach the container: rc=1 lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_contex ...[cut at  60, 162 more])"
     },
     {
       "name": "android-properties-selinux",
@@ -122,7 +122,7 @@
     {
       "name": "android-platform-service",
       "verdict": "failed",
-      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 2 names in alll (waydroid said unread)) :: crash buffer: no abort names in the crash buffer (exit 1) :: holds: lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_context: 406 Connection refused - Failed to get init pid / lxc-attach: waydroid: ../src/lxc/attach.c: lxc_attach: 1470 Connection refused - Failed to get attach coontext"
+      "detail": "Android registered waydroidplatform with its servicemanager (the list answered and the name is not in it: 2 names in all (waydroid said unread)) :: crash buffer: no abort names in the crash buffer (exit 1) :: holds: ORIONANDROID container servicesliist lxc-attach: waydroid: ../src/lxc/attach.c: get_attach_context: 406 Connection refused - Failed to get init pid / lxc-attach: waydroid: ../src/lxc/attach.c: lxc_attach: 1470 Connection refused - Failed to get attach context"
     },
     {
       "name": "android-screen",
@@ -142,7 +142,7 @@
     {
       "name": "android-frame-a4-opened",
       "verdict": "proven",
-      "detail": "a4-opened differs from a3-before (a3-before 69c7f0f0b6a03a0ef14ab063142f750ae07cfd70447e557c3811e4a5ae4df09e, a4-opened 3e060617f3a3c42003294a6a8112e57720e14a7ec97efc96ef1057fe1bacc5dd), so the frame is a photograph of the app opened, which is what the launch above claims"
+      "detail": "a4-opened differs from a3-before (a3-before dfa1ed4d9834f515a2e9fbf89dec12688fab1138ae75cfdc649efcfaf49f9c11, a4-opened 8001cfbb6fd9af1958b2e3a646335067102e6586ce93e5510e7daf2666b4a2ed), so the frame is a photograph of the app opened, which is what the launch above claims"
     },
     {
       "name": "android-app-window",
@@ -157,7 +157,7 @@
     {
       "name": "android-frame-a5-running",
       "verdict": "proven",
-      "detail": "a5-running differs from a4-opened (a4-opened 3e060617f3a3c42003294a6a8112e57720e14a7ec97efc96ef1057fe1bacc5dd, a5-running 85566cb86ebb8c34dfe2be3466b9a1d10c91cdbb29962cc466fbe67884c8175e), so the frame is a photograph of the app still running, after the two log reads above"
+      "detail": "a5-running differs from a4-opened (a4-opened 8001cfbb6fd9af1958b2e3a646335067102e6586ce93e5510e7daf2666b4a2ed, a5-running a00d494fcfdf2ecb0a2a7e40025c262df88d2341737a184fc6ed05852898c31b), so the frame is a photograph of the app still running, after the two log reads above"
     },
     {
       "name": "android-app-log",
@@ -168,11 +168,6 @@
       "name": "android-app-running",
       "verdict": "failed",
       "detail": "the app's own code runs inside ORBIT (no moving counter: 'unread' then 'unread')"
-    },
-    {
-      "name": "harness",
-      "verdict": "unmeasured",
-      "detail": "the harness could not measure this run (claims written that this stage never declared: android-frame-a4-opened android-frame-a5-running, line 1370)"
     }
   ],
   "frames": [
@@ -183,7 +178,7 @@
     "a4-opened.png",
     "a5-running.png"
   ],
-  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-53106075618",
+  "frames_url": "https://github.com/aethongroup/orion-os/releases/tag/proof-53118327297",
   "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
   "known_gaps": [],
   "known_gap_lines": {}
