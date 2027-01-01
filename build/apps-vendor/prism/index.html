@@ -3,7 +3,7 @@
 <head><meta name="color-scheme" content="dark">
 
 <meta charset="UTF-8">
-<meta name="build" content="v7ddd5025855b">
+<meta name="build" content="va74e51cd643a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#07040a">
 <style>/* PRISM paints its own dark from the first frame: no white or light flash between the
@@ -458,6 +458,12 @@ html[data-theme=dark] .abdmkl{display:inline-block}
   #mediaGrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
   #xmodal,#pmod,#musicOv,#sfxOv{align-items:flex-end}
   #xbox,#pmbox,#musicBox,#sfxBox{width:100%;max-width:100%;border-radius:18px 18px 0 0;max-height:78dvh;overflow-y:auto;padding-bottom:calc(18px + var(--sab))}
+  /* Measured at a 390x693 phone: the export sheet's four action controls sat at y=722 to y=864, every one of
+     them below the fold, in a sheet that scrolls without saying so. A tap by position hit the page behind the
+     button and the export read as broken. The action footer sticks to the bottom edge of the sheet, so the
+     confirm, the split row, the snapshot and the cancel are on screen the moment the sheet opens, and the
+     format and quality options above them still scroll. */
+  #xbox .desk-acts{position:sticky;bottom:0;z-index:3;margin-top:10px;padding:10px 0 2px;background:var(--panel2);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 }
 /* Narrow widths: the toolbar used to push the brand block off the edge (worst in RTL, where the
    start edge is the right one). The toolbar now scrolls the way #transport and #tlHead already do,
@@ -870,6 +876,7 @@ body.is-desktop #modeBar{-webkit-app-region:no-drag}
 html[data-theme=light] #topbar button.accent:where(:not(#btnExport:active)),html[data-theme=light] #topbar button.on,html[data-theme=light] #transport button.accent,html[data-theme=light] #transport button.on,html[data-theme=light] #panel button.accent,html[data-theme=light] #panel button.on,html[data-theme=light] button.accent,html[data-theme=light] button.on{box-shadow:0 3px 0 rgba(0,0,0,.20),0 7px 16px rgba(0,0,0,.14)}
 </style><script src="colormix-probe.js"></script>
 <link rel="stylesheet" href="soft-glass.css">
+<link rel="stylesheet" href="prism-editor.css">
 </head>
 <body style="background:var(--bg,#07040A)">
 <div id="prismOpenBoot" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483000;background:#07040A;display:flex;align-items:center;justify-content:center"><img alt="" src="data:image/webp;base64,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" style="width:29.6vmin;height:29.6vmin;object-fit:contain"></div>
@@ -2005,7 +2012,12 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
    0:04.0" as a number with two decimal points. The digits were right and the marks around them were not,
    so the separator is spaced rather than the tenths dropped - dropping them would change what the number
    says, which is a different thing from making it readable. */
-const fmtT=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+"\u200A:\u200A"+s.toFixed(1).padStart(4,"0")};
+/* BIDI: the timecode isolates itself here, at the formatter, with LRI/PDI (U+2066/U+2069). A hair space
+   is a neutral, and in an RTL paragraph the bidi algorithm reorders around it: #tlInfo printed "18.0 : 0"
+   and read as 18.0.0, while #timeLabel was fine only because dir="ltr" sits on that element. A readout
+   should not have to remember to protect itself, so the string carries its own direction and every
+   consumer of fmtT is safe. The spacing above is kept: isolating costs no width. */
+const fmtT=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return "\u2066"+m+"\u200A:\u200A"+s.toFixed(1).padStart(4,"0")+"\u2069"};
 
 /* ---------- i18n ---------- */
 /* Every string in this dictionary is a KEY, not just a label: i18n/<code>.json is keyed by the English
@@ -7795,7 +7807,6 @@ function capWords(){
       try { splitExport(end, mins * 60, "mp4", st.scale); } catch (e) { try { console.error(e); } catch (e2) {} }
     };
     spBox.appendChild(spBtn);
-    desk.appendChild(spBox);
 
     function spDur(t) {
       var m = Math.floor(t / 60), s2 = t - m * 60;
@@ -7821,8 +7832,6 @@ function capWords(){
     bar.onclick = function () {
       try { runExport(end, st.fmt, st.q, st.scale); } catch (e) { try { console.error(e); } catch (e2) {} }
     };
-    desk.appendChild(bar);
-
     var row = D.createElement("div");
     row.className = "desk-row";
     var png = D.createElement("button");
@@ -7835,7 +7844,14 @@ function capWords(){
     cl.onclick = function () { $("xmodal").classList.remove("open"); };
     row.appendChild(png);
     row.appendChild(cl);
-    desk.appendChild(row);
+    /* The action footer: confirm, split, snapshot, cancel. It sticks to the bottom of the sheet so none of
+       the four ends up below the fold on a small phone. */
+    var acts = D.createElement("div");
+    acts.className = "desk-acts";
+    acts.appendChild(spBox);
+    acts.appendChild(bar);
+    acts.appendChild(row);
+    desk.appendChild(acts);
 
     function sync() {
       try { syncSplit(); } catch (e) {}
@@ -9111,5 +9127,6 @@ html[lang^="ar"] *:not(.brand-mark), html[dir="rtl"] *:not(.brand-mark), [lang^=
 var r=document.documentElement;r.setAttribute("data-theme",q);
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=q==="light"?"#f3f4fa":"#07040a";}catch(e){}})()
 </script>
+<script src="prism-editor.js"></script>
 </body>
 </html>
