@@ -828,8 +828,15 @@ def ensure_screen():
     # the one that lied. The window row is the window's source; this row says what is still missing
     # after it, which in that run was Android's boot and not the window at all.
     if seen_window:
-        missing = ("the compositor's window was there (%s) and Android never reported boot_completed=1 "
-                   "or waydroidplatform, so the screen never drew" % (seen_window[2] or seen_window[0]))
+        # WHAT THIS ROW SAW, NOT WHAT THE MACHINE DID. This used to read "Android never reported
+        # boot_completed=1 or waydroidplatform", which is the probe's fact stated by the screen row -
+        # the second answer to one question that run 51138948050 was made of. The number, the deadline
+        # and the owner are all still here: the row's own evidence, in the time it was allowed, and the
+        # row that is allowed to decide boot.
+        missing = ("the compositor's window was there (%s); in %ds of the %ds it was allowed this row "
+                   "never saw boot_completed=1 or waydroidplatform, and the screen never drew; "
+                   "the probe's boot row is the single source"
+                   % (seen_window[2] or seen_window[0], waited, BOOT_WAIT))
     else:
         missing = ("no window from %s was on the desktop at any point in %ds, of the %ds it was allowed"
                    % (os.path.basename(COMPOSITOR), waited, BOOT_WAIT))
