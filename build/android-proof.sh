@@ -782,7 +782,7 @@ esac
 
 # ---- 2. the driver loads and Android's device appears ----
 orion_phase "loading binder"
-RC_B="$(run_rc b1 'sudo -n orion-androidd run binder' 180)"
+RC_B="$(run_rc b1 'sudo -n /usr/local/bin/orion-androidd run binder' 180)"
 DEV="$(ask ADEV 'echo "ADEV_${TAG}=$(ls -l /dev/binder 2>/dev/null | cut -d" " -f1,9- || echo missing)"')"
 echo "binder load exit: ${RC_B:-no answer}; device: ${DEV:-unread}"
 # The driver's own words. "Loaded and no device" is two different faults - the node was never
@@ -855,7 +855,7 @@ RC_S="$(run_rc s1 "export DISPLAY=:0; orion-android start > /tmp/android-start.l
 # The daemon's own row is the only thing that can say whether the capture started, so it is not
 # discarded: run 51085960163 threw it away with >/dev/null and the verdict then could not tell a
 # capture that never started from a capture that started and stayed empty.
-ask LOGCATBOOT 'sudo -n orion-androidd run logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
+ask LOGCATBOOT 'sudo -n /usr/local/bin/orion-androidd run logcatboot; echo "LOGCATBOOT_${TAG}=asked"' >/dev/null
 # The window says it is a window: the first 60 lines, and how many earlier lines the row did not
 # show. A claim that quotes a window without saying so reads like the whole file.
 LOGCAT_HEAD="$(ask ALOGCATBOOT 'echo "ALOGCATBOOT_${TAG}=$(f=/tmp/orion-android-logcat.log; head -60 "$f" 2>/dev/null | tr "\n" "|"; t=$(wc -l < "$f" 2>/dev/null); [ -n "$t" ] && [ "$t" -gt 60 ] && printf "[... %d later lines not shown]|" $((t-60)))"' | cutd 3000)"
@@ -895,7 +895,7 @@ fi
 # The audio HAL, asked inside the container: missing package, or a version that does not match what
 # Android asked for. Run 51138948050's own log named both halves - 4.0 asked for, 2.0-service looked
 # for - and this row says which it is.
-ask VENDORHAL 'sudo -n orion-androidd run vendorhal; echo "VENDORHAL_${TAG}=asked"' >/dev/null
+ask VENDORHAL 'sudo -n /usr/local/bin/orion-androidd run vendorhal; echo "VENDORHAL_${TAG}=asked"' >/dev/null
 VENDORHAL_ROW="$(grep -a -o 'container vendorhal .*' "$LOG" 2>/dev/null | tail -1)"
 # The HAL binary and the path init asks for are two facts, and run 51209383317 showed why they must
 # not be one row: the image held android.hardware.audio.service (AIDL) while init asked for
@@ -925,7 +925,7 @@ START_LOG="$(ask ASLOG 'echo "ASLOG_${TAG}=$(tr "\n" "|" < /tmp/android-start.lo
 # "mkdir exit 1 (lxc-a". A row whose answer is the reason the run exists gets its own grep.
 META_ROW="$(ask AMETA 'echo "AMETA_${TAG}=$(grep -aE "metadatacreate|attachfail" /tmp/android-start.log 2>/dev/null | tr "\n" "|")"' | cutd 600)"
 echo "metadata row: ${META_ROW:-unread}"
-STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n orion-androidd run status 2>&1 | tr "\n" "|")"' | cutd 400)"
+STATUS2="$(ask ASTATUS2 'echo "ASTATUS2_${TAG}=$(sudo -n /usr/local/bin/orion-androidd run status 2>&1 | tr "\n" "|")"' | cutd 400)"
 # The two programs that can refuse here keep their reasons in their own logs, and the failure
 # line above only carries the first 400 characters of the wrapper. Run 50594295307 ended on
 # "weston did not create ... within 30s" with nothing saying why, which is not a verdict, it is
@@ -938,7 +938,7 @@ WDSESSLOG="$(ask AWDSESS 'echo "AWDSESS_${TAG}=$(tr "\n" "|" < /tmp/orion-androi
 # THE CONTAINER'S OWN ACCOUNT, in five rows, because the client's one line cannot tell a missing service from a
 # missing module from a container that started and died. Run 51416207086 recorded "lxc-attach: waydroid: ...
 # 406 Connection refused - Failed to get init pid" and stopped there, which named the symptom and not the cause.
-ask CFACTS 'sudo -n orion-androidd run containerfacts; echo "CFACTS_${TAG}=asked"' >/dev/null
+ask CFACTS 'sudo -n /usr/local/bin/orion-androidd run containerfacts; echo "CFACTS_${TAG}=asked"' >/dev/null
 CFACTS_ROW="$(grep -a -o 'container facts .*' "$LOG" 2>/dev/null | tail -5 | tr '\n' '|' | cutd 1400)"
 shot /tmp/shots-android/a2-session.ppm
 # The three rows the start can produce, read from the file the program writes them to. Asking
@@ -954,7 +954,7 @@ echo "start exit: ${RC_S:-no answer}; status: ${STATUS2:-unread}"
 # The experiment's proof-of-load comes after the start, not before it: run 50758462705 asked before
 # the container had ever been created, so there was no config to read and the row said "no
 # container config at any of" about a machine that had not made one yet.
-RC_N="$(run_rc n1 "sudo -n orion-androidd run noaudio 2>&1" 120)"
+RC_N="$(run_rc n1 "sudo -n /usr/local/bin/orion-androidd run noaudio 2>&1" 120)"
 echo "noaudio probe exit: ${RC_N:-no answer}"
 tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID noaudio ' | tail -4 | sed 's/^/  /'"
 echo "compositor log: ${COMPLOG:-unread}"
@@ -987,7 +987,7 @@ echo "android inside the container:"
 # privileged half, not by the kernel - so the time a claim quotes is the time it was read,
 # and it says so rather than implying the row knows when Android finished booting.
 PROBE_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-RC_C="$(run_rc c1 "sudo -n orion-androidd run container 2>&1" 300)"
+RC_C="$(run_rc c1 "sudo -n /usr/local/bin/orion-androidd run container 2>&1" 300)"
 echo "  container probe exit: ${RC_C:-no answer}"
 tr -d '\r' < "$LOG" 2>/dev/null | grep -a '^ORIONANDROID container ' | tail -6 | sed 's/^/  /'
 # Two claims the container probe can settle on its own, each with three answers, because
@@ -1360,7 +1360,7 @@ orion_phase "reading the app's own log"
 # than thrown away: the same discard that lost the vendorhal row also sat here. The row is asked for
 # on its own now, because the read beside it can take two console round trips and a marker that
 # arrives late is a row the verdict cannot see.
-LAUNCH_ROW="$(ask LAUNCHROW 'echo "LAUNCHROW_${TAG}=$(sudo -n orion-androidd run launch '"$PKG"' 2>&1 | tr "\n" " ")"')"
+LAUNCH_ROW="$(ask LAUNCHROW 'echo "LAUNCHROW_${TAG}=$(sudo -n /usr/local/bin/orion-androidd run launch '"$PKG"' 2>&1 | tr "\n" " ")"')"
 echo "launch row: ${LAUNCH_ROW:-no answer}"
 android_log AT1 "-d -s ORIONAPK:I"
 L1_N="$(log_line "${LOG_ANSWER:-}" | grep -c . || true)"
