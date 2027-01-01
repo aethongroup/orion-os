@@ -76,6 +76,19 @@ case "$out" in
   *) bad "the extractor missed the linker line (got: $out)" ;;
 esac
 
+# The shape run 53106075618 actually produced: modpost fails, says so in capitals, and make's own
+# "Error 1" follows it. The record must carry the symbol, not the make rule.
+out="$(extract_case modpost "make[1]: Entering directory '/usr/src/linux-headers-6.1.0-50-amd64'
+  MODPOST /usr/src/orion-binder/Module.symvers
+ERROR: modpost: \"kern_unmount\" [/usr/src/orion-binder/binder_linux.ko] undefined!
+make[1]: *** [/usr/src/linux-headers-6.1.0-50-common/scripts/Makefile.modpost:127: /usr/src/orion-binder/Module.symvers] Error 1
+make[1]: Leaving directory '/usr/src/linux-headers-6.1.0-50-amd64'
+")"
+case "$out" in
+  *"ERROR: modpost"*"undefined!"*) ok "the extractor returns modpost's own line, so the symbol is named" ;;
+  *) bad "the extractor returned '$out' instead of modpost's line - make's Error 1 is not the cause" ;;
+esac
+
 out="$(extract_case quiet "make[1]: Entering directory '/usr/src/linux-headers-6.1.0-50-amd64'
 make[1]: Leaving directory '/usr/src/linux-headers-6.1.0-50-amd64'
 ")"
@@ -105,6 +118,16 @@ run_case() {
     make() {
       local mk="$WORK/Makefile"
       if [ ! -f "$mk" ]; then printf 'make: *** No targets.  Stop.\n' > "$MKLOG"; return 2; fi
+      if grep -q 'binderfs\.o' "$mk" && [ "$FAIL_MODE" = brokenlong ]; then
+        {
+          printf "make[1]: Entering directory '/usr/src/linux-headers-6.1.0-50-amd64'\n  MODPOST /usr/src/orion-binder/Module.symvers\n"
+          printf 'ERROR: modpost: "binderfs_'
+          head -c 900 /dev/zero | tr '\0' 'x'
+          printf '_the_last_symbol_is_here" [/usr/src/orion-binder/binder_linux.ko] undefined!\n'
+          printf "make[1]: *** [/usr/src/linux-headers-6.1.0-50-common/scripts/Makefile.modpost:127: /usr/src/orion-binder/Module.symvers] Error 1\n"
+        } > "$MKLOG"
+        return 2
+      fi
       if grep -q 'binderfs\.o' "$mk" && [ "$FAIL_MODE" != none ]; then
         printf "make[1]: Entering directory '/usr/src/linux-headers-6.1.0-50-amd64'\n  CC [M]  /usr/src/orion-binder/binderfs.o\n/usr/src/orion-binder/binderfs.c:412:31: error: 'struct super_block' has no member named 's_user_ns'\nmake[2]: *** [scripts/Makefile.build:297: /usr/src/orion-binder/binderfs.o] Error 1\nmake[1]: Leaving directory '/usr/src/linux-headers-6.1.0-50-amd64'\n" > "$MKLOG"
         return 2
@@ -122,6 +145,8 @@ run_case() {
       binderfs_state_line
       printf -- '--module--\n'
       [ -f "$WORK/binder_linux.ko" ] && echo present || echo missing
+      printf -- '--error-file--\n'
+      cat "$ANDROID/BINDERFS-ERROR.txt" 2>/dev/null || echo "(none)"
     } > "$d/record"
   )
 }
@@ -150,6 +175,18 @@ if [ -f "$TMPROOT/case-broken/src/binderfs.c" ]; then
   ok "the fallback leaves binderfs.c in the source tree, so the filesystem can be put back"
 else
   bad "the fallback deleted binderfs.c"
+fi
+
+# A long line is the case that matters: the symbol is at the end of it.
+run_case brokenlong
+echo "---- the row when the compiler's line is long ----"
+awk '/--error-file--/{f=1;next} f' "$TMPROOT/case-brokenlong/record" | cut -c1-60
+echo "   ...error file length: $(awk '/--error-file--/{f=1;next} f' "$TMPROOT/case-brokenlong/record" | wc -c) bytes"
+echo "------------------------------------------------"
+if awk '/--error-file--/{f=1;next} f' "$TMPROOT/case-brokenlong/record" | grep -q "the_last_symbol_is_here"; then
+  ok "a long compiler line reaches the row whole - the symbol at its end survives"
+else
+  bad "a long compiler line was cut before its end, so the symbol is lost"
 fi
 
 run_case both
