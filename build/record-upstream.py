@@ -47,13 +47,32 @@ def save(path, doc):
 
 
 def undeclared(prov):
-    """Files with neither an upstream digest nor a stated reason, named with their path."""
+    """Files that name no upstream and give no reason, named with their path.
+
+    A DERIVED FILE NAMES ITS WRITER INSTEAD OF AN UPSTREAM, AND THAT IS A REASON. lang/index.json is
+    not fetched from the site: the re-vendor writes it from the packs it just fetched, and the record
+    already says so in its `derived` list, with the generator and the generator's own digest. This
+    check did not read that list, so on 2026-12-31 the re-vendor went red with "lang/index.json names
+    no upstream and gives no reason it has none" about the one file in the tree whose origin is stated
+    more precisely than any other - and the pin could not move, which is what blocks a disc.
+
+    The skip is earned the same way fetch-shell.py earns it: the derived entry has to name a
+    generator. An entry with no generator gets no skip, so an undeclared cache is still a refusal and
+    not a silence.
+    """
+    derived = {}
+    for r in ((prov or {}).get("derived") or []):
+        if isinstance(r, dict) and r.get("file"):
+            derived[r["file"]] = r
     out = []
     for name, row in sorted(((prov or {}).get("files") or {}).items()):
         if not isinstance(row, dict):
             out.append((name, "is not an object"))
             continue
         if row.get("upstream_sha256"):
+            continue
+        d = derived.get(name) or {}
+        if (d.get("generator") or "").strip():
             continue
         reason = (row.get("no_upstream_reason") or "").strip()
         if not reason:
@@ -149,6 +168,22 @@ def selftest():
     check("a reason too short to act on is named",
           any(n == "d.json" for n, _ in undeclared({"files": {"d.json": {"no_upstream_reason": "none"}}})),
           undeclared({"files": {"d.json": {"no_upstream_reason": "none"}}}))
+    # A derived file names its writer instead of an upstream. That is a reason, and the record already
+    # carries it - but only when the entry names the generator that writes the file.
+    derived_ok = {"files": {"lang/index.json": {"sha256": "x" * 64}},
+                  "derived": [{"file": "lang/index.json",
+                               "generator": "orion-web tools/lang_index.py at commit fb0849ba0e3c",
+                               "generator_sha256": "y" * 64}]}
+    check("a derived file that names its generator passes", not undeclared(derived_ok), undeclared(derived_ok))
+    derived_bare = {"files": {"lang/index.json": {"sha256": "x" * 64}},
+                    "derived": [{"file": "lang/index.json"}]}
+    check("a derived entry with no generator earns no skip",
+          any(n == "lang/index.json" for n, _ in undeclared(derived_bare)), undeclared(derived_bare))
+    # And the skip is for that file only: a sibling with nothing declared is still named.
+    mixed = {"files": {"lang/index.json": {}, "other.json": {}},
+             "derived": [{"file": "lang/index.json", "generator": "tools/lang_index.py"}]}
+    check("the skip does not cover the files beside it",
+          [n for n, _ in undeclared(mixed)] == ["other.json"], undeclared(mixed))
 
     same = {"a.json": "a" * 64}
     differ = {"b.json": 6}
@@ -167,8 +202,10 @@ def selftest():
     if failures:
         return 1
     print("PASS: a file with an upstream digest or a stated reason passes, a file with neither is named, a "
-          "reason too short to act on is named, and the two fields are written from the measurement - an "
-          "identical file gets the digest it was fetched at, a differing one gets the count of cells")
+          "reason too short to act on is named, a derived file that names its generator passes while one "
+          "that does not is named and the files beside it are still named, and the two fields are written "
+          "from the measurement - an identical file gets the digest it was fetched at, a differing one gets "
+          "the count of cells")
     return 0
 
 
