@@ -879,8 +879,44 @@ jobs:
           # other workflow could have made. Measured 2026-12-28 by the org scan: this job was one of
           # seven writing a release on github.token. An empty secret is COULD-NOT-RUN, not a silent
           # fall back to the token that used to be here.
+          # THE VERDICT NAMES A FRAMES URL ONLY AFTER THAT URL EXISTS.
+          # build/write-proof-verdict.py used to build one from the tag name, so a proof whose release was
+          # never created still named releases/tag/proof-<run>. From 2026-12-28, when this step began
+          # exiting 3 without secrets.RELEASE_TOKEN, every verdict named a URL that answered 404 while the
+          # frames sat in the android-proof artifact - and a reader took that for evidence. This step is
+          # the only one that knows what happened, so it writes the answer into the verdict and commits it.
+          record_frames() {
+            local outcome="$1" detail="$2" url="${3:-}"
+            [ -f proof/last-run.json ] || return 0
+            if [ "$outcome" = "published" ]; then
+              jq --arg u "$url" --arg d "$detail" '.frames_url = $u | .frames_url_why = $d' proof/last-run.json > /tmp/lr-frames.json || return 0
+            else
+              jq --arg d "$detail" 'del(.frames_url) | .frames_url_why = $d' proof/last-run.json > /tmp/lr-frames.json || return 0
+            fi
+            mv /tmp/lr-frames.json proof/last-run.json
+            git config user.name "orion-proof"
+            git config user.email "orion-proof@users.noreply.github.com"
+            git add proof/last-run.json
+            if git diff --cached --quiet; then
+              echo "the verdict already recorded what the frames publish did"
+              return 0
+            fi
+            git commit -m "proof: frames publish for run $GITHUB_RUN_ID - $outcome [skip ci]"
+            # The verdict step's push races other lanes, and so does this one. Rebase once onto the branch;
+            # a second rejection is a warning, not a red: the release and the artifact still carry the
+            # frames, and a verdict that names no URL is not a lie even when it could not be updated.
+            if git fetch origin "$GITHUB_REF_NAME" 2>/tmp/frames-fetch.err; then
+              git rebase FETCH_HEAD 2>/tmp/frames-rebase.err || { git rebase --abort || true; echo "::warning title=the frames result could not be rebased::$(tr '\n' ' ' < /tmp/frames-rebase.err | cut -c1-600)"; }
+            fi
+            if git push origin "HEAD:$GITHUB_REF_NAME" 2>/tmp/frames-push.err; then
+              echo "verdict updated: $(jq -c '{frames_url, frames_url_why}' proof/last-run.json)"
+            else
+              echo "::warning title=the frames result could not be pushed::$(tr '\n' ' ' < /tmp/frames-push.err | cut -c1-600)"
+            fi
+          }
           if [ -z "${GH_TOKEN:-}" ]; then
             echo "COULD-NOT-RUN: secrets.RELEASE_TOKEN is empty in this repository, so there is no release identity to publish the frames with. Nothing was published; the artifact still carries them."
+            record_frames failed "the frames were not published: this step exited 3 because secrets.RELEASE_TOKEN is empty in orion-os, so there was no release identity to publish them with; they exist only as the android-proof artifact of this run"
             exit 3
           fi
           tag="proof-$GITHUB_RUN_ID"
@@ -927,6 +963,7 @@ jobs:
           done
           if [ -z "$created" ]; then
             echo "::error title=the proof release was not created::$(tr '\n' ' ' < /tmp/release.out | cut -c1-900)"
+            record_frames failed "no release proof-$GITHUB_RUN_ID exists: the create failed twice, so this run's frames are readable only in the android-proof artifact"
             echo "PUBLISH FAILED: no release $tag exists, so this run's frames and verdict are readable nowhere but the artifact"
             exit 1
           fi
@@ -935,6 +972,7 @@ jobs:
           # the URL the step concludes with - not a URL built from the tag name.
           if ! gh release view "$tag" --json url,tagName > /tmp/release-view.json 2>&1; then
             echo "::error title=the proof release cannot be read back::$(tr '\n' ' ' < /tmp/release-view.json | cut -c1-900)"
+            record_frames failed "release proof-$GITHUB_RUN_ID was reported created and could not be read back, so this run's frames are readable only in the android-proof artifact"
             echo "PUBLISH FAILED: $tag was reported created and cannot be read back"
             exit 1
           fi
@@ -962,12 +1000,14 @@ jobs:
           if [ ${#uploadable[@]} -gt 0 ]; then
             if ! gh release upload "$tag" "${uploadable[@]}" --clobber > /tmp/upload.out 2>&1; then
               echo "::error title=the release assets were not attached::$(tr '\n' ' ' < /tmp/upload.out | cut -c1-900)"
+              record_frames failed "release proof-$GITHUB_RUN_ID exists but its assets were not attached, so this run's frames are readable only in the android-proof artifact"
               echo "PUBLISH FAILED: release $tag exists but its assets were not attached"
               exit 1
             fi
             echo "frames at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
           else
             echo "nothing to attach to $tag: every candidate was missing or was an error page"
+            record_frames failed "nothing could be attached to release proof-$GITHUB_RUN_ID: every candidate was missing or was an error page"
             echo "::error title=the proof release carries no evidence::no log, no frame and no verdict could be attached to $tag"
             exit 1
           fi
@@ -985,6 +1025,7 @@ jobs:
           else
             echo "::warning title=the release's assets could not be listed::gh release view failed, so what was attached is unverified"
           fi
+          record_frames published "the frames are attached to this release, and the artifact android-proof carries them too" "$(jq -r .url /tmp/release-view.json)"
 
       # One release per run, at roughly a megabyte of frames, would fill this repository within a
       # month and turn the evidence into a liability. The last five are kept and the rest are

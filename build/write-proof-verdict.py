@@ -119,7 +119,16 @@ def main():
         },
         "claims": claims,
         "frames": frames_in(args.frames_dir),
-        "frames_url": ("https://github.com/%s/releases/tag/proof-%s" % (repo, run_id)) if repo and run_id != "local" else "",
+        # THE URL IS NOT WRITTEN HERE, BECAUSE NOTHING HAS BEEN PUBLISHED YET. This field used to be
+        # built from the tag name, so every verdict named releases/tag/proof-<run> whether or not a
+        # release was ever created there - and from 2026-12-28, when the publish step began exiting 3
+        # without secrets.RELEASE_TOKEN, every proof named a URL that answered 404 for five days while
+        # the frames sat in an artifact. A reader took that for evidence. The step that publishes is
+        # the only one that knows the answer, so it writes frames_url when the release answered and
+        # frames_url_why when it did not. A field that was never filled says why, rather than pointing
+        # at nothing.
+        "frames_url_why": "not published when this file was written: the frames publish in a later step "
+                          "of the same job, which writes either frames_url or the reason there is none",
         "note": "written by build/android-proof.sh; the frames named here are attached to the release proof-<run_id> and also uploaded as the artifact android-proof",
     }
 
