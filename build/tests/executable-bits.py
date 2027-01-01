@@ -10,6 +10,19 @@ for is the line in build/ANDROID.md that says `build/android-proof.sh output/orb
 and for a person running a hook in the tree by hand. That is a small thing that is easy to lose
 silently, and a mode is exactly the kind of fact a diff review does not read.
 
+Later the same day the bit was lost where it is not small at all, and this fixture did not look
+there. Commit 89da2715 committed build/live/includes.chroot/usr/local/bin/orion-android and
+orion-androidd as 100755 -> 100644. Those two files ARE the Android runtime's user half and root
+half on the image: nothing rewrites their mode on the way in, live-build copies the includes tree as
+it stands. Run 53171373282 booted a disc built from that commit and every Android row died on it -
+`-bash: /usr/local/bin/orion-android: Permission denied` (exit 126), and
+`sudo: orion-androidd: command not found`, because sudo only resolves a file it may execute. Two
+faults that read like a typo in a name and a broken launcher, one cause: a mode.
+
+The same directory shipped two more 644 commands at the time - orion-diskcheck, run from .xinitrc,
+and orion-shell-console, a systemd ExecStart - so the watch below is the whole directory, not a list
+that someone has to remember to extend.
+
     python3 build/tests/executable-bits.py
     python3 build/tests/executable-bits.py --self-test
 """
@@ -24,6 +37,11 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 FIXED = ["build/android-proof.sh", "build/build.sh"]
 HOOKS_DIR = "build/live/hooks/live"
+# Directories on the image that mean "these are commands". Everything a file in here needs to run is
+# the bit itself: the desktop calls it by absolute path, systemd runs it, sudo resolves it. A 644 here
+# is not a lost nicety, it is a broken command, and run 53171373282 measured exactly that.
+BIN_DIRS = ["build/live/includes.chroot/usr/local/bin",
+            "build/live/includes.chroot/usr/bin"]
 
 
 def watched(root):
@@ -34,6 +52,15 @@ def watched(root):
         for name in sorted(os.listdir(hooks)):
             if name.endswith(".hook.chroot") or name.endswith(".hook.binary"):
                 paths.append(os.path.join(HOOKS_DIR, name))
+    for d in BIN_DIRS:
+        full = os.path.join(root, d)
+        if not os.path.isdir(full):
+            continue
+        for name in sorted(os.listdir(full)):
+            if name.startswith("."):
+                continue
+            if os.path.isfile(os.path.join(full, name)):
+                paths.append(os.path.join(d, name))
     return paths
 
 
@@ -108,7 +135,9 @@ def self_test():
     ok("the real tree carries the bit on all %d file(s)" % len(modes))
 
     # The failing side, on the same function the real run uses.
-    for rel in ("build/android-proof.sh", os.path.join(HOOKS_DIR, "0400-orion-android.hook.chroot")):
+    for rel in ("build/android-proof.sh", os.path.join(HOOKS_DIR, "0400-orion-android.hook.chroot"),
+                os.path.join(BIN_DIRS[0], "orion-android"),
+                os.path.join(BIN_DIRS[0], "orion-androidd")):
         if rel not in modes:
             bad("%s is not in the watched list, so a mutation of it would prove nothing" % rel)
             continue
@@ -118,6 +147,14 @@ def self_test():
             ok("%s committed 100644 -> refused" % rel)
         else:
             bad("%s committed 100644 -> passed, so this check cannot fail" % rel)
+
+    # The directory that broke run 53171373282 has to be IN the watch, not merely correct today.
+    watched_bin = [p for p in modes if p.startswith(BIN_DIRS[0] + os.sep)]
+    if not watched_bin:
+        bad("nothing under %s is watched, so the directory that broke the Android rows is unguarded"
+            % BIN_DIRS[0])
+    else:
+        ok("%d command(s) under %s are watched" % (len(watched_bin), BIN_DIRS[0]))
 
     # And through the fallback path, on a real file, for a tree with no git.
     d = tempfile.mkdtemp()
@@ -136,8 +173,8 @@ def self_test():
     if fails:
         print("FAILED: %d check(s)." % fails)
         return 1
-    print("PASS: a non-executable proof or hook is refused, through the index and through the "
-          "filesystem, and the real tree carries the bit")
+    print("PASS: a non-executable proof, hook or command is refused, through the index and through "
+          "the filesystem, and the real tree carries the bit")
     return 0
 
 
