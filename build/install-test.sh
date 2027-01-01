@@ -486,6 +486,7 @@ run_step(){
 
 FAILED=()
 UNPROVEN=()
+CANNOT_RUN=()
 NAPPL=()
 # Blocked: the check has a subject and the machine could show it, but the piece of the product it
 # needs is not built. Named in the summary every run until it is.
@@ -670,7 +671,7 @@ print_summary(){
   # One line that makes a short test look short, and carries the mode so a count can never be
   # read against the wrong one. A single planned total would be a lie here: the modes ask for
   # different stages, and this script already emits explicit "not run in this mode" rows.
-  local _emitted=0 _measured=0 _unmeasured=0 _nappl=0 _blocked=0 _row _a _b _d
+  local _emitted=0 _measured=0 _unmeasured=0 _nappl=0 _blocked=0 _cnr=0 _row _a _b _d
   for _row in "${PROOF[@]:-}"; do
     [ -n "$_row" ] || continue
     _emitted=$((_emitted + 1))
@@ -679,10 +680,13 @@ print_summary(){
       proven*|failed*|limit*) _measured=$((_measured + 1)) ;;
       not-applicable*) _nappl=$((_nappl + 1)) ;;
       blocked*) _blocked=$((_blocked + 1)) ;;
+      # A machine that could not run the row, counted on its own so it can never be read as a harness
+      # that could not read an answer.
+      could-not-run*) _cnr=$((_cnr + 1)) ;;
       *) _unmeasured=$((_unmeasured + 1)) ;;
     esac
   done
-  local _line="STAGES mode=${STAGES} emitted=${_emitted} measured=${_measured} unmeasured=${_unmeasured} not-applicable=${_nappl} blocked=${_blocked}"
+  local _line="STAGES mode=${STAGES} emitted=${_emitted} measured=${_measured} unmeasured=${_unmeasured} could-not-run=${_cnr} not-applicable=${_nappl} blocked=${_blocked}"
   if [ -n "${MACHINE_LOST_AFTER:-}" ]; then
     _line="$_line; the machine stopped answering after ${MACHINE_LOST_AFTER} at ${SECONDS}s"
   else
@@ -817,6 +821,9 @@ claim(){
     # The table says not-applicable in full; the short form is only for the case below.
     na) PROOF+=("$stage|$what|${artifact:--}|not-applicable") ;;
     blocked) PROOF+=("$stage|$what|${artifact:--}|blocked-on-unbuilt-work") ;;
+    # A machine that could not run the row is not a harness that could not read it. Its own word, so
+    # the rows file carries the difference and nothing has to parse a sentence to find it.
+    could-not-run) PROOF+=("$stage|$what|${artifact:--}|could-not-run") ;;
     *)  PROOF+=("$stage|$what|${artifact:--}|$state$why") ;;
   esac
   rows_write
@@ -833,7 +840,13 @@ claim(){
     # subject on this image. It is listed by name in the summary so it can never read as
     # green, and it never counts as a proven stage.
     na)     echo "CLAIM n/a       $stage: $what${artifact:+ [$artifact]}"; NAPPL+=("$stage") ;;
-    *)      echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
+    # Unmeasured, and not the same unmeasured as a harness that could not read an answer: this is a
+    # machine that could not run the row at all.
+    could-not-run) echo "CLAIM could-not-run $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage"); CANNOT_RUN+=("$stage") ;;
+    unproven) echo "CLAIM unproven  $stage: $what${artifact:+ [$artifact]}"; UNPROVEN+=("$stage") ;;
+    # A state nobody defined is a row that was never written correctly; it used to fall through to
+    # unproven and read as an honest could-not-measure for ever.
+    *)      echo "CLAIM REFUSED   $stage: the state '${state}' is not one this harness knows, so the row is not recorded as measured: $what"; FAILED+=("$stage") ;;
   esac
 }
 
