@@ -310,8 +310,8 @@ shot(){ python3 "$HERE/qmon-shot.py" "$QMON" "$1" >/dev/null 2>&1 || true; }
 # This refuses that by name. Identical bytes fail the claim the frame exists to support. A frame that
 # was not taken at all is unmeasured, never identical: absent and unchanged are different facts, and a
 # screenshot the shot() call swallowed is not a screenshot that showed nothing.
-frame_changed(){ # $1 the frame that claims an action, $2 the frame taken before it, $3 what the action was
-  local now="$1" before="$2" what="$3" a b missing=""
+frame_changed(){ # $1 the frame, $2 the frame before it, $3 what the action was, $4 whether that action was measured as having happened (ok|failed)
+  local now="$1" before="$2" what="$3" outcome="${4:-failed}" a b missing=""
   a="$(sha256sum "/tmp/shots-android/${before}.ppm" 2>/dev/null | cut -d' ' -f1)"
   b="$(sha256sum "/tmp/shots-android/${now}.ppm" 2>/dev/null | cut -d' ' -f1)"
   if [ -z "${a}" ] || [ -z "${b}" ]; then
@@ -321,9 +321,19 @@ frame_changed(){ # $1 the frame that claims an action, $2 the frame taken before
     return
   fi
   if [ "${a}" = "${b}" ]; then
-    claim failed "android-frame-${now}" "${now} is identical to ${before} (both sha256 ${b}), so nothing was opened: the frame is the ${before} frame under another name, not a photograph of ${what}" "${now}.ppm"
+    claim failed "android-frame-${now}" "${now} is identical to ${before} (both sha256 ${b}), so nothing changed between them: the frame is the ${before} frame under another name, not a photograph of ${what}" "${now}.ppm"
+    return
+  fi
+  # A frame that differs proves the pixels changed. It does not prove what they show. Run 53171373282
+  # is the case: a4 and a5 differed, the screen really did change, and the launch that was meant to put
+  # the app there exited 126 - and the row read "the frame is a photograph of the app opened", which is
+  # the one thing that run had not measured. So the action's own outcome decides the sentence: measured
+  # as having happened, the frame is a photograph of it; not measured, the frame is a change of pixels
+  # and the row says exactly that.
+  if [ "${outcome}" = "ok" ]; then
+    claim proven "android-frame-${now}" "${now} differs from ${before} (${before} ${a}, ${now} ${b}), and ${what} was measured as having happened, so the frame is a photograph of it" "${now}.ppm"
   else
-    claim proven "android-frame-${now}" "${now} differs from ${before} (${before} ${a}, ${now} ${b}), so the frame is a photograph of ${what}" "${now}.ppm"
+    claim unmeasured "android-frame-${now}" "${now} differs from ${before} (${before} ${a}, ${now} ${b}) - the pixels changed - but ${what} was not measured as having happened (${outcome}), so this frame is not evidence of it and does not say what it shows" "${now}.ppm"
   fi
 }
 flush_shots(){
@@ -1325,7 +1335,10 @@ RC_L="$(run_rc l1 "export DISPLAY=:0; orion-android launch $PKG > /tmp/android-l
 LAUNCH_LOG="$(ask ALLOG 'echo "ALLOG_${TAG}=$(tr "\n" "|" < /tmp/android-launch.log 2>/dev/null)"' | cutd 300)"
 echo "launch exit: ${RC_L:-no answer}; it said: ${LAUNCH_LOG:-nothing}"
 shot /tmp/shots-android/a4-opened.ppm
-frame_changed a4-opened a3-before "the app opened, which is what the launch above claims"
+# The launch's own outcome, and only its exit code: the row below is a statement about a photograph, and
+# a log with a pipe in it is a row the format cannot hold.
+if [ "${RC_L:-1}" = "0" ]; then LAUNCH_OUTCOME="ok"; else LAUNCH_OUTCOME="launch exit ${RC_L:-no answer}"; fi
+frame_changed a4-opened a3-before "the app opening" "${LAUNCH_OUTCOME}"
 
 # ---- 6a. Android's own window manager says this app is the one in front ----
 # The claim is the window, not the command: `waydroid app launch` can return 0 and draw nothing, or draw
@@ -1376,7 +1389,6 @@ echo "log line 2: ${T2:-no ORIONAPK tick line}"
 echo "log read 1: ${L1_N:-0} line(s)${WHY1:+ - refused: ${WHY1}}"
 echo "log read 2: ${L2_N:-0} line(s)${WHY2:+ - refused: ${WHY2}}"
 shot /tmp/shots-android/a5-running.ppm
-frame_changed a5-running a4-opened "the app still running, after the two log reads above"
 APP_READS=0
 [ -z "${WHY1:-}" ] && APP_READS=$((APP_READS + 1))
 [ -z "${WHY2:-}" ] && APP_READS=$((APP_READS + 1))
@@ -1393,9 +1405,15 @@ N1="$(printf '%s' "${T1:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 N2="$(printf '%s' "${T2:-}" | sed -n 's/.*n=\([0-9]*\).*/\1/p')"
 if [ -n "${N1:-}" ] && [ -n "${N2:-}" ] && [ "${N2:-0}" -gt "${N1:-0}" ]; then
   claim proven "android-app-running" "the app's own code runs inside ORBIT (its counter went ${N1} -> ${N2} five seconds apart)" "serial-android.log"
+  RUNNING_OUTCOME="ok"
 else
   claim failed "android-app-running" "the app's own code runs inside ORBIT (no moving counter: '${T1:-unread}' then '${T2:-unread}')" "serial-android.log"
+  RUNNING_OUTCOME="no moving counter"
 fi
+# Asked here, after the counter was read, so the sentence can name the measurement it depends on: the
+# frame was taken before the two log reads, and what makes it a photograph of a running app is the
+# counter moving, not the frame differing.
+frame_changed a5-running a4-opened "the app still running after the two log reads" "${RUNNING_OUTCOME}"
 
 # The frames are converted from the QEMU screen dump by flush_shots, which used to run only in the
 # EXIT trap - so this count read zero and the run said "no frame was kept, so nothing about Android
